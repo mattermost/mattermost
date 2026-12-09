@@ -68,8 +68,10 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
         load(0);
     }, [load]);
 
-    const channelCount = result?.target_type_counts?.channel ?? breaches.channels;
-    const postCount = result?.target_type_counts?.post ?? breaches.posts;
+    // The server leaves a type out of the counts when it has no breaches, so
+    // after a read an absent count is zero, not the notice's stale one.
+    const channelCount = result ? (result.target_type_counts?.channel ?? 0) : breaches.channels;
+    const postCount = result ? (result.target_type_counts?.post ?? 0) : breaches.posts;
     const rows = result?.breaches ?? [];
 
     // Rows the caller can't read are dropped after paging, so a page can come
