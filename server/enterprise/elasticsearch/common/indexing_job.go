@@ -19,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
 
@@ -42,10 +43,12 @@ func NewIndexerWorker(name string,
 	logger mlog.LoggerIFace,
 	fileBackend filestore.FileBackend,
 	licenseFn func() *model.License,
+	metricsFn func() einterfaces.MetricsInterface,
 	createBulkProcessorFn func(retryCtx context.Context) error,
 	addItemToBulkProcessorFn func(indexName string, indexOp string, docID string, body io.ReadSeeker) error,
 	closeBulkProcessorFn func() (int64, error),
 ) *IndexerWorker {
+	obs := newIndexingObserver(backend, logger, metricsFn)
 	return &IndexerWorker{
 		name:                   name,
 		backend:                backend,
@@ -57,8 +60,9 @@ func NewIndexerWorker(name string,
 		license:                licenseFn,
 		stopped:                true,
 		createBulkProcessor:    createBulkProcessorFn,
-		addItemToBulkProcessor: addItemToBulkProcessorFn,
+		addItemToBulkProcessor: obs.wrapAdd(addItemToBulkProcessorFn),
 		closeBulkProcessor:     closeBulkProcessorFn,
+		obs:                    obs,
 	}
 }
 
@@ -81,6 +85,9 @@ type IndexerWorker struct {
 	createBulkProcessor    func(retryCtx context.Context) error
 	closeBulkProcessor     func() (int64, error)
 	addItemToBulkProcessor func(indexName, indexOp, docID string, body io.ReadSeeker) error
+
+	// obs reports the timings and counts of the batches of the running job.
+	obs *indexingObserver
 }
 
 type IndexingProgress struct {
@@ -237,6 +244,13 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 
 	logger.Info("Worker: Indexing job claimed by worker")
 
+	jobStart := time.Now()
+	jobOutcome := jobOutcomeError
+	defer func() {
+		worker.obs.jobFinished(jobOutcome, time.Since(jobStart))
+	}()
+	worker.obs.startJob()
+
 	// retryCtx ends the retries of unconfirmed items, so a canceled or stopped
 	// job does not wait for them when closing the bulk processor.
 	retryCtx, cancelRetries := context.WithCancel(context.Background())
@@ -261,7 +275,11 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 	)
 	doClose := func() {
 		closeOnce.Do(func() {
+			closeStart := time.Now()
 			numFailed, _ = worker.closeBulkProcessor()
+			closeDuration := time.Since(closeStart)
+			worker.obs.observePhase(entityAll, phaseFlushClose, closeDuration)
+			logger.Info("Worker: Bulk processor closed", mlog.String("close_duration", closeDuration.String()))
 		})
 	}
 	defer doClose()
@@ -271,6 +289,27 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 	if err != nil {
 		return
 	}
+
+	cfg := worker.jobServer.Config().ElasticsearchSettings
+	logger.Info("Worker: Indexing job started",
+		mlog.String("backend", worker.backend),
+		mlog.Int("batch_size", *cfg.BatchSize),
+		mlog.Int("bulk_workers", NumIndexWorkers()),
+		mlog.Int("request_timeout_seconds", *cfg.RequestTimeoutSeconds),
+		mlog.Int("aggregate_posts_after_days", *cfg.AggregatePostsAfterDays),
+		mlog.String("index_posts", job.Data["index_posts"]),
+		mlog.String("index_channels", job.Data["index_channels"]),
+		mlog.String("index_users", job.Data["index_users"]),
+		mlog.String("index_files", job.Data["index_files"]),
+		mlog.Int("start_time", progress.StartAtTime),
+		mlog.Int("end_time", progress.EndAtTime),
+		mlog.Int("resume_time", progress.LastEntityTime),
+		mlog.Int("done_posts_count", progress.DonePostsCount),
+		mlog.Int("total_posts_count", progress.TotalPostsCount),
+		mlog.Int("total_channels_count", progress.TotalChannelsCount),
+		mlog.Int("total_users_count", progress.TotalUsersCount),
+		mlog.Int("total_files_count", progress.TotalFilesCount),
+	)
 
 	var cancelContext request.CTX = request.EmptyContext(worker.logger)
 	cancelCtx, cancelCancelWatcher := context.WithCancel(context.Background())
@@ -283,6 +322,7 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 		select {
 		case <-cancelWatcherChan:
 			logger.Info("Worker: Indexing job has been canceled via CancellationWatcher")
+			jobOutcome = jobOutcomeCanceled
 			cancelRetries()
 			if err := worker.jobServer.SetJobCanceled(job); err != nil {
 				logger.Error("Worker: Failed to mark job as cancelled", mlog.Err(err))
@@ -291,6 +331,7 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 
 		case <-worker.stopCh:
 			logger.Info("Worker: Indexing has been canceled via Worker Stop. Setting the job back to pending.")
+			jobOutcome = jobOutcomePending
 			cancelRetries()
 			if err := worker.jobServer.SetJobPending(job); err != nil {
 				logger.Error("Worker: Failed to mark job as canceled", mlog.Err(err))
@@ -330,7 +371,10 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 			job.Data["original_start_time"] = strconv.FormatInt(progress.StartAtTime, 10)
 			job.Data["end_time"] = strconv.FormatInt(progress.EndAtTime, 10)
 
-			if err := worker.jobServer.SetJobProgress(job, progress.CurrentProgress()); err != nil {
+			progressSaveStart := time.Now()
+			err = worker.jobServer.SetJobProgress(job, progress.CurrentProgress())
+			worker.obs.observePhase(entityAll, phaseProgressSave, time.Since(progressSaveStart))
+			if err != nil {
 				logger.Error("Worker: Failed to set progress for job", mlog.Err(err))
 				if err2 := worker.jobServer.SetJobError(job, err); err2 != nil {
 					logger.Error("Worker: Failed to set error for job", mlog.Err(err2), mlog.NamedErr("set_error", err))
@@ -344,6 +388,10 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 					logger.Error("Worker: Indexing job finished with bulk write failures; some documents were not indexed",
 						mlog.Int("num_failed", numFailed),
 						mlog.Int("done_posts_count", progress.DonePostsCount),
+						mlog.Int("done_channels_count", progress.DoneChannelsCount),
+						mlog.Int("done_users_count", progress.DoneUsersCount),
+						mlog.Int("done_files_count", progress.DoneFilesCount),
+						mlog.String("duration", time.Since(jobStart).String()),
 					)
 					appErr := model.NewAppError("IndexerWorker", "ent.elasticsearch.indexer.do_job.bulk_failures.error",
 						map[string]any{"NumFailed": numFailed}, "", http.StatusInternalServerError)
@@ -357,8 +405,10 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 					if err2 := worker.jobServer.SetJobError(job, err); err2 != nil {
 						logger.Error("Worker: Failed to set error for job", mlog.Err(err2), mlog.NamedErr("set_error", err))
 					}
+					return
 				}
-				logger.Info("Worker: Indexing job finished successfully")
+				jobOutcome = jobOutcomeSuccess
+				logger.Info("Worker: Indexing job finished successfully", mlog.String("duration", time.Since(jobStart).String()))
 				return
 			}
 		}
@@ -368,41 +418,93 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 func (worker *IndexerWorker) IndexBatch(logger mlog.LoggerIFace, progress IndexingProgress, job *model.Job) (IndexingProgress, *model.AppError) {
 	// an entity's batch is processed if it wasn't specified to be skipped, or if its completed indexing.
 
-	if job.Data["index_posts"] != "false" && !progress.DonePosts {
+	var (
+		entity string
+		index  func() (IndexingProgress, *model.AppError)
+	)
+	switch {
+	case job.Data["index_posts"] != "false" && !progress.DonePosts:
 		worker.logger.Debug("Worker: indexing post batch...")
-		return worker.IndexPostsBatch(logger, progress)
-	}
-
-	if job.Data["index_channels"] != "false" && !progress.DoneChannels {
+		entity, index = entityPosts, func() (IndexingProgress, *model.AppError) {
+			return worker.IndexPostsBatch(logger, progress)
+		}
+	case job.Data["index_channels"] != "false" && !progress.DoneChannels:
 		worker.logger.Debug("Worker: indexing channels batch...")
-		return IndexChannelsBatch(logger, worker.jobServer.Config(), worker.jobServer.Store, worker.addItemToBulkProcessor, progress)
-	}
-
-	if job.Data["index_users"] != "false" && !progress.DoneUsers {
+		entity, index = entityChannels, func() (IndexingProgress, *model.AppError) {
+			return IndexChannelsBatch(logger, worker.jobServer.Config(), worker.jobServer.Store, worker.addItemToBulkProcessor, worker.obs, progress)
+		}
+	case job.Data["index_users"] != "false" && !progress.DoneUsers:
 		worker.logger.Debug("Worker: indexing users batch...")
-		return worker.IndexUsersBatch(logger, progress)
-	}
-
-	if job.Data["index_files"] != "false" && !progress.DoneFiles {
+		entity, index = entityUsers, func() (IndexingProgress, *model.AppError) {
+			return worker.IndexUsersBatch(logger, progress)
+		}
+	case job.Data["index_files"] != "false" && !progress.DoneFiles:
 		worker.logger.Debug("Worker: indexing files batch...")
-		return worker.IndexFilesBatch(logger, progress)
+		entity, index = entityFiles, func() (IndexingProgress, *model.AppError) {
+			return worker.IndexFilesBatch(logger, progress)
+		}
+	default:
+		return progress, model.NewAppError("IndexerWorker", "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error", nil, "", http.StatusInternalServerError)
 	}
 
-	return progress, model.NewAppError("IndexerWorker", "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error", nil, "", http.StatusInternalServerError)
+	worker.obs.switchEntity(entity)
+	worker.obs.startBatch()
+	start := time.Now()
+	newProgress, appErr := index()
+	if appErr != nil {
+		worker.obs.failBatch(entity, time.Since(start))
+		return newProgress, appErr
+	}
+
+	worker.obs.finishBatch(logger, entity, time.Since(start), doneCount(entity, newProgress)-doneCount(entity, progress), cursorID(entity, newProgress))
+	return newProgress, nil
+}
+
+func doneCount(entity string, progress IndexingProgress) int64 {
+	switch entity {
+	case entityPosts:
+		return progress.DonePostsCount
+	case entityChannels:
+		return progress.DoneChannelsCount
+	case entityUsers:
+		return progress.DoneUsersCount
+	default:
+		return progress.DoneFilesCount
+	}
+}
+
+// cursorID returns the position of the keyset pagination of the entity, to
+// locate slow or failing batches.
+func cursorID(entity string, progress IndexingProgress) string {
+	var id string
+	switch entity {
+	case entityPosts:
+		id = progress.LastPostID
+	case entityChannels:
+		id = progress.LastChannelID
+	case entityUsers:
+		id = progress.LastUserID
+	default:
+		id = progress.LastFileID
+	}
+	return strconv.FormatInt(progress.LastEntityTime, 10) + "/" + id
 }
 
 func (worker *IndexerWorker) IndexPostsBatch(logger mlog.LoggerIFace, progress IndexingProgress) (IndexingProgress, *model.AppError) {
 	var posts []*model.PostForIndexing
 
+	fetchStart := time.Now()
 	tries := 0
 	for posts == nil {
 		var err error
 		posts, err = worker.jobServer.Store.Post().GetPostsBatchForIndexing(progress.LastEntityTime, progress.LastPostID, *worker.jobServer.Config().ElasticsearchSettings.BatchSize)
 		if err != nil {
 			if tries >= 10 {
+				worker.obs.fetched(time.Since(fetchStart))
 				return progress, model.NewAppError("IndexPostsBatch", "ent.elasticsearch.post.get_posts_batch_for_indexing.error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
-			logger.Warn("Failed to get posts batch for indexing. Retrying.", mlog.Err(err))
+			worker.obs.dbRetry(entityPosts)
+			logger.Warn("Failed to get posts batch for indexing. Retrying.", mlog.Err(err), mlog.Int("attempt", tries+1), mlog.Int("batch_size", *worker.jobServer.Config().ElasticsearchSettings.BatchSize), mlog.String("cursor", cursorID(entityPosts, progress)), mlog.String("elapsed", time.Since(fetchStart).String()))
 
 			// Wait a bit before trying again.
 			time.Sleep(15 * time.Second)
@@ -410,6 +512,7 @@ func (worker *IndexerWorker) IndexPostsBatch(logger mlog.LoggerIFace, progress I
 
 		tries++
 	}
+	worker.obs.fetched(time.Since(fetchStart))
 
 	// Handle zero messages.
 	if len(posts) == 0 {
@@ -447,6 +550,7 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 			*worker.jobServer.Config().ElasticsearchSettings.IndexPrefix+IndexBasePosts_MONTH, progress.Now, post.CreateAt)
 
 		if post.Type == model.PostTypeBurnOnRead {
+			worker.obs.skippedDoc()
 			continue
 		}
 		// FIXME(IntegratedBoardMVP): Temporarily excluded
@@ -459,18 +563,19 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 
 			data, err := json.Marshal(searchPost)
 			if err != nil {
+				worker.obs.marshalError()
 				worker.logger.Warn("Failed to marshal JSON, skipping this post.", mlog.String("post_id", post.Id), mlog.Err(err))
 				continue
 			}
 
 			err = worker.addItemToBulkProcessor(indexName, indexOp, searchPost.Id, bytes.NewReader(data))
 			if err != nil {
-				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("indexName", indexName), mlog.Err(err))
+				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.String("doc_id", searchPost.Id), mlog.String("action", indexOp), mlog.Err(err))
 			}
 		} else {
 			err := worker.addItemToBulkProcessor(indexName, deleteOp, post.Id, nil)
 			if err != nil {
-				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("indexName", indexName), mlog.Err(err))
+				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.String("doc_id", post.Id), mlog.String("action", deleteOp), mlog.Err(err))
 			}
 		}
 	}
@@ -481,15 +586,18 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 func (worker *IndexerWorker) IndexFilesBatch(logger mlog.LoggerIFace, progress IndexingProgress) (IndexingProgress, *model.AppError) {
 	var files []*model.FileForIndexing
 
+	fetchStart := time.Now()
 	tries := 0
 	for files == nil {
 		var err error
 		files, err = worker.jobServer.Store.FileInfo().GetFilesBatchForIndexing(progress.LastEntityTime, progress.LastFileID, true, *worker.jobServer.Config().ElasticsearchSettings.BatchSize)
 		if err != nil {
 			if tries >= 10 {
+				worker.obs.fetched(time.Since(fetchStart))
 				return progress, model.NewAppError("IndexFilesBatch", "ent.elasticsearch.post.get_files_batch_for_indexing.error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
-			logger.Warn("Failed to get files batch for indexing. Retrying.", mlog.Err(err))
+			worker.obs.dbRetry(entityFiles)
+			logger.Warn("Failed to get files batch for indexing. Retrying.", mlog.Err(err), mlog.Int("attempt", tries+1), mlog.Int("batch_size", *worker.jobServer.Config().ElasticsearchSettings.BatchSize), mlog.String("cursor", cursorID(entityFiles, progress)), mlog.String("elapsed", time.Since(fetchStart).String()))
 
 			// Wait a bit before trying again.
 			time.Sleep(15 * time.Second)
@@ -497,6 +605,7 @@ func (worker *IndexerWorker) IndexFilesBatch(logger mlog.LoggerIFace, progress I
 
 		tries++
 	}
+	worker.obs.fetched(time.Since(fetchStart))
 
 	if len(files) == 0 {
 		progress.DoneFiles = true
@@ -535,18 +644,19 @@ func (worker *IndexerWorker) BulkIndexFiles(files []*model.FileForIndexing, prog
 
 			data, err := json.Marshal(searchFile)
 			if err != nil {
-				worker.logger.Warn("Failed to marshal JSON", mlog.Err(err))
+				worker.obs.marshalError()
+				worker.logger.Warn("Failed to marshal JSON", mlog.String("file_id", file.Id), mlog.Err(err))
 				continue
 			}
 
 			err = worker.addItemToBulkProcessor(indexName, indexOp, searchFile.Id, bytes.NewReader(data))
 			if err != nil {
-				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("indexName", indexName), mlog.Err(err))
+				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.String("doc_id", searchFile.Id), mlog.String("action", indexOp), mlog.Err(err))
 			}
 		} else {
 			err := worker.addItemToBulkProcessor(indexName, deleteOp, file.Id, nil)
 			if err != nil {
-				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("indexName", indexName), mlog.Err(err))
+				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.String("doc_id", file.Id), mlog.String("action", deleteOp), mlog.Err(err))
 			}
 		}
 	}
@@ -554,25 +664,29 @@ func (worker *IndexerWorker) BulkIndexFiles(files []*model.FileForIndexing, prog
 	return &files[len(files)-1].FileInfo, nil
 }
 
-func IndexChannelsBatch(logger mlog.LoggerIFace, config *model.Config, store store.Store, addItemToBulkProcessorFn func(indexName string, indexOp string, docID string, body io.ReadSeeker) error, progress IndexingProgress) (IndexingProgress, *model.AppError) {
+func IndexChannelsBatch(logger mlog.LoggerIFace, config *model.Config, store store.Store, addItemToBulkProcessorFn func(indexName string, indexOp string, docID string, body io.ReadSeeker) error, obs *indexingObserver, progress IndexingProgress) (IndexingProgress, *model.AppError) {
 	var channels []*model.Channel
 
+	fetchStart := time.Now()
 	tries := 0
 	for channels == nil {
 		var err error
 		channels, err = store.Channel().GetChannelsBatchForIndexing(progress.LastEntityTime, progress.LastChannelID, *config.ElasticsearchSettings.BatchSize)
 		if err != nil {
 			if tries >= 10 {
+				obs.fetched(time.Since(fetchStart))
 				return progress, model.NewAppError("IndexerWorker.IndexChannelsBatch", "ent.elasticsearch.index_channels_batch.error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
 
-			logger.Warn("Failed to get channels batch for indexing. Retrying.", mlog.Err(err))
+			obs.dbRetry(entityChannels)
+			logger.Warn("Failed to get channels batch for indexing. Retrying.", mlog.Err(err), mlog.Int("attempt", tries+1), mlog.Int("batch_size", *config.ElasticsearchSettings.BatchSize), mlog.String("cursor", cursorID(entityChannels, progress)), mlog.String("elapsed", time.Since(fetchStart).String()))
 
 			// Wait a bit before trying again.
 			time.Sleep(15 * time.Second)
 		}
 		tries++
 	}
+	obs.fetched(time.Since(fetchStart))
 
 	if len(channels) == 0 {
 		progress.DoneChannels = true
@@ -650,13 +764,13 @@ func BulkIndexChannels(config *model.Config,
 
 		data, err := json.Marshal(searchChannel)
 		if err != nil {
-			logger.Warn("Failed to marshal JSON", mlog.Err(err))
+			logger.Warn("Failed to marshal JSON", mlog.String("channel_id", channel.Id), mlog.Err(err))
 			continue
 		}
 
 		err = addItemToBulkProcessorFn(indexName, indexOp, searchChannel.Id, bytes.NewReader(data))
 		if err != nil {
-			logger.Warn("Failed to add item to bulk processor", mlog.String("indexName", indexName), mlog.Err(err))
+			logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.String("doc_id", searchChannel.Id), mlog.String("action", indexOp), mlog.Err(err))
 		}
 	}
 
@@ -666,13 +780,16 @@ func BulkIndexChannels(config *model.Config,
 func (worker *IndexerWorker) IndexUsersBatch(logger mlog.LoggerIFace, progress IndexingProgress) (IndexingProgress, *model.AppError) {
 	var users []*model.UserForIndexing
 
+	fetchStart := time.Now()
 	tries := 0
 	for users == nil {
 		if usersBatch, err := worker.jobServer.Store.User().GetUsersBatchForIndexing(progress.LastEntityTime, progress.LastUserID, *worker.jobServer.Config().ElasticsearchSettings.BatchSize); err != nil {
 			if tries >= 10 {
+				worker.obs.fetched(time.Since(fetchStart))
 				return progress, model.NewAppError("IndexerWorker.IndexUsersBatch", "app.user.get_users_batch_for_indexing.get_users.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
-			logger.Warn("Failed to get users batch for indexing. Retrying.", mlog.Err(err))
+			worker.obs.dbRetry(entityUsers)
+			logger.Warn("Failed to get users batch for indexing. Retrying.", mlog.Err(err), mlog.Int("attempt", tries+1), mlog.Int("batch_size", *worker.jobServer.Config().ElasticsearchSettings.BatchSize), mlog.String("cursor", cursorID(entityUsers, progress)), mlog.String("elapsed", time.Since(fetchStart).String()))
 
 			// Wait a bit before trying again.
 			time.Sleep(15 * time.Second)
@@ -682,6 +799,7 @@ func (worker *IndexerWorker) IndexUsersBatch(logger mlog.LoggerIFace, progress I
 
 		tries++
 	}
+	worker.obs.fetched(time.Since(fetchStart))
 
 	if len(users) == 0 {
 		progress.DoneUsers = true
@@ -718,13 +836,14 @@ func (worker *IndexerWorker) BulkIndexUsers(users []*model.UserForIndexing, prog
 
 		data, err := json.Marshal(searchUser)
 		if err != nil {
-			worker.logger.Warn("Failed to marshal JSON", mlog.Err(err))
+			worker.obs.marshalError()
+			worker.logger.Warn("Failed to marshal JSON", mlog.String("user_id", user.Id), mlog.Err(err))
 			continue
 		}
 
 		err = worker.addItemToBulkProcessor(indexName, indexOp, searchUser.Id, bytes.NewReader(data))
 		if err != nil {
-			worker.logger.Warn("Failed to add item to bulk processor", mlog.String("indexName", indexName), mlog.Err(err))
+			worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.String("doc_id", searchUser.Id), mlog.String("action", indexOp), mlog.Err(err))
 		}
 	}
 
