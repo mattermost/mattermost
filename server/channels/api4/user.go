@@ -2044,13 +2044,14 @@ func updatePassword(c *Context, w http.ResponseWriter, r *http.Request) {
 	if user, err := c.App.GetUser(c.AppContext, c.Params.UserId); err == nil {
 		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
 
-		if c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
-			if user.IsBot {
-				canUpdatePassword = c.App.SessionHasPermissionToManageBot(c.AppContext, *c.AppContext.Session(), c.Params.UserId) == nil
-			} else {
-				canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) ||
-					c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers)
-			}
+		if user.IsBot {
+			canUpdatePassword = c.App.SessionHasPermissionToManageBot(c.AppContext, *c.AppContext.Session(), c.Params.UserId) == nil &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
+		} else if c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+			canUpdatePassword = true
+		} else {
+			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers) &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
 		}
 	}
 
