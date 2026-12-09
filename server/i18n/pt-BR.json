@@ -7075,10 +7075,6 @@
     "translation": "Exibe o status de todas as conexões seguras"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "URL do site não definido. Defina isso em Console do Sistema > Ambiente > Servidor da web."
-  },
-  {
     "id": "api.command_remote.service_not_enabled",
     "translation": "Serviço de conexão segura não habilitado."
   },

@@ -1640,10 +1640,6 @@
     "translation": "[{{ .SiteName }}] Verificați noua adresă de e-mail"
   },
   {
-    "id": "api.templates.email_footer",
-    "translation": "Pentru a modifica preferinţele de notificare, vă conectaţi la site-ul de echipă şi du-te la setările de cont > notificări."
-  },
-  {
     "id": "api.templates.email_info1",
     "translation": "Orice întrebări, mail-ne oricând: "
   },
@@ -7322,10 +7318,6 @@
   {
     "id": "api.command_remote.status.help",
     "translation": "Afișează starea pentru toate clusterele la distanță"
-  },
-  {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "SiteURL nu este setat. Vă rugăm să setați acest lucru prin intermediul consolei de sistem."
   },
   {
     "id": "api.command_remote.service_not_enabled",

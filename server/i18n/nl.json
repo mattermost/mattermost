@@ -1647,10 +1647,6 @@
     "translation": "[{{ .SiteName }}] Verifieer je nieuw e-mailadres"
   },
   {
-    "id": "api.templates.email_footer",
-    "translation": "Om je notificatie instellingen te wijzigen moet je inloggen op je team site en ga naar Instellingen > Notificaties."
-  },
-  {
     "id": "api.templates.email_info1",
     "translation": "Bij vragen, mail ons: "
   },

@@ -4858,10 +4858,6 @@
     "translation": "無法取得機器人。"
   },
   {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} 已被停用。下列由他們管理的機器人帳號已被停用。\n\n{{.BotNames}}{{else}}{{.UserName}} 已被停用。他們管理的 {{.NumBots}} 個機器人帳號已被停用，包括：\n\n{{.BotNames}}{{end}}可以在**「外部整合 > 機器人帳號」**對個別啟用以獲得所有權，並為其建立新的代符。\n\n詳情請參閱[文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。{{else}}{{if .printAllBots}}{{.UserName}} 已被停權。下列由他們管理的機器人帳號還在運作：\n\n{{.BotNames}}\n{{else}}{{.UserName}} 已被停權。他們管理的 {{.NumBots}} 個機器人帳號還在運作，包括：\n\n{{.BotNames}}{{end}}在此強烈建議前往**「外部整合 > 機器人帳號」**重新啟用各個機器人以獲得所有權，並為其建立新的代符。\n\n詳情請參閱 [文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。\n\n如果想要在停用使用者帳號同時自動停用機器人帳號，請前往**「系統主控台 > 外部整合 > 機器人帳號」**啟用「停權使用者時停用機器人帳號」。{{end}}"
-  },
-  {
     "id": "app.bot.createbot.internal_error",
     "translation": "無法儲存機器人。"
   },
@@ -7356,10 +7352,6 @@
   {
     "id": "api.command_remote.unknown_action",
     "translation": "未知的動作：`{{.Action}}`"
-  },
-  {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "尚未設定站點網址。請在「系統主控台 > 環境 > 網頁伺服器」中設定。"
   },
   {
     "id": "api.command_share.available_actions",

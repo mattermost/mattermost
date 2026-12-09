@@ -15734,10 +15734,6 @@
     "translation": "Mattermost không ghi lại các số liệu hiệu suất, chẳng hạn như kết nối cơ sở dữ liệu, độ trễ yêu cầu và tải máy chủ. Thiếu chúng, sẽ không có lịch sử để xem lại khi người dùng báo cáo tình trạng chậm, và không có gì để chia sẻ với Bộ phận Hỗ trợ của Mattermost."
   },
   {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Bật Giám sát Hiệu suất trong Bảng điều khiển Hệ thống, và kiểm tra rằng plugin Metrics đã được bật trong Plugins > Quản lý Plugin. Plugin này lưu giữ số liệu của 15 ngày trên máy chủ mà không cần Prometheus. Nếu bạn dùng Prometheus, hãy trỏ nó tới cổng lắng nghe số liệu (mặc định là cổng `8067`)."
-  },
-  {
     "id": "health.rule.metrics_off.title",
     "translation": "Giám sát hiệu suất đang tắt"
   },
@@ -15896,10 +15892,6 @@
   {
     "id": "health.rule.plugin_not_running.message",
     "translation": "Các plugin sau đã được bật nhưng không chạy: {{.plugins}}."
-  },
-  {
-    "id": "health.rule.plugin_not_running.remediation",
-    "translation": "Trong Bảng điều khiển Hệ thống > Plugins > Quản lý Plugin, hãy kiểm tra trạng thái của từng plugin được liệt kê, và thử tắt rồi bật lại plugin đó. Nhật ký máy chủ ghi lại lý do một plugin không khởi động được hoặc bị kiểm tra tình trạng plugin dừng lại."
   },
   {
     "id": "health.rule.plugin_not_running.title",

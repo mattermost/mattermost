@@ -3416,10 +3416,6 @@
     "translation": "Всякакви въпроси, пишете ни по всяко време: "
   },
   {
-    "id": "api.templates.email_footer",
-    "translation": "За да промените предпочитанията си за известия, влезте в сайта на вашия екип и отидете на Настройки на акаунта > Известия."
-  },
-  {
     "id": "api.templates.email_change_verify_subject",
     "translation": "[{{.SiteName}}] Потвърдете новия адрес ел.поща"
   },
@@ -7060,10 +7056,6 @@
     "translation": "Показва състоянието на всички защитени връзки"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "URL на сайта не е зададен. Моля, задайте го в Системна конзола > Среда > Уеб сървър."
-  },
-  {
     "id": "api.command_remote.service_not_enabled",
     "translation": "Услугата за сигурна връзка не е разрешена."
   },
@@ -7222,10 +7214,6 @@
   {
     "id": "app.notification.footer.infoLogin",
     "translation": "Влезте в Mattermost"
-  },
-  {
-    "id": "app.notification.footer.info",
-    "translation": " и отидете в Настройки на профила > Известия"
   },
   {
     "id": "app.notification.body.mention.title",
