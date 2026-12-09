@@ -87,6 +87,7 @@ import type {
     ChannelIntroRegistration,
     ChannelViewRegistration,
     SidebarChannelChildrenRegistration,
+    ChannelMembersModalOverrideRegistration,
     ComposerPlaceholderRegistration,
     ProductSwitcherMenuItemRegistration,
 } from 'types/store/plugins';
@@ -1522,6 +1523,35 @@ export default class PluginRegistry {
             id,
             pluginId: this.id,
             matcher,
+            component,
+        });
+        return id;
+    });
+
+    /**
+     * Register a React component that replaces the native channel-members and invite modals for
+     * channels whose `type` property matches `channelType` (e.g. `'board'`, `'conflux_space'`).
+     *
+     * When the user opens "Members", "Manage Members", or "Add People" for a matching channel, the
+     * webapp renders this component instead of its built-in modals and RHS panel. The component
+     * receives `channel` and `onExited` and is responsible for its own dismissal logic.
+     *
+     * When more than one plugin registers for the same `channelType`, the first by plugin id wins,
+     * consistent with other per-channel-type registries.
+     *
+     * Registrations are cleaned up automatically when the plugin is removed.
+     *
+     * @returns Auto-generated unique id for this registration, usable with `unregisterComponent`.
+     */
+    registerChannelMembersModalOverride = reArg(['channelType', 'component'], ({channelType, component}: {
+        channelType: ChannelMembersModalOverrideRegistration['channelType'];
+        component: ChannelMembersModalOverrideRegistration['component'];
+    }) => {
+        const id = generateId();
+        this.dispatchPluginComponentWithData('ChannelMembersModalOverride', {
+            id,
+            pluginId: this.id,
+            channelType,
             component,
         });
         return id;

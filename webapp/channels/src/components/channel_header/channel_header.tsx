@@ -31,6 +31,7 @@ import type {KindMessages} from 'utils/channel_kind';
 import {getChannelRoutePathAndIdentifier} from 'utils/channel_utils';
 import {
     Constants,
+    ModalIdentifiers,
     NotificationLevels,
     RHSStates,
 } from 'utils/constants';
@@ -145,10 +146,19 @@ class ChannelHeader extends React.PureComponent<Props> {
     };
 
     toggleChannelMembersRHS = () => {
+        const {channel, channelMembersOverride} = this.props;
+        if (channelMembersOverride && channel) {
+            this.props.actions.openModal({
+                modalId: ModalIdentifiers.CHANNEL_MEMBERS_MODAL_OVERRIDE,
+                dialogType: channelMembersOverride.component,
+                dialogProps: {channel},
+            });
+            return;
+        }
         if (this.props.rhsState === RHSStates.CHANNEL_MEMBERS) {
             this.props.actions.closeRightHandSide();
-        } else if (this.props.channel) {
-            this.props.actions.showChannelMembers(this.props.channel.id);
+        } else if (channel) {
+            this.props.actions.showChannelMembers(channel.id);
         }
     };
 

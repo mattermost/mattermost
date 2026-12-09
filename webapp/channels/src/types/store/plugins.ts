@@ -82,6 +82,7 @@ export type PluginsState = {
         ChannelIntro: ChannelIntroRegistration[];
         ChannelView: ChannelViewRegistration[];
         SidebarChannelChildren: SidebarChannelChildrenRegistration[];
+        ChannelMembersModalOverride: ChannelMembersModalOverrideRegistration[];
         PostHeader: PostHeaderComponent[];
         ComposerPlaceholder: ComposerPlaceholderRegistration[];
         ProductSwitcherMenuItem: ProductSwitcherMenuItemRegistration[];
@@ -557,6 +558,16 @@ export type SidebarChannelChildrenComponentProps = {
 export type SidebarChannelChildrenRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     component: React.ComponentType<SidebarChannelChildrenComponentProps>;
+};
+
+export type ChannelMembersModalOverrideProps = {
+    channel: Channel;
+    onExited: () => void;
+};
+
+export type ChannelMembersModalOverrideRegistration = PluginComponent & {
+    channelType: string;
+    component: React.ComponentType<ChannelMembersModalOverrideProps>;
 };
 
 export type PostHeaderComponent = PluginComponent & {

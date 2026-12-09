@@ -34,6 +34,7 @@ import {
 } from 'mattermost-redux/selectors/entities/users';
 import {getUserIdFromChannelName} from 'mattermost-redux/utils/channel_utils';
 
+import {openModal} from 'actions/views/modals';
 import {
     showPinnedPosts,
     showChannelFiles,
@@ -41,6 +42,7 @@ import {
     showChannelMembers,
 } from 'actions/views/rhs';
 import {getRhsState} from 'selectors/rhs';
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import {makeGetCustomStatus, isCustomStatusEnabled, isCustomStatusExpired} from 'selectors/views/custom_status';
 
 import {getChannelKind} from 'utils/channel_kind';
@@ -97,6 +99,7 @@ function makeMapStateToProps() {
             team: getCurrentTeam(state),
             channel,
             channelMember: getMyCurrentChannelMembership(state),
+            channelMembersOverride: channel ? getChannelMembersModalOverride(state, channel.type) : undefined,
             memberCount: stats?.member_count || 0,
             currentUser: user,
             dmUser,
@@ -130,6 +133,7 @@ const mapDispatchToProps = (dispatch: Dispatch) => ({
         updateChannelNotifyProps,
         showChannelMembers,
         fetchChannelRemotes,
+        openModal,
     }, dispatch),
 });
 

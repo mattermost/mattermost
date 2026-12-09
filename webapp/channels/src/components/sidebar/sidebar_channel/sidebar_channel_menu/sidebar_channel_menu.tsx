@@ -28,6 +28,7 @@ import * as Menu from 'components/menu';
 import {SidebarMenuTrigger} from 'components/sidebar/sidebar_menu_trigger';
 
 import {useChannelKind} from 'hooks/useChannelKind';
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import type {KindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
 import {canPopout, isChannelPopoutWindow} from 'utils/popouts/popout_windows';
@@ -60,6 +61,7 @@ const SidebarChannelMenu = ({
 }: Props) => {
     const isLeaving = useRef(false);
     const isInManagedCategory = useSelector((state: GlobalState) => isChannelInManagedCategory(state, channel.id));
+    const channelMembersOverride = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel.type));
     const channelKind = useChannelKind(channel);
 
     const {formatMessage} = useIntl();
@@ -230,8 +232,16 @@ const SidebarChannelMenu = ({
     }
 
     let addMembersMenuItem: JSX.Element | null = null;
-    if ((channel.type === Constants.PRIVATE_CHANNEL && managePrivateChannelMembers) || (channel.type === Constants.OPEN_CHANNEL && managePublicChannelMembers)) {
+    if ((channel.type === Constants.PRIVATE_CHANNEL && managePrivateChannelMembers) || (channel.type === Constants.OPEN_CHANNEL && managePublicChannelMembers) || channelMembersOverride) {
         function handleAddMembers() {
+            if (channelMembersOverride) {
+                openModal({
+                    modalId: ModalIdentifiers.CHANNEL_MEMBERS_MODAL_OVERRIDE,
+                    dialogType: channelMembersOverride.component,
+                    dialogProps: {channel},
+                });
+                return;
+            }
             openModal({
                 modalId: ModalIdentifiers.CHANNEL_INVITE,
                 dialogType: ChannelInviteModal,
