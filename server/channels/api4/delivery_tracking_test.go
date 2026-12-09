@@ -38,7 +38,7 @@ func TestDeliveryTrackingRoutesNotRegisteredWhenFlagOff(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 
 	resp, err = th.SystemAdminClient.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-		DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(true)},
+		Enable: new(true), EnableForAllChannels: new(true),
 	})
 	require.Error(t, err)
 	require.Equal(t, http.StatusNotFound, resp.StatusCode)
@@ -102,7 +102,7 @@ func TestUpdateDeliveryTrackingConfig(t *testing.T) {
 		th.RemoveLicense(t)
 
 		resp, err := th.SystemAdminClient.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-			DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(true)},
+			Enable: new(true), EnableForAllChannels: new(true),
 		})
 		require.Error(t, err)
 		CheckErrorID(t, err, "api.delivery_tracking.error.license")
@@ -119,7 +119,7 @@ func TestUpdateDeliveryTrackingConfig(t *testing.T) {
 		defer updateTestFeatureFlags(t, th, deliveryTrackingFlagOn)
 
 		resp, err := th.SystemAdminClient.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-			DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(true)},
+			Enable: new(true), EnableForAllChannels: new(true),
 		})
 		require.Error(t, err)
 		CheckErrorID(t, err, "api.delivery_tracking.error.feature_flag")
@@ -131,7 +131,7 @@ func TestUpdateDeliveryTrackingConfig(t *testing.T) {
 		defer th.RemoveLicense(t)
 
 		resp, err := th.Client.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-			DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(true)},
+			Enable: new(true), EnableForAllChannels: new(true),
 		})
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
@@ -144,8 +144,8 @@ func TestUpdateDeliveryTrackingConfig(t *testing.T) {
 		channel := th.CreatePublicChannel(t)
 
 		_, err := th.SystemAdminClient.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-			DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(false)},
-			ChannelIds:               []string{channel.Id},
+			Enable: new(true), EnableForAllChannels: new(false),
+			ChannelIds: []string{channel.Id},
 		})
 		require.NoError(t, err)
 
@@ -161,8 +161,8 @@ func TestUpdateDeliveryTrackingConfig(t *testing.T) {
 		defer th.RemoveLicense(t)
 
 		resp, err := th.SystemAdminClient.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-			DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(false)},
-			ChannelIds:               []string{},
+			Enable: new(true), EnableForAllChannels: new(false),
+			ChannelIds: []string{},
 		})
 		require.Error(t, err)
 		CheckErrorID(t, err, "model.delivery_tracking.is_valid.all_channels.app_error")
@@ -177,8 +177,8 @@ func TestUpdateDeliveryTrackingConfig(t *testing.T) {
 		require.NoError(t, err)
 
 		resp, err := th.SystemAdminClient.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-			DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(false)},
-			ChannelIds:               []string{dmChannel.Id},
+			Enable: new(true), EnableForAllChannels: new(false),
+			ChannelIds: []string{dmChannel.Id},
 		})
 		require.Error(t, err)
 		CheckErrorID(t, err, "app.delivery_tracking.dm_gm_not_allowed.app_error")
@@ -190,8 +190,8 @@ func TestUpdateDeliveryTrackingConfig(t *testing.T) {
 		defer th.RemoveLicense(t)
 
 		resp, err := th.SystemAdminClient.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-			DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(false)},
-			ChannelIds:               []string{"not-a-valid-id"},
+			Enable: new(true), EnableForAllChannels: new(false),
+			ChannelIds: []string{"not-a-valid-id"},
 		})
 		require.Error(t, err)
 		CheckErrorID(t, err, "model.delivery_tracking.is_valid.channel_id.app_error")
@@ -209,7 +209,7 @@ func TestUpdateDeliveryTrackingConfig(t *testing.T) {
 		})
 
 		_, err := th.SystemAdminClient.UpdateDeliveryTrackingConfig(context.Background(), &model.DeliveryTrackingConfig{
-			DeliveryTrackingSettings: model.DeliveryTrackingSettings{Enable: new(true), EnableForAllChannels: new(true)},
+			Enable: new(true), EnableForAllChannels: new(true),
 		})
 		require.NoError(t, err)
 
