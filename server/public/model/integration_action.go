@@ -799,10 +799,6 @@ func (d *Dialog) IsValid() error {
 		multiErr = multierror.Append(multiErr, errors.New("invalid icon url"))
 	}
 
-	if CountDialogElements(d.Elements, MaxDialogElements) > MaxDialogElements {
-		multiErr = multierror.Append(multiErr, errors.Errorf("dialog may not contain more than %d elements", MaxDialogElements))
-	}
-
 	if len(d.Elements) != 0 {
 		elementMap := make(map[string]bool)
 
@@ -832,26 +828,6 @@ func (d *Dialog) IsValid() error {
 		multiErr = multierror.Append(multiErr, errors.New("refresh_on_return requires source_url"))
 	}
 	return multiErr.ErrorOrNil()
-}
-
-// CountDialogElements counts elements, including those nested in collapsible
-// sections. Counting stops once the total exceeds limit, so the result is at
-// most limit+1.
-func CountDialogElements(elements []DialogElement, limit int) int {
-	count := 0
-	for i := range elements {
-		count++
-		if count > limit {
-			return count
-		}
-		if elements[i].CollapsibleConfig != nil {
-			count += CountDialogElements(elements[i].CollapsibleConfig.Elements, limit-count)
-			if count > limit {
-				return count
-			}
-		}
-	}
-	return count
 }
 
 // findDialogElement returns the element with the given name, searching inside

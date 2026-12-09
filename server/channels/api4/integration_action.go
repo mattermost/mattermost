@@ -147,18 +147,11 @@ type dialogElementShape struct {
 	} `json:"collapsible_config"`
 }
 
-func countDialogElementShapes(elements []dialogElementShape, limit int) int {
-	count := 0
-	for i := range elements {
-		count++
-		if count > limit {
-			return count
-		}
-		if elements[i].CollapsibleConfig != nil {
-			count += countDialogElementShapes(elements[i].CollapsibleConfig.Elements, limit-count)
-			if count > limit {
-				return count
-			}
+func countDialogElementShapes(elements []dialogElementShape) int {
+	count := len(elements)
+	for _, e := range elements {
+		if e.CollapsibleConfig != nil {
+			count += countDialogElementShapes(e.CollapsibleConfig.Elements)
 		}
 	}
 	return count
@@ -183,7 +176,7 @@ func openDialog(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if countDialogElementShapes(shape.Dialog.Elements, model.MaxDialogElements) > model.MaxDialogElements {
+	if countDialogElementShapes(shape.Dialog.Elements) > model.MaxDialogElements {
 		c.SetInvalidParamWithDetails("dialog.elements", fmt.Sprintf("dialog may not contain more than %d elements", model.MaxDialogElements))
 		return
 	}

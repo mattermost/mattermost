@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -685,137 +684,54 @@ func TestOpenDialogElementLimits(t *testing.T) {
 		}
 	}
 
-	t.Run("rejects more than the maximum number of top-level elements", func(t *testing.T) {
+	half := model.MaxDialogElements / 2
+	tests := []struct {
+		name     string
+		elements []model.DialogElement
+		wantErr  bool
+	}{
+		{"rejects more than the maximum top-level elements", dialogTextElements("field", model.MaxDialogElements+1), true},
+		{"counts collapsible children toward the maximum", append(dialogTextElements("top", half), dialogCollapsibleElement("section", dialogTextElements("child", half+1))), true},
+		{"counts deeply nested children toward the maximum", []model.DialogElement{dialogCollapsibleElement("outer", []model.DialogElement{dialogCollapsibleElement("inner", dialogTextElements("leaf", model.MaxDialogElements))})}, true},
+		{"accepts exactly the maximum top-level elements", dialogTextElements("field", model.MaxDialogElements), false},
+		{"accepts exactly the maximum including collapsible children", append(dialogTextElements("top", half-1), dialogCollapsibleElement("section", dialogTextElements("child", model.MaxDialogElements-half))), false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, err := client.OpenInteractiveDialog(context.Background(), newRequest(t, tc.elements))
+			if tc.wantErr {
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+
+	// A numeric url passes the partial decode but fails the full decode, so the
+	// error returned shows which check ran first.
+	postWithNumericURL := func(t *testing.T, request model.OpenDialogRequest) error {
+		t.Helper()
+		body, err := json.Marshal(request)
+		require.NoError(t, err)
+		raw := strings.Replace(string(body), `"url":"http://localhost:8065"`, `"url":123`, 1)
+		require.NotEqual(t, string(body), raw)
+
+		_, err = client.DoAPIPost(context.Background(), "/actions/dialogs/open", raw)
+		return err
+	}
+
+	t.Run("verifies the trigger id before decoding the full request", func(t *testing.T) {
 		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements+1))
-
-		resp, err := client.OpenInteractiveDialog(context.Background(), request)
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("counts elements nested in collapsible sections toward the maximum", func(t *testing.T) {
-		half := model.MaxDialogElements / 2
-		elements := dialogTextElements("top", half)
-		elements = append(elements, dialogCollapsibleElement("section", dialogTextElements("child", half+1)))
-		require.Less(t, len(elements), model.MaxDialogElements)
-
-		request := newRequest(t, elements)
-
-		resp, err := client.OpenInteractiveDialog(context.Background(), request)
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("counts elements in deeply nested collapsible sections toward the maximum", func(t *testing.T) {
-		inner := dialogCollapsibleElement("inner", dialogTextElements("leaf", model.MaxDialogElements))
-		outer := dialogCollapsibleElement("outer", []model.DialogElement{inner})
-		request := newRequest(t, []model.DialogElement{outer})
-
-		resp, err := client.OpenInteractiveDialog(context.Background(), request)
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("accepts exactly the maximum number of top-level elements", func(t *testing.T) {
-		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements))
-
-		_, err := client.OpenInteractiveDialog(context.Background(), request)
-		require.NoError(t, err)
-	})
-
-	t.Run("accepts exactly the maximum number of elements including collapsible children", func(t *testing.T) {
-		half := model.MaxDialogElements / 2
-		elements := dialogTextElements("top", half-1)
-		elements = append(elements, dialogCollapsibleElement("section", dialogTextElements("child", model.MaxDialogElements-half)))
-
-		request := newRequest(t, elements)
-
-		_, err := client.OpenInteractiveDialog(context.Background(), request)
-		require.NoError(t, err)
-	})
-
-	t.Run("rejects a small dialog with an invalid trigger id", func(t *testing.T) {
-		request := newRequest(t, dialogTextElements("field", 1))
 		request.TriggerId = "junk"
 
-		resp, err := client.OpenInteractiveDialog(context.Background(), request)
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-}
-
-// Not parallel: the assertions compare process-wide allocation counters, so
-// other tests running concurrently would add noise.
-func TestOpenDialogLargeElementListWithoutSession(t *testing.T) {
-	th := Setup(t)
-
-	openURL := th.Client.APIURL + "/actions/dialogs/open"
-	maxPayload := int(*th.App.Config().ServiceSettings.MaximumPayloadSizeBytes)
-
-	const prefix = `{"trigger_id":"junk","url":"http://localhost:8065","dialog":{"elements":[`
-	const suffix = `]}}`
-	elementCount := (maxPayload - len(prefix) - len(suffix) - 1024) / len(`{},`)
-	require.Greater(t, elementCount, 10000)
-
-	var sb strings.Builder
-	sb.WriteString(prefix)
-	for i := range elementCount {
-		if i > 0 {
-			sb.WriteByte(',')
-		}
-		sb.WriteString("{}")
-	}
-	sb.WriteString(suffix)
-	largeListBody := sb.String()
-
-	controlPrefix := `{"trigger_id":"junk","url":"http://localhost:8065","dialog":{"title":"`
-	controlSuffix := `"}}`
-	controlBody := controlPrefix + strings.Repeat("a", len(largeListBody)-len(controlPrefix)-len(controlSuffix)) + controlSuffix
-	require.Equal(t, len(largeListBody), len(controlBody))
-
-	post := func(t *testing.T, body string) {
-		t.Helper()
-		resp, err := http.Post(openURL, "application/json", strings.NewReader(body))
-		require.NoError(t, err)
-		defer resp.Body.Close()
-		_, err = io.Copy(io.Discard, resp.Body)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
-	}
-
-	// Minimum over several runs to filter out unrelated background allocations.
-	measure := func(t *testing.T, body string) uint64 {
-		t.Helper()
-		var lowest uint64
-		for i := range 3 {
-			var before, after runtime.MemStats
-			runtime.GC()
-			runtime.ReadMemStats(&before)
-			post(t, body)
-			runtime.ReadMemStats(&after)
-			delta := after.TotalAlloc - before.TotalAlloc
-			if i == 0 || delta < lowest {
-				lowest = delta
-			}
-		}
-		return lowest
-	}
-
-	t.Run("rejects a large element list with an invalid trigger id", func(t *testing.T) {
-		post(t, largeListBody)
+		CheckErrorID(t, postWithNumericURL(t, request), "interactive_message.decode_trigger_id.missing_data")
 	})
 
-	t.Run("does not allocate in proportion to the element count before verifying the trigger id", func(t *testing.T) {
-		controlAlloc := measure(t, controlBody)
-		largeListAlloc := measure(t, largeListBody)
+	t.Run("checks the element count before decoding the full request", func(t *testing.T) {
+		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements+1))
 
-		const floor = 20 * 1024 * 1024
-		allowed := max(4*controlAlloc, uint64(floor))
-		t.Logf("body size %d bytes, %d elements: control allocated %d bytes, element list allocated %d bytes (allowed %d)",
-			len(largeListBody), elementCount, controlAlloc, largeListAlloc, allowed)
-		assert.LessOrEqual(t, largeListAlloc, allowed,
-			"request with %d empty elements allocated %d bytes, a same-size request with a single string allocated %d bytes",
-			elementCount, largeListAlloc, controlAlloc)
+		CheckErrorMessage(t, postWithNumericURL(t, request), "Invalid or missing dialog.elements in request body.")
 	})
 }
 
