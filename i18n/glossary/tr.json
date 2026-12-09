@@ -519,5 +519,9 @@
   "message options": {
     "target": "ileti seçenekleri",
     "note": "No precedent. Built from 'ileti önceliği' (message priority) and 'biçimlendirme seçenekleri' (formatting options). Not 'İleti işlemleri', which is the Message actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "iptal etmek",
+    "note": "For sessions the catalog says 'oturumları kapatmak'. Never a bare 'İptal' label, which is the Cancel button."
   }
 }

@@ -537,5 +537,9 @@
   "message options": {
     "target": "опции за съобщението",
     "note": "Follows the catalog's „Опции за …“ for menus named „… options“ („Опции за продукта“, „Опции за дъската“). Not „Действия със съобщението“, which is Message actions."
+  },
+  "revoke": {
+    "target": "анулиране",
+    "note": "Button 'Анулиране'; token strings also use 'отмяна'. Never 'Откажи', the Cancel button."
   }
 }

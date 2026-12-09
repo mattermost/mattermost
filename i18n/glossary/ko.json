@@ -511,5 +511,9 @@
   "message options": {
     "target": "메시지 옵션",
     "note": "Follows 채널 옵션 (Channel options) and 메시지. Keep distinct from 메시지 작업, the Message actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "해지",
+    "note": "Verb: 해지하다 (세션 해지, 토큰 해지). Never 취소, which is the Cancel button: with it, the Revoke sessions dialog showed two 취소 buttons."
   }
 }

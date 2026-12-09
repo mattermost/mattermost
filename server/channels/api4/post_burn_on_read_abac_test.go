@@ -70,13 +70,11 @@ func denyBurnOnReadPolicy(th *TestHelper) {
 
 func burnOnReadScheduledPost(th *TestHelper) *model.ScheduledPost {
 	return &model.ScheduledPost{
-		Draft: model.Draft{
-			CreateAt:  model.GetMillis(),
-			UserId:    th.BasicUser.Id,
-			ChannelId: th.BasicChannel.Id,
-			Message:   "scheduled burn on read message",
-			Type:      model.PostTypeBurnOnRead,
-		},
+		CreateAt:    model.GetMillis(),
+		UserId:      th.BasicUser.Id,
+		ChannelId:   th.BasicChannel.Id,
+		Message:     "scheduled burn on read message",
+		Type:        model.PostTypeBurnOnRead,
 		ScheduledAt: model.GetMillis() + 100000,
 	}
 }
