@@ -1793,8 +1793,8 @@ func (a *App) UpdatePassword(rctx request.CTX, user *model.User, newPassword str
 
 func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User) *model.AppError {
 	if *a.Config().ServiceSettings.TerminateSessionsOnPasswordChange {
-		// Retain the requester's session if the request is user-initiated. An OAuth session is
-		// never kept, so its grant row is removed with it and no refresh token outlives it.
+		// Keep the requester's session if the request is user-initiated, unless it's an OAuth
+		// session: then it's revoked with its grant, so no refresh token outlives the change.
 		currentSession := ""
 		if rctx.Session() != nil && rctx.Session().UserId == user.Id && !rctx.Session().IsOAuth {
 			currentSession = rctx.Session().Id

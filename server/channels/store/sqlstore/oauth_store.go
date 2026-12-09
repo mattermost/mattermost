@@ -240,6 +240,9 @@ func (as SqlOAuthStore) GetPreviousAccessData(userID, clientID string) (*model.A
 	return &accessData, nil
 }
 
+// UpdateAccessData replaces the token, expiry, refresh token and audience of the user's grant for
+// the client. Returns store.ErrNotFound if the user has no grant for the client, for example
+// because it was revoked after the caller read it.
 func (as SqlOAuthStore) UpdateAccessData(accessData *model.AccessData) (*model.AccessData, error) {
 	if err := accessData.IsValid(); err != nil {
 		return nil, err
