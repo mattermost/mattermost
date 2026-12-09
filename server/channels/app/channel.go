@@ -3402,7 +3402,6 @@ func (a *App) RemoveUserFromChannel(rctx request.CTX, userIDToRemove string, rem
 }
 
 func (a *App) GetNumberOfChannelsOnTeam(rctx request.CTX, teamID string) (int, *model.AppError) {
-	// Get total number of channels on current team
 	list, err := a.Srv().Store().Channel().GetTeamChannels(teamID)
 	if err != nil {
 		var nfErr *store.ErrNotFound
@@ -3413,7 +3412,13 @@ func (a *App) GetNumberOfChannelsOnTeam(rctx request.CTX, teamID string) (int, *
 			return 0, model.NewAppError("GetNumberOfChannelsOnTeam", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
-	return len(list), nil
+	count := 0
+	for _, ch := range list {
+		if !ch.HiddenFromChannelList {
+			count++
+		}
+	}
+	return count, nil
 }
 
 func (a *App) SetActiveChannel(rctx request.CTX, userID string, channelID string) *model.AppError {

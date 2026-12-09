@@ -10824,14 +10824,16 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 	})
 
 	t.Run("GetChannelsWithUnreadsAndWithMentions excludes hidden", func(t *testing.T) {
-		_, mentions, _, gErr := ss.Channel().GetChannelsWithUnreadsAndWithMentions(rctx, []string{visible.Id, hidden.Id}, userID, model.StringMap{})
+		notifyProps := model.StringMap{model.PushNotifyProp: model.UserNotifyMention}
+		_, mentions, _, gErr := ss.Channel().GetChannelsWithUnreadsAndWithMentions(rctx, []string{visible.Id, hidden.Id}, userID, notifyProps)
 		require.NoError(t, gErr)
 		require.Contains(t, mentions, visible.Id, "visible channel with mentions must appear")
 		require.NotContains(t, mentions, hidden.Id, "hidden channel must not appear")
 	})
 
 	t.Run("GetTeamChannelsWithUnreadAndMentions excludes hidden", func(t *testing.T) {
-		_, mentions, _, gErr := ss.Channel().GetTeamChannelsWithUnreadAndMentions(rctx, teamID, userID, model.StringMap{})
+		notifyProps := model.StringMap{model.PushNotifyProp: model.UserNotifyMention}
+		_, mentions, _, gErr := ss.Channel().GetTeamChannelsWithUnreadAndMentions(rctx, teamID, userID, notifyProps)
 		require.NoError(t, gErr)
 		require.Contains(t, mentions, visible.Id, "visible channel with mentions must appear")
 		require.NotContains(t, mentions, hidden.Id, "hidden channel must not appear")
