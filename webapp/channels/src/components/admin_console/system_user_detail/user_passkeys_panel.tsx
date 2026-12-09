@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useState} from 'react';
-import {FormattedDate, FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {GenericModal} from '@mattermost/components';
@@ -11,6 +11,7 @@ import type {Passkey} from '@mattermost/types/passkeys';
 import {Client4} from 'mattermost-redux/client';
 
 import FormError from 'components/form_error';
+import {PasskeyDates} from 'components/user_settings/security/passkey_section/passkey_section';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 const messages = defineMessages({
@@ -30,15 +31,6 @@ const messages = defineMessages({
         description: 'Accessible name of the Delete button on one row of the Passkeys panel on a user\'s System Console page; {name} is the passkey\'s name.',
     },
 });
-
-const Day = ({value}: {value: number}) => (
-    <FormattedDate
-        value={value}
-        year='numeric'
-        month='short'
-        day='numeric'
-    />
-);
 
 type Props = {
     userId: string;
@@ -106,28 +98,7 @@ export default function UserPasskeysPanel({userId, username}: Props) {
                         >
                             <div className='flex-1 pr-3'>
                                 <strong className='word-break--all'>{passkey.name}</strong>
-                                <div className='light'>
-                                    <FormattedMessage
-                                        id='user.settings.passkeys.created'
-                                        defaultMessage='Created {date}'
-                                        values={{date: <Day value={passkey.create_at}/>}}
-                                    />
-                                    {' '}
-                                    <span aria-hidden='true'>{'·'}</span>
-                                    {' '}
-                                    {passkey.last_used_at === 0 ? (
-                                        <FormattedMessage
-                                            id='user.settings.passkeys.neverUsed'
-                                            defaultMessage='Never used'
-                                        />
-                                    ) : (
-                                        <FormattedMessage
-                                            id='user.settings.passkeys.lastUsed'
-                                            defaultMessage='Last used {date}'
-                                            values={{date: <Day value={passkey.last_used_at}/>}}
-                                        />
-                                    )}
-                                </div>
+                                <PasskeyDates passkey={passkey}/>
                             </div>
                             <Button
                                 emphasis='secondary'
