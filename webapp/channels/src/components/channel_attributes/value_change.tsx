@@ -57,8 +57,6 @@ type Props = {
     to: string;
     onConfirm: () => void;
     onCancel: () => void;
-
-    // Set when the host is itself a modal.
     isStacked?: boolean;
 };
 
