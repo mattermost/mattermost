@@ -1718,6 +1718,9 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 	}
 
 	newUser := userUpdate.New
+	if newUser.Email != userUpdate.Old.Email {
+		a.requestUserSessionReevaluation(rctx, newUser.Id)
+	}
 
 	if (newUser.Username != userUpdate.Old.Username) && (newUser.LastPictureUpdate <= 0) {
 		// When a username is updated and the profile is still using a default profile picture, generate a new one based on their username
@@ -2221,6 +2224,7 @@ func (a *App) UpdateUserRolesWithUser(rctx request.CTX, user *model.User, newRol
 	}
 
 	a.InvalidateCacheForUser(user.Id)
+	a.requestUserSessionReevaluation(rctx, user.Id)
 	a.ClearSessionCacheForUser(user.Id)
 
 	if sendWebSocketEvent {
@@ -2577,6 +2581,7 @@ func (a *App) VerifyUserEmail(rctx request.CTX, userID, email string) *model.App
 	}
 
 	a.InvalidateCacheForUser(userID)
+	a.requestUserSessionReevaluation(rctx, userID)
 
 	user, err := a.GetUser(rctx, userID)
 	if err != nil {
@@ -2974,6 +2979,7 @@ func (a *App) PromoteGuestToUser(rctx request.CTX, user *model.User, requestorId
 	if nErr != nil {
 		return model.NewAppError("PromoteGuestToUser", "app.user.promote_guest.user_update.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
+	a.requestUserSessionReevaluation(rctx, user.Id)
 	userTeams, nErr := a.Srv().Store().Team().GetTeamsByUserId(user.Id)
 	if nErr != nil {
 		return model.NewAppError("PromoteGuestToUser", "app.team.get_all.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
@@ -3040,6 +3046,7 @@ func (a *App) DemoteUserToGuest(rctx request.CTX, user *model.User) *model.AppEr
 	if nErr != nil {
 		return model.NewAppError("DemoteUserToGuest", "app.user.demote_user_to_guest.user_update.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
+	a.requestUserSessionReevaluation(rctx, user.Id)
 
 	a.sendUpdatedUserEvent(demotedUser)
 	if uErr := a.ch.srv.platform.UpdateSessionsIsGuest(rctx, demotedUser, demotedUser.IsGuest()); uErr != nil {

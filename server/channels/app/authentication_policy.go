@@ -12,6 +12,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -163,7 +164,7 @@ func (a *App) checkAuthenticationPolicy(where string, policy *model.Authenticati
 }
 
 // CreateAuthenticationPolicy adds policy just above the Default policy.
-func (a *App) CreateAuthenticationPolicy(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+func (a *App) CreateAuthenticationPolicy(rctx request.CTX, policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
 	const where = "CreateAuthenticationPolicy"
 	if err := a.checkAuthPoliciesEnabled(where); err != nil {
 		return nil, err
@@ -182,7 +183,7 @@ func (a *App) CreateAuthenticationPolicy(policy *model.AuthenticationPolicy) (*m
 	if err != nil {
 		return nil, model.NewAppError(where, "app.authentication_policy.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	a.authenticationPoliciesChanged()
+	a.authenticationPoliciesChanged(rctx)
 	return saved, nil
 }
 
@@ -190,7 +191,7 @@ func (a *App) CreateAuthenticationPolicy(policy *model.AuthenticationPolicy) (*m
 // policies are changed where their settings live. Turning a policy off and
 // nothing else needs no license, so an expired or lower license still allows
 // it.
-func (a *App) UpdateAuthenticationPolicy(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+func (a *App) UpdateAuthenticationPolicy(rctx request.CTX, policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
 	const where = "UpdateAuthenticationPolicy"
 	if err := a.checkAuthPoliciesEnabled(where); err != nil {
 		return nil, err
@@ -221,13 +222,13 @@ func (a *App) UpdateAuthenticationPolicy(policy *model.AuthenticationPolicy) (*m
 		}
 		return nil, model.NewAppError(where, "app.authentication_policy.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	a.authenticationPoliciesChanged()
+	a.authenticationPoliciesChanged(rctx)
 	return updated, nil
 }
 
 // DeleteAuthenticationPolicy removes a policy an admin created. It needs no
 // license, so an expired or lower license still allows it.
-func (a *App) DeleteAuthenticationPolicy(id string) error {
+func (a *App) DeleteAuthenticationPolicy(rctx request.CTX, id string) error {
 	const where = "DeleteAuthenticationPolicy"
 	if err := a.checkAuthPoliciesEnabled(where); err != nil {
 		return err
@@ -245,13 +246,13 @@ func (a *App) DeleteAuthenticationPolicy(id string) error {
 		}
 		return model.NewAppError(where, "app.authentication_policy.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	a.authenticationPoliciesChanged()
+	a.authenticationPoliciesChanged(rctx)
 	return nil
 }
 
 // ReorderAuthenticationPolicies puts the policies admins created in the order
 // of ids. Emergency access stays first and Default last.
-func (a *App) ReorderAuthenticationPolicies(ids []string) ([]*model.AuthenticationPolicy, error) {
+func (a *App) ReorderAuthenticationPolicies(rctx request.CTX, ids []string) ([]*model.AuthenticationPolicy, error) {
 	const where = "ReorderAuthenticationPolicies"
 	if err := a.checkAuthPoliciesEnabled(where); err != nil {
 		return nil, err
@@ -265,15 +266,17 @@ func (a *App) ReorderAuthenticationPolicies(ids []string) ([]*model.Authenticati
 		}
 		return nil, model.NewAppError(where, "app.authentication_policy.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	a.authenticationPoliciesChanged()
+	a.authenticationPoliciesChanged(rctx)
 	return a.GetAuthenticationPolicies()
 }
 
-// authenticationPoliciesChanged reads the policies again on this node and
-// tells the other nodes to do the same. The change is saved, so a failed
-// read here is left to the timer.
-func (a *App) authenticationPoliciesChanged() {
+// authenticationPoliciesChanged reads the policies again on this node, tells
+// the other nodes to do the same and re-evaluates everyone's sessions in the
+// background. The change is saved, so a failed read here is left to the
+// timer.
+func (a *App) authenticationPoliciesChanged(rctx request.CTX) {
 	a.Srv().refreshAuthenticationPolicies()
+	a.requestSessionReevaluation(rctx, nil)
 	if a.Cluster() != nil {
 		a.Cluster().SendClusterMessage(&model.ClusterMessage{
 			Event:            model.ClusterEventAuthSettingsChanged,

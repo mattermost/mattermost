@@ -104,8 +104,17 @@ func setupAuthenticationPolicies(t *testing.T, th *TestHelper) *fakePolicyChecke
 	t.Cleanup(func() {
 		th.App.Srv().AuthenticationPolicy = nil
 		th.App.Srv().SetLicense(nil)
+		deleteReevaluationJobs(t, th)
 	})
 	return checker
+}
+
+// deleteReevaluationJobs keeps the re-evaluations a test asked for from
+// running against a later test's sessions.
+func deleteReevaluationJobs(t *testing.T, th *TestHelper) {
+	t.Helper()
+	_, err := th.GetSqlStore().GetMaster().Exec("DELETE FROM Jobs WHERE Type = $1", model.JobTypeAuthSessionReevaluation)
+	require.NoError(t, err)
 }
 
 func newAppTestPolicy(name string) *model.AuthenticationPolicy {
@@ -147,7 +156,7 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 	checker := setupAuthenticationPolicies(t, th)
 	cluster.reset()
 
-	admins, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("Admins"))
+	admins, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Admins"))
 	require.NoError(t, err)
 	assert.True(t, model.IsValidId(admins.Id))
 	assert.Equal(t, 1, admins.Position)
@@ -159,10 +168,10 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 	guests := newAppTestPolicy("Guests")
 	guests.Id = model.NewId()
 	guests.BuiltIn = model.AuthenticationPolicyBuiltInDefault
-	_, err = th.App.CreateAuthenticationPolicy(guests)
+	_, err = th.App.CreateAuthenticationPolicy(th.Context, guests)
 	assert.Equal(t, "model.authentication_policy.is_valid.built_in.app_error", appErrorId(t, err))
 	guests.BuiltIn = ""
-	guests, err = th.App.CreateAuthenticationPolicy(guests)
+	guests, err = th.App.CreateAuthenticationPolicy(th.Context, guests)
 	require.NoError(t, err)
 
 	all, err := th.App.GetAuthenticationPolicies()
@@ -183,7 +192,7 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 		changed.Name = "System admins"
 		changed.Position = 7
 		changed.CreateAt = 1
-		updated, err := th.App.UpdateAuthenticationPolicy(changed)
+		updated, err := th.App.UpdateAuthenticationPolicy(th.Context, changed)
 		require.NoError(t, err)
 		assert.Equal(t, "System admins", updated.Name)
 		assert.Equal(t, 1, updated.Position, "position changes only by reordering")
@@ -193,12 +202,12 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 
 		missing := changed.Clone()
 		missing.Id = model.NewId()
-		_, err = th.App.UpdateAuthenticationPolicy(missing)
+		_, err = th.App.UpdateAuthenticationPolicy(th.Context, missing)
 		assert.Equal(t, "app.authentication_policy.not_found.app_error", appErrorId(t, err))
 
 		invalid := updated.Clone()
 		invalid.AllowedProviderIds = nil
-		_, err = th.App.UpdateAuthenticationPolicy(invalid)
+		_, err = th.App.UpdateAuthenticationPolicy(th.Context, invalid)
 		assert.Equal(t, "model.authentication_policy.is_valid.allowed_provider_ids.app_error", appErrorId(t, err))
 	})
 
@@ -208,31 +217,31 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 			require.NoError(t, err)
 			changed := newAppTestPolicy("Renamed")
 			changed.Id = p.Id
-			_, err = th.App.UpdateAuthenticationPolicy(changed)
+			_, err = th.App.UpdateAuthenticationPolicy(th.Context, changed)
 			assert.Equal(t, "app.authentication_policy.built_in.app_error", appErrorId(t, err), builtIn)
-			assert.Equal(t, "app.authentication_policy.built_in.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(p.Id)), builtIn)
+			assert.Equal(t, "app.authentication_policy.built_in.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(th.Context, p.Id)), builtIn)
 		}
 	})
 
 	t.Run("reorder", func(t *testing.T) {
 		cluster.reset()
-		ordered, err := th.App.ReorderAuthenticationPolicies([]string{guests.Id, admins.Id})
+		ordered, err := th.App.ReorderAuthenticationPolicies(th.Context, []string{guests.Id, admins.Id})
 		require.NoError(t, err)
 		require.Len(t, ordered, 4)
 		assert.Equal(t, guests.Id, ordered[1].Id)
 		assert.Equal(t, []string{"Emergency access", "Guests", "System admins", "Default"}, cachedPolicyNames(t, th))
 		assert.Equal(t, 1, authSettingsMessages(cluster))
 
-		_, err = th.App.ReorderAuthenticationPolicies([]string{guests.Id})
+		_, err = th.App.ReorderAuthenticationPolicies(th.Context, []string{guests.Id})
 		assert.Equal(t, "app.authentication_policy.order.app_error", appErrorId(t, err))
 	})
 
 	t.Run("delete", func(t *testing.T) {
 		cluster.reset()
-		require.NoError(t, th.App.DeleteAuthenticationPolicy(guests.Id))
+		require.NoError(t, th.App.DeleteAuthenticationPolicy(th.Context, guests.Id))
 		assert.Equal(t, []string{"Emergency access", "System admins", "Default"}, cachedPolicyNames(t, th))
 		assert.Equal(t, 1, authSettingsMessages(cluster))
-		assert.Equal(t, "app.authentication_policy.not_found.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(guests.Id)))
+		assert.Equal(t, "app.authentication_policy.not_found.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(th.Context, guests.Id)))
 	})
 }
 
@@ -242,9 +251,9 @@ func TestAuthenticationPolicyLicenseDrop(t *testing.T) {
 	th := Setup(t)
 	checker := setupAuthenticationPolicies(t, th)
 
-	first, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("First"))
+	first, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("First"))
 	require.NoError(t, err)
-	second, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("Second"))
+	second, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Second"))
 	require.NoError(t, err)
 
 	for name, license := range map[string]*model.License{
@@ -259,27 +268,27 @@ func TestAuthenticationPolicyLicenseDrop(t *testing.T) {
 			_, err := th.App.GetAuthenticationPolicies()
 			require.NoError(t, err, "policies can be viewed")
 
-			_, err = th.App.CreateAuthenticationPolicy(newAppTestPolicy("Third"))
+			_, err = th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Third"))
 			assert.Equal(t, "app.authentication_policy.license.app_error", appErrorId(t, err))
 
 			renamed := first.Clone()
 			renamed.Name = "Renamed"
-			_, err = th.App.UpdateAuthenticationPolicy(renamed)
+			_, err = th.App.UpdateAuthenticationPolicy(th.Context, renamed)
 			assert.Equal(t, "app.authentication_policy.license.app_error", appErrorId(t, err))
 
-			_, err = th.App.ReorderAuthenticationPolicies([]string{second.Id, first.Id})
+			_, err = th.App.ReorderAuthenticationPolicies(th.Context, []string{second.Id, first.Id})
 			assert.Equal(t, "app.authentication_policy.license.app_error", appErrorId(t, err))
 
 			off := first.Clone()
 			off.Mode = model.AuthenticationPolicyModeOff
-			updated, err := th.App.UpdateAuthenticationPolicy(off)
+			updated, err := th.App.UpdateAuthenticationPolicy(th.Context, off)
 			require.NoError(t, err, "a policy can be turned off")
 			assert.Equal(t, model.AuthenticationPolicyModeOff, updated.Mode)
 			assert.Equal(t, calls, checker.calls(), "turning off checks nothing the license limits")
 
 			on := updated.Clone()
 			on.Mode = model.AuthenticationPolicyModeEnforced
-			_, err = th.App.UpdateAuthenticationPolicy(on)
+			_, err = th.App.UpdateAuthenticationPolicy(th.Context, on)
 			assert.Equal(t, "app.authentication_policy.license.app_error", appErrorId(t, err), "turning it on again is an edit")
 		})
 	}
@@ -290,21 +299,21 @@ func TestAuthenticationPolicyLicenseDrop(t *testing.T) {
 
 		renamed := second.Clone()
 		renamed.Name = "Renamed"
-		_, err := th.App.UpdateAuthenticationPolicy(renamed)
+		_, err := th.App.UpdateAuthenticationPolicy(th.Context, renamed)
 		assert.Equal(t, "app.authentication_policy.tier.app_error", appErrorId(t, err))
 		assert.Equal(t, http.StatusForbidden, model.AsAppError(err).StatusCode)
 
 		off := second.Clone()
 		off.Mode = model.AuthenticationPolicyModeOff
-		_, err = th.App.UpdateAuthenticationPolicy(off)
+		_, err = th.App.UpdateAuthenticationPolicy(th.Context, off)
 		require.NoError(t, err)
-		require.NoError(t, th.App.DeleteAuthenticationPolicy(second.Id))
+		require.NoError(t, th.App.DeleteAuthenticationPolicy(th.Context, second.Id))
 	})
 
 	t.Run("Entry counts as Enterprise", func(t *testing.T) {
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuMattermostEntry))
 		t.Cleanup(func() { th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise)) })
-		_, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("Entry"))
+		_, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Entry"))
 		require.NoError(t, err)
 	})
 }
@@ -316,7 +325,7 @@ func TestAuthenticationPolicyChecks(t *testing.T) {
 	t.Run("an expression that does not compile", func(t *testing.T) {
 		checker.err = errors.New(`who: Syntax error: mismatched input '<EOF>'`)
 		t.Cleanup(func() { checker.err = nil })
-		_, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("Broken"))
+		_, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Broken"))
 		appErr := model.AsAppError(err)
 		require.NotNil(t, appErr)
 		assert.Equal(t, "app.authentication_policy.expression.app_error", appErr.Id)
@@ -327,18 +336,18 @@ func TestAuthenticationPolicyChecks(t *testing.T) {
 	t.Run("a server that cannot check expressions refuses", func(t *testing.T) {
 		th.App.Srv().AuthenticationPolicy = nil
 		t.Cleanup(func() { th.App.Srv().AuthenticationPolicy = checker })
-		_, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("Unchecked"))
+		_, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Unchecked"))
 		assert.Equal(t, "app.authentication_policy.unavailable.app_error", appErrorId(t, err))
 	})
 
 	t.Run("an attached session policy must exist", func(t *testing.T) {
 		p := newAppTestPolicy("Sessions")
 		p.SessionPolicyId = model.NewId()
-		_, err := th.App.CreateAuthenticationPolicy(p)
+		_, err := th.App.CreateAuthenticationPolicy(th.Context, p)
 		assert.Equal(t, "app.authentication_policy.session_policy_not_found.app_error", appErrorId(t, err))
 
 		p.SessionPolicyId = builtInSessionPolicy(t, th, model.SessionPolicyBuiltInSSO).Id
-		saved, err := th.App.CreateAuthenticationPolicy(p)
+		saved, err := th.App.CreateAuthenticationPolicy(th.Context, p)
 		require.NoError(t, err)
 		assert.Equal(t, p.SessionPolicyId, saved.SessionPolicyId)
 	})
@@ -347,7 +356,7 @@ func TestAuthenticationPolicyChecks(t *testing.T) {
 		before, err := th.App.GetAuthenticationPolicies()
 		require.NoError(t, err)
 		p := newAppTestPolicy("")
-		_, err = th.App.CreateAuthenticationPolicy(p)
+		_, err = th.App.CreateAuthenticationPolicy(th.Context, p)
 		assert.Equal(t, "model.authentication_policy.is_valid.name.app_error", appErrorId(t, err))
 		after, err := th.App.GetAuthenticationPolicies()
 		require.NoError(t, err)
@@ -358,7 +367,7 @@ func TestAuthenticationPolicyChecks(t *testing.T) {
 func TestAuthenticationPolicyFlagOff(t *testing.T) {
 	th := Setup(t)
 	checker := setupAuthenticationPolicies(t, th)
-	saved, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("Saved"))
+	saved, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Saved"))
 	require.NoError(t, err)
 	th.App.Srv().platform.SetMultiAuthPolicyEnabled(false)
 
@@ -367,13 +376,13 @@ func TestAuthenticationPolicyFlagOff(t *testing.T) {
 	assert.Equal(t, http.StatusNotImplemented, model.AsAppError(err).StatusCode)
 	_, err = th.App.GetAuthenticationPolicy(saved.Id)
 	assert.Equal(t, "app.authentication_policy.disabled.app_error", appErrorId(t, err))
-	_, err = th.App.CreateAuthenticationPolicy(newAppTestPolicy("New"))
+	_, err = th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("New"))
 	assert.Equal(t, "app.authentication_policy.disabled.app_error", appErrorId(t, err))
-	_, err = th.App.UpdateAuthenticationPolicy(saved)
+	_, err = th.App.UpdateAuthenticationPolicy(th.Context, saved)
 	assert.Equal(t, "app.authentication_policy.disabled.app_error", appErrorId(t, err))
-	_, err = th.App.ReorderAuthenticationPolicies([]string{saved.Id})
+	_, err = th.App.ReorderAuthenticationPolicies(th.Context, []string{saved.Id})
 	assert.Equal(t, "app.authentication_policy.disabled.app_error", appErrorId(t, err))
-	assert.Equal(t, "app.authentication_policy.disabled.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(saved.Id)))
+	assert.Equal(t, "app.authentication_policy.disabled.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(th.Context, saved.Id)))
 	assert.Equal(t, 1, checker.calls())
 
 	stored, err := th.App.Srv().Store().AuthenticationPolicy().Get(saved.Id)
@@ -414,7 +423,7 @@ func TestAuthenticationPolicyCache(t *testing.T) {
 	t.Run("a failed read keeps the last policies read", func(t *testing.T) {
 		th := Setup(t)
 		setupAuthenticationPolicies(t, th)
-		_, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("Kept"))
+		_, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Kept"))
 		require.NoError(t, err)
 		breakPolicies(t, th)
 

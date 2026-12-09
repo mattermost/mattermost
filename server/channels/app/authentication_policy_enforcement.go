@@ -223,6 +223,7 @@ func (a *App) passwordSignInPolicyAsksForCode(rctx request.CTX, user *model.User
 // sign-in that may go ahead.
 type signInAdmission struct {
 	verdict   *model.AuthenticationPolicyVerdict
+	facts     model.AuthenticationPolicySignIn
 	setUpOwed bool
 	emergency bool
 }
@@ -254,7 +255,12 @@ func (a *App) admitSignIn(rctx request.CTX, r *http.Request, user *model.User, o
 		a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, verdict, err)
 		return nil, err
 	}
-	return &signInAdmission{verdict: verdict, setUpOwed: owed == model.PendingSignInPurposeSetup, emergency: emergency}, nil
+	return &signInAdmission{
+		verdict:   verdict,
+		facts:     policySignIn(rctx, signInPolicyProvider(user, opts.SignIn), signInClientType(r, opts.IsMobile)),
+		setUpOwed: owed == model.PendingSignInPurposeSetup,
+		emergency: emergency,
+	}, nil
 }
 
 // stamp writes the deciding policies on a session about to be created.
@@ -264,6 +270,9 @@ func (s *signInAdmission) stamp(session *model.Session) {
 	}
 	session.AuthPolicyId = s.verdict.PolicyId
 	session.SessionPolicyId = s.verdict.SessionPolicyId
+	session.AddProp(model.SessionPropSignInIPAddress, s.facts.IPAddress)
+	session.AddProp(model.SessionPropSignInClient, s.facts.Client)
+	session.AddProp(model.SessionPropSignInBrowser, s.facts.Browser)
 	if s.setUpOwed {
 		session.AddProp(model.SessionPropMfaSetUpOwed, "true")
 	}

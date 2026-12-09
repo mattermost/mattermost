@@ -122,7 +122,7 @@ func (a *App) UpdateEmergencyAccessPolicy(rctx request.CTX, patch *model.Emergen
 	if err != nil {
 		return nil, model.NewAppError(where, "app.authentication_policy.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	a.authenticationPoliciesChanged()
+	a.authenticationPoliciesChanged(rctx)
 	return updated, nil
 }
 

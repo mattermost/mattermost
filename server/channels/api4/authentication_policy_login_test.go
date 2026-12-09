@@ -21,7 +21,7 @@ import (
 func TestLoginEnforcesAuthenticationPolicies(t *testing.T) {
 	th := setupAuthenticationPoliciesAPI(t)
 	checker := th.App.Srv().AuthenticationPolicy.(*mocks.AuthenticationPolicyInterface)
-	policy, err := th.App.CreateAuthenticationPolicy(newAPITestPolicy("Admins"))
+	policy, err := th.App.CreateAuthenticationPolicy(th.Context, newAPITestPolicy("Admins"))
 	require.NoError(t, err)
 
 	decide := func(t *testing.T, outcome model.AuthenticationPolicyOutcome) {

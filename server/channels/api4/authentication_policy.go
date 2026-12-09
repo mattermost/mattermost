@@ -126,7 +126,7 @@ func createAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Reque
 	if !canAttachSessionPolicy(c, policy.SessionPolicyId) {
 		return
 	}
-	saved, err := c.App.CreateAuthenticationPolicy(policy)
+	saved, err := c.App.CreateAuthenticationPolicy(c.AppContext, policy)
 	if err != nil {
 		c.Err = model.AsAppError(err)
 		return
@@ -172,7 +172,7 @@ func updateAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Reque
 	if policy.SessionPolicyId != old.SessionPolicyId && !canAttachSessionPolicy(c, policy.SessionPolicyId) {
 		return
 	}
-	updated, err := c.App.UpdateAuthenticationPolicy(policy)
+	updated, err := c.App.UpdateAuthenticationPolicy(c.AppContext, policy)
 	if err != nil {
 		c.Err = model.AsAppError(err)
 		return
@@ -197,7 +197,7 @@ func deleteAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Reque
 		c.SetPermissionError(model.PermissionSysconsoleWriteAuthenticationPolicies)
 		return
 	}
-	if err := c.App.DeleteAuthenticationPolicy(c.Params.PolicyId); err != nil {
+	if err := c.App.DeleteAuthenticationPolicy(c.AppContext, c.Params.PolicyId); err != nil {
 		c.Err = model.AsAppError(err)
 		return
 	}
@@ -220,7 +220,7 @@ func reorderAuthenticationPolicies(c *Context, w http.ResponseWriter, r *http.Re
 		c.SetPermissionError(model.PermissionSysconsoleWriteAuthenticationPolicies)
 		return
 	}
-	policies, err := c.App.ReorderAuthenticationPolicies(order.Ids)
+	policies, err := c.App.ReorderAuthenticationPolicies(c.AppContext, order.Ids)
 	if err != nil {
 		c.Err = model.AsAppError(err)
 		return

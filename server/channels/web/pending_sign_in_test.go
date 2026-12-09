@@ -257,7 +257,7 @@ func TestCompleteSamlEnforcesAuthenticationPolicies(t *testing.T) {
 	checker.On("CheckPolicy", mock.Anything, mock.Anything).Return(nil)
 	th.App.Srv().AuthenticationPolicy = checker
 	t.Cleanup(func() { th.App.Srv().AuthenticationPolicy = nil })
-	policy, err := th.App.CreateAuthenticationPolicy(&model.AuthenticationPolicy{
+	policy, err := th.App.CreateAuthenticationPolicy(th.Context, &model.AuthenticationPolicy{
 		Name:               "Contractors",
 		Mode:               model.AuthenticationPolicyModeEnforced,
 		Who:                "true",
