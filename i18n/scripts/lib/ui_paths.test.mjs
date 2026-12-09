@@ -106,6 +106,15 @@ describe('ui paths', () => {
         assert.deepEqual(missing('lt', english, 'Ekranas rodo tekstą. Eikite į Nustatymai > Vaizdas.'), ['Display']);
     });
 
+    test('only the words against a separator are a translated path\'s steps', () => {
+        const missing = (value) => new Labels(repo, 'lt').missing('Go to Settings > Display.', value).map(({step}) => step);
+        assert.deepEqual(missing('Ekranas rodo tekstą ir Nustatymai > Vaizdas.'), ['Display']);
+        assert.deepEqual(missing('Eikite į Nustatymai paskyros > Ekranas.'), ['Settings']);
+        assert.deepEqual(missing('Eikite į „Nustatymai“ > „Ekranas“.'), []);
+        assert.deepEqual(missing('Eikite į <b>Nustatymai</b> > <b>Ekranas</b>.'), []);
+        assert.deepEqual(missing('Eikite į Nustatymai > į Ekranas.'), []);
+    });
+
     test('a label inflected for the sentence is still the label', () => {
         const missing = (value) => new Labels(repo, 'ru').missing('in System Console > Users', value).map(({step}) => step);
         assert.deepEqual(missing('в Системной консоли > Пользователи'), []);

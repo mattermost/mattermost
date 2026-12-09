@@ -140,6 +140,7 @@ const wordsOf = (text) => normal(text).match(/[\p{L}\p{M}\p{N}']+/gu) || [];
 // most of its stem with a word of the text, in the same order. A language
 // written without spaces is matched as written.
 const stem = (word) => word.slice(0, Math.max(Math.min(word.length, 3), Math.ceil(word.length * 0.6)));
+const startsAt = (words, stems, i) => stems.every((s, j) => words[i + j]?.startsWith(s));
 function contains(value, label) {
     const text = normal(flatten(value));
     if (text.includes(labelText(label))) {
@@ -147,12 +148,39 @@ function contains(value, label) {
     }
     const words = wordsOf(text);
     const stems = wordsOf(labelText(label)).map(stem);
-    for (let i = 0; stems.length && i + stems.length <= words.length; i++) {
-        if (stems.every((s, j) => words[i + j].startsWith(s))) {
-            return true;
-        }
+    return stems.length > 0 && words.some((_, i) => startsAt(words, stems, i));
+}
+
+// A translated path's steps sit against its separators, so the text either
+// side of each is read from the separator only: the start of the text after
+// one, the end of the text before. One short word may come between, an article
+// or preposition, "l'Affichage". The sentence around the path is no step.
+const MARKUP = /<\/?[A-Za-z][^<>]*>|\{\{[^}]*\}\}|\{[^{}]*\}/gu;
+const EDGES = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
+const SHORT = 4;
+const letters = (text) => text.match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+
+function sides(value) {
+    const parts = flatten(value).replace(MARKUP, ' ').split(SEPARATOR).map((part) => normal(part).replace(EDGES, ''));
+    return parts.flatMap((text, i) => [
+        ...(i > 0 ? [{text, end: false}] : []),
+        ...(i < parts.length - 1 ? [{text, end: true}] : []),
+    ]);
+}
+
+function borders({text, end}, label) {
+    const plain = labelText(label);
+    if (end ? text.endsWith(plain) : text.startsWith(plain)) {
+        return true;
     }
-    return false;
+    const words = letters(text);
+    const stems = letters(plain).map(stem);
+    if (end) {
+        words.reverse();
+        stems.reverse();
+    }
+    const at = (i) => stems.every((s, j) => words[i + j]?.startsWith(s));
+    return stems.length > 0 && (at(0) || (words[0]?.length <= SHORT && at(1)));
 }
 
 /**
@@ -196,12 +224,11 @@ export class Labels {
 
     /**
      * The steps of english's paths, as of() gives them, whose labels value uses
-     * none of. Where value writes a path too, only the path is read: a label's
-     * word elsewhere in the sentence is no step.
+     * none of. Where value writes a path too, only the path's steps are read.
      */
     missing(english, value) {
-        const paths = flatten(value).split(BOUNDARY).filter((chunk) => SEPARATOR.test(chunk));
-        const text = paths.length ? paths.join('\n') : value;
-        return this.of(english).filter(({found}) => !found.some(([label]) => contains(text, label)));
+        const around = sides(value);
+        const uses = around.length ? (label) => around.some((side) => borders(side, label)) : (label) => contains(value, label);
+        return this.of(english).filter(({found}) => !found.some(([label]) => uses(label)));
     }
 }
