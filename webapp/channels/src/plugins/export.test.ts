@@ -10,7 +10,7 @@ import {LogLevel} from '@mattermost/types/client4';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {act, render} from 'tests/react_testing_utils';
+import {act, render, renderWithContext, screen} from 'tests/react_testing_utils';
 import messageHtmlToComponent from 'utils/message_html_to_component';
 
 import './export';
@@ -50,6 +50,22 @@ describe('window JSX runtime exports', () => {
         expect(ref.current).toBe(renderedChild);
         expect(child.key).toBe('child-key');
         expect(fragment.key).toBe('fragment-key');
+    });
+});
+
+describe('window.ReactIntl', () => {
+    test('still provides injectIntl for plugins built against react-intl before 10', () => {
+        type Props = {intl: {formatMessage: (descriptor: {id: string; defaultMessage: string}) => string}};
+        class LegacyPluginComponent extends React.PureComponent<Props> {
+            render() {
+                return this.props.intl.formatMessage({id: 'plugin.legacy', defaultMessage: 'Injected by the host'});
+            }
+        }
+
+        const Wrapped = (window as any).ReactIntl.injectIntl(LegacyPluginComponent);
+        renderWithContext(React.createElement(Wrapped));
+
+        expect(screen.getByText('Injected by the host')).toBeInTheDocument();
     });
 });
 
