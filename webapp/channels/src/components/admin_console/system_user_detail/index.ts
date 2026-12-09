@@ -19,7 +19,7 @@ import {setNavigationBlocked} from 'actions/admin_actions';
 import {openModal} from 'actions/views/modals';
 import {getShowLockedManageUserSettings, getShowManageUserSettings} from 'selectors/admin_console';
 
-import {isEnterpriseLicense} from 'utils/license_utils';
+import {isEnterpriseLicense, isMinimumProfessionalLicense} from 'utils/license_utils';
 
 import SystemUserDetail from './system_user_detail';
 
@@ -31,6 +31,7 @@ function mapStateToProps(state: GlobalState) {
 
     const showManageUserSettings = getShowManageUserSettings(state);
     const showLockedManageUserSettings = getShowLockedManageUserSettings(state);
+    const isSystemAdmin = haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM});
 
     return {
         currentUserId: getCurrentUserId(state),
@@ -39,7 +40,10 @@ function mapStateToProps(state: GlobalState) {
         ldapPictureAttributeSet: config?.LdapPictureAttributeSet === 'true',
         customProfileAttributeEnabled,
         customProfileAttributeFields,
-        canEditAdminManaged: haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM}),
+        canEditAdminManaged: isSystemAdmin,
+
+        // The server lets only system admins see another user's passkeys.
+        showPasskeys: isSystemAdmin && config?.FeatureFlagPasskeys === 'true' && license.IsLicensed === 'true' && isMinimumProfessionalLicense(license),
         showManageUserSettings,
         showLockedManageUserSettings,
     };
