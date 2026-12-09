@@ -150,8 +150,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).DecryptRemoteClus
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAccessControlPolicy
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAcknowledgementForPost
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAcknowledgementForPostWithModel
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAllExpiredPluginKeys
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAllKeysForPlugin
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteBrandImage
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteChannelBookmark
@@ -1203,7 +1201,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getChannelMemb
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getChannelMemberLastViewedAt
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getDirectChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getFileInfo
-github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getPluginKey
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).listDirectory
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).listExportDirectory
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).mergeChannelHigherScopedPermissions
