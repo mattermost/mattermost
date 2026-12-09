@@ -851,10 +851,12 @@ func (s SqlChannelStore) Update(rctx request.CTX, channel *model.Channel) (_ *mo
 	return updatedChannel, nil
 }
 
-// UpdatePrivacy writes only the channel's Type and Discoverable flag, so it can
-// be used on an archived channel, which Update refuses. It returns the stored
-// channel.
-func (s SqlChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel) (_ *model.Channel, err error) {
+// UpdateArchivedPrivacy writes only the Type and Discoverable flag of an
+// archived public or private channel, which Update refuses. The stored row,
+// not the caller's copy, must be archived and public or private: otherwise it
+// returns ErrConflict, or ErrNotFound when there is no such channel. It returns
+// the stored channel.
+func (s SqlChannelStore) UpdateArchivedPrivacy(rctx request.CTX, channel *model.Channel) (_ *model.Channel, err error) {
 	if channel.Type != model.ChannelTypeOpen && channel.Type != model.ChannelTypePrivate {
 		return nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
 	}
@@ -868,12 +870,19 @@ func (s SqlChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel)
 	}
 	defer finalizeTransactionX(transaction, &err)
 
-	if _, err = transaction.Exec(`UPDATE Channels
+	res, err := transaction.Exec(`UPDATE Channels
 		SET Type = ?,
 			Discoverable = ?,
 			UpdateAt = ?
-		WHERE Id = ?`, channel.Type, channel.Discoverable, model.GetMillis(), channel.Id); err != nil {
+		WHERE Id = ?
+			AND DeleteAt != 0
+			AND Type IN (?, ?)`, channel.Type, channel.Discoverable, model.GetMillis(), channel.Id, model.ChannelTypeOpen, model.ChannelTypePrivate)
+	if err != nil {
 		return nil, errors.Wrapf(err, "failed to update privacy of channel with id=%s", channel.Id)
+	}
+	count, err := res.RowsAffected()
+	if err != nil {
+		return nil, errors.Wrap(err, "error while getting rowsAffected in UpdateArchivedPrivacy")
 	}
 
 	stored := model.Channel{}
@@ -882,6 +891,9 @@ func (s SqlChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel)
 			return nil, store.NewErrNotFound("Channel", channel.Id)
 		}
 		return nil, errors.Wrapf(err, "failed to find channel with id=%s", channel.Id)
+	}
+	if count == 0 {
+		return nil, store.NewErrConflict("Channel", errors.New("channel is not an archived public or private channel"), "id="+channel.Id)
 	}
 
 	if err = s.upsertPublicChannelT(transaction, &stored); err != nil {

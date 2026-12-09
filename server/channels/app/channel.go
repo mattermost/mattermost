@@ -874,17 +874,24 @@ func (a *App) updateChannel(rctx request.CTX, channel *model.Channel, privacyOnl
 		}
 	}
 
+	var stored *model.Channel
 	var err error
 	if privacyOnly {
-		channel, err = a.Srv().Store().Channel().UpdatePrivacy(rctx, channel)
+		stored, err = a.Srv().Store().Channel().UpdateArchivedPrivacy(rctx, channel)
 	} else {
-		_, err = a.Srv().Store().Channel().Update(rctx, channel)
+		stored, err = a.Srv().Store().Channel().Update(rctx, channel)
 	}
 	if err != nil {
 		var appErr *model.AppError
 		var uniqueConstraintErr *store.ErrUniqueConstraint
 		var invErr *store.ErrInvalidInput
+		var conflictErr *store.ErrConflict
+		var nfErr *store.ErrNotFound
 		switch {
+		case errors.As(err, &conflictErr):
+			return nil, model.NewAppError("UpdateChannel", "app.channel.update_archived_privacy.conflict.app_error", nil, "", http.StatusConflict).Wrap(err)
+		case errors.As(err, &nfErr):
+			return nil, model.NewAppError("UpdateChannel", "app.channel.get.existing.app_error", map[string]any{"channel_id": channel.Id}, "", http.StatusNotFound).Wrap(err)
 		case errors.As(err, &uniqueConstraintErr):
 			return nil, model.NewAppError("UpdateChannel", store.ChannelExistsError, nil, "", http.StatusBadRequest).Wrap(err)
 		case errors.As(err, &invErr):
@@ -894,6 +901,9 @@ func (a *App) updateChannel(rctx request.CTX, channel *model.Channel, privacyOnl
 		default:
 			return nil, model.NewAppError("UpdateChannel", "app.channel.update_channel.internal_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+	}
+	if privacyOnly {
+		channel = stored
 	}
 
 	a.Srv().Platform().InvalidateCacheForChannel(channel)

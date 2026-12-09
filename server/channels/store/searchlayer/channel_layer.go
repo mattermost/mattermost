@@ -105,8 +105,8 @@ func (c *SearchChannelStore) Update(rctx request.CTX, channel *model.Channel) (*
 	return c.updateAndReindex(rctx, channel, c.ChannelStore.Update)
 }
 
-func (c *SearchChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
-	return c.updateAndReindex(rctx, channel, c.ChannelStore.UpdatePrivacy)
+func (c *SearchChannelStore) UpdateArchivedPrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
+	return c.updateAndReindex(rctx, channel, c.ChannelStore.UpdateArchivedPrivacy)
 }
 
 func (c *SearchChannelStore) updateAndReindex(rctx request.CTX, channel *model.Channel, update func(request.CTX, *model.Channel) (*model.Channel, error)) (*model.Channel, error) {

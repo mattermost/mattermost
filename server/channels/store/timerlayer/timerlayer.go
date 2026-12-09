@@ -3342,6 +3342,22 @@ func (s *TimerLayerChannelStore) Update(rctx request.CTX, channel *model.Channel
 	return result, err
 }
 
+func (s *TimerLayerChannelStore) UpdateArchivedPrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
+	start := time.Now()
+
+	result, err := s.ChannelStore.UpdateArchivedPrivacy(rctx, channel)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.UpdateArchivedPrivacy", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerChannelStore) UpdateLastViewedAt(channelIds []string, userID string) (map[string]int64, error) {
 	start := time.Now()
 
@@ -3434,22 +3450,6 @@ func (s *TimerLayerChannelStore) UpdateMultipleMembers(members []*model.ChannelM
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.UpdateMultipleMembers", success, elapsed)
-	}
-	return result, err
-}
-
-func (s *TimerLayerChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
-	start := time.Now()
-
-	result, err := s.ChannelStore.UpdatePrivacy(rctx, channel)
-
-	elapsed := float64(time.Since(start)) / float64(time.Second)
-	if s.Root.Metrics != nil {
-		success := "false"
-		if err == nil {
-			success = "true"
-		}
-		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.UpdatePrivacy", success, elapsed)
 	}
 	return result, err
 }

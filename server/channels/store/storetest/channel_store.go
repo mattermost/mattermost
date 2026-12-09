@@ -131,7 +131,7 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("CreateDirectChannel", func(t *testing.T) { testChannelStoreCreateDirectChannel(t, rctx, ss) })
 	t.Run("GetMembersWithCursorPagination", func(t *testing.T) { testChannelStoreGetMembersWithCursorPagination(t, rctx, ss) })
 	t.Run("Update", func(t *testing.T) { testChannelStoreUpdate(t, rctx, ss) })
-	t.Run("UpdatePrivacy", func(t *testing.T) { testChannelStoreUpdatePrivacy(t, rctx, ss) })
+	t.Run("UpdateArchivedPrivacy", func(t *testing.T) { testChannelStoreUpdateArchivedPrivacy(t, rctx, ss) })
 	t.Run("GetChannelUnread", func(t *testing.T) { testGetChannelUnread(t, rctx, ss) })
 	t.Run("Get", func(t *testing.T) { testChannelStoreGet(t, rctx, ss, s) })
 	t.Run("GetMany", func(t *testing.T) { testChannelStoreGetMany(t, rctx, ss, s) })
@@ -689,7 +689,7 @@ func testChannelStoreUpdate(t *testing.T, rctx request.CTX, ss store.Store) {
 	require.Equal(t, "#FFFFFF", *updatedChannel.BannerInfo.BackgroundColor)
 }
 
-func testChannelStoreUpdatePrivacy(t *testing.T, rctx request.CTX, ss store.Store) {
+func testChannelStoreUpdateArchivedPrivacy(t *testing.T, rctx request.CTX, ss store.Store) {
 	teamID := model.NewId()
 	channel, err := ss.Channel().Save(rctx, &model.Channel{
 		TeamId:      teamID,
@@ -718,7 +718,7 @@ func testChannelStoreUpdatePrivacy(t *testing.T, rctx request.CTX, ss store.Stor
 			require.NoError(t, getErr)
 			archived.Type = channelType
 
-			_, err = ss.Channel().UpdatePrivacy(rctx, archived)
+			_, err = ss.Channel().UpdateArchivedPrivacy(rctx, archived)
 			require.NoError(t, err)
 
 			stored, getErr := ss.Channel().Get(channel.Id, false)
@@ -738,13 +738,13 @@ func testChannelStoreUpdatePrivacy(t *testing.T, rctx request.CTX, ss store.Stor
 		archived, getErr := ss.Channel().Get(channel.Id, false)
 		require.NoError(t, getErr)
 		archived.Type = model.ChannelTypePrivate
-		_, err = ss.Channel().UpdatePrivacy(rctx, archived)
+		_, err = ss.Channel().UpdateArchivedPrivacy(rctx, archived)
 		require.NoError(t, err)
 
 		archived.Type = model.ChannelTypeOpen
 		archived.Header = "changed"
 		archived.DeleteAt = 0
-		updated, updateErr := ss.Channel().UpdatePrivacy(rctx, archived)
+		updated, updateErr := ss.Channel().UpdateArchivedPrivacy(rctx, archived)
 		require.NoError(t, updateErr)
 		assert.Equal(t, model.ChannelTypeOpen, updated.Type)
 		assert.Equal(t, "header", updated.Header)
@@ -765,7 +765,7 @@ func testChannelStoreUpdatePrivacy(t *testing.T, rctx request.CTX, ss store.Stor
 		require.NoError(t, getErr)
 		archived.Type = model.ChannelTypeDirect
 
-		_, err = ss.Channel().UpdatePrivacy(rctx, archived)
+		_, err = ss.Channel().UpdateArchivedPrivacy(rctx, archived)
 		var invErr *store.ErrInvalidInput
 		require.ErrorAs(t, err, &invErr)
 	})
@@ -773,9 +773,41 @@ func testChannelStoreUpdatePrivacy(t *testing.T, rctx request.CTX, ss store.Stor
 	t.Run("a missing channel is not found", func(t *testing.T) {
 		missing := &model.Channel{Id: model.NewId(), TeamId: teamID, DisplayName: "Name", Name: NewTestID(), Type: model.ChannelTypeOpen, CreateAt: 1, UpdateAt: 1}
 
-		_, err = ss.Channel().UpdatePrivacy(rctx, missing)
+		_, err = ss.Channel().UpdateArchivedPrivacy(rctx, missing)
 		var nfErr *store.ErrNotFound
 		require.ErrorAs(t, err, &nfErr)
+	})
+
+	t.Run("a stale copy of a channel that is live or direct conflicts and changes nothing", func(t *testing.T) {
+		live, saveErr := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      teamID,
+			DisplayName: "Live",
+			Name:        NewTestID(),
+			Type:        model.ChannelTypeOpen,
+		}, -1)
+		require.NoError(t, saveErr)
+
+		direct, saveErr := ss.Channel().CreateDirectChannel(rctx, &model.User{Id: model.NewId()}, &model.User{Id: model.NewId()})
+		require.NoError(t, saveErr)
+		require.NoError(t, ss.Channel().Delete(direct.Id, model.GetMillis()))
+
+		for _, stale := range []*model.Channel{live, direct} {
+			before, getErr := ss.Channel().Get(stale.Id, false)
+			require.NoError(t, getErr)
+
+			staleCopy := before.DeepCopy()
+			staleCopy.DeleteAt = 1
+			staleCopy.Type = model.ChannelTypePrivate
+			_, err = ss.Channel().UpdateArchivedPrivacy(rctx, staleCopy)
+			var conflictErr *store.ErrConflict
+			require.ErrorAs(t, err, &conflictErr)
+
+			after, getErr := ss.Channel().Get(stale.Id, false)
+			require.NoError(t, getErr)
+			assert.Equal(t, before.Type, after.Type)
+			assert.Equal(t, before.UpdateAt, after.UpdateAt)
+		}
+		assert.Contains(t, publicChannelIDs(t), live.Id)
 	})
 }
 

@@ -22,7 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine/mocks"
 )
 
-func TestChannelUpdatePrivacyReindexes(t *testing.T) {
+func TestChannelUpdateArchivedPrivacyReindexes(t *testing.T) {
 	driverName := cmp.Or(os.Getenv("MM_SQLSETTINGS_DRIVERNAME"), model.DatabaseDriverPostgres)
 	settings := storetest.MakeSqlSettings(driverName)
 	t.Cleanup(func() { storetest.CleanupSqlSettings(settings) })
@@ -58,7 +58,7 @@ func TestChannelUpdatePrivacyReindexes(t *testing.T) {
 	require.NoError(t, layer.Channel().Delete(channel.Id, model.GetMillis()))
 
 	channel.Type = model.ChannelTypePrivate
-	_, err = layer.Channel().UpdatePrivacy(rctx, channel)
+	_, err = layer.Channel().UpdateArchivedPrivacy(rctx, channel)
 	require.NoError(t, err)
 
 	es.AssertCalled(t, "IndexChannel", mock.Anything, mock.MatchedBy(func(indexed *model.Channel) bool {
