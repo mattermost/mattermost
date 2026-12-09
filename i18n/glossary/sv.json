@@ -541,5 +541,9 @@
   "Support Packet": {
     "target": "supportpaket",
     "note": "Definite supportpaketet."
+  },
+  "revoke": {
+    "target": "återkalla",
+    "note": "Button 'Återkalla'."
   }
 }

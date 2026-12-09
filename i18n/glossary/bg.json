@@ -540,5 +540,9 @@
   },
   "Support Packet": {
     "target": "пакет за поддръжка"
+  },
+  "revoke": {
+    "target": "анулиране",
+    "note": "Button 'Анулиране'; token strings also use 'отмяна'. Never 'Откажи', the Cancel button."
   }
 }

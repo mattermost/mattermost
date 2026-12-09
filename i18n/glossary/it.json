@@ -540,5 +540,9 @@
   "Support Packet": {
     "target": "Support Packet",
     "note": "Kept in English, as throughout the catalog: il Support Packet."
+  },
+  "revoke": {
+    "target": "revocare",
+    "note": "Button 'Revoca'."
   }
 }

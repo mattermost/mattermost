@@ -9090,10 +9090,6 @@
     "translation": "\"Create at\" måste vara en giltig tid."
   },
   {
-    "id": "model.channel_bookmark.is_valid.display_name.app_error",
-    "translation": "Displaynamn saknas."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.file_id.missing_or_invalid.app_error",
     "translation": "Fil-ID saknas eller är ogiltigt."
   },

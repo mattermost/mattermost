@@ -558,5 +558,9 @@
   "Support Packet": {
     "target": "supportpakke",
     "note": "Common gender: supportpakken. Not 'Support Pakke'."
+  },
+  "revoke": {
+    "target": "tilbagekalde",
+    "note": "Button 'Tilbagekald'."
   }
 }

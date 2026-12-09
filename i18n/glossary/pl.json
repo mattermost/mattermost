@@ -549,5 +549,9 @@
   "Support Packet": {
     "target": "pakiet wsparcia",
     "note": "Not 'pakiet pomocy technicznej'."
+  },
+  "revoke": {
+    "target": "odwołać",
+    "note": "Button 'Odwołaj'. Not 'Anuluj' (Cancel)."
   }
 }

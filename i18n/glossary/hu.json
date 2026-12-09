@@ -523,5 +523,9 @@
   },
   "Support Packet": {
     "target": "támogatási csomag"
+  },
+  "revoke": {
+    "target": "visszavonás",
+    "note": "Button 'Visszavonás'. Not 'Mégsem' (Cancel)."
   }
 }

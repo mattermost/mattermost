@@ -561,5 +561,9 @@
   },
   "Support Packet": {
     "target": "balíček podpory"
+  },
+  "revoke": {
+    "target": "odvolat",
+    "note": "Not 'zrušit', which is the Cancel button (Zrušit)."
   }
 }

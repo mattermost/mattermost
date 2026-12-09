@@ -561,5 +561,8 @@
   "Support Packet": {
     "target": "Pacote de Suporte",
     "note": "Capitalized as in the catalog. Not left in English."
+  },
+  "revoke": {
+    "target": "revogar"
   }
 }

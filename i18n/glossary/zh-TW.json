@@ -498,5 +498,9 @@
   },
   "Support Packet": {
     "target": "支援套件"
+  },
+  "revoke": {
+    "target": "廢除",
+    "note": "Button 廢除; tokens also use 撤銷. Not 取消 (Cancel)."
   }
 }

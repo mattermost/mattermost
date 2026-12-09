@@ -551,5 +551,9 @@
   },
   "Support Packet": {
     "target": "pachet de asistență"
+  },
+  "revoke": {
+    "target": "a revoca",
+    "note": "Button 'Revocă'. Not 'Anulează' (Cancel)."
   }
 }

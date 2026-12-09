@@ -539,5 +539,8 @@
   "Support Packet": {
     "target": "paquet de support",
     "note": "Masculine."
+  },
+  "revoke": {
+    "target": "révoquer"
   }
 }

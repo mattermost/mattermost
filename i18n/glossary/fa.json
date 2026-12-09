@@ -529,5 +529,9 @@
   },
   "Support Packet": {
     "target": "بستهٔ پشتیبانی"
+  },
+  "revoke": {
+    "target": "لغو کردن",
+    "note": "Cancel is انصراف; 'باطل کردن' also appears for tokens."
   }
 }

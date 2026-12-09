@@ -555,5 +555,9 @@
   },
   "Support Packet": {
     "target": "paket podrške"
+  },
+  "revoke": {
+    "target": "opozvati",
+    "note": "Button 'Opozovi'."
   }
 }

@@ -497,5 +497,9 @@
   "Support Packet": {
     "target": "支持包",
     "note": "Not 客户支持数据包."
+  },
+  "revoke": {
+    "target": "撤销",
+    "note": "Tokens use 撤销; the session button says 吊销. Not 取消 (Cancel)."
   }
 }

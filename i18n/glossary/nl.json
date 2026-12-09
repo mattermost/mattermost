@@ -540,5 +540,9 @@
   "Support Packet": {
     "target": "Support Packet",
     "note": "Kept in English, as throughout the catalog: het Support Packet. Not 'ondersteuningspakket' or 'supportpakket'."
+  },
+  "revoke": {
+    "target": "intrekken",
+    "note": "Button 'Intrekken'."
   }
 }

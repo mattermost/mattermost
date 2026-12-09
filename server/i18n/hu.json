@@ -1844,22 +1844,6 @@
     "translation": "A jelszó minimális hosszának olyan egész számnak kell lennie, amely nagyobb vagy egyenlő, mint {{.MinLength}} és kisebb vagy egyenlő, mint {{.MaxLength}}."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.SmtpUsername -t be kell állítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.SmtpPassword -öt be kell állítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.EmailAddress-t érvényes e-mail címre kell beállítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Üzenetexportálás GlobalRelaySettings.CustomerType értékét 'A9' vagy 'A10' lehet."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
     "translation": "Üzenet exportálási munka ExportFormat beállítása 'globalrelay', de a GlobalRelaySettings hiányzik."
   },

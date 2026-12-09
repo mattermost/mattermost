@@ -554,5 +554,9 @@
   "Support Packet": {
     "target": "supportpakke",
     "note": "Definite supportpakken."
+  },
+  "revoke": {
+    "target": "tilbakekalle",
+    "note": "Button 'Tilbakekall'."
   }
 }

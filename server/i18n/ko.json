@@ -12746,14 +12746,6 @@
     "translation": "만료 예정인 개인 액세스 토큰을 가져올 수 없습니다."
   },
   {
-    "id": "app.user_access_token.revoke_non_compliant.no_policy.app_error",
-    "translation": "최대 개인 액세스 토큰 수명이 구성되어 있지 않아 취소할 정책 위반 토큰이 없습니다."
-  },
-  {
-    "id": "app.user_access_token.revoke_non_compliant.partial.app_error",
-    "translation": "모든 정책 위반 토큰을 취소하기 전에 배치 제한에 도달했습니다. 계속하려면 작업을 다시 실행하세요."
-  },
-  {
     "id": "app.user_access_token.rotate.app_error",
     "translation": "액세스 토큰을 다시 생성할 수 없습니다."
   },

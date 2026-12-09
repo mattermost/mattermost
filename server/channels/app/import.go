@@ -713,67 +713,62 @@ func (a *App) checkSSOProviderConfig(rctx request.CTX, zipReader *zip.Reader, sk
 		}
 		seen[svc] = struct{}{}
 
-		cfg := a.Config()
-
-		providerEnabled := false
-		var failMsg string
-
-		switch svc {
-		case model.UserAuthServiceLdap:
-			if !*cfg.LdapSettings.Enable {
-				failMsg = "export contains LDAP users but LDAP is not enabled on the destination"
-			} else if *cfg.LdapSettings.IdAttribute == "" {
-				failMsg = "LdapSettings.IdAttribute is empty on the destination — auth_data matching will fail for LDAP users"
-			} else {
-				providerEnabled = true
-				rctx.Logger().Info("PREFLIGHT: LDAP configured on destination",
-					mlog.String("id_attribute", *cfg.LdapSettings.IdAttribute))
-			}
-		case model.UserAuthServiceSaml:
-			if !*cfg.SamlSettings.Enable {
-				failMsg = "export contains SAML users but SAML is not enabled on the destination"
-			} else {
-				providerEnabled = true
-				rctx.Logger().Info("PREFLIGHT: SAML configured on destination",
-					mlog.String("id_attribute", *cfg.SamlSettings.IdAttribute),
-					mlog.String("idp_url", *cfg.SamlSettings.IdpURL))
-			}
-		case model.ServiceGitlab:
-			if !*cfg.GitLabSettings.Enable {
-				failMsg = "export contains GitLab OAuth users but GitLab OAuth is not enabled on the destination"
-			} else {
-				providerEnabled = true
-			}
-		case model.ServiceGoogle:
-			if !*cfg.GoogleSettings.Enable {
-				failMsg = "export contains Google OAuth users but Google OAuth is not enabled on the destination"
-			} else {
-				providerEnabled = true
-			}
-		case model.ServiceOffice365:
-			if !*cfg.Office365Settings.Enable {
-				failMsg = "export contains Office 365 OAuth users but Office 365 OAuth is not enabled on the destination"
-			} else {
-				providerEnabled = true
-			}
-		case model.ServiceOpenid:
-			if !*cfg.OpenIdSettings.Enable {
-				failMsg = "export contains OpenID users but OpenID is not enabled on the destination"
-			} else {
-				providerEnabled = true
-			}
-		default:
-			providerEnabled = true
+		err := ssoProviderPreflight(rctx, a.Config(), svc)
+		if err == nil {
+			continue
 		}
+		if !skipPreflight {
+			return model.AsAppError(err)
+		}
+		rctx.Logger().Warn("PREFLIGHT (skipped): proceeding anyway as --skip-preflight was set",
+			mlog.String("auth_service", svc), mlog.Err(err))
+	}
+	return nil
+}
 
-		if !providerEnabled && failMsg != "" {
-			if skipPreflight {
-				rctx.Logger().Warn("PREFLIGHT (skipped): "+failMsg+" — proceeding anyway as --skip-preflight was set",
-					mlog.String("auth_service", svc))
-			} else {
-				return model.NewAppError("BulkImport", "app.import.preflight.auth_provider_not_configured.error",
-					map[string]any{"Service": svc, "Detail": failMsg}, "", http.StatusBadRequest)
-			}
+// ssoProviderPreflight reports whether cfg can sign in users of the auth service
+// svc, as an error naming what is missing, or nil when it can or when svc is not
+// an SSO service. For LDAP and SAML it logs the settings an admin should compare
+// against the source.
+func ssoProviderPreflight(rctx request.CTX, cfg *model.Config, svc string) error {
+	notEnabled := func(provider string) error {
+		return model.NewAppError("BulkImport", "app.import.preflight.auth_provider_not_enabled.error", map[string]any{"Provider": provider},
+			fmt.Sprintf("export contains %s users but %s is not enabled on the destination", provider, provider), http.StatusBadRequest)
+	}
+
+	switch svc {
+	case model.UserAuthServiceLdap:
+		if !*cfg.LdapSettings.Enable {
+			return notEnabled("AD/LDAP")
+		}
+		if *cfg.LdapSettings.IdAttribute == "" {
+			return model.NewAppError("BulkImport", "app.import.preflight.ldap_id_attribute_empty.error", nil,
+				"LdapSettings.IdAttribute is empty on the destination — auth_data matching will fail for LDAP users", http.StatusBadRequest)
+		}
+		rctx.Logger().Info("PREFLIGHT: LDAP configured on destination",
+			mlog.String("id_attribute", *cfg.LdapSettings.IdAttribute))
+	case model.UserAuthServiceSaml:
+		if !*cfg.SamlSettings.Enable {
+			return notEnabled("SAML")
+		}
+		rctx.Logger().Info("PREFLIGHT: SAML configured on destination",
+			mlog.String("id_attribute", *cfg.SamlSettings.IdAttribute),
+			mlog.String("idp_url", *cfg.SamlSettings.IdpURL))
+	case model.ServiceGitlab:
+		if !*cfg.GitLabSettings.Enable {
+			return notEnabled("GitLab")
+		}
+	case model.ServiceGoogle:
+		if !*cfg.GoogleSettings.Enable {
+			return notEnabled("Google")
+		}
+	case model.ServiceOffice365:
+		if !*cfg.Office365Settings.Enable {
+			return notEnabled("Office 365")
+		}
+	case model.ServiceOpenid:
+		if !*cfg.OpenIdSettings.Enable {
+			return notEnabled("OpenID Connect")
 		}
 	}
 	return nil

@@ -3312,10 +3312,6 @@
     "translation": "Impossibile abilitare la spedizione email programmata quando il supporto cluster è abilitato."
   },
   {
-    "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
-    "translation": "L'ora di inizio del lavora di ritenzione dei dati deve essere un'ora valida in formato HH:MM."
-  },
-  {
     "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
     "translation": "Il tempo di ritenzione del file deve essere di almeno un giorno."
   },
@@ -3472,16 +3468,8 @@
     "translation": "La variabile ExportFormat del lavoro di esportazione messaggi è impostata su 'globalrelay', ma l'impostazione GlobalRelaySettings manca."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Impostazione GlobalRelaySettings dell'esportazione messaggio. CustomerType deve essere 'A9' oppure 'A10'."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
     "translation": "Impostazione GlobalRelaySettings del lavoro di esportazione messaggio. EmailAddress deve essere un indirizzo email valido."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "mpostazione GlobalRelaySettings del lavoro di esportazione messaggio. SmtpPassword dev'essere impostato."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",

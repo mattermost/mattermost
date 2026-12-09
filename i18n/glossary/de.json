@@ -538,5 +538,9 @@
   "Support Packet": {
     "target": "Support-Paket",
     "note": "Neuter: das Support-Paket. Hyphenated."
+  },
+  "revoke": {
+    "target": "zurückziehen",
+    "note": "Button 'Zurückziehen', 'Zugriffs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
   }
 }

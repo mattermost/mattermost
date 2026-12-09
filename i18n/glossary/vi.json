@@ -518,5 +518,9 @@
   "Support Packet": {
     "target": "Gói hỗ trợ",
     "note": "Not left in English."
+  },
+  "revoke": {
+    "target": "thu hồi",
+    "note": "Not 'Hủy' (Cancel)."
   }
 }

@@ -518,5 +518,8 @@
   "Support Packet": {
     "target": "Pacote de Suporte",
     "note": "Capitalized as in the catalog."
+  },
+  "revoke": {
+    "target": "revogar"
   }
 }
