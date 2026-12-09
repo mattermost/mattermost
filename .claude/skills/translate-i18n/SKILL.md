@@ -59,7 +59,11 @@ finalizing runs the Go checker too, so a run needs Go and
 
 The branch is named `translations/<target>/<date>`, so a run for `master` and
 one for a release branch on the same day never collide, and the next run can
-find this one's pull request.
+find this one's pull request. Keep the `translations/` prefix, and push the
+branch to this repository, not a fork: only such a branch may change the
+non-English catalogs, and CI fails one that changes them from anywhere else.
+Locally, `check_changes.mjs` and `make i18n-verify-all` go by the same branch
+name; outside it they check only `en.json`.
 
 Unattended, first make sure no run for the same target is open
 (`gh pr list --base "$TARGET" --search "head:translations/$TARGET/" --state

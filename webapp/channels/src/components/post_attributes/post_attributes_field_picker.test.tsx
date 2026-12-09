@@ -18,7 +18,7 @@ import type {FieldType, PropertyField} from '@mattermost/types/properties';
 
 import ModalController from 'components/modal_controller';
 
-import {render, renderWithContext, screen, waitFor, within} from 'tests/react_testing_utils';
+import {act, render, renderWithContext, screen, waitFor, within} from 'tests/react_testing_utils';
 import {WindowSizes} from 'utils/constants';
 
 import PostAttributesFieldPicker from './post_attributes_field_picker';
@@ -444,6 +444,49 @@ describe('PostAttributesFieldPicker', () => {
         await userEvent.hover(screen.getByTestId('composer-add-blocked'));
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Burn-on-read messages can’t have attributes');
         expect(screen.queryByText('Add attributes', {selector: '[role="tooltip"] *'})).not.toBeInTheDocument();
+    });
+
+    test('a hidden trigger is out of the way, shows no blocked tooltip, and opens the menu when something else clicks it', async () => {
+        const onSelect = jest.fn();
+        renderWithContext(
+            <PostAttributesFieldPicker
+                id='hiddenPicker'
+                fields={[makeField({id: 'f_a', name: 'alpha'})]}
+                onSelect={onSelect}
+                trigger={{label: 'Add attributes', icon: <span/>}}
+                dataTestId='composer-add'
+                hidden={true}
+                align='left'
+            />,
+        );
+
+        const trigger = screen.getByTestId('composer-add');
+        expect(trigger).toHaveClass('PostAttributesFieldPicker__trigger--hidden');
+
+        // Another control opens the menu by clicking the trigger, as openMenu does.
+        act(() => trigger.click());
+
+        expect(await screen.findByRole('menu', {name: 'Add an attribute'})).toBeInTheDocument();
+        await userEvent.click(screen.getByTestId('post-attribute-add-alpha'));
+
+        // A menu item runs once the menu has closed.
+        await waitFor(() => expect(onSelect).toHaveBeenCalledWith('f_a'));
+    });
+
+    test('a hidden trigger leaves the disabled reason to whatever opens it', () => {
+        renderWithContext(
+            <PostAttributesFieldPicker
+                fields={[makeField({id: 'f_a', name: 'alpha'})]}
+                onSelect={jest.fn()}
+                trigger={{label: 'Add attributes', icon: <span/>}}
+                dataTestId='composer-add'
+                disabledReason='Burn-on-read messages can’t have attributes'
+                hidden={true}
+            />,
+        );
+
+        expect(screen.getByTestId('composer-add')).toBeDisabled();
+        expect(screen.queryByTestId('composer-add-blocked')).not.toBeInTheDocument();
     });
 
     test('outside a dialog, the menu renders in the page body', async () => {

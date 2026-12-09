@@ -25,6 +25,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	smocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
 )
@@ -144,7 +145,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 
 		// Mock the post store to trigger an error
 		ps := &smocks.PostStore{}
-		ps.On("AnalyticsPostCount", &model.PostCountOptions{}).Return(int64(0), errors.New("all broken"))
+		ps.On("AnalyticsPostCountEstimate").Return(int64(0), false, errors.New("all broken"))
 		ps.On("ClearCaches")
 		mockStore.On("Post").Return(ps)
 
@@ -338,6 +339,32 @@ func TestGenerateSupportPacket(t *testing.T) {
 	})
 }
 
+func TestGenerateSupportPacketHAEnabledNotRunning(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	// With HA enabled but not running (e.g. empty ClusterName or no Cluster license feature),
+	// GetMyClusterInfo returns nil. The packet must still generate, with node files at the root.
+	th.Server.Platform().SetCluster(&testlib.FakeClusterInterface{})
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ClusterSettings.Enable = true
+		*cfg.ClusterSettings.ClusterName = ""
+	})
+
+	// Skip the CPU profile: it is process-global and would collide with TestGenerateSupportPacket running in parallel.
+	var noCPUProfile time.Duration
+	var fileDatas []model.FileData
+	require.NotPanics(t, func() {
+		fileDatas = th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
+	})
+
+	var names []string
+	for _, f := range fileDatas {
+		names = append(names, f.Filename)
+	}
+	assert.Contains(t, names, "goroutines")
+}
+
 func TestGetPluginsList(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -395,15 +422,30 @@ func TestGetPluginsList(t *testing.T) {
 	})
 }
 
+// disablePostsAutovacuum keeps autovacuum from analyzing Posts while the test creates posts.
+// The pooled test database keeps its change counter across TRUNCATE, so an autoanalyze that lands
+// mid-test records a partial row count that the post count estimate then trusts.
+func disablePostsAutovacuum(t *testing.T, th *TestHelper) {
+	t.Helper()
+
+	master := th.GetSqlStore().GetMaster()
+	_, err := master.Exec("ALTER TABLE Posts SET (autovacuum_enabled = false)")
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		_, err := master.Exec("ALTER TABLE Posts RESET (autovacuum_enabled)")
+		assert.NoError(t, err)
+	})
+}
+
 func TestGetSupportPacketStats(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	generateStats := func(t *testing.T, rctx request.CTX, a *App) *model.SupportPacketStats {
+	generateStats := func(t *testing.T, th *TestHelper) *model.SupportPacketStats {
 		t.Helper()
 
-		require.NoError(t, a.Srv().Store().Post().RefreshPostStats())
-
-		packet, err := a.getSupportPacketStats(rctx)
+		require.NoError(t, th.App.Srv().Store().Post().RefreshPostStats())
+		packet, err := th.App.getSupportPacketStats(th.Context)
 		require.NotNil(t, packet)
 		assert.NoError(t, err)
 
@@ -417,9 +459,31 @@ func TestGetSupportPacketStats(t *testing.T) {
 	}
 
 	th := Setup(t)
+	disablePostsAutovacuum(t, th)
+
+	// useStatsStores serves the post and channel stats from the given stores, and the rest from th's store.
+	useStatsStores := func(t *testing.T, postStore store.PostStore, channelStore store.ChannelStore) {
+		t.Helper()
+		oldStore := th.App.Srv().Store()
+
+		mockStore := smocks.Store{}
+		mockStore.On("User").Return(oldStore.User())
+		mockStore.On("Post").Return(postStore)
+		mockStore.On("Channel").Return(channelStore)
+		mockStore.On("Team").Return(oldStore.Team())
+		mockStore.On("Command").Return(oldStore.Command())
+		mockStore.On("Webhook").Return(oldStore.Webhook())
+		mockStore.On("ClearCaches")
+		mockStore.On("Close").Return(nil)
+
+		t.Cleanup(func() {
+			th.App.Srv().SetStore(oldStore)
+		})
+		th.App.Srv().SetStore(&mockStore)
+	}
 
 	t.Run("fresh server", func(t *testing.T) {
-		sp := generateStats(t, th.Context, th.App)
+		sp := generateStats(t, th)
 
 		assertStatValue(t, sp.RegisteredUsers, 0)
 		assertStatValue(t, sp.ActiveUsers, 0)
@@ -489,7 +553,7 @@ func TestGetSupportPacketStats(t *testing.T) {
 		require.Nil(t, appErr)
 		require.NotNil(t, webhookOut)
 
-		sp := generateStats(t, th.Context, th.App)
+		sp := generateStats(t, th)
 
 		assertStatValue(t, sp.RegisteredUsers, 9)
 		assertStatValue(t, sp.ActiveUsers, 6)
@@ -515,13 +579,15 @@ func TestGetSupportPacketStats(t *testing.T) {
 		basicTh.LinkUserToTeam(t, guest, basicTh.BasicTeam)
 		basicTh.AddUserToChannel(t, guest, channel)
 
-		sp := generateStats(t, basicTh.Context, basicTh.App)
+		sp := generateStats(t, basicTh)
 		assertStatValue(t, sp.SingleChannelGuests, 1)
 	})
 
 	t.Run("post count should be present if number of users extends AnalyticsSettings.MaxUsersForStatistics", func(t *testing.T) {
 		// Setup a new test helper
-		basicTh := Setup(t).InitBasic(t)
+		basicTh := Setup(t)
+		disablePostsAutovacuum(t, basicTh)
+		basicTh.InitBasic(t)
 		basicTh.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AnalyticsSettings.MaxUsersForStatistics = new(1)
 		})
@@ -532,34 +598,18 @@ func TestGetSupportPacketStats(t *testing.T) {
 		}
 
 		// InitBasic(t) already creats 5 posts
-		sp := generateStats(t, basicTh.Context, basicTh.App)
+		sp := generateStats(t, basicTh)
 		assertStatValue(t, sp.Posts, 10)
 	})
 
 	t.Run("channel count is omitted when a channel query fails and errors include every failed stat", func(t *testing.T) {
-		mockStore := smocks.Store{}
 		channelStore := &smocks.ChannelStore{}
-		postStore := &smocks.PostStore{}
-
 		channelStore.On("AnalyticsTypeCount", "", model.ChannelTypeOpen).Return(int64(0), errors.New("open query failed"))
-		postStore.On("AnalyticsPostCount", &model.PostCountOptions{}).Return(int64(0), errors.New("post query failed"))
+		postStore := &smocks.PostStore{}
+		postStore.On("AnalyticsPostCountEstimate").Return(int64(0), false, errors.New("post query failed"))
 		postStore.On("RefreshPostStats").Return(nil)
 		postStore.On("ClearCaches")
-
-		mockStore.On("User").Return(th.App.Srv().Store().User())
-		mockStore.On("Post").Return(postStore)
-		mockStore.On("Channel").Return(channelStore)
-		mockStore.On("Team").Return(th.App.Srv().Store().Team())
-		mockStore.On("Command").Return(th.App.Srv().Store().Command())
-		mockStore.On("Webhook").Return(th.App.Srv().Store().Webhook())
-		mockStore.On("ClearCaches")
-		mockStore.On("Close").Return(nil)
-
-		oldStore := th.App.Srv().Store()
-		t.Cleanup(func() {
-			th.App.Srv().SetStore(oldStore)
-		})
-		th.App.Srv().SetStore(&mockStore)
+		useStatsStores(t, postStore, channelStore)
 
 		packet, err := th.App.getSupportPacketStats(th.Context)
 		require.NotNil(t, packet)
@@ -571,32 +621,45 @@ func TestGetSupportPacketStats(t *testing.T) {
 	})
 
 	t.Run("channel count is omitted when only the private channel query fails", func(t *testing.T) {
-		mockStore := smocks.Store{}
 		channelStore := &smocks.ChannelStore{}
-
 		channelStore.On("AnalyticsTypeCount", "", model.ChannelTypeOpen).Return(int64(5), nil)
 		channelStore.On("AnalyticsTypeCount", "", model.ChannelTypePrivate).Return(int64(0), errors.New("private query failed"))
-
-		mockStore.On("User").Return(th.App.Srv().Store().User())
-		mockStore.On("Post").Return(th.App.Srv().Store().Post())
-		mockStore.On("Channel").Return(channelStore)
-		mockStore.On("Team").Return(th.App.Srv().Store().Team())
-		mockStore.On("Command").Return(th.App.Srv().Store().Command())
-		mockStore.On("Webhook").Return(th.App.Srv().Store().Webhook())
-		mockStore.On("ClearCaches")
-		mockStore.On("Close").Return(nil)
-
-		oldStore := th.App.Srv().Store()
-		t.Cleanup(func() {
-			th.App.Srv().SetStore(oldStore)
-		})
-		th.App.Srv().SetStore(&mockStore)
+		postStore := &smocks.PostStore{}
+		postStore.On("AnalyticsPostCountEstimate").Return(int64(7), true, nil)
+		useStatsStores(t, postStore, channelStore)
 
 		packet, err := th.App.getSupportPacketStats(th.Context)
 		require.NotNil(t, packet)
 		require.ErrorContains(t, err, "failed to get channel count")
 		assert.Nil(t, packet.Channels)
-		assert.NotNil(t, packet.Posts)
+		assertStatValue(t, packet.Posts, 7)
+	})
+
+	t.Run("post count is omitted without an error when the estimate is unknown", func(t *testing.T) {
+		postStore := &smocks.PostStore{}
+		postStore.On("AnalyticsPostCountEstimate").Return(int64(0), false, nil)
+		useStatsStores(t, postStore, th.App.Srv().Store().Channel())
+
+		packet, err := th.App.getSupportPacketStats(th.Context)
+		require.NoError(t, err)
+		require.NotNil(t, packet)
+		assert.Nil(t, packet.Posts)
+		assert.NotNil(t, packet.Channels)
+	})
+}
+
+func TestSupportPacketStatsFile(t *testing.T) {
+	t.Run("posts is annotated as an estimate", func(t *testing.T) {
+		fileData, err := supportPacketStatsFile(&model.SupportPacketStats{Posts: new(int64(1234))}, nil)
+		require.NoError(t, err)
+		assert.Contains(t, string(fileData.Body), "posts: 1234 # estimate from PostgreSQL table statistics")
+	})
+
+	t.Run("an omitted post count still marshals", func(t *testing.T) {
+		fileData, err := supportPacketStatsFile(&model.SupportPacketStats{Teams: new(int64(1))}, nil)
+		require.NoError(t, err)
+		assert.NotContains(t, string(fileData.Body), "posts")
+		assert.Contains(t, string(fileData.Body), "teams: 1")
 	})
 }
 

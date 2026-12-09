@@ -1,5 +1,38 @@
 @use 'utils/variables';
 
+// The composer box on a phone runs edge to edge, with square corners and no side
+// borders. It sits at the bottom of the screen, so its shadow lifts upward.
+@mixin phone-composer-box($drop-bottom-border: false) {
+    border-radius: 0;
+    border-right: none;
+    border-left: none;
+    box-shadow: 0 -4px 6px 0 rgba(0, 0, 0, 0.06);
+
+    @if $drop-bottom-border {
+        border-bottom: none;
+    }
+
+    &:focus-visible,
+    &:focus-within,
+    &:focus-visible:hover,
+    &:focus-within:hover,
+    &:hover {
+        border-right: none;
+        border-left: none;
+
+        @if $drop-bottom-border {
+            border-bottom: none;
+        }
+    }
+
+    &:focus-visible,
+    &:focus-within,
+    &:focus-visible:hover,
+    &:focus-within:hover {
+        box-shadow: 0 -4px 10px 0 rgba(0, 0, 0, 0.08);
+    }
+}
+
 .AdvancedTextEditor__skeleton {
     display: flex;
     height: 98px;
@@ -57,22 +90,10 @@
 
     .sidebar--right & {
         padding-top: 12px;
-
-        .AutoHeight {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-        }
     }
 
     .ThreadViewer & {
         padding-top: 0px;
-
-        .AutoHeight {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-        }
     }
 
     .custom-textarea {
@@ -80,6 +101,11 @@
         height: 0;
         padding-right: calc(16px + var(--right-padding-for-scrollbar) + var(--right-padding-for-preview-button));
         box-shadow: none;
+
+        &::placeholder {
+            color: rgba(var(--center-channel-color-rgb), 0.64);
+            opacity: 1;
+        }
 
         &:focus {
             box-shadow: none;
@@ -100,32 +126,56 @@
         --right-padding-for-scrollbar: 8px;
     }
 
-    // With the formatting bar disabled, leave room on the right for the post controls until the text takes up
-    // multiple lines. At that point, leave space below the text as if the controls were still there.
+    // Leave room beside the + and send until the text takes up multiple lines.
+    // Then the text uses the full width, including the space above the +, and
+    // the buttons sit on the row under it.
     &.formatting-bar {
         --right-padding-for-preview-button: 32px;
     }
 
+    &--agent.formatting-bar {
+        --right-padding-for-preview-button: 0px;
+    }
+
+    // The body is the composer box.
+    // The corner stays the same as the box grows. Resting shadow lifts it;
+    // focus lifts it further. Hover and focus darken the border.
     &__body {
         position: relative;
         max-width: 100%;
         flex: 1;
-        border: 2px solid rgba(var(--center-channel-color-rgb), 0.16);
-        border-radius: 4px;
+        border: solid 1px rgba(var(--center-channel-color-rgb), 0.16);
+        border-radius: var(--radius-m);
         background-color: var(--center-channel-bg);
+        box-shadow: 0 4px 6px 0 rgba(0, 0, 0, 0.06);
+        transition: border-color var(--duration-quick) var(--ease-transition), box-shadow var(--duration-quick) var(--ease-transition);
+
+        &:hover {
+            border-color: rgba(var(--center-channel-color-rgb), 0.2);
+        }
 
         &:focus-visible,
         &:focus-within,
         &:focus-visible:hover,
         &:focus-within:hover {
-            border: 2px solid rgba(var(--center-channel-color-rgb), 0.32);
+            border-color: rgba(var(--center-channel-color-rgb), 0.24);
+            box-shadow: 0 4px 10px 0 rgba(0, 0, 0, 0.08);
             outline: none;
             outline-offset: 0;
         }
 
-        &:hover {
-            border: 2px solid rgba(var(--center-channel-color-rgb), 0.24);
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
         }
+    }
+
+    // The textarea's own inset border would draw a second box inside the capsule.
+    .app__body & .custom-textarea,
+    .app__body & .custom-textarea:focus,
+    .app__body & .WysiwygEditor .ProseMirror,
+    .app__body & .WysiwygEditor .ProseMirror:focus {
+        border: none;
+        box-shadow: none;
     }
 
     &__action-button {
@@ -221,9 +271,138 @@
         gap: 8px;
     }
 
+    // The + sits on the left. Its resting fill is the icon button's hover fill,
+    // so hover itself has to go one step more opaque to still read as hover.
+    // The :not chain matches Compass, plus the element, so this wins on hover
+    // and loses once the menu is open or the button is pressed.
+    &__plus {
+        position: absolute;
+        z-index: 2;
+        bottom: 7px;
+        left: 7px;
+
+        .agent-composer-menu-button {
+            background-color: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        button.agent-composer-menu-button:is(:hover, :focus-visible):not(:disabled):not(:active):not([class*='_icon-button--active']):not([class*='_icon-button--toggled']) {
+            background-color: rgba(var(--center-channel-color-rgb), 0.12);
+        }
+    }
+
+    // The open formatting bar is 48px tall with its icons centered, so a 32px +
+    // needs 8px below it (not 7px) to sit on the same line as those icons.
+    &.formatting-bar &__plus {
+        bottom: 8px;
+    }
+
+    // On a channel composer the + overlays the left of the formatting bar.
+    &--plus [data-testid='formattingBarContainer'] {
+        padding-left: 46px;
+    }
+
+    &--agent [data-testid='formattingBarContainer'] {
+        padding-right: 46px;
+    }
+
+    &--plus-overlay textarea.custom-textarea,
+    .post-create__container &--plus-overlay textarea.custom-textarea,
+    &--plus-overlay .textbox-preview-area,
+    &--plus-overlay .WysiwygEditor .ProseMirror {
+        padding-left: 46px;
+    }
+
+    // The closed bar leaves only the + and send on the row under wrapped text.
+    // Pull the last line down toward those buttons.
+    &--plus:not(.formatting-bar):not(&--plus-overlay) {
+        textarea.custom-textarea,
+        .textbox-preview-area,
+        .WysiwygEditor .ProseMirror {
+            padding-bottom: 4px;
+        }
+    }
+
+    // With the bar open, its row already has its own top inset, so the text
+    // needs less room under it. The base 46px min-height would keep a single
+    // line at its old height, so it drops to 13px + 20px line + 4px. No `textarea`
+    // tag on the selector: the hidden div that sizes the textarea shares the class,
+    // and its height becomes the textarea's inline height.
+    &--plus.formatting-bar {
+        .custom-textarea,
+        .textbox-preview-area,
+        .WysiwygEditor .ProseMirror {
+            min-height: 37px;
+            padding-bottom: 4px;
+        }
+    }
+
+    &__stop-button {
+        display: flex;
+        width: 32px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-s);
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.75);
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+            color: rgba(var(--center-channel-color-rgb), 0.8);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
+    // Out of the flow, but not display:none, so a click from the + menu can
+    // still open the file dialog.
+    &__agent-file-input {
+        position: absolute;
+        overflow: hidden;
+        width: 32px;
+        height: 32px;
+        opacity: 0;
+        pointer-events: none;
+    }
+
 }
 
 @media screen and (max-width: 768px) {
+    // On a phone the channel and thread reply composers run edge to edge: the
+    // container and the box have square corners, and the box has no side borders.
+    // Agent composers have their own phone look below.
+    #post-create:not(:has(.AdvancedTextEditor--agent)),
+    .sidebar--right .post-create__container:not(:has(.AdvancedTextEditor--agent)),
+    .ThreadViewer .post-create__container:not(:has(.AdvancedTextEditor--agent)) {
+        border-radius: 0;
+
+        .AdvancedTextEditor {
+            padding-right: 0;
+            padding-left: 0;
+
+            &__body {
+                @include phone-composer-box;
+            }
+        }
+    }
+
+    // A new-chat agent composer stays a card; an established chat's docked reply
+    // composer runs edge to edge with no side or bottom border.
+    .AdvancedTextEditor--agent.AdvancedTextEditor--reply {
+        padding-right: 0;
+        padding-left: 0;
+
+        .AdvancedTextEditor__body {
+            @include phone-composer-box(true);
+        }
+    }
+
     #post-create {
         // The box goes full width here, so the chips line up with the text
         // inside it rather than with an edge that is no longer inset.
@@ -233,21 +412,6 @@
 
         .AdvancedTextEditor {
             padding: 0;
-
-            &__body {
-                border-radius: 0;
-                border-right: none;
-                border-left: none;
-
-                &:focus-visible,
-                &:focus-within,
-                &:focus-visible:hover,
-                &:focus-within:hover,
-                &:hover {
-                    border-right: none;
-                    border-left: none;
-                }
-            }
 
             .ThreadViewer & {
                 .msg-typing:empty {
@@ -275,12 +439,3 @@
     white-space: nowrap;
 }
 
-// Compass sets width/padding with a single hashed class, so match its
-// specificity plus an element selector to win regardless of load order.
-button.ToggleFormattingBarButton {
-    width: auto;
-
-    > span {
-        gap: 0;
-    }
-}
