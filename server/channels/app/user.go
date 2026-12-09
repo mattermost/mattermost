@@ -1822,10 +1822,14 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 					return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 				}
 				a.ClearSessionCacheForUser(user.Id)
+				a.Srv().Go(func() {
+					a.sendMobileWipeSignal(rctx, session)
+				})
 			}
 		}
 
-		// Must run after the loop: RevokeAccessToken fails once the access data is gone.
+		// Remove every grant and auth code by user, including grants the loop can't reach by token
+		// because their session row is already gone.
 		if err := a.Srv().Store().OAuth().PermanentDeleteAuthDataByUser(user.Id); err != nil {
 			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
