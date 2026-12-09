@@ -536,5 +536,9 @@
   "message options": {
     "target": "opzioni del messaggio",
     "note": "Feminine plural; as a label \"Opzioni del messaggio\". No precedent; built like \"priorità del messaggio\" (message priority) with the catalog's \"opzioni\". \"Messaggio\", not \"pubblicazione\": the menu acts on the message being written, not a posted one. Keep distinct from \"Azioni messaggio\" (message actions)."
+  },
+  "revoke": {
+    "target": "revocare",
+    "note": "Button 'Revoca'."
   }
 }

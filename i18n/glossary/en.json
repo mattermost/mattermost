@@ -1181,5 +1181,17 @@
     "aliases": [
       "Message options"
     ]
+  },
+  "revoke": {
+    "definition": "To invalidate a session, token or permission so it can no longer be used, as in Revoke Sessions. It is an action that takes effect, never the Cancel that dismisses a dialog without acting.",
+    "partOfSpeech": "verb",
+    "doNotTranslate": false,
+    "aliases": [
+      "Revoke",
+      "revokes",
+      "revoked",
+      "revoking",
+      "revocation"
+    ]
   }
 }

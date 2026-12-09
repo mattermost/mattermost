@@ -536,5 +536,9 @@
   "message options": {
     "target": "berichtopties",
     "note": "Compound like berichtacties. Not berichtacties itself, the actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "intrekken",
+    "note": "Button 'Intrekken'."
   }
 }
