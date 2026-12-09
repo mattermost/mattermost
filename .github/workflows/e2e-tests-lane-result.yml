@@ -116,7 +116,7 @@ jobs:
         if: ${{ !cancelled() && inputs.composite_identity_json != '' }}
         # A failed publication is tried once more below; the retry decides the job.
         continue-on-error: true
-        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-status@main  # actions/e2e-test-status
+        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-status@025f45327d8739b72fea5464bc6f5104bf02da62 # main  # actions/e2e-test-status
         with:
           composite-identity: ${{ inputs.composite_identity_json }}
           status-context: ${{ inputs.context_name }}
@@ -163,7 +163,7 @@ jobs:
       - name: ci/publish-result-retry
         id: publish-retry
         if: ${{ !cancelled() && steps.publish.outcome == 'failure' }}
-        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-status@main  # actions/e2e-test-status
+        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-status@025f45327d8739b72fea5464bc6f5104bf02da62 # main  # actions/e2e-test-status
         with:
           composite-identity: ${{ inputs.composite_identity_json }}
           status-context: ${{ inputs.context_name }}
@@ -218,7 +218,7 @@ jobs:
         # it to change.
         if: ${{ !cancelled() && inputs.composite_identity_json != '' && steps.result.outputs.state != 'success' }}
         continue-on-error: true
-        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-triage@main # actions/e2e-test-triage
+        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-triage@025f45327d8739b72fea5464bc6f5104bf02da62 # main # actions/e2e-test-triage
         with:
           composite-identity: ${{ inputs.composite_identity_json }}
           status-context: ${{ inputs.context_name }}
@@ -269,7 +269,7 @@ jobs:
       # since an unset output evaluates to '' != 'true'.
       - name: ci/refresh-lane-summary
         if: ${{ !cancelled() && inputs.composite_identity_json != '' && !(steps.result.outputs.state == 'success' && steps.result.outputs.published == 'true') && !(steps.triage.outcome == 'success' && steps.triage.outputs.effective-mode == 'enforce' && steps.triage.outputs.aggregate-published == 'true' && steps.lanes.outputs.triage-lanes != '') }}
-        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-status@main  # actions/e2e-test-status
+        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-status@025f45327d8739b72fea5464bc6f5104bf02da62 # main  # actions/e2e-test-status
         with:
           composite-identity: ${{ inputs.composite_identity_json }}
           status-context: ${{ inputs.context_name }}
