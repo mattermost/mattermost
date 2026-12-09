@@ -435,6 +435,101 @@ func (s *SqlAuthenticationPolicyStore) GetBuiltInSessionPolicy(builtIn string) (
 	return &policy, nil
 }
 
+// GetAllSessionPolicies returns every session policy: Default, then Single
+// sign-on, then the ones admins created, oldest first.
+func (s *SqlAuthenticationPolicyStore) GetAllSessionPolicies() ([]*model.SessionPolicy, error) {
+	query := s.getQueryBuilder().
+		Select(sessionPolicyColumns...).
+		From("SessionPolicies").
+		OrderBy(
+			"CASE BuiltIn WHEN '"+model.SessionPolicyBuiltInDefault+"' THEN 0 WHEN '"+model.SessionPolicyBuiltInSSO+"' THEN 1 ELSE 2 END",
+			"CreateAt", "Id")
+	policies := []*model.SessionPolicy{}
+	if err := s.GetMaster().SelectBuilder(&policies, query); err != nil {
+		return nil, errors.Wrap(err, "failed to get the session policies")
+	}
+	return policies, nil
+}
+
+func (s *SqlAuthenticationPolicyStore) SaveSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+	insert := s.getQueryBuilder().
+		Insert("SessionPolicies").
+		Columns(sessionPolicyColumns...).
+		Values(policy.Id, policy.Name, "", policy.MaxLengthWebHours, policy.MaxLengthDesktopHours, policy.MaxLengthMobileHours,
+			policy.IdleTimeoutMinutes, policy.ExtendWithActivity, policy.TerminateOnPasswordChange, policy.MaxAgeHours,
+			policy.MaxConcurrentSessions, policy.WhenLimitReached, policy.AccessTokens, policy.CreateAt, policy.UpdateAt)
+	if _, err := s.GetMaster().ExecBuilder(insert); err != nil {
+		return nil, errors.Wrapf(err, "failed to save the session policy id=%s", policy.Id)
+	}
+	return s.GetSessionPolicy(policy.Id)
+}
+
+// UpdateSessionPolicy changes the name and limits of any session policy,
+// built-in ones included. It never changes which built-in policy a row is.
+func (s *SqlAuthenticationPolicyStore) UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+	update := s.getQueryBuilder().Update("SessionPolicies").
+		Set("Name", policy.Name).
+		Set("MaxLengthWebHours", policy.MaxLengthWebHours).
+		Set("MaxLengthDesktopHours", policy.MaxLengthDesktopHours).
+		Set("MaxLengthMobileHours", policy.MaxLengthMobileHours).
+		Set("IdleTimeoutMinutes", policy.IdleTimeoutMinutes).
+		Set("ExtendWithActivity", policy.ExtendWithActivity).
+		Set("TerminateOnPasswordChange", policy.TerminateOnPasswordChange).
+		Set("MaxAgeHours", policy.MaxAgeHours).
+		Set("MaxConcurrentSessions", policy.MaxConcurrentSessions).
+		Set("WhenLimitReached", policy.WhenLimitReached).
+		Set("AccessTokens", policy.AccessTokens).
+		Set("UpdateAt", policy.UpdateAt).
+		Where(sq.Eq{"Id": policy.Id, "BuiltIn": policy.BuiltIn})
+	result, err := s.GetMaster().ExecBuilder(update)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to update the session policy id=%s", policy.Id)
+	}
+	if rows, rowsErr := result.RowsAffected(); rowsErr != nil {
+		return nil, errors.Wrapf(rowsErr, "failed to update the session policy id=%s", policy.Id)
+	} else if rows != 1 {
+		return nil, store.NewErrNotFound("SessionPolicy", policy.Id)
+	}
+	return s.GetSessionPolicy(policy.Id)
+}
+
+// DeleteSessionPolicy removes a session policy an admin created. One that an
+// authentication policy attaches is not removed: it returns ErrConflict.
+func (s *SqlAuthenticationPolicyStore) DeleteSessionPolicy(id string) (err error) {
+	tx, err := s.GetMaster().Begin()
+	if err != nil {
+		return errors.Wrap(err, "failed to start transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	var builtIn string
+	lock := s.getQueryBuilder().Select("BuiltIn").From("SessionPolicies").Where(sq.Eq{"Id": id}).Suffix("FOR UPDATE")
+	if err = tx.GetBuilder(&builtIn, lock); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return store.NewErrNotFound("SessionPolicy", id)
+		}
+		return errors.Wrapf(err, "failed to get the session policy id=%s", id)
+	}
+	if builtIn != "" {
+		return store.NewErrInvalidInput("SessionPolicy", "BuiltIn", builtIn)
+	}
+	var attached int64
+	count := s.getQueryBuilder().Select("COUNT(*)").From("AuthenticationPolicies").Where(sq.Eq{"SessionPolicyId": id})
+	if err = tx.GetBuilder(&attached, count); err != nil {
+		return errors.Wrapf(err, "failed to count the policies attaching the session policy id=%s", id)
+	}
+	if attached > 0 {
+		return store.NewErrConflict("SessionPolicy", errors.Errorf("attached to %d authentication policies", attached), "id="+id)
+	}
+	if _, err = tx.ExecBuilder(s.getQueryBuilder().Delete("SessionPolicies").Where(sq.Eq{"Id": id})); err != nil {
+		return errors.Wrapf(err, "failed to delete the session policy id=%s", id)
+	}
+	if err = tx.Commit(); err != nil {
+		return errors.Wrap(err, "failed to commit the session policy delete")
+	}
+	return nil
+}
+
 func (s *SqlAuthenticationPolicyStore) GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error) {
 	query := s.getQueryBuilder().
 		Select("Id", "CopiedKeys::text AS CopiedKeys", "Fingerprints::text AS Fingerprints", "CreateAt").

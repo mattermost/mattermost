@@ -26,9 +26,10 @@ var ErrAuthenticationPoliciesUnavailable = errors.New("the authentication polici
 // read keeps it, so the node enforces the last saved policies rather than
 // none.
 type authPolicyCache struct {
-	mut         sync.RWMutex
-	policies    []*model.AuthenticationPolicy
-	refreshTask *model.ScheduledTask
+	mut             sync.RWMutex
+	policies        []*model.AuthenticationPolicy
+	sessionPolicies []*model.SessionPolicy
+	refreshTask     *model.ScheduledTask
 }
 
 func (c *authPolicyCache) get() []*model.AuthenticationPolicy {
@@ -41,6 +42,18 @@ func (c *authPolicyCache) set(policies []*model.AuthenticationPolicy) {
 	c.mut.Lock()
 	defer c.mut.Unlock()
 	c.policies = policies
+}
+
+func (c *authPolicyCache) getSessionPolicies() []*model.SessionPolicy {
+	c.mut.RLock()
+	defer c.mut.RUnlock()
+	return c.sessionPolicies
+}
+
+func (c *authPolicyCache) setSessionPolicies(policies []*model.SessionPolicy) {
+	c.mut.Lock()
+	defer c.mut.Unlock()
+	c.sessionPolicies = policies
 }
 
 func (c *authPolicyCache) startRefresh(refresh func()) {
@@ -61,14 +74,20 @@ func (c *authPolicyCache) stopRefresh() {
 	}
 }
 
-// loadAuthenticationPolicies reads the ordered policies into this node's
-// cache. On error the cache keeps what it had.
+// loadAuthenticationPolicies reads the ordered authentication policies and the
+// session policies into this node's cache. On error the cache keeps what it
+// had.
 func (s *Server) loadAuthenticationPolicies() error {
 	policies, err := s.Store().AuthenticationPolicy().GetAll()
 	if err != nil {
 		return errors.Wrap(err, "failed to read the authentication policies")
 	}
+	sessionPolicies, err := s.Store().AuthenticationPolicy().GetAllSessionPolicies()
+	if err != nil {
+		return errors.Wrap(err, "failed to read the session policies")
+	}
 	s.authPolicies.set(policies)
+	s.authPolicies.setSessionPolicies(sessionPolicies)
 	return nil
 }
 
