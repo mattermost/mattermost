@@ -20,7 +20,7 @@ func TestGetData(t *testing.T) {
 		"carol": {},
 	}
 	var asked []string
-	next := getData(func(after string, limit int) ([]*model.PasskeyCoverageRow, *model.AppError) {
+	next := getData(func(after string, limit int) ([]*model.PasskeyCoverageRow, error) {
 		assert.Equal(t, pageSize, limit)
 		asked = append(asked, after)
 		return pages[after], nil
@@ -45,7 +45,7 @@ func TestGetData(t *testing.T) {
 	assert.Equal(t, "admin", data["requesting_user_id"])
 
 	t.Run("a failed page fails the batch", func(t *testing.T) {
-		failing := getData(func(string, int) ([]*model.PasskeyCoverageRow, *model.AppError) {
+		failing := getData(func(string, int) ([]*model.PasskeyCoverageRow, error) {
 			return nil, model.NewAppError("test", "test", nil, "", http.StatusInternalServerError)
 		})
 		_, _, done, err := failing(model.StringMap{})

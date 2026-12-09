@@ -225,13 +225,13 @@ func (a *App) StartUsersBatchExport(rctx request.CTX, ro *model.UserReportOption
 		"search_term":        ro.SearchTerm,
 	}
 
-	return a.startReportExport(rctx, model.JobTypeExportUsersToCSV, options)
+	return model.AsAppError(a.startReportExport(rctx, model.JobTypeExportUsersToCSV, options))
 }
 
 // startReportExport creates a CSV report job for the session's user, unless they already have one
 // pending or running with the same options, and tells them in a DM from the system bot that the
 // file will arrive there. options must carry requesting_user_id, and date_range for a Users export.
-func (a *App) startReportExport(rctx request.CTX, jobType string, options map[string]string) *model.AppError {
+func (a *App) startReportExport(rctx request.CTX, jobType string, options map[string]string) error {
 	if err := a.checkForExistingJobs(rctx, options, jobType); err != nil {
 		return err
 	}

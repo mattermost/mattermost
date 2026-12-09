@@ -35,7 +35,7 @@ func (a *App) GetPasskeysForUser(userID string) ([]*model.Passkey, error) {
 }
 
 // GetPasskeyCoverage counts the users who could add a passkey and how many of them have none.
-func (a *App) GetPasskeyCoverage() (*model.PasskeyCoverage, *model.AppError) {
+func (a *App) GetPasskeyCoverage() (*model.PasskeyCoverage, error) {
 	coverage, err := a.Srv().Store().Passkey().GetCoverage()
 	if err != nil {
 		return nil, model.NewAppError("GetPasskeyCoverage", "app.passkey.coverage.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -44,7 +44,7 @@ func (a *App) GetPasskeyCoverage() (*model.PasskeyCoverage, *model.AppError) {
 }
 
 // GetPasskeyCoveragePage returns the next page of the users GetPasskeyCoverage counts, by username.
-func (a *App) GetPasskeyCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, *model.AppError) {
+func (a *App) GetPasskeyCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error) {
 	rows, err := a.Srv().Store().Passkey().GetCoveragePage(afterUsername, limit)
 	if err != nil {
 		return nil, model.NewAppError("GetPasskeyCoveragePage", "app.passkey.coverage.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -54,7 +54,7 @@ func (a *App) GetPasskeyCoveragePage(afterUsername string, limit int) ([]*model.
 
 // StartPasskeyCoverageExport starts a job that sends the session's user, in their DM with the system
 // bot, a CSV of every user GetPasskeyCoverage counts, with or without a passkey.
-func (a *App) StartPasskeyCoverageExport(rctx request.CTX) *model.AppError {
+func (a *App) StartPasskeyCoverageExport(rctx request.CTX) error {
 	return a.startReportExport(rctx, model.JobTypeExportPasskeyCoverage, map[string]string{
 		"requesting_user_id": rctx.Session().UserId,
 	})
@@ -70,13 +70,13 @@ func (a *App) StartPasskeyCoverageExport(rctx request.CTX) *model.AppError {
 // is emailed; a failure to send is logged and does not change the result.
 func (a *App) DeletePasskey(rctx request.CTX, userID, passkeyID string) error {
 	// The store delete reports no name, and the removal email needs one.
-	passkey, appErr := a.userPasskey("DeletePasskey", userID, passkeyID)
-	if appErr != nil {
-		return appErr
+	passkey, err := a.userPasskey("DeletePasskey", userID, passkeyID)
+	if err != nil {
+		return err
 	}
 	name := passkey.Name
 
-	if err := a.Srv().Store().Passkey().Delete(userID, passkeyID); err != nil {
+	if err = a.Srv().Store().Passkey().Delete(userID, passkeyID); err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return model.NewAppError("DeletePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		}
@@ -111,12 +111,12 @@ func (a *App) RenamePasskey(userID, passkeyID, name string) (*model.Passkey, *mo
 	}
 
 	// Read for the old name, which the audit record keeps.
-	old, appErr := a.userPasskey("RenamePasskey", userID, passkeyID)
-	if appErr != nil {
-		return nil, nil, appErr
+	old, err := a.userPasskey("RenamePasskey", userID, passkeyID)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	if err := a.Srv().Store().Passkey().UpdateName(userID, passkeyID, name); err != nil {
+	if err = a.Srv().Store().Passkey().UpdateName(userID, passkeyID, name); err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, nil, model.NewAppError("RenamePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		}
@@ -130,7 +130,7 @@ func (a *App) RenamePasskey(userID, passkeyID, name string) (*model.Passkey, *mo
 
 // userPasskey returns one of the user's passkeys, read from the primary. A passkey that does not
 // exist and one that belongs to someone else give the same 404.
-func (a *App) userPasskey(where, userID, passkeyID string) (*model.Passkey, *model.AppError) {
+func (a *App) userPasskey(where, userID, passkeyID string) (*model.Passkey, error) {
 	passkeys, err := a.Srv().Store().Passkey().GetForUser(userID)
 	if err != nil {
 		return nil, model.NewAppError(where, "app.passkey.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)

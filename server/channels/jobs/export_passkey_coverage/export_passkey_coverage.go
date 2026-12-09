@@ -20,7 +20,7 @@ const (
 
 type AppIface interface {
 	jobs.BatchReportWorkerAppIFace
-	GetPasskeyCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, *model.AppError)
+	GetPasskeyCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error)
 }
 
 // MakeWorker creates a batch report worker that writes every user who could add a passkey to a CSV
@@ -37,12 +37,12 @@ func MakeWorker(jobServer *jobs.JobServer, store store.Store, app AppIface) mode
 	)
 }
 
-func getData(getPage func(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, *model.AppError)) func(jobData model.StringMap) ([]model.ReportableObject, model.StringMap, bool, error) {
+func getData(getPage func(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error)) func(jobData model.StringMap) ([]model.ReportableObject, model.StringMap, bool, error) {
 	return func(jobData model.StringMap) ([]model.ReportableObject, model.StringMap, bool, error) {
 		after := jobData["last_username"]
-		rows, appErr := getPage(after, pageSize)
-		if appErr != nil {
-			return nil, nil, false, errors.Wrapf(appErr, "failed to get the next batch (last_username=%v)", after)
+		rows, err := getPage(after, pageSize)
+		if err != nil {
+			return nil, nil, false, errors.Wrapf(err, "failed to get the next batch (last_username=%v)", after)
 		}
 		if len(rows) == 0 {
 			return nil, nil, true, nil

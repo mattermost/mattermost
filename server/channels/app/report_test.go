@@ -353,7 +353,7 @@ func TestPasskeyCoverageExportMessages(t *testing.T) {
 	}
 
 	t.Run("the started message names the passkey coverage export, and the job has no date range", func(t *testing.T) {
-		require.Nil(t, th.App.StartPasskeyCoverageExport(rctx))
+		require.NoError(t, th.App.StartPasskeyCoverageExport(rctx))
 
 		jobs, appErr := th.App.Srv().Jobs.GetJobsByTypeAndStatus(rctx, model.JobTypeExportPasskeyCoverage, model.JobStatusPending)
 		require.Nil(t, appErr)

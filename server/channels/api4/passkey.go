@@ -511,9 +511,9 @@ func getPasskeyCoverage(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	coverage, appErr := c.App.GetPasskeyCoverage()
-	if appErr != nil {
-		c.Err = appErr
+	coverage, err := c.App.GetPasskeyCoverage()
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -531,8 +531,8 @@ func startPasskeyCoverageExport(c *Context, w http.ResponseWriter, r *http.Reque
 	auditRec := c.MakeAuditRecord(model.AuditEventExportPasskeyCoverage, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 
-	if appErr := c.App.StartPasskeyCoverageExport(c.AppContext); appErr != nil {
-		c.Err = appErr
+	if err := c.App.StartPasskeyCoverageExport(c.AppContext); err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
