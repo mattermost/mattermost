@@ -14,6 +14,7 @@ import {TestHelper} from 'utils/test_helper';
 import type {BotCreateWarnings} from './bot_create_warnings';
 import {BOT_CREATE_WARNINGS_PARAM, serializeBotCreateWarnings} from './bot_create_warnings';
 import Bots from './bots';
+
 import ConnectedBots from './index';
 
 const TITLE = 'Bot account created, but some settings were not saved';
