@@ -161,27 +161,28 @@ func (a *App) SwitchEmailToLdap(rctx request.CTX, email, password, code, ldapLog
 	}
 
 	// The attempt slot claimed for the email password also covers the
-	// directory password, so it is only reset once the switch succeeds.
+	// directory password. It is kept when the directory password is wrong,
+	// reset by SwitchToLdap on success, and refunded on any other failure.
 	if err := a.checkPasswordAndAllCriteria(rctx, user.Id, password, code, true); err != nil {
 		return "", model.AsAppError(err)
 	}
 
+	refundAttempt := true
+	defer func() {
+		if refundAttempt {
+			a.refundFailedPasswordAttempt(rctx, user.Id)
+		}
+	}()
+
 	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		a.refundFailedPasswordAttempt(rctx, user.Id)
 		return "", err
 	}
 
 	if err := ldapInterface.SwitchToLdap(rctx, user.Id, ldapLoginId, ldapPassword); err != nil {
-		if err.Id != "ent.ldap.do_login.invalid_password.app_error" {
-			a.refundFailedPasswordAttempt(rctx, user.Id)
-		}
+		refundAttempt = err.Id != "ent.ldap.do_login.invalid_password.app_error"
 		return "", err
 	}
-
-	if err := a.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, 0); err != nil {
-		rctx.Logger().Warn("failed to reset login attempts after switching to AD/LDAP", mlog.String("user_id", user.Id), mlog.Err(err))
-	}
-	a.InvalidateCacheForUser(user.Id)
+	refundAttempt = false
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendSignInChangeEmail(user.Email, "AD/LDAP", user.Locale, a.GetSiteURL()); err != nil {

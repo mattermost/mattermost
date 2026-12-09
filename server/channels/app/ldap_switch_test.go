@@ -65,7 +65,14 @@ func TestSwitchEmailToLdapFailedAttempts(t *testing.T) {
 			require.NoError(t, th.App.Srv().Store().User().UpdateFailedPasswordAttempts(caller.Id, priorFailedAttempts))
 
 			mockLdap := &mocks.LdapInterface{}
-			mockLdap.On("SwitchToLdap", mock.Anything, caller.Id, "some.login", "directory-password").Return(tc.switchErr).Once()
+			call := mockLdap.On("SwitchToLdap", mock.Anything, caller.Id, "some.login", "directory-password").Return(tc.switchErr).Once()
+			if tc.switchErr == nil {
+				call.Run(func(mock.Arguments) {
+					_, err := th.App.Srv().Store().User().UpdateAuthData(caller.Id, model.UserAuthServiceLdap, model.NewPointer("some.login"), "", false)
+					require.NoError(t, err)
+					th.App.InvalidateCacheForUser(caller.Id)
+				})
+			}
 			originalLdap := th.App.Channels().Ldap
 			th.App.Channels().Ldap = mockLdap
 			t.Cleanup(func() { th.App.Channels().Ldap = originalLdap })
