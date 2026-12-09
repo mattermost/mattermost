@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {useId} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import type {PropertyField} from '@mattermost/types/properties';
@@ -57,19 +57,25 @@ type Props = {
     to: string;
     onConfirm: () => void;
     onCancel: () => void;
+
+    // Set when the host is itself a modal.
+    isStacked?: boolean;
 };
 
-export function RaiseConfirmModal({show, title, label, from, to, onConfirm, onCancel}: Props) {
+export function RaiseConfirmModal({show, title, label, from, to, onConfirm, onCancel, isStacked}: Props) {
     const {formatMessage} = useIntl();
+    const headerId = useId();
 
     return (
         <ConfirmModal
             show={show}
             title={title}
+            modalHeaderTextId={headerId}
             message={formatMessage(messages.raiseMessage, {label, from, to})}
             confirmButtonText={formatMessage(messages.raiseConfirm)}
             onConfirm={onConfirm}
             onCancel={onCancel}
+            isStacked={isStacked}
         />
     );
 }
