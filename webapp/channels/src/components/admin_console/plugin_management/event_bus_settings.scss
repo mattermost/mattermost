@@ -1,4 +1,6 @@
 .EventBusSettings {
+    margin-bottom: var(--spacing-xxl);
+
     &__rows {
         display: flex;
         flex-direction: column;
