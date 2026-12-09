@@ -472,6 +472,29 @@ class DocsLinkTest(unittest.TestCase):
         prs["mattermost/mattermost#2"]["body"] = ""
         self.assertEqual(self.link(files, prs, "mattermost/enterprise#7"), {})
 
+    def test_the_one_page_a_docs_pr_rewrote_is_linked(self):
+        # #39839 rewrote 5 lines of session-attributes.mdx for #39733 and changed nothing else.
+        page = "docs/main/administration-guide/manage/admin/channel-attributes.mdx"
+        other = "docs/main/end-user-guide/collaborate/format-messages.mdx"
+        rewrite = ["a", "b", "c", "d", "e"]
+        prs = {
+            "mattermost/mattermost#1": {"title": "Raise the minimum", "body": "", "head_ref": "feature"},
+            "mattermost/mattermost#2": {"title": "docs: AI draft", "head_ref": "docs/pr-1", "outside": True,
+                                        "body": "<!-- docs-ai-source-pr:1 -->\r\n\r\nAI-drafted documentation for #1."},
+        }
+        files = {"mattermost/mattermost#2": [docs_file(page, added=rewrite, removed=5)]}
+        link = self.link(files, prs)
+        self.assertEqual(link["url"], "https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes")
+        self.assertIn("docs PR mattermost/mattermost#2, which links the PR (outside the milestone)", link["basis"])
+
+        files["mattermost/mattermost#2"] = [docs_file(page, added=rewrite, removed=6)]
+        self.assertNotIn("url", self.link(files, prs))
+        files["mattermost/mattermost#2"] = [docs_file(page, added=rewrite, removed=5), docs_file(other, added=rewrite, removed=5)]
+        self.assertNotIn("url", self.link(files, prs))
+        files = {"mattermost/mattermost#1": [docs_file(page, added=["a", "b"], removed=2)]}
+        self.assertEqual(self.link(files), {"candidates": ["https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes"],
+                                            "titles": {"https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes": "x"}})
+
     def test_jira_keys_and_references(self):
         body = "#### Summary\nSee MM-1.\n\n#### Ticket Link\nhttps://mattermost.atlassian.net/browse/MM-71075\n\n#### Release Note\nx"
         self.assertEqual(cr.jira_keys("[MM-2] Fix", "mm-3-branch", body), {"MM-2", "MM-3", "MM-71075"})
