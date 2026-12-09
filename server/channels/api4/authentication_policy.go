@@ -29,6 +29,7 @@ func initAuthenticationPolicyRoutes(root *mux.Router, handler func(handlerFunc, 
 	root.Handle("/authentication_policies", handler(getAuthenticationPolicies)).Methods(http.MethodGet)
 	root.Handle("/authentication_policies", handler(createAuthenticationPolicy)).Methods(http.MethodPost)
 	root.Handle("/authentication_policies/order", handler(reorderAuthenticationPolicies)).Methods(http.MethodPut)
+	root.Handle("/authentication_policies/simulate", handler(simulateAuthenticationPolicies)).Methods(http.MethodPost)
 	root.Handle("/authentication_policies/{policy_id:[A-Za-z0-9]+}", handler(getAuthenticationPolicy)).Methods(http.MethodGet)
 	root.Handle("/authentication_policies/{policy_id:[A-Za-z0-9]+}", handler(updateAuthenticationPolicy)).Methods(http.MethodPut)
 	root.Handle("/authentication_policies/{policy_id:[A-Za-z0-9]+}", handler(deleteAuthenticationPolicy)).Methods(http.MethodDelete)
@@ -62,6 +63,28 @@ func getAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeAuthenticationPolicy(c, w, policy)
+}
+
+// simulateAuthenticationPolicies is "Test with users". It saves nothing, so
+// the read permission is enough, draft or not.
+func simulateAuthenticationPolicies(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !c.App.SessionCanReadAuthenticationPolicies(*c.AppContext.Session()) {
+		c.SetPermissionError(model.PermissionSysconsoleReadAuthenticationPolicies)
+		return
+	}
+	var simRequest model.AuthenticationPolicySimulationRequest
+	if err := json.NewDecoder(r.Body).Decode(&simRequest); err != nil {
+		c.SetInvalidParamWithErr("simulation", err)
+		return
+	}
+	sim, err := c.App.SimulateAuthenticationPolicies(c.AppContext, &simRequest)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+	if err := json.NewEncoder(w).Encode(sim); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
 }
 
 func decodeAuthenticationPolicy(c *Context, r *http.Request) *model.AuthenticationPolicy {

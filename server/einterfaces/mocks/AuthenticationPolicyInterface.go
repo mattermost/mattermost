@@ -32,6 +32,66 @@ func (_m *AuthenticationPolicyInterface) CheckPolicy(policy *model.Authenticatio
 	return r0
 }
 
+// Evaluate provides a mock function with given fields: policies, request, license
+func (_m *AuthenticationPolicyInterface) Evaluate(policies []*model.AuthenticationPolicy, request model.AuthenticationPolicyRequest, license *model.License) (*model.AuthenticationPolicyVerdict, error) {
+	ret := _m.Called(policies, request, license)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Evaluate")
+	}
+
+	var r0 *model.AuthenticationPolicyVerdict
+	var r1 error
+	if rf, ok := ret.Get(0).(func([]*model.AuthenticationPolicy, model.AuthenticationPolicyRequest, *model.License) (*model.AuthenticationPolicyVerdict, error)); ok {
+		return rf(policies, request, license)
+	}
+	if rf, ok := ret.Get(0).(func([]*model.AuthenticationPolicy, model.AuthenticationPolicyRequest, *model.License) *model.AuthenticationPolicyVerdict); ok {
+		r0 = rf(policies, request, license)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AuthenticationPolicyVerdict)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func([]*model.AuthenticationPolicy, model.AuthenticationPolicyRequest, *model.License) error); ok {
+		r1 = rf(policies, request, license)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Simulate provides a mock function with given fields: policies, users, signIn, license
+func (_m *AuthenticationPolicyInterface) Simulate(policies []*model.AuthenticationPolicy, users []model.AuthenticationPolicySimulationUser, signIn *model.AuthenticationPolicySignIn, license *model.License) (*model.AuthenticationPolicySimulation, error) {
+	ret := _m.Called(policies, users, signIn, license)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Simulate")
+	}
+
+	var r0 *model.AuthenticationPolicySimulation
+	var r1 error
+	if rf, ok := ret.Get(0).(func([]*model.AuthenticationPolicy, []model.AuthenticationPolicySimulationUser, *model.AuthenticationPolicySignIn, *model.License) (*model.AuthenticationPolicySimulation, error)); ok {
+		return rf(policies, users, signIn, license)
+	}
+	if rf, ok := ret.Get(0).(func([]*model.AuthenticationPolicy, []model.AuthenticationPolicySimulationUser, *model.AuthenticationPolicySignIn, *model.License) *model.AuthenticationPolicySimulation); ok {
+		r0 = rf(policies, users, signIn, license)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AuthenticationPolicySimulation)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func([]*model.AuthenticationPolicy, []model.AuthenticationPolicySimulationUser, *model.AuthenticationPolicySignIn, *model.License) error); ok {
+		r1 = rf(policies, users, signIn, license)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // NewAuthenticationPolicyInterface creates a new instance of AuthenticationPolicyInterface. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
 func NewAuthenticationPolicyInterface(t interface {
