@@ -205,7 +205,7 @@ describe('ValueRulesFields', () => {
             renderFields({value: parseValueRules({mutability: 'set_on_create'})});
 
             expect(screen.getByTestId('channelValueChangeButton')).toHaveTextContent('Set when the channel is created');
-            expect(screen.getByText('Only the person creating the channel can set it. A channel created without a value never gets one.')).toBeInTheDocument();
+            expect(screen.getByText('Only the person creating the channel can set it. A channel created without a value can\'t be given one later, unless the attribute is required and the channel is unarchived.')).toBeInTheDocument();
         });
 
         it('labels rules set outside System Console', () => {
