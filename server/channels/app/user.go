@@ -27,7 +27,6 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/email"
 	"github.com/mattermost/mattermost/server/v8/channels/app/imaging"
 	"github.com/mattermost/mattermost/server/v8/channels/app/password/hashers"
-	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/app/users"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
@@ -1801,52 +1800,14 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 			currentSession = rctx.Session().Id
 		}
 
-		sessions, err := a.GetSessions(rctx, user.Id)
-		if err != nil {
-			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-
-		// Revoke all but current session
-		for _, session := range sessions {
-			if session.Id == currentSession {
-				continue
-			}
-
-			// GetTokenError means the grant row is no longer under this token, for example a
-			// concurrent refresh moved it. Carry on: the grant delete and the OAuth session sweep
-			// below remove what's left.
-			if err := a.RevokeSession(rctx, session); err != nil {
-				if !errors.Is(err, platform.GetTokenError) {
-					return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-				}
-				// RevokeSession skips the wipe when it fails, and the sweep won't return this
-				// session if its row is already gone.
-				a.Srv().Go(func() {
-					a.sendMobileWipeSignal(rctx, session)
-				})
-			}
-		}
-
-		// Remove every grant and auth code by user, including grants the loop can't reach by token
-		// because their session row is already gone.
-		if err := a.Srv().Store().OAuth().PermanentDeleteAuthDataByUser(user.Id); err != nil {
-			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-		if err := a.Srv().Store().OAuth().RemoveAuthDataByUserId(user.Id); err != nil {
-			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-
-		// Sweep again for OAuth sessions: an oauth refresh that ran after the loop listed sessions and
-		// before the grant delete created a new session the loop never saw. None of the user's
-		// OAuth sessions has a grant now.
-		removed, rmErr := a.Srv().Platform().RemoveOAuthSessionsForUser(rctx, user.Id)
+		removed, err := a.Srv().Platform().RevokeSessionsExcept(rctx, user.Id, currentSession)
 		if len(removed) > 0 {
 			a.Srv().Go(func() {
 				a.sendMobileWipeSignal(rctx, removed...)
 			})
 		}
-		if rmErr != nil {
-			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(rmErr)
+		if err != nil {
+			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
 
