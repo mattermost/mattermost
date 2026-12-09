@@ -4426,7 +4426,7 @@ func TestUpdateActiveStatus(t *testing.T) {
 }
 
 func setupLegacyActivate(t *testing.T) *TestHelper {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -4673,15 +4673,23 @@ func TestConvertToVisualAST(t *testing.T) {
 		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
 			cfg.FeatureFlags.AttributeValueMasking = true
 		})
-		empty := &model.VisualExpression{Conditions: []model.Condition{}}
-		mockACS.On("ExpressionToVisualAST", mock.Anything, "true").Return(empty, nil).Once()
+		// The attribute names no real property field, so masking fails closed: the literal is
+		// dropped and the condition is flagged. The unmasked path would return it unchanged.
+		unresolvable := &model.VisualExpression{
+			Conditions: []model.Condition{
+				{Attribute: "user.attributes.no_such_field", Operator: "==", Value: "secret", ValueType: model.LiteralValue},
+			},
+		}
+		mockACS.On("ExpressionToVisualAST", mock.Anything, "user.attributes.no_such_field == 'secret'").Return(unresolvable, nil).Once()
 
-		r, err := postVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "true"})
+		r, err := postVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "user.attributes.no_such_field == 'secret'"})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, r.StatusCode)
 		var got model.VisualExpression
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
-		require.Empty(t, got.Conditions)
+		require.Len(t, got.Conditions, 1)
+		require.Nil(t, got.Conditions[0].Value)
+		require.True(t, got.Conditions[0].HasMaskedValues)
 		mockACS.AssertExpectations(t)
 	})
 
