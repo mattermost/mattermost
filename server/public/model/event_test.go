@@ -56,7 +56,7 @@ func TestEventDescriptorValidate(t *testing.T) {
 		{name: "version zero", modify: func(d *EventDescriptor) { d.Version = 0 }, wantErr: "version"},
 		{name: "unknown visibility", modify: func(d *EventDescriptor) { d.Visibility = "private" }, wantErr: "unknown visibility"},
 		{name: "invalid allowed subscriber", modify: func(d *EventDescriptor) { d.AllowedSubscribers = []string{"a/b"} }, wantErr: "invalid subscriber"},
-		{name: "invalid field", modify: func(d *EventDescriptor) { d.Fields = []EventField{{Key: "summary"}} }, wantErr: "summary"},
+		{name: "invalid field", modify: func(d *EventDescriptor) { d.Fields = []EventField{{Key: "summary", Format: "email"}} }, wantErr: "summary"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -91,6 +91,7 @@ func validActionDescriptor() ActionDescriptor {
 
 func TestActionDescriptorValidate(t *testing.T) {
 	d := validActionDescriptor()
+	d.TimeoutSeconds = ActionTimeoutMaxSeconds
 	require.NoError(t, d.Validate())
 	assert.Equal(t, EventTypeText, d.Results[0].Type)
 
@@ -103,6 +104,7 @@ func TestActionDescriptorValidate(t *testing.T) {
 		{name: "invalid group", modify: func(d *ActionDescriptor) { d.Group = "a b" }, wantErr: "invalid group"},
 		{name: "missing label", modify: func(d *ActionDescriptor) { d.Label = "" }, wantErr: "requires a label"},
 		{name: "negative timeout", modify: func(d *ActionDescriptor) { d.TimeoutSeconds = -1 }, wantErr: "timeout"},
+		{name: "timeout over the cap", modify: func(d *ActionDescriptor) { d.TimeoutSeconds = ActionTimeoutMaxSeconds + 1 }, wantErr: "timeout"},
 		{name: "invalid emits", modify: func(d *ActionDescriptor) { d.Emits = []string{""} }, wantErr: "emits"},
 		{name: "invalid allowed caller", modify: func(d *ActionDescriptor) { d.AllowedCallers = []string{"no spaces"} }, wantErr: "invalid caller"},
 		{name: "duplicate field", modify: func(d *ActionDescriptor) { d.Fields = []EventField{{Key: "a"}, {Key: "a"}} }, wantErr: "fields"},

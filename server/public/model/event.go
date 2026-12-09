@@ -71,6 +71,9 @@ func (g *EventGroup) IsValid() error {
 	return nil
 }
 
+// EventCorePublisherID is reserved for events the server publishes. No plugin may register under it.
+const EventCorePublisherID = "mattermost"
+
 type EventVisibility string
 
 const (
@@ -85,7 +88,8 @@ type EventDescriptor struct {
 	Group       string `json:"group,omitempty"`
 	Label       string `json:"label"`
 	Description string `json:"description,omitempty"`
-	// Version starts at 1. Only additive changes are allowed within a version.
+	// Version starts at 1 and counts additive revisions. A breaking schema change needs a new
+	// event name. Consumers must ignore fields and value types they don't recognize.
 	Version            int             `json:"version"`
 	Fields             []EventField    `json:"fields"`
 	Visibility         EventVisibility `json:"visibility"`
@@ -147,7 +151,8 @@ type ActionDescriptor struct {
 	Emits []string `json:"emits,omitempty"`
 	// AllowedCallers restricts which plugins may call the action. Empty means any plugin.
 	AllowedCallers []string `json:"allowed_callers,omitempty"`
-	// TimeoutSeconds is validated but not enforced yet.
+	// TimeoutSeconds is the most the server will wait for OnActionCall; the server may cap it
+	// lower. Zero means the server default. It is not enforced yet.
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
 }
 
@@ -167,8 +172,8 @@ func (d *ActionDescriptor) Validate() error {
 	if strings.TrimSpace(d.Label) == "" {
 		return ErrEventDescriptorInvalid.Wrapf("action %q requires a label", d.Type)
 	}
-	if d.TimeoutSeconds < 0 {
-		return ErrEventDescriptorInvalid.Wrapf("action %q timeout must not be negative", d.Type)
+	if d.TimeoutSeconds < 0 || d.TimeoutSeconds > ActionTimeoutMaxSeconds {
+		return ErrEventDescriptorInvalid.Wrapf("action %q timeout must be between 0 and %d seconds", d.Type, ActionTimeoutMaxSeconds)
 	}
 	for _, name := range d.Emits {
 		if !IsValidEventName(name) {
@@ -307,6 +312,10 @@ type EmitOptions struct {
 	OriginUserID string `json:"origin_user_id,omitempty"`
 }
 
+// EmitResult is what EmitEvent returns. It is empty for now; fields such as the trace ID or
+// delivery counts may be added later.
+type EmitResult struct{}
+
 // EventDelivery is what a subscriber receives in OnEvent.
 type EventDelivery struct {
 	// ID is EnvelopeID + ":" + subscriber, stable across redelivery, so subscribers can dedupe on it.
@@ -330,8 +339,10 @@ type ActionRequest struct {
 	Action   string                `json:"action"`
 	Fields   map[string]EventValue `json:"fields"`
 	// ActingUserID is the requested acting user. It must be empty or the caller's bot for now.
-	ActingUserID string            `json:"acting_user_id,omitempty"`
-	Attributes   map[string]string `json:"attributes,omitempty"`
+	ActingUserID string `json:"acting_user_id,omitempty"`
+	// Attributes are unvalidated claims from the caller, passed to the target as is. Targets must
+	// not rely on them for identity or authorization. See ValidateActionAttributes for limits.
+	Attributes map[string]string `json:"attributes,omitempty"`
 }
 
 // ActionCall is what the target plugin receives in OnActionCall. The server sets
@@ -342,7 +353,8 @@ type ActionCall struct {
 	CallerPluginID string                `json:"caller_plugin_id"`
 	ActingUserID   string                `json:"acting_user_id"`
 	Cause          EventCause            `json:"cause"`
-	Attributes     map[string]string     `json:"attributes,omitempty"`
+	// Attributes are the caller's unvalidated claims; don't use them for identity or authorization.
+	Attributes map[string]string `json:"attributes,omitempty"`
 }
 
 type ActionResult struct {

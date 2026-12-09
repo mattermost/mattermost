@@ -6,6 +6,7 @@ package eventbus
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -167,10 +168,31 @@ func TestExecuteAction(t *testing.T) {
 			wantErr: model.ErrActionFieldsInvalid,
 		},
 		{
-			name: "encoded request over 1 MiB",
+			name: "attribute value over the cap",
 			req: func() *model.ActionRequest {
 				r := createItemRequest()
-				r.Attributes = map[string]string{"big": strings.Repeat("x", model.ActionMaxBytes)}
+				r.Attributes = map[string]string{"big": strings.Repeat("x", model.ActionAttributeValueMaxBytes+1)}
+				return r
+			},
+			wantErr: model.ErrActionFieldsInvalid,
+		},
+		{
+			name: "too many attributes",
+			req: func() *model.ActionRequest {
+				r := createItemRequest()
+				r.Attributes = map[string]string{}
+				for i := range model.ActionAttributesMaxKeys + 1 {
+					r.Attributes[fmt.Sprintf("k%d", i)] = "v"
+				}
+				return r
+			},
+			wantErr: model.ErrActionFieldsInvalid,
+		},
+		{
+			name: "invalid attribute key",
+			req: func() *model.ActionRequest {
+				r := createItemRequest()
+				r.Attributes = map[string]string{"Run-As": "author"}
 				return r
 			},
 			wantErr: model.ErrActionFieldsInvalid,

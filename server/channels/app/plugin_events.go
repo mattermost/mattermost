@@ -49,7 +49,11 @@ func (h *eventBusHooks) OnEvent(pluginID string, d *model.EventDelivery) error {
 	if err != nil {
 		return err
 	}
-	return hooks.OnEventWithRPCErr(&plugin.Context{}, d)
+	hookErr, err := hooks.OnEventWithRPCErr(&plugin.Context{}, d)
+	if err != nil {
+		return err
+	}
+	return hookErr
 }
 
 func (h *eventBusHooks) OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error) {
@@ -62,12 +66,12 @@ func (h *eventBusHooks) OnActionCall(pluginID string, call *model.ActionCall) (*
 	if !h.Implements(pluginID, plugin.OnActionCallID) {
 		return nil, fmt.Errorf("plugin %s does not implement OnActionCall", pluginID)
 	}
-	result, appErr, err := hooks.OnActionCallWithRPCErr(&plugin.Context{}, call)
+	result, hookErr, err := hooks.OnActionCallWithRPCErr(&plugin.Context{}, call)
 	if err != nil {
 		return nil, err
 	}
-	if appErr != nil {
-		return nil, appErr
+	if hookErr != nil {
+		return nil, hookErr
 	}
 	return result, nil
 }
@@ -127,8 +131,11 @@ func (api *PluginAPI) SetSubscriptions(subs []model.EventSubscription, opts mode
 	return api.eventBus().SetSubscriptions(api.id, subs, opts)
 }
 
-func (api *PluginAPI) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) error {
-	return api.eventBus().Emit(api.id, name, payload, cause, opts)
+func (api *PluginAPI) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error) {
+	if err := api.eventBus().Emit(api.id, name, payload, cause, opts); err != nil {
+		return nil, err
+	}
+	return &model.EmitResult{}, nil
 }
 
 func (api *PluginAPI) ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error) {

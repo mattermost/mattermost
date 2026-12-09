@@ -95,10 +95,11 @@ func TestEnvironmentLifecycleCallbacks(t *testing.T) {
 			return err
 		}
 
-		func (p *MyPlugin) OnEvent(c *plugin.Context, d *model.EventDelivery) {
+		func (p *MyPlugin) OnEvent(c *plugin.Context, d *model.EventDelivery) error {
 			if d.Event == "crash" {
 				panic("crash")
 			}
+			return nil
 		}
 
 		func main() {
@@ -210,7 +211,7 @@ func TestEnvironmentLifecycleCallbacks(t *testing.T) {
 	t.Run("health check restart", func(t *testing.T) {
 		hooks, err := env.HooksForPlugin(okID)
 		require.NoError(t, err)
-		hooks.OnEvent(&Context{}, &model.EventDelivery{Event: "crash"})
+		_ = hooks.OnEvent(&Context{}, &model.EventDelivery{Event: "crash"})
 		require.Eventually(t, func() bool { return env.PerformHealthCheck(okID) != nil }, 10*time.Second, 50*time.Millisecond)
 
 		newPluginHealthCheckJob(env).CheckPlugin(okID)

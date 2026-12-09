@@ -2023,6 +2023,13 @@ type API interface {
 	// RegisterEventGroup registers a palette group for the calling plugin's events and actions.
 	// Registering a group with the same name again replaces it.
 	//
+	// Registering returns model.ErrEventBusDisabled while the event bus is off. The server calls
+	// OnConfigurationChange when it is turned on, so register from there as well as from
+	// OnActivate to pick it up without a restart. The same applies to RegisterEvent,
+	// RegisterAction and SetSubscriptions.
+	//
+	// Experimental: may change before GA.
+	//
 	// @tag EventBus
 	// Minimum server version: 12.3
 	RegisterEventGroup(group model.EventGroup) error
@@ -2031,6 +2038,8 @@ type API interface {
 	// the plugin must register that group first. Registering an event with the same name again
 	// replaces it.
 	//
+	// Experimental: may change before GA.
+	//
 	// @tag EventBus
 	// Minimum server version: 12.3
 	RegisterEvent(event model.EventDescriptor) error
@@ -2038,12 +2047,16 @@ type API interface {
 	// RegisterAction registers an action other plugins can call. The calling plugin must
 	// implement the OnActionCall hook. Registering an action with the same type again replaces it.
 	//
+	// Experimental: may change before GA.
+	//
 	// @tag EventBus
 	// Minimum server version: 12.3
 	RegisterAction(action model.ActionDescriptor) error
 
 	// SetSubscriptions replaces the calling plugin's event subscriptions. The plugin must
 	// implement the OnEvent hook. Deliveries already queued for removed subscriptions are dropped.
+	//
+	// Experimental: may change before GA.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3
@@ -2053,13 +2066,17 @@ type API interface {
 	// queued for subscribers, without waiting for them. Pass the cause from the delivery or
 	// action call that led to this emit, or an empty cause to start a new chain.
 	//
+	// Experimental: may change before GA.
+	//
 	// @tag EventBus
 	// Minimum server version: 12.3
-	EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) error
+	EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error)
 
 	// ExecuteAction calls an action another plugin registered and returns its declared results.
 	// Pass the cause from the delivery that led to this call, or an empty cause for a call that
 	// starts a new chain.
+	//
+	// Experimental: may change before GA.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3
@@ -2067,6 +2084,8 @@ type API interface {
 
 	// ListEventContributions returns every group registered on this node, with the events the
 	// calling plugin may subscribe to and the actions it may call. A plugin always sees its own.
+	//
+	// Experimental: may change before GA.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3

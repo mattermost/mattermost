@@ -390,13 +390,14 @@ func (hooks *hooksTimerLayer) EntityLookup(c *Context, req *model.EntityLookupRe
 	return _returnsA, _returnsB
 }
 
-func (hooks *hooksTimerLayer) OnEvent(c *Context, delivery *model.EventDelivery) {
+func (hooks *hooksTimerLayer) OnEvent(c *Context, delivery *model.EventDelivery) error {
 	startTime := timePkg.Now()
-	hooks.hooksImpl.OnEvent(c, delivery)
-	hooks.recordTime(startTime, "OnEvent", true)
+	_returnsA := hooks.hooksImpl.OnEvent(c, delivery)
+	hooks.recordTime(startTime, "OnEvent", _returnsA == nil)
+	return _returnsA
 }
 
-func (hooks *hooksTimerLayer) OnActionCall(c *Context, call *model.ActionCall) (*model.ActionResult, *model.AppError) {
+func (hooks *hooksTimerLayer) OnActionCall(c *Context, call *model.ActionCall) (*model.ActionResult, error) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.OnActionCall(c, call)
 	hooks.recordTime(startTime, "OnActionCall", _returnsB == nil)
@@ -711,14 +712,14 @@ func (hooks *hooksTimerLayer) EntityLookupWithRPCErr(c *Context, req *model.Enti
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
-func (hooks *hooksTimerLayer) OnEventWithRPCErr(c *Context, delivery *model.EventDelivery) error {
+func (hooks *hooksTimerLayer) OnEventWithRPCErr(c *Context, delivery *model.EventDelivery) (error, error) {
 	startTime := timePkg.Now()
-	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnEventWithRPCErr(c, delivery)
-	hooks.recordTime(startTime, "OnEventWithRPCErr", _returnsRPCErr == nil)
-	return _returnsRPCErr
+	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnEventWithRPCErr(c, delivery)
+	hooks.recordTime(startTime, "OnEventWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	return _returnsA, _returnsRPCErr
 }
 
-func (hooks *hooksTimerLayer) OnActionCallWithRPCErr(c *Context, call *model.ActionCall) (*model.ActionResult, *model.AppError, error) {
+func (hooks *hooksTimerLayer) OnActionCallWithRPCErr(c *Context, call *model.ActionCall) (*model.ActionResult, error, error) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnActionCallWithRPCErr(c, call)
 	hooks.recordTime(startTime, "OnActionCallWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)

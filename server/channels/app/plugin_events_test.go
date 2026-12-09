@@ -66,6 +66,12 @@ func (p *MyPlugin) OnActivate() error {
 	return nil
 }
 
+// OnConfigurationChange registers again, so the plugin joins the event bus when it is turned on.
+func (p *MyPlugin) OnConfigurationChange() error {
+	_ = p.register()
+	return nil
+}
+
 func (p *MyPlugin) register() error {
 	if err := p.API.RegisterEventGroup(model.EventGroup{Name: "items", Label: "Items"}); err != nil {
 		return err
@@ -90,12 +96,15 @@ func (p *MyPlugin) register() error {
 	})
 }
 
-func (p *MyPlugin) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, *model.AppError) {
+func (p *MyPlugin) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, error) {
 	record(p.API, "action_call", call)
-	if call.Fields["title"].Text == "fail" {
+	switch call.Fields["title"].Text {
+	case "fail":
 		return nil, model.NewAppError("OnActionCall", "test.publisher.create_item.failed", nil, "", http.StatusConflict)
+	case "plain_error":
+		return nil, errors.New("item store unavailable")
 	}
-	if err := p.API.EmitEvent("item_created", map[string]model.EventValue{
+	if _, err := p.API.EmitEvent("item_created", map[string]model.EventValue{
 		"item_id": model.EventTextValue("created-by-action"),
 	}, call.Cause, nil); err != nil {
 		record(p.API, "emit_error", err.Error())
@@ -142,11 +151,11 @@ func (p *MyPlugin) OnActivate() error {
 	return nil
 }
 
-func (p *MyPlugin) OnEvent(c *plugin.Context, d *model.EventDelivery) {
+func (p *MyPlugin) OnEvent(c *plugin.Context, d *model.EventDelivery) error {
 	itemID := d.Payload["item_id"].Text
 	record(p.API, "delivery_"+itemID, d)
 	if itemID != "root" {
-		return
+		return nil
 	}
 
 	resp, err := p.API.ExecuteAction(&model.ActionRequest{
@@ -156,9 +165,10 @@ func (p *MyPlugin) OnEvent(c *plugin.Context, d *model.EventDelivery) {
 	}, d.Cause)
 	if err != nil {
 		record(p.API, "action_error", err.Error())
-		return
+		return err
 	}
 	record(p.API, "action_response", resp)
+	return nil
 }
 
 func main() {
@@ -262,9 +272,10 @@ func TestPluginEventBus(t *testing.T) {
 
 	t.Run("root emit, delivery, action call and chained emit", func(t *testing.T) {
 		cause := model.EventCause("opaque-root-cause")
-		require.NoError(t, publisherAPI.EmitEvent("item_created",
+		_, err := publisherAPI.EmitEvent("item_created",
 			map[string]model.EventValue{"item_id": model.EventTextValue("root")},
-			cause, &model.EmitOptions{OriginUserID: th.BasicUser.Id}))
+			cause, &model.EmitOptions{OriginUserID: th.BasicUser.Id})
+		require.NoError(t, err)
 
 		root := waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_root")
 		assert.Equal(t, root.EnvelopeID+":"+eventSubscriberID, root.ID)
@@ -298,10 +309,10 @@ func TestPluginEventBus(t *testing.T) {
 	})
 
 	t.Run("plugins can only emit their own registered events", func(t *testing.T) {
-		err := subscriberAPI.EmitEvent("item_created", nil, "", nil)
+		_, err := subscriberAPI.EmitEvent("item_created", nil, "", nil)
 		require.ErrorIs(t, err, model.ErrEventNotRegistered)
 
-		err = publisherAPI.EmitEvent("item_created", map[string]model.EventValue{"undeclared": model.EventTextValue("x")}, "", nil)
+		_, err = publisherAPI.EmitEvent("item_created", map[string]model.EventValue{"undeclared": model.EventTextValue("x")}, "", nil)
 		require.ErrorIs(t, err, model.ErrEventPayloadInvalid)
 	})
 
@@ -333,6 +344,16 @@ func TestPluginEventBus(t *testing.T) {
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "test.publisher.create_item.failed", appErr.Id)
 		assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+	})
+
+	t.Run("a plain error from the target is a failed call", func(t *testing.T) {
+		_, err := subscriberAPI.ExecuteAction(&model.ActionRequest{
+			PluginID: eventPublisherID,
+			Action:   "create_item",
+			Fields:   map[string]model.EventValue{"title": model.EventTextValue("plain_error")},
+		}, "")
+		require.ErrorIs(t, err, model.ErrActionCallFailed)
+		assert.Contains(t, err.Error(), "item store unavailable")
 	})
 
 	t.Run("ExecuteAction rejects acting as another user", func(t *testing.T) {
@@ -386,7 +407,8 @@ func TestPluginEventBus(t *testing.T) {
 		assert.Empty(t, catalog.Groups)
 		assert.Empty(t, catalog.Events)
 		assert.Empty(t, catalog.Actions)
-		require.ErrorIs(t, publisherAPI.EmitEvent("item_created", nil, "", nil), model.ErrEventNotRegistered)
+		_, err = publisherAPI.EmitEvent("item_created", nil, "", nil)
+		require.ErrorIs(t, err, model.ErrEventNotRegistered)
 
 		_, _, err = env.Activate(eventPublisherID)
 		require.NoError(t, err)
@@ -408,13 +430,15 @@ func TestPluginEventBus(t *testing.T) {
 
 	t.Run("deactivating the subscriber removes its subscriptions", func(t *testing.T) {
 		require.True(t, env.Deactivate(eventSubscriberID))
-		require.NoError(t, publisherAPI.EmitEvent("item_created",
-			map[string]model.EventValue{"item_id": model.EventTextValue("while-inactive")}, "", nil))
-
-		_, _, err := env.Activate(eventSubscriberID)
+		_, err := publisherAPI.EmitEvent("item_created",
+			map[string]model.EventValue{"item_id": model.EventTextValue("while-inactive")}, "", nil)
 		require.NoError(t, err)
-		require.NoError(t, publisherAPI.EmitEvent("item_created",
-			map[string]model.EventValue{"item_id": model.EventTextValue("after-reactivation")}, "", nil))
+
+		_, _, err = env.Activate(eventSubscriberID)
+		require.NoError(t, err)
+		_, err = publisherAPI.EmitEvent("item_created",
+			map[string]model.EventValue{"item_id": model.EventTextValue("after-reactivation")}, "", nil)
+		require.NoError(t, err)
 
 		waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_after-reactivation")
 		_, delivered := readPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_while-inactive")
@@ -437,12 +461,29 @@ func TestPluginEventBusDisabled(t *testing.T) {
 	require.ErrorIs(t, api.RegisterEvent(model.EventDescriptor{Name: "item_created", Label: "Item created", Version: 1}), model.ErrEventBusDisabled)
 	require.ErrorIs(t, api.RegisterAction(model.ActionDescriptor{Type: "create_item", Label: "Create item"}), model.ErrEventBusDisabled)
 	require.ErrorIs(t, api.SetSubscriptions(nil, model.SubscriptionOptions{}), model.ErrEventBusDisabled)
-	require.ErrorIs(t, api.EmitEvent("item_created", nil, "", nil), model.ErrEventBusDisabled)
-	_, err := api.ExecuteAction(&model.ActionRequest{PluginID: disabledPublisherID, Action: "create_item"}, "")
+	_, err := api.EmitEvent("item_created", nil, "", nil)
+	require.ErrorIs(t, err, model.ErrEventBusDisabled)
+	_, err = api.ExecuteAction(&model.ActionRequest{PluginID: disabledPublisherID, Action: "create_item"}, "")
 	require.ErrorIs(t, err, model.ErrEventBusDisabled)
 	_, err = api.ListEventContributions()
 	require.ErrorIs(t, err, model.ErrEventBusDisabled)
 
 	_, called := readPluginRecord[model.ActionCall](t, th, disabledPublisherID, "action_call")
 	assert.False(t, called)
+
+	t.Run("turning the bus on reaches plugins that register in OnConfigurationChange", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginEventBus = true
+			// Keeps the config listener from deactivating plugins it doesn't know are enabled.
+			for _, id := range []string{disabledPublisherID, disabledSubscriberID} {
+				cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: true}
+			}
+		})
+		require.True(t, th.App.GetPluginsEnvironment().IsActive(disabledPublisherID))
+
+		catalog, err := api.ListEventContributions()
+		require.NoError(t, err)
+		require.Len(t, catalog.Events, 1)
+		assert.Equal(t, disabledPublisherID+"/item_created", catalog.Events[0].FullName())
+	})
 }

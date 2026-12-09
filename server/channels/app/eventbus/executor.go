@@ -40,6 +40,9 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 	if err != nil {
 		return nil, model.ErrActionFieldsInvalid.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
 	}
+	if err := model.ValidateActionAttributes(req.Attributes); err != nil {
+		return nil, model.ErrActionFieldsInvalid.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
+	}
 
 	call := &model.ActionCall{
 		Action:         action.Type,

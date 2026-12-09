@@ -45,6 +45,17 @@ func TestRegistry(t *testing.T) {
 		assert.Equal(t, publisherID, catalog.Actions[0].PublisherID)
 	})
 
+	t.Run("no plugin can register under the core publisher ID", func(t *testing.T) {
+		tb := newTestBus(t, 0)
+		core := model.EventCorePublisherID
+		require.ErrorIs(t, tb.RegisterGroup(core, model.EventGroup{Name: "items", Label: "Items"}), model.ErrEventDescriptorInvalid)
+		require.ErrorIs(t, tb.RegisterEvent(core, itemEvent("item_created", "")), model.ErrEventDescriptorInvalid)
+		require.ErrorIs(t, tb.RegisterAction(core, createItemAction()), model.ErrEventDescriptorInvalid)
+
+		require.NoError(t, tb.SetSubscriptions(subscriberID, []model.EventSubscription{{ID: "core", Event: core + "/*"}}, model.SubscriptionOptions{}),
+			"plugins may still subscribe to core events")
+	})
+
 	t.Run("an inactive plugin can't register or subscribe", func(t *testing.T) {
 		tb := newTestBus(t, 0)
 		tb.hooks.setInactive(publisherID, true)

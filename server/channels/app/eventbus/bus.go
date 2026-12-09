@@ -28,7 +28,8 @@ type HookInvoker interface {
 	IsStarting(pluginID string) bool
 	Implements(pluginID string, hookID int) bool
 	OnEvent(pluginID string, d *model.EventDelivery) error
-	// OnActionCall returns the target's *model.AppError as is; any other error is a transport failure.
+	// OnActionCall returns the target's *model.AppError as is; any other error is a failure of the
+	// target or of the transport.
 	OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error)
 	BotUserID(pluginID string) (string, error)
 	UserIsActive(userID string) bool
@@ -105,9 +106,19 @@ func (b *Bus) checkActive(pluginID string) (func() bool, error) {
 	return isActive, nil
 }
 
+func checkPublisher(pluginID string) error {
+	if pluginID == model.EventCorePublisherID {
+		return model.ErrEventDescriptorInvalid.Wrapf("publisher ID %q is reserved", pluginID)
+	}
+	return nil
+}
+
 func (b *Bus) RegisterGroup(pluginID string, group model.EventGroup) error {
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
+	}
+	if err := checkPublisher(pluginID); err != nil {
+		return err
 	}
 	isActive, err := b.checkActive(pluginID)
 	if err != nil {
@@ -120,6 +131,9 @@ func (b *Bus) RegisterEvent(pluginID string, event model.EventDescriptor) error 
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
 	}
+	if err := checkPublisher(pluginID); err != nil {
+		return err
+	}
 	isActive, err := b.checkActive(pluginID)
 	if err != nil {
 		return err
@@ -130,6 +144,9 @@ func (b *Bus) RegisterEvent(pluginID string, event model.EventDescriptor) error 
 func (b *Bus) RegisterAction(pluginID string, action model.ActionDescriptor) error {
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
+	}
+	if err := checkPublisher(pluginID); err != nil {
+		return err
 	}
 	isActive, err := b.checkActive(pluginID)
 	if err != nil {

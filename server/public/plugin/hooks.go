@@ -601,16 +601,24 @@ type Hooks interface {
 
 	// OnEvent is invoked asynchronously with an event that matched one or more of the plugin's
 	// subscriptions, set with API.SetSubscriptions. An event that matches several subscriptions
-	// is delivered once, listing every matched subscription ID. A delivery may arrive more than
-	// once, so dedupe on delivery.ID.
+	// is delivered once, listing every matched subscription ID.
+	//
+	// Deliveries may be dropped, may arrive more than once, are not ordered, and may run on any
+	// node. delivery.ID is opaque; use it only to dedupe. The returned error is logged; it does
+	// not cause a retry yet.
+	//
+	// Experimental: may change before GA.
 	//
 	// Minimum server version: 12.3
-	OnEvent(c *Context, delivery *model.EventDelivery)
+	OnEvent(c *Context, delivery *model.EventDelivery) error
 
 	// OnActionCall is invoked when another plugin calls an action this plugin registered with
 	// API.RegisterAction. The server has already validated the fields against the descriptor and
-	// set the caller and acting user. Results not declared by the descriptor are dropped.
+	// set the caller and acting user. Results not declared by the descriptor are dropped. Return
+	// a *model.AppError for the caller to see its ID and status code.
+	//
+	// Experimental: may change before GA.
 	//
 	// Minimum server version: 12.3
-	OnActionCall(c *Context, call *model.ActionCall) (*model.ActionResult, *model.AppError)
+	OnActionCall(c *Context, call *model.ActionCall) (*model.ActionResult, error)
 }
