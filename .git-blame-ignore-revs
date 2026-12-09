@@ -1,0 +1,5 @@
+# Commits that only reformat code. Use with:
+#     git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the webapp with oxfmt
+f7b64ad32ca6cfb78b0dee9f64d47ad12dfb5615
