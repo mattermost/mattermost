@@ -546,14 +546,10 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 }
 
                 // Inject the PUT response directly so a read-replica deployment
-                // cannot serve the pre-save order on the subsequent GET. Only
-                // apply when unfiltered: the PUT body is always the full listing
-                // and would replace a filtered view with all rows.
-                if (!searchQuery.trim() && !source && !resourceType) {
-                    setDirectListingRef.current(response.rows);
-                } else {
-                    await refetchRef.current();
-                }
+                // cannot serve the pre-save order on the subsequent GET.
+                // setDirectListing refetches when the query is filtered at
+                // resolve time, so no guard is needed here.
+                setDirectListingRef.current(response.rows);
             } catch {
                 reorderEpoch.current += 1;
                 setOrderOverride(null);
@@ -563,7 +559,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 reorderInFlight.current = Math.max(0, reorderInFlight.current - 1);
             }
         });
-    }, [canReorder, formatMessage, refetchRef, resourceType, searchQuery, setDirectListingRef, source, rows]);
+    }, [canReorder, formatMessage, refetchRef, setDirectListingRef, rows]);
 
     // The Source column resolves plugin-created and plugin-owned rows to a plugin
     // display name, but server-only plugins are absent from the webapp manifest

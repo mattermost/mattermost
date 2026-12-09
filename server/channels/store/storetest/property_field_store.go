@@ -6386,6 +6386,20 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 			require.Equal(t, []string{first.Name, second.Name, "mango"}, ordered.search(rctx))
 		})
 
+		t.Run("SetGlobalAttributeSortOrders returns 409 when the submitted order is stale", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			alpha := ordered.template("alpha")
+			bravo := ordered.template("bravo")
+			reorderOpts := model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: allListingResourceTypes,
+			}
+			// Sneak in a create after the caller read the listing but before reorder commits.
+			ordered.template("charlie")
+			err := ss.PropertyField().SetGlobalAttributeSortOrders(ordered.groupID, []string{bravo.ID, alpha.ID}, reorderOpts)
+			require.ErrorIs(t, err, store.ErrGlobalAttributeListingChanged)
+		})
+
 		t.Run("SetGlobalAttributeSortOrders persists the given order", func(t *testing.T) {
 			ordered := newListingFixture(t, ss)
 			alpha := ordered.template("alpha")
@@ -6400,6 +6414,27 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 			saved, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
 			require.NoError(t, err)
 			require.EqualValues(t, 1, saved.Attrs[model.PropertyFieldAttrSortOrder])
+		})
+
+		t.Run("SetGlobalAttributeSortOrders places hidden rows after the submitted order", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			// User type (visible under allListingResourceTypes) and channel type (hidden when only user allowed).
+			visible := ordered.field(model.PropertyFieldObjectTypeUser, "visible")
+			hidden := ordered.field(model.PropertyFieldObjectTypeChannel, "hidden")
+			userOnlyOpts := model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: []string{model.PropertyFieldObjectTypeUser},
+			}
+			require.NoError(t, ss.PropertyField().SetGlobalAttributeSortOrders(ordered.groupID, []string{visible.ID}, userOnlyOpts))
+
+			savedVisible, err := ss.PropertyField().Get(rctx, ordered.groupID, visible.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, 0, savedVisible.Attrs[model.PropertyFieldAttrSortOrder], "visible row gets index 0")
+
+			savedHidden, err := ss.PropertyField().Get(rctx, ordered.groupID, hidden.ID)
+			require.NoError(t, err)
+			hiddenSO, _ := savedHidden.Attrs[model.PropertyFieldAttrSortOrder].(float64)
+			require.Greater(t, hiddenSO, float64(0), "hidden row must sort after the visible row")
 		})
 
 		t.Run("Create fills missing sort_order and appends under the create transaction", func(t *testing.T) {

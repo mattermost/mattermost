@@ -146,14 +146,20 @@ export default function useGlobalAttributesListing({
 
     // Apply a listing from a PUT response without a round-trip read. Bumping
     // latestRequestId drops any in-flight fetch (replica lag cannot overwrite).
+    // If the query is currently filtered the PUT body is the full listing and
+    // would replace the filtered view, so trigger a refetch instead.
     const setDirectListing = useCallback((incomingRows: GlobalAttributeListingRow[]) => {
+        if (debouncedTerm || source || resourceType) {
+            scheduleRefetch();
+            return;
+        }
         latestRequestId.current++;
         dispatch({type: PropertyTypes.RECEIVED_PROPERTY_FIELDS, data: {fields: incomingRows.map((row) => row.field)}});
         setRows(incomingRows);
         setApplied({term: debouncedTerm, source, resourceType});
         setLoading(false);
         setError(false);
-    }, [debouncedTerm, source, resourceType, dispatch]);
+    }, [debouncedTerm, source, resourceType, dispatch, scheduleRefetch]);
 
     return {
         rows: rows ?? [],

@@ -301,6 +301,38 @@ func (s *SqlPropertyFieldStore) setGlobalAttributeSortOrdersTx(tx *sqlxTxWrapper
 			return err
 		}
 	}
+
+	// Keep hidden rows (outside opts but within the full listing universe) dense
+	// and after the submitted order so they don't collide with visible rows when
+	// a flag or licence makes them visible again.
+	hiddenFilter := sq.Sqlizer(listingWhere(model.GlobalAttributeListingOpts{
+		GroupID:              groupID,
+		AllowedResourceTypes: listingCreateResourceTypes,
+	}))
+	if len(orderedIDs) > 0 {
+		hiddenFilter = sq.And{hiddenFilter, sq.NotEq{"ID": orderedIDs}}
+	}
+	var hiddenIDs []string
+	if err := tx.SelectBuilder(&hiddenIDs, s.getQueryBuilder().
+		Select("ID").
+		From("PropertyFields").
+		Where(hiddenFilter).
+		OrderByClause(
+			listingOrderByClause,
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrDisplayName,
+		)); err != nil {
+		return errors.Wrap(err, "property_field_reorder_listing_hidden_rows")
+	}
+	for i, id := range hiddenIDs {
+		if err := s.setOneGlobalAttributeSortOrderTx(tx, groupID, id, float64(len(orderedIDs)+i)); err != nil {
+			if !errors.Is(err, store.ErrGlobalAttributeListingChanged) {
+				return err
+			}
+			// Hidden row was deleted concurrently; skip it.
+		}
+	}
 	return nil
 }
 
