@@ -1107,6 +1107,22 @@ func (s *TimerLayerAuthenticationPolicyStore) Delete(id string) error {
 	return err
 }
 
+func (s *TimerLayerAuthenticationPolicyStore) DeleteSessionPolicy(id string) error {
+	start := time.Now()
+
+	err := s.AuthenticationPolicyStore.DeleteSessionPolicy(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.DeleteSessionPolicy", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayerAuthenticationPolicyStore) Get(id string) (*model.AuthenticationPolicy, error) {
 	start := time.Now()
 
@@ -1135,6 +1151,22 @@ func (s *TimerLayerAuthenticationPolicyStore) GetAll() ([]*model.AuthenticationP
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetAll", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetAllSessionPolicies() ([]*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetAllSessionPolicies()
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetAllSessionPolicies", success, elapsed)
 	}
 	return result, err
 }
@@ -1251,6 +1283,22 @@ func (s *TimerLayerAuthenticationPolicyStore) SaveCopiedSettings(id string, chan
 	return err
 }
 
+func (s *TimerLayerAuthenticationPolicyStore) SaveSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.SaveSessionPolicy(policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.SaveSessionPolicy", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error {
 	start := time.Now()
 
@@ -1295,6 +1343,22 @@ func (s *TimerLayerAuthenticationPolicyStore) UpdateEmergencyAccess(policy *mode
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.UpdateEmergencyAccess", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.UpdateSessionPolicy(policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.UpdateSessionPolicy", success, elapsed)
 	}
 	return result, err
 }

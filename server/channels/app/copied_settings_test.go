@@ -217,6 +217,15 @@ func TestCopiedSettingsWithConfigFile(t *testing.T) {
 		_, err = a.WriteBackCopiedSettings()
 		assert.Equal(t, "app.copied_settings.read_only.app_error", appErrorId(t, err), "and so does writing back to config")
 
+		defaultSession, err := s.Store().AuthenticationPolicy().GetBuiltInSessionPolicy(model.SessionPolicyBuiltInDefault)
+		require.NoError(t, err)
+		defaultSession, err = a.GetSessionPolicy(defaultSession.Id)
+		require.NoError(t, err)
+		defaultSession.MaxLengthWebHours = new(31)
+		_, err = a.UpdateSessionPolicy(th.Context, defaultSession)
+		require.NoError(t, err, "the session policy editor changes Default too")
+		assert.Equal(t, 31, *a.Config().ServiceSettings.SessionLengthWebInHours)
+
 		after, err := os.ReadFile(path)
 		require.NoError(t, err)
 		assert.Equal(t, string(before), string(after))

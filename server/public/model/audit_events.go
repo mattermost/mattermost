@@ -41,6 +41,13 @@ const (
 	AuditEventUpdateAuthenticationPolicy    = "updateAuthenticationPolicy"    // update authentication policy
 )
 
+// Session Policies
+const (
+	AuditEventCreateSessionPolicy = "createSessionPolicy" // create session policy
+	AuditEventDeleteSessionPolicy = "deleteSessionPolicy" // delete session policy
+	AuditEventUpdateSessionPolicy = "updateSessionPolicy" // update session policy
+)
+
 // Emergency access
 const (
 	AuditEventConfirmEmergencySetup       = "confirmEmergencySetup"       // turn on an emergency account's authenticator app from a setup link

@@ -26,6 +26,8 @@ func TestAuthenticationPolicyStore(t *testing.T, rctx request.CTX, ss store.Stor
 	t.Run("CustomPoliciesConcurrently", func(t *testing.T) { testAuthenticationPolicyCustomPoliciesConcurrently(t, ss, s) })
 	t.Run("CustomPolicyErrors", func(t *testing.T) { testAuthenticationPolicyCustomPolicyErrors(t, ss, s) })
 	t.Run("UpdateEmergencyAccess", func(t *testing.T) { testAuthenticationPolicyUpdateEmergencyAccess(t, ss, s) })
+	t.Run("SessionPolicies", func(t *testing.T) { testAuthenticationPolicySessionPolicies(t, ss, s) })
+	t.Run("SessionPolicyErrors", func(t *testing.T) { testAuthenticationPolicySessionPolicyErrors(t, ss, s) })
 }
 
 func resetAuthenticationPolicies(t *testing.T, s SqlStore) {
@@ -584,5 +586,140 @@ func testAuthenticationPolicyUpdateEmergencyAccess(t *testing.T, ss store.Store,
 
 	changed.Mode = "bad\x00mode"
 	_, err = policies.UpdateEmergencyAccess(changed)
+	require.Error(t, err)
+}
+
+func newTestSessionPolicy(name string) *model.SessionPolicy {
+	now := model.GetMillis()
+	return &model.SessionPolicy{
+		Id:                    model.NewId(),
+		Name:                  name,
+		MaxLengthWebHours:     model.NewPointer(8),
+		MaxLengthMobileHours:  model.NewPointer(0),
+		MaxConcurrentSessions: model.NewPointer(3),
+		WhenLimitReached:      model.SessionPolicyWhenLimitRefuseNew,
+		AccessTokens:          model.SessionPolicyAccessTokensNotAllowed,
+		CreateAt:              now,
+		UpdateAt:              now,
+	}
+}
+
+func sessionPolicyNames(t *testing.T, policies store.AuthenticationPolicyStore) []string {
+	t.Helper()
+	all, err := policies.GetAllSessionPolicies()
+	require.NoError(t, err)
+	names := make([]string, 0, len(all))
+	for _, p := range all {
+		names = append(names, p.Name)
+	}
+	return names
+}
+
+func testAuthenticationPolicySessionPolicies(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+	require.NoError(t, policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()))
+
+	contractors := newTestSessionPolicy("Contractors")
+	saved, err := policies.SaveSessionPolicy(contractors)
+	require.NoError(t, err)
+	assert.Equal(t, contractors, saved)
+	later := newTestSessionPolicy("Admins")
+	later.CreateAt = contractors.CreateAt + 1
+	_, err = policies.SaveSessionPolicy(later)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Default", "Single sign-on", "Contractors", "Admins"}, sessionPolicyNames(t, policies),
+		"built-in policies come first, then the oldest")
+
+	t.Run("save never makes a built-in policy", func(t *testing.T) {
+		builtIn := newTestSessionPolicy("Another default")
+		builtIn.BuiltIn = model.SessionPolicyBuiltInDefault
+		saved, err := policies.SaveSessionPolicy(builtIn)
+		require.NoError(t, err)
+		assert.Empty(t, saved.BuiltIn)
+		require.NoError(t, policies.DeleteSessionPolicy(saved.Id))
+	})
+
+	t.Run("update changes every limit", func(t *testing.T) {
+		changed := contractors.Clone()
+		changed.Name = "Contractors and vendors"
+		changed.MaxLengthWebHours = nil
+		changed.MaxLengthDesktopHours = model.NewPointer(4)
+		changed.IdleTimeoutMinutes = model.NewPointer(30)
+		changed.ExtendWithActivity = model.NewPointer(false)
+		changed.MaxAgeHours = model.NewPointer(72)
+		changed.MaxConcurrentSessions = model.NewPointer(1)
+		changed.WhenLimitReached = model.SessionPolicyWhenLimitEndLRU
+		changed.AccessTokens = ""
+		changed.UpdateAt++
+		updated, err := policies.UpdateSessionPolicy(changed)
+		require.NoError(t, err)
+		assert.Equal(t, changed, updated)
+	})
+
+	t.Run("update changes a built-in policy but not which one it is", func(t *testing.T) {
+		defaultSession, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInDefault)
+		require.NoError(t, err)
+		changed := defaultSession.Clone()
+		changed.MaxConcurrentSessions = model.NewPointer(5)
+		updated, err := policies.UpdateSessionPolicy(changed)
+		require.NoError(t, err)
+		assert.Equal(t, 5, *updated.MaxConcurrentSessions)
+
+		changed.BuiltIn = model.SessionPolicyBuiltInSSO
+		_, err = policies.UpdateSessionPolicy(changed)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+		changed.BuiltIn = ""
+		_, err = policies.UpdateSessionPolicy(changed)
+		require.ErrorAs(t, err, &nfErr)
+	})
+
+	t.Run("a policy an authentication policy attaches is not deleted", func(t *testing.T) {
+		attaching := newTestCustomPolicy("Contractors")
+		attaching.SessionPolicyId = contractors.Id
+		attaching, err := policies.Save(attaching)
+		require.NoError(t, err)
+
+		var conflict *store.ErrConflict
+		require.ErrorAs(t, policies.DeleteSessionPolicy(contractors.Id), &conflict)
+
+		require.NoError(t, policies.Delete(attaching.Id))
+		require.NoError(t, policies.DeleteSessionPolicy(contractors.Id))
+		assert.Equal(t, []string{"Default", "Single sign-on", "Admins"}, sessionPolicyNames(t, policies))
+	})
+
+	t.Run("built-in and missing policies are not deleted", func(t *testing.T) {
+		var invalid *store.ErrInvalidInput
+		for _, builtIn := range []string{model.SessionPolicyBuiltInDefault, model.SessionPolicyBuiltInSSO} {
+			p, err := policies.GetBuiltInSessionPolicy(builtIn)
+			require.NoError(t, err)
+			require.ErrorAs(t, policies.DeleteSessionPolicy(p.Id), &invalid)
+		}
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, policies.DeleteSessionPolicy(model.NewId()), &nfErr)
+		assert.Len(t, sessionPolicyNames(t, policies), 3)
+	})
+}
+
+func testAuthenticationPolicySessionPolicyErrors(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+
+	all, err := policies.GetAllSessionPolicies()
+	require.NoError(t, err)
+	assert.Empty(t, all)
+
+	bad := newTestSessionPolicy("bad\x00name")
+	_, err = policies.SaveSessionPolicy(bad)
+	require.Error(t, err)
+	_, err = policies.UpdateSessionPolicy(bad)
+	require.Error(t, err)
+	require.Error(t, policies.DeleteSessionPolicy("bad\x00id"))
+
+	good, err := policies.SaveSessionPolicy(newTestSessionPolicy("Good"))
+	require.NoError(t, err)
+	good.Name = "bad\x00name"
+	_, err = policies.UpdateSessionPolicy(good)
 	require.Error(t, err)
 }

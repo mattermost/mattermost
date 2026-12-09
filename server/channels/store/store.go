@@ -914,6 +914,17 @@ type AuthenticationPolicyStore interface {
 	Reorder(ids []string) error
 	GetBuiltInSessionPolicy(builtIn string) (*model.SessionPolicy, error)
 	GetSessionPolicy(id string) (*model.SessionPolicy, error)
+	// GetAllSessionPolicies returns every session policy: Default, then
+	// Single sign-on, then the ones admins created, oldest first.
+	GetAllSessionPolicies() ([]*model.SessionPolicy, error)
+	// SaveSessionPolicy adds a session policy an admin created.
+	SaveSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error)
+	// UpdateSessionPolicy changes the name and limits of a session policy,
+	// built-in ones included.
+	UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error)
+	// DeleteSessionPolicy removes a session policy an admin created. One an
+	// authentication policy attaches is refused with ErrConflict.
+	DeleteSessionPolicy(id string) error
 	GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error)
 	// ApplySettingsCopy writes the copied values into the built-in policies
 	// together with the copy record, unless a record with the same ID exists.

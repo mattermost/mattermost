@@ -331,7 +331,7 @@ func (s *Store) overlayChanges(newCfg *model.Config) (Overlay, error) {
 	probe := newCfg.Clone()
 	changes := Overlay{}
 	for key, value := range s.overlay {
-		if isEnvOverridden(envOverrides, key) {
+		if IsEnvOverridden(envOverrides, key) {
 			continue
 		}
 		field, err := overlaySetting(probe, key)

@@ -326,6 +326,10 @@ func (c *Client4) authenticationPoliciesRoute() clientRoute {
 	return newClientRoute("authentication_policies")
 }
 
+func (c *Client4) sessionPoliciesRoute() clientRoute {
+	return newClientRoute("session_policies")
+}
+
 func (c *Client4) configRoute() clientRoute {
 	return newClientRoute("config")
 }
@@ -4709,6 +4713,64 @@ func (c *Client4) DeleteAuthenticationPolicy(ctx context.Context, policyID strin
 	}
 	defer closeBody(r)
 	return BuildResponse(r), nil
+}
+
+// GetSessionPolicies returns the session policies the caller may read:
+// Default, then Single sign-on, then the ones admins created.
+func (c *Client4) GetSessionPolicies(ctx context.Context) ([]*SessionPolicy, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.sessionPoliciesRoute(), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*SessionPolicy](r)
+}
+
+func (c *Client4) GetSessionPolicy(ctx context.Context, policyID string) (*SessionPolicy, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.sessionPoliciesRoute().Join(policyID), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*SessionPolicy](r)
+}
+
+func (c *Client4) CreateSessionPolicy(ctx context.Context, policy *SessionPolicy) (*SessionPolicy, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.sessionPoliciesRoute(), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*SessionPolicy](r)
+}
+
+func (c *Client4) UpdateSessionPolicy(ctx context.Context, policy *SessionPolicy) (*SessionPolicy, *Response, error) {
+	r, err := c.doAPIPutJSON(ctx, c.sessionPoliciesRoute().Join(policy.Id), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*SessionPolicy](r)
+}
+
+func (c *Client4) DeleteSessionPolicy(ctx context.Context, policyID string) (*Response, error) {
+	r, err := c.doAPIDelete(ctx, c.sessionPoliciesRoute().Join(policyID))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// CheckSessionPolicy says what saving policy, a new one when it has no ID,
+// would do that its editor should know first.
+func (c *Client4) CheckSessionPolicy(ctx context.Context, policy *SessionPolicy) (*SessionPolicyCheck, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.sessionPoliciesRoute().Join("check"), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*SessionPolicyCheck](r)
 }
 
 // ReorderAuthenticationPolicies puts the policies admins created in the order

@@ -121,6 +121,9 @@ type SessionPolicy struct {
 	AccessTokens              string `json:"access_tokens"`
 	CreateAt                  int64  `json:"create_at"`
 	UpdateAt                  int64  `json:"update_at"`
+	// EnvironmentOverrides names the settings an environment variable sets,
+	// which win over what the policy stores. It is never stored.
+	EnvironmentOverrides []string `json:"environment_overrides,omitempty" db:"-"`
 }
 
 // BuiltInAuthenticationPolicies are the rows seeded for the built-in

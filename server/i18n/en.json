@@ -4868,6 +4868,11 @@
     "description": "Critical log message when the HTTP server fails to start; %v is the underlying error. Seen by system admins in server logs."
   },
   {
+    "id": "api.session_policy.restricted.app_error",
+    "translation": "The Default and Single sign-on session policies cannot be changed on this server.",
+    "description": "Error when an admin who may not change Session Lengths, on Cloud or with restricted system admins, tries to change a built-in session policy."
+  },
+  {
     "id": "api.shared_channel.attachment.creator_id_required.app_error",
     "translation": "FileInfo.CreatorId is required.",
     "description": "API validation error for shared-channel file sync when the file's CreatorId field is missing; 'FileInfo.CreatorId' is a struct field name, do not translate it."
@@ -12938,6 +12943,51 @@
     "description": "API error when trying to create/delete session attribute fields or change disallowed properties; 'enabled', 'ttl_seconds' and 'grace_period_seconds' are literal API field names and should stay untranslated."
   },
   {
+    "id": "app.session_policy.attached.app_error",
+    "translation": "This session policy is attached to an authentication policy. Attach another session policy there before deleting this one.",
+    "description": "Error when deleting a session policy that an authentication policy still uses."
+  },
+  {
+    "id": "app.session_policy.built_in.app_error",
+    "translation": "The Default and Single sign-on session policies cannot be added or deleted.",
+    "description": "Error when trying to create or delete a built-in session policy."
+  },
+  {
+    "id": "app.session_policy.check.app_error",
+    "translation": "Unable to check what saving the session policy would do.",
+    "description": "Error when the warnings shown before saving a session policy cannot be worked out."
+  },
+  {
+    "id": "app.session_policy.delete.app_error",
+    "translation": "Unable to delete the session policy.",
+    "description": "Error when deleting a session policy fails in the database."
+  },
+  {
+    "id": "app.session_policy.environment_override.app_error",
+    "translation": "These settings are set by environment variables and cannot be changed here: {{.Settings}}.",
+    "description": "Error when a session policy change touches a setting an environment variable sets. {{.Settings}} lists the settings."
+  },
+  {
+    "id": "app.session_policy.get.app_error",
+    "translation": "Unable to get the session policies.",
+    "description": "Error when reading session policies from the database fails."
+  },
+  {
+    "id": "app.session_policy.license.app_error",
+    "translation": "Session policies other than Default and Single sign-on need an Enterprise license.",
+    "description": "Error when creating or changing a custom session policy without the required license."
+  },
+  {
+    "id": "app.session_policy.not_found.app_error",
+    "translation": "The session policy was not found.",
+    "description": "Error when a session policy with the requested ID does not exist."
+  },
+  {
+    "id": "app.session_policy.save.app_error",
+    "translation": "Unable to save the session policy.",
+    "description": "Error when saving a session policy fails in the database."
+  },
+  {
     "id": "app.sign_in.mfa_mapping.provider.app_error",
     "translation": "MFA values can only be mapped for a single sign-on provider.",
     "description": "Error when an admin tries to save the list of provider values that count as multi-factor authentication for a provider that is not SAML, OpenID Connect, GitLab, Google or Office 365."
@@ -20448,6 +20498,66 @@
     "id": "model.session.is_valid.user_id.app_error",
     "translation": "Invalid UserId field for session.",
     "description": "API error when a login session record's UserId field is malformed; 'UserId' is the field name and can stay untranslated."
+  },
+  {
+    "id": "model.session_policy.is_valid.access_tokens.app_error",
+    "translation": "Personal access tokens must be allowed or not allowed.",
+    "description": "Validation error for a session policy's personal access token setting."
+  },
+  {
+    "id": "model.session_policy.is_valid.built_in.app_error",
+    "translation": "The session policy is not a known built-in policy.",
+    "description": "Validation error for a session policy whose built-in kind is unknown."
+  },
+  {
+    "id": "model.session_policy.is_valid.default.app_error",
+    "translation": "The Default session policy must set every session length, the idle timeout, and whether sessions extend with activity and end on a password change.",
+    "description": "Validation error when the Default session policy leaves out a setting it must hold."
+  },
+  {
+    "id": "model.session_policy.is_valid.id.app_error",
+    "translation": "The session policy ID is not valid.",
+    "description": "Validation error for a session policy with an invalid ID."
+  },
+  {
+    "id": "model.session_policy.is_valid.idle_timeout.app_error",
+    "translation": "The idle timeout must be zero or more minutes.",
+    "description": "Validation error for a session policy's idle timeout."
+  },
+  {
+    "id": "model.session_policy.is_valid.length.app_error",
+    "translation": "Each session length must be zero (not allowed) or more hours. Default and Single sign-on must allow every client.",
+    "description": "Validation error for a session policy's session length. Zero means the client is not allowed."
+  },
+  {
+    "id": "model.session_policy.is_valid.max_age.app_error",
+    "translation": "The maximum session age must be zero (no maximum) or more hours.",
+    "description": "Validation error for a session policy's maximum session age."
+  },
+  {
+    "id": "model.session_policy.is_valid.max_concurrent_sessions.app_error",
+    "translation": "The concurrent session limit must be between 0 (no limit) and 500.",
+    "description": "Validation error for a session policy's limit on concurrent sessions."
+  },
+  {
+    "id": "model.session_policy.is_valid.name.app_error",
+    "translation": "A session policy needs a name of up to 64 characters, without leading or trailing spaces.",
+    "description": "Validation error for a session policy's name."
+  },
+  {
+    "id": "model.session_policy.is_valid.sso.app_error",
+    "translation": "The Single sign-on session policy sets only its session length, for the web browser and the desktop app.",
+    "description": "Validation error when the Single sign-on session policy sets anything other than its one session length."
+  },
+  {
+    "id": "model.session_policy.is_valid.terminate_on_password_change.app_error",
+    "translation": "Only the Default session policy sets whether sessions end on a password change.",
+    "description": "Validation error when a custom session policy sets whether sessions end on a password change."
+  },
+  {
+    "id": "model.session_policy.is_valid.when_limit_reached.app_error",
+    "translation": "When the session limit is reached, the policy must end the least recently used session or refuse the new sign-in.",
+    "description": "Validation error for what a session policy does when the concurrent session limit is reached."
   },
   {
     "id": "model.sign_in_event.is_valid.field.app_error",

@@ -1170,6 +1170,27 @@ func (s *RetryLayerAuthenticationPolicyStore) Delete(id string) error {
 
 }
 
+func (s *RetryLayerAuthenticationPolicyStore) DeleteSessionPolicy(id string) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.DeleteSessionPolicy(id)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerAuthenticationPolicyStore) Get(id string) (*model.AuthenticationPolicy, error) {
 
 	tries := 0
@@ -1196,6 +1217,27 @@ func (s *RetryLayerAuthenticationPolicyStore) GetAll() ([]*model.AuthenticationP
 	tries := 0
 	for {
 		result, err := s.AuthenticationPolicyStore.GetAll()
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) GetAllSessionPolicies() ([]*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetAllSessionPolicies()
 		if err == nil {
 			return result, nil
 		}
@@ -1359,6 +1401,27 @@ func (s *RetryLayerAuthenticationPolicyStore) SaveCopiedSettings(id string, chan
 
 }
 
+func (s *RetryLayerAuthenticationPolicyStore) SaveSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.SaveSessionPolicy(policy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error {
 
 	tries := 0
@@ -1406,6 +1469,27 @@ func (s *RetryLayerAuthenticationPolicyStore) UpdateEmergencyAccess(policy *mode
 	tries := 0
 	for {
 		result, err := s.AuthenticationPolicyStore.UpdateEmergencyAccess(policy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.UpdateSessionPolicy(policy)
 		if err == nil {
 			return result, nil
 		}

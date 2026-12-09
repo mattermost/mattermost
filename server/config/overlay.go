@@ -27,9 +27,9 @@ type OverlayWriter interface {
 	OverlayWritten(changes Overlay)
 }
 
-// isEnvOverridden reports whether key is set by an environment variable, in
+// IsEnvOverridden reports whether key is set by an environment variable, in
 // the nested form GetEnvironmentOverrides returns.
-func isEnvOverridden(envOverrides map[string]any, key string) bool {
+func IsEnvOverridden(envOverrides map[string]any, key string) bool {
 	var node any = envOverrides
 	for name := range strings.SplitSeq(key, ".") {
 		m, ok := node.(map[string]any)
