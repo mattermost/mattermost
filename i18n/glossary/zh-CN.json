@@ -492,5 +492,9 @@
   "message options": {
     "target": "消息选项",
     "note": "Follows 频道选项 (Channel options) and 消息. Keep distinct from 消息操作, the Message actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "撤销",
+    "note": "Tokens use 撤销; the session button says 吊销. Not 取消 (Cancel)."
   }
 }

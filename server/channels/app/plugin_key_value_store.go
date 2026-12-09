@@ -69,7 +69,7 @@ func (a *App) CompareAndDeletePluginKey(rctx request.CTX, pluginID string, key s
 }
 
 // TODO: platform: remove
-func (s *Server) getPluginKey(pluginID string, key string) ([]byte, *model.AppError) {
+func (s *Server) getPluginKey(pluginID string, key string) ([]byte, error) {
 	if kv, err := s.Store().Plugin().Get(pluginID, key); err == nil {
 		return kv.Value, nil
 	} else if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
@@ -89,14 +89,18 @@ func (s *Server) getPluginKey(pluginID string, key string) ([]byte, *model.AppEr
 }
 
 func (a *App) GetPluginKey(pluginID string, key string) ([]byte, *model.AppError) {
-	return a.Srv().getPluginKey(pluginID, key)
+	value, err := a.Srv().getPluginKey(pluginID, key)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return value, nil
 }
 
 func (a *App) DeletePluginKey(pluginID string, key string) *model.AppError {
 	return a.Srv().Platform().DeletePluginKey(pluginID, key)
 }
 
-func (a *App) DeleteAllKeysForPlugin(pluginID string) *model.AppError {
+func (a *App) DeleteAllKeysForPlugin(pluginID string) error {
 	if err := a.Srv().Store().Plugin().DeleteAllForPlugin(pluginID); err != nil {
 		mlog.Error("Failed to delete all plugin key values", mlog.String("plugin_id", pluginID), mlog.Err(err))
 		return model.NewAppError("DeleteAllKeysForPlugin", "app.plugin_store.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -105,7 +109,7 @@ func (a *App) DeleteAllKeysForPlugin(pluginID string) *model.AppError {
 	return nil
 }
 
-func (a *App) DeleteAllExpiredPluginKeys() *model.AppError {
+func (a *App) DeleteAllExpiredPluginKeys() error {
 	if a.Srv() == nil {
 		return nil
 	}

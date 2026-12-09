@@ -15179,10 +15179,6 @@
     "translation": "`ComplianceSettings.Directory` je prázdné, takže se zprávy o shodě zapisují do složky compliance v pracovním adresáři serveru. Při aktualizaci serveru nebo novém sestavení jeho kontejneru budou ztraceny."
   },
   {
-    "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Nastavte Adresář zpráv o shodě v části Systémová konzole > Shody > Sledování Dohledu (`ComplianceSettings.Directory`) na trvalou cestu s možností zápisu."
-  },
-  {
     "id": "health.rule.compliance_no_dir.title",
     "translation": "Sledování shody je zapnuté, ale adresář je prázdný"
   },
