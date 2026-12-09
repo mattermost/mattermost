@@ -1930,6 +1930,13 @@ func updateUserMfa(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventUpdateUserMfa, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 
+	// A passkey session got in without an MFA code; an MFA change would outlive it, so it may not
+	// change its own account's. An admin changing another user's MFA stays allowed.
+	if c.AppContext.Session().Props[model.SessionPropLoginMethod] == model.SessionLoginMethodPasskey && c.Params.UserId == c.AppContext.Session().UserId {
+		c.Err = model.NewAppError("updateUserMfa", "api.user.update_mfa.passkey_session.app_error", nil, "", http.StatusForbidden)
+		return
+	}
+
 	if c.AppContext.Session().IsOAuth {
 		c.SetPermissionError(model.PermissionEditOtherUsers)
 		c.Err.DetailedError += ", attempted access by oauth app"
@@ -1983,6 +1990,12 @@ func updateUserMfa(c *Context, w http.ResponseWriter, r *http.Request) {
 func generateMfaSecret(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireUserId()
 	if c.Err != nil {
+		return
+	}
+
+	// Generating replaces the stored secret even while MFA stays on, so it is refused with the MFA change.
+	if c.AppContext.Session().Props[model.SessionPropLoginMethod] == model.SessionLoginMethodPasskey && c.Params.UserId == c.AppContext.Session().UserId {
+		c.Err = model.NewAppError("generateMfaSecret", "api.user.update_mfa.passkey_session.app_error", nil, "", http.StatusForbidden)
 		return
 	}
 

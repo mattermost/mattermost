@@ -1793,6 +1793,10 @@
         and a valid `code` is provided. If activate is false, then `code` is not
         required and multi-factor authentication is disabled for the user.
 
+
+        A session that was started by a passkey sign-in cannot change its own user's
+        multi-factor authentication (403). Changing another user's is not affected.
+
         ##### Permissions
 
         Must be logged in as the user being updated or have the `edit_other_users` permission.
@@ -1843,6 +1847,12 @@
       description: >
         Generates an multi-factor authentication secret for a user and returns
         it as a string and as base64 encoded QR code image.
+
+
+        A session that was started by a passkey sign-in cannot generate a secret for
+        its own user (403), because generating one replaces the stored secret even
+        while multi-factor authentication stays on. Generating one for another user
+        is not affected.
 
         ##### Permissions
 

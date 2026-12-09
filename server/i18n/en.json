@@ -6703,6 +6703,11 @@
     "description": "API error when the caller lacks permission to activate or deactivate a user account."
   },
   {
+    "id": "api.user.update_mfa.passkey_session.app_error",
+    "translation": "You logged in with a passkey. Log in with your password, then change multi-factor authentication.",
+    "description": "API error when a session that was started by logging in with a passkey tries to turn multi-factor authentication on or off, or to generate a new multi-factor authentication secret, for its own account (PUT /users/{user_id}/mfa and POST /users/{user_id}/mfa/generate). 'Passkey' is a sign-in credential stored on the user's device or password manager."
+  },
+  {
     "id": "api.user.update_oauth_user_attrs.get_user.app_error",
     "translation": "Could not get user from {{.Service}} user object.",
     "description": "API error when parsing the user data returned by the SSO provider during login fails; {{.Service}} is the provider name (e.g. GitLab)."

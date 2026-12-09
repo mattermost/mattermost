@@ -4544,6 +4544,101 @@ func TestGenerateMfaSecret(t *testing.T) {
 	CheckUnauthorizedStatus(t, resp)
 }
 
+func TestUserMfaPasskeySession(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicense("mfa"))
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableMultifactorAuthentication = true })
+
+	clientFor := func(t *testing.T, user *model.User, props model.StringMap) *model.Client4 {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles, Props: props})
+		require.Nil(t, appErr)
+		client := th.CreateClient()
+		client.AuthToken = session.Token
+		client.AuthType = model.HeaderBearer
+		return client
+	}
+	passkeyProps := model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey}
+
+	// Returns the stored secret so a test can check it was not replaced.
+	setupMfa := func(t *testing.T, userID string, active bool) string {
+		t.Helper()
+		secret, appErr := th.App.GenerateMfaSecret(th.Context, userID)
+		require.Nil(t, appErr)
+		require.NoError(t, th.Server.Store().User().UpdateMfaActive(userID, active))
+		return secret.Secret
+	}
+
+	requireMfa := func(t *testing.T, userID string, active bool, secret string) {
+		t.Helper()
+		th.App.InvalidateCacheForUser(userID)
+		stored, appErr := th.App.GetUser(th.Context, userID)
+		require.Nil(t, appErr)
+		require.Equal(t, active, stored.MfaActive)
+		require.Equal(t, secret, stored.MfaSecret)
+	}
+
+	const refusedID = "api.user.update_mfa.passkey_session.app_error"
+
+	for _, active := range []bool{true, false} {
+		t.Run(fmt.Sprintf("refused for its own account, mfa active %v", active), func(t *testing.T) {
+			user := th.CreateUser(t)
+			secret := setupMfa(t, user.Id, active)
+			client := clientFor(t, user, passkeyProps)
+
+			resp, err := client.UpdateUserMfa(context.Background(), user.Id, "", false)
+			CheckErrorID(t, err, refusedID)
+			CheckForbiddenStatus(t, resp)
+
+			resp, err = client.UpdateUserMfa(context.Background(), user.Id, "123456", true)
+			CheckErrorID(t, err, refusedID)
+			CheckForbiddenStatus(t, resp)
+
+			_, resp, err = client.GenerateMfaSecret(context.Background(), user.Id)
+			CheckErrorID(t, err, refusedID)
+			CheckForbiddenStatus(t, resp)
+
+			_, resp, err = client.GenerateMfaSecret(context.Background(), "me")
+			CheckErrorID(t, err, refusedID)
+			CheckForbiddenStatus(t, resp)
+
+			requireMfa(t, user.Id, active, secret)
+		})
+	}
+
+	t.Run("a normal session of the same user can still generate and deactivate", func(t *testing.T) {
+		user := th.CreateUser(t)
+		oldSecret := setupMfa(t, user.Id, true)
+		client := clientFor(t, user, nil)
+
+		newSecret, _, err := client.GenerateMfaSecret(context.Background(), user.Id)
+		require.NoError(t, err)
+		require.NotEqual(t, oldSecret, newSecret.Secret)
+
+		_, err = client.UpdateUserMfa(context.Background(), user.Id, "", false)
+		require.NoError(t, err)
+
+		requireMfa(t, user.Id, false, "")
+	})
+
+	t.Run("a system admin's passkey session can still change another user's", func(t *testing.T) {
+		other := th.CreateUser(t)
+		oldSecret := setupMfa(t, other.Id, true)
+		client := clientFor(t, th.SystemAdminUser, passkeyProps)
+
+		newSecret, _, err := client.GenerateMfaSecret(context.Background(), other.Id)
+		require.NoError(t, err)
+		require.NotEqual(t, oldSecret, newSecret.Secret)
+
+		_, err = client.UpdateUserMfa(context.Background(), other.Id, "", false)
+		require.NoError(t, err)
+
+		requireMfa(t, other.Id, false, "")
+	})
+}
+
 func TestUpdateUserPassword(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
