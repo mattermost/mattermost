@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"os"
 	"testing"
+	"time"
 
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -58,7 +60,7 @@ func makeTeamEditionJobServer(t *testing.T) (*JobServer, *storetest.Store) {
 		mockStore.AssertExpectations(t)
 	})
 
-	jobServer := NewJobServer(configService, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil)
+	jobServer := NewJobServer(configService, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil, nil)
 
 	return jobServer, mockStore
 }
@@ -773,41 +775,50 @@ func TestPublishJobStatus(t *testing.T) {
 		})
 	})
 
-	t.Run("sets required permissions by job type", func(t *testing.T) {
-		testCases := []struct {
-			name       string
-			jobType    string
-			permission *model.Permission
-		}{
-			{"data retention", model.JobTypeDataRetention, model.PermissionReadDataRetentionJob},
-			{"message export", model.JobTypeMessageExport, model.PermissionReadComplianceExportJob},
-			{"elasticsearch indexing", model.JobTypeElasticsearchPostIndexing, model.PermissionReadElasticsearchPostIndexingJob},
-			{"elasticsearch aggregation", model.JobTypeElasticsearchPostAggregation, model.PermissionReadElasticsearchPostAggregationJob},
-			{"ldap sync", model.JobTypeLdapSync, model.PermissionReadLdapSyncJob},
-			{"generic jobs", model.JobTypeExportProcess, model.PermissionReadJobs},
-			{"access control sync", model.JobTypeAccessControlSync, model.PermissionManageSystem},
-			{"access control team sync", model.JobTypeAccessControlTeamSync, model.PermissionManageTeamAccessRules},
+	t.Run("requires the read permission returned by the lookup", func(t *testing.T) {
+		jobServer, _, _ := makeJobServer(t)
+		var captured *model.WebSocketEvent
+		jobServer.publish = func(ev *model.WebSocketEvent) { captured = ev }
+		jobServer.readPermission = func(jobType string) *model.Permission {
+			if jobType == model.JobTypeMessageExport {
+				return model.PermissionReadComplianceExportJob
+			}
+			return model.PermissionReadJobs
 		}
 
-		for _, testCase := range testCases {
-			t.Run(testCase.name, func(t *testing.T) {
-				jobServer, _, _ := makeJobServer(t)
-				var captured *model.WebSocketEvent
-				jobServer.publish = func(ev *model.WebSocketEvent) { captured = ev }
-
-				job := &model.Job{Id: "job_id", Type: testCase.jobType}
-				jobServer.publishJobStatus(job, model.JobStatusSuccess)
-
-				assertPublishedJob(t, captured, model.JobStatusSuccess)
-				// ContainsSensitiveData stays true as a fail-closed fallback for nodes that
-				// predate RequiredPermissions during a mixed-version cluster rollout.
-				require.True(t, captured.GetBroadcast().ContainsSensitiveData)
-				require.Equal(t, []string{testCase.permission.Id}, captured.GetBroadcast().RequiredPermissions)
-			})
+		job := &model.Job{
+			Id:     "job_id",
+			Type:   model.JobTypeMessageExport,
+			Status: model.JobStatusInProgress,
 		}
+		jobServer.publishJobStatus(job, model.JobStatusSuccess)
+
+		assertPublishedJob(t, captured, model.JobStatusSuccess)
+		// ContainsSensitiveData stays true as a fail-closed fallback for nodes that
+		// predate RequiredPermissions during a mixed-version cluster rollout.
+		require.True(t, captured.GetBroadcast().ContainsSensitiveData)
+		require.Equal(t, []string{model.PermissionReadComplianceExportJob.Id}, captured.GetBroadcast().RequiredPermissions)
 	})
 
-	t.Run("broadcasts correct status", func(t *testing.T) {
+	t.Run("nil lookup result falls back to sensitive data", func(t *testing.T) {
+		jobServer, _, _ := makeJobServer(t)
+		var captured *model.WebSocketEvent
+		jobServer.publish = func(ev *model.WebSocketEvent) { captured = ev }
+		jobServer.readPermission = func(string) *model.Permission { return nil }
+
+		job := &model.Job{
+			Id:     "job_id",
+			Type:   "unknown_job_type",
+			Status: model.JobStatusInProgress,
+		}
+		jobServer.publishJobStatus(job, model.JobStatusSuccess)
+
+		assertPublishedJob(t, captured, model.JobStatusSuccess)
+		require.True(t, captured.GetBroadcast().ContainsSensitiveData)
+		require.Empty(t, captured.GetBroadcast().RequiredPermissions)
+	})
+
+	t.Run("nil lookup falls back to sensitive data", func(t *testing.T) {
 		jobServer, _, _ := makeJobServer(t)
 		var captured *model.WebSocketEvent
 		jobServer.publish = func(ev *model.WebSocketEvent) { captured = ev }
@@ -815,24 +826,6 @@ func TestPublishJobStatus(t *testing.T) {
 		job := &model.Job{
 			Id:     "job_id",
 			Type:   model.JobTypeMessageExport,
-			Status: model.JobStatusInProgress,
-			Data:   map[string]string{"requesting_user_id": "user1", "policy_id": "pol1"},
-		}
-		jobServer.publishJobStatus(job, model.JobStatusSuccess)
-
-		assertPublishedJob(t, captured, model.JobStatusSuccess)
-		require.True(t, captured.GetBroadcast().ContainsSensitiveData)
-		require.Equal(t, []string{model.PermissionReadComplianceExportJob.Id}, captured.GetBroadcast().RequiredPermissions)
-	})
-
-	t.Run("unknown job type falls back to sensitive data", func(t *testing.T) {
-		jobServer, _, _ := makeJobServer(t)
-		var captured *model.WebSocketEvent
-		jobServer.publish = func(ev *model.WebSocketEvent) { captured = ev }
-
-		job := &model.Job{
-			Id:     "job_id",
-			Type:   "unknown_job_type",
 			Status: model.JobStatusInProgress,
 		}
 		jobServer.publishJobStatus(job, model.JobStatusSuccess)
@@ -1023,5 +1016,46 @@ func TestPublishJobStatus(t *testing.T) {
 
 		require.Nil(t, jobServer.RequestCancellation(ctx, "job_id"))
 		assertPublishedJob(t, captured, model.JobStatusCancelRequested)
+	})
+}
+
+func TestCreateJobRequiresARegisteredType(t *testing.T) {
+	jobServer, mockStore := makeTeamEditionJobServer(t)
+	mockStore.JobStore.On("Save", mock.AnythingOfType("*model.Job")).Return(func(job *model.Job) *model.Job { return job }, nil).Once()
+
+	_, appErr := jobServer.CreateJob(request.TestContext(t), model.JobTypeHealthCheck, nil)
+	expectErrorId(t, "model.job.is_valid.type.app_error", appErr)
+
+	// A type registered with only a scheduler runs outside the framework's workers.
+	jobServer.RegisterJobType(model.JobTypeHealthCheck, nil, NewPeriodicScheduler(jobServer, model.JobTypeHealthCheck, time.Hour, func(*model.Config) bool { return true }))
+	job, appErr := jobServer.CreateJob(request.TestContext(t), model.JobTypeHealthCheck, nil)
+	require.Nil(t, appErr)
+	require.Equal(t, model.JobTypeHealthCheck, job.Type)
+}
+
+func TestCreateJobOnce(t *testing.T) {
+	setup := func(t *testing.T) (*JobServer, *storetest.Store) {
+		jobServer, mockStore := makeTeamEditionJobServer(t)
+		jobServer.RegisterJobType(model.JobTypeHealthCheck, nil, NewPeriodicScheduler(jobServer, model.JobTypeHealthCheck, time.Hour, func(*model.Config) bool { return true }))
+		return jobServer, mockStore
+	}
+
+	t.Run("returns the job it saved", func(t *testing.T) {
+		jobServer, mockStore := setup(t)
+		mockStore.JobStore.On("SaveOnce", mock.AnythingOfType("*model.Job")).Return(func(job *model.Job) *model.Job { return job }, nil).Once()
+
+		job, appErr := jobServer.CreateJobOnce(request.TestContext(t), model.JobTypeHealthCheck, nil)
+		require.Nil(t, appErr)
+		require.NotNil(t, job)
+		require.Equal(t, model.JobTypeHealthCheck, job.Type)
+	})
+
+	t.Run("returns nil when a job of the type is already pending or in progress", func(t *testing.T) {
+		jobServer, mockStore := setup(t)
+		mockStore.JobStore.On("SaveOnce", mock.AnythingOfType("*model.Job")).Return(nil, nil).Once()
+
+		job, appErr := jobServer.CreateJobOnce(request.TestContext(t), model.JobTypeHealthCheck, nil)
+		require.Nil(t, appErr)
+		require.Nil(t, job)
 	})
 }

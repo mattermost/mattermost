@@ -162,6 +162,10 @@ export type Dialog = {
     notify_on_cancel?: boolean;
     state?: string;
     source_url?: string;
+
+    // Width tier. Absent means 'small', the width every dialog had before this
+    // existed, so an existing dialog is unaffected.
+    size?: 'small' | 'medium' | 'large';
     submit_buttons?: string;
     refresh_on_return?: boolean;
 };
@@ -237,6 +241,17 @@ export type DialogElement = {
     action_button?: {
         url: string;
         context?: Record<string, string>;
+    };
+
+    // Preview configuration (type "preview")
+    preview_config?: {
+
+        // File to show; empty or unset shows nothing, for example until a field refresh supplies one.
+        file_id?: string;
+
+        // Height in pixels: crops an image or a "first_page" PDF, or sets the PDF viewer's height
+        // (capped at the window). 0 or unset uses the default; not allowed with subtype "file".
+        max_height?: number;
     };
 };
 

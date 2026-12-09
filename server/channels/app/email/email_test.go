@@ -88,18 +88,6 @@ func TestGetLicenseSkuName(t *testing.T) {
 			expectedSku:      "Entry",
 			expectedPrefixed: "Mattermost Entry",
 		},
-		{
-			name:             "E10",
-			license:          &model.License{SkuName: "E10"},
-			expectedSku:      "E10",
-			expectedPrefixed: "Mattermost E10",
-		},
-		{
-			name:             "E20",
-			license:          &model.License{SkuName: "E20"},
-			expectedSku:      "E20",
-			expectedPrefixed: "Mattermost E20",
-		},
 	}
 
 	for _, tt := range tests {
@@ -111,6 +99,21 @@ func TestGetLicenseSkuName(t *testing.T) {
 			require.Equal(t, tt.expectedPrefixed, es.getPrefixedLicenseSkuName())
 		})
 	}
+}
+
+func TestSendWelcomeEmailWithEmailDisabled(t *testing.T) {
+	mainHelper.Parallel(t)
+	cfg := &model.Config{}
+	cfg.SetDefaults()
+	cfg.EmailSettings.SendEmailNotifications = new(false)
+	cfg.EmailSettings.RequireEmailVerification = new(false)
+
+	es := &Service{
+		config: func() *model.Config { return cfg },
+	}
+
+	err := es.SendWelcomeEmail(model.NewId(), "user@example.com", false, false, "en", "http://localhost:8065", "")
+	require.NoError(t, err)
 }
 
 func TestSendInviteEmails(t *testing.T) {

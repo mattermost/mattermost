@@ -17,7 +17,9 @@ func init() {
 		dbQueryTimeoutHigh,
 		dbHAFailoverStormRisk,
 		dbPostgresUnsupported,
+		dbMySQLUnsupported,
 		dbPoolSaturated,
+		dbPostsDeadTuples,
 		dbReplicaUnused,
 		dbIdleExceedsOpen,
 	)

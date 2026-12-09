@@ -27,9 +27,17 @@ var allRules = []healthcheck.Rule{
 	samlEncryptOff,
 	samlIDIsEmail,
 	samlIDMutable,
+	intuneSamlNoIDAttribute,
+	intuneSamlIDNotObjectID,
+	intuneLdapIDNotAADObjectID,
 	sessionExtendOff,
+	openSignupUnverified,
 	ldapProbeFailed,
 	samlProbeFailed,
+}
+
+var multiSubjectRules = []healthcheck.Rule{
+	oauthProbeFailed,
 }
 
 type want struct {
@@ -53,11 +61,17 @@ func (w want) withValue(v float64) want {
 	return w
 }
 
-// licensedDiag returns leader diagnostics whose license grants LDAP and SAML.
+// licensedDiag returns leader diagnostics whose license grants every auth feature under test.
 func licensedDiag() *model.SupportPacketDiagnostics {
 	return &model.SupportPacketDiagnostics{License: model.SupportPacketLicense{
 		SkuShortName: model.LicenseShortSkuEnterprise,
-		Features:     &model.Features{LDAP: new(true), SAML: new(true)},
+		Features: &model.Features{
+			LDAP:           new(true),
+			SAML:           new(true),
+			GoogleOAuth:    new(true),
+			Office365OAuth: new(true),
+			OpenId:         new(true),
+		},
 	}}
 }
 
@@ -109,26 +123,32 @@ func TestRegistered(t *testing.T) {
 	require.NoError(t, registry.Validate())
 
 	severities := map[string]healthcheck.Severity{
-		"LDAP_PORT_TLS_MISMATCH":    healthcheck.SeverityWarning,
-		"LDAP_PORT_PLAIN_MISMATCH":  healthcheck.SeverityWarning,
-		"LDAP_SKIP_CERT":            healthcheck.SeverityWarning,
-		"LDAP_QUERY_TIMEOUT_LOW":    healthcheck.SeverityInfo,
-		"LDAP_SYNC_NO_BASEDN":       healthcheck.SeverityCritical,
-		"LDAP_RECOMMENDED_AT_SCALE": healthcheck.SeverityInfo,
-		"LDAP_ID_IS_EMAIL":          healthcheck.SeverityWarning,
-		"LDAP_SYNC_DUTY_CYCLE":      healthcheck.SeverityWarning,
-		"SAML_SIGNATURE_SHA1":       healthcheck.SeverityInfo,
-		"SAML_VERIFY_OFF":           healthcheck.SeverityCritical,
-		"SAML_ENCRYPT_OFF":          healthcheck.SeverityInfo,
-		"SAML_ID_IS_EMAIL":          healthcheck.SeverityInfo,
-		"SAML_ID_MUTABLE":           healthcheck.SeverityInfo,
-		"SESSION_EXTEND_OFF":        healthcheck.SeverityInfo,
-		"LDAP_PROBE_FAILED":         healthcheck.SeverityWarning,
-		"SAML_PROBE_FAILED":         healthcheck.SeverityWarning,
+		"LDAP_PORT_TLS_MISMATCH":           healthcheck.SeverityWarning,
+		"LDAP_PORT_PLAIN_MISMATCH":         healthcheck.SeverityWarning,
+		"LDAP_SKIP_CERT":                   healthcheck.SeverityWarning,
+		"LDAP_QUERY_TIMEOUT_LOW":           healthcheck.SeverityInfo,
+		"LDAP_SYNC_NO_BASEDN":              healthcheck.SeverityCritical,
+		"LDAP_RECOMMENDED_AT_SCALE":        healthcheck.SeverityInfo,
+		"LDAP_ID_IS_EMAIL":                 healthcheck.SeverityWarning,
+		"LDAP_SYNC_DUTY_CYCLE":             healthcheck.SeverityWarning,
+		"SAML_SIGNATURE_SHA1":              healthcheck.SeverityInfo,
+		"SAML_VERIFY_OFF":                  healthcheck.SeverityCritical,
+		"SAML_ENCRYPT_OFF":                 healthcheck.SeverityInfo,
+		"SAML_ID_IS_EMAIL":                 healthcheck.SeverityInfo,
+		"SAML_ID_MUTABLE":                  healthcheck.SeverityInfo,
+		"INTUNE_SAML_NO_ID_ATTRIBUTE":      healthcheck.SeverityCritical,
+		"INTUNE_SAML_ID_NOT_OBJECT_ID":     healthcheck.SeverityWarning,
+		"INTUNE_LDAP_ID_NOT_AAD_OBJECT_ID": healthcheck.SeverityWarning,
+		"SESSION_EXTEND_OFF":               healthcheck.SeverityInfo,
+		"OPEN_SIGNUP_UNVERIFIED":           healthcheck.SeverityWarning,
+		"LDAP_PROBE_FAILED":                healthcheck.SeverityWarning,
+		"SAML_PROBE_FAILED":                healthcheck.SeverityWarning,
+		"OAUTH_PROBE_FAILED":               healthcheck.SeverityWarning,
 	}
-	require.Len(t, severities, len(allRules))
+	registeredRules := slices.Concat(allRules, multiSubjectRules)
+	require.Len(t, severities, len(registeredRules))
 
-	for _, rule := range allRules {
+	for _, rule := range registeredRules {
 		registered, ok := registry.Get(rule.Code)
 		require.True(t, ok, rule.Code)
 		assert.Equal(t, severities[rule.Code], registered.Severity, rule.Code)
@@ -158,6 +178,8 @@ func TestConfigAbsent(t *testing.T) {
 			cfg.LdapSettings = model.LdapSettings{}
 			cfg.SamlSettings = model.SamlSettings{}
 			cfg.ServiceSettings.ExtendSessionLengthWithActivity = nil
+			cfg.TeamSettings.EnableOpenServer = nil
+			cfg.EmailSettings.RequireEmailVerification = nil
 		}), wants)
 	})
 }

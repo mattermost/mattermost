@@ -425,6 +425,23 @@ func TestVerifyCmd(t *testing.T) {
 		assert.Contains(t, err.Error(), "rejected by the runtime translation loader")
 	})
 
+	t.Run("source-only skips the locale catalogs but still loads the source", func(t *testing.T) {
+		serverDir := setup(t, `[{"id":"a.b","translation":"{{.Nope}} est ici"}]`)
+		require.NoError(t, VerifyCmd.Flags().Set("server-dir", serverDir))
+		require.NoError(t, VerifyCmd.Flags().Set("warn-missing-ids", "false"))
+		require.NoError(t, VerifyCmd.Flags().Set("source-only", "true"))
+		t.Cleanup(func() {
+			require.NoError(t, VerifyCmd.Flags().Set("source-only", "false"))
+		})
+
+		assert.NoError(t, run(t, serverDir))
+
+		writeCatalog(t, filepath.Join(serverDir, "i18n"), "en.json", `[{"id":"a.b","translation":"{{.User is here"}]`)
+		err := run(t, serverDir)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "rejected by the runtime translation loader")
+	})
+
 	// The symlink target is a loadable catalog, so root is the only thing that
 	// can fail this.
 	t.Run("a catalog symlinked out of the translation directory is refused", func(t *testing.T) {
@@ -466,4 +483,35 @@ func TestRemoveEmptyTranslations(t *testing.T) {
 		ids = append(ids, item.ID)
 	}
 	assert.Equal(t, []string{"text", "plural"}, ids)
+}
+
+// The translation pipeline checks server plural maps in Node, against its own
+// copy of go-i18n's table, i18n/scripts/lib/server_plurals.json. The copy has
+// to say what go-i18n says for every server locale.
+func TestServerPluralTableMatchesGoI18n(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	raw, err := os.ReadFile(filepath.Join(root, "i18n", "scripts", "lib", "server_plurals.json"))
+	require.NoError(t, err)
+	var table map[string][]string
+	require.NoError(t, json.Unmarshal(raw, &table))
+
+	files, err := filepath.Glob(filepath.Join(root, "server", "i18n", "*.json"))
+	require.NoError(t, err)
+	locales := map[string]bool{}
+	for _, f := range files {
+		locale := strings.TrimSuffix(filepath.Base(f), ".json")
+		if locale == "en" {
+			continue
+		}
+		locales[locale] = true
+
+		var want []string
+		for c := range pluralCategories(locale) {
+			want = append(want, string(c))
+		}
+		assert.ElementsMatch(t, want, table[locale], "server_plurals.json: %s", locale)
+	}
+	for locale := range table {
+		assert.True(t, locales[locale], "server_plurals.json: %s has no server catalog", locale)
+	}
 }

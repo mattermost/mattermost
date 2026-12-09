@@ -25,7 +25,7 @@ const SCRIPT = path.join(__dirname, 'check_icu.mjs');
  * them is about. Real en.json pairs each key with a {defaultMessage,
  * description}, so wrap it into that shape on the way out.
  */
-function check(en, locales, {warnMissingKeys = false, extraFiles = {}} = {}) {
+function check(en, locales, {warnMissingKeys = false, sourceOnly = false, extraFiles = {}} = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-icu-'));
 
     // Objects are written in canonical form, as the checker requires of every
@@ -42,7 +42,7 @@ function check(en, locales, {warnMissingKeys = false, extraFiles = {}} = {}) {
         fs.writeFileSync(path.join(dir, name), serialize(body));
     }
 
-    const args = [SCRIPT, dir, ...(warnMissingKeys ? ['--warn-missing-keys'] : [])];
+    const args = [SCRIPT, dir, ...(warnMissingKeys ? ['--warn-missing-keys'] : []), ...(sourceOnly ? ['--source-only'] : [])];
     const result = spawnSync(process.execPath, args, {encoding: 'utf8'});
 
     return {code: result.status, stdout: result.stdout, stderr: result.stderr};
@@ -131,6 +131,34 @@ describe('check_icu', () => {
         });
 
         test.each([
+            ['null', 'null\n'],
+            ['a number', '5\n'],
+            ['a string', '"Bonjour"\n'],
+            ['an array', '[]\n'],
+        ])('reports a catalog that is %s, and checks the rest', (_label, text) => {
+            const {code, stderr} = check({'a.b': 'Hello {name}'}, {'de.json': text, 'fr.json': {'a.b': 'Bonjour'}});
+
+            expect(code).toBe(1);
+            expect(stderr).toContain('de.json: not a JSON object of key -> message');
+            expect(stderr).toContain('fr.json:a.b:');
+        });
+
+        // Root reads a file whatever its mode.
+        (process.getuid?.() === 0 ? test.skip : test)('reports a catalog it cannot read, and checks the rest', () => {
+            const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-icu-'));
+            fs.writeFileSync(path.join(dir, 'en.json'), JSON.stringify({'a.b': {defaultMessage: 'Hello {name}'}}));
+            fs.writeFileSync(path.join(dir, 'de.json'), '{\n  "a.b": "Hallo {name}"\n}\n');
+            fs.chmodSync(path.join(dir, 'de.json'), 0);
+            fs.writeFileSync(path.join(dir, 'fr.json'), '{\n  "a.b": "Bonjour"\n}\n');
+
+            const result = spawnSync(process.execPath, [SCRIPT, dir], {encoding: 'utf8'});
+
+            expect(result.status).toBe(1);
+            expect(result.stderr).toContain('de.json: cannot read: EACCES');
+            expect(result.stderr).toContain('fr.json:a.b:');
+        });
+
+        test.each([
             ['null', null],
             ['a number', 5],
             ['an object', {nested: 'x'}],
@@ -176,6 +204,27 @@ describe('check_icu', () => {
 
             expect(result.status).toBe(0);
             expect(result.stderr).toBe('');
+        });
+    });
+
+    describe('--source-only', () => {
+        test('skips the locale catalogs, which a change to en.json may leave behind', () => {
+            const {code, stdout, stderr} = check(
+                {'a.b': 'Hello {user}'},
+                {'fr.json': {'a.b': 'Bonjour {name}', 'c.d': 'Supprimé'}},
+                {sourceOnly: true},
+            );
+
+            expect(code).toBe(0);
+            expect(stderr).toBe('');
+            expect(stdout).toContain('locale catalogs skipped');
+        });
+
+        test('still fails a source that does not parse', () => {
+            const {code, stderr} = check({'a.b': 'Hello {name'}, {}, {sourceOnly: true});
+
+            expect(code).toBe(1);
+            expect(stderr).toContain('en.json:a.b: source does not parse');
         });
     });
 
@@ -227,6 +276,16 @@ describe('check_icu', () => {
 
             expect(code).toBe(1);
             expect(stderr).toContain('fr.json:a.b: empty translation');
+        });
+
+        test('errors after thousands of warnings still reach a pipe', () => {
+            const en = Object.fromEntries(Array.from({length: 5000}, (_, i) => [`missing.key${i}`, 'Hello']));
+            const {code, stderr} = check({...en, 'a.b': 'Hello'}, {'fr.json': {'a.b': ''}}, {warnMissingKeys: true});
+
+            expect(code).toBe(1);
+            expect(stderr).toContain('5000 warning(s)');
+            expect(stderr).toContain('fr.json:a.b: empty translation');
+            expect(stderr).toContain('1 error(s) across 1 locale file(s)');
         });
     });
 
@@ -490,6 +549,11 @@ describe('check_icu', () => {
             const malformed = spawnSync(process.execPath, [SCRIPT, dir], {encoding: 'utf8'});
             expect(malformed.status).toBe(2);
             expect(malformed.stderr).toContain('cannot read');
+
+            fs.writeFileSync(path.join(dir, 'en.json'), '[]');
+            const notObject = spawnSync(process.execPath, [SCRIPT, dir], {encoding: 'utf8'});
+            expect(notObject.status).toBe(2);
+            expect(notObject.stderr).toContain('not a JSON object');
         });
 
         test('exits 2 when the directory holds no locale catalogs', () => {

@@ -15,6 +15,18 @@
     "target": "Mattermost Cloud",
     "note": "Keep in English. Do not render 'Cloud' as 'Sky' (one legacy string does)."
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; keep in English. The common noun 'channels' is 'kanaler'."
@@ -487,5 +499,64 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "board",
+    "note": "Loanword, as the catalog renders it (\"tilknyttede boards\", \"Det board, du lige har oprettet\"). Neuter: boardet, plural boards / boardene. Compounds hyphenate the loanword: board-kanal, board-bogmærker; the catalog also has solid \"Boardkanaler\" — prefer the hyphen. One string (channel_modal.create_board.tooltip_title) has \"tavle\" — do not follow. Lowercase, unlike the product name Boards."
+  },
+  "post attribute": {
+    "target": "beskedattribut",
+    "note": "No precedent. Built from the glossary targets post = besked and attribute = attribut, solid like kanalattribut and brugerattribut. Common gender: beskedattributten, plural beskedattributter."
+  },
+  "holdings": {
+    "target": "egne værdier",
+    "note": "No precedent. Plural phrase for the user's own values in the field (\"dine egne værdier\"). Avoid the literal \"beholdninger\", which reads as stock or inventory."
+  },
+  "Manage Channel": {
+    "target": "Administrer kanal",
+    "note": "Follows the catalog's permission names (Administrer kanalindstillinger, Administrer kanalroller). Danish uses sentence case, so the Title Case and sentence case English render the same."
+  },
+  "Channel Read Access": {
+    "target": "Læseadgang til kanal",
+    "note": "No precedent for the action name; \"læseadgang\" is the catalog's word for read access (\"læse- og/eller skriveadgang\"). Keep parallel with Skriveadgang til kanal."
+  },
+  "Channel Write Access": {
+    "target": "Skriveadgang til kanal",
+    "note": "No precedent for the action name; \"skriveadgang\" is the catalog's word for write access. Keep parallel with Læseadgang til kanal."
+  },
+  "Extended Support Release": {
+    "target": "Udgivelse med udvidet support",
+    "note": "No precedent. \"udgivelse\" follows the catalog's rendering of release (udgivelsesnoterne, en fremtidig udgivelse). Keep the abbreviation ESR untranslated."
+  },
+  "release line": {
+    "target": "udgivelsesserie",
+    "note": "No precedent. Built on \"udgivelse\" as the catalog renders release. Common gender: udgivelsesserien, plural udgivelsesserier."
+  },
+  "bounds": {
+    "target": "værdibegrænsninger",
+    "note": "No precedent. Compound built like the catalog's længdebegrænsninger and adgangsbegrænsninger; \"værdi-\" keeps it apart from mutability (foranderlighed), which also restricts changes. Plural, like the English. A bounds rule: regel for værdibegrænsning."
+  },
+  "mutability": {
+    "target": "foranderlighed",
+    "note": "No precedent. The System Console shows this setting as \"Ændring af værdien\"; use that label when referring to the UI, and foranderlighed in API and server errors. Common gender: foranderligheden."
+  },
+  "parent rule": {
+    "target": "overordnet regel",
+    "note": "Follows the catalog's \"overordnet politik\" (parent policy) and \"overordnede værdier\", with regel for rule. Definite: den overordnede regel; plural: overordnede regler."
+  },
+  "app node": {
+    "target": "applikationsnode",
+    "note": "Common gender: applikationsnoden, plural applikationsnoder; Mattermost-applikationsnoder. Applikation means the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "beskedmuligheder",
+    "note": "Compound like Opkaldsmuligheder (call options). Not -indstillinger, which the catalog uses for settings (Kontoindstillinger), and not Beskedhandlinger, the actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "tilbagekalde",
+    "note": "Button 'Tilbagekald'."
   }
 }

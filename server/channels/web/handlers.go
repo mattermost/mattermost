@@ -87,9 +87,32 @@ type Handler struct {
 	IsStatic                  bool
 	IsLocal                   bool
 	DisableWhenBusy           bool
-	FileAPI                   bool
+	BodyLimit                 BodyLimit
 
 	cspShaDirective string
+}
+
+type BodyLimit int
+
+const (
+	BodyLimitDefault      BodyLimit = iota // ServiceSettings.MaximumPayloadSizeBytes
+	BodyLimitFile                          // FileSettings.MaxFileSize
+	BodyLimitPluginUpload                  // max(1 GiB, FileSettings.MaxFileSize)
+)
+
+// minPluginUploadBodySize keeps typical plugin bundles installable when
+// FileSettings.MaxFileSize is set low to restrict post attachments.
+const minPluginUploadBodySize = 1024 * 1024 * 1024
+
+func (l BodyLimit) maxBytes(cfg *model.Config) int64 {
+	switch l {
+	case BodyLimitFile:
+		return *cfg.FileSettings.MaxFileSize
+	case BodyLimitPluginUpload:
+		return max(*cfg.FileSettings.MaxFileSize, minPluginUploadBodySize)
+	default:
+		return *cfg.ServiceSettings.MaximumPayloadSizeBytes
+	}
 }
 
 func generateDevCSP(c Context) string {
@@ -142,14 +165,6 @@ func generateDevCSP(c Context) string {
 	}
 
 	return " " + strings.Join(devCSP, " ")
-}
-
-func (h Handler) basicSecurityChecks(c *Context, w http.ResponseWriter, r *http.Request) {
-	maxURLCharacters := *c.App.Config().ServiceSettings.MaximumURLLength
-	if len(r.RequestURI) > maxURLCharacters {
-		c.Err = model.NewAppError("basicSecurityChecks", "basic_security_check.url.too_long_error", nil, "", http.StatusRequestURITooLong)
-		return
-	}
 }
 
 func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -211,22 +226,9 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c.Params = ParamsFromRequest(r)
 	c.Logger = c.App.Log()
 
-	h.basicSecurityChecks(c, w, r)
-	if c.Err != nil {
-		h.handleContextError(c, w, r)
-		return
-	}
-
-	var maxBytes int64
-	if h.FileAPI {
-		// We add a buffer of bytes.MinRead so that file sizes close to max file size
-		// do not get cut off.
-		maxBytes = *c.App.Config().FileSettings.MaxFileSize + bytes.MinRead
-	} else {
-		maxBytes = *c.App.Config().ServiceSettings.MaximumPayloadSizeBytes + bytes.MinRead
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+	// We add a buffer of bytes.MinRead so that sizes close to the limit
+	// do not get cut off.
+	r.Body = http.MaxBytesReader(w, r.Body, h.BodyLimit.maxBytes(c.App.Config())+bytes.MinRead)
 
 	subpath, _ := utils.GetSubpathFromConfig(c.App.Config())
 	siteURLHeader := app.GetProtocol(r) + "://" + r.Host + subpath
@@ -340,7 +342,11 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	c.Logger = c.App.Log().With(loggerFields...)
 	c.AppContext = c.AppContext.WithLogger(c.Logger)
-	c.App.ProcessSessionAttributesRequest(c.AppContext, r)
+	// Nothing reads the memo while the gates are inert, so don't allocate it.
+	if c.App.ChannelAccessEnforcementActive() {
+		c.AppContext = app.WithChannelAccessMemo(c.AppContext)
+	}
+	c.AppContext = c.App.ProcessSessionAttributesRequest(c.AppContext, r)
 
 	if c.Err == nil && h.RequireSession {
 		c.SessionRequired()
@@ -372,6 +378,16 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			c.Err = model.NewAppError("", "api.context.local_origin_required.app_error", nil, "LocalOriginRequired", http.StatusUnauthorized)
 		}
 	}
+
+	// net/http only cleans up multipart temp files for the request it created,
+	// and the router hands handlers a copy, so remove them here.
+	defer func() {
+		if r.MultipartForm != nil {
+			if err := r.MultipartForm.RemoveAll(); err != nil {
+				c.Logger.Warn("Failed to remove temporary multipart files", mlog.Err(err))
+			}
+		}
+	}()
 
 	if c.Err == nil {
 		h.HandleFunc(c, w, r)
@@ -556,7 +572,7 @@ func (w *Web) APIHandler(h func(*Context, http.ResponseWriter, *http.Request)) h
 		IsStatic:       false,
 		IsLocal:        false,
 	}
-	if *w.srv.Config().ServiceSettings.WebserverMode == "gzip" {
+	if w.srv.Config().ServiceSettings.CompressResponses() {
 		return gzhttp.GzipHandler(handler)
 	}
 	return handler
@@ -576,7 +592,7 @@ func (w *Web) APIHandlerTrustRequester(h func(*Context, http.ResponseWriter, *ht
 		IsStatic:       false,
 		IsLocal:        false,
 	}
-	if *w.srv.Config().ServiceSettings.WebserverMode == "gzip" {
+	if w.srv.Config().ServiceSettings.CompressResponses() {
 		return gzhttp.GzipHandler(handler)
 	}
 	return handler
@@ -595,7 +611,7 @@ func (w *Web) APISessionRequired(h func(*Context, http.ResponseWriter, *http.Req
 		IsStatic:       false,
 		IsLocal:        false,
 	}
-	if *w.srv.Config().ServiceSettings.WebserverMode == "gzip" {
+	if w.srv.Config().ServiceSettings.CompressResponses() {
 		return gzhttp.GzipHandler(handler)
 	}
 	return handler

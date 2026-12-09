@@ -4,7 +4,7 @@
 import {isAppSelectOption, type AppForm, type AppField, type AppFormValue, type AppSelectOption, type AppFormValues, type DateTimeConfig} from '@mattermost/types/apps';
 import type {DialogElement} from '@mattermost/types/integrations';
 
-import {AppFieldTypes} from 'mattermost-redux/constants/apps';
+import {AppFieldLayouts, AppFieldTypes} from 'mattermost-redux/constants/apps';
 
 import {stringToMoment} from 'utils/date_utils';
 
@@ -22,6 +22,13 @@ export const DialogElementTypes = {
     CHECKBOX_MATRIX: 'checkbox_matrix',
     FILE: 'file',
     ACTION_BUTTON: 'action_button',
+    PREVIEW: 'preview',
+} as const;
+
+// Collapsible subtypes (from legacy Interactive Dialog spec). An empty subtype
+// stacks, which is why there is no constant for it here.
+export const DialogCollapsibleSubTypes = {
+    GRID: 'grid',
 } as const;
 
 // Dialog element length limits (server-side validation constraints)
@@ -57,6 +64,7 @@ type ServerDialogResponse = {
     callback_id?: string;
     notify_on_cancel?: boolean;
     state?: string;
+    size?: AppForm['size'];
     submit_buttons?: string;
     refresh_on_return?: boolean;
 };
@@ -72,6 +80,7 @@ type TransformedDialogProps = {
     callbackId?: string;
     notifyOnCancel?: boolean;
     state?: string;
+    size?: AppForm['size'];
     submitButtons?: string;
     refreshOnReturn?: boolean;
 };
@@ -108,7 +117,8 @@ export function validateDialogElement(element: DialogElement, index: number, opt
         });
     }
 
-    if (!element.display_name?.trim()) {
+    // A preview is display-only, so its display_name is optional; without one it renders unlabeled.
+    if (!element.display_name?.trim() && element.type !== DialogElementTypes.PREVIEW) {
         errors.push({
             field: `${fieldPrefix}.display_name`,
             message: `"${elementName}" field is not valid: DisplayName cannot be empty`,
@@ -252,6 +262,8 @@ export function getFieldType(element: DialogElement): string | null {
         return AppFieldTypes.FILE;
     case DialogElementTypes.ACTION_BUTTON:
         return AppFieldTypes.ACTION_BUTTON;
+    case DialogElementTypes.PREVIEW:
+        return AppFieldTypes.PREVIEW;
     default:
         return null; // Skip unknown field types
     }
@@ -347,6 +359,7 @@ export function getDefaultValue(element: DialogElement): AppFormValue {
     }
 
     case DialogElementTypes.ACTION_BUTTON:
+    case DialogElementTypes.PREVIEW:
         return null;
 
     case DialogElementTypes.DATE:
@@ -474,6 +487,7 @@ export function convertElement(element: DialogElement, options: ConversionOption
                 fields: childFields,
                 expanded: !element.collapsible_config?.collapsed,
                 bordered: !element.collapsible_config?.borderless,
+                layout: element.subtype === DialogCollapsibleSubTypes.GRID ? AppFieldLayouts.GRID : AppFieldLayouts.STACKED,
             },
         };
         return {field: collapsibleField, errors};
@@ -482,10 +496,10 @@ export function convertElement(element: DialogElement, options: ConversionOption
     const appField: AppField = {
         name: String(element.name),
         type: fieldType,
-        label: String(element.display_name),
+        label: String(element.display_name ?? ''),
         description: element.help_text ? String(element.help_text) : undefined,
         hint: element.placeholder ? String(element.placeholder) : undefined,
-        is_required: element.type === DialogElementTypes.ACTION_BUTTON ? false : !element.optional,
+        is_required: element.type === DialogElementTypes.ACTION_BUTTON || element.type === DialogElementTypes.PREVIEW ? false : !element.optional,
         readonly: false,
         value: getDefaultValue(element),
     };
@@ -561,6 +575,20 @@ export function convertElement(element: DialogElement, options: ConversionOption
         }
     }
 
+    if (element.type === DialogElementTypes.PREVIEW) {
+        const fileId = element.preview_config?.file_id;
+        if (fileId) {
+            appField.preview_file_id = String(fileId);
+        }
+        const maxHeight = element.preview_config?.max_height;
+        if (maxHeight && maxHeight > 0) {
+            appField.preview_max_height = maxHeight;
+        }
+        if (element.subtype) {
+            appField.subtype = element.subtype;
+        }
+    }
+
     // Add date/datetime specific properties
     if (element.type === DialogElementTypes.DATE || element.type === DialogElementTypes.DATETIME) {
         const minDate = element.datetime_config?.min_date;
@@ -612,6 +640,7 @@ export function transformServerDialogToProps(serverDialog: ServerDialogResponse)
         callbackId: serverDialog.callback_id,
         notifyOnCancel: serverDialog.notify_on_cancel,
         state: serverDialog.state,
+        size: serverDialog.size,
         submitButtons: serverDialog.submit_buttons,
         refreshOnReturn: serverDialog.refresh_on_return,
     };
@@ -631,6 +660,7 @@ export function convertDialogToAppForm(
     options: ConversionOptions,
     submitButtons?: string,
     refreshOnReturn?: boolean,
+    size?: AppForm['size'],
 ): ConversionResult {
     const allErrors: ValidationError[] = [];
     const convertedFields: AppField[] = [];
@@ -690,6 +720,7 @@ export function convertDialogToAppForm(
             state: dialogState || undefined,
         },
         fields: convertedFields,
+        size,
     };
 
     // Set source if sourceUrl is provided or if any fields have refresh enabled. Without a
@@ -766,6 +797,7 @@ export function convertServerDialogResponseToAppForm(
         options,
         transformedDialog.submitButtons,
         transformedDialog.refreshOnReturn,
+        transformedDialog.size,
     );
 
     return {form, errors};
@@ -823,10 +855,10 @@ export function convertAppFormValuesToDialogSubmission(
 
     // Flatten collapsibles so child values are collected and the containers are excluded.
     flattenDialogElements(elements).forEach((element) => {
-        // Action buttons are non-input elements — they never contribute a
+        // Action buttons and previews are non-input elements — they never contribute a
         // submission value, so skip them before the required/null validation
         // (otherwise an unset action_button could raise a false required error).
-        if (element.type === DialogElementTypes.ACTION_BUTTON) {
+        if (element.type === DialogElementTypes.ACTION_BUTTON || element.type === DialogElementTypes.PREVIEW) {
             return;
         }
 

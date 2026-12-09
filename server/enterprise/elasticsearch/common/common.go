@@ -4,6 +4,7 @@
 package common
 
 import (
+	"cmp"
 	"encoding/xml"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
@@ -65,6 +67,36 @@ func HasAnalysisPlugin(plugins []string, name string) bool {
 		}
 	}
 	return false
+}
+
+// CJKFieldVariants returns the CJK analyzer sub-fields of fieldName that suit the scripts used in
+// query. smartcn splits Hangul and kana into single characters, so a query containing them would
+// match any post containing each character anywhere; it is only searched for Han-only queries.
+func CJKFieldVariants(fieldName string, query string, plugins []string) []string {
+	var hasHangul, hasKana, hasHan bool
+	for _, r := range query {
+		switch {
+		case unicode.Is(unicode.Hangul, r):
+			hasHangul = true
+		case unicode.In(r, unicode.Hiragana, unicode.Katakana):
+			hasKana = true
+		case unicode.Is(unicode.Han, r):
+			hasHan = true
+		}
+	}
+
+	var variants []string
+	if hasHangul && HasAnalysisPlugin(plugins, "analysis-nori") {
+		variants = append(variants, fieldName+".nori")
+	}
+	if (hasKana || (hasHan && !hasHangul)) && HasAnalysisPlugin(plugins, "analysis-kuromoji") {
+		variants = append(variants, fieldName+".kuromoji")
+	}
+	if hasHan && !hasHangul && !hasKana && HasAnalysisPlugin(plugins, "analysis-smartcn") {
+		variants = append(variants, fieldName+".smartcn")
+	}
+
+	return variants
 }
 
 type ESPost struct {
@@ -155,9 +187,7 @@ func ESPostFromPostForIndexing(post *model.PostForIndexing, mmBlocksEnabled bool
 		searchPost.URLs = model.RemoveDuplicateStringsNonSort(urlAccum)
 	}
 
-	if searchPost.Type == "" {
-		searchPost.Type = "default"
-	}
+	searchPost.Type = cmp.Or(searchPost.Type, "default")
 
 	return &searchPost
 }
@@ -303,6 +333,15 @@ func BuildPostIndexName(aggregateAfterDays int, unaggregatedBase string, aggrega
 	return fmt.Sprintf("%v_%d_%02d_%02d", unaggregatedBase, postTime.Year(), postTime.Month(), postTime.Day())
 }
 
+// BulkRequestTimeoutFloor is the minimum timeout applied to a _bulk request,
+// whatever the configured request timeout is.
+const BulkRequestTimeoutFloor = 120 * time.Second
+
+// BulkRequestTimeout returns the bulk timeout for the configured seconds.
+func BulkRequestTimeout(seconds int) time.Duration {
+	return max(time.Duration(seconds)*time.Second, BulkRequestTimeoutFloor)
+}
+
 func NumIndexWorkers() int {
 	const maxCPU = 4
 	if runtime.NumCPU() > maxCPU {
@@ -341,6 +380,22 @@ func ReadFileSafely(fb filestore.FileBackend, path string) ([]byte, error) {
 	}
 }
 
+// stripInvalidXMLChars removes characters outside the XML 1.0 Char production
+// (e.g. terminal escape codes), which encoding/xml rejects. Invalid UTF-8 is
+// replaced with U+FFFD.
+func stripInvalidXMLChars(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\t', r == '\n', r == '\r',
+			r >= 0x20 && r <= 0xD7FF,
+			r >= 0xE000 && r <= 0xFFFD,
+			r >= 0x10000 && r <= 0x10FFFF:
+			return r
+		}
+		return -1
+	}, s)
+}
+
 func GetMatchesForHit(highlights map[string][]string) ([]string, error) {
 	matchMap := make(map[string]bool)
 
@@ -348,7 +403,7 @@ func GetMatchesForHit(highlights map[string][]string) ([]string, error) {
 		// Highlighted matches are returned as an array of snippets of the post where
 		// each snippet has the highlighted text surrounded by html <em> tags
 		for _, snippet := range snippets {
-			decoder := xml.NewDecoder(strings.NewReader(snippet))
+			decoder := xml.NewDecoder(strings.NewReader(stripInvalidXMLChars(snippet)))
 			inMatch := false
 
 			for {

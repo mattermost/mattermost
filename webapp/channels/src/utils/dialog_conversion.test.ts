@@ -6,9 +6,10 @@ import type {DialogElement} from '@mattermost/types/integrations';
 
 import {
     convertDialogToAppForm,
-    convertServerDialogResponseToAppForm,
     convertAppFormValuesToDialogSubmission,
     convertElement,
+    convertServerDialogResponseToAppForm,
+    transformServerDialogToProps,
     DialogElementTypes,
     extractPrimitiveValues,
     flattenDialogElements,
@@ -2372,6 +2373,157 @@ describe('dialog_conversion', () => {
         });
     });
 
+    describe('preview element handling', () => {
+        const legacyOptions: ConversionOptions = {enhanced: false};
+        const enhancedOptions: ConversionOptions = {enhanced: true};
+
+        it('should map preview to AppFieldTypes.PREVIEW', () => {
+            expect(getFieldType({type: DialogElementTypes.PREVIEW} as DialogElement)).toBe('preview');
+        });
+
+        it('should return null default value for preview elements', () => {
+            const element = {
+                type: DialogElementTypes.PREVIEW,
+                preview_config: {file_id: 'file_id_1'},
+            } as DialogElement;
+            expect(getDefaultValue(element)).toBeNull();
+        });
+
+        it('should convert preview element to a field with preview_file_id and is_required false', () => {
+            const element = {
+                name: 'my_preview',
+                display_name: 'My Preview',
+                type: DialogElementTypes.PREVIEW,
+                preview_config: {file_id: 'file_id_1'},
+                optional: false,
+            } as DialogElement;
+
+            const {field, errors} = convertElement(element, legacyOptions);
+
+            expect(errors).toHaveLength(0);
+            expect(field?.type).toBe('preview');
+            expect(field?.preview_file_id).toBe('file_id_1');
+            expect(field?.is_required).toBe(false);
+            expect(field?.value).toBeNull();
+        });
+
+        it('should not set preview_file_id when preview_config or its file_id is missing', () => {
+            const base = {
+                name: 'my_preview',
+                display_name: 'My Preview',
+                type: DialogElementTypes.PREVIEW,
+                optional: true,
+            } as DialogElement;
+
+            const {field} = convertElement(base, legacyOptions);
+            expect(field?.type).toBe('preview');
+            expect(field?.preview_file_id).toBeUndefined();
+
+            expect(convertElement({...base, preview_config: {}}, legacyOptions).field?.preview_file_id).toBeUndefined();
+        });
+
+        it('should not read the file ID from default', () => {
+            const element = {
+                name: 'my_preview',
+                display_name: 'My Preview',
+                type: DialogElementTypes.PREVIEW,
+                default: 'file_id_1',
+            } as DialogElement;
+
+            expect(convertElement(element, legacyOptions).field?.preview_file_id).toBeUndefined();
+        });
+
+        it('should pass a positive max_height through as preview_max_height', () => {
+            const element = {
+                name: 'my_preview',
+                display_name: 'My Preview',
+                type: DialogElementTypes.PREVIEW,
+                preview_config: {file_id: 'file_id_1', max_height: 300},
+            } as DialogElement;
+
+            const {field} = convertElement(element, legacyOptions);
+
+            expect(field?.preview_max_height).toBe(300);
+        });
+
+        it('should leave preview_max_height unset when max_height is 0 or missing', () => {
+            const base = {
+                name: 'my_preview',
+                display_name: 'My Preview',
+                type: DialogElementTypes.PREVIEW,
+                preview_config: {file_id: 'file_id_1'},
+            } as DialogElement;
+
+            expect(convertElement({...base, preview_config: {file_id: 'file_id_1', max_height: 0}}, legacyOptions).field?.preview_max_height).toBeUndefined();
+            expect(convertElement(base, legacyOptions).field?.preview_max_height).toBeUndefined();
+        });
+
+        it('should pass the file subtype through', () => {
+            const base = {
+                name: 'my_preview',
+                display_name: 'My Preview',
+                type: DialogElementTypes.PREVIEW,
+                preview_config: {file_id: 'file_id_1'},
+            } as DialogElement;
+
+            expect(convertElement({...base, subtype: 'file'}, legacyOptions).field?.subtype).toBe('file');
+            expect(convertElement(base, legacyOptions).field?.subtype).toBeUndefined();
+        });
+
+        it('should pass the first_page subtype through', () => {
+            const element = {
+                name: 'my_preview',
+                display_name: 'My Preview',
+                type: DialogElementTypes.PREVIEW,
+                subtype: 'first_page',
+                preview_config: {file_id: 'file_id_1'},
+            } as DialogElement;
+
+            expect(convertElement(element, legacyOptions).field?.subtype).toBe('first_page');
+        });
+
+        it('should allow a preview without a display_name, converting it to an empty label', () => {
+            const element = {
+                name: 'my_preview',
+                type: DialogElementTypes.PREVIEW,
+                preview_config: {file_id: 'file_id_1'},
+            } as DialogElement;
+
+            expect(validateDialogElement(element, 0, enhancedOptions)).toHaveLength(0);
+
+            const {field, errors} = convertElement(element, enhancedOptions);
+            expect(errors).toHaveLength(0);
+            expect(field?.label).toBe('');
+        });
+
+        it('should exclude preview from submission even when not optional, with no required error', () => {
+            const values = {text_field: 'hello'} as unknown as AppFormValues;
+            const elements: DialogElement[] = [
+                {
+                    name: 'my_preview',
+                    display_name: 'My Preview',
+                    type: DialogElementTypes.PREVIEW,
+                    preview_config: {file_id: 'file_id_1'},
+                    optional: false,
+                } as DialogElement,
+                {
+                    name: 'text_field',
+                    display_name: 'Text Field',
+                    type: 'text',
+                    optional: false,
+                } as DialogElement,
+            ];
+
+            [legacyOptions, enhancedOptions].forEach((options) => {
+                const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, options);
+
+                expect(errors).toHaveLength(0);
+                expect(submission).not.toHaveProperty('my_preview');
+                expect(submission).toEqual({text_field: 'hello'});
+            });
+        });
+    });
+
     describe('extractPrimitiveValues', () => {
         it('should extract value from a single select option', () => {
             const result = extractPrimitiveValues({
@@ -2762,6 +2914,137 @@ describe('dialog_conversion - collapsible', () => {
             expect(form.fields?.[0].type).toBe('text');
             expect(form.fields?.[1].name).toBe('section');
             expect(form.fields?.[1].type).toBe('collapsible');
+        });
+    });
+});
+
+describe('dialog_conversion - grid layout and dialog size', () => {
+    const legacyOptions: ConversionOptions = {enhanced: false};
+
+    const textEl = (name: string): DialogElement => ({
+        name,
+        display_name: 'Text ' + name,
+        type: DialogElementTypes.TEXT,
+    } as DialogElement);
+
+    // collapsibleEl builds a collapsible, optionally carrying a subtype. The
+    // grid is a layout mode on the existing container, so it arrives as
+    // subtype: 'grid' rather than as a new element type.
+    const collapsibleEl = (name: string, elements: DialogElement[], subtype?: string): DialogElement => ({
+        name,
+        display_name: 'Section ' + name,
+        type: DialogElementTypes.COLLAPSIBLE,
+        subtype,
+        collapsible_config: {elements},
+    } as DialogElement);
+
+    describe('collapsible layout', () => {
+        it("maps subtype 'grid' to layout 'grid'", () => {
+            const {field, errors} = convertElement(collapsibleEl('g', [textEl('a')], 'grid'), legacyOptions);
+
+            expect(errors).toHaveLength(0);
+            expect(field?.collapsible_config?.layout).toBe('grid');
+        });
+
+        it("defaults to layout 'stacked' when no subtype is given", () => {
+            const {field, errors} = convertElement(collapsibleEl('s', [textEl('a')]), legacyOptions);
+
+            expect(errors).toHaveLength(0);
+            expect(field?.collapsible_config?.layout).toBe('stacked');
+        });
+
+        it("falls back to 'stacked' for an unrecognised subtype rather than passing it through", () => {
+            const {field, errors} = convertElement(collapsibleEl('s', [textEl('a')], 'carousel'), legacyOptions);
+
+            expect(errors).toHaveLength(0);
+            expect(field?.collapsible_config?.layout).toBe('stacked');
+        });
+
+        it('sets the layout on a nested collapsible independently of its parent', () => {
+            // A grid's rows are themselves collapsibles, and they are stacked.
+            const grid = collapsibleEl('grid', [collapsibleEl('row', [textEl('cell')])], 'grid');
+            const {field, errors} = convertElement(grid, legacyOptions);
+
+            expect(errors).toHaveLength(0);
+            expect(field?.collapsible_config?.layout).toBe('grid');
+
+            const rowField = field?.collapsible_config?.fields?.[0];
+            expect(rowField?.type).toBe('collapsible');
+            expect(rowField?.collapsible_config?.layout).toBe('stacked');
+        });
+    });
+
+    describe('AppForm.size', () => {
+        const convert = (size?: 'small' | 'medium' | 'large') => convertDialogToAppForm(
+            [textEl('a')],
+            'Test Dialog',
+            undefined,
+            undefined,
+            undefined,
+            '',
+            '',
+            legacyOptions,
+            undefined,
+            undefined,
+            size,
+        );
+
+        it.each(['small', 'medium', 'large'] as const)('carries size %s onto the form', (size) => {
+            const {form, errors} = convert(size);
+
+            expect(errors).toHaveLength(0);
+            expect(form.size).toBe(size);
+        });
+
+        it('leaves size undefined when the dialog does not set one', () => {
+            const {form, errors} = convert();
+
+            expect(errors).toHaveLength(0);
+            expect(form.size).toBeUndefined();
+        });
+    });
+
+    describe('transformServerDialogToProps', () => {
+        it('carries size through from the server response', () => {
+            const props = transformServerDialogToProps({
+                title: 'Test Dialog',
+                elements: [],
+                size: 'large',
+            });
+
+            expect(props.size).toBe('large');
+        });
+
+        it('leaves size undefined when the server response omits it', () => {
+            const props = transformServerDialogToProps({
+                title: 'Test Dialog',
+                elements: [],
+            });
+
+            expect(props.size).toBeUndefined();
+        });
+    });
+
+    describe('convertServerDialogResponseToAppForm', () => {
+        it('carries size all the way from the server response to the form', () => {
+            const {form, errors} = convertServerDialogResponseToAppForm({
+                title: 'Test Dialog',
+                elements: [textEl('a')],
+                size: 'medium',
+            }, legacyOptions);
+
+            expect(errors).toHaveLength(0);
+            expect(form.size).toBe('medium');
+        });
+
+        it('leaves size undefined when the server response omits it, so the modal keeps its historical width', () => {
+            const {form, errors} = convertServerDialogResponseToAppForm({
+                title: 'Test Dialog',
+                elements: [textEl('a')],
+            }, legacyOptions);
+
+            expect(errors).toHaveLength(0);
+            expect(form.size).toBeUndefined();
         });
     });
 });

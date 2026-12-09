@@ -4,6 +4,7 @@
 package model
 
 import (
+	"cmp"
 	"crypto"
 	"crypto/aes"
 	"crypto/cipher"
@@ -453,6 +454,19 @@ type ExecuteDialogActionResponse struct {
 	TriggerId string `json:"trigger_id"`
 }
 
+// Dialog width tiers for Dialog.Size. Small is the historical width and the
+// default when Size is empty, so an existing dialog is unaffected.
+const (
+	DialogSizeSmall  = "small"
+	DialogSizeMedium = "medium"
+	DialogSizeLarge  = "large"
+)
+
+// DialogCollapsibleSubTypeGrid lays a collapsible's children out as a table
+// rather than stacking them. It is the only subtype a collapsible accepts;
+// empty means stacked.
+const DialogCollapsibleSubTypeGrid = "grid"
+
 type Dialog struct {
 	CallbackId       string          `json:"callback_id"`
 	Title            string          `json:"title"`
@@ -463,6 +477,15 @@ type Dialog struct {
 	NotifyOnCancel   bool            `json:"notify_on_cancel"`
 	State            string          `json:"state"`
 	SourceURL        string          `json:"source_url,omitempty"`
+
+	// Size selects the dialog's width tier. Empty means DialogSizeSmall, which
+	// is the width every dialog had before this field existed, so leaving it
+	// unset never changes an existing dialog. The integration picks it because
+	// it is the party that knows how much content the form holds.
+	//
+	// Tiers rather than a pixel width, so the client stays free to theme them
+	// and to fall back sensibly on a narrow viewport.
+	Size string `json:"size,omitempty"`
 
 	// SubmitButtons names a select element whose options are rendered as submit
 	// buttons in place of the single submit button. The clicked option's value is
@@ -524,6 +547,8 @@ type DialogElement struct {
 	MatrixConfig  *DialogMatrixConfig `json:"matrix_config,omitempty"`
 	// Action button configuration (type "action_button")
 	ActionButton *DialogActionButton `json:"action_button,omitempty"`
+	// Preview configuration (type "preview")
+	PreviewConfig *DialogPreviewConfig `json:"preview_config,omitempty"`
 }
 
 // EffectiveDateTimeConfig returns the resolved date/datetime configuration,
@@ -541,15 +566,22 @@ func (e *DialogElement) EffectiveMatrixConfig() DialogMatrixConfig {
 		return DialogMatrixConfig{RowSelection: DialogMatrixRowSelectionMultiple}
 	}
 	cfg := *e.MatrixConfig
-	if cfg.RowSelection == "" {
-		cfg.RowSelection = DialogMatrixRowSelectionMultiple
-	}
+	cfg.RowSelection = cmp.Or(cfg.RowSelection, DialogMatrixRowSelectionMultiple)
 	return cfg
 }
 
 type DialogActionButton struct {
 	URL     string            `json:"url"`
 	Context map[string]string `json:"context,omitempty"`
+}
+
+// DialogPreviewConfig groups preview specific configuration.
+type DialogPreviewConfig struct {
+	// FileID is the file to show; empty shows nothing, for example until a field refresh supplies one.
+	FileID string `json:"file_id,omitempty"`
+	// MaxHeight is the height in pixels: the crop for an image or a PDF's first page (0 shows it
+	// whole), or the scrollable PDF viewer's height (0 uses the default).
+	MaxHeight int `json:"max_height,omitempty"`
 }
 
 type DialogElementCollapsibleConfig struct {
@@ -767,6 +799,12 @@ func (d *Dialog) IsValid() error {
 		multiErr = multierror.Append(multiErr, errors.Errorf("invalid dialog title %q", d.Title))
 	}
 
+	switch d.Size {
+	case "", DialogSizeSmall, DialogSizeMedium, DialogSizeLarge:
+	default:
+		multiErr = multierror.Append(multiErr, errors.Errorf("invalid dialog size %q", d.Size))
+	}
+
 	if d.IconURL != "" && !IsValidHTTPURL(d.IconURL) {
 		multiErr = multierror.Append(multiErr, errors.New("invalid icon url"))
 	}
@@ -848,6 +886,10 @@ func (e *DialogElement) isValid(seen map[string]bool) error {
 
 	if e.AllowMultiple && e.Type != "file" {
 		multiErr = multierror.Append(multiErr, errors.Errorf("allow_multiple can only be used with file elements, got type %q", e.Type))
+	}
+
+	if e.PreviewConfig != nil && e.Type != "preview" {
+		multiErr = multierror.Append(multiErr, errors.Errorf("preview_config can only be used with preview elements, got type %q", e.Type))
 	}
 
 	switch e.Type {
@@ -1007,6 +1049,29 @@ func (e *DialogElement) isValid(seen map[string]bool) error {
 			multiErr = multierror.Append(multiErr, errors.Wrap(errors.New("invalid URL"), "invalid action_button URL"))
 		}
 
+	case "preview":
+		// Display-only. Without a file ID it renders nothing until a field refresh supplies one.
+		if e.SubType != "" && e.SubType != "file" && e.SubType != "first_page" {
+			multiErr = multierror.Append(multiErr, errors.Errorf("invalid preview subtype %q", e.SubType))
+		}
+		if cfg := e.PreviewConfig; cfg != nil {
+			if cfg.FileID != "" && !IsValidId(cfg.FileID) {
+				multiErr = multierror.Append(multiErr, errors.Errorf("preview_config file_id must be a valid file ID, got %q", cfg.FileID))
+			}
+			if cfg.MaxHeight < 0 {
+				multiErr = multierror.Append(multiErr, errors.Errorf("preview_config max_height cannot be negative, got %d", cfg.MaxHeight))
+			}
+			if cfg.MaxHeight != 0 && e.SubType == "file" {
+				multiErr = multierror.Append(multiErr, errors.New("preview_config max_height cannot be used with the file preview subtype"))
+			}
+		}
+		if len(e.Options) > 0 {
+			multiErr = multierror.Append(multiErr, errors.New("preview elements cannot have options"))
+		}
+		if e.DataSource != "" {
+			multiErr = multierror.Append(multiErr, errors.New("preview elements cannot have a data source"))
+		}
+
 	default:
 		multiErr = multierror.Append(multiErr, errors.Errorf("invalid element type: %q", e.Type))
 	}
@@ -1029,7 +1094,10 @@ func (e *DialogElement) validateCommon() error {
 		multiErr = multierror.Append(multiErr, errors.Errorf("min length should be less than max length, got %d > %d", e.MinLength, e.MaxLength))
 	}
 
-	multiErr = multierror.Append(multiErr, checkMaxLength("DisplayName", e.DisplayName, DialogElementDisplayNameMaxLength))
+	// A preview is display-only, so its DisplayName is optional; without one it renders unlabeled.
+	if e.Type != "preview" || e.DisplayName != "" {
+		multiErr = multierror.Append(multiErr, checkMaxLength("DisplayName", e.DisplayName, DialogElementDisplayNameMaxLength))
+	}
 	multiErr = multierror.Append(multiErr, checkMaxLength("Name", e.Name, DialogElementNameMaxLength))
 	multiErr = multierror.Append(multiErr, checkMaxLength("HelpText", e.HelpText, DialogElementHelpTextMaxLength))
 
@@ -1045,6 +1113,20 @@ func (e *DialogElement) validateCommon() error {
 // top-level collapsible is depth 1.
 func (e *DialogElement) validateCollapsible(depth int, seen map[string]bool) error {
 	var multiErr *multierror.Error
+
+	// Checked here rather than in isValid's type switch so that a nested
+	// collapsible is covered too: nesting recurses straight into this method to
+	// preserve depth tracking and never passes back through that switch.
+	//
+	// Reporting an unknown subtype matches how Dialog.Size is handled. What
+	// that is worth is bounded by the caller: App.OpenInteractiveDialog logs
+	// whatever IsValid returns and opens the dialog anyway, so a typo like
+	// "Grid" shows up in the server log rather than being refused. The client
+	// does not rely on this and falls back to stacked for a subtype it does not
+	// recognise.
+	if e.SubType != "" && e.SubType != DialogCollapsibleSubTypeGrid {
+		multiErr = multierror.Append(multiErr, errors.Errorf("invalid collapsible subtype %q", e.SubType))
+	}
 
 	cfg := e.CollapsibleConfig
 	if cfg == nil || len(cfg.Elements) == 0 {

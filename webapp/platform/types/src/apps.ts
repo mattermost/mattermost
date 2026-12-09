@@ -316,6 +316,9 @@ export type AppForm = {
     submit_on_cancel?: boolean;
     fields?: AppField[];
 
+    // Width tier for the modal. Absent means 'small', the historical width.
+    size?: 'small' | 'medium' | 'large';
+
     // source is used in 2 cases:
     //   - if submit is not set, it is used to fetch the submittable form from
     //     the app.
@@ -451,6 +454,18 @@ export type CollapsibleConfig = {
     fields?: AppField[]; // Child fields grouped inside this collapsible section
     expanded?: boolean; // Whether the section starts expanded (default: true)
     bordered?: boolean; // Whether the section renders with a border (default: true)
+
+    // How the child fields are laid out inside the section. 'stacked' (the
+    // default) renders them vertically, one under the next.
+    //
+    // 'grid' renders each child collapsible as a row of a table and each of
+    // that child's own fields as a cell of that row — including a nested
+    // collapsible, which renders as an ordinary section inside its cell.
+    // Columns are matched by position, and a row's first cell is its header: a
+    // real, editable field in a sticky column rather than the row's label. The
+    // row's label is kept as the row's accessible name, and the section's own
+    // label, caret and border are the same in either layout.
+    layout?: 'stacked' | 'grid';
 };
 
 export type DateTimeConfig = {
@@ -513,6 +528,10 @@ export type AppField = {
     // Action button props
     action_button_url?: string;
     action_button_context?: Record<string, string>;
+
+    // Preview props: ID of the file rendered inline, and crop height in pixels (0 or unset shows it all)
+    preview_file_id?: string;
+    preview_max_height?: number;
 };
 
 /**
@@ -647,6 +666,14 @@ function isAppField(v: unknown): v is AppField {
         if (!Object.values(field.action_button_context).every((value) => typeof value === 'string')) {
             return false;
         }
+    }
+
+    if (field.preview_file_id !== undefined && typeof field.preview_file_id !== 'string') {
+        return false;
+    }
+
+    if (field.preview_max_height !== undefined && typeof field.preview_max_height !== 'number') {
+        return false;
     }
 
     return true;

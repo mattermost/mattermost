@@ -27,12 +27,15 @@ const (
 	LicenseGracePeriod               = DayInMilliseconds * 10 //10 days
 	LicenseRenewalLink               = "https://mattermost.com/renew/"
 
-	LicenseShortSkuE10                = "E10"
-	LicenseShortSkuE20                = "E20"
 	LicenseShortSkuProfessional       = "professional"
 	LicenseShortSkuEnterprise         = "enterprise"
 	LicenseShortSkuEnterpriseAdvanced = "advanced"
 	LicenseShortSkuMattermostEntry    = "entry"
+
+	// Deprecated: Enterprise E10 is a retired SKU, replaced by Professional.
+	LicenseShortSkuE10 = "E10"
+	// Deprecated: Enterprise E20 is a retired SKU, replaced by Enterprise.
+	LicenseShortSkuE20 = "E20"
 
 	ProfessionalTier = 10
 	EnterpriseTier   = 20
@@ -46,6 +49,33 @@ var LicenseToLicenseTier = map[string]int{
 	LicenseShortSkuEnterprise:         EnterpriseTier,
 	LicenseShortSkuEnterpriseAdvanced: EnterpriseAdvancedTier,
 	LicenseShortSkuMattermostEntry:    EntryTier,
+}
+
+// LicenseSkuDisplayName returns the product name of a license SKU as the webapp shows it, with
+// " Gov" appended for a government license. An unknown SKU is returned as it is, and an empty
+// one stays empty.
+func LicenseSkuDisplayName(skuShortName string, isGovSku bool) string {
+	name := skuShortName
+	switch skuShortName {
+	case LicenseShortSkuE20:
+		name = "Enterprise E20"
+	case LicenseShortSkuE10:
+		name = "Enterprise E10"
+	case LicenseShortSkuProfessional:
+		name = "Professional"
+	case "starter":
+		name = "Starter"
+	case LicenseShortSkuEnterprise:
+		name = "Enterprise"
+	case LicenseShortSkuMattermostEntry:
+		name = "Entry"
+	case LicenseShortSkuEnterpriseAdvanced:
+		name = "Enterprise Advanced"
+	}
+	if isGovSku && name != "" {
+		name += " Gov"
+	}
+	return name
 }
 
 const (
@@ -199,6 +229,7 @@ type Features struct {
 	RemoteClusterService      *bool `json:"remote_cluster_service" yaml:"remote_cluster_service,omitempty"`
 	OutgoingOAuthConnections  *bool `json:"outgoing_oauth_connections" yaml:"outgoing_oauth_connections,omitempty"`
 	AutoTranslation           *bool `json:"auto_translation" yaml:"auto_translation,omitempty"`
+	Entities                  *bool `json:"entities" yaml:"entities,omitempty"`
 
 	// after we enabled more features we'll need to control them with this
 	FutureFeatures *bool `json:"future_features" yaml:"future_features,omitempty"`
@@ -233,6 +264,7 @@ func (f *Features) ToMap() map[string]any {
 		"remote_cluster_service":      *f.RemoteClusterService,
 		"future":                      *f.FutureFeatures,
 		"outgoing_oauth_connections":  *f.OutgoingOAuthConnections,
+		"entities":                    *f.Entities,
 	}
 }
 
@@ -360,6 +392,10 @@ func (f *Features) SetDefaults() {
 	if f.OutgoingOAuthConnections == nil {
 		f.OutgoingOAuthConnections = new(*f.FutureFeatures)
 	}
+
+	if f.Entities == nil {
+		f.Entities = new(*f.FutureFeatures)
+	}
 }
 
 func (l *License) IsExpired() bool {
@@ -439,6 +475,11 @@ func (l *License) HasSharedChannels() bool {
 // HasMHPNS reports whether the license grants access to the Mattermost hosted push notification service.
 func (l *License) HasMHPNS() bool {
 	return l != nil && l.Features != nil && l.Features.MHPNS != nil && *l.Features.MHPNS
+}
+
+// HasAdvancedLogging reports whether the license allows advanced log and audit targets.
+func (l *License) HasAdvancedLogging() bool {
+	return l != nil && l.Features != nil && l.Features.AdvancedLogging != nil && *l.Features.AdvancedLogging
 }
 
 // HasAddOn reports whether the license grants the named add-on. Unlike the

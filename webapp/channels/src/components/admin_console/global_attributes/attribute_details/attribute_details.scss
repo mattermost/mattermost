@@ -3,12 +3,8 @@
 
 // The top-level AdminHeader's own base rule (.admin-console__header) already
 // sets Metropolis/600/22px for its own h1 and 12px 20px padding -- overridden
-// here to 18px 20px per the design spec. The Card's own header ("Definition")
-// has no equivalent base rule, so it's styled explicitly below via
-// .AttributeDetails__blockTitle with the smaller "block title" tokens
-// (font-size-200=16px/line-height-200=24px), distinct from the page-level h1's
-// larger title style. Rendered as a plain div, not a heading element, since it
-// sits under the page's own h1 with nothing at h2/h3 in between.
+// here to 18px 20px per the design spec. Definition / Applies to panel titles
+// come from Compass AdminPanel header chrome.
 // This is also the first `withBackButton` page whose header carries a second
 // subtitle line (see GlobalAttributes__root's header for the sibling fix):
 // the shared `.admin-console__header` rule fixes `height: 64px; flex: 0 0
@@ -100,15 +96,6 @@
     max-width: 100%;
 }
 
-.AttributeDetails__blockTitle {
-    margin: 0;
-    color: var(--center-channel-color);
-    font-family: Metropolis, sans-serif;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 24px;
-}
-
 .AttributeDetails__row {
     display: grid;
     align-items: start;
@@ -149,6 +136,7 @@
 }
 
 .AttributeDetails__uniqueNamePrefix {
+    flex-shrink: 0;
     color: rgba(var(--center-channel-color-rgb), 0.56);
     font-size: 12px;
     font-weight: 600;
@@ -156,6 +144,7 @@
 
 .AttributeDetails__uniqueNameInput {
     width: 300px;
+    min-width: 0;
     max-width: 100%;
     padding: 4px 8px;
     border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
@@ -177,6 +166,12 @@
     &.AttributeDetails__uniqueNameInput--error {
         border-color: var(--error-text);
     }
+}
+
+// Unique names are identifiers with no spaces, so they need to break mid-word.
+.AttributeDetails__uniqueNameValue {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .AttributeDetails__uniqueNameValue--error {

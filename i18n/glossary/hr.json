@@ -15,6 +15,18 @@
     "target": "Mattermost Cloud",
     "note": "Keep in English. Do not render 'Cloud' as 'Oblak' (about.cloudEdition does)."
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; keep in English. The common noun 'channels' is 'kanali'."
@@ -484,5 +496,65 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "ploča",
+    "note": "Feminine; plural 'ploče', genitive plural 'ploča' ('kanal ploče', 'atributi ploča'). The ordinary noun, unlike the product name Boards, which stays in English. One sidebar entry ships 'Atributi Boards' for Board Attributes; use 'Atributi ploča'."
+  },
+  "post attribute": {
+    "target": "atribut objave",
+    "note": "Masculine; plural 'atributi objave', genitive plural 'atributa objave'. Built from the catalog's 'atribut' and 'objava'; keep 'objave' to distinguish it from a profile attribute."
+  },
+  "holdings": {
+    "target": "vlastite vrijednosti",
+    "note": "No precedent in the catalog. Plural only; genitive 'vlastitih vrijednosti', instrumental 'vlastitim vrijednostima'. Do not use 'imovina' or 'posjed', which read as financial holdings."
+  },
+  "Manage Channel": {
+    "target": "Upravljanje kanalom",
+    "note": "No precedent for this policy action. A verbal noun, matching 'Pristup kanalu za čitanje' and 'Pristup kanalu za pisanje', rather than the imperative 'Upravljaj ...' that older permission names use. Croatian capitalizes only the first word, so the Title Case and sentence case English render the same. In running text keep it undeclined after a head noun: 'radnja Upravljanje kanalom'."
+  },
+  "Channel Read Access": {
+    "target": "Pristup kanalu za čitanje",
+    "note": "Follows the catalog's 'pristup za čitanje' for read access. Croatian capitalizes only the first word, so Title Case and sentence case render the same. Decline 'pristup' inside a sentence: 'pristupa kanalu za čitanje'."
+  },
+  "Channel Write Access": {
+    "target": "Pristup kanalu za pisanje",
+    "note": "Follows the catalog's 'pristup za pisanje' for write access. Croatian capitalizes only the first word, so Title Case and sentence case render the same. Decline 'pristup' inside a sentence: 'pristupa kanalu za pisanje'."
+  },
+  "Extended Support Release": {
+    "target": "izdanje s produljenom podrškom",
+    "note": "No precedent; built from the catalog's 'izdanje' for release and 'podrška' for support. Neuter; decline 'izdanje': 'izdanja s produljenom podrškom'. The abbreviation ESR stays as is."
+  },
+  "release line": {
+    "target": "linija izdanja",
+    "note": "No precedent; built from the catalog's 'izdanje' for release. Feminine; plural 'linije izdanja', genitive plural 'linija izdanja'."
+  },
+  "bounds": {
+    "target": "ograničenja",
+    "note": "Plural of the catalog's 'ograničenje' (limit). Neuter plural; genitive 'ograničenja'. A bounds rule is 'pravilo ograničenja'. Not 'granice', which the catalog barely uses."
+  },
+  "mutability": {
+    "target": "promjenjivost",
+    "note": "No precedent; built on the catalog's 'promijeniti' and the System Console label 'Promjena vrijednosti', which is how the UI names this setting. Feminine; genitive 'promjenjivosti'."
+  },
+  "parent rule": {
+    "target": "pravilo nadređenog polja",
+    "note": "No precedent; built from 'pravilo', 'polje' (field) and the catalog's 'nadređen' for parent. Neuter; plural 'pravila nadređenog polja'; decline 'pravilo' only. Not 'nadređeno pravilo', which the server catalog already uses for a parent policy."
+  },
+  "app node": {
+    "target": "aplikacijski čvor",
+    "note": "Follows the server catalog's 'aplikacijski čvorovi' in the health dashboard strings and 'čvor' for a cluster node. Masculine; plural 'aplikacijski čvorovi', dative 'aplikacijskom čvoru'."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "Keep in English, like Team Edition and Enterprise Edition. The catalog already keeps 'Entry' in English in the product switcher."
+  },
+  "message options": {
+    "target": "opcije poruke",
+    "note": "Follows the catalog's 'Opcije' plus genitive for menus named '... options' ('Opcije poziva', 'Opcije proizvoda'). Not 'Radnje za poruku', which is Message actions, nor 'objava', which the post menu uses for a posted message."
+  },
+  "revoke": {
+    "target": "opozvati",
+    "note": "Button 'Opozovi'."
   }
 }

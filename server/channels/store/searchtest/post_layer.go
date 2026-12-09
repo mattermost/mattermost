@@ -206,11 +206,6 @@ var searchPostStoreTests = []searchTest{
 		Tags: []string{EngineAll},
 	},
 	{
-		Name: "Should not return card posts",
-		Fn:   testSearchShouldExcludeCardPosts,
-		Tags: []string{EngineAll},
-	},
-	{
 		Name: "Should be able to search matching by mentions",
 		Fn:   testSearchShouldBeAbleToMatchByMentions,
 		Tags: []string{EngineAll},
@@ -273,6 +268,11 @@ var searchPostStoreTests = []searchTest{
 	{
 		Name: "Should be able to search terms within links",
 		Fn:   testSupportSearchTermsWithinLinks,
+		Tags: []string{EngineElasticSearch},
+	},
+	{
+		Name: "Should be able to search terms within links regardless of case",
+		Fn:   testSupportSearchTermsWithinLinksCaseInsensitive,
 		Tags: []string{EngineElasticSearch},
 	},
 	{
@@ -1841,21 +1841,6 @@ func testSearchShouldExcludeSystemMessages(t *testing.T, th *SearchTestHelper) {
 	require.Len(t, results.Posts, 0)
 }
 
-func testSearchShouldExcludeCardPosts(t *testing.T, th *SearchTestHelper) {
-	_, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "test card content unique", "", model.PostTypeCard, 0, false)
-	require.NoError(t, err)
-	p2, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "test regular content unique", "", model.PostTypeDefault, 0, false)
-	require.NoError(t, err)
-	defer th.deleteUserPosts(th.User.Id)
-
-	params := &model.SearchParams{Terms: "content unique"}
-	results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
-	require.NoError(t, err)
-
-	require.Len(t, results.Posts, 1)
-	th.checkPostInSearchResults(t, p2.Id, results.Posts)
-}
-
 func testSearchShouldBeAbleToMatchByMentions(t *testing.T, th *SearchTestHelper) {
 	p1, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "test system @testuser", "", model.PostTypeDefault, 0, false)
 	require.NoError(t, err)
@@ -2349,6 +2334,31 @@ func testSupportSearchTermsWithinLinks(t *testing.T, th *SearchTestHelper) {
 
 	require.Len(t, results.Posts, 1)
 	th.checkPostInSearchResults(t, p1.Id, results.Posts)
+}
+
+func testSupportSearchTermsWithinLinksCaseInsensitive(t *testing.T, th *SearchTestHelper) {
+	p1, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "see https://Docs.Example.org/Guides/GettingStarted for details", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+
+	for _, terms := range []string{"Docs", "docs", "DOCS"} {
+		t.Run("Should find the link when searching "+terms, func(t *testing.T) {
+			params := &model.SearchParams{Terms: terms}
+			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+			require.NoError(t, err)
+
+			require.Len(t, results.Posts, 1)
+			th.checkPostInSearchResults(t, p1.Id, results.Posts)
+		})
+
+		t.Run("Should exclude the link when excluding "+terms, func(t *testing.T) {
+			params := &model.SearchParams{Terms: "details", ExcludedTerms: terms}
+			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+			require.NoError(t, err)
+
+			require.Len(t, results.Posts, 0)
+		})
+	}
 }
 
 func testShouldNotReturnLinksEmbeddedInMarkdown(t *testing.T, th *SearchTestHelper) {
