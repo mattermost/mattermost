@@ -220,6 +220,7 @@ func TestCreateScheduledRecap(t *testing.T) {
 			m["enabled"] = false
 			m["user_id"] = th.SystemAdminUser.Id
 		})
+		before := model.GetMillis()
 		resp, err := th.Client.DoAPIPost(ctx, "/scheduled_recaps", body)
 		require.NoError(t, err)
 		defer resp.Body.Close()
@@ -232,7 +233,7 @@ func TestCreateScheduledRecap(t *testing.T) {
 		assert.Equal(t, "test-agent", got.AgentId)
 		assert.Equal(t, th.BasicUser.Id, got.UserId)
 		assert.True(t, got.Enabled)
-		assert.Greater(t, got.NextRunAt, model.GetMillis())
+		assert.Greater(t, got.NextRunAt, before)
 
 		stored := getStoredScheduledRecap(t, th, got.Id)
 		assert.Equal(t, th.BasicUser.Id, stored.UserId)
