@@ -1149,6 +1149,69 @@ func (s *RetryLayerAuthenticationPolicyStore) ApplySettingsCopy(settingsCopy *mo
 
 }
 
+func (s *RetryLayerAuthenticationPolicyStore) Delete(id string) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.Delete(id)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Get(id string) (*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.Get(id)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) GetAll() ([]*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetAll()
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerAuthenticationPolicyStore) GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error) {
 
 	tries := 0
@@ -1191,11 +1254,74 @@ func (s *RetryLayerAuthenticationPolicyStore) GetBuiltInSessionPolicy(builtIn st
 
 }
 
+func (s *RetryLayerAuthenticationPolicyStore) GetSessionPolicy(id string) (*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetSessionPolicy(id)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerAuthenticationPolicyStore) GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error) {
 
 	tries := 0
 	for {
 		result, err := s.AuthenticationPolicyStore.GetSettingsCopyRecord(id)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Reorder(ids []string) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.Reorder(ids)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.Save(policy)
 		if err == nil {
 			return result, nil
 		}
@@ -1248,6 +1374,27 @@ func (s *RetryLayerAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.Update(policy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}

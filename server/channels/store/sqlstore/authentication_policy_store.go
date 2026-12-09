@@ -6,6 +6,7 @@ package sqlstore
 import (
 	"database/sql"
 	"encoding/json"
+	"slices"
 
 	sq "github.com/mattermost/squirrel"
 	"github.com/pkg/errors"
@@ -60,6 +61,13 @@ func stringList(list model.StringArray) model.StringArray {
 	return list
 }
 
+func conditionList(list []model.AuthenticationPolicyCondition) (string, error) {
+	if list == nil {
+		list = []model.AuthenticationPolicyCondition{}
+	}
+	return jsonText(list)
+}
+
 func (row *authenticationPolicyRow) toModel() (*model.AuthenticationPolicy, error) {
 	policy := &model.AuthenticationPolicy{
 		Id:              row.Id,
@@ -102,15 +110,18 @@ func (s *SqlAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.Authen
 		if p.BuiltIn == "" {
 			return errors.Errorf("authentication policy %q is not built in", p.Name)
 		}
-		var settings string
+		var settings, conditions string
 		if settings, err = jsonText(p.Settings); err != nil {
 			return errors.Wrap(err, "failed to encode authentication policy settings")
+		}
+		if conditions, err = conditionList(p.ExtraConditions); err != nil {
+			return errors.Wrap(err, "failed to encode authentication policy conditions")
 		}
 		query := s.getQueryBuilder().
 			Insert("AuthenticationPolicies").
 			Columns("Id", "Name", "Position", "Mode", "BuiltIn", "Who", "NamedAccountIds", "ExtraConditions", "MfaRequired",
 				"MfaMethods", "IfNoMethod", "AllowedProviderIds", "SessionPolicyId", "Settings", "CreateAt", "UpdateAt").
-			Values(p.Id, p.Name, p.Position, p.Mode, p.BuiltIn, p.Who, stringList(p.NamedAccountIds), stringList(p.ExtraConditions),
+			Values(p.Id, p.Name, p.Position, p.Mode, p.BuiltIn, p.Who, stringList(p.NamedAccountIds), conditions,
 				p.MfaRequired, stringList(p.MfaMethods), p.IfNoMethod, stringList(p.AllowedProviderIds), p.SessionPolicyId, settings,
 				p.CreateAt, p.UpdateAt).
 			Suffix("ON CONFLICT (BuiltIn) WHERE BuiltIn <> '' DO NOTHING")
@@ -138,13 +149,16 @@ func (s *SqlAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.Authen
 	return errors.Wrap(tx.Commit(), "failed to commit the built-in policies")
 }
 
-func (s *SqlAuthenticationPolicyStore) GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error) {
-	query := s.getQueryBuilder().
+func (s *SqlAuthenticationPolicyStore) authenticationPolicySelect() sq.SelectBuilder {
+	return s.getQueryBuilder().
 		Select("Id", "Name", "Position", "Mode", "BuiltIn", "Who", "NamedAccountIds::text AS NamedAccountIds",
 			"ExtraConditions::text AS ExtraConditions", "MfaRequired", "MfaMethods::text AS MfaMethods", "IfNoMethod",
 			"AllowedProviderIds::text AS AllowedProviderIds", "SessionPolicyId", "Settings::text AS Settings", "CreateAt", "UpdateAt").
-		From("AuthenticationPolicies").
-		Where(sq.Eq{"BuiltIn": builtIn})
+		From("AuthenticationPolicies")
+}
+
+func (s *SqlAuthenticationPolicyStore) GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error) {
+	query := s.authenticationPolicySelect().Where(sq.Eq{"BuiltIn": builtIn})
 	var row authenticationPolicyRow
 	if err := s.GetMaster().GetBuilder(&row, query); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -153,6 +167,235 @@ func (s *SqlAuthenticationPolicyStore) GetBuiltIn(builtIn string) (*model.Authen
 		return nil, errors.Wrapf(err, "failed to get the %s authentication policy", builtIn)
 	}
 	return row.toModel()
+}
+
+func (s *SqlAuthenticationPolicyStore) GetAll() ([]*model.AuthenticationPolicy, error) {
+	var rows []authenticationPolicyRow
+	if err := s.GetMaster().SelectBuilder(&rows, s.authenticationPolicySelect().OrderBy("Position", "CreateAt")); err != nil {
+		return nil, errors.Wrap(err, "failed to get the authentication policies")
+	}
+	policies := make([]*model.AuthenticationPolicy, 0, len(rows))
+	for i := range rows {
+		policy, err := rows[i].toModel()
+		if err != nil {
+			return nil, err
+		}
+		policies = append(policies, policy)
+	}
+	return policies, nil
+}
+
+func (s *SqlAuthenticationPolicyStore) Get(id string) (*model.AuthenticationPolicy, error) {
+	var row authenticationPolicyRow
+	if err := s.GetMaster().GetBuilder(&row, s.authenticationPolicySelect().Where(sq.Eq{"Id": id})); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, store.NewErrNotFound("AuthenticationPolicy", id)
+		}
+		return nil, errors.Wrapf(err, "failed to get the authentication policy id=%s", id)
+	}
+	return row.toModel()
+}
+
+// policyOrder is the order of the policies as locked by lockPolicyOrder.
+type policyOrder struct {
+	emergencyAccess string
+	custom          []string
+	defaultPolicy   string
+}
+
+// lockPolicyOrder locks the policies until tx ends, so that changes to the
+// order are made one at a time. The Default row is locked first, by its own
+// statement: a statement that waited for a lock still reads the rows of the
+// snapshot it started with, so the order is read only once the lock is held.
+func (s *SqlAuthenticationPolicyStore) lockPolicyOrder(tx *sqlxTxWrapper) (*policyOrder, error) {
+	var locked []string
+	lockDefault := s.getQueryBuilder().Select("Id").From("AuthenticationPolicies").
+		Where(sq.Eq{"BuiltIn": model.AuthenticationPolicyBuiltInDefault}).Suffix("FOR UPDATE")
+	if err := tx.SelectBuilder(&locked, lockDefault); err != nil {
+		return nil, errors.Wrap(err, "failed to lock the authentication policies")
+	}
+	if len(locked) == 0 {
+		return nil, errors.New("the built-in authentication policies are missing")
+	}
+
+	var rows []struct {
+		Id      string
+		BuiltIn string
+	}
+	query := s.getQueryBuilder().Select("Id", "BuiltIn").From("AuthenticationPolicies").
+		OrderBy("Position", "CreateAt").Suffix("FOR UPDATE")
+	if err := tx.SelectBuilder(&rows, query); err != nil {
+		return nil, errors.Wrap(err, "failed to lock the authentication policies")
+	}
+	order := &policyOrder{}
+	for _, row := range rows {
+		switch row.BuiltIn {
+		case model.AuthenticationPolicyBuiltInEmergencyAccess:
+			order.emergencyAccess = row.Id
+		case model.AuthenticationPolicyBuiltInDefault:
+			order.defaultPolicy = row.Id
+		default:
+			order.custom = append(order.custom, row.Id)
+		}
+	}
+	if order.emergencyAccess == "" || order.defaultPolicy == "" {
+		return nil, errors.New("the built-in authentication policies are missing")
+	}
+	return order, nil
+}
+
+// writePolicyOrder sets the positions: Emergency access first, the policies
+// admins created in order, Default last.
+func (s *SqlAuthenticationPolicyStore) writePolicyOrder(tx *sqlxTxWrapper, order *policyOrder) error {
+	ids := append(append([]string{order.emergencyAccess}, order.custom...), order.defaultPolicy)
+	for position, id := range ids {
+		update := s.getQueryBuilder().Update("AuthenticationPolicies").Set("Position", position).Where(sq.Eq{"Id": id})
+		if err := execOneRow(tx, update); err != nil {
+			return errors.Wrapf(err, "failed to move the authentication policy id=%s", id)
+		}
+	}
+	return nil
+}
+
+func (s *SqlAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) (_ *model.AuthenticationPolicy, err error) {
+	if policy.BuiltIn != "" {
+		return nil, store.NewErrInvalidInput("AuthenticationPolicy", "BuiltIn", policy.BuiltIn)
+	}
+	conditions, err := conditionList(policy.ExtraConditions)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to encode authentication policy conditions")
+	}
+
+	tx, err := s.GetMaster().Begin()
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to start transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	order, err := s.lockPolicyOrder(tx)
+	if err != nil {
+		return nil, err
+	}
+	insert := s.getQueryBuilder().
+		Insert("AuthenticationPolicies").
+		Columns("Id", "Name", "Position", "Mode", "BuiltIn", "Who", "NamedAccountIds", "ExtraConditions", "MfaRequired",
+			"MfaMethods", "IfNoMethod", "AllowedProviderIds", "SessionPolicyId", "Settings", "CreateAt", "UpdateAt").
+		Values(policy.Id, policy.Name, len(order.custom)+1, policy.Mode, "", policy.Who, stringList(policy.NamedAccountIds), conditions,
+			policy.MfaRequired, stringList(policy.MfaMethods), policy.IfNoMethod, stringList(policy.AllowedProviderIds),
+			policy.SessionPolicyId, "{}", policy.CreateAt, policy.UpdateAt)
+	if _, err = tx.ExecBuilder(insert); err != nil {
+		return nil, errors.Wrapf(err, "failed to save the authentication policy id=%s", policy.Id)
+	}
+	order.custom = append(order.custom, policy.Id)
+	if err = s.writePolicyOrder(tx, order); err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "failed to commit the authentication policy")
+	}
+	saved := policy.Clone()
+	saved.Position = len(order.custom)
+	return saved, nil
+}
+
+func (s *SqlAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+	conditions, err := conditionList(policy.ExtraConditions)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to encode authentication policy conditions")
+	}
+	update := s.getQueryBuilder().Update("AuthenticationPolicies").
+		Set("Name", policy.Name).
+		Set("Mode", policy.Mode).
+		Set("Who", policy.Who).
+		Set("ExtraConditions", conditions).
+		Set("MfaRequired", policy.MfaRequired).
+		Set("MfaMethods", stringList(policy.MfaMethods)).
+		Set("IfNoMethod", policy.IfNoMethod).
+		Set("AllowedProviderIds", stringList(policy.AllowedProviderIds)).
+		Set("SessionPolicyId", policy.SessionPolicyId).
+		Set("UpdateAt", policy.UpdateAt).
+		Where(sq.Eq{"Id": policy.Id, "BuiltIn": ""})
+	result, err := s.GetMaster().ExecBuilder(update)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to update the authentication policy id=%s", policy.Id)
+	}
+	if rows, err := result.RowsAffected(); err != nil {
+		return nil, errors.Wrapf(err, "failed to update the authentication policy id=%s", policy.Id)
+	} else if rows != 1 {
+		return nil, store.NewErrNotFound("AuthenticationPolicy", policy.Id)
+	}
+	return s.Get(policy.Id)
+}
+
+func (s *SqlAuthenticationPolicyStore) Delete(id string) (err error) {
+	tx, err := s.GetMaster().Begin()
+	if err != nil {
+		return errors.Wrap(err, "failed to start transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	order, err := s.lockPolicyOrder(tx)
+	if err != nil {
+		return err
+	}
+	i := slices.Index(order.custom, id)
+	if i < 0 {
+		return store.NewErrNotFound("AuthenticationPolicy", id)
+	}
+	if _, err = tx.ExecBuilder(s.getQueryBuilder().Delete("AuthenticationPolicies").Where(sq.Eq{"Id": id, "BuiltIn": ""})); err != nil {
+		return errors.Wrapf(err, "failed to delete the authentication policy id=%s", id)
+	}
+	order.custom = slices.Delete(order.custom, i, i+1)
+	if err = s.writePolicyOrder(tx, order); err != nil {
+		return err
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit the authentication policy deletion")
+}
+
+func (s *SqlAuthenticationPolicyStore) Reorder(ids []string) (err error) {
+	tx, err := s.GetMaster().Begin()
+	if err != nil {
+		return errors.Wrap(err, "failed to start transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	order, err := s.lockPolicyOrder(tx)
+	if err != nil {
+		return err
+	}
+	if len(ids) != len(order.custom) || !sameIds(ids, order.custom) {
+		return store.NewErrInvalidInput("AuthenticationPolicy", "Ids", ids)
+	}
+	order.custom = ids
+	if err = s.writePolicyOrder(tx, order); err != nil {
+		return err
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit the authentication policy order")
+}
+
+// sameIds reports whether a and b, of the same length, hold the same IDs, each
+// once.
+func sameIds(a, b []string) bool {
+	seen := make(map[string]bool, len(a))
+	for _, id := range a {
+		if seen[id] || !slices.Contains(b, id) {
+			return false
+		}
+		seen[id] = true
+	}
+	return true
+}
+
+func (s *SqlAuthenticationPolicyStore) GetSessionPolicy(id string) (*model.SessionPolicy, error) {
+	query := s.getQueryBuilder().Select(sessionPolicyColumns...).From("SessionPolicies").Where(sq.Eq{"Id": id})
+	var policy model.SessionPolicy
+	if err := s.GetMaster().GetBuilder(&policy, query); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, store.NewErrNotFound("SessionPolicy", id)
+		}
+		return nil, errors.Wrapf(err, "failed to get the session policy id=%s", id)
+	}
+	return &policy, nil
 }
 
 func (s *SqlAuthenticationPolicyStore) GetBuiltInSessionPolicy(builtIn string) (*model.SessionPolicy, error) {

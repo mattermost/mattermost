@@ -163,8 +163,11 @@ type Server struct {
 	joinCluster  bool
 	skipPostInit bool
 
-	Cloud                   einterfaces.CloudInterface
-	IPFiltering             einterfaces.IPFilteringInterface
+	Cloud                einterfaces.CloudInterface
+	IPFiltering          einterfaces.IPFilteringInterface
+	AuthenticationPolicy einterfaces.AuthenticationPolicyInterface
+
+	authPolicies            authPolicyCache
 	OutgoingOAuthConnection einterfaces.OutgoingOAuthConnectionInterface
 	PushProxy               einterfaces.PushProxyInterface
 	AutoTranslation         einterfaces.AutoTranslationInterface
@@ -642,6 +645,9 @@ func NewServer(options ...Option) (*Server, error) {
 
 	s.platform.SetupFeatureFlags()
 	s.platform.LatchMultiAuthPolicy()
+	if authenticationPolicyInterface != nil {
+		s.AuthenticationPolicy = authenticationPolicyInterface(app)
+	}
 	if err = s.setupMultiAuthPolicySettings(); err != nil {
 		return nil, err
 	}
@@ -1038,6 +1044,7 @@ func (s *Server) Shutdown() {
 
 	s.RemoveLicenseListener(s.loggerLicenseListenerId)
 	s.RemoveClusterLeaderChangedListener(s.clusterLeaderListenerId)
+	s.authPolicies.stopRefresh()
 	s.RemoveLicenseListener(s.pushNotificationServerLicenseListenerId)
 	s.RemoveClusterLeaderChangedListener(s.pushNotificationServerClusterLeaderListenerId)
 

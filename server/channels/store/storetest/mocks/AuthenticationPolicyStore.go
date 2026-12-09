@@ -42,6 +42,84 @@ func (_m *AuthenticationPolicyStore) ApplySettingsCopy(settingsCopy *model.Setti
 	return r0, r1
 }
 
+// Delete provides a mock function with given fields: id
+func (_m *AuthenticationPolicyStore) Delete(id string) error {
+	ret := _m.Called(id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Delete")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string) error); ok {
+		r0 = rf(id)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// Get provides a mock function with given fields: id
+func (_m *AuthenticationPolicyStore) Get(id string) (*model.AuthenticationPolicy, error) {
+	ret := _m.Called(id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Get")
+	}
+
+	var r0 *model.AuthenticationPolicy
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string) (*model.AuthenticationPolicy, error)); ok {
+		return rf(id)
+	}
+	if rf, ok := ret.Get(0).(func(string) *model.AuthenticationPolicy); ok {
+		r0 = rf(id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AuthenticationPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string) error); ok {
+		r1 = rf(id)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// GetAll provides a mock function with no fields
+func (_m *AuthenticationPolicyStore) GetAll() ([]*model.AuthenticationPolicy, error) {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetAll")
+	}
+
+	var r0 []*model.AuthenticationPolicy
+	var r1 error
+	if rf, ok := ret.Get(0).(func() ([]*model.AuthenticationPolicy, error)); ok {
+		return rf()
+	}
+	if rf, ok := ret.Get(0).(func() []*model.AuthenticationPolicy); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.AuthenticationPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func() error); ok {
+		r1 = rf()
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetBuiltIn provides a mock function with given fields: builtIn
 func (_m *AuthenticationPolicyStore) GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error) {
 	ret := _m.Called(builtIn)
@@ -102,6 +180,36 @@ func (_m *AuthenticationPolicyStore) GetBuiltInSessionPolicy(builtIn string) (*m
 	return r0, r1
 }
 
+// GetSessionPolicy provides a mock function with given fields: id
+func (_m *AuthenticationPolicyStore) GetSessionPolicy(id string) (*model.SessionPolicy, error) {
+	ret := _m.Called(id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSessionPolicy")
+	}
+
+	var r0 *model.SessionPolicy
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string) (*model.SessionPolicy, error)); ok {
+		return rf(id)
+	}
+	if rf, ok := ret.Get(0).(func(string) *model.SessionPolicy); ok {
+		r0 = rf(id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.SessionPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string) error); ok {
+		r1 = rf(id)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetSettingsCopyRecord provides a mock function with given fields: id
 func (_m *AuthenticationPolicyStore) GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error) {
 	ret := _m.Called(id)
@@ -125,6 +233,54 @@ func (_m *AuthenticationPolicyStore) GetSettingsCopyRecord(id string) (*model.Se
 
 	if rf, ok := ret.Get(1).(func(string) error); ok {
 		r1 = rf(id)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Reorder provides a mock function with given fields: ids
+func (_m *AuthenticationPolicyStore) Reorder(ids []string) error {
+	ret := _m.Called(ids)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Reorder")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func([]string) error); ok {
+		r0 = rf(ids)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// Save provides a mock function with given fields: policy
+func (_m *AuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+	ret := _m.Called(policy)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Save")
+	}
+
+	var r0 *model.AuthenticationPolicy
+	var r1 error
+	if rf, ok := ret.Get(0).(func(*model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)); ok {
+		return rf(policy)
+	}
+	if rf, ok := ret.Get(0).(func(*model.AuthenticationPolicy) *model.AuthenticationPolicy); ok {
+		r0 = rf(policy)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AuthenticationPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.AuthenticationPolicy) error); ok {
+		r1 = rf(policy)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -166,6 +322,36 @@ func (_m *AuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.Authenti
 	}
 
 	return r0
+}
+
+// Update provides a mock function with given fields: policy
+func (_m *AuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+	ret := _m.Called(policy)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Update")
+	}
+
+	var r0 *model.AuthenticationPolicy
+	var r1 error
+	if rf, ok := ret.Get(0).(func(*model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)); ok {
+		return rf(policy)
+	}
+	if rf, ok := ret.Get(0).(func(*model.AuthenticationPolicy) *model.AuthenticationPolicy); ok {
+		r0 = rf(policy)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AuthenticationPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.AuthenticationPolicy) error); ok {
+		r1 = rf(policy)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
 }
 
 // NewAuthenticationPolicyStore creates a new instance of AuthenticationPolicyStore. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
