@@ -55,7 +55,7 @@ We recommend reviewing the [additional upgrade notes](#additional-upgrade-notes)
 <td><p>The plugin ID <code>com.mattermost.server</code>, including case variants, is now reserved for the core server. Existing plugins with this ID no longer load, and new installations and development reattachment of such plugins are rejected.</p></td>
 </tr>
 <tr>
-<td><p>The minimum session attribute time-to-live and grace period is now 1 minute. Existing session attributes configured with a TTL or grace period under 1 minute are migrated to 1 minute, and the 30-second option has been removed from the System Console.</p></td>
+<td><p>The minimum session attribute time-to-live and grace period is now 1 minute. Existing session attributes configured with a TTL or grace period under 1 minute are migrated to 1 minute, and the 30-second option has been removed from the System Console. See the <a href={useBaseUrl('/administration-guide/manage/admin/session-attributes')}>Session attributes</a> documentation for details.</p></td>
 </tr>
 <tr>
 <td><p>Only system admins can now change the <a href={useBaseUrl('/administration-guide/configure/environment-configuration-settings#enable-testing-commands')}>Enable testing commands</a> setting (<code>ServiceSettings.EnableTesting</code>). The setting is read-only in <strong>System Console &gt; Environment &gt; Developer</strong> for other admin roles, such as delegated system managers. The <code>/test</code> slash command sub-commands, other than <code>/test help</code>, now also require system admin permissions, and other users get a permission error. Scripts or test setups that run <code>/test</code> as a non-admin user must run as a system admin after upgrading.</p></td>
