@@ -51,6 +51,7 @@ export default function useChannelBoundsParents(fields: PropertyField[], channel
     const channelFields = channelState.fields.length === 0 ? NO_FIELDS : channelState.fields;
     const channelValues = useSelector((state: GlobalState) => (channelId ? state.entities.properties.values.byTargetId[channelId] : undefined));
     const channelValuesLoaded = useSelector((state: GlobalState) => arePropertyValuesLoadedForTarget(state, channelId));
+    const lastConnectAt = useSelector((state: GlobalState) => state.websocket?.lastConnectAt ?? 0);
 
     const postParents = channelFields.filter((channelField) => limitedPosts.some((field) => field.linked_field_id === channelField.linked_field_id));
 
@@ -61,9 +62,15 @@ export default function useChannelBoundsParents(fields: PropertyField[], channel
         const parent = systemFields.find((candidate) => candidate.linked_field_id === field.linked_field_id);
         return parent !== undefined && systemValues?.[parent.id] === undefined;
     });
-    const missingChannelValue = Boolean(channelId) && !channelValuesLoaded && postParents.some((field) => channelValues?.[field.id] === undefined);
 
-    const fetched = useRef({fields: false, values: false, channelId: ''});
+    // By the marker, not by absent values: a reconnect clears the marker but keeps
+    // values that may have changed while the socket was down.
+    const missingChannelValue = Boolean(channelId) && !channelValuesLoaded && postParents.length > 0;
+
+    // One attempt per channel per connection, so a failed load isn't retried in a loop.
+    const channelFetchKey = `${channelId}:${lastConnectAt}`;
+
+    const fetched = useRef({fields: false, values: false, channelFetchKey: ''});
     useEffect(() => {
         if (missingField && !fetched.current.fields) {
             fetched.current.fields = true;
@@ -73,11 +80,11 @@ export default function useChannelBoundsParents(fields: PropertyField[], channel
             fetched.current.values = true;
             Promise.resolve(dispatch(fetchSystemPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP))).catch(() => {});
         }
-        if (missingChannelValue && fetched.current.channelId !== channelId) {
-            fetched.current.channelId = channelId;
+        if (missingChannelValue && fetched.current.channelFetchKey !== channelFetchKey) {
+            fetched.current.channelFetchKey = channelFetchKey;
             Promise.resolve(dispatch(fetchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId))).catch(() => {});
         }
-    }, [missingField, missingValue, missingChannelValue, channelId, dispatch]);
+    }, [missingField, missingValue, missingChannelValue, channelId, channelFetchKey, dispatch]);
 
     return useMemo(() => ({
         fields: channelFields.length === 0 ? systemFields : [...channelFields, ...systemFields],
