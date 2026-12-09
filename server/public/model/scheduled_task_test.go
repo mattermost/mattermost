@@ -171,7 +171,7 @@ func TestCreateRecurringTaskFromNextIntervalTimeWithClockSteps(t *testing.T) {
 
 	t.Run("wall clock stepped back after a run", func(t *testing.T) {
 		t.Parallel()
-		runs := startIntervalTask(t, interval, -interval/4, 0, duration)
+		runs := startIntervalTask(t, interval, -3*interval/4, 0, duration)
 
 		assert.GreaterOrEqual(t, len(runs), 3)
 		assertNoRunBeforeItsMark(t, runs)
