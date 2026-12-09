@@ -191,6 +191,21 @@ func (o *Preference) decodeTheme() (map[string]string, error) {
 	return props, nil
 }
 
+// ValidateThemePreferenceValue applies the checks IsValid makes on a theme
+// preference's value in the given category. Bulk import uses it to reject a bad
+// theme before it creates the user.
+func ValidateThemePreferenceValue(category, value string) error {
+	p := Preference{Category: category, Value: value}
+	if !p.isTheme() {
+		return errors.New("not a theme category: " + category)
+	}
+	if utf8.RuneCountInString(value) > MaxPreferenceValueLength {
+		return errors.New("theme value is too long")
+	}
+	_, err := p.decodeTheme()
+	return err
+}
+
 func (o *Preference) PreUpdate() {
 	if o.isTheme() {
 		props, err := o.decodeTheme()
