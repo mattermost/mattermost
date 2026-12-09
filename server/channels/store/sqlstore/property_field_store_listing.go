@@ -247,7 +247,7 @@ func (s *SqlPropertyFieldStore) GetLiveUserFieldsByNames(groupID string, names [
 
 // SetGlobalAttributeSortOrders persists listing order as attrs.sort_order.
 // See PropertyFieldStore.SetGlobalAttributeSortOrders.
-func (s *SqlPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string) (err error) {
+func (s *SqlPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) (err error) {
 	if len(orderedIDs) == 0 {
 		return nil
 	}
@@ -258,7 +258,7 @@ func (s *SqlPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, ord
 	}
 	defer finalizeTransactionX(transaction, &err)
 
-	if err = s.setGlobalAttributeSortOrdersTx(transaction, groupID, orderedIDs); err != nil {
+	if err = s.setGlobalAttributeSortOrdersTx(transaction, groupID, orderedIDs, opts); err != nil {
 		return err
 	}
 
@@ -268,13 +268,29 @@ func (s *SqlPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, ord
 	return nil
 }
 
-func (s *SqlPropertyFieldStore) setGlobalAttributeSortOrdersTx(tx *sqlxTxWrapper, groupID string, orderedIDs []string) error {
+func (s *SqlPropertyFieldStore) setGlobalAttributeSortOrdersTx(tx *sqlxTxWrapper, groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error {
 	// Serialize with concurrent creates in the same group by locking the group
 	// row first. Both paths take this lock before the row-level locks, so the
 	// two cannot deadlock.
 	if err := s.lockPropertyGroupTx(tx, groupID); err != nil {
 		return err
 	}
+
+	// Verify the permutation inside the transaction so a row created between
+	// the caller's pre-check and this lock is caught as a 409 instead of
+	// silently landing outside the saved order.
+	var currentIDs []string
+	if err := tx.SelectBuilder(&currentIDs, s.getQueryBuilder().
+		Select("ID").
+		From("PropertyFields").
+		Where(listingWhere(opts)).
+		OrderBy("ID ASC")); err != nil {
+		return errors.Wrap(err, "property_field_reorder_listing_permutation_check")
+	}
+	if !listingIDsArePermutation(currentIDs, orderedIDs) {
+		return store.ErrGlobalAttributeListingChanged
+	}
+
 	// Lock the rows in ID order so a concurrent reorder cannot deadlock with a
 	// concurrent delete that also takes row locks.
 	if err := s.lockPropertyFieldIDsTx(tx, groupID, orderedIDs); err != nil {
@@ -286,6 +302,25 @@ func (s *SqlPropertyFieldStore) setGlobalAttributeSortOrdersTx(tx *sqlxTxWrapper
 		}
 	}
 	return nil
+}
+
+// listingIDsArePermutation reports whether current and submitted contain
+// exactly the same IDs (order-independent, no duplicates).
+func listingIDsArePermutation(current, submitted []string) bool {
+	if len(current) != len(submitted) {
+		return false
+	}
+	have := make(map[string]struct{}, len(current))
+	for _, id := range current {
+		have[id] = struct{}{}
+	}
+	for _, id := range submitted {
+		if _, ok := have[id]; !ok {
+			return false
+		}
+		delete(have, id)
+	}
+	return len(have) == 0
 }
 
 // lockPropertyGroupTx takes a row-level lock on the PropertyGroups row for

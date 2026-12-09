@@ -1149,17 +1149,17 @@ func (_m *PropertyFieldStore) SearchPropertyFields(rctx request.CTX, opts model.
 	return r0, r1
 }
 
-// SetGlobalAttributeSortOrders provides a mock function with given fields: groupID, orderedIDs
-func (_m *PropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string) error {
-	ret := _m.Called(groupID, orderedIDs)
+// SetGlobalAttributeSortOrders provides a mock function with given fields: groupID, orderedIDs, opts
+func (_m *PropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error {
+	ret := _m.Called(groupID, orderedIDs, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SetGlobalAttributeSortOrders")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, []string) error); ok {
-		r0 = rf(groupID, orderedIDs)
+	if rf, ok := ret.Get(0).(func(string, []string, model.GlobalAttributeListingOpts) error); ok {
+		r0 = rf(groupID, orderedIDs, opts)
 	} else {
 		r0 = ret.Error(0)
 	}

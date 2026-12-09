@@ -87,7 +87,12 @@ func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.
 		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_group.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	if err := a.Srv().Store().PropertyField().SetGlobalAttributeSortOrders(group.ID, order); err != nil {
+	listingOpts, err := a.Srv().propertyService.UnfilteredListingOpts(masterRctx, group.ID, a.globalAttributeListingPolicy())
+	if err != nil {
+		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_group.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if err := a.Srv().Store().PropertyField().SetGlobalAttributeSortOrders(group.ID, order, listingOpts); err != nil {
 		if errors.Is(err, store.ErrGlobalAttributeListingChanged) {
 			return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.listing_changed.app_error", nil, "", http.StatusConflict)
 		}

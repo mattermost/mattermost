@@ -6390,7 +6390,11 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 			ordered := newListingFixture(t, ss)
 			alpha := ordered.template("alpha")
 			bravo := ordered.template("bravo")
-			require.NoError(t, ss.PropertyField().SetGlobalAttributeSortOrders(ordered.groupID, []string{bravo.ID, alpha.ID}))
+			reorderOpts := model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: allListingResourceTypes,
+			}
+			require.NoError(t, ss.PropertyField().SetGlobalAttributeSortOrders(ordered.groupID, []string{bravo.ID, alpha.ID}, reorderOpts))
 			require.Equal(t, []string{bravo.Name, alpha.Name}, ordered.search(rctx))
 
 			saved, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)

@@ -455,7 +455,9 @@ func TestSearchGlobalAttributeListingResourceTypeGating(t *testing.T) {
 
 	t.Run("an offered type lists its unlinked fields and the templates linked to it", func(t *testing.T) {
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
-		assert.Equal(t, []string{token + "_channel_false", template.Name}, search(t, model.PropertyFieldObjectTypeChannel))
+		// The template is created first (by seedListingTemplates), so it now has a lower
+		// sort_order and lists before the channel field created afterwards.
+		assert.Equal(t, []string{template.Name, token + "_channel_false"}, search(t, model.PropertyFieldObjectTypeChannel))
 	})
 }
 

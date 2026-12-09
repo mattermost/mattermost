@@ -101,6 +101,25 @@ func (ps *PropertyService) SearchGlobalAttributeListing(rctx request.CTX, groupI
 	return listing, nil
 }
 
+// UnfilteredListingOpts builds the GlobalAttributeListingOpts for the full
+// (unfiltered) listing for a group, applying the same policy gates as
+// SearchGlobalAttributeListing. Used by the reorder path to scope its
+// in-transaction permutation check to the same row universe the client sees.
+func (ps *PropertyService) UnfilteredListingOpts(rctx request.CTX, groupID string, policy GlobalAttributeListingPolicy) (model.GlobalAttributeListingOpts, error) {
+	classificationID, err := ps.classificationTemplateID(rctx, groupID)
+	if err != nil {
+		return model.GlobalAttributeListingOpts{}, err
+	}
+	opts := model.GlobalAttributeListingOpts{
+		GroupID:              groupID,
+		AllowedResourceTypes: policy.AllowedResourceTypes,
+	}
+	if classificationID != "" && !policy.ClassificationReachable {
+		opts.ExcludeIDs = []string{classificationID}
+	}
+	return opts, nil
+}
+
 // classificationTemplateID returns the ID of the Classification Markings
 // template, or "" when the group has none.
 func (ps *PropertyService) classificationTemplateID(rctx request.CTX, groupID string) (string, error) {

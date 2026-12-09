@@ -9,6 +9,7 @@ package api4
 
 import (
 	"encoding/json"
+	"io"
 	"maps"
 	"net/http"
 	"reflect"
@@ -60,12 +61,16 @@ func listCPAFields(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func createCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
-	var pf *model.CPAField
-	if err := json.NewDecoder(r.Body).Decode(&pf); err != nil || pf == nil {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
 		c.SetInvalidParamWithErr("property_field", err)
 		return
 	}
-
+	var pf *model.CPAField
+	if err := json.Unmarshal(body, &pf); err != nil || pf == nil {
+		c.SetInvalidParamWithErr("property_field", err)
+		return
+	}
 	pf.Name = strings.TrimSpace(pf.Name)
 
 	auditRec := c.MakeAuditRecord(model.AuditEventCreateCPAField, model.AuditStatusFail)
@@ -98,6 +103,18 @@ func createCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 	// stamped here; ID/TargetID/Protected are stripped so a caller can't
 	// inject them. Permissions and timestamps are filled in by lower layers.
 	field := pf.ToPropertyField()
+
+	// CPAAttrs.SortOrder is a plain float64, so absent and explicit-0 both
+	// unmarshal to 0. Drop the key when the caller omitted it so the store
+	// assigns the next slot instead of storing 0 and sorting the field first.
+	var rawBody struct {
+		Attrs struct {
+			SortOrder *json.RawMessage `json:"sort_order"`
+		} `json:"attrs"`
+	}
+	if jsonErr := json.Unmarshal(body, &rawBody); jsonErr == nil && rawBody.Attrs.SortOrder == nil {
+		delete(field.Attrs, model.PropertyFieldAttrSortOrder)
+	}
 	group, appErr := c.App.GetPropertyGroup(c.AppContext, model.AccessControlPropertyGroupName)
 	if appErr != nil {
 		c.Err = appErr

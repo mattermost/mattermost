@@ -12020,11 +12020,11 @@ func (s *RetryLayerPropertyFieldStore) SearchPropertyFields(rctx request.CTX, op
 
 }
 
-func (s *RetryLayerPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string) error {
+func (s *RetryLayerPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error {
 
 	tries := 0
 	for {
-		err := s.PropertyFieldStore.SetGlobalAttributeSortOrders(groupID, orderedIDs)
+		err := s.PropertyFieldStore.SetGlobalAttributeSortOrders(groupID, orderedIDs, opts)
 		if err == nil {
 			return nil
 		}
