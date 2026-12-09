@@ -4712,6 +4712,20 @@ const AdminDefinition: AdminDefinitionType = {
                                 it.stateIsFalse('ServiceSettings.EnableMultifactorAuthentication'),
                             ),
                         },
+                        {
+                            type: 'bool',
+                            key: 'ServiceSettings.AskMfaAfterSingleSignOn',
+                            label: defineMessage({id: 'admin.service.askMfaAfterSingleSignOnTitle', defaultMessage: 'Also ask after a single sign-on sign-in:'}),
+                            help_text: defineMessage({id: 'admin.service.askMfaAfterSingleSignOnDesc', defaultMessage: 'When true, people who sign in through a single sign-on provider are also asked for multi-factor authentication, unless the provider reported MFA that is mapped on its page. People without an authenticator app set it up during sign-in.'}),
+                            isHidden: it.any(
+                                it.not(it.licensedForFeature('MFA')),
+                                it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                            ),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.MFA)),
+                                it.stateIsFalse('ServiceSettings.EnforceMultifactorAuthentication'),
+                            ),
+                        },
                     ],
                 },
             },

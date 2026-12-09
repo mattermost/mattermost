@@ -91,32 +91,32 @@ func completeRequest() (*httptest.ResponseRecorder, *http.Request) {
 func TestSecondStepOwed(t *testing.T) {
 	th := setupPendingSignIn(t)
 
-	purpose, appErr := th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn())
+	purpose, appErr := th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn(), model.SignInClientWeb)
 	require.NoError(t, appErr)
 	assert.Empty(t, purpose, "nothing is owed until a policy says so")
 
 	th.App.Srv().SetSecondStepPolicy(owe(model.PendingSignInPurposeSecondStep))
-	purpose, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn())
+	purpose, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn(), model.SignInClientWeb)
 	require.NoError(t, appErr)
 	assert.Equal(t, model.PendingSignInPurposeSecondStep, purpose)
 
-	purpose, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, nil)
+	purpose, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, nil, model.SignInClientWeb)
 	require.NoError(t, appErr)
 	assert.Empty(t, purpose, "a sign-in without a record is the flag-off path")
 
 	th.App.Srv().SetSecondStepPolicy(owe("anything"))
-	_, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn())
+	_, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn(), model.SignInClientWeb)
 	require.Error(t, appErr)
 	assert.Equal(t, "app.pending_sign_in.purpose.app_error", model.AsAppError(appErr).Id)
 
 	policyErr := model.NewAppError("policy", "policy.error", nil, "", http.StatusInternalServerError)
 	th.App.Srv().SetSecondStepPolicy(func(request.CTX, *model.User, *model.SignInRecord) (string, error) { return "", policyErr })
-	_, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn())
+	_, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn(), model.SignInClientWeb)
 	assert.Equal(t, policyErr, appErr)
 
 	th.App.Srv().SetSecondStepPolicy(owe(model.PendingSignInPurposeSecondStep))
 	th.App.Srv().Platform().SetMultiAuthPolicyEnabled(false)
-	purpose, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn())
+	purpose, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn(), model.SignInClientWeb)
 	require.NoError(t, appErr)
 	assert.Empty(t, purpose, "with the flag off nothing is ever owed")
 }

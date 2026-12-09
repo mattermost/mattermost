@@ -964,7 +964,7 @@ func (a *App) GenerateMfaSecret(rctx request.CTX, userID string) (*model.MfaSecr
 		return nil, appErr
 	}
 
-	if !*a.Config().ServiceSettings.EnableMultifactorAuthentication {
+	if !*a.Config().ServiceSettings.EnableMultifactorAuthentication && !a.mfaSetUpAllowedByPolicy(rctx, user) {
 		return nil, model.NewAppError("GenerateMfaSecret", "mfa.mfa_disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
 
@@ -982,12 +982,14 @@ func (a *App) ActivateMfa(rctx request.CTX, userID, token string) *model.AppErro
 		return appErr
 	}
 
-	if user.AuthService != "" && user.AuthService != model.UserAuthServiceLdap {
-		return model.NewAppError("ActivateMfa", "api.user.activate_mfa.email_and_ldap_only.app_error", nil, "", http.StatusBadRequest)
-	}
-
-	if !*a.Config().ServiceSettings.EnableMultifactorAuthentication {
-		return model.NewAppError("ActivateMfa", "mfa.mfa_disabled.app_error", nil, "", http.StatusNotImplemented)
+	passwordAccount := user.AuthService == "" || user.AuthService == model.UserAuthServiceLdap
+	if !passwordAccount || !*a.Config().ServiceSettings.EnableMultifactorAuthentication {
+		if !a.mfaSetUpAllowedByPolicy(rctx, user) {
+			if !passwordAccount {
+				return model.NewAppError("ActivateMfa", "api.user.activate_mfa.email_and_ldap_only.app_error", nil, "", http.StatusBadRequest)
+			}
+			return model.NewAppError("ActivateMfa", "mfa.mfa_disabled.app_error", nil, "", http.StatusNotImplemented)
+		}
 	}
 
 	if err := a.ch.srv.userService.ActivateMfa(user, token); err != nil {

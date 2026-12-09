@@ -371,6 +371,7 @@ export type ServiceSettings = {
     AllowedUntrustedInternalConnections: string;
     EnableMultifactorAuthentication: boolean;
     EnforceMultifactorAuthentication: boolean;
+    AskMfaAfterSingleSignOn: boolean;
     EnableUserAccessTokens: boolean;
     MaximumPersonalAccessTokenLifetimeDays: number;
     AllowCorsFrom: string;

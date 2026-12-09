@@ -6353,6 +6353,11 @@
     "description": "Login error when someone tries to log in interactively with a bot account, which is not allowed."
   },
   {
+    "id": "api.user.login.condition_refused.app_error",
+    "translation": "Your organization does not allow signing in from this network or app.",
+    "description": "Sign-in refusal shown after correct credentials when an authentication policy condition on the network address, client or browser refuses the sign-in."
+  },
+  {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "Guest accounts are disabled",
     "description": "Login error when a guest account tries to log in while the Guest Access feature is disabled."
@@ -6393,9 +6398,19 @@
     "description": "Login error for wrong credentials on servers where users sign in with a username; deliberately does not reveal which part was wrong."
   },
   {
+    "id": "api.user.login.mfa_method_missing.app_error",
+    "translation": "Your organization requires multi-factor authentication, and your account has no method set up that it accepts. Contact your System Admin.",
+    "description": "Sign-in refusal shown after correct credentials when the person's authentication policy requires multi-factor authentication and refuses people without an accepted method."
+  },
+  {
     "id": "api.user.login.not_verified.app_error",
     "translation": "Login failed because email address has not been verified.",
     "description": "Login error when the account's email address has not yet been verified."
+  },
+  {
+    "id": "api.user.login.provider_not_allowed.app_error",
+    "translation": "Your organization does not allow signing in this way. Sign in with: {{.Providers}}.",
+    "description": "Sign-in refusal shown after correct credentials when the person's authentication policy does not allow the sign-in provider used. {{.Providers}} is a comma-separated list of the allowed providers, such as 'SAML, AD/LDAP'."
   },
   {
     "id": "api.user.login.remote_users.login.error",
@@ -7093,6 +7108,11 @@
     "description": "Error when authentication policies are requested while the server runs without the multi auth-policy feature."
   },
   {
+    "id": "app.authentication_policy.evaluate.app_error",
+    "translation": "Unable to check the authentication policies for this sign-in. Try again later.",
+    "description": "Error when the server cannot decide which authentication policy applies to a sign-in, so the sign-in is refused."
+  },
+  {
     "id": "app.authentication_policy.expression.app_error",
     "translation": "An expression in the authentication policy is not valid: {{.Reason}}",
     "description": "Error when the Who expression or an extra condition of an authentication policy does not compile. Reason is the compiler's message, in English."
@@ -7121,6 +7141,11 @@
     "id": "app.authentication_policy.save.app_error",
     "translation": "Unable to save the authentication policy.",
     "description": "Error when an authentication policy, or the order of the policies, cannot be saved to the database."
+  },
+  {
+    "id": "app.authentication_policy.second_step_owed.app_error",
+    "translation": "This sign-in needs a second step that cannot be completed here. Sign in again.",
+    "description": "Sign-in refusal when the authentication policy requires an authenticator app code on a sign-in path that cannot ask for one, such as a desktop token or Intune sign-in."
   },
   {
     "id": "app.authentication_policy.session_policy_not_found.app_error",

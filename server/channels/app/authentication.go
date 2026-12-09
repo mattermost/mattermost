@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 
@@ -157,6 +158,12 @@ func checkDecoyPassword(logger mlog.LoggerIFace, password string) {
 }
 
 func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string) *model.AppError {
+	return model.AsAppError(a.checkPasswordAndAllCriteria(rctx, userID, password, mfaToken, nil))
+}
+
+// checkPasswordAndAllCriteria sets mfaChecked, when given, to whether an
+// authenticator app code was checked.
+func (a *App) checkPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string, mfaChecked *bool) error {
 	user, err := a.GetUser(rctx, userID)
 	if err != nil {
 		if err.Id != MissingAccountError {
@@ -193,18 +200,19 @@ func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, passw
 		return model.AsAppError(err)
 	}
 
-	if err := a.CheckUserMfa(rctx, user, mfaToken); err != nil {
+	codeChecked, mfaErr := a.checkUserMfa(rctx, user, mfaToken)
+	if mfaErr != nil {
 		// The slot we claimed already counts this as a failed attempt;
 		// the only special case is when no mfaToken was provided, which
 		// is treated as a pre-flight MFA-state probe rather than a real
 		// attempt — refund the slot so the probe is not counted.
-		if mfaToken == "" {
+		if mfaToken == "" || isSignInUndecided(mfaErr) {
 			if passErr := a.Srv().Store().User().DecrementFailedPasswordAttempts(user.Id); passErr != nil {
 				rctx.Logger().Warn("failed to refund MFA probe slot", mlog.String("user_id", user.Id), mlog.Err(passErr))
 			}
 		}
 
-		return model.AsAppError(err)
+		return model.AsAppError(mfaErr)
 	}
 
 	if passErr := a.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, 0); passErr != nil {
@@ -215,6 +223,9 @@ func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, passw
 		return model.AsAppError(err)
 	}
 
+	if mfaChecked != nil {
+		*mfaChecked = codeChecked
+	}
 	return nil
 }
 
@@ -248,6 +259,13 @@ func (a *App) DoubleCheckPassword(rctx request.CTX, user *model.User, password s
 }
 
 func (a *App) checkLdapUserPasswordAndAllCriteria(rctx request.CTX, user *model.User, password, mfaToken string) (*model.User, *model.AppError) {
+	ldapUser, err := a.checkLdapUserPassword(rctx, user, password, mfaToken, nil)
+	return ldapUser, model.AsAppError(err)
+}
+
+// checkLdapUserPassword sets mfaChecked, when given, to whether an
+// authenticator app code was checked.
+func (a *App) checkLdapUserPassword(rctx request.CTX, user *model.User, password, mfaToken string, mfaChecked *bool) (*model.User, error) {
 	// We need to get the latest value of the user from the database. user.Id is empty for first-time LDAP users.
 	if user.Id != "" {
 		var err *model.AppError
@@ -324,7 +342,8 @@ func (a *App) checkLdapUserPasswordAndAllCriteria(rctx request.CTX, user *model.
 		return nil, err
 	}
 
-	if err := a.CheckUserMfa(rctx, ldapUser, mfaToken); err != nil {
+	codeChecked, mfaErr := a.checkUserMfa(rctx, ldapUser, mfaToken)
+	if mfaErr != nil {
 		// For existing LDAP users we pre-claimed a slot, so it already
 		// counts as a failed attempt. The only special case is when no
 		// mfaToken was provided, which is treated as a pre-flight
@@ -336,16 +355,16 @@ func (a *App) checkLdapUserPasswordAndAllCriteria(rctx request.CTX, user *model.
 		// still needs to be counted explicitly against the freshly
 		// created row.
 		switch {
-		case user.Id == "" && mfaToken != "":
+		case user.Id == "" && mfaToken != "" && !isSignInUndecided(mfaErr):
 			if _, passErr := a.Srv().Store().User().TryIncrementFailedPasswordAttempts(ldapUser.Id, maxAttempts); passErr != nil {
 				rctx.Logger().Warn("failed to record failed MFA attempt for first-time LDAP user", mlog.String("user_id", ldapUser.Id), mlog.Err(passErr))
 			}
-		case user.Id != "" && mfaToken == "":
+		case user.Id != "" && (mfaToken == "" || isSignInUndecided(mfaErr)):
 			if passErr := a.Srv().Store().User().DecrementFailedPasswordAttempts(ldapUser.Id); passErr != nil {
 				rctx.Logger().Warn("failed to refund LDAP MFA probe slot", mlog.String("user_id", ldapUser.Id), mlog.Err(passErr))
 			}
 		}
-		return nil, model.AsAppError(err)
+		return nil, model.AsAppError(mfaErr)
 	}
 
 	if err := checkUserNotDisabled(ldapUser); err != nil {
@@ -365,6 +384,9 @@ func (a *App) checkLdapUserPasswordAndAllCriteria(rctx request.CTX, user *model.
 	}
 
 	// user successfully authenticated
+	if mfaChecked != nil {
+		*mfaChecked = codeChecked
+	}
 	return ldapUser, nil
 }
 
@@ -404,28 +426,37 @@ func (a *App) CheckUserPostflightAuthenticationCriteria(rctx request.CTX, user *
 	return nil
 }
 
-func (a *App) CheckUserMfa(rctx request.CTX, user *model.User, token string) error {
-	if !user.MfaActive || !*a.Config().ServiceSettings.EnableMultifactorAuthentication {
-		return nil
+// checkUserMfa checks the authenticator app code of an account that has one,
+// while MFA is on or, whatever the switch says, while the authentication
+// policy of this sign-in requires it. It reports whether it checked one.
+func (a *App) checkUserMfa(rctx request.CTX, user *model.User, token string) (bool, error) {
+	if !user.MfaActive {
+		return false, nil
 	}
-
 	if !*a.Config().ServiceSettings.EnableMultifactorAuthentication {
-		return model.NewAppError("CheckUserMfa", "mfa.mfa_disabled.app_error", nil, "", http.StatusNotImplemented)
+		asked, err := a.passwordSignInPolicyAsksForCode(rctx, user)
+		if err != nil || !asked {
+			return false, err
+		}
 	}
 
 	ok, err := mfa.New(a.Srv().Store().User()).ValidateToken(user, token)
 	if err != nil {
-		return model.NewAppError("CheckUserMfa", "mfa.validate_token.authenticate.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		return false, model.NewAppError("CheckUserMfa", "mfa.validate_token.authenticate.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 	}
 
 	if !ok {
-		return model.NewAppError("checkUserMfa", "api.user.check_user_mfa.bad_code.app_error", nil, "", http.StatusUnauthorized)
+		return false, model.NewAppError("checkUserMfa", "api.user.check_user_mfa.bad_code.app_error", nil, "", http.StatusUnauthorized)
 	}
 
-	return nil
+	return true, nil
 }
 
 func (a *App) MFARequired(rctx request.CTX, method string) *model.AppError {
+	if session := rctx.Session(); session != nil && a.decidedByCustomPolicy(session) {
+		return model.AsAppError(a.mfaSetUpRequired(rctx, session, method))
+	}
+
 	if license := a.Channels().License(); license == nil || !*license.Features.MFA || !*a.Config().ServiceSettings.EnableMultifactorAuthentication || !*a.Config().ServiceSettings.EnforceMultifactorAuthentication {
 		return nil
 	}
@@ -457,8 +488,7 @@ func (a *App) MFARequired(rctx request.CTX, method string) *model.AppError {
 	}
 
 	// Special case to let user get (but not modify or delete) themself
-	subpath, _ := utils.GetSubpathFromConfig(a.Config())
-	if method == http.MethodGet && rctx.Path() == path.Join(subpath, "/api/v4/users/me") {
+	if a.isGetOwnUser(rctx, method) {
 		return nil
 	}
 
@@ -471,6 +501,42 @@ func (a *App) MFARequired(rctx request.CTX, method string) *model.AppError {
 		return model.NewAppError("MfaRequired", "api.context.mfa_required.app_error", nil, "", http.StatusForbidden)
 	}
 
+	return nil
+}
+
+func (a *App) isGetOwnUser(rctx request.CTX, method string) bool {
+	subpath, _ := utils.GetSubpathFromConfig(a.Config())
+	return method == http.MethodGet && rctx.Path() == path.Join(subpath, "/api/v4/users/me")
+}
+
+// decidedByCustomPolicy reports whether an authentication policy other than
+// Default admitted the session. Such a session meets its policy's MFA at sign-in
+// and is not held to the MFA page's enforcement, which is Default's.
+func (a *App) decidedByCustomPolicy(session *model.Session) bool {
+	if !a.MultiAuthPolicyEnabled() || session.AuthPolicyId == "" {
+		return false
+	}
+	policies := a.Srv().authPolicies.get()
+	if policies == nil {
+		return false
+	}
+	i := slices.IndexFunc(policies, func(p *model.AuthenticationPolicy) bool { return p.Id == session.AuthPolicyId })
+	return i < 0 || policies[i].BuiltIn != model.AuthenticationPolicyBuiltInDefault
+}
+
+// mfaSetUpRequired restricts a session whose authentication policy asked the
+// account to set up MFA, until it has.
+func (a *App) mfaSetUpRequired(rctx request.CTX, session *model.Session, method string) error {
+	if session.Props[model.SessionPropMfaSetUpOwed] != "true" || a.isGetOwnUser(rctx, method) {
+		return nil
+	}
+	user, err := a.GetUser(rctx, session.UserId)
+	if err != nil {
+		return model.NewAppError("MfaRequired", "api.context.get_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if !user.MfaActive {
+		return model.NewAppError("MfaRequired", "api.context.mfa_required.app_error", nil, "", http.StatusForbidden)
+	}
 	return nil
 }
 
@@ -499,7 +565,9 @@ func checkUserNotBot(user *model.User) error {
 	return nil
 }
 
-func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfaToken string) (*model.User, *model.AppError) {
+// authenticateUser sets mfaChecked, when given, to whether an authenticator
+// app code was checked.
+func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfaToken string, mfaChecked *bool) (*model.User, *model.AppError) {
 	license := a.Srv().License()
 	ldapAvailable := *a.Config().LdapSettings.Enable && a.Ldap() != nil && license != nil && *license.Features.LDAP
 
@@ -510,8 +578,9 @@ func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfa
 			return user, err
 		}
 
-		ldapUser, err := a.checkLdapUserPasswordAndAllCriteria(rctx, user, password, mfaToken)
-		if err != nil {
+		ldapUser, checkErr := a.checkLdapUserPassword(rctx, user, password, mfaToken, mfaChecked)
+		if checkErr != nil {
+			err := model.AsAppError(checkErr)
 			err.StatusCode = http.StatusUnauthorized
 			return user, err
 		}
@@ -530,7 +599,8 @@ func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfa
 		return user, err
 	}
 
-	if err := a.CheckPasswordAndAllCriteria(rctx, user.Id, password, mfaToken); err != nil {
+	if checkErr := a.checkPasswordAndAllCriteria(rctx, user.Id, password, mfaToken, mfaChecked); checkErr != nil {
+		err := model.AsAppError(checkErr)
 		if err.Id == "api.user.check_user_password.invalid.app_error" {
 			rctx.Logger().LogM(mlog.MlvlLDAPInfo, "A user tried to sign in, which matched a Mattermost account, but the password was incorrect.", mlog.String("username", user.Username))
 		}

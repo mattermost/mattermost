@@ -14671,6 +14671,14 @@
     "defaultMessage": "Password",
     "description": "Page title of the Password settings page in the System Console (Authentication section)."
   },
+  "admin.service.askMfaAfterSingleSignOnDesc": {
+    "defaultMessage": "When true, people who sign in through a single sign-on provider are also asked for multi-factor authentication, unless the provider reported MFA that is mapped on its page. People without an authenticator app set it up during sign-in.",
+    "description": "Help text on the MFA admin page for the setting that also asks people who sign in through single sign-on (SAML, OpenID Connect and similar) for a multi-factor authentication code."
+  },
+  "admin.service.askMfaAfterSingleSignOnTitle": {
+    "defaultMessage": "Also ask after a single sign-on sign-in:",
+    "description": "Field label on the MFA admin page for the setting that also asks single sign-on sign-ins for multi-factor authentication; ends with a colon."
+  },
   "admin.service.attemptDescription": {
     "defaultMessage": "Login attempts allowed before user is locked out and required to reset password via email.",
     "description": "Admin console help text for the Maximum Login Attempts setting on the Password admin page."

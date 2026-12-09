@@ -295,7 +295,7 @@ func TestDoLoginRecordsSignIn(t *testing.T) {
 	login := func(t *testing.T, user *model.User) *model.Session {
 		t.Helper()
 		r := signInTestRequest("Mozilla/5.0", "192.0.2.50")
-		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), r, user, model.LoginOptions{SignIn: th.App.PasswordSignInRecord(user)})
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), r, user, model.LoginOptions{SignIn: PasswordSignInRecord(user, false)})
 		require.Nil(t, err)
 		return session
 	}

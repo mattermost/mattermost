@@ -30,7 +30,23 @@ const (
 	cwsLoginIDEnv = "CWS_CLOUD_LOGIN_ID"
 )
 
-func (a *App) AuthenticateUserForLogin(rctx request.CTX, id, loginId, password, mfaToken, cwsToken string, ldapOnly bool) (user *model.User, err *model.AppError) {
+func (a *App) AuthenticateUserForLogin(rctx request.CTX, id, loginId, password, mfaToken, cwsToken string, ldapOnly bool) (*model.User, *model.AppError) {
+	user, _, err := a.authenticateUserForLogin(rctx, id, loginId, password, mfaToken, cwsToken)
+	return user, model.AsAppError(err)
+}
+
+// AuthenticateUserForPasswordSignIn checks a username-and-password or AD/LDAP
+// sign-in and returns its sign-in record. The record reports the
+// authenticator app only when its code was checked.
+func (a *App) AuthenticateUserForPasswordSignIn(rctx request.CTX, id, loginId, password, mfaToken string) (*model.User, *model.SignInRecord, error) {
+	user, mfaChecked, err := a.authenticateUserForLogin(rctx, id, loginId, password, mfaToken, "")
+	if err != nil {
+		return nil, nil, err
+	}
+	return user, PasswordSignInRecord(user, mfaChecked), nil
+}
+
+func (a *App) authenticateUserForLogin(rctx request.CTX, id, loginId, password, mfaToken, cwsToken string) (user *model.User, mfaChecked bool, err error) {
 	// Do statistics
 	defer func() {
 		if a.Metrics() != nil {
@@ -44,44 +60,45 @@ func (a *App) AuthenticateUserForLogin(rctx request.CTX, id, loginId, password, 
 
 	cwsLogin := cwsToken != ""
 	if password == "" && !cwsLogin {
-		return nil, model.NewAppError("AuthenticateUserForLogin", "api.user.login.blank_pwd.app_error", nil, "", http.StatusBadRequest)
+		return nil, false, model.NewAppError("AuthenticateUserForLogin", "api.user.login.blank_pwd.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if cwsLogin && !a.cwsLoginIDMatches(id, loginId) {
-		return nil, model.NewAppError("AuthenticateUserForLogin",
+		return nil, false, model.NewAppError("AuthenticateUserForLogin",
 			"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	// Get the MM user we are trying to login
-	if user, err = a.GetUserForLogin(rctx, id, loginId); err != nil {
+	var getErr *model.AppError
+	if user, getErr = a.GetUserForLogin(rctx, id, loginId); getErr != nil {
 		if !cwsLogin {
 			checkDecoyPassword(rctx.Logger(), password)
 		}
-		return nil, err
+		return nil, false, getErr
 	}
 
 	// CWS login allow to use the one-time token to login the users when they're redirected to their
 	// installation for the first time
 	if cwsLogin {
 		if err := checkUserNotDisabled(user); err != nil {
-			return nil, model.AsAppError(err)
+			return nil, false, model.AsAppError(err)
 		}
 		if err := checkUserNotBot(user); err != nil {
-			return nil, model.AsAppError(err)
+			return nil, false, model.AsAppError(err)
 		}
 		if user.LastLogin > 0 {
-			return nil, model.NewAppError("AuthenticateUserForLogin",
+			return nil, false, model.NewAppError("AuthenticateUserForLogin",
 				"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusBadRequest)
 		}
 		token, err := a.Srv().Store().Token().GetByToken(cwsToken)
 		if _, ok := errors.AsType[*store.ErrNotFound](err); err != nil && !ok {
 			rctx.Logger().Debug("Error retrieving the cws token from the store", mlog.Err(err))
-			return nil, model.NewAppError("AuthenticateUserForLogin",
+			return nil, false, model.NewAppError("AuthenticateUserForLogin",
 				"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 		// If token is stored in the database that means it was used
 		if token != nil {
-			return nil, model.NewAppError("AuthenticateUserForLogin",
+			return nil, false, model.NewAppError("AuthenticateUserForLogin",
 				"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusBadRequest)
 		}
 		envToken := a.Srv().cwsTokenOverride
@@ -97,21 +114,22 @@ func (a *App) AuthenticateUserForLogin(rctx request.CTX, id, loginId, password, 
 			err := a.Srv().Store().Token().Save(token)
 			if err != nil {
 				rctx.Logger().Debug("Error storing the cws token in the store", mlog.Err(err))
-				return nil, model.NewAppError("AuthenticateUserForLogin",
+				return nil, false, model.NewAppError("AuthenticateUserForLogin",
 					"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusInternalServerError)
 			}
-			return user, nil
+			return user, false, nil
 		}
-		return nil, model.NewAppError("AuthenticateUserForLogin",
+		return nil, false, model.NewAppError("AuthenticateUserForLogin",
 			"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	// and then authenticate them
-	if user, err = a.authenticateUser(rctx, user, password, mfaToken); err != nil {
-		return nil, err
+	var authErr *model.AppError
+	if user, authErr = a.authenticateUser(rctx, user, password, mfaToken, &mfaChecked); authErr != nil {
+		return nil, false, authErr
 	}
 
-	return user, nil
+	return user, mfaChecked, nil
 }
 
 func (a *App) GetUserForLogin(rctx request.CTX, id, loginId string) (*model.User, *model.AppError) {
@@ -185,6 +203,11 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 		opts.IsMobile = true
 	}
 
+	admission, admitErr := a.admitSignIn(rctx, r, user, opts)
+	if admitErr != nil {
+		return nil, model.AsAppError(admitErr)
+	}
+
 	session := &model.Session{
 		UserId:       user.Id,
 		Roles:        user.GetRawRoles(),
@@ -237,6 +260,7 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 	}
 
 	a.stampSignInRecord(rctx, session, opts.SignIn)
+	admission.stamp(session)
 
 	var err *model.AppError
 	if session, err = a.CreateSession(rctx, session); err != nil {
@@ -244,7 +268,7 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 		return nil, err
 	}
 
-	a.RecordSignInEvent(rctx, r, opts.IsMobile, model.SignInEvent{
+	event := model.SignInEvent{
 		Result:         model.SignInResultSuccess,
 		UserId:         user.Id,
 		SessionId:      session.Id,
@@ -252,7 +276,9 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 		MfaMethod:      session.MfaMethod,
 		CredentialType: session.CredentialType,
 		IdTokenCheck:   session.IdTokenCheck,
-	})
+	}
+	a.signInPolicyEvent(&event, user, opts.SignIn, admission.verdict)
+	a.RecordSignInEvent(rctx, r, opts.IsMobile, event)
 
 	if user.LastLogin == 0 && len(user.Props) > 0 && user.Props[model.UserPropsKeyImportedInactive] == "true" {
 		delete(user.Props, model.UserPropsKeyImportedInactive)

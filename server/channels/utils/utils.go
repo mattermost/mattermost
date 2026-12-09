@@ -230,7 +230,11 @@ func IsValidMobileAuthRedirectURL(config *model.Config, redirectURL string) bool
 // This will only return TRUE if the request comes from a mobile running the Mobile App.
 // If the request comes from a mobile using the browser, it will return FALSE.
 func IsMobileRequest(r *http.Request) bool {
-	userAgent := r.UserAgent()
+	return IsMobileUserAgent(r.UserAgent())
+}
+
+// IsMobileUserAgent is IsMobileRequest for a request's user agent.
+func IsMobileUserAgent(userAgent string) bool {
 	if userAgent == "" {
 		return false
 	}

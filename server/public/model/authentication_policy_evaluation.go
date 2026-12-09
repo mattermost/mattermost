@@ -17,14 +17,6 @@ const (
 	AuthenticationPolicyRefusalMfaMethodMissing   = "mfa_method_missing"
 )
 
-// Clients a sign-in comes from, as extra conditions read them in
-// signin.client.
-const (
-	AuthenticationPolicyClientWeb     = "web"
-	AuthenticationPolicyClientDesktop = "desktop"
-	AuthenticationPolicyClientMobile  = "mobile"
-)
-
 // Warnings of a simulation.
 const (
 	AuthenticationPolicyWarningNeverApplies     = "never_applies"
@@ -50,8 +42,9 @@ var ErrAuthenticationPoliciesNotReady = errors.New("authentication policies are 
 type AuthenticationPolicySignIn struct {
 	ProviderId string `json:"provider_id"`
 	IPAddress  string `json:"ip_address"`
-	Client     string `json:"client"`
-	Browser    string `json:"browser"`
+	// Client is a SignInClient* value.
+	Client  string `json:"client"`
+	Browser string `json:"browser"`
 }
 
 // AuthenticationPolicyRequest asks which policy decides a sign-in. Subject is

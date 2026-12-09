@@ -7,14 +7,27 @@ import (
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
+
+// signInClient is the client a single sign-on sign-in completes in, which the
+// browser that came back from the provider may not be.
+func signInClient(r *http.Request, resume model.PendingSignInResume) string {
+	switch {
+	case resume.Flow == model.PendingSignInFlowDesktop:
+		return model.SignInClientDesktop
+	case resume.Flow == model.PendingSignInFlowMobile, resume.Flow == model.PendingSignInFlowMobileCode, resume.IsMobile:
+		return model.SignInClientMobile
+	}
+	return app.SignInClientOfUserAgent(r.UserAgent(), false)
+}
 
 // pauseForSecondStep holds a single sign-on sign-in that still owes a second
 // step and sends the browser to the second-step page, before any desktop
 // token, mobile redirect or session exists. It reports whether it did.
 func pauseForSecondStep(c *Context, w http.ResponseWriter, r *http.Request, user *model.User, signIn *model.SignInRecord, resume model.PendingSignInResume, clientToken string) (bool, *model.AppError) {
-	purpose, err := c.App.SecondStepOwed(c.AppContext, user, signIn)
+	purpose, err := c.App.SecondStepOwed(c.AppContext, user, signIn, signInClient(r, resume))
 	if err != nil || purpose == "" {
 		return false, model.AsAppError(err)
 	}

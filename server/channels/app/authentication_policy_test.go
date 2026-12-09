@@ -6,6 +6,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"sync"
 	"testing"
 
@@ -27,10 +28,42 @@ type fakePolicyChecker struct {
 	simPolicies []*model.AuthenticationPolicy
 	simUsers    []model.AuthenticationPolicySimulationUser
 	simSignIn   *model.AuthenticationPolicySignIn
+	simVerdict  *model.AuthenticationPolicyVerdict
+
+	// verdict decides Evaluate; unset, Evaluate fails.
+	verdict      func(policies []*model.AuthenticationPolicy, request model.AuthenticationPolicyRequest) (*model.AuthenticationPolicyVerdict, error)
+	evalPolicies []*model.AuthenticationPolicy
+	evalRequests []model.AuthenticationPolicyRequest
 }
 
-func (f *fakePolicyChecker) Evaluate([]*model.AuthenticationPolicy, model.AuthenticationPolicyRequest, *model.License) (*model.AuthenticationPolicyVerdict, error) {
-	return nil, errors.New("not used")
+func (f *fakePolicyChecker) Evaluate(policies []*model.AuthenticationPolicy, request model.AuthenticationPolicyRequest, _ *model.License) (*model.AuthenticationPolicyVerdict, error) {
+	f.mu.Lock()
+	f.evalPolicies = policies
+	f.evalRequests = append(f.evalRequests, request)
+	decide := f.verdict
+	f.mu.Unlock()
+	if decide == nil {
+		return nil, errors.New("no verdict set")
+	}
+	return decide(policies, request)
+}
+
+func (f *fakePolicyChecker) decide(verdict *model.AuthenticationPolicyVerdict, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.verdict = func([]*model.AuthenticationPolicy, model.AuthenticationPolicyRequest) (*model.AuthenticationPolicyVerdict, error) {
+		if verdict == nil {
+			return nil, err
+		}
+		v := *verdict
+		return &v, err
+	}
+}
+
+func (f *fakePolicyChecker) evaluations() []model.AuthenticationPolicyRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.evalRequests)
 }
 
 func (f *fakePolicyChecker) Simulate(policies []*model.AuthenticationPolicy, users []model.AuthenticationPolicySimulationUser, signIn *model.AuthenticationPolicySignIn, _ *model.License) (*model.AuthenticationPolicySimulation, error) {
@@ -42,7 +75,7 @@ func (f *fakePolicyChecker) Simulate(policies []*model.AuthenticationPolicy, use
 	}
 	results := make([]model.AuthenticationPolicySimulationResult, 0, len(users))
 	for _, u := range users {
-		results = append(results, model.AuthenticationPolicySimulationResult{UserId: u.Subject.ID})
+		results = append(results, model.AuthenticationPolicySimulationResult{UserId: u.Subject.ID, Verdict: f.simVerdict})
 	}
 	return &model.AuthenticationPolicySimulation{Users: results}, nil
 }

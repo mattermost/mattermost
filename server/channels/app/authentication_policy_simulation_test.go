@@ -43,7 +43,7 @@ func TestSimulateAuthenticationPolicies(t *testing.T) {
 		require.NoError(t, th.App.SaveProviderMfaMapping(model.SignInProviderSaml, &model.ProviderMfaMapping{AuthnContext: []string{"mfa"}}))
 		require.NoError(t, th.App.Srv().Store().User().UpdateMfaActive(th.BasicUser2.Id, true))
 
-		signIn := &model.AuthenticationPolicySignIn{IPAddress: "10.0.0.1", Client: model.AuthenticationPolicyClientWeb}
+		signIn := &model.AuthenticationPolicySignIn{IPAddress: "10.0.0.1", Client: model.SignInClientWeb}
 		sim, err := th.App.SimulateAuthenticationPolicies(th.Context, &model.AuthenticationPolicySimulationRequest{
 			UserIds: []string{th.BasicUser.Id, th.BasicUser2.Id, sso.Id},
 			SignIn:  signIn,

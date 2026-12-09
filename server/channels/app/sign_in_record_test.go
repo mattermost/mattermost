@@ -30,46 +30,33 @@ func samlAssertion(sessionIndex string, contexts ...string) *saml2.AssertionInfo
 }
 
 func TestPasswordSignInRecord(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := Setup(t)
-
 	tests := []struct {
 		name       string
 		user       *model.User
-		mfaEnabled bool
+		mfaChecked bool
 		want       model.SignInRecord
 	}{
 		{
-			name:       "email account without MFA",
-			user:       &model.User{},
-			mfaEnabled: true,
-			want:       model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword, MfaMethod: model.SignInMfaNone},
+			name: "email account without a code checked",
+			user: &model.User{MfaActive: true},
+			want: model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword, MfaMethod: model.SignInMfaNone},
 		},
 		{
-			name:       "email account with MFA",
+			name:       "email account with a code checked",
 			user:       &model.User{MfaActive: true},
-			mfaEnabled: true,
+			mfaChecked: true,
 			want:       model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword, MfaMethod: model.SignInMfaTOTP},
 		},
 		{
-			name:       "MFA set up but turned off on the server is not checked",
-			user:       &model.User{MfaActive: true},
-			mfaEnabled: false,
-			want:       model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword, MfaMethod: model.SignInMfaNone},
-		},
-		{
-			name:       "AD/LDAP account with MFA",
+			name:       "AD/LDAP account with a code checked",
 			user:       &model.User{AuthService: model.UserAuthServiceLdap, MfaActive: true},
-			mfaEnabled: true,
+			mfaChecked: true,
 			want:       model.SignInRecord{ProviderId: model.SignInProviderLdap, CredentialType: model.SignInCredentialPassword, MfaMethod: model.SignInMfaTOTP},
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			th.App.UpdateConfig(func(cfg *model.Config) {
-				*cfg.ServiceSettings.EnableMultifactorAuthentication = tc.mfaEnabled
-			})
-			assert.Equal(t, tc.want, *th.App.PasswordSignInRecord(tc.user))
+			assert.Equal(t, tc.want, *PasswordSignInRecord(tc.user, tc.mfaChecked))
 		})
 	}
 }
@@ -182,7 +169,7 @@ func TestSignInRecordOnSessionCreation(t *testing.T) {
 			name: "sign-in through DoLogin",
 			create: func(t *testing.T) *model.Session {
 				s, appErr := th.App.DoLogin(th.Context, httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil), th.BasicUser, model.LoginOptions{
-					SignIn: th.App.PasswordSignInRecord(th.BasicUser),
+					SignIn: PasswordSignInRecord(th.BasicUser, false),
 				})
 				require.Nil(t, appErr)
 				return s
