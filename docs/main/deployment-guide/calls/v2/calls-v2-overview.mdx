@@ -36,18 +36,16 @@ All three produce the same three values that you enter in the Calls plugin setti
 
 ## Common settings
 
-Each deployment guide ends by setting these in **System Console > Plugins > Calls**:
+Each deployment guide ends by setting these in **System Console > Plugins > Calls > LiveKit Service**:
 
 | Setting | Value |
 |---|---|
-| LiveKit URL | `wss://<your LiveKit name>` |
+| LiveKit server URL | `wss://<your LiveKit name>` |
 | LiveKit API key | The API key from your LiveKit deployment |
 | LiveKit API secret | The API secret from your LiveKit deployment |
-| LiveKit Private URL | Optional. Leave empty unless the Mattermost server must reach LiveKit at a different address than clients, for example an internal address. |
+| LiveKit private server URL | Optional. Leave empty unless the Mattermost server must reach LiveKit at a different address than clients, for example an internal address. |
 
 Enter the values without leading or trailing spaces.
-
-{/* TODO: confirm exact System Console labels and setting names against the final v2 plugin build. */}
 
 ## Run the built-in diagnostic
 
@@ -59,8 +57,8 @@ Calls v2 includes a self-diagnostic command. In any channel, type:
 
 It runs two sets of checks and posts the result as a message that only you can see:
 
-- **Server checks:** Calls is enabled and licensed, the LiveKit settings are present, the Mattermost server can reach LiveKit, the public LiveKit URL is reachable (a warning only), LiveKit can deliver webhooks back to Mattermost, and, if SIP outbound is on, the SIP trunk status.
-- **Client checks:** your browser or desktop app connects to a temporary test room in LiveKit and tests signaling, WebRTC, TURN, reconnection, and UDP and TCP connectivity, and publishes audio.
+- **Server checks:** Calls is enabled (with a warning if it is in test mode or the license limits calls to direct messages), the LiveKit settings are present, the Mattermost server can reach LiveKit, the public LiveKit URL is reachable (a warning only), LiveKit can deliver webhooks back to Mattermost, and, if SIP outbound is on, the SIP trunk status.
+- **Client checks:** your browser or desktop app connects to a temporary test room in LiveKit and tests signaling, WebRTC, TURN, reconnection, and UDP and TCP connectivity. Run `/call diag media` to also test publishing audio and video, which asks your browser or desktop app for microphone and camera permission.
 
 Use it after any deployment or configuration change, and from the network where a user reports problems. It complements, and does not replace, a manual test call with real users.
 
@@ -69,7 +67,7 @@ Use it after any deployment or configuration change, and from the network where 
 - The client checks run in the web and desktop apps. Other clients, such as mobile, get the server checks only.
 - A failed UDP or TCP check is expected if you deliberately blocked that path, for example when you test the TCP fallback.
 
-{/* TODO: confirm the exact checks and output wording against the final v2 build; the description comes from the diag PRs (#1347, #1352). Add an example of the output. */}
+{/* TODO: add an example of the /call diag output. */}
 
 ## Optional features
 
@@ -80,6 +78,5 @@ Use it after any deployment or configuration change, and from the network where 
 
 ## Known limitations
 
-- Multi-party video is not yet available in Calls v2. 1:1 video in direct messages is included in the first v2 release.
-{/* TODO: confirm 1:1 video ships with the first v2 release before publishing. */}
+- Multi-party video is not yet available in Calls v2. 1:1 video in direct messages is supported.
 - Calls v2 does not run without external LiveKit infrastructure.

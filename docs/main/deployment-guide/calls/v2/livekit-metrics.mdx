@@ -15,10 +15,20 @@ LiveKit Cloud users should check LiveKit's own dashboards for server metrics.
 ## Requirements
 
 - Grafana and a Prometheus server. See [Mattermost monitoring setup](../../../administration-guide/scale/deploy-prometheus-grafana-for-performance-monitoring.mdx) if you don't have them yet.
-- The LiveKit Prometheus endpoint enabled. In `livekit.yaml`, set `prometheus: {port: 6789}`. With the LiveKit Helm chart, set `livekit.prometheus_port`.
-- Prometheus scraping the LiveKit endpoint with a `namespace` label that identifies the installation. A Kubernetes `ServiceMonitor` adds this label automatically.
+- The LiveKit Prometheus endpoint enabled on port 6789. The [Docker Compose](deploy-docker-compose.mdx) and [Kubernetes with Helm](deploy-kubernetes-helm.mdx) deployments turn it on for you. In your own `livekit.yaml`, set `prometheus: {port: 6789}`.
+- Prometheus scraping the LiveKit endpoint every 30 seconds, which is how often LiveKit updates media statistics, with a `namespace` label that identifies the installation. A Kubernetes `ServiceMonitor` adds this label automatically.
 
-{/* TODO: confirm the port and Helm value, and add the Prometheus scrape example and Docker Compose steps once the dashboard PR lands. Consider adding the endpoint to the Docker Compose and Helm deployment guides. */}
+### Docker Compose
+
+The Compose deployment publishes the metrics port on `127.0.0.1` only. A Prometheus on the same host can scrape `http://127.0.0.1:6789/metrics`. To scrape from another host, change the port binding in `docker-compose.yaml` and restrict the port in your firewall. Add a static `namespace` label to the scrape job.
+
+### Kubernetes with Helm
+
+The chart's `values.yaml` sets `livekit.prometheus_port: 6789`. The pods use the host network, so the port listens on each LiveKit node. Keep it closed in the node security group.
+
+- With the Prometheus Operator, set `serviceMonitor.create: true` to scrape every pod.
+- Otherwise, point Prometheus at the pods with Kubernetes pod or endpoint discovery. Don't scrape through the load-balanced Service, because that reaches only one pod at a time.
+- If SIP is enabled, the SIP bridge serves its own metrics on port 6790.
 
 ## Import the dashboard
 
@@ -37,6 +47,12 @@ The dashboard has variables to select the namespace (a single installation), job
 - **Process** (collapsed by default): LiveKit CPU, memory and goroutines.
 
 Start with **Media transport health** when users report poor audio, and **Joining and publishing** when calls fail to connect.
+
+## Performance benchmarks
+
+Mattermost has not published its own benchmarks for Calls v2. For sizing guidance, see LiveKit's [Benchmarking guide](https://docs.livekit.io/transport/self-hosting/benchmark/). It describes how to load test a LiveKit server with the `lk load-test` command, and it lists sample results for large audio rooms, large video meetings and livestreams on a 16-core server. LiveKit describes these figures as general indications, not capacity guarantees. They measure the maximum number of participants in a single room, and each room must fit on a single node.
+
+Use the benchmarks together with the dashboard above. Run a load test that resembles your expected usage, and watch the **Media transport health** and **Process** panels to see how much headroom your LiveKit nodes have.
 
 ## Related
 
