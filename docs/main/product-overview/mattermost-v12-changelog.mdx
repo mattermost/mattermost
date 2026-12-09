@@ -26,7 +26,7 @@ Platform and OS scope reflects reported and tested environments and may not repr
   - Updated channel update handling.
   - Updated group syncable handling for teams and channels that sync group members.
   - Updated mmctl user and channel argument handling and username comparison when creating or updating users.
-  - Updated team and channel scoped import handling of existing accounts. Accounts and bots that already exist on the destination are now linked for content and memberships, and listed in the import report as ``linked_existing``, instead of being updated.
+  - Updated team and channel scoped import handling of existing accounts. Accounts and bots that already exist on the destination and match only by username are now linked for content and memberships, and listed in the import report as ``linked_existing``, instead of being updated. Accounts matched by SAML ``auth_data`` are still updated from the export.
   - Updated input handling for plugin post updates and plugin API flow dialogs.
   - Updated how the request locale is resolved from the ``Accept-Language`` header.
   - Fixed an issue with the rich text editor where drafts did not reappear after switching channels, AI rewrites did not show in the editor, messages sent right after typing were cut off, and editing a message placed the cursor at the start of the text.
@@ -218,7 +218,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-1-control-that-g
   - Updated channel update handling.
   - Updated group syncable handling for teams and channels that sync group members.
   - Updated mmctl user and channel argument handling and username comparison when creating or updating users.
-  - Updated team and channel scoped import handling of existing accounts. Accounts and bots that already exist on the destination are now linked for content and memberships, and listed in the import report as ``linked_existing``, instead of being updated.
+  - Updated team and channel scoped import handling of existing accounts. Accounts and bots that already exist on the destination and match only by username are now linked for content and memberships, and listed in the import report as ``linked_existing``, instead of being updated. Accounts matched by SAML ``auth_data`` are still updated from the export.
   - Updated input handling for plugin post updates and plugin API flow dialogs.
   - Updated how the request locale is resolved from the ``Accept-Language`` header.
   - Mattermost v12.0.4 contains no database or functional changes.
