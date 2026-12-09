@@ -367,8 +367,9 @@ export function reconnect() {
         dispatch(getCustomProfileAttributeFields());
     }
 
-    // Refresh classification fields and values on reconnect when the feature flag is active
-    if (getFeatureFlagValue(state, 'ClassificationMarkings') === 'true') {
+    // Refresh classification fields on reconnect when the feature flag is active
+    const classificationMarkings = getFeatureFlagValue(state, 'ClassificationMarkings') === 'true';
+    if (classificationMarkings) {
         dispatch(
             fetchPropertyFields(
                 ACCESS_CONTROL_PROPERTY_GROUP,
@@ -383,6 +384,12 @@ export function reconnect() {
                 {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
             ),
         );
+    }
+
+    // Classification Markings needs the system values; anyone else who cached them
+    // (a channel field's parent rule) fetched them once, so a value raised while
+    // the socket was down would keep hiding channel options it now allows.
+    if (classificationMarkings || state.entities.properties.values.byTargetId.system) {
         dispatch(fetchSystemPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP));
     }
 
