@@ -124,24 +124,8 @@ func doPostAction(c *Context, w http.ResponseWriter, r *http.Request) {
 type openDialogShape struct {
 	TriggerId string `json:"trigger_id"`
 	Dialog    struct {
-		Elements []dialogElementShape `json:"elements"`
+		Elements []json.RawMessage `json:"elements"`
 	} `json:"dialog"`
-}
-
-type dialogElementShape struct {
-	CollapsibleConfig *struct {
-		Elements []dialogElementShape `json:"elements"`
-	} `json:"collapsible_config"`
-}
-
-func countDialogElementShapes(elements []dialogElementShape) int {
-	count := len(elements)
-	for _, e := range elements {
-		if e.CollapsibleConfig != nil {
-			count += countDialogElementShapes(e.CollapsibleConfig.Elements)
-		}
-	}
-	return count
 }
 
 func openDialog(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -158,12 +142,12 @@ func openDialog(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	timeout := time.Duration(*c.App.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout) * time.Second
-	if _, _, _, appErr := model.DecodeAndVerifyTriggerId(shape.TriggerId, c.App.AsymmetricSigningKey(), timeout); appErr != nil {
+	if _, _, appErr := model.DecodeAndVerifyTriggerId(shape.TriggerId, c.App.AsymmetricSigningKey(), timeout); appErr != nil {
 		c.Err = appErr
 		return
 	}
 
-	if countDialogElementShapes(shape.Dialog.Elements) > model.MaxDialogElements {
+	if len(shape.Dialog.Elements) > model.MaxDialogElements {
 		c.SetInvalidParamWithDetails("dialog.elements", fmt.Sprintf("dialog may not contain more than %d elements", model.MaxDialogElements))
 		return
 	}

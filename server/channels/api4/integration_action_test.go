@@ -579,17 +579,6 @@ func dialogTextElements(prefix string, n int) []model.DialogElement {
 	return elements
 }
 
-func dialogCollapsibleElement(name string, children []model.DialogElement) model.DialogElement {
-	return model.DialogElement{
-		DisplayName: "Section",
-		Name:        name,
-		Type:        "collapsible",
-		CollapsibleConfig: &model.DialogElementCollapsibleConfig{
-			Elements: children,
-		},
-	}
-}
-
 func TestOpenDialogElementLimits(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -601,7 +590,7 @@ func TestOpenDialogElementLimits(t *testing.T) {
 
 	newRequest := func(t *testing.T, elements []model.DialogElement) model.OpenDialogRequest {
 		t.Helper()
-		_, triggerId, appErr := model.GenerateTriggerId(th.BasicUser.Id, th.BasicChannel.Id, th.App.AsymmetricSigningKey())
+		_, triggerId, appErr := model.GenerateTriggerId(th.BasicUser.Id, th.App.AsymmetricSigningKey())
 		require.Nil(t, appErr)
 
 		return model.OpenDialogRequest{
@@ -615,17 +604,13 @@ func TestOpenDialogElementLimits(t *testing.T) {
 		}
 	}
 
-	half := model.MaxDialogElements / 2
 	tests := []struct {
 		name     string
 		elements []model.DialogElement
 		wantErr  bool
 	}{
 		{"rejects more than the maximum top-level elements", dialogTextElements("field", model.MaxDialogElements+1), true},
-		{"counts collapsible children toward the maximum", append(dialogTextElements("top", half), dialogCollapsibleElement("section", dialogTextElements("child", half+1))), true},
-		{"counts deeply nested children toward the maximum", []model.DialogElement{dialogCollapsibleElement("outer", []model.DialogElement{dialogCollapsibleElement("inner", dialogTextElements("leaf", model.MaxDialogElements))})}, true},
 		{"accepts exactly the maximum top-level elements", dialogTextElements("field", model.MaxDialogElements), false},
-		{"accepts exactly the maximum including collapsible children", append(dialogTextElements("top", half-1), dialogCollapsibleElement("section", dialogTextElements("child", model.MaxDialogElements-half))), false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

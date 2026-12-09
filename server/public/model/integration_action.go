@@ -43,7 +43,7 @@ const (
 	DialogElementFileMaxLength        = 300
 	DefaultTimeIntervalMinutes        = 60 // Default time interval for DateTime fields
 	MaxDialogFileIds                  = 10
-	MaxDialogElements                 = 200 // Counts top-level elements and elements nested in collapsible sections
+	MaxDialogElements                 = 200
 	// MaxDialogSubmissionIDShapedTokenScan bounds defense-in-depth scanning of
 	// request.Submission for ID-shaped tokens (file IDs, user/channel select values,
 	// etc.). This is not the per-dialog file upload limit — see MaxDialogFileIds.
