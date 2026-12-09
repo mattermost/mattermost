@@ -2832,6 +2832,38 @@ describe('Value rules refusals', () => {
         expect(screen.getByText('Save').closest('button')).toBeEnabled();
     });
 
+    // The save turns the banner off before the value write. Once the banner is
+    // back on, turning it off in the draft is a change again.
+    test('should keep Save enabled when turning the banner off after a refused level write put it back', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal('app.property_value.bounds_contained_values.app_error', 'refused'));
+
+        const user = await renderWithBanner(makePropertyField({attrs: {options: LEVELS}}));
+        await pickBannerLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+        await screen.findByText('refused');
+        expect(systemFieldPatches()).toEqual([[], [DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM]]);
+
+        await pickBannerLevel(user, 'CONFIDENTIAL');
+        await user.click(screen.getByTestId('globalBannerEnabledfalse'));
+
+        expect(screen.getByText('Save').closest('button')).toBeEnabled();
+    });
+
+    test('should keep Save enabled when turning the banner off after a step past its re-enable failed', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
+        const user = await renderWithBanner(makePropertyField({attrs: {options: LEVELS}}));
+        jest.spyOn(Utils, 'fetchChannelClassificationField').mockRejectedValueOnce(new Error('channel lookup failed'));
+
+        await pickBannerLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+        await screen.findByText('channel lookup failed');
+        expect(systemFieldPatches()).toEqual([[], [DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM]]);
+
+        await user.click(screen.getByTestId('globalBannerEnabledfalse'));
+
+        expect(screen.getByText('Save').closest('button')).toBeEnabled();
+    });
+
     // Deletes the stored level (CONFIDENTIAL) and adds a level named NEW, whose
     // ID is pending until the levels PATCH.
     async function replaceStoredLevelWithNewOne(user: ReturnType<typeof userEvent.setup>) {
