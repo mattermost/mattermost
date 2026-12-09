@@ -3,6 +3,7 @@
 
 import React from 'react';
 
+import type {ChannelType} from '@mattermost/types/channels';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import * as modalActions from 'actions/views/modals';
@@ -36,8 +37,9 @@ function makeStateWithOverride(overrides: ChannelMembersModalOverrideRegistratio
     } as unknown as DeepPartial<GlobalState>;
 }
 
-const boardChannel = TestHelper.getChannelMock({type: 'board'});
-const normalChannel = TestHelper.getChannelMock({type: 'O'});
+// 'board' is a plugin-defined channel type outside the core ChannelType union
+const boardChannel = TestHelper.getChannelMock({type: 'board' as ChannelType});
+const normalChannel = TestHelper.getChannelMock({type: 'O' as ChannelType});
 
 const boardOverrideRegistration: ChannelMembersModalOverrideRegistration = {
     id: 'override-1',

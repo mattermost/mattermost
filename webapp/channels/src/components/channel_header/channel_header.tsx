@@ -45,6 +45,7 @@ import ChannelJoinRequestCountSync from './channel_join_request_count_sync';
 import HeaderIconWrapper from './components/header_icon_wrapper';
 
 import type {PropsFromRedux} from './index';
+import type {ChannelMembersModalOverrideRegistration} from 'types/store/plugins';
 
 const membersTooltipMessages = defineMessages({
     members: {id: 'channel_header.channelMembers', defaultMessage: 'Members'},
@@ -70,7 +71,9 @@ const messages = {
     },
 } satisfies Record<string, KindMessages>;
 
-export type Props = WrappedComponentProps & PropsFromRedux;
+export type Props = WrappedComponentProps & Omit<PropsFromRedux, 'channelMembersOverride'> & {
+    channelMembersOverride?: ChannelMembersModalOverrideRegistration;
+};
 
 class ChannelHeader extends React.PureComponent<Props> {
     toggleFavoriteRef: RefObject<HTMLButtonElement | null>;
