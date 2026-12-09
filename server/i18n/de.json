@@ -15764,10 +15764,6 @@
     "translation": "Mattermost zeichnet keine Leistungsmetriken auf, etwa Datenbankverbindungen, Anfragelatenz und Serverlast. Ohne sie gibt es keinen Verlauf, auf den du zurückblicken kannst, wenn Benutzer Langsamkeit melden, und nichts, was du mit dem Mattermost Support teilen kannst."
   },
   {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Aktiviere Performance Monitoring in der Systemkonsole und prüfe, ob das Metrics-Plugin unter Plugins > Plugin-Verwaltung aktiviert ist. Das Plugin speichert 15 Tage Metriken auf dem Server, ganz ohne Prometheus. Wenn du Prometheus betreibst, richte es auf den Metrics-Listener aus (standardmäßig Port `8067`)."
-  },
-  {
     "id": "health.rule.metrics_off.title",
     "translation": "Leistungsüberwachung ist deaktiviert"
   },
