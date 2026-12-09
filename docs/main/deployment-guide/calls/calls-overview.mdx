@@ -29,9 +29,9 @@ Calls v1 and Calls v2 are separate plugins, and the way you switch between them 
 |---|---|---|
 | Calls v1 | `com.mattermost.calls` | Pre-packaged with Mattermost, also available from the Marketplace. |
 | Calls v2.0.x (beta) | `com.mattermost.calls` (same as v1) | Upload the plugin you want. Only one can be installed at a time. |
-| Calls v2.1.x and later | `com.mattermost.calls_v2` | Calls v1 and Calls v2.1 are both pre-packaged. Disable one and enable the other. |
+| Calls v2.1.x and later | `com.mattermost.calls_v2` | Calls v1 and Calls v2.1 are both pre-packaged with Mattermost v12.4 and later. Disable one and enable the other. |
 
-{/* TODO: give the Mattermost version number for the mid-February 2027 release that first pre-packages Calls v2.1 alongside v1. Calls v2.0.x is never pre-packaged alongside v1. */}
+{/* TODO: URLs that contain the plugin ID, such as the LiveKit webhook (`/plugins/com.mattermost.calls/livekit-webhook`), the metrics endpoint and the SIP trunk status path, use `com.mattermost.calls_v2` for v2.1.x. They are documented for v2.0.x today and must be updated when the v2.1 docs go live. */}
 
 You can see a plugin's ID under its name in **System Console > Plugins > Plugin Management**, which is useful for telling the two Calls plugins apart.
 
@@ -56,18 +56,18 @@ Uploading or removing the plugin disconnects users who are on a call or connecte
 
 ### Calls v2.1.x and later
 
-Calls v2.1.x uses its own plugin ID, `com.mattermost.calls_v2`, so it installs alongside Calls v1. Starting with Calls v2.1, Mattermost pre-packages Calls v1 and Calls v2 together. Only one of them can be enabled at a time.
+Calls v2.1.x uses its own plugin ID, `com.mattermost.calls_v2`, so it installs alongside Calls v1. Starting with Mattermost v12.4, Mattermost pre-packages Calls v1 and Calls v2.1 together. Only one of them can be enabled at a time.
 
 To switch versions:
 
 1. Disable the plugin you do not want in **System Console > Plugins > Plugin Management**.
 2. Enable the other plugin.
 
-Calls v2.1.x checks whether Calls v1 is enabled and does not activate if it is. If you enable Calls v2.1.x while Calls v1 is still enabled, Calls v2.1.x stays inactive and logs the reason. Disable Calls v1 first.
+Calls v2.1.x checks whether Calls v1 is installed and enabled, and does not activate if it is. If you enable Calls v2.1.x while Calls v1 is still enabled, Calls v2.1.x fails to start and logs the error `calls v1 (com.mattermost.calls) is enabled: disable it before enabling calls v2`. Disable Calls v1 first, then enable Calls v2.1.x.
 
 Switching disconnects users who are on a call or connected to Calls. Run `/call list-all` first and switch in a quiet window. In a high availability cluster, the change applies to every node.
 
-{/* TODO: confirm the behavior and wording when v2.1.x refuses to activate (log message and any System Console message), and that pre-packaged plugin auto-install does not re-enable a plugin you disabled. */}
+{/* TODO: confirm whether Calls v2.1 is installed and enabled automatically on Mattermost v12.4. The server auto-installs a pre-packaged plugin only if it was previously enabled, and by default only com.mattermost.calls is enabled. If v2.1 is enabled by default, it fails to start while v1 is enabled, and the admin must disable v1 and then enable v2 (disable and re-enable it if it already shows as failed). If it is not, document how an admin first installs and enables it. Disabled plugins are not re-enabled by auto-install. */}
 
 :::note
 Calls v2 requires a LiveKit deployment that you set up and operate, or LiveKit Cloud. Unlike v1, there is no option to run media inside the Mattermost server. Until LiveKit is deployed and configured, calls do not work.

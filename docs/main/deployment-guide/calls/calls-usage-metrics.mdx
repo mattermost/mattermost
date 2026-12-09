@@ -40,10 +40,6 @@ All usage metrics are gauges served by the Calls plugin at `/plugins/com.matterm
 
 The active calls and active sessions values refresh every minute. All other values refresh at startup and then hourly.
 
-:::note
-On Calls v2, the video values (`total_video_calls`, `total_video_duration_seconds` and `avg_video_duration_seconds`) read 0 until video usage is recorded. {/* TODO: confirm when video tracking lands on v2 (1:1 video), and remove this note then. */}
-:::
-
 ## Set up the dashboard
 
 1. Configure Prometheus to scrape the Mattermost server's plugin metrics endpoint, as described in [Prometheus scrape configuration](calls-metrics-monitoring.mdx#prometheus-scrape-configuration). RTCD, LiveKit and node-exporter jobs are not needed for these metrics.
@@ -60,14 +56,13 @@ On Calls v2, the video values (`total_video_calls`, `total_video_duration_second
    ```
 
 3. Import the **Mattermost Calls Usage Statistics (Prometheus)** dashboard into Grafana. Download [`mattermost-calls-usage-statistics.json`](https://github.com/mattermost/mattermost-performance-assets/blob/master/grafana/mattermost-calls-usage-statistics.json) from the Mattermost performance assets repository, then in Grafana go to **Dashboards > New > Import** and upload the file. See the [Grafana import guide](https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/import-dashboards/) for details. Select your Prometheus data source and the `namespace` you configured in the previous step.
-{/* TODO: once the dashboard is published on grafana.com, add its ID so it can be imported directly, like the Calls performance dashboard (23225). Confirm the performance assets PR (mattermost-performance-assets #32) has merged before publishing this page. */}
+{/* TODO: once the dashboard is published on grafana.com, add its ID so it can be imported directly, like the Calls performance dashboard (23225). */}
 
 The dashboard shows total calls, average duration, average participants, active calls and sessions, calls per month, calls over the last 30 days, calls by channel type, and the daily number of new calls, video calls and screen-share calls.
 
 Some panels need time to fill in:
 
 - The daily panels ("Daily New Calls" and "Cam-Time per Day") subtract the value from 24 hours earlier, so they stay empty until Prometheus has 24 hours of history for the series.
-- The camera-time panels show 0 on Calls v2 until video usage is recorded (see the note above).
 
 ## Related
 
