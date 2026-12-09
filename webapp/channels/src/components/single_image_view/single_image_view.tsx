@@ -135,9 +135,7 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
     };
 
     imageLoadFailed = () => {
-        if (this.mounted) {
-            this.setState({failedFileId: this.props.fileInfo.id});
-        }
+        this.setState({failedFileId: this.props.fileInfo.id});
     };
 
     handleImageClick = (e: (KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLDivElement | HTMLImageElement>)) => {
