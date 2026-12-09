@@ -706,8 +706,7 @@ func TestSearchGlobalAttributeListingNameConflicts(t *testing.T) {
 
 	t.Run("a user row that is also an earlier row's conflict keeps its options", func(t *testing.T) {
 		options := []map[string]any{{"name": "secret"}, {"name": "top secret"}}
-		// Template is created first so it gets a lower sort_order and lists first.
-		// Its display_name is also earlier alphabetically as a secondary check.
+		// Create template first so it gets the lower sort_order and lists first.
 		template := env.template(env.name("grade"), withAttrs(model.StringInterface{"display_name": env.name("a grade")}))
 		userField := env.create(model.PropertyFieldObjectTypeUser, env.name("Grade"), func(f *model.PropertyField) {
 			f.Type = model.PropertyFieldTypeSelect

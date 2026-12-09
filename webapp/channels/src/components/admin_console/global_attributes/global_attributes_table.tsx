@@ -546,11 +546,9 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 }
 
                 // Inject the PUT response directly so a read-replica deployment
-                // cannot serve the pre-save order on the subsequent GET.
-                // Only safe when the visible rows equal the full listing; if
-                // the user filtered by query, source or resource type the PUT
-                // response is the full list and replacing a filtered view with
-                // it would revert the filter.
+                // cannot serve the pre-save order on the subsequent GET. Only
+                // apply when unfiltered: the PUT body is always the full listing
+                // and would replace a filtered view with all rows.
                 if (!searchQuery.trim() && !source && !resourceType) {
                     setDirectListingRef.current(response.rows);
                 } else {
