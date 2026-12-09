@@ -675,6 +675,14 @@
         }
     }
 
+    // No transition: the blur must be in place before a screenshot shortcut completes.
+    .bor-shortcut-blurred &.post--burn-on-read-revealed {
+        .post__body {
+            -webkit-filter: blur(10px);
+            filter: blur(10px);
+        }
+    }
+
     &.post--thread {
         &.same--user {
             .post__header,

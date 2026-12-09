@@ -29577,15 +29577,15 @@
   },
   "post.burn_on_read.screenshot_warning.acknowledge": {
     "defaultMessage": "I Understand",
-    "description": "Button in the warning modal shown when a screenshot shortcut is pressed while a revealed Burn-on-Read message is visible; closes the modal."
+    "description": "Button in the warning modal shown when the PrintScreen key is pressed while a revealed Burn-on-Read message is on screen; closes the modal."
   },
   "post.burn_on_read.screenshot_warning.body": {
-    "defaultMessage": "Taking screenshots of Burn-on-Read messages is not permitted. These messages are designed to be temporary and confidential. Please respect the privacy of the conversation.",
-    "description": "Body of the warning modal shown to a Burn-on-Read recipient when a screenshot keyboard shortcut is detected while a revealed message is visible."
+    "defaultMessage": "Burn-on-Read messages are intended to be temporary and confidential. Capturing or sharing this content outside the conversation may violate your organization's data handling policy.",
+    "description": "Body of the warning modal shown to a Burn-on-Read recipient when the PrintScreen key is pressed while a revealed message is on screen."
   },
   "post.burn_on_read.screenshot_warning.title": {
-    "defaultMessage": "Screenshots Not Allowed",
-    "description": "Title of the warning modal shown to a Burn-on-Read recipient when a screenshot keyboard shortcut is detected while a revealed message is visible."
+    "defaultMessage": "Screenshot detected",
+    "description": "Title of the warning modal shown to a Burn-on-Read recipient when the PrintScreen key is pressed while a revealed message is on screen."
   },
   "post.burn_on_read.timer.aria_label": {
     "defaultMessage": "Burn-on-read timer: {time}. Click to delete now.",

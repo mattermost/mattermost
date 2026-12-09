@@ -2,11 +2,14 @@
 // See LICENSE.txt for license information.
 
 /**
- * Singleton that provides screenshot deterrence for Burn-on-Read messages.
+ * Singleton that provides screenshot deterrence for revealed Burn-on-Read messages.
  *
- * - Detects platform-specific screenshot shortcuts (Cmd+Shift on Mac,
- *   Win+Shift+S / PrintScreen on Windows/Linux) and fires a callback.
- * - Applies a CSS blur class to BoR content when the window loses focus.
+ * - Blurs BoR content while Cmd+Shift (Mac) or Win+Shift (Windows) is held. The OS swallows
+ *   the third key of its screenshot shortcuts, so the content is already blurred when the
+ *   capture happens. A third key that reaches the page means an app or browser shortcut,
+ *   so the blur is removed straight away; otherwise it stays until the next pointer event.
+ * - Fires a callback on the PrintScreen key (Windows/Linux), the only unambiguous signal.
+ * - Blurs BoR content when the window loses focus or the tab is hidden.
  *
  * Uses ref-counting so listeners attach on the first registration
  * and detach when all consumers unregister.
@@ -15,9 +18,11 @@
 type ScreenshotDetectedCallback = () => void;
 type TimeoutHandle = ReturnType<typeof setTimeout>;
 
-const SCREENSHOT_DETECTION_DELAY_MS = 350;
 const CALLBACK_THROTTLE_MS = 2000;
 const BLUR_SETTLE_DELAY_MS = 100;
+
+export const WINDOW_BLUR_CLASS = 'bor-window-blurred';
+export const SHORTCUT_BLUR_CLASS = 'bor-shortcut-blurred';
 
 function detectPlatform(): {isMac: boolean; isWindows: boolean; isLinux: boolean} {
     const userAgentData = (navigator as Navigator & {userAgentData?: {platform?: string}}).userAgentData;
@@ -38,7 +43,13 @@ function detectPlatform(): {isMac: boolean; isWindows: boolean; isLinux: boolean
     };
 }
 
-const BLUR_CLASS = 'bor-window-blurred';
+function isModifierKey(key: string): boolean {
+    return key === 'Meta' || key === 'Shift' || key === 'Control' || key === 'Alt';
+}
+
+function isPrintScreen(e: KeyboardEvent): boolean {
+    return e.key === 'PrintScreen' || e.code === 'PrintScreen';
+}
 
 class ScreenshotDetectionManager {
     private listenerCount = 0;
@@ -47,16 +58,13 @@ class ScreenshotDetectionManager {
 
     private keydownHandler: ((e: KeyboardEvent) => void) | null = null;
     private keyupHandler: ((e: KeyboardEvent) => void) | null = null;
-    private contextMenuHandler: ((e: MouseEvent) => void) | null = null;
+    private pointerHandler: ((e: PointerEvent) => void) | null = null;
     private blurHandler: (() => void) | null = null;
     private focusHandler: (() => void) | null = null;
     private visibilityChangeHandler: (() => void) | null = null;
 
-    private cmdKeyPressed = false;
-    private shiftKeyPressed = false;
-    private otherKeyPressed = false;
+    private isShortcutBlurred = false;
     private lastCallbackTime = 0;
-    private warningTimeout: TimeoutHandle | null = null;
     private blurSettleTimeout: TimeoutHandle | null = null;
 
     public register(callback: ScreenshotDetectedCallback): void {
@@ -88,18 +96,24 @@ class ScreenshotDetectionManager {
         }
 
         const {isMac, isWindows, isLinux} = detectPlatform();
+        const watchesModifiers = isMac || isWindows;
+        const watchesPrintScreen = isWindows || isLinux;
 
         this.keydownHandler = (e: KeyboardEvent) => {
-            this.handleKeyDown(e, isMac, isWindows, isLinux);
+            this.handleKeyDown(e, watchesModifiers, watchesPrintScreen);
         };
 
+        // Windows usually delivers only keyup for PrintScreen.
         this.keyupHandler = (e: KeyboardEvent) => {
-            this.handleKeyUp(e, isMac, isWindows);
+            if (watchesPrintScreen && isPrintScreen(e)) {
+                this.triggerCallbackThrottled();
+            }
         };
 
-        // Block right-click globally while any revealed BoR message is visible.
-        this.contextMenuHandler = (e: MouseEvent) => {
-            e.preventDefault();
+        this.pointerHandler = (e: PointerEvent) => {
+            if (!(e.metaKey && e.shiftKey)) {
+                this.clearShortcutBlur();
+            }
         };
 
         this.blurHandler = () => {
@@ -107,7 +121,7 @@ class ScreenshotDetectionManager {
         };
 
         this.focusHandler = () => {
-            this.handleWindowFocus();
+            document.body.classList.remove(WINDOW_BLUR_CLASS);
         };
 
         this.visibilityChangeHandler = () => {
@@ -117,7 +131,8 @@ class ScreenshotDetectionManager {
         // Capture phase to intercept before other handlers
         window.addEventListener('keydown', this.keydownHandler, true);
         window.addEventListener('keyup', this.keyupHandler, true);
-        window.addEventListener('contextmenu', this.contextMenuHandler, true);
+        window.addEventListener('pointermove', this.pointerHandler, true);
+        window.addEventListener('pointerdown', this.pointerHandler, true);
         window.addEventListener('blur', this.blurHandler, true);
         window.addEventListener('focus', this.focusHandler, true);
         document.addEventListener('visibilitychange', this.visibilityChangeHandler, true);
@@ -134,9 +149,10 @@ class ScreenshotDetectionManager {
             window.removeEventListener('keyup', this.keyupHandler, true);
             this.keyupHandler = null;
         }
-        if (this.contextMenuHandler) {
-            window.removeEventListener('contextmenu', this.contextMenuHandler, true);
-            this.contextMenuHandler = null;
+        if (this.pointerHandler) {
+            window.removeEventListener('pointermove', this.pointerHandler, true);
+            window.removeEventListener('pointerdown', this.pointerHandler, true);
+            this.pointerHandler = null;
         }
         if (this.blurHandler) {
             window.removeEventListener('blur', this.blurHandler, true);
@@ -151,83 +167,39 @@ class ScreenshotDetectionManager {
             this.visibilityChangeHandler = null;
         }
 
-        document.body.classList.remove(BLUR_CLASS);
-
-        this.clearWarningTimeout();
+        document.body.classList.remove(WINDOW_BLUR_CLASS);
+        this.clearShortcutBlur();
         this.clearBlurSettleTimeout();
         this.resetState();
     }
 
-    private handleKeyDown(e: KeyboardEvent, isMac: boolean, isWindows: boolean, isLinux: boolean): void {
-        if ((isWindows || isLinux) && (e.key === 'PrintScreen' || e.code === 'PrintScreen')) {
+    private handleKeyDown(e: KeyboardEvent, watchesModifiers: boolean, watchesPrintScreen: boolean): void {
+        if (watchesPrintScreen && isPrintScreen(e)) {
             this.triggerCallbackThrottled();
             return;
         }
 
-        if (isMac) {
-            this.handleMacScreenshotDetection(e);
-        }
-
-        if (isWindows) {
-            this.handleWindowsScreenshotDetection(e);
-        }
-    }
-
-    // Cmd+Shift held without a third key within the delay → likely a screenshot shortcut.
-    private handleMacScreenshotDetection(e: KeyboardEvent): void {
-        const wasModifiersPressed = this.cmdKeyPressed && this.shiftKeyPressed;
-
-        this.cmdKeyPressed = e.metaKey;
-        this.shiftKeyPressed = e.shiftKey;
-
-        const modifiersNowPressed = this.cmdKeyPressed && this.shiftKeyPressed;
-
-        if (modifiersNowPressed && !wasModifiersPressed) {
-            this.otherKeyPressed = false;
-            this.startScreenshotDetectionTimer();
-        }
-
-        // Non-modifier key while held → regular shortcut, cancel detection
-        if (modifiersNowPressed && !this.isModifierKey(e.key)) {
-            this.otherKeyPressed = true;
-            this.clearWarningTimeout();
-        }
-    }
-
-    // Win+Shift+S triggers immediately; other combos use the same delay heuristic.
-    private handleWindowsScreenshotDetection(e: KeyboardEvent): void {
-        const wasModifiersPressed = this.cmdKeyPressed && this.shiftKeyPressed;
-
-        this.cmdKeyPressed = e.metaKey;
-        this.shiftKeyPressed = e.shiftKey;
-
-        const modifiersNowPressed = this.cmdKeyPressed && this.shiftKeyPressed;
-
-        if (modifiersNowPressed && !wasModifiersPressed) {
-            this.otherKeyPressed = false;
-            this.startScreenshotDetectionTimer();
-        }
-
-        if (modifiersNowPressed && e.key.toLowerCase() === 's') {
-            this.clearWarningTimeout();
-            this.triggerCallbackThrottled();
-            return;
-        }
-
-        if (modifiersNowPressed && !this.isModifierKey(e.key) && e.key.toLowerCase() !== 's') {
-            this.otherKeyPressed = true;
-            this.clearWarningTimeout();
-        }
-    }
-
-    private handleKeyUp(e: KeyboardEvent, isMac: boolean, isWindows: boolean): void {
-        if (isMac || isWindows) {
-            this.cmdKeyPressed = e.metaKey;
-            this.shiftKeyPressed = e.shiftKey;
-
-            if (!this.cmdKeyPressed || !this.shiftKeyPressed) {
-                this.clearWarningTimeout();
+        if (isModifierKey(e.key)) {
+            if (watchesModifiers && e.metaKey && e.shiftKey) {
+                this.applyShortcutBlur();
             }
+            return;
+        }
+
+        this.clearShortcutBlur();
+    }
+
+    private applyShortcutBlur(): void {
+        if (!this.isShortcutBlurred) {
+            this.isShortcutBlurred = true;
+            document.body.classList.add(SHORTCUT_BLUR_CLASS);
+        }
+    }
+
+    private clearShortcutBlur(): void {
+        if (this.isShortcutBlurred) {
+            this.isShortcutBlurred = false;
+            document.body.classList.remove(SHORTCUT_BLUR_CLASS);
         }
     }
 
@@ -237,35 +209,17 @@ class ScreenshotDetectionManager {
         this.blurSettleTimeout = setTimeout(() => {
             this.blurSettleTimeout = null;
             if (!document.hasFocus()) {
-                document.body.classList.add(BLUR_CLASS);
+                document.body.classList.add(WINDOW_BLUR_CLASS);
             }
         }, BLUR_SETTLE_DELAY_MS);
-
-        this.cmdKeyPressed = false;
-        this.shiftKeyPressed = false;
-        this.clearWarningTimeout();
-    }
-
-    private handleWindowFocus(): void {
-        document.body.classList.remove(BLUR_CLASS);
     }
 
     private handleVisibilityChange(): void {
         if (document.hidden) {
-            document.body.classList.add(BLUR_CLASS);
+            document.body.classList.add(WINDOW_BLUR_CLASS);
         } else if (document.hasFocus()) {
-            document.body.classList.remove(BLUR_CLASS);
+            document.body.classList.remove(WINDOW_BLUR_CLASS);
         }
-    }
-
-    private startScreenshotDetectionTimer(): void {
-        this.clearWarningTimeout();
-
-        this.warningTimeout = setTimeout(() => {
-            if (this.cmdKeyPressed && this.shiftKeyPressed && !this.otherKeyPressed) {
-                this.triggerCallbackThrottled();
-            }
-        }, SCREENSHOT_DETECTION_DELAY_MS);
     }
 
     private triggerCallbackThrottled(): void {
@@ -276,13 +230,6 @@ class ScreenshotDetectionManager {
         }
     }
 
-    private clearWarningTimeout(): void {
-        if (this.warningTimeout) {
-            clearTimeout(this.warningTimeout);
-            this.warningTimeout = null;
-        }
-    }
-
     private clearBlurSettleTimeout(): void {
         if (this.blurSettleTimeout) {
             clearTimeout(this.blurSettleTimeout);
@@ -290,16 +237,10 @@ class ScreenshotDetectionManager {
         }
     }
 
-    private isModifierKey(key: string): boolean {
-        return key === 'Meta' || key === 'Shift' || key === 'Control' || key === 'Alt';
-    }
-
     private resetState(): void {
         this.isListenerRegistered = false;
         this.callback = null;
-        this.cmdKeyPressed = false;
-        this.shiftKeyPressed = false;
-        this.otherKeyPressed = false;
+        this.isShortcutBlurred = false;
         this.lastCallbackTime = 0;
     }
 }

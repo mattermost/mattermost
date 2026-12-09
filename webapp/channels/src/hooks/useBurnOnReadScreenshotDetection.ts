@@ -12,10 +12,10 @@ import {screenshotDetectionManager} from 'utils/burn_on_read_screenshot_detectio
 import {ModalIdentifiers} from 'utils/constants';
 
 /**
- * Registers screenshot detection while a revealed BoR message is visible.
+ * Registers screenshot deterrence while a revealed BoR message is on screen.
  * Shows a warning modal on detection; auto-cleans up on unmount.
  */
-export function useBurnOnReadScreenshotDetection(isVisible: boolean): void {
+export function useBurnOnReadScreenshotDetection(isActive: boolean): void {
     const dispatch = useDispatch();
 
     const handleScreenshotDetected = useCallback(() => {
@@ -32,7 +32,7 @@ export function useBurnOnReadScreenshotDetection(isVisible: boolean): void {
     }, [dispatch]);
 
     useEffect(() => {
-        if (!isVisible) {
+        if (!isActive) {
             return undefined;
         }
 
@@ -41,5 +41,5 @@ export function useBurnOnReadScreenshotDetection(isVisible: boolean): void {
         return () => {
             screenshotDetectionManager.unregister();
         };
-    }, [isVisible, handleScreenshotDetected]);
+    }, [isActive, handleScreenshotDetected]);
 }

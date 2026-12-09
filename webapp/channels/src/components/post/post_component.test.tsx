@@ -7,6 +7,20 @@ jest.mock('components/channel_type_icon/compass_icon_resolver', () => ({
     compassIconForName: jest.fn(),
 }));
 
+jest.mock('hooks/useBurnOnReadScreenshotDetection', () => ({
+    useBurnOnReadScreenshotDetection: jest.fn(),
+}));
+
+// Stands in for the IntersectionObserver: tests flip it with setMockPostInViewport.
+let setMockPostInViewport: (inViewport: boolean) => void = () => {};
+jest.mock('hooks/useIsInViewport', () => ({
+    useIsInViewport: (_ref: unknown, enabled: boolean) => {
+        const [inViewport, setInViewport] = jest.requireActual('react').useState(true);
+        setMockPostInViewport = setInViewport;
+        return enabled && inViewport;
+    },
+}));
+
 jest.mock('utils/channel_utils', () => ({
     ...jest.requireActual('utils/channel_utils'),
     getArchiveIconComponent: jest.fn(() => (props: Record<string, unknown>) => (
@@ -26,8 +40,9 @@ import {Posts} from 'mattermost-redux/constants';
 
 import {compassIconForName} from 'components/channel_type_icon';
 
+import {useBurnOnReadScreenshotDetection} from 'hooks/useBurnOnReadScreenshotDetection';
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, fireEvent, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {getHistory} from 'utils/browser_history';
 import {Locations, PostTypes} from 'utils/constants';
 import * as PopoutWindows from 'utils/popouts/popout_windows';
@@ -1075,4 +1090,97 @@ describe('PostComponent — PostHeader plugin component render site', () => {
         );
         expect(screen.getByTestId('post-header-plugin')).toBeInTheDocument();
     });
+
+    describe('revealed burn-on-read post', () => {
+        const revealedPost = (userId: string) => ({
+            ...baseProps.post,
+            user_id: userId,
+            type: PostTypes.BURN_ON_READ as PostType,
+            metadata: {...baseProps.post.metadata, expire_at: Date.now() + 600000},
+        });
+
+        test('should block right-click on the post body only, for a recipient', () => {
+            const {container} = renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={revealedPost('otherUserId')}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+            );
+
+            expect(container.querySelector('.post--burn-on-read-revealed')).toBeInTheDocument();
+            expect(fireEvent.contextMenu(screen.getByTestId('post-body'))).toBe(false);
+            expect(fireEvent.contextMenu(document.body)).toBe(true);
+        });
+
+        test('should not restrict the sender', () => {
+            const {container} = renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={revealedPost(baseProps.currentUserId)}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+            );
+
+            expect(container.querySelector('.post--burn-on-read-revealed')).not.toBeInTheDocument();
+            expect(fireEvent.contextMenu(screen.getByTestId('post-body'))).toBe(true);
+            expect(fireEvent.copy(screen.getByTestId('post-body'))).toBe(true);
+            expect(useBurnOnReadScreenshotDetection).toHaveBeenLastCalledWith(false);
+        });
+
+        test('should keep right-click on the post header', () => {
+            const {container} = renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={revealedPost('otherUserId')}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+            );
+
+            expect(fireEvent.contextMenu(container.querySelector('.post__header')!)).toBe(true);
+        });
+
+        test('should block copy and cut for a recipient', () => {
+            renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={revealedPost('otherUserId')}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+            );
+
+            expect(fireEvent.copy(screen.getByTestId('post-body'))).toBe(false);
+            expect(fireEvent.cut(screen.getByTestId('post-body'))).toBe(false);
+        });
+
+        test('should turn on screenshot detection only while the post is in view', () => {
+            renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={revealedPost('otherUserId')}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+            );
+            expect(useBurnOnReadScreenshotDetection).toHaveBeenLastCalledWith(true);
+
+            act(() => setMockPostInViewport(false));
+            expect(useBurnOnReadScreenshotDetection).toHaveBeenLastCalledWith(false);
+
+            act(() => setMockPostInViewport(true));
+            expect(useBurnOnReadScreenshotDetection).toHaveBeenLastCalledWith(true);
+        });
+
+        test('should not turn on screenshot detection while the post is concealed', () => {
+            renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={revealedPost('otherUserId')}
+                    shouldDisplayBurnOnReadConcealed={true}
+                />,
+            );
+
+            expect(useBurnOnReadScreenshotDetection).toHaveBeenLastCalledWith(false);
+        });
+    });
 });
+

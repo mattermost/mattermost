@@ -24,14 +24,14 @@ describe('useBurnOnReadScreenshotDetection', () => {
         jest.clearAllMocks();
     });
 
-    it('should register with manager when visible', () => {
+    it('should register with manager when active', () => {
         renderHook(() => useBurnOnReadScreenshotDetection(true));
 
         expect(screenshotDetectionManager.register).toHaveBeenCalledTimes(1);
         expect(screenshotDetectionManager.register).toHaveBeenCalledWith(expect.any(Function));
     });
 
-    it('should not register when not visible', () => {
+    it('should not register when not active', () => {
         renderHook(() => useBurnOnReadScreenshotDetection(false));
 
         expect(screenshotDetectionManager.register).not.toHaveBeenCalled();
@@ -45,20 +45,20 @@ describe('useBurnOnReadScreenshotDetection', () => {
         expect(screenshotDetectionManager.unregister).toHaveBeenCalledTimes(1);
     });
 
-    it('should unregister when visibility changes to false', () => {
+    it('should unregister when it becomes inactive', () => {
         const {rerender} = renderHook(
-            ({isVisible}) => useBurnOnReadScreenshotDetection(isVisible),
-            {initialProps: {isVisible: true}},
+            ({isActive}) => useBurnOnReadScreenshotDetection(isActive),
+            {initialProps: {isActive: true}},
         );
 
         expect(screenshotDetectionManager.register).toHaveBeenCalledTimes(1);
 
-        rerender({isVisible: false});
+        rerender({isActive: false});
 
         expect(screenshotDetectionManager.unregister).toHaveBeenCalledTimes(1);
     });
 
-    it('should not unregister when not visible and unmounting', () => {
+    it('should not unregister when not active and unmounting', () => {
         const {unmount} = renderHook(() => useBurnOnReadScreenshotDetection(false));
 
         unmount();

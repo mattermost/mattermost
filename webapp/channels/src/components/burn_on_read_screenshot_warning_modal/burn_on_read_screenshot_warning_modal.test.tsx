@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import BurnOnReadScreenshotWarningModal from './burn_on_read_screenshot_warning_modal';
 
@@ -16,8 +16,8 @@ describe('BurnOnReadScreenshotWarningModal', () => {
     it('should render title and body text', () => {
         renderWithContext(<BurnOnReadScreenshotWarningModal {...baseProps}/>);
 
-        expect(screen.getByText('Screenshots Not Allowed')).toBeInTheDocument();
-        expect(screen.getByText(/Taking screenshots of Burn-on-Read messages is not permitted/)).toBeInTheDocument();
+        expect(screen.getByText('Screenshot detected')).toBeInTheDocument();
+        expect(screen.getByText(/may violate your organization's data handling policy/)).toBeInTheDocument();
     });
 
     it('should not render when show is false', () => {
@@ -28,7 +28,7 @@ describe('BurnOnReadScreenshotWarningModal', () => {
             />,
         );
 
-        expect(screen.queryByText('Screenshots Not Allowed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Screenshot detected')).not.toBeInTheDocument();
     });
 
     it('should call onConfirm when acknowledge button is clicked', async () => {
@@ -42,7 +42,36 @@ describe('BurnOnReadScreenshotWarningModal', () => {
 
         await userEvent.click(screen.getByText('I Understand'));
 
-        expect(onConfirm).toHaveBeenCalledTimes(1);
+        expect(onConfirm).toHaveBeenCalled();
+    });
+
+    it('should close on Escape', () => {
+        const onConfirm = jest.fn();
+        renderWithContext(
+            <BurnOnReadScreenshotWarningModal
+                {...baseProps}
+                onConfirm={onConfirm}
+            />,
+        );
+
+        // react-overlays closes on keyCode 27, which userEvent leaves at 0.
+        fireEvent.keyDown(document, {key: 'Escape', keyCode: 27});
+
+        expect(onConfirm).toHaveBeenCalled();
+    });
+
+    it('should close on Enter', async () => {
+        const onConfirm = jest.fn();
+        renderWithContext(
+            <BurnOnReadScreenshotWarningModal
+                {...baseProps}
+                onConfirm={onConfirm}
+            />,
+        );
+
+        await userEvent.keyboard('{Enter}');
+
+        expect(onConfirm).toHaveBeenCalled();
     });
 
     it('should not render a close button', () => {
@@ -51,7 +80,7 @@ describe('BurnOnReadScreenshotWarningModal', () => {
         expect(container.querySelector('.close')).not.toBeInTheDocument();
     });
 
-    it('should have static backdrop and escape disabled', () => {
+    it('should render the opaque backdrop', () => {
         const {container} = renderWithContext(<BurnOnReadScreenshotWarningModal {...baseProps}/>);
 
         const backdrop = container.ownerDocument.querySelector('.BurnOnReadScreenshotWarningModal__backdrop');

@@ -32,7 +32,7 @@ describe('ScreenshotDetectionManager', () => {
             expect(screenshotDetectionManager.getRegistrationCount()).toBe(1);
             expect(addSpy).toHaveBeenCalledWith('keydown', expect.any(Function), true);
             expect(addSpy).toHaveBeenCalledWith('keyup', expect.any(Function), true);
-            expect(addSpy).toHaveBeenCalledWith('contextmenu', expect.any(Function), true);
+            expect(addSpy).toHaveBeenCalledWith('pointermove', expect.any(Function), true);
             expect(addSpy).toHaveBeenCalledWith('blur', expect.any(Function), true);
             expect(addSpy).toHaveBeenCalledWith('focus', expect.any(Function), true);
 
@@ -66,7 +66,7 @@ describe('ScreenshotDetectionManager', () => {
             expect(screenshotDetectionManager.getRegistrationCount()).toBe(0);
             expect(removeSpy).toHaveBeenCalledWith('keydown', expect.any(Function), true);
             expect(removeSpy).toHaveBeenCalledWith('keyup', expect.any(Function), true);
-            expect(removeSpy).toHaveBeenCalledWith('contextmenu', expect.any(Function), true);
+            expect(removeSpy).toHaveBeenCalledWith('pointermove', expect.any(Function), true);
 
             removeSpy.mockRestore();
         });
@@ -92,107 +92,124 @@ describe('ScreenshotDetectionManager', () => {
         });
     });
 
-    describe('Mac screenshot detection', () => {
-        beforeEach(() => {
-            jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+    describe('shortcut blur', () => {
+        const SHORTCUT_BLUR_CLASS = 'bor-shortcut-blurred';
+        const holdCmdShift = () => {
+            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Meta', metaKey: true, bubbles: true}));
+            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Shift', metaKey: true, shiftKey: true, bubbles: true}));
+        };
+
+        describe.each([
+            ['Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'],
+            ['Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'],
+        ])('on %s', (_, userAgent) => {
+            beforeEach(() => {
+                jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+                screenshotDetectionManager.register(callback);
+            });
+
+            it('should blur while Cmd/Win+Shift is held, without opening the warning', () => {
+                holdCmdShift();
+
+                expect(document.body.classList.contains(SHORTCUT_BLUR_CLASS)).toBe(true);
+                jest.advanceTimersByTime(5000);
+                expect(callback).not.toHaveBeenCalled();
+            });
+
+            it('should not blur on Cmd/Win or Shift alone', () => {
+                window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Meta', metaKey: true, bubbles: true}));
+                window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Shift', shiftKey: true, bubbles: true}));
+
+                expect(document.body.classList.contains(SHORTCUT_BLUR_CLASS)).toBe(false);
+            });
+
+            it('should unblur when a third key reaches the page', () => {
+                holdCmdShift();
+                window.dispatchEvent(new KeyboardEvent('keydown', {key: 'm', metaKey: true, shiftKey: true, bubbles: true}));
+
+                expect(document.body.classList.contains(SHORTCUT_BLUR_CLASS)).toBe(false);
+            });
+
+            it('should stay blurred after the modifiers are released until the next pointer event', () => {
+                holdCmdShift();
+                window.dispatchEvent(new KeyboardEvent('keyup', {key: 'Shift', metaKey: true, bubbles: true}));
+                window.dispatchEvent(new KeyboardEvent('keyup', {key: 'Meta', bubbles: true}));
+
+                expect(document.body.classList.contains(SHORTCUT_BLUR_CLASS)).toBe(true);
+
+                window.dispatchEvent(new MouseEvent('pointermove', {bubbles: true}));
+
+                expect(document.body.classList.contains(SHORTCUT_BLUR_CLASS)).toBe(false);
+            });
+
+            it('should stay blurred on pointer events while the modifiers are still held', () => {
+                holdCmdShift();
+                window.dispatchEvent(new MouseEvent('pointermove', {metaKey: true, shiftKey: true, bubbles: true}));
+
+                expect(document.body.classList.contains(SHORTCUT_BLUR_CLASS)).toBe(true);
+            });
+
+            it('should remove the blur on detach', () => {
+                holdCmdShift();
+                screenshotDetectionManager.unregister();
+
+                expect(document.body.classList.contains(SHORTCUT_BLUR_CLASS)).toBe(false);
+            });
+        });
+
+        it('should not blur on Linux', () => {
+            jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)');
             screenshotDetectionManager.register(callback);
-        });
 
-        it('should trigger callback when Cmd+Shift is held without a third key', () => {
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Meta', metaKey: true, shiftKey: true, bubbles: true}));
+            holdCmdShift();
 
-            jest.advanceTimersByTime(400);
-
-            expect(callback).toHaveBeenCalledTimes(1);
-        });
-
-        it('should not trigger callback when Cmd+Shift is followed by another key', () => {
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Meta', metaKey: true, shiftKey: true, bubbles: true}));
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'z', metaKey: true, shiftKey: true, bubbles: true}));
-
-            jest.advanceTimersByTime(400);
-
-            expect(callback).not.toHaveBeenCalled();
-        });
-
-        it('should cancel detection when modifiers are released', () => {
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Meta', metaKey: true, shiftKey: true, bubbles: true}));
-            window.dispatchEvent(new KeyboardEvent('keyup', {key: 'Meta', metaKey: false, shiftKey: true, bubbles: true}));
-
-            jest.advanceTimersByTime(400);
-
-            expect(callback).not.toHaveBeenCalled();
+            expect(document.body.classList.contains(SHORTCUT_BLUR_CLASS)).toBe(false);
         });
     });
 
-    describe('Windows screenshot detection', () => {
-        beforeEach(() => {
+    describe('PrintScreen detection', () => {
+        it.each([
+            ['Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'keyup'],
+            ['Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'keydown'],
+            ['Linux', 'Mozilla/5.0 (X11; Linux x86_64)', 'keydown'],
+        ])('should warn on %s PrintScreen %s', (_, userAgent, eventType) => {
+            jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+            screenshotDetectionManager.register(callback);
+
+            window.dispatchEvent(new KeyboardEvent(eventType, {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
+
+            expect(callback).toHaveBeenCalledTimes(1);
+        });
+
+        it('should warn once for the keydown and keyup of one press', () => {
             jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
             screenshotDetectionManager.register(callback);
-        });
 
-        it('should trigger immediately on Win+Shift+S', () => {
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Meta', metaKey: true, shiftKey: true, bubbles: true}));
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 's', metaKey: true, shiftKey: true, bubbles: true}));
-
-            expect(callback).toHaveBeenCalledTimes(1);
-        });
-
-        it('should trigger on PrintScreen', () => {
             window.dispatchEvent(new KeyboardEvent('keydown', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
+            window.dispatchEvent(new KeyboardEvent('keyup', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
 
             expect(callback).toHaveBeenCalledTimes(1);
         });
-    });
 
-    describe('throttling', () => {
-        beforeEach(() => {
+        it('should warn again after the throttle window', () => {
             jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
             screenshotDetectionManager.register(callback);
-        });
 
-        it('should throttle rapid triggers', () => {
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
-
-            expect(callback).toHaveBeenCalledTimes(1);
-        });
-
-        it('should allow trigger again after throttle window', () => {
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
-
+            window.dispatchEvent(new KeyboardEvent('keyup', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
             jest.advanceTimersByTime(2100);
-
-            window.dispatchEvent(new KeyboardEvent('keydown', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
+            window.dispatchEvent(new KeyboardEvent('keyup', {key: 'PrintScreen', code: 'PrintScreen', bubbles: true}));
 
             expect(callback).toHaveBeenCalledTimes(2);
         });
     });
 
-    describe('global context menu blocking', () => {
-        it('should block right-click while registered', () => {
-            screenshotDetectionManager.register(callback);
+    it('should not block right-click anywhere in the app', () => {
+        screenshotDetectionManager.register(callback);
 
-            const event = new MouseEvent('contextmenu', {bubbles: true, cancelable: true});
-            const preventSpy = jest.spyOn(event, 'preventDefault');
+        const event = new MouseEvent('contextmenu', {bubbles: true, cancelable: true});
+        window.dispatchEvent(event);
 
-            window.dispatchEvent(event);
-
-            expect(preventSpy).toHaveBeenCalled();
-        });
-
-        it('should not block right-click after all unregistered', () => {
-            screenshotDetectionManager.register(callback);
-            screenshotDetectionManager.unregister();
-
-            const event = new MouseEvent('contextmenu', {bubbles: true, cancelable: true});
-            const preventSpy = jest.spyOn(event, 'preventDefault');
-
-            window.dispatchEvent(event);
-
-            expect(preventSpy).not.toHaveBeenCalled();
-        });
+        expect(event.defaultPrevented).toBe(false);
     });
 
     describe('window blur protection', () => {

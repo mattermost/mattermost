@@ -46,6 +46,8 @@ import type {Props as TimestampProps} from 'components/timestamp/timestamp';
 import InfoSmallIcon from 'components/widgets/icons/info_small_icon';
 
 import {createBurnOnReadDeleteModalHandlers} from 'hooks/useBurnOnReadDeleteModal';
+import {useBurnOnReadScreenshotDetection} from 'hooks/useBurnOnReadScreenshotDetection';
+import {useIsInViewport} from 'hooks/useIsInViewport';
 import Pluggable from 'plugins/pluggable';
 import {getHistory} from 'utils/browser_history';
 import {getArchiveIconComponent} from 'utils/channel_utils';
@@ -349,7 +351,6 @@ function PostComponent(props: Props) {
         const isMeMessage = checkIsMeMessage(post);
         const hovered =
             hover || fileDropdownOpened || dropdownOpened || a11yActive || props.isPostBeingEdited;
-
         return classNames('a11y__section post', {
             'post--highlight': shouldHighlight && !fadeOutHighlight,
             'same--root': hasSameRoot(props),
@@ -401,19 +402,15 @@ function PostComponent(props: Props) {
         typeof post.metadata?.expire_at === 'number' &&
         !showConcealedPlaceholder;
 
-    const handleCopy = useCallback((e: React.ClipboardEvent) => {
+    const blockForRevealedBoR = useCallback((e: React.SyntheticEvent) => {
         if (isRevealedBoR) {
             e.preventDefault();
             e.stopPropagation();
         }
     }, [isRevealedBoR]);
 
-    const handleCut = useCallback((e: React.ClipboardEvent) => {
-        if (isRevealedBoR) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-    }, [isRevealedBoR]);
+    const isRevealedBoRInViewport = useIsInViewport(postRef, isRevealedBoR);
+    useBurnOnReadScreenshotDetection(isRevealedBoRInViewport);
 
     const handleCardClick = (post?: Post) => {
         if (!post) {
@@ -780,7 +777,6 @@ function PostComponent(props: Props) {
                 <BurnOnReadTimerChip
                     expireAt={post.metadata.expire_at as number}
                     onClick={handleTimerChipClick}
-                    isRecipient={post.user_id !== props.currentUserId}
                 />
             );
         }
@@ -810,8 +806,8 @@ function PostComponent(props: Props) {
                 onMouseOver={handleMouseOver}
                 onMouseLeave={handleMouseLeave}
                 autotranslated={props.isChannelAutotranslated}
-                onCopy={handleCopy}
-                onCut={handleCut}
+                onCopy={blockForRevealedBoR}
+                onCut={blockForRevealedBoR}
             >
                 {props.isChannelAutotranslated && isTranslating && (
                     <div className='post-message__shimmer'/>
@@ -948,6 +944,7 @@ function PostComponent(props: Props) {
                             className={postClass}
                             id={isRHS ? undefined : `${post.id}_message`}
                             data-testid='post-body'
+                            onContextMenu={isRevealedBoR ? blockForRevealedBoR : undefined}
                         >
                             {post.failed && <FailedPostOptions post={post}/>}
                             <AutoHeightSwitcher
