@@ -34,13 +34,11 @@ func getRetentionPolicyWithTeamAndChannelIds(t *testing.T, ss store.Store, polic
 	policyWithCounts, err := ss.RetentionPolicy().Get(policyID)
 	require.NoError(t, err)
 	policyWithIds := model.RetentionPolicyWithTeamAndChannelIDs{
-		RetentionPolicy: model.RetentionPolicy{
-			ID:               policyID,
-			DisplayName:      policyWithCounts.DisplayName,
-			PostDurationDays: policyWithCounts.PostDurationDays,
-		},
-		ChannelIDs: make([]string, int(policyWithCounts.ChannelCount)),
-		TeamIDs:    make([]string, int(policyWithCounts.TeamCount)),
+		ID:               policyID,
+		DisplayName:      policyWithCounts.DisplayName,
+		PostDurationDays: policyWithCounts.PostDurationDays,
+		ChannelIDs:       make([]string, int(policyWithCounts.ChannelCount)),
+		TeamIDs:          make([]string, int(policyWithCounts.TeamCount)),
 	}
 	channels, err := ss.RetentionPolicy().GetChannels(policyID, 0, 1000)
 	require.NoError(t, err)
@@ -153,12 +151,10 @@ func deleteTeamsAndChannels(rctx request.CTX, ss store.Store, teamIDs, channelID
 
 func createRetentionPolicyWithTeamAndChannelIds(displayName string, teamIDs, channelIDs []string) *model.RetentionPolicyWithTeamAndChannelIDs {
 	return &model.RetentionPolicyWithTeamAndChannelIDs{
-		RetentionPolicy: model.RetentionPolicy{
-			DisplayName:      displayName,
-			PostDurationDays: new(int64(30)),
-		},
-		TeamIDs:    teamIDs,
-		ChannelIDs: channelIDs,
+		DisplayName:      displayName,
+		PostDurationDays: new(int64(30)),
+		TeamIDs:          teamIDs,
+		ChannelIDs:       channelIDs,
 	}
 }
 
@@ -219,10 +215,8 @@ func testRetentionPolicyStorePatch(t *testing.T, rctx request.CTX, ss store.Stor
 
 	t.Run("modify DisplayName", func(t *testing.T) {
 		patch := &model.RetentionPolicyWithTeamAndChannelIDs{
-			RetentionPolicy: model.RetentionPolicy{
-				ID:          policy.ID,
-				DisplayName: "something new",
-			},
+			ID:          policy.ID,
+			DisplayName: "something new",
 		}
 		_, err := ss.RetentionPolicy().Patch(patch)
 		require.NoError(t, err)
@@ -233,10 +227,8 @@ func testRetentionPolicyStorePatch(t *testing.T, rctx request.CTX, ss store.Stor
 	})
 	t.Run("modify PostDuration", func(t *testing.T) {
 		patch := &model.RetentionPolicyWithTeamAndChannelIDs{
-			RetentionPolicy: model.RetentionPolicy{
-				ID:               policy.ID,
-				PostDurationDays: new(int64(10000)),
-			},
+			ID:               policy.ID,
+			PostDurationDays: new(int64(10000)),
 		}
 		_, err := ss.RetentionPolicy().Patch(patch)
 		require.NoError(t, err)
@@ -256,9 +248,7 @@ func testRetentionPolicyStorePatch(t *testing.T, rctx request.CTX, ss store.Stor
 	})
 	t.Run("clear TeamIds", func(t *testing.T) {
 		patch := &model.RetentionPolicyWithTeamAndChannelIDs{
-			RetentionPolicy: model.RetentionPolicy{
-				ID: policy.ID,
-			},
+			ID:      policy.ID,
 			TeamIDs: make([]string, 0),
 		}
 		_, err := ss.RetentionPolicy().Patch(patch)
@@ -270,9 +260,7 @@ func testRetentionPolicyStorePatch(t *testing.T, rctx request.CTX, ss store.Stor
 	})
 	t.Run("add team which does not exist", func(t *testing.T) {
 		patch := &model.RetentionPolicyWithTeamAndChannelIDs{
-			RetentionPolicy: model.RetentionPolicy{
-				ID: policy.ID,
-			},
+			ID:      policy.ID,
 			TeamIDs: []string{"no_such_team"},
 		}
 		_, err := ss.RetentionPolicy().Patch(patch)
@@ -280,9 +268,7 @@ func testRetentionPolicyStorePatch(t *testing.T, rctx request.CTX, ss store.Stor
 	})
 	t.Run("clear ChannelIds", func(t *testing.T) {
 		patch := &model.RetentionPolicyWithTeamAndChannelIDs{
-			RetentionPolicy: model.RetentionPolicy{
-				ID: policy.ID,
-			},
+			ID:         policy.ID,
 			ChannelIDs: make([]string, 0),
 		}
 		_, err := ss.RetentionPolicy().Patch(patch)
@@ -294,9 +280,7 @@ func testRetentionPolicyStorePatch(t *testing.T, rctx request.CTX, ss store.Stor
 	})
 	t.Run("add channel which does not exist", func(t *testing.T) {
 		patch := &model.RetentionPolicyWithTeamAndChannelIDs{
-			RetentionPolicy: model.RetentionPolicy{
-				ID: policy.ID,
-			},
+			ID:         policy.ID,
 			ChannelIDs: []string{"no_such_channel"},
 		}
 		_, err := ss.RetentionPolicy().Patch(patch)

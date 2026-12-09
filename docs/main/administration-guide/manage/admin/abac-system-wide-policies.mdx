@@ -134,19 +134,24 @@ Disable the policy for the channel by selecting **Remove policy**. You can then 
 
 From Mattermost v11.7, System Admins can define attribute-based **permission policies** that restrict specific user actions in addition to channel membership. Permission policies use the same attribute-based rules as access policies, but they apply to user actions rather than channel access.
 
-Permission policies can be used to restrict the following actions based on user attributes:
+Permission policies are managed in **System Console \> System Attributes \> Permission Policies**, and can be used to restrict the following actions based on user attributes:
 
 - **File upload**: Prevent users who don't match the defined attribute rules from uploading file attachments.
 - **File download**: Prevent users who don't match the defined attribute rules from downloading file attachments.
 - **Create burn-on-read message**: Prevent users who don't match the defined attribute rules from sending burn-on-read messages.
+- **Channel Read Access**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from seeing a channel and reading its content.
+- **Channel Write Access**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from posting, reacting, or otherwise changing a channel's content.
+- **Manage Channel**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from changing a channel's settings, bookmarks, members, or access rules.
+
+The three channel actions apply across every channel except direct and group messages. They're covered in detail in [Channel permission actions](/administration-guide/manage/admin/abac-channel-permission-actions), including how they treat roles that have no policy and how they apply to integrations.
 
 To create a permission policy:
 
 1.  Go to **System Console \> System Attributes \> Permission Policies** and select **Add policy**.
 2.  Enter a unique policy name.
-3.  Under **Who this policy applies to**, select the role the policy applies to: **Guest users**, **Members**, or **System administrators**. System admins also fall back to a **Members** policy when no policy for system admins covers the same permissions.
+3.  Under **Who this policy applies to**, select the role the policy applies to: **Guest users**, **Members**, **System administrators**, or **Bot accounts**. System admins and bots also fall back to a **Members** policy when no policy for their role covers the same permissions.
 4.  Under **User attribute requirements**, define the rules users must meet, in [Simple Mode or Advanced Mode](#define-access-control-policies).
-5.  Under **What permissions are modified**, select **Add permission** and choose **Upload Files**, **Download Files**, or **Create burn-on-read message**.
+5.  Under **What permissions are modified**, select **Add permission** and choose **Upload Files**, **Download Files**, or **Create burn-on-read message**. From Mattermost v12.3, you can also choose **Channel Read Access**, **Channel Write Access**, or **Manage Channel**.
 6.  Optionally, select **Simulate rules** to [preview the outcome](#simulate-access) for specific users.
 7.  Select **Save**.
 

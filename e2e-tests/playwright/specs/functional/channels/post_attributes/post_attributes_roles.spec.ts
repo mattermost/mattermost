@@ -477,7 +477,7 @@ test(
                 await expect(onScreen.container.getByTestId('post-attributes-chips')).toContainText('LOW');
 
                 // * Verify the modal's row is there, locked, with its value and no control
-                await openModalFromPostMenu(channelsPage, onScreen, {keyboard: true});
+                await openModalFromPostMenu(channelsPage, onScreen);
                 await expect(page.locator(MODAL)).toBeVisible();
                 await expect(modalRow(page, sealed)).toContainText('LOW');
                 await expect(modalRow(page, sealed).getByRole('img', {name: LOCKED_REASON})).toBeVisible();

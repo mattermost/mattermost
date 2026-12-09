@@ -78,8 +78,14 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 		}
 
 		if fileDatas != nil {
+			// GetMyClusterInfo returns nil when HA is enabled but not running, e.g. with an empty ClusterName or
+			// a license without the Cluster feature. Treat that node as standalone.
+			var clusterInfo *model.ClusterInfo
 			if cluster := a.Cluster(); cluster != nil && *a.Config().ClusterSettings.Enable {
-				hostname := cluster.GetMyClusterInfo().Hostname
+				clusterInfo = cluster.GetMyClusterInfo()
+			}
+			if clusterInfo != nil {
+				hostname := clusterInfo.Hostname
 				for _, file := range files {
 					// When running in a cluster, the files are generated with the cluster node name as the directory, e.g. 7917b92f9e4c/mattermost.log
 					fileDatas = append(fileDatas, model.FileData{
