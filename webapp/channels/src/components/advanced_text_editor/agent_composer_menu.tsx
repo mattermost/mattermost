@@ -80,7 +80,7 @@ const attachLabel = (
     <FormattedMessage
         id='textbox.agent_menu.attach'
         defaultMessage='Attach files'
-        description='Menu item in the agent composer that opens the file picker. Noun phrase.'
+        description='Menu item in the agent composer that opens the file picker. A verb phrase: the action the menu item performs.'
     />
 );
 

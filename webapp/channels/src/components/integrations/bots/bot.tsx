@@ -909,7 +909,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                                 description={
                                     <FormattedMessage
                                         id='user.settings.tokens.confirmRegenerate.details'
-                                        defaultMessage='Any integrations using it will need to be updated with the new secret. You cannot undo this action.'
+                                        defaultMessage='Any integrations using this token will need to be updated with the new secret. You cannot undo this action.'
                                     />
                                 }
                             />
