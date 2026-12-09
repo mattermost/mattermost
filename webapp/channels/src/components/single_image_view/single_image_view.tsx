@@ -200,7 +200,6 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
                         fileInfo={fileInfo}
                         index={0}
                         handleImageClick={this.openFilePreview}
-                        compactDisplay={compactDisplay}
                         disableThumbnail={true}
                         disableActions={this.props.disableActions}
                     />

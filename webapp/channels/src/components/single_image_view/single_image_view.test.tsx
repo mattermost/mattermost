@@ -337,6 +337,21 @@ describe('components/SingleImageView', () => {
             expect(container.querySelector('[style*="/api/v4/files/"]')).not.toBeInTheDocument();
         });
 
+        test('should keep the filename and preview link visible in compact display when downloads are disabled', () => {
+            const state = {entities: {general: {config: {EnableFileAttachments: 'true', EnableMobileFileDownload: 'false'}}}};
+            const {container} = renderWithContext(
+                <SingleImageView
+                    {...baseProps}
+                    fileInfo={emptyImage}
+                    compactDisplay={true}
+                />,
+                state,
+            );
+
+            expect(container.querySelector('.post-image__name')).toHaveTextContent('empty_img.png');
+            expect(screen.getByRole('link', {name: 'file thumbnail empty_img.png'})).toBeInTheDocument();
+        });
+
         test('should open the preview modal when the file card is clicked', async () => {
             const props = {...baseProps, fileInfo: emptyImage, actions: {...baseProps.actions, openModal: jest.fn()}};
             renderWithContext(<SingleImageView {...props}/>);
