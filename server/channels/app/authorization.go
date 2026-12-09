@@ -307,11 +307,11 @@ func (a *App) SessionHasPermissionToReadPost(rctx request.CTX, session model.Ses
 }
 
 func (a *App) SessionHasPermissionToCategory(rctx request.CTX, session model.Session, userID, teamID, categoryId string) bool {
-	if a.SessionHasPermissionTo(session, model.PermissionEditOtherUsers) {
-		return true
+	if !a.SessionHasPermissionToUser(rctx, session, userID) {
+		return false
 	}
 	category, err := a.GetSidebarCategory(rctx, categoryId)
-	return err == nil && category != nil && category.UserId == session.UserId && category.UserId == userID && category.TeamId == teamID
+	return err == nil && category != nil && category.UserId == userID && category.TeamId == teamID
 }
 
 func (a *App) SessionHasPermissionToUser(rctx request.CTX, session model.Session, userID string) bool {
@@ -337,6 +337,58 @@ func (a *App) SessionHasPermissionToUser(rctx request.CTX, session model.Session
 
 	if user.IsSystemAdmin() {
 		return false
+	}
+
+	return true
+}
+
+func (a *App) SessionHasPermissionToUserCredentials(rctx request.CTX, session model.Session, user *model.User) bool {
+	if user == nil || user.Id == "" {
+		return false
+	}
+	if session.IsUnrestricted() || a.SessionHasPermissionTo(session, model.PermissionManageSystem) {
+		return true
+	}
+	if session.UserId == user.Id {
+		return true
+	}
+	if user.IsSystemAdmin() {
+		return false
+	}
+
+	targetRoleNames := user.GetRoles()
+	targetRoles, err := a.GetRolesByNames(targetRoleNames)
+	if err != nil {
+		rctx.Logger().Error("Failed to get roles from database", mlog.Array("role_names", targetRoleNames), mlog.Err(err))
+		return false
+	}
+
+	callerRoleNames := session.GetUserRoles()
+	callerRoles, err := a.GetRolesByNames(callerRoleNames)
+	if err != nil {
+		rctx.Logger().Error("Failed to get roles from database", mlog.Array("role_names", callerRoleNames), mlog.Err(err))
+		return false
+	}
+
+	callerPerms := make(map[string]struct{})
+	for _, role := range callerRoles {
+		if role.DeleteAt != 0 {
+			continue
+		}
+		for _, perm := range role.Permissions {
+			callerPerms[perm] = struct{}{}
+		}
+	}
+
+	for _, role := range targetRoles {
+		if role.DeleteAt != 0 {
+			continue
+		}
+		for _, perm := range role.Permissions {
+			if _, ok := callerPerms[perm]; !ok {
+				return false
+			}
+		}
 	}
 
 	return true
