@@ -35155,6 +35155,10 @@
     "defaultMessage": "Adding multi-factor authentication will make your account more secure by requiring a code from your mobile phone each time you sign in.",
     "description": "Help text in Settings > Security > Multi-factor Authentication when MFA is not yet set up, explaining the benefit of enabling it."
   },
+  "user.settings.mfa.passkeySessionHint": {
+    "defaultMessage": "You logged in with a passkey. To change multi-factor authentication, log out and log in with your password.",
+    "description": "Shown in Profile > Security in place of the add, remove or reset multi-factor authentication button when the current session started with a passkey, which cannot change multi-factor authentication."
+  },
   "user.settings.mfa.remove": {
     "defaultMessage": "Remove MFA from Account",
     "description": "Button in the Multi-factor Authentication section that disables MFA on the user's account."
