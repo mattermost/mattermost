@@ -4,8 +4,10 @@
 import React from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
+import type {PropertyField} from '@mattermost/types/properties';
+
 import type {AllowedOptions} from 'mattermost-redux/utils/property_utils';
-import {isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {getPropertyFieldOptions, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
 
 import ConfirmModal from 'components/confirm_modal';
 
@@ -35,6 +37,10 @@ export const lockReasons = defineMessages({
         defaultMessage: 'This attribute has too many options to be edited here',
     },
 });
+
+export function optionName(field: PropertyField, optionId: unknown): string {
+    return getPropertyFieldOptions(field).find((option) => option.id === optionId)?.name ?? '';
+}
 
 // A raise under "Can only be raised" can't be undone, so it asks first.
 export function needsRaiseConfirm(allowed: AllowedOptions, stored: unknown, next: unknown): boolean {
