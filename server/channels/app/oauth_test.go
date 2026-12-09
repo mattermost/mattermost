@@ -2085,6 +2085,49 @@ func TestOAuthGrantsAfterSessionsEnded_EdgeCases(t *testing.T) {
 		require.Nil(t, appErr)
 		assert.NotEmpty(t, refreshResp.AccessToken)
 	})
+
+	// Simulates a refresh that ran after the sessions were listed: the grant row now holds a
+	// new access token and refresh token, while the old session is still in Sessions.
+	moveGrant := func(t *testing.T, tokens *model.AccessResponse) string {
+		t.Helper()
+		grant, err := th.App.Srv().Store().OAuth().GetAccessData(tokens.AccessToken)
+		require.NoError(t, err)
+		newRefreshToken := model.NewId()
+		grant.Token = model.NewId()
+		grant.RefreshToken = newRefreshToken
+		_, err = th.App.Srv().Store().OAuth().UpdateAccessData(grant)
+		require.NoError(t, err)
+		return newRefreshToken
+	}
+
+	t.Run("revoke all sessions when a refresh moved the grant to a new token", func(t *testing.T) {
+		user := th.CreateUser(t)
+		oapp := createApp(t)
+		tokens := getTokens(t, oapp, user)
+		newRefreshToken := moveGrant(t, tokens)
+
+		require.Nil(t, th.App.RevokeAllSessions(th.Context, user.Id))
+
+		sessions, appErr := th.App.GetSessions(th.Context, user.Id)
+		require.Nil(t, appErr)
+		assert.Empty(t, sessions)
+		assert.Empty(t, accessDataForUser(t, user.Id, oapp))
+		assertRefreshFails(t, oapp, newRefreshToken)
+	})
+
+	t.Run("password change when a refresh moved the grant to a new token", func(t *testing.T) {
+		user := th.CreateUser(t)
+		oapp := createApp(t)
+		tokens := getTokens(t, oapp, user)
+		newRefreshToken := moveGrant(t, tokens)
+
+		require.Nil(t, th.App.UpdatePassword(th.Context, user, model.NewTestPassword()))
+
+		assert.Empty(t, accessDataForUser(t, user.Id, oapp))
+		_, appErr := th.App.GetSession(tokens.AccessToken)
+		assert.NotNil(t, appErr, "the old OAuth session must be revoked")
+		assertRefreshFails(t, oapp, newRefreshToken)
+	})
 }
 
 func TestOAuthRefreshFailsWhenGrantDeletedDuringRefresh(t *testing.T) {

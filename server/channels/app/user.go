@@ -27,6 +27,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/email"
 	"github.com/mattermost/mattermost/server/v8/channels/app/imaging"
 	"github.com/mattermost/mattermost/server/v8/channels/app/password/hashers"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/app/users"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
@@ -1811,9 +1812,16 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 				continue
 			}
 
-			err := a.RevokeSessionById(rctx, session.Id)
-			if err != nil {
-				return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			if err := a.RevokeSession(rctx, session); err != nil {
+				if !errors.Is(err, platform.GetTokenError) {
+					return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+				}
+				// The grant row can already be gone, for example a concurrent refresh moved it
+				// to a new token. The user-wide delete below removes it either way.
+				if err := a.Srv().Store().Session().Remove(session.Id); err != nil {
+					return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+				}
+				a.ClearSessionCacheForUser(user.Id)
 			}
 		}
 

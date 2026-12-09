@@ -329,7 +329,15 @@ func (ps *PlatformService) RevokeAllSessions(rctx request.CTX, userID string) ([
 	for _, session := range sessions {
 		if session.IsOAuth {
 			if err := ps.RevokeAccessToken(rctx, session.Token); err != nil {
-				return nil, err
+				if !errors.Is(err, GetTokenError) {
+					return nil, err
+				}
+				// The grant row can already be gone, for example a concurrent refresh moved it
+				// to a new token. The user-wide delete below removes it either way.
+				if err := ps.Store.Session().Remove(session.Id); err != nil {
+					return nil, fmt.Errorf("%s: %w", err.Error(), DeleteSessionError)
+				}
+				ps.invalidateSessionAttributes(session.Id)
 			}
 		} else {
 			if err := ps.Store.Session().Remove(session.Id); err != nil {
