@@ -347,7 +347,8 @@ const messages = defineMessages({
     },
     hintSetOnCreateChannel: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.set_on_create_channel',
-        defaultMessage: 'Only the person creating the channel can set it. A channel created without a value never gets one.',
+        defaultMessage: 'Only the person creating the channel can set it. A channel created without a value can\'t be given one later, unless the attribute is required and the channel is unarchived.',
+        description: 'Hint under the "Changing the value" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute. "Unarchived" means restored from the archive, when a missing required value can be filled in.',
     },
     hintSetOnCreatePost: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.set_on_create_post',
