@@ -16,6 +16,9 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
+import {openModal} from 'actions/views/modals';
+import store from 'stores/redux_store';
+
 import ChannelAttributeLabels from 'components/channel_attributes/channel_attribute_labels';
 import {ChannelLabelSurface} from 'components/common/hooks/useChannelLabels';
 import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
@@ -23,9 +26,6 @@ import CustomStatusText from 'components/custom_status/custom_status_text';
 import PopoutButton from 'components/popout_button';
 import Timestamp from 'components/timestamp';
 import Tag from 'components/widgets/tag/tag';
-
-import {openModal} from 'actions/views/modals';
-import store from 'stores/redux_store';
 
 import CallButton from 'plugins/call_button';
 import ChannelHeaderPlug from 'plugins/channel_header_plug';
@@ -41,6 +41,8 @@ import {
 import {canPopout, getPopoutChannelTitle, isChannelPopoutWindow, popoutChannel} from 'utils/popouts/popout_windows';
 import {isEmptyObject} from 'utils/utils';
 
+import type {ChannelMembersModalOverrideRegistration} from 'types/store/plugins';
+
 import ChannelHeaderText from './channel_header_text';
 import ChannelHeaderTitle from './channel_header_title';
 import ChannelInfoButton from './channel_info_button';
@@ -48,7 +50,6 @@ import ChannelJoinRequestCountSync from './channel_join_request_count_sync';
 import HeaderIconWrapper from './components/header_icon_wrapper';
 
 import type {PropsFromRedux} from './index';
-import type {ChannelMembersModalOverrideRegistration} from 'types/store/plugins';
 
 const membersTooltipMessages = defineMessages({
     members: {id: 'channel_header.channelMembers', defaultMessage: 'Members'},

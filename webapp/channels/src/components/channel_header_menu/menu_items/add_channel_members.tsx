@@ -9,11 +9,11 @@ import {AccountPlusOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 
 import {openModal} from 'actions/views/modals';
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 
 import ChannelInviteModal from 'components/channel_invite_modal';
 import * as Menu from 'components/menu';
 
-import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import {ModalIdentifiers} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';

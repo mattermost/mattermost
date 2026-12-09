@@ -9,11 +9,11 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {openModal} from 'actions/views/modals';
 import {showChannelMembers} from 'actions/views/rhs';
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import {getIsRhsOpen, getRhsState} from 'selectors/rhs';
 
 import * as Menu from 'components/menu';
 
-import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import {ModalIdentifiers, RHSStates} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';

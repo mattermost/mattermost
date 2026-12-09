@@ -40,8 +40,8 @@ import {
     closeRightHandSide,
     showChannelMembers,
 } from 'actions/views/rhs';
-import {getRhsState} from 'selectors/rhs';
 import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
+import {getRhsState} from 'selectors/rhs';
 import {makeGetCustomStatus, isCustomStatusEnabled, isCustomStatusExpired} from 'selectors/views/custom_status';
 
 import {getChannelKind} from 'utils/channel_kind';
