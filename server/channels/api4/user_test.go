@@ -4562,7 +4562,6 @@ func TestUserMfaPasskeySession(t *testing.T) {
 	}
 	passkeyProps := model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey}
 
-	// Returns the stored secret so a test can check it was not replaced.
 	setupMfa := func(t *testing.T, userID string, active bool) string {
 		t.Helper()
 		secret, appErr := th.App.GenerateMfaSecret(th.Context, userID)
