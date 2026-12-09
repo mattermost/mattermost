@@ -785,7 +785,7 @@ func (s SqlChannelStore) saveChannelT(transaction *sqlxTxWrapper, channel *model
 		return nil, err // we just pass through the error as-is for now.
 	}
 
-	if channel.Type != model.ChannelTypeDirect && channel.Type != model.ChannelTypeGroup && channel.Type != model.ChannelTypeSpace && maxChannelsPerTeam > 0 {
+	if channel.Type != model.ChannelTypeDirect && channel.Type != model.ChannelTypeGroup && channel.Type != model.ChannelTypeSpace && !channel.HiddenFromChannelList && maxChannelsPerTeam > 0 {
 		var count int64
 		if err := transaction.Get(&count, "SELECT COUNT(0) FROM Channels WHERE TeamId = ? AND DeleteAt = 0 AND HiddenFromChannelList = false AND (Type = ? OR Type = ?)", channel.TeamId, model.ChannelTypeOpen, model.ChannelTypePrivate); err != nil {
 			return nil, errors.Wrapf(err, "save_channel_count: teamId=%s", channel.TeamId)
@@ -1195,8 +1195,11 @@ func (s SqlChannelStore) GetChannels(teamId string, userId string, opts *model.C
 			},
 		).
 		Where(sq.Eq{"ch.Type": messageChannelTypes}).
-		Where(sq.Eq{"ch.HiddenFromChannelList": false}).
 		OrderBy("ch.DisplayName")
+
+	if !opts.IncludeHidden {
+		query = query.Where(sq.Eq{"ch.HiddenFromChannelList": false})
+	}
 
 	if teamId != "" {
 		query = query.Where(sq.Or{
@@ -1620,7 +1623,7 @@ func (s SqlChannelStore) GetPublicChannelsByIdsForTeam(teamId string, channelIds
 
 func (s SqlChannelStore) GetTeamChannels(teamId string) (model.ChannelList, error) {
 	data := model.ChannelList{}
-	query := s.tableSelectQuery.Where(sq.And{sq.Eq{"TeamId": teamId}, sq.Eq{"Type": teamMessageChannelTypes}}).OrderBy("DisplayName")
+	query := s.tableSelectQuery.Where(sq.And{sq.Eq{"TeamId": teamId}, sq.Eq{"Type": teamMessageChannelTypes}, sq.Eq{"HiddenFromChannelList": false}}).OrderBy("DisplayName")
 
 	err := s.GetReplica().SelectBuilder(&data, query)
 	if err != nil {

@@ -4497,20 +4497,35 @@ func TestHiddenChannelSkipsJoinLeaveMessages(t *testing.T) {
 	hidden, appErr := th.App.CreateChannel(th.Context, hidden, false)
 	require.Nil(t, appErr)
 
-	_, appErr = th.App.AddUserToChannel(th.Context, th.BasicUser, hidden, false)
-	require.Nil(t, appErr)
+	t.Run("postJoinChannelMessage is a no-op for hidden channels", func(t *testing.T) {
+		err := th.App.postJoinChannelMessage(th.Context, th.BasicUser, hidden)
+		require.Nil(t, err)
 
-	posts, appErr := th.App.GetPostsPage(th.Context, model.GetPostsOptions{
-		ChannelId: hidden.Id,
-		Page:      0,
-		PerPage:   60,
+		posts, appErr2 := th.App.GetPostsPage(th.Context, model.GetPostsOptions{
+			ChannelId: hidden.Id,
+			Page:      0,
+			PerPage:   60,
+		})
+		require.Nil(t, appErr2)
+		for _, post := range posts.Posts {
+			require.NotEqual(t, model.PostTypeJoinChannel, post.Type,
+				"hidden channel must not get join system posts")
+		}
 	})
-	require.Nil(t, appErr)
 
-	for _, post := range posts.Posts {
-		require.NotEqual(t, model.PostTypeJoinChannel, post.Type,
-			"hidden channel must not get join system posts")
-		require.NotEqual(t, model.PostTypeLeaveChannel, post.Type,
-			"hidden channel must not get leave system posts")
-	}
+	t.Run("postLeaveChannelMessage is a no-op for hidden channels", func(t *testing.T) {
+		err := th.App.postLeaveChannelMessage(th.Context, th.BasicUser, hidden)
+		require.Nil(t, err)
+
+		posts, appErr2 := th.App.GetPostsPage(th.Context, model.GetPostsOptions{
+			ChannelId: hidden.Id,
+			Page:      0,
+			PerPage:   60,
+		})
+		require.Nil(t, appErr2)
+		for _, post := range posts.Posts {
+			require.NotEqual(t, model.PostTypeLeaveChannel, post.Type,
+				"hidden channel must not get leave system posts")
+		}
+	})
 }

@@ -10685,13 +10685,18 @@ func testChannelStoreGetTeamSpaceChannelsForUser(t *testing.T, rctx request.CTX,
 }
 
 func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss store.Store) {
-	teamID := model.NewId()
-	userID := model.NewId()
+	team, tErr := ss.Team().Save(&model.Team{
+		DisplayName: "Hidden Test Team",
+		Name:        NewTestID(),
+		Type:        model.TeamOpen,
+	})
+	require.NoError(t, tErr)
+	teamID := team.Id
 
 	u1 := &model.User{Email: MakeEmail(), Nickname: model.NewId()}
 	_, err := ss.User().Save(rctx, u1)
 	require.NoError(t, err)
-	userID = u1.Id
+	userID := u1.Id
 
 	_, nErr := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: userID}, -1)
 	require.NoError(t, nErr)
@@ -10722,6 +10727,11 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 		require.NoError(t, nErr)
 	}
 
+	// Give both channels unread messages so unread tests are non-vacuous.
+	for _, ch := range []*model.Channel{visible, hidden} {
+		require.NoError(t, ss.Channel().IncrementMentionCount(ch.Id, []string{userID}, false, false))
+	}
+
 	t.Run("Save and Get preserve HiddenFromChannelList", func(t *testing.T) {
 		got, gErr := ss.Channel().Get(hidden.Id, false)
 		require.NoError(t, gErr)
@@ -10738,6 +10748,14 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 		ids := channelIDs(channels)
 		require.Contains(t, ids, visible.Id)
 		require.NotContains(t, ids, hidden.Id)
+	})
+
+	t.Run("GetChannels with IncludeHidden returns hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().GetChannels(teamID, userID, &model.ChannelSearchOpts{IncludeHidden: true})
+		require.NoError(t, gErr)
+		ids := channelIDs(channels)
+		require.Contains(t, ids, visible.Id)
+		require.Contains(t, ids, hidden.Id, "IncludeHidden must return hidden channels for lifecycle operations")
 	})
 
 	t.Run("GetChannelsByUser excludes hidden", func(t *testing.T) {
@@ -10806,39 +10824,56 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 	})
 
 	t.Run("GetChannelsWithUnreadsAndWithMentions excludes hidden", func(t *testing.T) {
-		unreads, _, _, gErr := ss.Channel().GetChannelsWithUnreadsAndWithMentions(rctx, []string{visible.Id, hidden.Id}, userID, model.StringMap{})
+		_, mentions, _, gErr := ss.Channel().GetChannelsWithUnreadsAndWithMentions(rctx, []string{visible.Id, hidden.Id}, userID, model.StringMap{})
 		require.NoError(t, gErr)
-		require.NotContains(t, unreads, hidden.Id)
+		require.Contains(t, mentions, visible.Id, "visible channel with mentions must appear")
+		require.NotContains(t, mentions, hidden.Id, "hidden channel must not appear")
 	})
 
 	t.Run("GetTeamChannelsWithUnreadAndMentions excludes hidden", func(t *testing.T) {
-		unreads, _, _, gErr := ss.Channel().GetTeamChannelsWithUnreadAndMentions(rctx, teamID, userID, model.StringMap{})
+		_, mentions, _, gErr := ss.Channel().GetTeamChannelsWithUnreadAndMentions(rctx, teamID, userID, model.StringMap{})
 		require.NoError(t, gErr)
-		require.NotContains(t, unreads, hidden.Id)
+		require.Contains(t, mentions, visible.Id, "visible channel with mentions must appear")
+		require.NotContains(t, mentions, hidden.Id, "hidden channel must not appear")
 	})
 
 	t.Run("Autocomplete excludes hidden", func(t *testing.T) {
-		channels, gErr := ss.Channel().Autocomplete(rctx, userID, "Hidden", false, false)
+		channels, gErr := ss.Channel().Autocomplete(rctx, userID, "Channel", false, false)
 		require.NoError(t, gErr)
+		found := false
 		for _, ch := range channels {
 			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in Autocomplete")
+			if ch.Id == visible.Id {
+				found = true
+			}
 		}
+		require.True(t, found, "visible channel must appear in Autocomplete")
 	})
 
 	t.Run("AutocompleteInTeam excludes hidden", func(t *testing.T) {
-		channels, gErr := ss.Channel().AutocompleteInTeam(rctx, teamID, userID, "Hidden", false, false)
+		channels, gErr := ss.Channel().AutocompleteInTeam(rctx, teamID, userID, "Channel", false, false)
 		require.NoError(t, gErr)
+		found := false
 		for _, ch := range channels {
 			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in AutocompleteInTeam")
+			if ch.Id == visible.Id {
+				found = true
+			}
 		}
+		require.True(t, found, "visible channel must appear in AutocompleteInTeam")
 	})
 
 	t.Run("AutocompleteInTeamForSearch excludes hidden", func(t *testing.T) {
-		channels, gErr := ss.Channel().AutocompleteInTeamForSearch(teamID, userID, "Hidden", false)
+		channels, gErr := ss.Channel().AutocompleteInTeamForSearch(teamID, userID, "Channel", false)
 		require.NoError(t, gErr)
+		found := false
 		for _, ch := range channels {
 			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in AutocompleteInTeamForSearch")
+			if ch.Id == visible.Id {
+				found = true
+			}
 		}
+		require.True(t, found, "visible channel must appear in AutocompleteInTeamForSearch")
 	})
 
 	t.Run("SearchInTeam excludes hidden", func(t *testing.T) {

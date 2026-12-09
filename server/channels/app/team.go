@@ -1238,6 +1238,7 @@ func (a *App) leaveTeam(rctx request.CTX, team *model.Team, user *model.User, re
 	var nErr error
 	if channelList, nErr = a.Srv().Store().Channel().GetChannels(team.Id, user.Id, &model.ChannelSearchOpts{
 		IncludeDeleted: true,
+		IncludeHidden:  true,
 		LastDeleteAt:   0,
 	}); nErr != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
