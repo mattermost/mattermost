@@ -2392,11 +2392,11 @@ func testListValuesOutsideOptions(t *testing.T, rctx request.CTX, ss store.Store
 
 	t.Run("should count each target type and page through one", func(t *testing.T) {
 		g, channelField, postField := model.NewId(), model.NewId(), model.NewId()
-		ranks := map[string]int{optA: 1, optC: 3}
+		ranks := map[string]int{optA: 1, optB: 2, optC: 3}
 		channels := []string{model.NewId(), model.NewId()}
 		slices.Sort(channels)
 		for _, id := range channels {
-			put(t, g, channelField, model.PropertyValueTargetTypeChannel, id, `"`+optC+`"`)
+			put(t, g, channelField, model.PropertyValueTargetTypeChannel, id, `"`+optB+`"`)
 		}
 		post := put(t, g, postField, model.PropertyValueTargetTypePost, model.NewId(), `"`+optC+`"`)
 		queries := []store.OutsideOptionsQuery{
