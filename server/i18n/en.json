@@ -7078,6 +7078,66 @@
     "description": "API error returned when the server fails to save an audit log record."
   },
   {
+    "id": "app.authentication_policy.built_in.app_error",
+    "translation": "Built-in authentication policies cannot be changed or deleted here. Default follows the MFA page, and Emergency access has its own settings.",
+    "description": "Error when an admin tries to edit or delete the built-in Default or Emergency access policy through the generic authentication policy routes."
+  },
+  {
+    "id": "app.authentication_policy.delete.app_error",
+    "translation": "Unable to delete the authentication policy.",
+    "description": "Error when an authentication policy cannot be deleted from the database."
+  },
+  {
+    "id": "app.authentication_policy.disabled.app_error",
+    "translation": "Authentication policies are not available on this server.",
+    "description": "Error when authentication policies are requested while the server runs without the multi auth-policy feature."
+  },
+  {
+    "id": "app.authentication_policy.expression.app_error",
+    "translation": "An expression in the authentication policy is not valid: {{.Reason}}",
+    "description": "Error when the Who expression or an extra condition of an authentication policy does not compile. Reason is the compiler's message, in English."
+  },
+  {
+    "id": "app.authentication_policy.get.app_error",
+    "translation": "Unable to read the authentication policies.",
+    "description": "Error when the authentication policies, or a session policy one of them names, cannot be read from the database."
+  },
+  {
+    "id": "app.authentication_policy.license.app_error",
+    "translation": "Your license does not include authentication policies. You can view, turn off and delete existing policies.",
+    "description": "Error when an admin adds, edits or reorders authentication policies without an Enterprise or higher license. Viewing, turning off and deleting stay allowed."
+  },
+  {
+    "id": "app.authentication_policy.not_found.app_error",
+    "translation": "The authentication policy was not found.",
+    "description": "Error when an authentication policy with the requested ID does not exist."
+  },
+  {
+    "id": "app.authentication_policy.order.app_error",
+    "translation": "The new order must list every authentication policy you created exactly once, and no built-in policy.",
+    "description": "Error when a reorder request does not name each admin-created authentication policy exactly once, or names a built-in one."
+  },
+  {
+    "id": "app.authentication_policy.save.app_error",
+    "translation": "Unable to save the authentication policy.",
+    "description": "Error when an authentication policy, or the order of the policies, cannot be saved to the database."
+  },
+  {
+    "id": "app.authentication_policy.session_policy_not_found.app_error",
+    "translation": "The session policy the authentication policy attaches does not exist.",
+    "description": "Error when an authentication policy names a session policy ID that does not exist."
+  },
+  {
+    "id": "app.authentication_policy.tier.app_error",
+    "translation": "Attributes, groups, email domains and extra conditions in authentication policies need an Enterprise Advanced license. Use roles only, or turn the policy off.",
+    "description": "Error when an authentication policy uses something only Enterprise Advanced provides, under an Enterprise or Entry license."
+  },
+  {
+    "id": "app.authentication_policy.unavailable.app_error",
+    "translation": "Authentication policies cannot be checked on this server.",
+    "description": "Error when the server build cannot check the expressions of an authentication policy."
+  },
+  {
     "id": "app.bot.createbot.internal_error",
     "translation": "Unable to save the bot.",
     "description": "Internal API error when saving a new bot account to the database fails."
@@ -17398,6 +17458,66 @@
     "id": "model.app_error.internal_error",
     "translation": "An internal error occurred.",
     "description": "Generic fallback returned to API clients when an unexpected internal error (one without a more specific error) reaches the API; shown as the error message, so keep it short and user-facing."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.allowed_provider_ids.app_error",
+    "translation": "Choose at least one allowed sign-in provider, each once.",
+    "description": "Validation error for the allowed sign-in providers of an authentication policy: none, an unknown provider, or a repeated one."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.built_in.app_error",
+    "translation": "A policy you create cannot be built in.",
+    "description": "Validation error when a request tries to create or edit an authentication policy marked as built in."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.extra_conditions.app_error",
+    "translation": "A policy has at most 10 extra conditions, each with an expression and an outcome of require MFA or refuse.",
+    "description": "Validation error for authentication policy extra conditions: too many, an empty or too long expression, or an unknown outcome."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.id.app_error",
+    "translation": "Invalid authentication policy ID.",
+    "description": "Validation error for an authentication policy whose ID is not a valid ID."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.if_no_method.app_error",
+    "translation": "Say what happens to a person with no MFA method: ask them to set one up, or refuse the sign-in.",
+    "description": "Validation error when an authentication policy requires MFA without saying what happens to people who have no method set up, or names an unknown choice."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.mfa_methods.app_error",
+    "translation": "Choose the MFA methods that count from authenticator app and MFA at the sign-in provider, each once. A policy that requires MFA needs at least one.",
+    "description": "Validation error for the MFA methods of an authentication policy."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.mode.app_error",
+    "translation": "The policy mode must be enforced, report only or off.",
+    "description": "Validation error for an authentication policy mode that is not one of the allowed values."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.name.app_error",
+    "translation": "The policy name must be 1 to 64 characters, without leading or trailing spaces.",
+    "description": "Validation error for an authentication policy name that is empty, too long or has surrounding spaces."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.named_account_ids.app_error",
+    "translation": "Only the Emergency access policy names accounts.",
+    "description": "Validation error when an admin-created authentication policy lists named accounts, which only the built-in Emergency access policy may hold."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.session_policy_id.app_error",
+    "translation": "Invalid session policy ID.",
+    "description": "Validation error when an authentication policy attaches a session policy by an invalid ID."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.settings.app_error",
+    "translation": "Only built-in policies hold settings.",
+    "description": "Validation error when an admin-created authentication policy carries built-in settings, such as the MFA page values."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.who.app_error",
+    "translation": "Say who the policy applies to, in at most 4096 characters.",
+    "description": "Validation error for an authentication policy whose Who expression is empty or too long."
   },
   {
     "id": "model.authorize.is_valid.auth_code.app_error",

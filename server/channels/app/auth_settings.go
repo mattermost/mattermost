@@ -36,6 +36,10 @@ func (s *Server) setupMultiAuthPolicySettings() error {
 		return err
 	}
 	s.reportCopiedSettingsDrift()
+	if err := s.loadAuthenticationPolicies(); err != nil {
+		return err
+	}
+	s.authPolicies.startRefresh(s.refreshAuthenticationPolicies)
 	return nil
 }
 
@@ -92,6 +96,7 @@ func (a *App) ReloadAuthSettings() error {
 	if err := a.Srv().loadAuthSettingsOverlay(); err != nil {
 		return err
 	}
+	a.Srv().refreshAuthenticationPolicies()
 	if a.Cluster() != nil {
 		a.Cluster().SendClusterMessage(&model.ClusterMessage{
 			Event:            model.ClusterEventAuthSettingsChanged,
@@ -111,6 +116,7 @@ func (s *Server) clusterAuthSettingsChangedHandler(_ *model.ClusterMessage) {
 	if err := s.loadAuthSettingsOverlay(); err != nil {
 		s.Log().Error("Failed to reload the authentication settings after a change on another node; keeping the last values read", mlog.Err(err))
 	}
+	s.refreshAuthenticationPolicies()
 }
 
 // copiedSettingsWriter saves a change to a copied setting, made by saving
@@ -131,6 +137,7 @@ func (w *copiedSettingsWriter) WriteOverlay(changes config.Overlay) error {
 func (w *copiedSettingsWriter) OverlayWritten(changes config.Overlay) {
 	keys := slices.Sorted(maps.Keys(changes))
 	w.srv.Log().Info("Saved settings copied into the built-in policies; config keeps its values", mlog.Array("keys", keys))
+	w.srv.refreshAuthenticationPolicies()
 	if cluster := w.srv.platform.Cluster(); cluster != nil {
 		cluster.SendClusterMessage(&model.ClusterMessage{
 			Event:            model.ClusterEventAuthSettingsChanged,

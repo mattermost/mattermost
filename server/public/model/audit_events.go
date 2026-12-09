@@ -33,6 +33,14 @@ const (
 	AuditEventSessionAttributesChange = "sessionAttributesChange" // session attributes initially observed or changed during a session
 )
 
+// Authentication Policies
+const (
+	AuditEventCreateAuthenticationPolicy    = "createAuthenticationPolicy"    // create authentication policy
+	AuditEventDeleteAuthenticationPolicy    = "deleteAuthenticationPolicy"    // delete authentication policy
+	AuditEventReorderAuthenticationPolicies = "reorderAuthenticationPolicies" // change the order of authentication policies
+	AuditEventUpdateAuthenticationPolicy    = "updateAuthenticationPolicy"    // update authentication policy
+)
+
 // Audit & Certificates
 const (
 	AuditEventAddAuditLogCertificate    = "addAuditLogCertificate"    // add certificate for secure audit log transmission

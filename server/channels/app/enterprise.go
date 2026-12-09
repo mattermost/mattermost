@@ -128,6 +128,12 @@ func RegisterAutoTranslationInterface(f func(*Server) einterfaces.AutoTranslatio
 	autoTranslationInterface = f
 }
 
+var authenticationPolicyInterface func(*App) einterfaces.AuthenticationPolicyInterface
+
+func RegisterAuthenticationPolicyInterface(f func(*App) einterfaces.AuthenticationPolicyInterface) {
+	authenticationPolicyInterface = f
+}
+
 var intuneInterface func(*App) einterfaces.IntuneInterface
 
 func RegisterIntuneInterface(f func(*App) einterfaces.IntuneInterface) {

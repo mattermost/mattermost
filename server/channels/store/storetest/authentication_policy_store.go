@@ -22,6 +22,9 @@ func TestAuthenticationPolicyStore(t *testing.T, rctx request.CTX, ss store.Stor
 	t.Run("ApplySettingsCopyWithoutPolicies", func(t *testing.T) { testAuthenticationPolicyApplySettingsCopyWithoutPolicies(t, ss, s) })
 	t.Run("SaveCopiedSettings", func(t *testing.T) { testAuthenticationPolicySaveCopiedSettings(t, ss, s) })
 	t.Run("Errors", func(t *testing.T) { testAuthenticationPolicyErrors(t, ss, s) })
+	t.Run("CustomPolicies", func(t *testing.T) { testAuthenticationPolicyCustomPolicies(t, ss, s) })
+	t.Run("CustomPoliciesConcurrently", func(t *testing.T) { testAuthenticationPolicyCustomPoliciesConcurrently(t, ss, s) })
+	t.Run("CustomPolicyErrors", func(t *testing.T) { testAuthenticationPolicyCustomPolicyErrors(t, ss, s) })
 }
 
 func resetAuthenticationPolicies(t *testing.T, s SqlStore) {
@@ -345,4 +348,200 @@ func testAuthenticationPolicySaveCopiedSettings(t *testing.T, ss store.Store, s 
 		require.NoError(t, err)
 		require.Error(t, policies.SaveCopiedSettings(model.SettingsCopyRelease1A, change))
 	})
+}
+
+func newTestCustomPolicy(name string) *model.AuthenticationPolicy {
+	now := model.GetMillis()
+	return &model.AuthenticationPolicy{
+		Id:                 model.NewId(),
+		Name:               name,
+		Mode:               model.AuthenticationPolicyModeEnforced,
+		Who:                `"system_admin" in user.roles`,
+		MfaRequired:        true,
+		MfaMethods:         model.StringArray{model.SignInMfaTOTP},
+		IfNoMethod:         model.AuthenticationPolicyIfNoMethodSetUp,
+		AllowedProviderIds: model.StringArray{model.SignInProviderEmail},
+		CreateAt:           now,
+		UpdateAt:           now,
+	}
+}
+
+// policyNames returns the names of every policy in order.
+func policyNames(t *testing.T, policies store.AuthenticationPolicyStore) []string {
+	t.Helper()
+	all, err := policies.GetAll()
+	require.NoError(t, err)
+	names := make([]string, 0, len(all))
+	for i, p := range all {
+		assert.Equal(t, i, p.Position, "positions have no gaps")
+		names = append(names, p.Name)
+	}
+	return names
+}
+
+func testAuthenticationPolicyCustomPolicies(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+	require.NoError(t, policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()))
+	assert.Equal(t, []string{"Emergency access", "Default"}, policyNames(t, policies))
+
+	admins := newTestCustomPolicy("Admins")
+	admins.ExtraConditions = []model.AuthenticationPolicyCondition{
+		{Expression: `!signin.ip_address.inCIDR("10.0.0.0/8")`, Outcome: model.AuthenticationPolicyOutcomeRefuse},
+	}
+	saved, err := policies.Save(admins)
+	require.NoError(t, err)
+	assert.Equal(t, 1, saved.Position)
+
+	guests := newTestCustomPolicy("Guests")
+	guests.Who = "user.guest"
+	_, err = policies.Save(guests)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Emergency access", "Admins", "Guests", "Default"}, policyNames(t, policies),
+		"a new policy goes just above Default")
+
+	got, err := policies.Get(admins.Id)
+	require.NoError(t, err)
+	assert.Equal(t, admins.ExtraConditions, got.ExtraConditions)
+	assert.Equal(t, admins.MfaMethods, got.MfaMethods)
+	assert.Empty(t, got.BuiltIn)
+
+	t.Run("update keeps the position", func(t *testing.T) {
+		changed := got.Clone()
+		changed.Name = "System admins"
+		changed.Mode = model.AuthenticationPolicyModeReportOnly
+		changed.ExtraConditions = nil
+		changed.AllowedProviderIds = model.StringArray{model.SignInProviderEmail, model.SignInProviderSaml}
+		changed.UpdateAt = got.UpdateAt + 1
+		updated, err := policies.Update(changed)
+		require.NoError(t, err)
+		assert.Equal(t, 1, updated.Position)
+		assert.Equal(t, "System admins", updated.Name)
+		assert.Equal(t, model.AuthenticationPolicyModeReportOnly, updated.Mode)
+		assert.Empty(t, updated.ExtraConditions)
+		assert.NotNil(t, updated.ExtraConditions)
+		assert.Equal(t, changed.AllowedProviderIds, updated.AllowedProviderIds)
+		assert.Equal(t, got.CreateAt, updated.CreateAt)
+	})
+
+	t.Run("update never changes a built-in policy", func(t *testing.T) {
+		defaultPolicy, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+		require.NoError(t, err)
+		defaultPolicy.Name = "Renamed"
+		_, err = policies.Update(defaultPolicy)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+		again, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+		require.NoError(t, err)
+		assert.Equal(t, "Default", again.Name)
+	})
+
+	t.Run("reorder moves only the policies admins created", func(t *testing.T) {
+		require.NoError(t, policies.Reorder([]string{guests.Id, admins.Id}))
+		assert.Equal(t, []string{"Emergency access", "Guests", "System admins", "Default"}, policyNames(t, policies))
+
+		var invalid *store.ErrInvalidInput
+		emergency, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInEmergencyAccess)
+		require.NoError(t, err)
+		for name, ids := range map[string][]string{
+			"one missing":   {guests.Id},
+			"repeated":      {guests.Id, guests.Id},
+			"unknown":       {guests.Id, model.NewId()},
+			"built-in":      {guests.Id, admins.Id, emergency.Id},
+			"built-in swap": {guests.Id, emergency.Id},
+		} {
+			require.ErrorAs(t, policies.Reorder(ids), &invalid, name)
+		}
+		assert.Equal(t, []string{"Emergency access", "Guests", "System admins", "Default"}, policyNames(t, policies))
+	})
+
+	t.Run("delete closes the gap", func(t *testing.T) {
+		require.NoError(t, policies.Delete(guests.Id))
+		assert.Equal(t, []string{"Emergency access", "System admins", "Default"}, policyNames(t, policies))
+		_, err := policies.Get(guests.Id)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+		require.ErrorAs(t, policies.Delete(guests.Id), &nfErr)
+	})
+
+	t.Run("built-in policies cannot be deleted", func(t *testing.T) {
+		var nfErr *store.ErrNotFound
+		for _, builtIn := range []string{model.AuthenticationPolicyBuiltInEmergencyAccess, model.AuthenticationPolicyBuiltInDefault} {
+			p, err := policies.GetBuiltIn(builtIn)
+			require.NoError(t, err)
+			require.ErrorAs(t, policies.Delete(p.Id), &nfErr)
+		}
+		assert.Equal(t, []string{"Emergency access", "System admins", "Default"}, policyNames(t, policies))
+	})
+
+	t.Run("session policies are read by ID", func(t *testing.T) {
+		sso, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInSSO)
+		require.NoError(t, err)
+		got, err := policies.GetSessionPolicy(sso.Id)
+		require.NoError(t, err)
+		assert.Equal(t, sso, got)
+		_, err = policies.GetSessionPolicy(model.NewId())
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+	})
+}
+
+func testAuthenticationPolicyCustomPoliciesConcurrently(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+	require.NoError(t, policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()))
+
+	const n = 8
+	var wg sync.WaitGroup
+	errs := make([]error, n)
+	for i := range n {
+		wg.Go(func() {
+			_, errs[i] = policies.Save(newTestCustomPolicy("Policy"))
+		})
+	}
+	wg.Wait()
+	for _, err := range errs {
+		require.NoError(t, err)
+	}
+	names := policyNames(t, policies)
+	require.Len(t, names, n+2)
+	assert.Equal(t, "Emergency access", names[0])
+	assert.Equal(t, "Default", names[n+1])
+}
+
+func testAuthenticationPolicyCustomPolicyErrors(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+
+	var invalid *store.ErrInvalidInput
+	builtIn := newTestCustomPolicy("Built in")
+	builtIn.BuiltIn = model.AuthenticationPolicyBuiltInDefault
+	_, err := policies.Save(builtIn)
+	require.ErrorAs(t, err, &invalid)
+
+	_, err = policies.Save(newTestCustomPolicy("Before seeding"))
+	require.Error(t, err, "nothing is added before the built-in policies exist")
+	require.Error(t, policies.Delete(model.NewId()))
+	require.Error(t, policies.Reorder(nil))
+
+	require.NoError(t, policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()))
+	bad := newTestCustomPolicy("bad\x00name")
+	_, err = policies.Save(bad)
+	require.Error(t, err)
+	assert.Equal(t, 2, countRows(t, s, "AuthenticationPolicies"), "a failed save leaves nothing behind")
+
+	good, err := policies.Save(newTestCustomPolicy("Good"))
+	require.NoError(t, err)
+	good.Name = "bad\x00name"
+	_, err = policies.Update(good)
+	require.Error(t, err)
+	_, err = policies.Get("bad\x00id")
+	require.Error(t, err)
+	_, err = policies.GetSessionPolicy("bad\x00id")
+	require.Error(t, err)
+
+	_, err = s.GetMaster().Exec(`UPDATE AuthenticationPolicies SET ExtraConditions = '{}' WHERE Id = $1`, good.Id)
+	require.NoError(t, err)
+	_, err = policies.GetAll()
+	require.Error(t, err, "conditions that are not a list do not read")
 }

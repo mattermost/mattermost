@@ -322,6 +322,10 @@ func (c *Client4) postsEphemeralRoute() clientRoute {
 	return newClientRoute("posts").Join("ephemeral")
 }
 
+func (c *Client4) authenticationPoliciesRoute() clientRoute {
+	return newClientRoute("authentication_policies")
+}
+
 func (c *Client4) configRoute() clientRoute {
 	return newClientRoute("config")
 }
@@ -4657,6 +4661,65 @@ func (c *Client4) ReloadConfig(ctx context.Context) (*Response, error) {
 	}
 	defer closeBody(r)
 	return BuildResponse(r), nil
+}
+
+// GetAuthenticationPolicies returns every authentication policy in order,
+// Emergency access first and Default last.
+func (c *Client4) GetAuthenticationPolicies(ctx context.Context) ([]*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.authenticationPoliciesRoute(), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*AuthenticationPolicy](r)
+}
+
+func (c *Client4) GetAuthenticationPolicy(ctx context.Context, policyID string) (*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.authenticationPoliciesRoute().Join(policyID), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicy](r)
+}
+
+// CreateAuthenticationPolicy adds a policy just above the Default policy.
+func (c *Client4) CreateAuthenticationPolicy(ctx context.Context, policy *AuthenticationPolicy) (*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.authenticationPoliciesRoute(), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicy](r)
+}
+
+func (c *Client4) UpdateAuthenticationPolicy(ctx context.Context, policy *AuthenticationPolicy) (*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIPutJSON(ctx, c.authenticationPoliciesRoute().Join(policy.Id), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicy](r)
+}
+
+func (c *Client4) DeleteAuthenticationPolicy(ctx context.Context, policyID string) (*Response, error) {
+	r, err := c.doAPIDelete(ctx, c.authenticationPoliciesRoute().Join(policyID))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// ReorderAuthenticationPolicies puts the policies admins created in the order
+// of ids and returns every policy in the new order.
+func (c *Client4) ReorderAuthenticationPolicies(ctx context.Context, ids []string) ([]*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIPutJSON(ctx, c.authenticationPoliciesRoute().Join("order"), AuthenticationPolicyOrder{Ids: ids})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*AuthenticationPolicy](r)
 }
 
 // GetCopiedSettings reports which settings were copied from config into the

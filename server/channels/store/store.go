@@ -877,7 +877,21 @@ type AuthenticationPolicyStore interface {
 	// existing ones as they are.
 	SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error
 	GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error)
+	// GetAll returns every authentication policy, built-in ones included, in
+	// order: Emergency access first and Default last.
+	GetAll() ([]*model.AuthenticationPolicy, error)
+	Get(id string) (*model.AuthenticationPolicy, error)
+	// Save adds a policy an admin created just above the Default policy.
+	Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
+	// Update changes a policy an admin created. It keeps its position.
+	Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
+	// Delete removes a policy an admin created.
+	Delete(id string) error
+	// Reorder puts the policies admins created in the order of ids, which
+	// names each of them once.
+	Reorder(ids []string) error
 	GetBuiltInSessionPolicy(builtIn string) (*model.SessionPolicy, error)
+	GetSessionPolicy(id string) (*model.SessionPolicy, error)
 	GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error)
 	// ApplySettingsCopy writes the copied values into the built-in policies
 	// together with the copy record, unless a record with the same ID exists.
