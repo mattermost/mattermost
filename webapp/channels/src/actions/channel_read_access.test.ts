@@ -260,6 +260,44 @@ describe('reconcileChannelReadAccess when read access comes back', () => {
         expect(mentionOfA(store)).toBeUndefined();
         expect(membershipOfA(store)).toBeUndefined();
     });
+
+    // Kept without its membership, the channel would go on resolving in ~mentions after
+    // access went again, since only channels with a membership are checked.
+    it('retries the restore on the next run when the membership fails to load', async () => {
+        const store = setup();
+
+        readable = [channelB];
+        await reconcile(store);
+
+        readable = [channelA, channelB];
+        (fetchChannelsAndMembers as jest.Mock).mockImplementationOnce(() => async () => ({error: new Error('network')}));
+        await reconcile(store);
+        expect(mentionOfA(store)).toBeUndefined();
+        expect(membershipOfA(store)).toBeUndefined();
+
+        await reconcile(store);
+        expect(mentionOfA(store)).toBe(channelA.display_name);
+        expect(membershipOfA(store)).toBeDefined();
+    });
+
+    // The sidebar shows only the channels in a category, and a channel with its membership
+    // back would not be restored again.
+    it('retries the restore on the next run when the categories fail to load', async () => {
+        const store = setup();
+
+        readable = [channelB];
+        await reconcile(store);
+
+        readable = [channelA, channelB];
+        (fetchMyCategories as jest.Mock).mockImplementationOnce(() => async () => ({error: new Error('network')}));
+        await reconcile(store);
+        expect(membershipOfA(store)).toBeUndefined();
+
+        await reconcile(store);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(2);
+        expect(mentionOfA(store)).toBe(channelA.display_name);
+        expect(membershipOfA(store)).toBeDefined();
+    });
 });
 
 describe('reconcileChannelReadAccessWithJitter', () => {

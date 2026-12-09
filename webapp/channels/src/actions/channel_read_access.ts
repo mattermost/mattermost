@@ -40,12 +40,23 @@ async function restoreRegainedChannels(doDispatch: DispatchFunc, doGetState: Get
 
     // The server filters both by read access, so neither brings back a channel still denied.
     const teamIds = new Set(regained.map((channel) => channel.team_id));
-    await Promise.all([...teamIds].flatMap((teamId) => [
-        doDispatch(fetchChannelsAndMembers(teamId)),
-        doDispatch(fetchMyCategories(teamId)),
-    ]));
+    const failedTeamIds = new Set<string>();
+    await Promise.all([...teamIds].map(async (teamId) => {
+        const results = await Promise.all([
+            doDispatch(fetchChannelsAndMembers(teamId)),
+            doDispatch(fetchMyCategories(teamId)),
+        ]);
+        if (results.some((result) => (result as {error?: unknown} | undefined)?.error)) {
+            failedTeamIds.add(teamId);
+        }
+    }));
 
-    return regained.map((channel) => channel.id);
+    // The channels that did not come back. The caller drops them again, so the next run
+    // finds them without a membership and fetches both anew.
+    const myMembersAfter = getMyChannelMemberships(doGetState());
+    return regained.
+        filter((channel) => failedTeamIds.has(channel.team_id) || !myMembersAfter[channel.id]).
+        map((channel) => channel.id);
 }
 
 /**
@@ -73,10 +84,9 @@ async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
 
     const stillAccessible = new Set((channels as Channel[]).map((channel) => channel.id));
 
-    const regained = await restoreRegainedChannels(doDispatch, doGetState, channels as Channel[]);
+    const notRestored = await restoreRegainedChannels(doDispatch, doGetState, channels as Channel[]);
 
     const after = doGetState();
-    const myMembers = getMyChannelMemberships(after);
     const dropped = [
         ...knownChannelIds.filter((channelId) => {
             if (stillAccessible.has(channelId)) {
@@ -86,7 +96,7 @@ async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
             return Boolean(channel) && isGoverned(channel);
         }),
 
-        ...regained.filter((channelId) => !myMembers[channelId] && Boolean(after.entities.channels.channels[channelId])),
+        ...notRestored.filter((channelId) => Boolean(after.entities.channels.channels[channelId])),
     ];
 
     if (dropped.length === 0) {
