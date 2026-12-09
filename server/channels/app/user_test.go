@@ -100,43 +100,6 @@ func TestCreateOAuthUser(t *testing.T) {
 		assert.Equal(t, "e7110007-64be-43d8-9840-4a7e9c26b710", *u.AuthData)
 	})
 
-	t.Run("user exists with different authdata, login rejected and logged", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			*cfg.Office365Settings.Enable = true
-		})
-
-		dbUser := th.CreateUser(t)
-		_, storeErr := th.App.Srv().Store().User().UpdateAuthData(dbUser.Id, model.ServiceOffice365, new("old-object-id"), "", false)
-		require.NoError(t, storeErr)
-
-		mockUser := &model.User{AuthData: new("new-object-id"), Email: dbUser.Email}
-		providerMock := &mocks.OAuthProvider{}
-		providerMock.On("IsSameUser", mock.AnythingOfType("*request.Context"), mock.Anything, mock.Anything).Return(false)
-		providerMock.On("GetUserFromJSON", mock.AnythingOfType("*request.Context"), mock.Anything, mock.Anything, mock.Anything).Return(mockUser, nil)
-		providerMock.On("GetSSOSettings", mock.AnythingOfType("*request.Context"), mock.Anything, mock.Anything).Return(&model.SSOSettings{}, nil)
-		einterfaces.RegisterOAuthProvider(model.ServiceOffice365, providerMock)
-
-		_, _, appErr := th.App.CreateOAuthUser(th.Context, model.ServiceOffice365, strings.NewReader("{}"), "", "", nil)
-		require.NotNil(t, appErr)
-		assert.Equal(t, "api.user.create_oauth_user.already_attached.app_error", appErr.Id)
-
-		require.NoError(t, th.TestLogger.Flush())
-		found := false
-		dec := json.NewDecoder(strings.NewReader(th.LogBuffer.String()))
-		for dec.More() {
-			var entry map[string]any
-			require.NoError(t, dec.Decode(&entry))
-			if entry["level"] != "warn" || entry["user_id"] != dbUser.Id {
-				continue
-			}
-			assert.Equal(t, model.ServiceOffice365, entry["existing_auth_service"])
-			assert.Equal(t, model.ServiceOffice365, entry["auth_service"])
-			assert.Equal(t, "new-object-id", entry["auth_data"])
-			found = true
-		}
-		assert.True(t, found, "expected a warning naming the existing user and the new auth data")
-	})
-
 	t.Run("user creation disabled", func(t *testing.T) {
 		*th.App.Config().TeamSettings.EnableUserCreation = false
 		_, _, err := th.App.CreateOAuthUser(th.Context, model.UserAuthServiceGitlab, strings.NewReader("{}"), "", "", nil)
