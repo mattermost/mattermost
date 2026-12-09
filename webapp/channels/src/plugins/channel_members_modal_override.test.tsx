@@ -85,7 +85,9 @@ describe('getChannelMembersModalOverride selector', () => {
     it('returns undefined when the matcher throws', () => {
         const throwingRegistration: ChannelMembersModalOverrideRegistration = {
             ...boardOverrideRegistration,
-            matcher: () => { throw new Error('boom'); },
+            matcher: () => {
+                throw new Error('boom');
+            },
         };
         const state = {plugins: {components: {ChannelMembersModalOverride: [throwingRegistration]}}} as unknown as GlobalState;
         expect(getChannelMembersModalOverride(state, boardChannel)).toBeUndefined();
