@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jonboulle/clockwork"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -139,9 +140,103 @@ func TestHideBuiltInLimits(t *testing.T) {
 }
 
 func TestClient(t *testing.T) {
-	assert.Equal(t, model.SignInClientDesktop, Client(&model.Session{Props: model.StringMap{model.SessionPropSignInClient: model.SignInClientDesktop}}))
-	assert.Equal(t, model.SignInClientMobile, Client(&model.Session{DeviceId: "device"}))
-	assert.Equal(t, model.SignInClientWeb, Client(&model.Session{}))
+	signedIn := func(client string) model.StringMap { return model.StringMap{model.SessionPropSignInClient: client} }
+	for name, tc := range map[string]struct {
+		session *model.Session
+		client  string
+	}{
+		"its sign-in client":             {&model.Session{Props: signedIn(model.SignInClientDesktop)}, model.SignInClientDesktop},
+		"a device attached later":        {&model.Session{DeviceId: "device", Props: signedIn(model.SignInClientWeb)}, model.SignInClientMobile},
+		"a mobile session before policy": {&model.Session{Props: model.StringMap{model.UserAuthServiceIsMobile: "true"}}, model.SignInClientMobile},
+		"a web session before policy":    {&model.Session{}, model.SignInClientWeb},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.client, Client(tc.session))
+		})
+	}
+}
+
+func TestSignedInAt(t *testing.T) {
+	assert.Equal(t, int64(5), SignedInAt(&model.Session{CreateAt: 9, SignedInAt: 5}))
+	assert.Equal(t, int64(9), SignedInAt(&model.Session{CreateAt: 9}))
+}
+
+func TestCapExpiresAt(t *testing.T) {
+	hour := time.Hour.Milliseconds()
+	for name, tc := range map[string]struct {
+		maxAge    *int
+		expiresAt int64
+		want      int64
+	}{
+		"no maximum age":            {nil, 100 * hour, 100 * hour},
+		"no limit":                  {new(0), 100 * hour, 100 * hour},
+		"sooner than maximum age":   {new(48), 10 * hour, 10 * hour},
+		"capped at the maximum":     {new(48), 100 * hour, 48 * hour},
+		"capped exactly at the end": {new(48), 48 * hour, 48 * hour},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.want, CapExpiresAt(&model.SessionPolicy{MaxAgeHours: tc.maxAge}, 0, tc.expiresAt))
+		})
+	}
+}
+
+func TestIdleTimedOut(t *testing.T) {
+	now := 10 * time.Hour.Milliseconds()
+	minutes := func(n int) int64 { return int64(n) * time.Minute.Milliseconds() }
+	for name, tc := range map[string]struct {
+		idle     *int
+		extend   bool
+		idleFor  int64
+		timedOut bool
+	}{
+		"no idle timeout":           {new(0), false, minutes(600), false},
+		"unset idle timeout":        {nil, false, minutes(600), false},
+		"within the timeout":        {new(30), false, minutes(29), false},
+		"at the timeout":            {new(30), false, minutes(30), false},
+		"past the timeout":          {new(30), false, minutes(31), true},
+		"off while extending":       {new(30), true, minutes(600), false},
+		"never active since signed": {new(30), false, now, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			policy := &model.SessionPolicy{IdleTimeoutMinutes: tc.idle, ExtendWithActivity: new(tc.extend)}
+			assert.Equal(t, tc.timedOut, IdleTimedOut(&model.Session{LastActivityAt: now - tc.idleFor}, policy, now))
+		})
+	}
+}
+
+// TestExpiryTransitions moves a fake clock across a session's limits.
+func TestExpiryTransitions(t *testing.T) {
+	clock := clockwork.NewFakeClockAt(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+	now := func() int64 { return clock.Now().UnixMilli() }
+	session := &model.Session{
+		CreateAt:       now(),
+		SignedInAt:     now(),
+		LastActivityAt: now(),
+		Props:          model.StringMap{model.SessionPropSignInClient: model.SignInClientDesktop},
+	}
+	extending := &model.SessionPolicy{MaxLengthDesktopHours: new(8), ExtendWithActivity: new(true), MaxAgeHours: new(24)}
+	idling := &model.SessionPolicy{MaxLengthDesktopHours: new(8), ExtendWithActivity: new(false), IdleTimeoutMinutes: new(60)}
+
+	clock.Advance(59 * time.Minute)
+	assert.False(t, IdleTimedOut(session, idling, now()))
+	clock.Advance(2 * time.Minute)
+	assert.True(t, IdleTimedOut(session, idling, now()))
+	assert.False(t, IdleTimedOut(session, extending, now()))
+
+	session.LastActivityAt = now()
+	for range 3 {
+		clock.Advance(7 * time.Hour)
+		assert.False(t, EndsUnder(session, extending, now()), "activity keeps extending it")
+		session.LastActivityAt = now()
+	}
+	assert.True(t, EndsUnder(session, idling, now()), "past its length without extending")
+
+	clock.Advance(time.Hour + 58*time.Minute)
+	session.LastActivityAt = now()
+	assert.False(t, EndsUnder(session, extending, now()))
+	clock.Advance(time.Minute)
+	assert.True(t, EndsUnder(session, extending, now()), "its maximum age ends it however active")
+	assert.Equal(t, SignedInAt(session)+24*time.Hour.Milliseconds(), CapExpiresAt(extending, SignedInAt(session), now()+8*time.Hour.Milliseconds()))
 }
 
 func TestEndsUnder(t *testing.T) {

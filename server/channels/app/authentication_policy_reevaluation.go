@@ -164,9 +164,11 @@ type sessionReevaluation struct {
 // ReevaluateAuthenticationSessions applies the authentication policies as
 // they are now to the live sessions they decided. A session that is now
 // refused, or falls short of MFA its policy requires, is ended; one that
-// meets a different policy is moved to it. Sessions without a sign-in
-// record, emergency access, token and OAuth sessions and the exempt session
-// are left alone, and so is any session that cannot be evaluated.
+// meets a different policy is moved to it. An access token's session whose
+// person now gets other policies is ended, so its next use is checked again.
+// Sessions without a sign-in record, emergency access, bot and OAuth sessions
+// and the exempt session are left alone, and so is any session that cannot be
+// evaluated.
 func (a *App) ReevaluateAuthenticationSessions(rctx request.CTX, data model.StringMap) error {
 	if !a.Srv().sessionReevaluationEnabled() {
 		return nil
@@ -244,12 +246,16 @@ func (a *App) ReevaluateAuthenticationSessions(rctx request.CTX, data model.Stri
 	return nil
 }
 
-// reevaluated reports whether re-evaluation can change the session. Token,
-// OAuth and bot sessions record no MFA; emergency access is decided at its
-// own sign-in and lasts an hour.
+// reevaluated reports whether re-evaluation can change the session. OAuth and
+// bot sessions record no MFA; emergency access is decided at its own sign-in
+// and lasts an hour. An access token's session is re-evaluated once a session
+// policy decides it.
 func reevaluated(session *model.Session) bool {
+	if session.IsUserAccessToken() {
+		return session.SessionPolicyId != "" && !session.IsBotUser()
+	}
 	return session.HasSignInRecord() && session.AuthPolicyId != "" &&
-		!session.IsOAuth && !session.IsUserAccessToken() && !session.IsBotUser() &&
+		!session.IsOAuth && !session.IsBotUser() &&
 		!isEmergencyAccessSession(session)
 }
 
@@ -257,6 +263,9 @@ func reevaluated(session *model.Session) bool {
 // session. A session Default decides keeps today's request-time MFA check,
 // so enforcing MFA on the MFA page restricts it rather than ending it.
 func (a *App) reevaluateSession(rctx request.CTX, policies []*model.AuthenticationPolicy, session *model.Session, user *model.User) (*sessionReevaluation, error) {
+	if session.IsUserAccessToken() {
+		return a.reevaluateAccessTokenSession(rctx, session, user)
+	}
 	record := session.SignInRecord()
 	provider := signInPolicyProvider(user, &record)
 	if provider == "" {
@@ -297,16 +306,39 @@ func (a *App) reevaluateSession(rctx request.CTX, policies []*model.Authenticati
 		}
 	}
 
+	sessionPolicyID := outcome.SessionPolicyId
+	if sessionPolicyID == "" {
+		builtIn, builtInErr := a.Srv().builtInSessionPolicy(session.IsSSOLogin())
+		if builtInErr != nil {
+			return nil, builtInErr
+		}
+		if builtIn != nil {
+			sessionPolicyID = builtIn.Id
+		}
+	}
 	result := &sessionReevaluation{
 		action:          reevaluationKeep,
 		authPolicyID:    outcome.PolicyId,
-		sessionPolicyID: outcome.SessionPolicyId,
+		sessionPolicyID: sessionPolicyID,
 		dropSetUpOwed:   setUpOwed && (byDefault || !outcome.MfaRequired),
 	}
 	if result.authPolicyID != session.AuthPolicyId || result.sessionPolicyID != session.SessionPolicyId || result.dropSetUpOwed {
 		result.action = reevaluationUpdate
 	}
 	return result, nil
+}
+
+// reevaluateAccessTokenSession ends the session of an access token whose
+// person is now decided by other policies, so its next use is checked again.
+func (a *App) reevaluateAccessTokenSession(rctx request.CTX, session *model.Session, user *model.User) (*sessionReevaluation, error) {
+	authPolicyID, sessionPolicy, err := a.accessTokenPolicies(rctx, user)
+	if err != nil {
+		return nil, err
+	}
+	if sessionPolicy == nil || authPolicyID != session.AuthPolicyId || sessionPolicy.Id != session.SessionPolicyId {
+		return &sessionReevaluation{action: reevaluationEnd, reason: "access token policies changed", authPolicyID: authPolicyID}, nil
+	}
+	return &sessionReevaluation{action: reevaluationKeep}, nil
 }
 
 func (a *App) updateReevaluatedSession(session *model.Session, outcome *sessionReevaluation) error {

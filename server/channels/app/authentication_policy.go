@@ -13,6 +13,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/sessionpolicy"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -30,6 +31,12 @@ type authPolicyCache struct {
 	policies        []*model.AuthenticationPolicy
 	sessionPolicies []*model.SessionPolicy
 	refreshTask     *model.ScheduledTask
+
+	// effective is worked out from sessionPolicies and the config it was
+	// worked out with; generation tells a list read since from the one it used.
+	effective     map[string]*model.SessionPolicy
+	effectiveFrom *model.Config
+	generation    uint64
 }
 
 func (c *authPolicyCache) get() []*model.AuthenticationPolicy {
@@ -54,6 +61,27 @@ func (c *authPolicyCache) setSessionPolicies(policies []*model.SessionPolicy) {
 	c.mut.Lock()
 	defer c.mut.Unlock()
 	c.sessionPolicies = policies
+	c.effective = nil
+	c.generation++
+}
+
+// effectiveSessionPolicies gives, by ID, the limits that apply under each
+// session policy last read, with cfg's values for the built-in ones. It is nil
+// before the first read.
+func (c *authPolicyCache) effectiveSessionPolicies(cfg *model.Config) map[string]*model.SessionPolicy {
+	c.mut.RLock()
+	effective, from, policies, generation := c.effective, c.effectiveFrom, c.sessionPolicies, c.generation
+	c.mut.RUnlock()
+	if policies == nil || (effective != nil && from == cfg) {
+		return effective
+	}
+	effective = sessionpolicy.Effective(sessionpolicy.AllWithConfigValues(policies, cfg, nil))
+	c.mut.Lock()
+	defer c.mut.Unlock()
+	if c.generation == generation {
+		c.effective, c.effectiveFrom = effective, cfg
+	}
+	return effective
 }
 
 func (c *authPolicyCache) startRefresh(refresh func()) {

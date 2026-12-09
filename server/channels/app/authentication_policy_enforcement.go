@@ -15,6 +15,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/sessionpolicy"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
@@ -25,6 +26,7 @@ var SignInPolicyRefusals = []string{
 	"api.user.login.provider_not_allowed.app_error",
 	"api.user.login.condition_refused.app_error",
 	"api.user.login.mfa_method_missing.app_error",
+	"api.user.login.client_not_allowed.app_error",
 	"api.user.login.session_limit_reached.app_error",
 }
 
@@ -222,10 +224,12 @@ func (a *App) passwordSignInPolicyAsksForCode(rctx request.CTX, user *model.User
 // signInAdmission is what the authentication policies decided about a
 // sign-in that may go ahead.
 type signInAdmission struct {
-	verdict   *model.AuthenticationPolicyVerdict
-	facts     model.AuthenticationPolicySignIn
-	setUpOwed bool
-	emergency bool
+	verdict       *model.AuthenticationPolicyVerdict
+	facts         model.AuthenticationPolicySignIn
+	setUpOwed     bool
+	emergency     bool
+	client        string
+	sessionPolicy *model.SessionPolicy
 }
 
 // admitSignIn decides a sign-in about to get a session. A second step still
@@ -233,43 +237,53 @@ type signInAdmission struct {
 // up a method still owed restricts the session until one is set up, as with
 // enforced MFA today.
 func (a *App) admitSignIn(rctx request.CTX, r *http.Request, user *model.User, opts model.LoginOptions) (*signInAdmission, error) {
-	verdict, err := a.decideSignIn(rctx, user, opts.SignIn, signInClientType(r, opts.IsMobile))
+	client := signInClientType(r, opts.IsMobile)
+	verdict, err := a.decideSignIn(rctx, user, opts.SignIn, client)
 	if err != nil {
 		a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, nil, err)
 		return nil, err
 	}
-	emergency := verdict != nil && a.isEmergencyAccessPolicy(verdict.PolicyId)
-	if opts.EmergencyAccess && !emergency {
+	admission := &signInAdmission{client: client}
+	admission.emergency = verdict != nil && a.isEmergencyAccessPolicy(verdict.PolicyId)
+	if opts.EmergencyAccess && !admission.emergency {
 		err = model.NewAppError("admitSignIn", "api.user.login.emergency.not_allowed.app_error", nil, "", http.StatusForbidden)
-		a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, verdict, err)
-		return nil, err
 	}
-	if verdict == nil {
-		return &signInAdmission{}, nil
+	if err == nil && verdict != nil {
+		var owed string
+		owed, err = a.signInOwes(user, opts.SignIn, &verdict.AuthenticationPolicyOutcome)
+		if err == nil && owed == model.PendingSignInPurposeSecondStep {
+			err = model.NewAppError("admitSignIn", "app.authentication_policy.second_step_owed.app_error", nil, "", http.StatusForbidden)
+		}
+		admission.verdict = verdict
+		admission.facts = policySignIn(rctx, signInPolicyProvider(user, opts.SignIn), client)
+		admission.setUpOwed = owed == model.PendingSignInPurposeSetup
 	}
-	owed, err := a.signInOwes(user, opts.SignIn, &verdict.AuthenticationPolicyOutcome)
-	if err == nil && owed == model.PendingSignInPurposeSecondStep {
-		err = model.NewAppError("admitSignIn", "app.authentication_policy.second_step_owed.app_error", nil, "", http.StatusForbidden)
+	if err == nil {
+		err = a.admitSessionPolicy(admission, opts)
 	}
 	if err != nil {
 		a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, verdict, err)
 		return nil, err
 	}
-	return &signInAdmission{
-		verdict:   verdict,
-		facts:     policySignIn(rctx, signInPolicyProvider(user, opts.SignIn), signInClientType(r, opts.IsMobile)),
-		setUpOwed: owed == model.PendingSignInPurposeSetup,
-		emergency: emergency,
-	}, nil
+	return admission, nil
 }
 
-// stamp writes the deciding policies on a session about to be created.
+// stamp writes the deciding policies on a session about to be created, and
+// holds its end to its session policy's maximum age.
 func (s *signInAdmission) stamp(session *model.Session) {
+	if s.sessionPolicy != nil {
+		session.SessionPolicyId = s.sessionPolicy.Id
+		session.AddProp(model.SessionPropSignInClient, s.client)
+		signedInAt := sessionpolicy.SignedInAt(session)
+		if signedInAt == 0 {
+			signedInAt = model.GetMillis()
+		}
+		session.ExpiresAt = sessionpolicy.CapExpiresAt(s.sessionPolicy, signedInAt, session.ExpiresAt)
+	}
 	if s.verdict == nil {
 		return
 	}
 	session.AuthPolicyId = s.verdict.PolicyId
-	session.SessionPolicyId = s.verdict.SessionPolicyId
 	session.AddProp(model.SessionPropSignInIPAddress, s.facts.IPAddress)
 	session.AddProp(model.SessionPropSignInClient, s.facts.Client)
 	session.AddProp(model.SessionPropSignInBrowser, s.facts.Browser)
