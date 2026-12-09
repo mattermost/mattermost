@@ -926,7 +926,15 @@ func TestUpdateConfigRecoveryEmailSettingsCustomRoleWithoutManageSystem(t *testi
 	})
 }
 
+// unsetElasticsearchConnectionURLEnvOverride clears the CI-provided Elasticsearch URL override so the test can control that setting.
+func unsetElasticsearchConnectionURLEnvOverride(t *testing.T) {
+	t.Helper()
+	t.Setenv("MM_ELASTICSEARCHSETTINGS_CONNECTIONURL", "")
+	require.NoError(t, os.Unsetenv("MM_ELASTICSEARCHSETTINGS_CONNECTIONURL"))
+}
+
 func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) {
+	unsetElasticsearchConnectionURLEnvOverride(t)
 	th := Setup(t)
 	th.LoginSystemManager(t)
 
@@ -1364,6 +1372,7 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 }
 
 func TestRestoreHistoricalConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) {
+	unsetElasticsearchConnectionURLEnvOverride(t)
 	th := SetupWithDatabaseConfigStore(t)
 	th.LoginSystemManager(t)
 
