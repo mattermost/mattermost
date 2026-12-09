@@ -32,6 +32,16 @@ func (_m *MetricsInterface) AddMemCacheMissCounter(cacheName string, amount floa
 	_m.Called(cacheName, amount)
 }
 
+// AddSearchBulkItems provides a mock function with given fields: backend, result, count
+func (_m *MetricsInterface) AddSearchBulkItems(backend string, result string, count int) {
+	_m.Called(backend, result, count)
+}
+
+// AddSearchIndexJobDocs provides a mock function with given fields: entity, outcome, count
+func (_m *MetricsInterface) AddSearchIndexJobDocs(entity string, outcome string, count int) {
+	_m.Called(entity, outcome, count)
+}
+
 // ClearMobileClientSessionMetadata provides a mock function with no fields
 func (_m *MetricsInterface) ClearMobileClientSessionMetadata() {
 	_m.Called()
@@ -45,6 +55,11 @@ func (_m *MetricsInterface) DecrementHTTPWebSockets(originClient string) {
 // DecrementJobActive provides a mock function with given fields: jobType
 func (_m *MetricsInterface) DecrementJobActive(jobType string) {
 	_m.Called(jobType)
+}
+
+// DecrementSearchBulkInflightRequests provides a mock function with given fields: backend
+func (_m *MetricsInterface) DecrementSearchBulkInflightRequests(backend string) {
+	_m.Called(backend)
 }
 
 // DecrementWebSocketBroadcastBufferSize provides a mock function with given fields: hub, amount
@@ -270,6 +285,21 @@ func (_m *MetricsInterface) IncrementRemoteClusterMsgReceivedCounter(remoteID st
 // IncrementRemoteClusterMsgSentCounter provides a mock function with given fields: remoteID
 func (_m *MetricsInterface) IncrementRemoteClusterMsgSentCounter(remoteID string) {
 	_m.Called(remoteID)
+}
+
+// IncrementSearchBulkInflightRequests provides a mock function with given fields: backend
+func (_m *MetricsInterface) IncrementSearchBulkInflightRequests(backend string) {
+	_m.Called(backend)
+}
+
+// IncrementSearchBulkTransportErrors provides a mock function with given fields: backend, errorClass
+func (_m *MetricsInterface) IncrementSearchBulkTransportErrors(backend string, errorClass string) {
+	_m.Called(backend, errorClass)
+}
+
+// IncrementSearchIndexJobDBRetries provides a mock function with given fields: entity
+func (_m *MetricsInterface) IncrementSearchIndexJobDBRetries(entity string) {
+	_m.Called(entity)
 }
 
 // IncrementSharedChannelsSyncCounter provides a mock function with given fields: remoteID
@@ -555,6 +585,21 @@ func (_m *MetricsInterface) ObserveRemoteClusterClockSkew(remoteID string, skew 
 // ObserveRemoteClusterPingDuration provides a mock function with given fields: remoteID, elapsed
 func (_m *MetricsInterface) ObserveRemoteClusterPingDuration(remoteID string, elapsed float64) {
 	_m.Called(remoteID, elapsed)
+}
+
+// ObserveSearchBulkRequestDuration provides a mock function with given fields: backend, elapsed
+func (_m *MetricsInterface) ObserveSearchBulkRequestDuration(backend string, elapsed float64) {
+	_m.Called(backend, elapsed)
+}
+
+// ObserveSearchIndexJobDuration provides a mock function with given fields: outcome, elapsed
+func (_m *MetricsInterface) ObserveSearchIndexJobDuration(outcome string, elapsed float64) {
+	_m.Called(outcome, elapsed)
+}
+
+// ObserveSearchIndexJobPhaseDuration provides a mock function with given fields: entity, phase, elapsed
+func (_m *MetricsInterface) ObserveSearchIndexJobPhaseDuration(entity string, phase string, elapsed float64) {
+	_m.Called(entity, phase, elapsed)
 }
 
 // ObserveSharedChannelsQueueSize provides a mock function with given fields: size
