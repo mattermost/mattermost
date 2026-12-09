@@ -703,4 +703,74 @@ describe('Actions.User', () => {
         await UserActions.loadProfilesForGM();
         expect(actions).toEqual([{args: [['gmChannel']], type: 'MOCK_GET_PROFILES_IN_GROUP_CHANNELS'}]);
     });
+
+    describe('show preferences of unread DMs and GMs', () => {
+        const teammateId = 'teammate_id';
+        const dmChannel = {id: 'dm_channel', name: `current_user_id__${teammateId}`, type: General.DM_CHANNEL, team_id: '', delete_at: 0};
+        const gmChannel = {id: 'gm_channel', name: 'gm_channel', type: General.GM_CHANNEL, team_id: '', delete_at: 0};
+        const dmShowKey = getPreferenceKey(Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, teammateId);
+        const gmShowKey = getPreferenceKey(Preferences.CATEGORY_GROUP_CHANNEL_SHOW, gmChannel.id);
+
+        function setupStore(myPreferences: Record<string, {value: string}>) {
+            const dmsCategory = {id: 'dmsCategory', type: CategoryTypes.DIRECT_MESSAGES, channel_ids: [dmChannel.id, gmChannel.id]};
+            const unreadMember = (channelId: string) => ({channel_id: channelId, user_id: 'current_user_id', msg_count: 0, msg_count_root: 0, mention_count: 0, notify_props: {}});
+            const state = {
+                entities: {
+                    users: {
+                        currentUserId: 'current_user_id',
+                        profiles: {
+                            current_user_id: {...TestHelper.fakeUser(), id: 'current_user_id'},
+                            [teammateId]: {...TestHelper.fakeUser(), id: teammateId},
+                        },
+                        statuses: {},
+                        profilesInChannel: {[gmChannel.id]: new Set(['user_1', 'user_2'])},
+                    },
+                    teams: {currentTeamId: 'team_1'},
+                    posts: {posts: {}, postsInChannel: {}},
+                    channelCategories: {byId: {dmsCategory}, orderByTeam: {team_1: [dmsCategory.id]}},
+                    channels: {
+                        channels: {[dmChannel.id]: dmChannel, [gmChannel.id]: gmChannel},
+                        channelsInTeam: {'': new Set([dmChannel.id, gmChannel.id])},
+                        messageCounts: {[dmChannel.id]: {total: 3, root: 3}, [gmChannel.id]: {total: 2, root: 2}},
+                        myMembers: {[dmChannel.id]: unreadMember(dmChannel.id), [gmChannel.id]: unreadMember(gmChannel.id)},
+                    },
+                    preferences: {myPreferences},
+                    general: {config: {}},
+                },
+                storage: {storage: {}},
+                views: {channel: {lastViewedChannel: null}, channelSidebar: {unreadFilterEnabled: false}},
+            } as unknown as GlobalState;
+
+            const testStore = mockStore(state);
+            (store.getState as jest.MockedFunction<() => GlobalState>).mockImplementation(testStore.getState);
+            (store.dispatch as jest.MockedFunction<Dispatch<AnyAction>>).mockImplementation(testStore.dispatch);
+            return testStore;
+        }
+
+        const savedPreferences = (testStore: ReturnType<typeof mockStore>) => testStore.getActions().
+            filter((action) => action.type === 'MOCK_SAVE_PREFERENCES').
+            flatMap((action) => action.args[1]);
+
+        test('should not reopen unread DMs and GMs that the user closed', async () => {
+            const testStore = setupStore({
+                [dmShowKey]: {value: 'false'},
+                [gmShowKey]: {value: 'false'},
+            });
+
+            await UserActions.loadProfilesForSidebar();
+
+            expect(savedPreferences(testStore)).toEqual([]);
+        });
+
+        test('should open unread DMs and GMs that have no show preference yet', async () => {
+            const testStore = setupStore({});
+
+            await UserActions.loadProfilesForSidebar();
+
+            expect(savedPreferences(testStore)).toEqual(expect.arrayContaining([
+                {user_id: 'current_user_id', category: Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, name: teammateId, value: 'true'},
+                {user_id: 'current_user_id', category: Preferences.CATEGORY_GROUP_CHANNEL_SHOW, name: gmChannel.id, value: 'true'},
+            ]));
+        });
+    });
 });

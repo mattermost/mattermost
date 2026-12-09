@@ -22,7 +22,7 @@ import {
     getMyChannels,
 } from 'mattermost-redux/selectors/entities/channels';
 import {getIsUserStatusesConfigEnabled} from 'mattermost-redux/selectors/entities/common';
-import {getBool, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
+import {get as getPreference, getBool, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeamId, getTeamMember} from 'mattermost-redux/selectors/entities/teams';
 import * as Selectors from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
@@ -355,9 +355,8 @@ export async function loadProfilesForGM() {
             continue;
         }
 
-        const isVisible = getBool(state, Preferences.CATEGORY_GROUP_CHANNEL_SHOW, channel.id);
-
-        if (!isVisible) {
+        // Unread GMs show without this preference, so only set it for GMs never opened, not ones the user closed
+        if (!getPreference(state, Preferences.CATEGORY_GROUP_CHANNEL_SHOW, channel.id)) {
             const messageCount = getChannelMessageCount(state, channel.id);
             const member = getMyChannelMember(state, channel.id);
 
@@ -407,9 +406,9 @@ export async function loadProfilesForDM() {
         }
 
         const teammateId = channel.name.replace(currentUserId, '').replace('__', '');
-        const isVisible = getBool(state, Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, teammateId);
 
-        if (!isVisible) {
+        // Unread DMs show without this preference, so only set it for DMs never opened, not ones the user closed
+        if (!getPreference(state, Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, teammateId)) {
             const member = getMyChannelMember(state, channel.id);
             const messageCount = getChannelMessageCount(state, channel.id);
 
