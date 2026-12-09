@@ -3080,7 +3080,7 @@
     "description": "Confirm button of the System Console > Classification Markings dialog that asks before the server classification level is cleared (set to \"None\")."
   },
   "admin.classification_markings.clear_level.message": {
-    "defaultMessage": "The Channels limit stops applying, so channels can be marked at any level until a server level is set again. The change is recorded in the audit log.",
+    "defaultMessage": "The Channels limit stops applying, so channels can be marked at any level until a server level is set again.",
     "description": "Body of the System Console > Classification Markings dialog shown when the admin picks \"None\" for the server classification level while the Classification attribute's Channels row has a Limit; \"Channels limit\" is that Limit, which stops channels being marked above the server level."
   },
   "admin.classification_markings.clear_level.title": {
