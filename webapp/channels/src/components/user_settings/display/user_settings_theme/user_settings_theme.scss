@@ -29,8 +29,8 @@
 
     .premade-themes-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
         gap: var(--spacing-l) var(--spacing-xxl);
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
         padding-inline: var(--spacing-l);
     }
 
