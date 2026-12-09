@@ -607,7 +607,7 @@ describe('components/PluginManagement', () => {
         test('shows the configured values when the feature flag is on', () => {
             renderEventBus();
 
-            expect(screen.getByText('Plugin event bus')).toBeInTheDocument();
+            expect(screen.getByText('Plugin Event Configuration')).toBeInTheDocument();
             expect(screen.getByRole('spinbutton', {name: 'Max queue size'})).toHaveValue(1000);
             expect(screen.getByRole('spinbutton', {name: 'Max workers'})).toHaveValue(8);
             expect(screen.getByRole('spinbutton', {name: 'Root rate'})).toHaveValue(10);
@@ -622,7 +622,7 @@ describe('components/PluginManagement', () => {
         ])('is hidden when %s', (_, config) => {
             renderEventBus(config);
 
-            expect(screen.queryByText('Plugin event bus')).not.toBeInTheDocument();
+            expect(screen.queryByText('Plugin Event Configuration')).not.toBeInTheDocument();
         });
 
         test('saves edited values', async () => {

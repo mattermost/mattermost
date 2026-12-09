@@ -12996,8 +12996,12 @@
     "description": "Error message shown to the system admin in Plugin Management when the uploaded plugin archive cannot be extracted."
   },
   "admin.plugin.installedDesc": {
-    "defaultMessage": "Installed plugins on your Mattermost server.",
+    "defaultMessage": "Currently installed plugins on your Mattermost server.",
     "description": "Help text under the 'Installed Plugins' section in System Console > Plugin Management."
+  },
+  "admin.plugin.installedPanelTitle": {
+    "defaultMessage": "Installed Plugins",
+    "description": "Panel title for the installed plugins section in System Console > Plugin Management."
   },
   "admin.plugin.installedTitle": {
     "defaultMessage": "Installed Plugins: ",
@@ -13006,6 +13010,14 @@
   "admin.plugin.management.title": {
     "defaultMessage": "Plugin Management",
     "description": "Page title of the Plugin Management page in the System Console."
+  },
+  "admin.plugin.marketplacePanelDesc": {
+    "defaultMessage": "Control access to the Mattermost Marketplace and remote plugin directory.",
+    "description": "Panel subtitle for the Plugin Marketplace section in System Console > Plugin Management."
+  },
+  "admin.plugin.marketplacePanelTitle": {
+    "defaultMessage": "Plugin Marketplace",
+    "description": "Panel title for the Plugin Marketplace section in System Console > Plugin Management."
   },
   "admin.plugin.more_about.button": {
     "defaultMessage": "More about this plugin",
@@ -13042,6 +13054,14 @@
   "admin.plugin.settingsButton": {
     "defaultMessage": "Settings",
     "description": "Link label on an installed plugin entry in Plugin Management that navigates to that plugin's settings page in the System Console."
+  },
+  "admin.plugin.settingsPanelDesc": {
+    "defaultMessage": "Configure global plugin availability, security, and prepackaged plugin behavior.",
+    "description": "Panel subtitle for the Plugin Settings section in System Console > Plugin Management."
+  },
+  "admin.plugin.settingsPanelTitle": {
+    "defaultMessage": "Plugin Settings",
+    "description": "Panel title for the Plugin Settings section in System Console > Plugin Management."
   },
   "admin.plugin.state": {
     "defaultMessage": "State",
@@ -13280,7 +13300,7 @@
     "description": ""
   },
   "admin.plugins.eventBus.title": {
-    "defaultMessage": "Plugin event bus",
+    "defaultMessage": "Plugin Event Configuration",
     "description": ""
   },
   "admin.plugins.pluginManagement": {

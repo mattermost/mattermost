@@ -1,6 +1,4 @@
 .EventBusSettings {
-    margin-bottom: var(--spacing-xxl);
-
     &__rows {
         display: flex;
         flex-direction: column;
@@ -15,7 +13,7 @@
 
     &__label {
         display: flex;
-        min-height: 32px;
+        min-height: 40px;
         align-items: center;
         align-self: start;
         margin: 0;

@@ -16,7 +16,7 @@ import SetByEnv from '../set_by_env';
 import './event_bus_settings.scss';
 
 export const eventBusMessages = defineMessages({
-    title: {id: 'admin.plugins.eventBus.title', defaultMessage: 'Plugin event bus'},
+    title: {id: 'admin.plugins.eventBus.title', defaultMessage: 'Plugin Event Configuration'},
     subtitle: {id: 'admin.plugins.eventBus.subtitle', defaultMessage: 'Control how plugins exchange events and call each other\'s actions.'},
     actOnBehalf: {id: 'admin.plugins.eventBus.actOnBehalf', defaultMessage: 'Act on behalf of users'},
     actOnBehalfDesc: {id: 'admin.plugins.eventBus.actOnBehalfDesc', defaultMessage: 'Plugins that may call actions and emit events on behalf of a user.'},
@@ -118,7 +118,7 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
                             id='eventBusActOnBehalfPluginIds'
                             multiple={true}
                             creatable={true}
-                            size='small'
+                            size='medium'
                             options={options}
                             selectedOptions={selectedOptions}
                             value={actOnBehalfPluginIds}
@@ -174,7 +174,7 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
                                     id={field.id}
                                     type='number'
                                     inputMode='numeric'
-                                    size='small'
+                                    size='medium'
                                     min={field.min}
                                     max={field.max}
                                     step={1}

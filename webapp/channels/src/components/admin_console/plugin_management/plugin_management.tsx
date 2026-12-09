@@ -9,6 +9,7 @@ import {Link} from 'react-router-dom';
 import semver from 'semver';
 
 import {ProgressBar} from '@mattermost/compass-ui/components/progress-bar';
+import {TextInput} from '@mattermost/compass-ui/components/text-input';
 import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
@@ -19,6 +20,7 @@ import BlockableLink from 'components/admin_console/blockable_link';
 import ConfirmModal from 'components/confirm_modal';
 import ExternalLink from 'components/external_link';
 import LoadingScreen from 'components/loading_screen';
+import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {isUnlicensedAddOn} from 'utils/addons';
 import {appsPluginID} from 'utils/apps';
@@ -34,9 +36,7 @@ import OLDAdminSettings from '../old_admin_settings';
 import type {BaseProps, BaseState} from '../old_admin_settings';
 import PluginMetadataPanel, {formatPluginVersion} from '../plugin_metadata_panel/plugin_metadata_panel';
 import {canViewPluginLogs, pluginLogsPath} from '../server_logs/url_filters';
-import SettingSet from '../setting_set';
-import SettingsGroup from '../settings_group';
-import TextSetting from '../text_setting';
+import Setting from '../setting';
 import type {ConsoleAccess} from '../types';
 
 import './plugin_management.scss';
@@ -215,11 +215,14 @@ type PluginItemProps = {
 
 const messages = defineMessages({
     title: {id: 'admin.plugin.management.title', defaultMessage: 'Plugin Management'},
+    settingsPanelTitle: {id: 'admin.plugin.settingsPanelTitle', defaultMessage: 'Plugin Settings'},
+    settingsPanelDesc: {id: 'admin.plugin.settingsPanelDesc', defaultMessage: 'Configure global plugin availability, security, and prepackaged plugin behavior.'},
+    installedPanelTitle: {id: 'admin.plugin.installedPanelTitle', defaultMessage: 'Installed Plugins'},
+    marketplacePanelTitle: {id: 'admin.plugin.marketplacePanelTitle', defaultMessage: 'Plugin Marketplace'},
+    marketplacePanelDesc: {id: 'admin.plugin.marketplacePanelDesc', defaultMessage: 'Control access to the Mattermost Marketplace and remote plugin directory.'},
     enable: {id: 'admin.plugins.settings.enable', defaultMessage: 'Enable Plugins: '},
     enableDesc: {id: 'admin.plugins.settings.enableDesc', defaultMessage: 'When true, enables plugins on your Mattermost server. Use plugins to integrate with third-party systems, extend functionality, or customize the user interface of your Mattermost server. See <link>documentation</link> to learn more.'},
-    uploadTitle: {id: 'admin.plugin.uploadTitle', defaultMessage: 'Upload Plugin: '},
-    installedTitle: {id: 'admin.plugin.installedTitle', defaultMessage: 'Installed Plugins: '},
-    installedDesc: {id: 'admin.plugin.installedDesc', defaultMessage: 'Installed plugins on your Mattermost server.'},
+    installedDesc: {id: 'admin.plugin.installedDesc', defaultMessage: 'Currently installed plugins on your Mattermost server.'},
     uploadDesc: {id: 'admin.plugin.uploadDesc', defaultMessage: 'Upload a plugin for your Mattermost server. See <link>documentation</link> to learn more.'},
     uploadDisabledDesc: {id: 'admin.plugin.uploadDisabledDesc', defaultMessage: 'Enable plugin uploads in config.json. See <link>documentation</link> to learn more.'},
     enableMarketplace: {id: 'admin.plugins.settings.enableMarketplace', defaultMessage: 'Enable Marketplace:'},
@@ -241,10 +244,13 @@ const messages = defineMessages({
 
 export const searchableStrings = [
     messages.title,
+    messages.settingsPanelTitle,
+    messages.settingsPanelDesc,
+    messages.installedPanelTitle,
+    messages.marketplacePanelTitle,
+    messages.marketplacePanelDesc,
     messages.enable,
     messages.enableDesc,
-    messages.uploadTitle,
-    messages.installedTitle,
     messages.installedDesc,
     messages.uploadDesc,
     messages.uploadDisabledDesc,
@@ -1205,18 +1211,18 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             );
         }
 
-        let pluginsList;
-        let pluginsContainer;
         let pluginsListContainer;
         const plugins = Object.values(this.props.pluginStatuses);
         if (this.state.loading) {
-            pluginsList = <LoadingScreen/>;
+            pluginsListContainer = <LoadingScreen/>;
         } else if (plugins.length === 0) {
             pluginsListContainer = (
-                <FormattedMessage
-                    id='admin.plugin.no_plugins'
-                    defaultMessage='No installed plugins.'
-                />
+                <p className='PluginManagement__emptyPlugins'>
+                    <FormattedMessage
+                        id='admin.plugin.no_plugins'
+                        defaultMessage='No installed plugins.'
+                    />
+                </p>
             );
         } else {
             const showInstances = plugins.some((pluginStatus) => pluginStatus.instances.length > 1);
@@ -1228,7 +1234,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
 
                 return a.id.localeCompare(b.id);
             });
-            pluginsList = plugins.map((pluginStatus: PluginStatus) => {
+            const pluginsList = plugins.map((pluginStatus: PluginStatus) => {
                 const p = this.props.plugins[pluginStatus.id];
                 const hasSettings = Boolean(p?.settings_schema && (
                     p.settings_schema.header ||
@@ -1257,25 +1263,13 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             });
 
             pluginsListContainer = (
-                <div className='alert alert-transparent'>
+                <div className='PluginManagement__installedItems'>
                     {pluginsList}
                 </div>
             );
         }
 
-        if (enable) {
-            pluginsContainer = (
-                <SettingSet
-                    label={<FormattedMessage {...messages.installedTitle}/>}
-                >
-                    <p className='help-text'>
-                        <FormattedMessage {...messages.installedDesc}/>
-                    </p>
-                    <br/>
-                    {pluginsListContainer}
-                </SettingSet>
-            );
-        }
+        const restrictSystemAdmin = Boolean(this.props.config.ExperimentalSettings?.RestrictSystemAdmin);
 
         let uploadHelpText;
 
@@ -1342,72 +1336,79 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         return (
             <div className='admin-console__wrapper PluginManagement'>
                 <div className='admin-console__content'>
-                    <SettingsGroup
-                        id={'PluginSettings'}
-                        container={false}
-                    >
-                        {this.renderEnablePluginsSetting()}
+                    {!restrictSystemAdmin && (
+                        <AdminPanel
+                            id='PluginSettings'
+                            title={messages.settingsPanelTitle}
+                            subtitle={messages.settingsPanelDesc}
+                        >
+                            {this.renderEnablePluginsSetting()}
+                            <BooleanSetting
+                                id='requirePluginSignature'
+                                label={
+                                    <FormattedMessage
+                                        id='admin.plugins.settings.requirePluginSignature'
+                                        defaultMessage='Require Plugin Signature:'
+                                    />
+                                }
+                                helpText={
+                                    <FormattedMessage
+                                        id='admin.plugins.settings.requirePluginSignatureDesc'
+                                        defaultMessage='When true, uploading plugins is disabled and may only be installed through the Marketplace. Plugins are always verified during Mattermost server startup and initialization. See <link>documentation</link> to learn more.'
+                                        values={{
+                                            link: (msg: React.ReactNode) => (
+                                                <ExternalLink
+                                                    href={DeveloperLinks.PLUGIN_SIGNING}
+                                                    location='plugin_management'
+                                                >
+                                                    {msg}
+                                                </ExternalLink>
+                                            ),
+                                        }}
+                                    />
+                                }
+                                value={this.state.requirePluginSignature}
+                                disabled={this.props.isDisabled || !this.state.enable}
+                                onChange={this.handleChange}
+                                setByEnv={this.isSetByEnv('PluginSettings.RequirePluginSignature')}
+                            />
+                            <BooleanSetting
+                                id='automaticPrepackagedPlugins'
+                                label={<FormattedMessage {...messages.automaticPrepackagedPlugins}/>}
+                                helpText={<FormattedMessage {...messages.automaticPrepackagedPluginsDesc}/>}
+                                value={this.state.automaticPrepackagedPlugins}
+                                disabled={this.props.isDisabled || !this.state.enable}
+                                onChange={this.handleChange}
+                                setByEnv={this.isSetByEnv('PluginSettings.AutomaticPrepackagedPlugins')}
+                            />
+                            <BooleanSetting
+                                id='restrictUnauthenticatedWebappPlugins'
+                                label={<FormattedMessage {...messages.restrictUnauthenticatedWebappPlugins}/>}
+                                helpText={
+                                    <FormattedMessage
+                                        {...messages.restrictUnauthenticatedWebappPluginsDesc}
+                                        values={{
+                                            code: (msg: React.ReactNode) => <code>{msg}</code>,
+                                        }}
+                                    />
+                                }
+                                value={this.state.restrictUnauthenticatedWebappPlugins}
+                                disabled={this.props.isDisabled || !this.state.enable}
+                                onChange={this.handleChange}
+                                setByEnv={this.isSetByEnv('PluginSettings.RestrictUnauthenticatedWebappPlugins')}
+                            />
+                        </AdminPanel>
+                    )}
 
-                        { !this.props.config.ExperimentalSettings?.RestrictSystemAdmin && (
-                            <>
-                                <BooleanSetting
-                                    id='requirePluginSignature'
-                                    label={
-                                        <FormattedMessage
-                                            id='admin.plugins.settings.requirePluginSignature'
-                                            defaultMessage='Require Plugin Signature:'
-                                        />
-                                    }
-                                    helpText={
-                                        <FormattedMessage
-                                            id='admin.plugins.settings.requirePluginSignatureDesc'
-                                            defaultMessage='When true, uploading plugins is disabled and may only be installed through the Marketplace. Plugins are always verified during Mattermost server startup and initialization. See <link>documentation</link> to learn more.'
-                                            values={{
-                                                link: (msg: React.ReactNode) => (
-                                                    <ExternalLink
-                                                        href={DeveloperLinks.PLUGIN_SIGNING}
-                                                        location='plugin_management'
-                                                    >
-                                                        {msg}
-                                                    </ExternalLink>
-                                                ),
-                                            }}
-                                        />
-                                    }
-                                    value={this.state.requirePluginSignature}
-                                    disabled={this.props.isDisabled || !this.state.enable}
-                                    onChange={this.handleChange}
-                                    setByEnv={this.isSetByEnv('PluginSettings.RequirePluginSignature')}
-                                />
-                                <BooleanSetting
-                                    id='automaticPrepackagedPlugins'
-                                    label={<FormattedMessage {...messages.automaticPrepackagedPlugins}/>}
-                                    helpText={<FormattedMessage {...messages.automaticPrepackagedPluginsDesc}/>}
-                                    value={this.state.automaticPrepackagedPlugins}
-                                    disabled={this.props.isDisabled || !this.state.enable}
-                                    onChange={this.handleChange}
-                                    setByEnv={this.isSetByEnv('PluginSettings.AutomaticPrepackagedPlugins')}
-                                />
-                                <BooleanSetting
-                                    id='restrictUnauthenticatedWebappPlugins'
-                                    label={<FormattedMessage {...messages.restrictUnauthenticatedWebappPlugins}/>}
-                                    helpText={
-                                        <FormattedMessage
-                                            {...messages.restrictUnauthenticatedWebappPluginsDesc}
-                                            values={{
-                                                code: (msg: React.ReactNode) => <code>{msg}</code>,
-                                            }}
-                                        />
-                                    }
-                                    value={this.state.restrictUnauthenticatedWebappPlugins}
-                                    disabled={this.props.isDisabled || !this.state.enable}
-                                    onChange={this.handleChange}
-                                    setByEnv={this.isSetByEnv('PluginSettings.RestrictUnauthenticatedWebappPlugins')}
-                                />
-                                <SettingSet
-                                    helpText={uploadHelpText}
-                                    label={<FormattedMessage {...messages.uploadTitle}/>}
-                                >
+                    {(enable || !restrictSystemAdmin) && (
+                        <AdminPanel
+                            id='InstalledPlugins'
+                            className='PluginManagement__installedPanel'
+                            title={messages.installedPanelTitle}
+                            subtitle={messages.installedDesc}
+                        >
+                            {!restrictSystemAdmin && (
+                                <div className='PluginManagement__uploadSection'>
                                     <button
                                         type='button'
                                         className={classNames('PluginManagement__uploadDropzone', {
@@ -1455,64 +1456,87 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                         onChange={this.handleUpload}
                                         disabled={uploadDropzoneDisabled}
                                     />
+                                    <p className='PluginManagement__uploadHelp'>
+                                        {uploadHelpText}
+                                    </p>
                                     {serverError}
                                     {lastMessage}
-                                </SettingSet>
-                                <BooleanSetting
-                                    id='enableMarketplace'
-                                    label={<FormattedMessage {...messages.enableMarketplace}/>}
-                                    helpText={
-                                        <FormattedMessage
-                                            {...messages.enableMarketplaceDesc}
-                                            values={{
-                                                link: (msg: React.ReactNode) => (
-                                                    <ExternalLink
-                                                        href='https://mattermost.com/pl/default-mattermost-marketplace.html'
-                                                        location='plugin_management'
-                                                    >
-                                                        {msg}
-                                                    </ExternalLink>
-                                                ),
-                                            }}
-                                        />
-                                    }
-                                    value={this.state.enableMarketplace}
-                                    disabled={this.props.isDisabled || !this.state.enable}
-                                    onChange={this.handleChange}
-                                    setByEnv={this.isSetByEnv('PluginSettings.EnableMarketplace')}
-                                />
-                                <BooleanSetting
-                                    id='enableRemoteMarketplace'
-                                    label={<FormattedMessage {...messages.enableRemoteMarketplace}/>}
-                                    helpText={<FormattedMessage {...messages.enableRemoteMarketplaceDesc}/>}
-                                    value={this.state.enableRemoteMarketplace}
-                                    disabled={this.props.isDisabled || !this.state.enable || !this.state.enableUploads || !this.state.enableMarketplace}
-                                    onChange={this.handleChange}
-                                    setByEnv={this.isSetByEnv('PluginSettings.EnableRemoteMarketplace')}
-                                />
-                                <TextSetting
-                                    id={'marketplaceUrl'}
-                                    label={<FormattedMessage {...messages.marketplaceUrl}/>}
-                                    helpText={this.getMarketplaceURLHelpText(this.state.marketplaceUrl, this.state.enableUploads)}
-                                    value={this.state.marketplaceUrl}
-                                    disabled={this.props.isDisabled || !this.state.enable || !this.state.enableUploads || !this.state.enableMarketplace || !this.state.enableRemoteMarketplace}
-                                    onChange={this.handleChange}
-                                    setByEnv={this.isSetByEnv('PluginSettings.MarketplaceURL')}
-                                />
-                                {this.isEventBusEnabled() && enable && (
-                                    <EventBusSettings
-                                        actOnBehalfPluginIds={this.state.eventBusActOnBehalfPluginIds}
-                                        numbers={this.state}
-                                        plugins={plugins}
-                                        disabled={Boolean(this.props.isDisabled)}
-                                        isSetByEnv={this.isEventBusSettingSetByEnv}
-                                        onChange={this.handleChange}
+                                </div>
+                            )}
+                            {enable && (
+                                <div className='PluginManagement__installedList'>
+                                    {pluginsListContainer}
+                                </div>
+                            )}
+                        </AdminPanel>
+                    )}
+
+                    {!restrictSystemAdmin && (
+                        <AdminPanel
+                            id='PluginMarketplace'
+                            title={messages.marketplacePanelTitle}
+                            subtitle={messages.marketplacePanelDesc}
+                        >
+                            <BooleanSetting
+                                id='enableMarketplace'
+                                label={<FormattedMessage {...messages.enableMarketplace}/>}
+                                helpText={
+                                    <FormattedMessage
+                                        {...messages.enableMarketplaceDesc}
+                                        values={{
+                                            link: (msg: React.ReactNode) => (
+                                                <ExternalLink
+                                                    href='https://mattermost.com/pl/default-mattermost-marketplace.html'
+                                                    location='plugin_management'
+                                                >
+                                                    {msg}
+                                                </ExternalLink>
+                                            ),
+                                        }}
                                     />
-                                )}
-                            </>
-                        )}
-                        {pluginsContainer}
-                    </SettingsGroup>
+                                }
+                                value={this.state.enableMarketplace}
+                                disabled={this.props.isDisabled || !this.state.enable}
+                                onChange={this.handleChange}
+                                setByEnv={this.isSetByEnv('PluginSettings.EnableMarketplace')}
+                            />
+                            <BooleanSetting
+                                id='enableRemoteMarketplace'
+                                label={<FormattedMessage {...messages.enableRemoteMarketplace}/>}
+                                helpText={<FormattedMessage {...messages.enableRemoteMarketplaceDesc}/>}
+                                value={this.state.enableRemoteMarketplace}
+                                disabled={this.props.isDisabled || !this.state.enable || !this.state.enableUploads || !this.state.enableMarketplace}
+                                onChange={this.handleChange}
+                                setByEnv={this.isSetByEnv('PluginSettings.EnableRemoteMarketplace')}
+                            />
+                            <Setting
+                                inputId='marketplaceUrl'
+                                label={<FormattedMessage {...messages.marketplaceUrl}/>}
+                                helpText={this.getMarketplaceURLHelpText(this.state.marketplaceUrl, this.state.enableUploads)}
+                                setByEnv={this.isSetByEnv('PluginSettings.MarketplaceURL')}
+                            >
+                                <TextInput
+                                    id='marketplaceUrl'
+                                    data-testid='marketplaceUrlinput'
+                                    size='medium'
+                                    value={this.state.marketplaceUrl ?? ''}
+                                    onChange={(e) => this.handleChange('marketplaceUrl', e.target.value)}
+                                    disabled={this.props.isDisabled || !this.state.enable || !this.state.enableUploads || !this.state.enableMarketplace || !this.state.enableRemoteMarketplace || this.isSetByEnv('PluginSettings.MarketplaceURL')}
+                                />
+                            </Setting>
+                        </AdminPanel>
+                    )}
+
+                    {!restrictSystemAdmin && this.isEventBusEnabled() && enable && (
+                        <EventBusSettings
+                            actOnBehalfPluginIds={this.state.eventBusActOnBehalfPluginIds}
+                            numbers={this.state}
+                            plugins={plugins}
+                            disabled={Boolean(this.props.isDisabled)}
+                            isSetByEnv={this.isEventBusSettingSetByEnv}
+                            onChange={this.handleChange}
+                        />
+                    )}
                     {overwriteUploadPluginModal}
                     {removePluginModal}
                 </div>

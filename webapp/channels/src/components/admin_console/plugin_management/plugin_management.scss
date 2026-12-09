@@ -109,4 +109,39 @@
         left: 0;
         border-radius: 0 0 3px 3px;
     }
+
+    &__uploadSection {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-s);
+    }
+
+    &__uploadHelp {
+        margin: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
+    }
+
+    &__uploadSection + &__installedList {
+        padding-top: var(--spacing-xl);
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        margin-top: var(--spacing-xl);
+    }
+
+    &__installedItems {
+        hr {
+            border-color: rgba(var(--center-channel-color-rgb), 0.08);
+            margin: var(--spacing-l) 0;
+        }
+
+        > div:last-child hr {
+            display: none;
+        }
+    }
+
+    &__emptyPlugins {
+        margin: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
 }
