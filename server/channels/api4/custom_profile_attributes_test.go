@@ -2502,8 +2502,8 @@ func TestCPABackwardCompatAfterRefactor(t *testing.T) {
 		// Seed three fields with explicit sort_orders 0, 1, 2 to anchor the listing.
 		for _, so := range []int{0, 1, 2} {
 			field := &model.PropertyField{
-				Name: celSafeName(),
-				Type: model.PropertyFieldTypeText,
+				Name:  celSafeName(),
+				Type:  model.PropertyFieldTypeText,
 				Attrs: model.StringInterface{model.CustomProfileAttributesPropertyAttrsSortOrder: so},
 			}
 			_, resp, createErr := th.SystemAdminClient.CreateCPAField(context.Background(), field)

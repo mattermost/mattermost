@@ -6458,7 +6458,7 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 				AllowedResourceTypes: allListingResourceTypes,
 			})
 			require.NoError(t, err)
-			max := float64(-1)
+			maxSO := float64(-1)
 			for _, field := range existing {
 				raw, ok := field.Attrs[model.PropertyFieldAttrSortOrder]
 				if !ok {
@@ -6468,20 +6468,20 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 				if !ok {
 					continue
 				}
-				if v > max {
-					max = v
+				if v > maxSO {
+					maxSO = v
 				}
 			}
 
 			created := ordered.template("zulu_" + suffix)
-			require.EqualValues(t, max+2, created.Attrs[model.PropertyFieldAttrSortOrder])
+			require.EqualValues(t, maxSO+2, created.Attrs[model.PropertyFieldAttrSortOrder])
 
 			savedAlpha, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
 			require.NoError(t, err)
 			require.EqualValues(t, alphaOrder, savedAlpha.Attrs[model.PropertyFieldAttrSortOrder])
 			savedBravo, err := ss.PropertyField().Get(rctx, ordered.groupID, bravo.ID)
 			require.NoError(t, err)
-			require.EqualValues(t, max+1, savedBravo.Attrs[model.PropertyFieldAttrSortOrder])
+			require.EqualValues(t, maxSO+1, savedBravo.Attrs[model.PropertyFieldAttrSortOrder])
 		})
 
 		t.Run("Create appends after an already numbered listing without rewriting it", func(t *testing.T) {
@@ -6499,16 +6499,16 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 				AllowedResourceTypes: allListingResourceTypes,
 			})
 			require.NoError(t, err)
-			max := float64(-1)
+			maxSO := float64(-1)
 			for _, field := range existing {
 				raw, ok := field.Attrs[model.PropertyFieldAttrSortOrder].(float64)
-				if ok && raw > max {
-					max = raw
+				if ok && raw > maxSO {
+					maxSO = raw
 				}
 			}
 
 			created := ordered.template("zulu_" + suffix)
-			require.EqualValues(t, max+1, created.Attrs[model.PropertyFieldAttrSortOrder])
+			require.EqualValues(t, maxSO+1, created.Attrs[model.PropertyFieldAttrSortOrder])
 
 			savedAlpha, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
 			require.NoError(t, err)

@@ -305,10 +305,10 @@ func (s *SqlPropertyFieldStore) setGlobalAttributeSortOrdersTx(tx *sqlxTxWrapper
 	// Keep hidden rows (outside opts but within the full listing universe) dense
 	// and after the submitted order so they don't collide with visible rows when
 	// a flag or licence makes them visible again.
-	hiddenFilter := sq.Sqlizer(listingWhere(model.GlobalAttributeListingOpts{
+	hiddenFilter := listingWhere(model.GlobalAttributeListingOpts{
 		GroupID:              groupID,
 		AllowedResourceTypes: listingCreateResourceTypes,
-	}))
+	})
 	if len(orderedIDs) > 0 {
 		hiddenFilter = sq.And{hiddenFilter, sq.NotEq{"ID": orderedIDs}}
 	}
@@ -523,16 +523,16 @@ func (s *SqlPropertyFieldStore) assignListingSortOrderOnCreate(tx *sqlxTxWrapper
 		return errors.Wrap(err, "property_field_create_listing_sort_order_order")
 	}
 
-	max := float64(-1)
+	maxSO := float64(-1)
 	for _, existing := range fields {
-		if v, ok := listingSortOrderValue(existing.Attrs); ok && v > max {
-			max = v
+		if v, ok := listingSortOrderValue(existing.Attrs); ok && v > maxSO {
+			maxSO = v
 		}
 	}
 
 	// Fill only rows that still lack sort_order, in current listing order, so a
 	// concurrent admin reorder of numbered rows is not rewritten from a create.
-	next := max + 1
+	next := maxSO + 1
 	for _, existing := range fields {
 		if _, ok := listingSortOrderValue(existing.Attrs); ok {
 			continue
