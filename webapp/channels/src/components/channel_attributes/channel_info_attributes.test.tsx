@@ -5,7 +5,7 @@ import {act, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
-import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
+import type {PropertyBoundsBreaches, PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {ChannelTypes, RoleTypes} from 'mattermost-redux/action_types';
@@ -914,6 +914,32 @@ describe('ChannelInfoAttributes', () => {
                 expect(flushed).toBe(false);
                 expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
                 expect(screen.queryByTestId('channelInfoAttributeError-level')).not.toBeInTheDocument();
+            });
+
+            test('drops the explanation once a newer save has gone through', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockRejectedValueOnce(refusal).
+                    mockResolvedValueOnce([]);
+                let resolveBreaches: (value: PropertyBoundsBreaches) => void = () => {};
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockImplementation(() => new Promise((resolve) => {
+                    resolveBreaches = resolve;
+                }));
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await lower();
+                await waitFor(() => expect(Client4.getPropertyBoundsBreaches).toHaveBeenCalledTimes(1));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'MID'}));
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(2));
+
+                await act(async () => {
+                    resolveBreaches({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                });
+
+                expect(screen.queryByText('Can\'t lower Alpha to LOW')).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
             });
 
             test('another refusal keeps the error in the row', async () => {
