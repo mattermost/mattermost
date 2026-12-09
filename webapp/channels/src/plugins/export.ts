@@ -6,6 +6,7 @@
 import type {JSX} from 'react';
 import * as reactJSXDevRuntime from 'react/jsx-dev-runtime';
 import * as reactJSXRuntime from 'react/jsx-runtime';
+import * as reactIntl from 'react-intl';
 
 import type {PublishedComponents, PublishedEditorUtils, PublishedIsolatedFrameUtils, PublishedModalId, PublishedModalIdCandidate, PublishedModalProps, PublishedModalUtils} from '@mattermost/shared/types/global';
 
@@ -35,6 +36,7 @@ import Avatar from 'components/widgets/users/avatar';
 import {getHistory} from 'utils/browser_history';
 import {ModalIdentifiers} from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
+import {injectIntl} from 'utils/inject_intl';
 import messageHtmlToComponent from 'utils/message_html_to_component';
 import * as NotificationSounds from 'utils/notification_sounds';
 import {sendToParent, onMessageFromParent, isPopoutWindow, canPopout, popoutRhsPlugin} from 'utils/popouts/popout_windows';
@@ -63,7 +65,7 @@ interface WindowWithLibraries {
     ReactJSXRuntime: typeof import('react/jsx-runtime');
     ReactJSXDevRuntime: typeof import('react/jsx-dev-runtime');
     ReactDOM: typeof import('react-dom') & typeof import('react-dom/client');
-    ReactIntl: typeof import('react-intl');
+    ReactIntl: typeof import('react-intl') & {injectIntl: typeof injectIntl};
     Redux: typeof import('redux');
     ReactRedux: typeof import('react-redux');
     ReactBootstrap: typeof import('react-bootstrap');
@@ -167,7 +169,12 @@ window.ReactDOM = {
         usingClientEntryPoint: false,
     },
 };
-window.ReactIntl = require('react-intl');
+window.ReactIntl = {
+    ...reactIntl,
+
+    // react-intl 10 removed injectIntl, but plugins built against an earlier version still call it.
+    injectIntl,
+};
 window.Redux = require('redux');
 window.ReactRedux = require('react-redux');
 window.ReactBootstrap = require('react-bootstrap');
