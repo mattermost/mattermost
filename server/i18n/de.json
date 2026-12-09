@@ -1747,10 +1747,6 @@
     "translation": "[{{ .SiteName }}] Deine Anmeldemethode wurde aktualisiert"
   },
   {
-    "id": "api.templates.user_access_token_body.info",
-    "translation": "Ein persönliches Zugangs-Token wurde zu deinem Konto auf {{ .SiteURL }} hinzugefügt. Dies kann zum Zugriff auf {{.SiteName}} mit deinem Konto verwendet werden."
-  },
-  {
     "id": "api.templates.user_access_token_body.title",
     "translation": "Persönliches Zugriffs-Token zu deinem Konto hinzugefügt"
   },
@@ -5541,10 +5537,6 @@
   {
     "id": "app.user_access_token.update_token_disable.app_error",
     "translation": "Konnte das Zugriffs-Token nicht deaktivieren."
-  },
-  {
-    "id": "app.user_access_token.search.app_error",
-    "translation": "Beim Suchen von Benutzerzugangstoken wurde ein Fehler festgestellt."
   },
   {
     "id": "app.user_access_token.save.app_error",
