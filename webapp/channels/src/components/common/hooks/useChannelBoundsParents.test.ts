@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {waitFor} from '@testing-library/react';
+import {createElement} from 'react';
 
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
@@ -9,7 +10,7 @@ import PropertyTypes from 'mattermost-redux/action_types/properties';
 import {fetchPropertyFields, fetchPropertyValues, fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, POST_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
 
-import {renderHookWithContext} from 'tests/react_testing_utils';
+import {renderHookWithContext, renderWithContext} from 'tests/react_testing_utils';
 
 import useChannelBoundsParents from './useChannelBoundsParents';
 
@@ -62,7 +63,12 @@ const channelValue = {
     value: 'opt_secret',
 } as PropertyValue<unknown>;
 
-function state(): PartialState {
+function state(fields: PropertyField[] = [channelField], loadedValueTargets: Record<string, boolean> = {}): PartialState {
+    const byObjectType: Record<string, Record<string, Record<string, PropertyField>>> = {};
+    for (const f of fields) {
+        byObjectType[f.object_type] = {[GROUP_ID]: {...byObjectType[f.object_type]?.[GROUP_ID], [f.id]: f}};
+    }
+
     return {
         entities: {
             general: {
@@ -75,11 +81,11 @@ function state(): PartialState {
                     byName: {[ACCESS_CONTROL_PROPERTY_GROUP]: {id: GROUP_ID, name: ACCESS_CONTROL_PROPERTY_GROUP}},
                 },
                 fields: {
-                    byId: {[channelField.id]: channelField},
-                    byObjectType: {[CHANNEL_OBJECT_TYPE]: {[GROUP_ID]: {[channelField.id]: channelField}}},
+                    byId: Object.fromEntries(fields.map((f) => [f.id, f])),
+                    byObjectType,
                 },
                 values: {byTargetId: {}, byFieldId: {}},
-                loadedValueTargets: {},
+                loadedValueTargets,
             },
         },
     } as PartialState;
@@ -118,6 +124,28 @@ describe('useChannelBoundsParents', () => {
         rerender();
 
         expect(mockedFetchValues).toHaveBeenCalledTimes(1);
+    });
+
+    test('loads the server\'s values once across editor mounts, even when it has none', async () => {
+        const limitedChannelField = {...channelField, bounds: LIMIT} as PropertyField;
+        const systemField = field({id: 'f_system', object_type: 'system'});
+        mockedFetchSystemValues.mockReturnValue(((dispatch: (action: unknown) => void) => {
+            dispatch({type: PropertyTypes.PROPERTY_VALUES_LOADED_FOR_TARGET, data: {targetId: 'system'}});
+            return Promise.resolve({data: []});
+        }) as unknown as ReturnType<typeof fetchSystemPropertyValues>);
+
+        function Editor() {
+            useChannelBoundsParents([postField], CHANNEL_ID);
+            return null;
+        }
+
+        const {rerender} = renderWithContext(createElement(Editor, {key: 'centre'}), state([limitedChannelField, systemField], {[CHANNEL_ID]: true}));
+        await waitFor(() => expect(mockedFetchSystemValues).toHaveBeenCalledTimes(1));
+
+        rerender(createElement(Editor, {key: 'thread'}));
+
+        expect(mockedFetchSystemValues).toHaveBeenCalledTimes(1);
+        expect(mockedFetchFields).not.toHaveBeenCalled();
     });
 
     test('loads nothing for a channel field, or a post field without a limit', () => {
