@@ -1793,14 +1793,11 @@ func (a *App) UpdatePassword(rctx request.CTX, user *model.User, newPassword str
 
 func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User) *model.AppError {
 	if *a.Config().ServiceSettings.TerminateSessionsOnPasswordChange {
-		// Get currently active sessions if request is user-initiated to retain it
+		// Retain the requester's session if the request is user-initiated. An OAuth session is
+		// never kept, so its grant row is removed with it and no refresh token outlives it.
 		currentSession := ""
-		currentSessionToken := ""
-		if rctx.Session() != nil && rctx.Session().UserId == user.Id {
+		if rctx.Session() != nil && rctx.Session().UserId == user.Id && !rctx.Session().IsOAuth {
 			currentSession = rctx.Session().Id
-			if rctx.Session().IsOAuth {
-				currentSessionToken = rctx.Session().Token
-			}
 		}
 
 		sessions, err := a.GetSessions(rctx, user.Id)
@@ -1820,7 +1817,11 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 			}
 		}
 
-		if err := a.Srv().Store().OAuth().RemoveAuthDataByUserExceptToken(user.Id, currentSessionToken); err != nil {
+		// Must run after the loop: RevokeAccessToken fails once the access data is gone.
+		if err := a.Srv().Store().OAuth().PermanentDeleteAuthDataByUser(user.Id); err != nil {
+			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		if err := a.Srv().Store().OAuth().RemoveAuthDataByUserId(user.Id); err != nil {
 			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}

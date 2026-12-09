@@ -2049,7 +2049,7 @@ func TestOAuthGrantsAfterSessionsEnded_EdgeCases(t *testing.T) {
 		assertRefreshFails(t, oapp, tokens.RefreshToken)
 	})
 
-	t.Run("password changed from the user's own OAuth session", func(t *testing.T) {
+	t.Run("password changed from the user's own OAuth session revokes it and its grants", func(t *testing.T) {
 		user := th.CreateUser(t)
 		currentApp, cleanedApp := createApp(t), createApp(t)
 		currentTokens := getTokens(t, currentApp, user)
@@ -2063,19 +2063,10 @@ func TestOAuthGrantsAfterSessionsEnded_EdgeCases(t *testing.T) {
 		require.Nil(t, th.App.UpdatePassword(th.Context.WithSession(currentSession), user, model.NewTestPassword()))
 
 		_, appErr = th.App.GetSession(currentTokens.AccessToken)
-		assert.Nil(t, appErr, "the current OAuth session must be retained")
-
-		remaining := accessDataForUser(t, user.Id, currentApp, cleanedApp)
-		require.Len(t, remaining, 1)
-		assert.Equal(t, currentTokens.AccessToken, remaining[0].Token)
-		assert.Empty(t, remaining[0].RefreshToken)
+		assert.NotNil(t, appErr, "the current OAuth session must be revoked")
+		assert.Empty(t, accessDataForUser(t, user.Id, currentApp, cleanedApp))
 		assertRefreshFails(t, currentApp, currentTokens.RefreshToken)
 		assertRefreshFails(t, cleanedApp, cleanedTokens.RefreshToken)
-
-		require.Nil(t, th.App.RevokeAllSessions(th.Context, user.Id))
-		assert.Empty(t, accessDataForUser(t, user.Id, currentApp, cleanedApp))
-		_, appErr = th.App.GetSession(currentTokens.AccessToken)
-		assert.NotNil(t, appErr, "the retained OAuth session must still be revocable")
 	})
 
 	t.Run("password change keeps OAuth data when sessions are not terminated", func(t *testing.T) {
@@ -2096,17 +2087,16 @@ func TestOAuthGrantsAfterSessionsEnded_EdgeCases(t *testing.T) {
 	})
 }
 
-func TestOAuthRefreshTokenGrantRejectsEmptyRefreshTokenAfterPasswordChange(t *testing.T) {
+func TestOAuthRefreshFailsWhenGrantDeletedDuringRefresh(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		*cfg.ServiceSettings.EnableOAuthServiceProvider = true
-		*cfg.ServiceSettings.TerminateSessionsOnPasswordChange = true
 	})
 
 	oapp, appErr := th.App.CreateOAuthApp(&model.OAuthApp{
-		Name:         "EmptyRefreshToken_" + model.NewRandomString(10),
+		Name:         "RefreshRace_" + model.NewRandomString(10),
 		CreatorId:    th.BasicUser2.Id,
 		Homepage:     "https://nowhere.com",
 		Description:  "test",
@@ -2133,20 +2123,21 @@ func TestOAuthRefreshTokenGrantRejectsEmptyRefreshTokenAfterPasswordChange(t *te
 	require.Nil(t, appErr)
 	require.NotEmpty(t, tokenResp.RefreshToken)
 
-	currentSession, appErr := th.App.GetSession(tokenResp.AccessToken)
-	require.Nil(t, appErr)
-	require.True(t, currentSession.IsOAuth)
-
-	require.Nil(t, th.App.UpdatePassword(th.Context.WithSession(currentSession), user, model.NewTestPassword()))
-
-	accessData, err := th.App.Srv().Store().OAuth().GetAccessDataByUserForApp(user.Id, oapp.Id)
+	// The refresh read the grant before revocation deleted it.
+	staleGrant, err := th.App.Srv().Store().OAuth().GetAccessDataByRefreshToken(tokenResp.RefreshToken)
 	require.NoError(t, err)
-	require.Len(t, accessData, 1)
-	require.Empty(t, accessData[0].RefreshToken)
+	require.NoError(t, th.App.Srv().Store().OAuth().PermanentDeleteAuthDataByUser(user.Id))
 
-	refreshResp, appErr := th.App.GetOAuthAccessTokenForCodeFlow(th.Context, oapp.Id, model.RefreshTokenGrantType, oapp.CallbackUrls[0], "", oapp.ClientSecret, "", "", "")
-	assert.NotNil(t, appErr, "an empty refresh token must never be accepted")
-	assert.Nil(t, refreshResp)
+	resp, appErr := th.App.newSessionUpdateToken(th.Context, oapp, staleGrant, user, "")
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+	assert.Nil(t, resp)
+
+	sessions, appErr := th.App.GetSessions(th.Context, user.Id)
+	require.Nil(t, appErr)
+	for _, session := range sessions {
+		assert.False(t, session.IsOAuth, "the refresh must not leave an OAuth session without a grant")
+	}
 }
 
 func TestOAuthAuthorizationCodeAfterSessionsEnded(t *testing.T) {

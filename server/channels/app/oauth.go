@@ -400,10 +400,6 @@ func (a *App) handleRefreshTokenGrant(rctx request.CTX, oauthApp *model.OAuthApp
 		return nil, err
 	}
 
-	if refreshToken == "" {
-		return nil, model.NewAppError("GetOAuthAccessToken", "api.oauth.get_access_token.refresh_token.app_error", nil, "", http.StatusNotFound)
-	}
-
 	accessData, nErr := a.Srv().Store().OAuth().GetAccessDataByRefreshToken(refreshToken)
 	if nErr != nil {
 		return nil, model.NewAppError("GetOAuthAccessToken", "api.oauth.get_access_token.refresh_token.app_error", nil, "", http.StatusNotFound).Wrap(nErr)
@@ -571,6 +567,15 @@ func (a *App) newSessionUpdateToken(rctx request.CTX, app *model.OAuthApp, acces
 	}
 
 	if _, err := a.Srv().Store().OAuth().UpdateAccessData(accessData); err != nil {
+		// Don't leave a valid session behind without a grant row to revoke it through.
+		if rmErr := a.Srv().Store().Session().Remove(session.Id); rmErr != nil {
+			rctx.Logger().Warn("error removing session after failed access data update", mlog.Err(rmErr))
+		}
+		a.ClearSessionCacheForUser(user.Id)
+
+		if _, ok := stderrors.AsType[*store.ErrNotFound](err); ok {
+			return nil, model.NewAppError("newSessionUpdateToken", "api.oauth.get_access_token.refresh_token.app_error", nil, "", http.StatusNotFound).Wrap(err)
+		}
 		return nil, model.NewAppError("newSessionUpdateToken", "web.get_access_token.internal_saving.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	audienceStr := accessData.Audience

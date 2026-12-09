@@ -245,8 +245,16 @@ func (as SqlOAuthStore) UpdateAccessData(accessData *model.AccessData) (*model.A
 		return nil, err
 	}
 
-	if _, err := as.GetMaster().NamedExec("UPDATE OAuthAccessData SET Token = :Token, ExpiresAt = :ExpiresAt, RefreshToken = :RefreshToken, Audience = :Audience WHERE ClientId = :ClientId AND UserID = :UserId", accessData); err != nil {
+	result, err := as.GetMaster().NamedExec("UPDATE OAuthAccessData SET Token = :Token, ExpiresAt = :ExpiresAt, RefreshToken = :RefreshToken, Audience = :Audience WHERE ClientId = :ClientId AND UserID = :UserId", accessData)
+	if err != nil {
 		return nil, errors.Wrapf(err, "failed to update OAuthAccessData with userId=%s and clientId=%s", accessData.UserId, accessData.ClientId)
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to get rows affected updating OAuthAccessData with userId=%s and clientId=%s", accessData.UserId, accessData.ClientId)
+	}
+	if rowsAffected == 0 {
+		return nil, store.NewErrNotFound("OAuthAccessData", "userId="+accessData.UserId+", clientId="+accessData.ClientId)
 	}
 	return accessData, nil
 }
@@ -327,29 +335,6 @@ func (as SqlOAuthStore) PermanentDeleteAuthDataByUser(userId string) error {
 	_, err := as.GetMaster().Exec("DELETE FROM OAuthAccessData WHERE UserId = ?", userId)
 	if err != nil {
 		return errors.Wrapf(err, "failed to delete OAuthAccessData with userId=%s", userId)
-	}
-	return nil
-}
-
-func (as SqlOAuthStore) RemoveAuthDataByUserExceptToken(userId, retainedToken string) (err error) {
-	transaction, err := as.GetMaster().Begin()
-	if err != nil {
-		return errors.Wrap(err, "begin_transaction")
-	}
-	defer finalizeTransactionX(transaction, &err)
-
-	if _, err := transaction.Exec("DELETE FROM OAuthAccessData WHERE UserId = ? AND Token != ?", userId, retainedToken); err != nil {
-		return errors.Wrapf(err, "failed to delete OAuthAccessData with userId=%s", userId)
-	}
-	if _, err := transaction.Exec("UPDATE OAuthAccessData SET RefreshToken = '' WHERE UserId = ? AND Token = ?", userId, retainedToken); err != nil {
-		return errors.Wrapf(err, "failed to clear OAuthAccessData refresh token with userId=%s", userId)
-	}
-	if _, err := transaction.Exec("DELETE FROM OAuthAuthData WHERE UserId = ?", userId); err != nil {
-		return errors.Wrapf(err, "failed to delete AuthData with userId=%s", userId)
-	}
-
-	if err := transaction.Commit(); err != nil {
-		return errors.Wrap(err, "commit_transaction")
 	}
 	return nil
 }
