@@ -2216,7 +2216,7 @@ func TestPasskeyAudit(t *testing.T) {
 	t.Run("a login with a deleted passkey is recorded as a failure", func(t *testing.T) {
 		th, entries := setup(t)
 		auth, pk := registerAndAuthenticator(t, th)
-		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, pk.Id)
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, pk.Id)
 		require.NoError(t, err)
 
 		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)

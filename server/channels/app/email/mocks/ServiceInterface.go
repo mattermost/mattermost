@@ -427,17 +427,17 @@ func (_m *ServiceInterface) SendPasskeyAddedEmail(_a0 string, locale string, sit
 	return r0
 }
 
-// SendPasskeyRemovedEmail provides a mock function with given fields: _a0, locale, siteURL, passkeyName
-func (_m *ServiceInterface) SendPasskeyRemovedEmail(_a0 string, locale string, siteURL string, passkeyName string) error {
-	ret := _m.Called(_a0, locale, siteURL, passkeyName)
+// SendPasskeyRemovedEmail provides a mock function with given fields: _a0, locale, siteURL, passkeyName, byOwner
+func (_m *ServiceInterface) SendPasskeyRemovedEmail(_a0 string, locale string, siteURL string, passkeyName string, byOwner bool) error {
+	ret := _m.Called(_a0, locale, siteURL, passkeyName, byOwner)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SendPasskeyRemovedEmail")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, string, string, string) error); ok {
-		r0 = rf(_a0, locale, siteURL, passkeyName)
+	if rf, ok := ret.Get(0).(func(string, string, string, string, bool) error); ok {
+		r0 = rf(_a0, locale, siteURL, passkeyName, byOwner)
 	} else {
 		r0 = ret.Error(0)
 	}

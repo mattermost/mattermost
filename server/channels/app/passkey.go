@@ -68,9 +68,10 @@ func (a *App) StartPasskeyCoverageExport(rctx request.CTX) error {
 // The passkey is deleted first so it cannot start new sessions. If ending a session then fails the
 // passkey stays deleted, the remaining sessions are still attempted and the caller gets a 500 along
 // with the passkey and the sessions that did end. Sessions with no recorded passkey id are not
-// matched here. Once the passkey is deleted the user is emailed; a failure to send is logged and
-// does not change the result.
-func (a *App) DeletePasskey(rctx request.CTX, userID, passkeyID string) (*model.Passkey, []string, error) {
+// matched here. Once the passkey is deleted the user is emailed, in words that say whether they or
+// someone else (actorID, a system admin) removed it; a failure to send is logged and does not
+// change the result.
+func (a *App) DeletePasskey(rctx request.CTX, actorID, userID, passkeyID string) (*model.Passkey, []string, error) {
 	// The store delete reports no name, and the removal email needs one.
 	passkey, err := a.userPasskey("DeletePasskey", userID, passkeyID)
 	if err != nil {
@@ -86,7 +87,7 @@ func (a *App) DeletePasskey(rctx request.CTX, userID, passkeyID string) (*model.
 
 	// Deferred so it runs on every return below, after the sessions are revoked: a slow mail server
 	// must not keep them alive.
-	defer a.sendPasskeyRemovedEmail(rctx, userID, passkey.Name)
+	defer a.sendPasskeyRemovedEmail(rctx, userID, passkey.Name, actorID == userID)
 
 	sessions, err := a.Srv().Store().Session().GetSessionsByPasskeyId(userID, passkeyID)
 	if err != nil {
@@ -147,13 +148,13 @@ func (a *App) userPasskey(where, userID, passkeyID string) (*model.Passkey, erro
 	return nil, model.NewAppError(where, "app.passkey.not_found.app_error", nil, "", http.StatusNotFound)
 }
 
-func (a *App) sendPasskeyRemovedEmail(rctx request.CTX, userID, name string) {
+func (a *App) sendPasskeyRemovedEmail(rctx request.CTX, userID, name string, byOwner bool) {
 	user, appErr := a.GetUser(rctx, userID)
 	if appErr != nil {
 		rctx.Logger().Error("Unable to load user for passkey removed email", mlog.Err(appErr), mlog.String("user_id", userID))
 		return
 	}
-	if err := a.Srv().EmailService.SendPasskeyRemovedEmail(user.Email, user.Locale, a.GetSiteURL(), name); err != nil {
+	if err := a.Srv().EmailService.SendPasskeyRemovedEmail(user.Email, user.Locale, a.GetSiteURL(), name, byOwner); err != nil {
 		rctx.Logger().Error("Unable to send passkey removed email", mlog.Err(err), mlog.String("user_id", userID))
 	}
 }

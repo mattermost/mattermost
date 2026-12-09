@@ -486,7 +486,7 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// A failed revoke still deleted the passkey and may have ended some sessions; record both.
-	deleted, ended, err := c.App.DeletePasskey(c.AppContext, c.Params.UserId, passkeyID)
+	deleted, ended, err := c.App.DeletePasskey(c.AppContext, c.AppContext.Session().UserId, c.Params.UserId, passkeyID)
 	if deleted != nil {
 		auditRec.AddEventPriorState(deleted)
 		auditRec.AddMeta("ended_session_ids", ended)

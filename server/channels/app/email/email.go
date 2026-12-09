@@ -359,7 +359,9 @@ func (es *Service) SendPasskeyAddedEmail(email, locale, siteURL, passkeyName str
 	return es.sendMail(email, subject, body, "PasskeyAddedEmail")
 }
 
-func (es *Service) SendPasskeyRemovedEmail(email, locale, siteURL, passkeyName string) error {
+// SendPasskeyRemovedEmail tells the user a passkey was removed; byOwner false means someone else (a
+// system admin) removed it.
+func (es *Service) SendPasskeyRemovedEmail(email, locale, siteURL, passkeyName string, byOwner bool) error {
 	T := i18n.GetUserTranslations(locale)
 
 	subject := T("api.templates.passkey_removed_subject",
@@ -368,8 +370,11 @@ func (es *Service) SendPasskeyRemovedEmail(email, locale, siteURL, passkeyName s
 	data := es.NewEmailTemplateData(locale)
 	data.Props["SiteURL"] = siteURL
 	data.Props["Title"] = T("api.templates.passkey_removed_body.title")
-	data.Props["Info"] = T("api.templates.passkey_removed_body.info",
-		map[string]any{"PasskeyName": passkeyName, "SiteName": es.config().TeamSettings.SiteName, "SiteURL": siteURL})
+	infoProps := map[string]any{"PasskeyName": passkeyName, "SiteName": es.config().TeamSettings.SiteName, "SiteURL": siteURL}
+	data.Props["Info"] = T("api.templates.passkey_removed_body.info", infoProps)
+	if !byOwner {
+		data.Props["Info"] = T("api.templates.passkey_removed_body.info_admin", infoProps)
+	}
 	data.Props["Warning"] = T("api.templates.email_warning")
 
 	body, err := es.templatesContainer.RenderToString("password_change_body", data)
