@@ -1836,6 +1836,17 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 		if err := a.Srv().Store().OAuth().RemoveAuthDataByUserId(user.Id); err != nil {
 			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+
+		// The current session is never OAuth, so this can't remove it.
+		removed, rmErr := a.Srv().Platform().RemoveOAuthSessionsWithoutGrant(rctx, user.Id)
+		if rmErr != nil {
+			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(rmErr)
+		}
+		if len(removed) > 0 {
+			a.Srv().Go(func() {
+				a.sendMobileWipeSignal(rctx, removed...)
+			})
+		}
 	}
 
 	return nil

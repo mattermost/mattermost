@@ -358,5 +358,38 @@ func (ps *PlatformService) RevokeAllSessions(rctx request.CTX, userID string) ([
 		return sessions, fmt.Errorf("%s: %w", err.Error(), DeleteTokenError)
 	}
 
-	return sessions, nil
+	removed, err := ps.RemoveOAuthSessionsWithoutGrant(rctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	return append(sessions, removed...), nil
+}
+
+// RemoveOAuthSessionsWithoutGrant removes the user's OAuth sessions. Call it only after the user's
+// grants are deleted: a refresh that finished after the caller listed sessions leaves a new
+// session the caller never saw, and one still running fails on the missing grant and removes
+// its own session, so any OAuth session left has no grant. Returns the removed sessions.
+func (ps *PlatformService) RemoveOAuthSessionsWithoutGrant(rctx request.CTX, userID string) ([]*model.Session, error) {
+	sessions, err := ps.Store.Session().GetSessions(rctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", err.Error(), GetSessionError)
+	}
+
+	var removed []*model.Session
+	for _, session := range sessions {
+		if !session.IsOAuth {
+			continue
+		}
+		if err := ps.Store.Session().Remove(session.Id); err != nil {
+			return nil, fmt.Errorf("%s: %w", err.Error(), DeleteSessionError)
+		}
+		ps.invalidateSessionAttributes(session.Id)
+		removed = append(removed, session)
+	}
+
+	if len(removed) > 0 {
+		ps.ClearUserSessionCache(userID)
+	}
+	return removed, nil
 }

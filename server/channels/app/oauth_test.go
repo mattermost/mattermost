@@ -24,6 +24,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	oauthgitlab "github.com/mattermost/mattermost/server/v8/channels/app/oauthproviders/gitlab"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
@@ -2086,48 +2087,84 @@ func TestOAuthGrantsAfterSessionsEnded_EdgeCases(t *testing.T) {
 		assert.NotEmpty(t, refreshResp.AccessToken)
 	})
 
-	// Simulates a refresh that ran after the sessions were listed: the grant row now holds a
-	// new access token and refresh token, while the old session is still in Sessions.
-	moveGrant := func(t *testing.T, tokens *model.AccessResponse) string {
+	// Makes the next listing of the user's sessions run a real refresh right after it reads the
+	// rows, so the caller holds the old session while the refresh replaces it with a new session
+	// and moves the grant to it. The returned response is filled in once the listing has run.
+	refreshAfterSessionsListed := func(t *testing.T, oapp *model.OAuthApp, user *model.User, refreshToken string) *model.AccessResponse {
 		t.Helper()
-		grant, err := th.App.Srv().Store().OAuth().GetAccessData(tokens.AccessToken)
-		require.NoError(t, err)
-		newRefreshToken := model.NewId()
-		grant.Token = model.NewId()
-		grant.RefreshToken = newRefreshToken
-		_, err = th.App.Srv().Store().OAuth().UpdateAccessData(grant)
-		require.NoError(t, err)
-		return newRefreshToken
+		refreshed := &model.AccessResponse{}
+		original := th.App.Srv().Store()
+		sessions := &refreshAfterListingSessionStore{SessionStore: original.Session(), userID: user.Id, afterList: func() {
+			resp, appErr := refresh(oapp, refreshToken)
+			require.Nil(t, appErr)
+			*refreshed = *resp
+		}}
+		th.App.Srv().SetStore(sessionStoreOverride{Store: original, sessions: sessions})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+		return refreshed
 	}
 
-	t.Run("revoke all sessions when a refresh moved the grant to a new token", func(t *testing.T) {
+	t.Run("revoke all sessions when a refresh replaces the session after listing", func(t *testing.T) {
 		user := th.CreateUser(t)
 		oapp := createApp(t)
 		tokens := getTokens(t, oapp, user)
-		newRefreshToken := moveGrant(t, tokens)
+		refreshed := refreshAfterSessionsListed(t, oapp, user, tokens.RefreshToken)
 
 		require.Nil(t, th.App.RevokeAllSessions(th.Context, user.Id))
+		require.NotEmpty(t, refreshed.AccessToken, "the refresh must have run during the revoke")
 
+		_, appErr := th.App.GetSession(refreshed.AccessToken)
+		assert.NotNil(t, appErr, "the session the refresh created must be revoked")
 		sessions, appErr := th.App.GetSessions(th.Context, user.Id)
 		require.Nil(t, appErr)
 		assert.Empty(t, sessions)
 		assert.Empty(t, accessDataForUser(t, user.Id, oapp))
-		assertRefreshFails(t, oapp, newRefreshToken)
+		assertRefreshFails(t, oapp, refreshed.RefreshToken)
 	})
 
-	t.Run("password change when a refresh moved the grant to a new token", func(t *testing.T) {
+	t.Run("password change when a refresh replaces the session after listing", func(t *testing.T) {
 		user := th.CreateUser(t)
 		oapp := createApp(t)
 		tokens := getTokens(t, oapp, user)
-		newRefreshToken := moveGrant(t, tokens)
+		refreshed := refreshAfterSessionsListed(t, oapp, user, tokens.RefreshToken)
 
 		require.Nil(t, th.App.UpdatePassword(th.Context, user, model.NewTestPassword()))
+		require.NotEmpty(t, refreshed.AccessToken, "the refresh must have run during the password change")
 
-		assert.Empty(t, accessDataForUser(t, user.Id, oapp))
 		_, appErr := th.App.GetSession(tokens.AccessToken)
 		assert.NotNil(t, appErr, "the old OAuth session must be revoked")
-		assertRefreshFails(t, oapp, newRefreshToken)
+		_, appErr = th.App.GetSession(refreshed.AccessToken)
+		assert.NotNil(t, appErr, "the session the refresh created must be revoked")
+		assert.Empty(t, accessDataForUser(t, user.Id, oapp))
+		assertRefreshFails(t, oapp, refreshed.RefreshToken)
 	})
+}
+
+// refreshAfterListingSessionStore runs afterList once, right after the first GetSessions for
+// userID has read its rows, and returns those rows.
+type refreshAfterListingSessionStore struct {
+	store.SessionStore
+	userID    string
+	afterList func()
+	fired     bool
+}
+
+func (s *refreshAfterListingSessionStore) GetSessions(rctx request.CTX, userID string) ([]*model.Session, error) {
+	sessions, err := s.SessionStore.GetSessions(rctx, userID)
+	if err == nil && userID == s.userID && !s.fired {
+		s.fired = true
+		s.afterList()
+	}
+	return sessions, err
+}
+
+type sessionStoreOverride struct {
+	store.Store
+	sessions store.SessionStore
+}
+
+func (s sessionStoreOverride) Session() store.SessionStore {
+	return s.sessions
 }
 
 func TestOAuthRefreshFailsWhenGrantDeletedDuringRefresh(t *testing.T) {
