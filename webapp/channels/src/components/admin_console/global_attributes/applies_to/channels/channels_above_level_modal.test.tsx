@@ -138,11 +138,15 @@ describe('ChannelsAboveLevelModal', () => {
     });
 
     it('says to save again when no channel is above the level any more', async () => {
-        mockedFetch.mockResolvedValue(page({target_type_counts: {channel: 0}}));
+        // With nothing above the level the server sends no counts at all, so
+        // the notice's earlier counts must not carry over.
+        mockedFetch.mockResolvedValue(page());
 
-        renderModal();
+        renderModal(breaches({posts: 3}));
 
         expect(await screen.findByText('No channels are above UNCLASSIFIED any more. Save again.')).toBeInTheDocument();
+        expect(screen.queryByTestId('channelsAboveLevelHidden')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('channelsAboveLevelPosts')).not.toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         expect(screen.queryByText(/These channels are marked higher than/)).not.toBeInTheDocument();
     });

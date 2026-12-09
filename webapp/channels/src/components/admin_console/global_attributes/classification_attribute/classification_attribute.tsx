@@ -302,6 +302,10 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             }
             setChannelField(null);
             setChannelResource(null);
+
+            // The report names the deleted field, so a re-added row would show it
+            // and its Review channels would ask about a field that's gone.
+            setLimitBreaches(null);
             markClean();
         } catch (error) {
             if (isMountedRef.current) {

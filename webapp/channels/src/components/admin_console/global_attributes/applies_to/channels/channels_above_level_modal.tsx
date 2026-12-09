@@ -68,8 +68,10 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
         load(0);
     }, [load]);
 
-    const channelCount = result?.target_type_counts?.channel ?? breaches.channels;
-    const postCount = result?.target_type_counts?.post ?? breaches.posts;
+    // The server leaves a type out of the counts when it has no breaches, so
+    // after a read an absent count is zero, not the notice's stale one.
+    const channelCount = result ? (result.target_type_counts?.channel ?? 0) : breaches.channels;
+    const postCount = result ? (result.target_type_counts?.post ?? 0) : breaches.posts;
     const rows = result?.breaches ?? [];
 
     // Rows the caller can't read are dropped after paging, so a page can come
@@ -268,7 +270,7 @@ const messages = defineMessages({
     },
     introLockedServerLevel: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_server_level',
-        defaultMessage: 'These channels are marked higher than {level}, and the attribute\'s Channels row is set to "{rule}", so they can\'t be lowered. To lower them, set Changing the value on that Channels row to "Can be changed at any time", then save. Lower each channel, then set the server level and "{rule}" again.',
+        defaultMessage: 'These channels are marked higher than {level}, and the attribute\'s Channels row is set to "{rule}", so they can\'t be lowered. To lower them, put the server level back to its saved value, set Changing the value on that Channels row to "Can be changed at any time", then save. Lower each channel, then set the server level and "{rule}" again.',
     },
     posts: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.posts',

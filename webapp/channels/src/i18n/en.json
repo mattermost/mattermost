@@ -3080,7 +3080,7 @@
     "description": "Confirm button of the System Console > Classification Markings dialog that asks before the server classification level is cleared (set to \"None\")."
   },
   "admin.classification_markings.clear_level.message": {
-    "defaultMessage": "The Channels limit stops applying, so channels can be marked at any level until a server level is set again. The change is recorded in the audit log.",
+    "defaultMessage": "The Channels limit stops applying, so channels can be marked at any level until a server level is set again.",
     "description": "Body of the System Console > Classification Markings dialog shown when the admin picks \"None\" for the server classification level while the Classification attribute's Channels row has a Limit; \"Channels limit\" is that Limit, which stops channels being marked above the server level."
   },
   "admin.classification_markings.clear_level.title": {
@@ -5680,7 +5680,7 @@
     "description": "Introduction of the System Console \"Channels above {level}\" list after a Channels \"Limit\" was refused, when the Channels row's \"Changing the value\" setting ({rule}, e.g. \"Can only be raised\") stops lowering a channel. \"Limit\", \"No limit\", \"Changing the value\" and \"Can be changed at any time\" are names of settings and choices on that row."
   },
   "admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_server_level": {
-    "defaultMessage": "These channels are marked higher than {level}, and the attribute's Channels row is set to \"{rule}\", so they can't be lowered. To lower them, set Changing the value on that Channels row to \"Can be changed at any time\", then save. Lower each channel, then set the server level and \"{rule}\" again.",
+    "defaultMessage": "These channels are marked higher than {level}, and the attribute's Channels row is set to \"{rule}\", so they can't be lowered. To lower them, put the server level back to its saved value, set Changing the value on that Channels row to \"Can be changed at any time\", then save. Lower each channel, then set the server level and \"{rule}\" again.",
     "description": "Introduction of the System Console \"Channels above {level}\" list after a server level was refused, when the Channels row's \"Changing the value\" setting ({rule}, e.g. \"Can only be raised\") stops lowering a channel. \"Changing the value\" and \"Can be changed at any time\" are names of a setting and a choice on that row."
   },
   "admin.global_attributes.applies_to.channels.above_level_modal.posts": {

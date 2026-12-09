@@ -120,7 +120,7 @@ const msg = defineMessages({
     clearLevelTitle: {id: 'admin.classification_markings.clear_level.title', defaultMessage: 'Clear the server classification level?'},
     clearLevelMessage: {
         id: 'admin.classification_markings.clear_level.message',
-        defaultMessage: 'The Channels limit stops applying, so channels can be marked at any level until a server level is set again. The change is recorded in the audit log.',
+        defaultMessage: 'The Channels limit stops applying, so channels can be marked at any level until a server level is set again.',
     },
     clearLevelConfirm: {id: 'admin.classification_markings.clear_level.confirm', defaultMessage: 'Clear level'},
     conflictClearance: {id: 'admin.classification_markings.conflict.clearance', defaultMessage: 'A user attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management to enable the clearance attribute.'},
@@ -698,7 +698,9 @@ export default function ClassificationMarkings({disabled}: Props) {
                         try {
                             const storedLevelId = await fetchSystemClassificationValue(linkedField.id);
                             if (storedLevelId && result.levels.some((l) => l.id === storedLevelId)) {
-                                await savePatchLinkedField(linkedField.id, actionsToGlobalBanner(previousActions, storedLevelId));
+                                const restored = actionsToGlobalBanner(previousActions, storedLevelId);
+                                await savePatchLinkedField(linkedField.id, restored);
+                                setInitialGlobalBanner(restored);
                             }
                         } catch (restoreErr: unknown) {
                             console.error('ClassificationMarkings-restore-banner: ', restoreErr); // eslint-disable-line no-console
@@ -711,6 +713,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             }
             if (resolvedBanner.enabled) {
                 savedLinked = await savePatchLinkedField(savedLinked.id, resolvedBanner);
+                setInitialGlobalBanner(resolvedBanner);
             }
 
             // Created on the transition into enabled, not on every save: an admin who
