@@ -284,6 +284,7 @@ export default function PostAttributesModal({post, onExited}: Props) {
                 to={raising?.to ?? ''}
                 onConfirm={confirmRaise}
                 onCancel={() => setRaising(undefined)}
+                isStacked={true}
             />
         </GenericModal>
     );

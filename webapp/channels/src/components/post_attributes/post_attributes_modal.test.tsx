@@ -1015,7 +1015,8 @@ describe('PostAttributesModal', () => {
             await openMenu('classification');
             await userEvent.click(screen.getByRole('menuitemradio', {name: /^SECRET/}));
 
-            expect(await screen.findByText('Raise this post to SECRET?')).toBeInTheDocument();
+            // Named by its own title, not the post modal's underneath it.
+            expect(await screen.findByRole('dialog', {name: 'Raise this post to SECRET?'})).toBeInTheDocument();
             expect(screen.getByText('Classification changes from CONFIDENTIAL to SECRET. It can\'t be lowered again after this.')).toBeInTheDocument();
             expect(patchSpy).not.toHaveBeenCalled();
 
