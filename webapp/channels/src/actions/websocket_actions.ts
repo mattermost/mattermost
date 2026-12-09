@@ -1597,8 +1597,6 @@ function refetchPropertyFieldsWithJitter(groupName: string, field: PropertyField
             // The cached bucket also holds fields of other targets (system
             // fields beside a team-targeted one), which a one-target result
             // would evict, so it merges; deletions arrive as their own events.
-            // A mount fetch of the same scope still in flight is superseded by
-            // this one and loses its replace until the next mount.
             doDispatch(fetchPropertyFields(groupName, field.object_type, {
                 targetType: field.target_type,
                 targetId: field.target_id,

@@ -169,6 +169,37 @@ describe('Actions.fetchPropertyFields', () => {
         state = store.getState() as GlobalState;
         expect(state.entities.properties.fields.byObjectType[OBJECT_TYPE]?.[GROUP_UUID]).toBeUndefined();
     });
+
+    it('carries a superseded fetch\'s scope replace into the merging fetch that superseded it', async () => {
+        const store = configureStore();
+        const kept = makeField('field-a', {enabled: true});
+        kept.group_id = GROUP_UUID;
+        const deleted = makeField('field-x', {enabled: true});
+        deleted.group_id = GROUP_UUID;
+
+        getPropertyFields.mockResolvedValueOnce([kept, deleted]).mockResolvedValueOnce([]);
+        await store.dispatch(fetchPropertyFields(GROUP, OBJECT_TYPE, {targetType: TARGET_TYPE}));
+
+        let resolveReplacingPage: (fields: PropertyField[]) => void = () => {};
+
+        getPropertyFields.
+            mockImplementationOnce(() => new Promise((resolve) => {
+                resolveReplacingPage = resolve;
+            })).
+            mockResolvedValueOnce([kept]). // merging fetch's only page: field-x is gone
+            mockResolvedValueOnce([]). // merging fetch's terminating page
+            mockResolvedValueOnce([]); // replacing fetch's terminating page
+
+        const replacingFetch = store.dispatch(fetchPropertyFields(GROUP, OBJECT_TYPE, {targetType: TARGET_TYPE}));
+        await store.dispatch(fetchPropertyFields(GROUP, OBJECT_TYPE, {targetType: TARGET_TYPE}, {replaceScope: false}));
+
+        resolveReplacingPage([kept]);
+        await replacingFetch;
+
+        const state = store.getState() as GlobalState;
+        expect(Object.keys(state.entities.properties.fields.byObjectType[OBJECT_TYPE]?.[GROUP_UUID] ?? {})).toEqual(['field-a']);
+        expect(state.entities.properties.fields.byId['field-x']).toBeUndefined();
+    });
 });
 
 describe('Actions.patchPropertyValues', () => {
