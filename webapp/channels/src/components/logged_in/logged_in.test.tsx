@@ -7,6 +7,7 @@ import {Redirect} from 'react-router-dom';
 import type {UserProfile} from '@mattermost/types/users';
 
 import * as GlobalActions from 'actions/global_actions';
+import * as WebSocketActions from 'actions/websocket_actions';
 import BrowserStore from 'stores/browser_store';
 import LocalStorageStore from 'stores/local_storage_store';
 
@@ -201,6 +202,19 @@ describe('components/logged_in/LoggedIn', () => {
 
         fireEvent(window, new Event('beforeunload'));
         expect(fetch).not.toHaveBeenCalledWith('/api/v4/channels/members/me/view');
+    });
+
+    it('should close the websocket on unload only while mounted', () => {
+        const {unmount} = renderWithContext(<LoggedIn {...baseProps}>{children}</LoggedIn>);
+        unmount();
+        jest.mocked(WebSocketActions.close).mockClear();
+
+        fireEvent(window, new Event('beforeunload'));
+        expect(WebSocketActions.close).not.toHaveBeenCalled();
+
+        renderWithContext(<LoggedIn {...baseProps}>{children}</LoggedIn>);
+        fireEvent(window, new Event('beforeunload'));
+        expect(WebSocketActions.close).toHaveBeenCalledTimes(1);
     });
 
     describe('custom profile attributes', () => {

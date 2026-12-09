@@ -132,6 +132,7 @@ export default class LoggedIn extends React.PureComponent<Props> {
     public componentWillUnmount(): void {
         WebSocketActions.close();
 
+        window.removeEventListener('beforeunload', this.handleBeforeUnload);
         window.removeEventListener('keydown', this.handleBackSpace);
         window.removeEventListener('focus', this.onFocusListener);
         window.removeEventListener('blur', this.onBlurListener);
