@@ -151,7 +151,7 @@ describe('stripMarkdown', () => {
         },
         {
             description: 'tablerow:)',
-            inputText: 'Markdown | Less | Pretty\n' + '--- | --- | ---\n' + '*Still* | `renders` | **nicely**\n' + '1 | 2 | 3\n',
+            inputText: 'Markdown | Less | Pretty\n--- | --- | ---\n*Still* | `renders` | **nicely**\n1 | 2 | 3\n',
             outputText: '',
         },
         {

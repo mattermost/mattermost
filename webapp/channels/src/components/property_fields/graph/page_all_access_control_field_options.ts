@@ -52,13 +52,12 @@ async function walkPages(fieldId: string, objectType: string): Promise<PropertyF
             );
         }
 
-        const page = await Client4.getPropertyFieldOptions(
-            // eslint-disable-line no-await-in-loop
-            ACCESS_CONTROL_GROUP,
-            objectType,
-            fieldId,
-            {perPage: PROPERTY_FIELD_OPTIONS_PER_PAGE, cursorId, cursorCreateAt},
-        );
+        // eslint-disable-next-line no-await-in-loop
+        const page = await Client4.getPropertyFieldOptions(ACCESS_CONTROL_GROUP, objectType, fieldId, {
+            perPage: PROPERTY_FIELD_OPTIONS_PER_PAGE,
+            cursorId,
+            cursorCreateAt,
+        });
 
         all.push(...page.options);
 

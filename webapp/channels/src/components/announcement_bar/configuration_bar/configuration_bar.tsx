@@ -210,8 +210,8 @@ const ConfigurationAnnouncementBar = (props: Props) => {
         }
     } else {
         // Regular users
+        // eslint-disable-next-line no-lonely-if
         if (isLicensePastGracePeriod(props.license)) {
-            //eslint-disable-line no-lonely-if
             return (
                 <AnnouncementBar
                     type={AnnouncementBarTypes.CRITICAL}

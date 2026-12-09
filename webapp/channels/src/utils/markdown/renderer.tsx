@@ -82,7 +82,7 @@ export default class Renderer extends marked.Renderer {
             }
         }
 
-        return '<span class="codespan__pre-wrap">' + '<code>' + output + '</code>' + '</span>';
+        return '<span class="codespan__pre-wrap"><code>' + output + '</code></span>';
     }
 
     public br() {
@@ -218,8 +218,8 @@ export default class Renderer extends marked.Renderer {
         return output;
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     public listitem(text: string, bullet = '') {
-        // eslint-disable-line @typescript-eslint/no-unused-vars
         const taskListReg = /^\[([ |xX])] /;
         const isTaskList = taskListReg.exec(text);
 

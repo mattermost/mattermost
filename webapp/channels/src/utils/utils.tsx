@@ -907,8 +907,8 @@ export function isValidUsername(name: string) {
         error = {
             id: ValidationErrors.INVALID_CHARACTERS,
         };
+        // eslint-disable-next-line no-negated-condition
     } else if (!/[a-z]/.test(name.charAt(0))) {
-        //eslint-disable-line no-negated-condition
         error = {
             id: ValidationErrors.INVALID_FIRST_CHARACTER,
         };

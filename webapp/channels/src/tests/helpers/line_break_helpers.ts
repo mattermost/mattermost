@@ -82,10 +82,10 @@ export const getShiftKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_
  * @param  {boolean} _intlInjected - kept for backward compatibility (unused; renderWithContext handles intl)
  * NOTE: runs Jest tests
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function testComponentForLineBreak(
     generateInstance: (input: string) => JSX.Element,
     getValue: (container: HTMLElement) => string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _intlInjected = true,
 ) {
     test('component appends line break to input on shift + enter', () => {

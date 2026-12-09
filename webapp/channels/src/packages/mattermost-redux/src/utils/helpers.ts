@@ -14,8 +14,8 @@ export function memoizeResult<F extends Function>(func: F, measure: Function | u
 
     // we reference arguments instead of spreading them for performance reasons
     return function memoizedFunc() {
+        // eslint-disable-next-line prefer-rest-params
         if (!shallowEqual(lastArgs, arguments)) {
-            //eslint-disable-line prefer-rest-params
             // apply arguments instead of spreading for performance.
             const result = Reflect.apply(func, null, arguments); //eslint-disable-line prefer-rest-params
             if (!shallowEqual(lastResult, result)) {

@@ -20,9 +20,7 @@ describe('Markdown.Links', () => {
 
         expect(Markdown.format('./make-compiled-client.sh').trim()).toBe('<p>./make-compiled-client.sh</p>');
 
-        expect(Markdown.format('`https://example.com`').trim()).toBe(
-            '<p>' + '<span class="codespan__pre-wrap">' + '<code>' + 'https://example.com' + '</code>' + '</span>' + '</p>',
-        );
+        expect(Markdown.format('`https://example.com`').trim()).toBe('<p><span class="codespan__pre-wrap"><code>https://example.com</code></span></p>');
 
         expect(Markdown.format('[link](example.com').trim()).toBe('<p>[link](example.com</p>');
     });

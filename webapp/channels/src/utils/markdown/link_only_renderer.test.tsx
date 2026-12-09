@@ -150,7 +150,7 @@ describe('formatWithRenderer | LinkOnlyRenderer', () => {
         },
         {
             description: 'tablerow:)',
-            inputText: 'Markdown | Less | Pretty\n' + '--- | --- | ---\n' + '*Still* | `renders` | **nicely**\n' + '1 | 2 | 3\n',
+            inputText: 'Markdown | Less | Pretty\n--- | --- | ---\n*Still* | `renders` | **nicely**\n1 | 2 | 3\n',
             outputText: '',
         },
         {
@@ -186,7 +186,7 @@ describe('formatWithRenderer | LinkOnlyRenderer', () => {
         {
             description: 'links: [inline-style link](http://localhost:8065)',
             inputText: '[inline-style link](http://localhost:8065)',
-            outputText: '<a class="theme markdown__link" href="http://localhost:8065" target="_blank">' + 'inline-style link</a>',
+            outputText: '<a class="theme markdown__link" href="http://localhost:8065" target="_blank">inline-style link</a>',
         },
         {
             description: 'image: ![image link](http://localhost:8065/image)',
@@ -261,17 +261,17 @@ describe('formatWithRenderer | LinkOnlyRenderer', () => {
         {
             description: 'link: link without a scheme',
             inputText: 'Do you like www.mattermost.com?',
-            outputText: 'Do you like <a class="theme markdown__link" href="http://www.mattermost.com" target="_blank">' + 'www.mattermost.com</a>?',
+            outputText: 'Do you like <a class="theme markdown__link" href="http://www.mattermost.com" target="_blank">www.mattermost.com</a>?',
         },
         {
             description: 'link: link with a scheme',
             inputText: 'Do you like http://www.mattermost.com?',
-            outputText: 'Do you like <a class="theme markdown__link" href="http://www.mattermost.com" target="_blank">' + 'http://www.mattermost.com</a>?',
+            outputText: 'Do you like <a class="theme markdown__link" href="http://www.mattermost.com" target="_blank">http://www.mattermost.com</a>?',
         },
         {
             description: 'link: link with a title',
             inputText: 'Do you like [Mattermost](http://www.mattermost.com)?',
-            outputText: 'Do you like <a class="theme markdown__link" href="http://www.mattermost.com" target="_blank">' + 'Mattermost</a>?',
+            outputText: 'Do you like <a class="theme markdown__link" href="http://www.mattermost.com" target="_blank">Mattermost</a>?',
         },
         {
             description: 'link: link with curly brackets',

@@ -84,8 +84,9 @@ const messages = defineMessages({
     sessionIdleTimeoutDesc: {
         id: 'admin.service.sessionIdleTimeoutDesc',
         defaultMessage:
+            // eslint-disable-next-line formatjs/no-multiple-whitespaces
             "The number of minutes from the last time a user was active on the system to the expiry of the user's session. Once expired, the user will need to log in to continue. Minimum is 5 minutes, and 0 is unlimited.\n \nApplies to the desktop app and browsers. For mobile apps, use an EMM provider to lock the app when not in use. In High Availability mode, enable IP hash load balancing for reliable timeout measurement.",
-    }, // eslint-disable-line formatjs/no-multiple-whitespaces
+    },
 });
 
 export const searchableStrings = [

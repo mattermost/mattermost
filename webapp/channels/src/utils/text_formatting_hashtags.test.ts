@@ -68,9 +68,7 @@ describe('TextFormatting.Hashtags with default setting', () => {
             "<p><del><a class='mention-link' href='#' data-hashtag='#test'>#test</a></del></p>",
         );
 
-        expect(TextFormatting.formatText('`#test`', {}, emojiMap).trim()).toBe(
-            '<p>' + '<span class="codespan__pre-wrap">' + '<code>' + '#test' + '</code>' + '</span>' + '</p>',
-        );
+        expect(TextFormatting.formatText('`#test`', {}, emojiMap).trim()).toBe('<p><span class="codespan__pre-wrap"><code>#test</code></span></p>');
 
         expect(TextFormatting.formatText('[this is a link #test](example.com)', {}, emojiMap).trim()).toBe(
             '<p><a class="theme markdown__link" href="http://example.com" rel="noreferrer" target="_blank">this is a link #test</a></p>',

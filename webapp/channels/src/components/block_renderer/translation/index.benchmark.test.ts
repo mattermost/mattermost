@@ -49,9 +49,7 @@ function runTranslationBenchmark({label, props}: BenchmarkFormat) {
     const elapsedMs = highResNowMs() - start;
     const perPostMs = elapsedMs / POST_COUNT;
 
-    console.log(
-        `[translatePostProps benchmark] ${label}: ` + `${elapsedMs.toFixed(2)}ms total, ` + `${perPostMs.toFixed(3)}ms per post, ` + `${POST_COUNT} posts`,
-    );
+    console.log(`[translatePostProps benchmark] ${label}: ${elapsedMs.toFixed(2)}ms total, ${perPostMs.toFixed(3)}ms per post, ${POST_COUNT} posts`);
 
     return {elapsedMs, perPostMs, totalBlocks};
 }

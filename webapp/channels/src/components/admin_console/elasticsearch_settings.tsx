@@ -102,8 +102,9 @@ export const messages = defineMessages({
     rebuildChannelIndexHelpText: {
         id: 'admin.elasticsearch.rebuildChannelsIndex.helpText',
         defaultMessage:
+            // eslint-disable-next-line formatjs/no-multiple-whitespaces
             'This purges the channels index and re-indexes all channels in the database, from oldest to newest. Channel autocomplete is available during indexing but search results may be incomplete until the indexing job is complete.\n\n<b>Note: Please ensure no other indexing job is in progress in the table above.</b>',
-    }, // eslint-disable-line formatjs/no-multiple-whitespaces
+    },
     rebuildChannelsIndexButtonText: {id: 'admin.elasticsearch.rebuildChannelsIndex.title', defaultMessage: 'Rebuild Channels Index'},
     purgeIndexesHelpText: {
         id: 'admin.elasticsearch.purgeIndexesHelpText',

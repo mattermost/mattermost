@@ -188,7 +188,7 @@ describe('utils/syntax_highlighting large inputs', () => {
         expect(
             budgetReport(
                 durationMs < MAX_SINGLE_BLOCK_MS,
-                `${MAX_POST_SIZED_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` + `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+                `${MAX_POST_SIZED_LENGTH} characters of one unbroken run took ${round(durationMs)} ms where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
             ),
         ).toBe('within budget');
     });
@@ -233,7 +233,7 @@ describe('utils/syntax_highlighting large inputs', () => {
         expect(
             budgetReport(
                 durationMs < MAX_ATTACHMENT_MS,
-                `${ATTACHMENT_SIZED_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` + `where at most ${MAX_ATTACHMENT_MS} ms is allowed`,
+                `${ATTACHMENT_SIZED_LENGTH} characters of one unbroken run took ${round(durationMs)} ms where at most ${MAX_ATTACHMENT_MS} ms is allowed`,
             ),
         ).toBe('within budget');
     }, 600000);
@@ -376,7 +376,7 @@ describe('utils/syntax_highlighting input bounds', () => {
             expect(
                 budgetReport(
                     durationMs < MAX_HIGHLIGHTED_BLOCK_MS,
-                    `${length} characters of one unbroken run took ${round(durationMs)} ms ` + `where at most ${MAX_HIGHLIGHTED_BLOCK_MS} ms is allowed`,
+                    `${length} characters of one unbroken run took ${round(durationMs)} ms where at most ${MAX_HIGHLIGHTED_BLOCK_MS} ms is allowed`,
                 ),
             ).toBe('within budget');
         },
@@ -397,7 +397,7 @@ describe('utils/syntax_highlighting input bounds', () => {
             expect(
                 budgetReport(
                     durationMs < MAX_HIGHLIGHTED_BLOCK_MS,
-                    `${code.length} characters of ${lang} took ${round(durationMs)} ms ` + `where at most ${MAX_HIGHLIGHTED_BLOCK_MS} ms is allowed`,
+                    `${code.length} characters of ${lang} took ${round(durationMs)} ms where at most ${MAX_HIGHLIGHTED_BLOCK_MS} ms is allowed`,
                 ),
             ).toBe('within budget');
         },
@@ -447,7 +447,7 @@ describe('utils/syntax_highlighting input bounds', () => {
             expect(
                 budgetReport(
                     durationMs < MAX_SINGLE_BLOCK_MS,
-                    `${MAX_POST_SIZED_LENGTH} characters of ${lang} took ${round(durationMs)} ms ` + `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+                    `${MAX_POST_SIZED_LENGTH} characters of ${lang} took ${round(durationMs)} ms where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
                 ),
             ).toBe('within budget');
         },
@@ -460,7 +460,7 @@ describe('utils/syntax_highlighting input bounds', () => {
         expect(
             budgetReport(
                 durationMs < MAX_ATTACHMENT_MS,
-                `${PREVIEW_CEILING_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` + `where at most ${MAX_ATTACHMENT_MS} ms is allowed`,
+                `${PREVIEW_CEILING_LENGTH} characters of one unbroken run took ${round(durationMs)} ms where at most ${MAX_ATTACHMENT_MS} ms is allowed`,
             ),
         ).toBe('within budget');
     }, 600000);
@@ -477,7 +477,7 @@ describe('utils/syntax_highlighting input bounds', () => {
             expect(
                 budgetReport(
                     durationMs < MAX_SINGLE_BLOCK_MS,
-                    `${MAX_POST_SIZED_LENGTH} characters named as ${lang} took ${round(durationMs)} ms ` + `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+                    `${MAX_POST_SIZED_LENGTH} characters named as ${lang} took ${round(durationMs)} ms where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
                 ),
             ).toBe('within budget');
         },
@@ -531,7 +531,7 @@ describe('utils/syntax_highlighting input bounds', () => {
             expect(
                 budgetReport(
                     durationMs < MAX_SINGLE_BLOCK_MS,
-                    `${code.length} characters took ${round(durationMs)} ms ` + `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+                    `${code.length} characters took ${round(durationMs)} ms where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
                 ),
             ).toBe('within budget');
         },

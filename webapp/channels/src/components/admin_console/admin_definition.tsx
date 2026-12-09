@@ -1086,8 +1086,9 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({
                                 id: 'admin.service.siteURLDescription',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     'The URL that users will use to access Mattermost. Standard ports, such as 80 and 443, can be omitted, but non-standard ports are required. For example: http://example.com:8065. This setting is required.\n \nMattermost may be hosted at a subpath. For example: http://example.com:8065/company/mattermost. A restart is required before the server will work correctly.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             help_text_markdown: true,
                             placeholder: defineMessage({id: 'admin.service.siteURLExample', defaultMessage: 'E.g.: "http://example.com:8065"'}),
                             isDisabled: it.any(it.not(it.isSystemAdmin), it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.WEB_SERVER))),
@@ -1125,8 +1126,9 @@ const AdminDefinition: AdminDefinitionType = {
                             disabled_help_text: defineMessage({
                                 id: 'admin.service.forward80To443Description.disabled',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     'Forwards all insecure traffic from port 80 to secure port 443. Not recommended when using a proxy server.\n \nThis setting cannot be enabled until your server is [listening](#ServiceSettings.ListenAddress) on port 443.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             disabled_help_text_markdown: true,
                             isDisabled: it.any(
                                 it.cloudLicensed,
@@ -1183,8 +1185,9 @@ const AdminDefinition: AdminDefinitionType = {
                             disabled_help_text: defineMessage({
                                 id: 'admin.service.useLetsEncryptDescription.disabled',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     "Enable the automatic retrieval of certificates from Let's Encrypt. A certificate will only be retrieved for the hostname of the Site URL.\n \nThis setting cannot be enabled unless the [Forward port 80 to 443](#ServiceSettings.Forward80To443) setting is set to true.",
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             disabled_help_text_markdown: true,
                             isDisabled: it.any(
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.WEB_SERVER)),
@@ -1438,8 +1441,9 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({
                                 id: 'admin.image.storeDescription',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     'Storage system where files and image attachments are saved.\n \nSelecting "Amazon S3" enables fields to enter your Amazon credentials and bucket details.\n \nSelecting "Azure Blob Storage" enables fields to enter your Azure Storage account credentials and container details.\n \nSelecting "Local File System" enables the field to specify a local file directory.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             help_text_markdown: true,
                             options: [
                                 {
@@ -1788,8 +1792,9 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({
                                 id: 'admin.image.azureAuthModeDescription',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     '"Shared key" signs requests with the Storage Account access key.\n \n"Default credential (Microsoft Entra ID)" reads the identity from the host environment - managed identity on Azure-hosted deployments, workload identity, service principal env vars, or "az login" for local development. No access key required.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             help_text_markdown: true,
                             options: [
                                 {
@@ -3994,8 +3999,9 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({
                                 id: 'admin.environment.notifications.contents.help',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     '**Send full message contents** - Sender name and channel are included in email notifications.\n  **Send generic description with only sender name** - Only the name of the person who sent the message, with no information about channel name or message contents are included in email notifications. Typically used for compliance reasons if Mattermost contains confidential information and policy dictates it cannot be stored in email.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             help_text_markdown: true,
                             options: [
                                 {
@@ -4148,8 +4154,9 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({
                                 id: 'admin.environment.notifications.pushContents.help',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     '**Generic description with only sender name** - Includes only the name of the person who sent the message in push notifications, with no information about channel name or message contents.\n **Generic description with sender and channel names** - Includes the name of the person who sent the message and the channel it was sent in, but not the message contents.\n **Full message content sent in the notification payload** - Includes the message contents in the push notification payload that is relayed through Apple\'s Push Notification Service (APNS) or Google\'s Firebase Cloud Messaging (FCM). It is **highly recommended** this option only be used with an "https" protocol to encrypt the connection and protect confidential information sent in messages.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             help_text_markdown: true,
                             options: [
                                 {
@@ -4184,8 +4191,9 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({
                                 id: 'admin.environment.notifications.pushContents.withIdLoaded.help',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     '**Generic description with only sender name** - Includes only the name of the person who sent the message in push notifications, with no information about channel name or message contents.\n **Generic description with sender and channel names** - Includes the name of the person who sent the message and the channel it was sent in, but not the message contents.\n **Full message content sent in the notification payload** - Includes the message contents in the push notification payload that is relayed through Apple\'s Push Notification Service (APNS) or Google\'s Firebase Cloud Messaging (FCM). It is **highly recommended** this option only be used with an "https" protocol to encrypt the connection and protect confidential information sent in messages.\n**Full message content fetched from the server on receipt** - The notification payload relayed through APNS or FCM contains no message content, instead it contains a unique message ID used to fetch message content from the server when a push notification is received by a device. If the server cannot be reached, a generic notification will be displayed.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             help_text_markdown: true,
                             options: [
                                 {
@@ -4930,8 +4938,9 @@ const AdminDefinition: AdminDefinitionType = {
                                     help_text: defineMessage({
                                         id: 'admin.customization.enableSVGsDesc',
                                         defaultMessage:
+                                            // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                             'Enable previews for SVG file attachments and allow them to appear in messages.\n\nEnabling SVGs is not recommended in environments where not all users are trusted.',
-                                    }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                                    }),
                                     isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.POSTS)),
                                 },
                                 {
@@ -4941,8 +4950,9 @@ const AdminDefinition: AdminDefinitionType = {
                                     help_text: defineMessage({
                                         id: 'admin.customization.enableLatexDesc',
                                         defaultMessage:
+                                            // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                             'Enable rendering of Latex in code blocks. If false, Latex code will be highlighted only.\n\nEnabling Latex is not recommended in environments where not all users are trusted.',
-                                    }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                                    }),
                                     isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.POSTS)),
                                 },
                                 {
@@ -6395,8 +6405,9 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({
                                 id: 'admin.saml.guestAttrDesc',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     '(Optional) Requires Guest Access to be enabled before being applied. The attribute in the SAML Assertion that will be used to apply a guest role to users in Mattermost. Guests are prevented from accessing teams or channels upon logging in until they are assigned a team and at least one channel.\n \nNote: If this attribute is removed/changed from your guest user in SAML and the user is still active, they will not be promoted to a member and will retain their Guest role. Guests can be promoted in **System Console > User Management**.\n \n \nExisting members that are identified by this attribute as a guest will be demoted from a member to a guest when they are asked to log in next. The next login is based upon Session lengths set in **System Console > Session Lengths**. It is highly recommended to manually demote users to guests in **System Console > User Management** to ensure access is restricted immediately.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             help_text_markdown: true,
                             isDisabled: it.any(
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SAML)),
@@ -6418,8 +6429,9 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({
                                 id: 'admin.saml.adminAttrDesc',
                                 defaultMessage:
+                                    // eslint-disable-next-line formatjs/no-multiple-whitespaces
                                     '(Optional) The attribute in the SAML Assertion for designating System Admins. The users selected by the query will have access to your Mattermost server as System Admins. By default, System Admins have complete access to the Mattermost System Console.\n \nExisting members that are identified by this attribute will be promoted from member to System Admin upon next login. The next login is based upon Session lengths set in **System Console > Session Lengths**. It is highly recommended to manually demote users to members in **System Console > User Management** to ensure access is restricted immediately.\n \nNote: If this filter is removed/changed, System Admins that were promoted via this filter will be demoted to members and will not retain access to the System Console. When this filter is not in use, System Admins can be manually promoted/demoted in **System Console > User Management**.',
-                            }), // eslint-disable-line formatjs/no-multiple-whitespaces
+                            }),
                             help_text_markdown: true,
                             isDisabled: it.any(it.not(it.isSystemAdmin), it.stateIsFalse('SamlSettings.EnableAdminAttribute')),
                         },

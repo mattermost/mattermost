@@ -259,8 +259,8 @@ const DEFAULT_OPTIONS: TextFormattingOptions = {
  * Additional CJK and Hangul compatibility characters: \u2de0-\u2dff
  * Thai characters: \u0e00-\u0e7f
  **/
-// eslint-disable-next-line no-misleading-character-class
 export const cjkrPattern =
+    // eslint-disable-next-line no-misleading-character-class
     /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0500-\u052f\u2de0-\u2dff\u0e00-\u0e7f]/;
 
 function applyEntitySentinels(text: string, entities: PostEntity[]): string {
@@ -483,8 +483,8 @@ export function sanitizeHtml(text: string): string {
 }
 
 // Copied from our fork of commonmark.js
-// eslint-disable-next-line no-useless-escape
 const emailRegex =
+    // eslint-disable-next-line no-useless-escape
     /(^|[^\p{L}\d])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@))*|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]+")@[\p{L}\d.\-]+[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
 
 // Convert emails into tokens

@@ -50,7 +50,7 @@ function getDependencies(funcs: any[]): Function[] {
 
     if (!dependencies.every((dep: any) => typeof dep === 'function')) {
         const dependencyTypes = dependencies.map((dep: any) => typeof dep).join(', ');
-        throw new Error('Selector creators expect all input-selectors to be functions, ' + `instead received the following types: [${dependencyTypes}]`);
+        throw new Error(`Selector creators expect all input-selectors to be functions, instead received the following types: [${dependencyTypes}]`);
     }
 
     return dependencies;
@@ -120,7 +120,7 @@ export function createStructuredSelector<S, P, T>(
 export function createStructuredSelector(selectors: any, selectorCreator: any = createSelector): any {
     if (typeof selectors !== 'object') {
         throw new Error(
-            'createStructuredSelector expects first argument to be an object ' + `where each property is a selector, instead received a ${typeof selectors}`,
+            `createStructuredSelector expects first argument to be an object where each property is a selector, instead received a ${typeof selectors}`,
         );
     }
     const objectKeys = Object.keys(selectors);
