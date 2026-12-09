@@ -1049,7 +1049,7 @@ func getGroupsByChannelCommon(c *Context, r *http.Request) ([]byte, *model.AppEr
 		opts.PageOpts = &model.PageOpts{Page: c.Params.Page, PerPage: c.Params.PerPage}
 	}
 
-	groups, totalCount, appErr := c.App.GetGroupsByChannel(c.Params.ChannelId, opts)
+	groups, totalCount, appErr := c.App.GetGroupsByChannel(c.AppContext, c.Params.ChannelId, opts)
 	if appErr != nil {
 		return nil, appErr
 	}
@@ -1448,11 +1448,17 @@ func addGroupMembers(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	seen := make(map[string]bool, len(newMembers.UserIds))
 	for _, userID := range newMembers.UserIds {
 		if !model.IsValidId(userID) {
 			c.SetInvalidParamWithDetails("user_id", fmt.Sprintf("UserID %s is invalid", userID))
 			return
 		}
+		if seen[userID] {
+			c.SetInvalidParamWithDetails("user_id", fmt.Sprintf("UserID %s is duplicated", userID))
+			return
+		}
+		seen[userID] = true
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventAddGroupMembers, model.AuditStatusFail)

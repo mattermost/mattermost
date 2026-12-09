@@ -57,6 +57,8 @@ const (
 	DatabaseDriverPostgres = "postgres"
 
 	// MinimumPostgresMajorVersion is the oldest PostgreSQL major version the server supports.
+	// When changing it, add an entry for the release to postgresMinimums in
+	// platform/shared/healthcheck/rules/database/server.go.
 	MinimumPostgresMajorVersion = 15
 
 	SearchengineElasticsearch = "elasticsearch"

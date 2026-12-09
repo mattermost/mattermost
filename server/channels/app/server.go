@@ -303,6 +303,7 @@ func NewServer(options ...Option) (*Server, error) {
 		RequestOptionsExtractor: func(rctx request.CTX) model.PropertyRequestOptions {
 			return model.PropertyRequestOptionsFromContext(rctx.Context())
 		},
+		License: func() *model.License { return s.License() },
 	})
 	if err != nil {
 		return nil, errors.Wrapf(err, "unable to create properties service")
@@ -356,7 +357,7 @@ func NewServer(options ...Option) (*Server, error) {
 
 	// License check hook — must run before other hooks so unlicensed
 	// operations are rejected early.
-	licenseCheckHook := properties.NewLicenseCheckHook(func() *model.License {
+	licenseCheckHook := properties.NewLicenseCheckHook(s.propertyService, func() *model.License {
 		return s.License()
 	}, cpaGroup.ID)
 	s.propertyService.AddHook(licenseCheckHook)
@@ -420,6 +421,13 @@ func NewServer(options ...Option) (*Server, error) {
 		return post.ChannelId, nil
 	}
 
+	// Generic property value audit hook — groups opt in with RegisterGroup.
+	// The CPA group registers a content-level audit sink here. Built ahead of
+	// the bounds hook, which audits the bounds breaks it finds through it;
+	// it is added after, so its write records follow the validation.
+	valueAuditHook := properties.NewPropertyValueAuditHook()
+	valueAuditHook.RegisterGroup(cpaGroup.ID, app.auditCPAValueChange)
+
 	attrValidationHook := properties.NewAccessControlAttributeValidationHook(s.propertyService,
 		properties.AccessControlAttributeValidationHookConfig{
 			PermissionChecker:    permChecker,
@@ -442,12 +450,7 @@ func NewServer(options ...Option) (*Server, error) {
 	s.propertyService.AddHook(properties.NewBoundsHook(s.propertyService, func() bool {
 		ff := s.Config().FeatureFlags
 		return ff.PropertyFieldBounds && ff.PropertyFieldPermissionsV3
-	}, postChannelResolver))
-
-	// Generic property value audit hook — groups opt in with RegisterGroup.
-	// The CPA group registers a content-level audit sink here.
-	valueAuditHook := properties.NewPropertyValueAuditHook()
-	valueAuditHook.RegisterGroup(cpaGroup.ID, app.auditCPAValueChange)
+	}, postChannelResolver, valueAuditHook))
 	s.propertyService.AddHook(valueAuditHook)
 
 	// Field limit hook — enforces per-object-type and global field limits.
@@ -1057,6 +1060,51 @@ var corsAllowedMethods = []string{
 	"DELETE",
 }
 
+func (s *Server) maximumURLLength() int {
+	return *s.platform.Config().ServiceSettings.MaximumURLLength
+}
+
+func (s *Server) renderURLTooLong(w http.ResponseWriter, r *http.Request) {
+	if metrics := s.platform.Metrics(); metrics != nil {
+		metrics.IncrementHTTPRequest()
+		metrics.IncrementHTTPError()
+	}
+
+	cfg := s.platform.Config()
+	appErr := model.NewAppError("ServeHTTP", "basic_security_check.url.too_long_error", nil, "", http.StatusRequestURITooLong)
+	t, _ := i18n.GetTranslationsAndLocaleFromRequest(r)
+	appErr.Translate(t)
+
+	subpath, _ := utils.GetSubpathFromConfig(cfg)
+	if strings.HasPrefix(r.URL.Path, path.Join(subpath, "api")+"/") {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(appErr.StatusCode)
+		if _, err := w.Write([]byte(appErr.ToJSON())); err != nil {
+			mlog.Warn("Error writing URL too long response", mlog.Err(err))
+		}
+		return
+	}
+
+	utils.RenderWebAppError(cfg, w, r, appErr, s.platform.AsymmetricSigningKey())
+}
+
+func renderURLTooLongText(w http.ResponseWriter, _ *http.Request) {
+	http.Error(w, http.StatusText(http.StatusRequestURITooLong), http.StatusRequestURITooLong)
+}
+
+// limitURLLength rejects an over-length request URI or Host header, both of which can be
+// echoed into redirects, before next runs. It must wrap the router itself, since mux
+// redirects unclean paths before any route handler is reached.
+func limitURLLength(maxURLLength func() int, tooLong http.HandlerFunc, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if maxLength := maxURLLength(); len(r.RequestURI) > maxLength || len(r.Host) > maxLength {
+			tooLong(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // golang.org/x/crypto/acme/autocert/autocert.go
 func handleHTTPRedirect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" && r.Method != "HEAD" {
@@ -1201,6 +1249,8 @@ func (s *Server) Start() error {
 	case model.ServiceEnvironmentDev:
 	}
 
+	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
+
 	if allowedOrigins := *s.platform.Config().ServiceSettings.AllowCorsFrom; allowedOrigins != "" {
 		exposedCorsHeaders := *s.platform.Config().ServiceSettings.CorsExposedHeaders
 		allowCredentials := *s.platform.Config().ServiceSettings.CorsAllowCredentials
@@ -1281,7 +1331,7 @@ func (s *Server) Start() error {
 			if *s.platform.Config().ServiceSettings.UseLetsEncrypt {
 				server := &http.Server{
 					Addr:         httpListenAddress,
-					Handler:      m.HTTPHandler(nil),
+					Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, m.HTTPHandler(nil)),
 					ReadTimeout:  readTimeout,
 					WriteTimeout: writeTimeout,
 					IdleTimeout:  idleTimeout,
@@ -1302,7 +1352,7 @@ func (s *Server) Start() error {
 					defer redirectListener.Close()
 
 					server := &http.Server{
-						Handler:      http.HandlerFunc(handleHTTPRedirect),
+						Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect)),
 						ReadTimeout:  readTimeout,
 						WriteTimeout: writeTimeout,
 						IdleTimeout:  idleTimeout,
@@ -1404,6 +1454,8 @@ func (s *Server) Start() error {
 }
 
 func (s *Server) startLocalModeServer() error {
+	// The URL length limit is deliberately not applied here: the socket is only reachable
+	// by an administrator with host access, and no browser consumes these responses.
 	s.localModeServer = &http.Server{
 		Handler: s.LocalRouter,
 	}
