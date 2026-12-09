@@ -30,8 +30,6 @@
   "about.serverVersion": "Palvelimen versio:",
   "about.teamEditionLearn": "Liity Mattermost yhteisöön: ",
   "about.teamEditionSt": "Kaikki joukkueesi viestintä yhdessä paikassa, heti haettavissa ja käytettävissä missä tahansa.",
-  "about.teamEditiont0": "Joukkuemuunnelma",
-  "about.teamEditiont1": "Yritysmuunnelma",
   "about.title": "Tietoja {appTitle}:sta",
   "about.tos": "Käyttöehdot",
   "about.version": "Mattermost-versio:",
