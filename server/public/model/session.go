@@ -54,6 +54,10 @@ const (
 	SessionPropPasskeyId = "passkey_id"
 )
 
+// SessionPropMfaSetUpOwed marks a session whose authentication policy requires
+// MFA the account has not set up. The session is restricted until it is.
+const SessionPropMfaSetUpOwed = "mfa_set_up_owed"
+
 //msgp:tuple StringMap
 type StringMap map[string]string
 

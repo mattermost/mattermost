@@ -20,8 +20,8 @@ const signInRefusalCollapseWindow = time.Hour
 
 // RecordSignInEvent writes a row of the Sign-in Log while the MultiAuthPolicy
 // flag is on. It never fails the sign-in: a row that cannot be written goes to
-// the audit log instead. The request supplies the client, user agent and
-// network address.
+// the audit log instead. The request, or without one the request context,
+// supplies the client, user agent and network address.
 func (a *App) RecordSignInEvent(rctx request.CTX, r *http.Request, isMobile bool, event model.SignInEvent) {
 	if !a.MultiAuthPolicyEnabled() {
 		return
@@ -32,8 +32,11 @@ func (a *App) RecordSignInEvent(rctx request.CTX, r *http.Request, isMobile bool
 	if r != nil {
 		event.UserAgent = r.UserAgent()
 		event.IpAddress = utils.GetIPAddress(r, a.Config().ServiceSettings.TrustedProxyIPHeader)
-		event.ClientType = signInClientType(r, isMobile)
+	} else {
+		event.UserAgent = rctx.UserAgent()
+		event.IpAddress = rctx.IPAddress()
 	}
+	event.ClientType = SignInClientOfUserAgent(event.UserAgent, isMobile)
 	event.PreSave()
 
 	if event.Result == model.SignInResultRefused && event.IpAddress != "" {
@@ -109,7 +112,7 @@ func (a *App) RecordSignInRefusal(rctx request.CTX, r *http.Request, refusal Sig
 		event.MfaMethod = refusal.SignIn.MfaMethod
 		event.IdTokenCheck = refusal.SignIn.IdTokenCheck
 	case refusal.CredentialType == model.SignInCredentialPassword && user != nil:
-		event.ProviderId = a.PasswordSignInRecord(user).ProviderId
+		event.ProviderId = passwordSignInProvider(user)
 	}
 	a.RecordSignInEvent(rctx, r, refusal.IsMobile, event)
 }
@@ -137,10 +140,14 @@ func (a *App) signInRefusalAccount(rctx request.CTX, id, loginId string) *model.
 }
 
 func signInClientType(r *http.Request, isMobile bool) string {
+	return SignInClientOfUserAgent(r.UserAgent(), isMobile)
+}
+
+// SignInClientOfUserAgent is the SignInClient* value of a request's user agent.
+func SignInClientOfUserAgent(ua string, isMobile bool) string {
 	if isMobile {
 		return model.SignInClientMobile
 	}
-	ua := r.UserAgent()
 	if getBrowserName(uasurfer.Parse(ua), ua) == "Desktop App" {
 		return model.SignInClientDesktop
 	}

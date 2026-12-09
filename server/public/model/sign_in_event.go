@@ -14,6 +14,8 @@ const (
 
 	SignInResultSuccess = "success"
 	SignInResultRefused = "refused"
+	// SignInResultError is a report-only policy that could not be evaluated.
+	SignInResultError = "error"
 
 	SignInClientWeb     = "web"
 	SignInClientDesktop = "desktop"

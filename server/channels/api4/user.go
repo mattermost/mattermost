@@ -2194,6 +2194,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 			"store.sql_user.save.max_accounts.app_error",
 			"api.user.check_user_login_attempts.too_many_ldap.app_error",
 		}
+		unmaskedErrors = append(unmaskedErrors, app.SignInPolicyRefusals...)
 
 		maskError := true
 
@@ -2241,7 +2242,6 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 	mfaToken := props["token"]
 	deviceId := props["device_id"]
 	voIPDeviceId := props["voip_device_id"]
-	ldapOnly := props["ldap_only"] == "true"
 	magicLinkToken := props["magic_link_token"]
 
 	auditRec := c.MakeAuditRecord(model.AuditEventLogin, model.AuditStatusFail)
@@ -2256,7 +2256,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Runs before the masking above, so the log keeps the real reason.
 	defer func() {
-		if c.Err == nil || signedIn {
+		if c.Err == nil || signedIn || app.SignInRefusalRecorded(c.Err) {
 			return
 		}
 		// An empty authenticator app code is the prompt for one, not a refusal.
@@ -2306,13 +2306,13 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 		model.AddEventParameterToAuditRec(auditRec, "login_id", loginId)
 		c.LogAuditWithUserId(id, "attempt - login_id="+loginId)
 
-		user, err = c.App.AuthenticateUserForLogin(c.AppContext, id, loginId, password, mfaToken, "", ldapOnly)
-		if err != nil {
+		var signInErr error
+		user, signIn, signInErr = c.App.AuthenticateUserForPasswordSignIn(c.AppContext, id, loginId, password, mfaToken)
+		if signInErr != nil {
 			c.LogAuditWithUserId(id, "failure - login_id="+loginId)
-			c.Err = err
+			c.Err = model.AsAppError(signInErr)
 			return
 		}
-		signIn = c.App.PasswordSignInRecord(user)
 	}
 	auditRec.AddEventResultState(user)
 

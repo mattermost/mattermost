@@ -27,8 +27,8 @@ const pendingSignInCleanupBatchSize = 1000
 // empty for nothing.
 type SecondStepPolicy func(rctx request.CTX, user *model.User, signIn *model.SignInRecord) (string, error)
 
-// SetSecondStepPolicy replaces what decides the second step. Authentication
-// policies decide it; until one is set, nothing is owed.
+// SetSecondStepPolicy replaces what decides the second step. Unset, the
+// authentication policies decide it.
 func (s *Server) SetSecondStepPolicy(policy SecondStepPolicy) {
 	if policy == nil {
 		s.secondStepPolicy.Store(nil)
@@ -37,22 +37,44 @@ func (s *Server) SetSecondStepPolicy(policy SecondStepPolicy) {
 	s.secondStepPolicy.Store(&policy)
 }
 
-// SecondStepOwed says what the sign-in still owes. With the MultiAuthPolicy
+// SecondStepOwed says what a single sign-on sign-in from client still owes,
+// before any desktop token, mobile redirect or session exists. A sign-in its
+// authentication policy refuses is refused here. With the MultiAuthPolicy
 // flag off nothing is ever owed, so every sign-in completes as before.
-func (a *App) SecondStepOwed(rctx request.CTX, user *model.User, signIn *model.SignInRecord) (string, error) {
+func (a *App) SecondStepOwed(rctx request.CTX, user *model.User, signIn *model.SignInRecord, client string) (string, error) {
 	if !a.MultiAuthPolicyEnabled() || signIn == nil {
 		return "", nil
 	}
-	policy := a.Srv().secondStepPolicy.Load()
-	if policy == nil {
-		return "", nil
+	var purpose string
+	var err error
+	if policy := a.Srv().secondStepPolicy.Load(); policy != nil {
+		purpose, err = (*policy)(rctx, user, signIn)
+	} else {
+		purpose, err = a.secondStepOfPolicies(rctx, user, signIn, client)
 	}
-	purpose, err := (*policy)(rctx, user, signIn)
 	if err != nil {
 		return "", err
 	}
 	if purpose != "" && !model.IsPendingSignInPurpose(purpose) {
 		return "", model.NewAppError("SecondStepOwed", "app.pending_sign_in.purpose.app_error", nil, "purpose="+purpose, http.StatusInternalServerError)
+	}
+	return purpose, nil
+}
+
+func (a *App) secondStepOfPolicies(rctx request.CTX, user *model.User, signIn *model.SignInRecord, client string) (string, error) {
+	isMobile := client == model.SignInClientMobile
+	verdict, err := a.decideSignIn(rctx, user, signIn, client)
+	if err != nil {
+		a.recordSignInDecisionRefusal(rctx, nil, user, signIn, isMobile, nil, err)
+		return "", err
+	}
+	if verdict == nil {
+		return "", nil
+	}
+	purpose, err := a.signInOwes(user, signIn, &verdict.AuthenticationPolicyOutcome)
+	if err != nil {
+		a.recordSignInDecisionRefusal(rctx, nil, user, signIn, isMobile, verdict, err)
+		return "", err
 	}
 	return purpose, nil
 }

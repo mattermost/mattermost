@@ -98,6 +98,9 @@ type AuthenticationPolicySettings struct {
 	EnableMultifactorAuthentication       *bool `json:"enable_multifactor_authentication,omitempty"`
 	EnforceMultifactorAuthentication      *bool `json:"enforce_multifactor_authentication,omitempty"`
 	GuestEnforceMultifactorAuthentication *bool `json:"guest_enforce_multifactor_authentication,omitempty"`
+	// AskMfaAfterSingleSignOn has the Default policy also ask single sign-on
+	// sign-ins for MFA. It is never stored: config holds it.
+	AskMfaAfterSingleSignOn *bool `json:"ask_mfa_after_single_sign_on,omitempty"`
 }
 
 // SessionPolicy sets the limits of the sessions it applies to. A nil limit is

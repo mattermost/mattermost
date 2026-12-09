@@ -32,18 +32,21 @@ func (a *App) MultiAuthPolicyEnabled() bool {
 }
 
 // PasswordSignInRecord is the record of a username-and-password or AD/LDAP
-// sign-in that authenticateUser accepted, which checked the authenticator
-// app code whenever the account has one and MFA is on.
-func (a *App) PasswordSignInRecord(user *model.User) *model.SignInRecord {
-	provider := model.SignInProviderEmail
-	if user.AuthService == model.UserAuthServiceLdap {
-		provider = model.SignInProviderLdap
-	}
+// sign-in that authenticateUser accepted. mfaChecked says whether it checked
+// an authenticator app code.
+func PasswordSignInRecord(user *model.User, mfaChecked bool) *model.SignInRecord {
 	mfa := model.SignInMfaNone
-	if user.MfaActive && *a.Config().ServiceSettings.EnableMultifactorAuthentication {
+	if mfaChecked {
 		mfa = model.SignInMfaTOTP
 	}
-	return &model.SignInRecord{ProviderId: provider, CredentialType: model.SignInCredentialPassword, MfaMethod: mfa}
+	return &model.SignInRecord{ProviderId: passwordSignInProvider(user), CredentialType: model.SignInCredentialPassword, MfaMethod: mfa}
+}
+
+func passwordSignInProvider(user *model.User) string {
+	if user.AuthService == model.UserAuthServiceLdap {
+		return model.SignInProviderLdap
+	}
+	return model.SignInProviderEmail
 }
 
 func MagicLinkSignInRecord() *model.SignInRecord {
