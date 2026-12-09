@@ -155,6 +155,31 @@ describe('useChannelBoundsParents', () => {
         expect(mockedFetchValues).toHaveBeenCalledTimes(1);
     });
 
+    test('loads a channel\'s values again after a reconnect, having loaded them itself', async () => {
+        const raised = {...channelValue, value: 'opt_top_secret'};
+        const responses = [channelValue, raised];
+        mockedFetchValues.mockImplementation((() => (dispatch: (action: unknown) => void) => {
+            const value = responses.shift();
+            dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: [value]}});
+            dispatch({type: PropertyTypes.PROPERTY_VALUES_LOADED_FOR_TARGET, data: {targetId: CHANNEL_ID}});
+            return Promise.resolve({data: [value]});
+        }) as unknown as typeof fetchPropertyValues);
+
+        const {result, rerender} = renderHookWithContext(
+            () => ({store: useStore(), parents: useChannelBoundsParents([postField], CHANNEL_ID)}),
+            state(),
+        );
+        await waitFor(() => expect(result.current.parents.valueOf(channelField)).toBe('opt_secret'));
+
+        act(() => {
+            result.current.store.dispatch({type: GeneralTypes.WEBSOCKET_SUCCESS, timestamp: 100});
+        });
+
+        await waitFor(() => expect(result.current.parents.valueOf(channelField)).toBe('opt_top_secret'));
+        rerender();
+        expect(mockedFetchValues).toHaveBeenCalledTimes(2);
+    });
+
     test('loads the server\'s values once across editor mounts, even when it has none', async () => {
         const limitedChannelField = {...channelField, bounds: LIMIT} as PropertyField;
         const systemField = field({id: 'f_system', object_type: 'system'});
