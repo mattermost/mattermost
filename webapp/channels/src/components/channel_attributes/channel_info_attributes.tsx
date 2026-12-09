@@ -308,6 +308,9 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
     // reads the same way: the dialog still says why, without the numbers.
     const explainLowering = useCallback(async (field: PropertyField, value: ChannelAttributeValue) => {
         const requestVisitToken = visitTokenRef.current;
+
+        // A save started while the breaches load supersedes this refusal.
+        const requestSequence = saveSequenceRef.current;
         let count: number | undefined;
         let highest: string | undefined;
         try {
@@ -325,7 +328,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         } catch {
             count = undefined;
         }
-        if (isMountedRef.current && visitTokenRef.current === requestVisitToken) {
+        if (isMountedRef.current && visitTokenRef.current === requestVisitToken && saveSequenceRef.current === requestSequence) {
             setLowering({to: optionName(field, value), count, highest});
         }
     }, [channelId]);
