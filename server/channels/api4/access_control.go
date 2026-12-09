@@ -6,6 +6,7 @@ package api4
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -428,7 +429,7 @@ func deleteAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 
 		// Imports are parents a System Admin assigned; deleting the row would detach
 		// them. While one is attached, clear only the policy's own rules, through the
-		// same save as PUT so its guards apply. A concurrent assign or unassign between
+		// same save as PUT so its guards apply, plus the delete-path masking check. A concurrent assign or unassign between
 		// this read and the write is not covered, as on PUT.
 		stored, appErr := c.App.GetAccessControlPolicy(c.AppContext, policyID)
 		if appErr != nil {
@@ -441,9 +442,17 @@ func deleteAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 			return
 		}
 		if len(live) > 0 {
-			stored.Imports = live
-			stored.Rules = nil
-			if _, appErr = c.App.CreateOrUpdateAccessControlPolicy(c.AppContext, stored); appErr != nil {
+			if err := c.App.GuardPolicyRulesClear(c.AppContext, stored); err != nil {
+				if !errors.As(err, &appErr) {
+					appErr = model.NewAppError("deleteAccessControlPolicy", "app.pap.delete_access_control_policy.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+				}
+				c.Err = appErr
+				return
+			}
+			cleared := *stored
+			cleared.Imports = live
+			cleared.Rules = nil
+			if _, appErr = c.App.CreateOrUpdateAccessControlPolicy(c.AppContext, &cleared); appErr != nil {
 				c.Err = appErr
 				return
 			}

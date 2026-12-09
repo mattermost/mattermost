@@ -1282,7 +1282,7 @@ func TestDeleteAccessControlPolicyKeepsImports(t *testing.T) {
 		})
 	}
 
-	setupChannelAdmin := func(t *testing.T, imports []string) (*model.Client4, *mocks.AccessControlServiceInterface, string) {
+	setupChannelAdmin := func(t *testing.T, imports []string, rules ...model.AccessControlPolicyRule) (*model.Client4, *mocks.AccessControlServiceInterface, string) {
 		t.Helper()
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
@@ -1305,7 +1305,10 @@ func TestDeleteAccessControlPolicyKeepsImports(t *testing.T) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
 		})
 
-		stored := &model.AccessControlPolicy{ID: ch.Id, Type: model.AccessControlPolicyTypeChannel, Version: model.AccessControlPolicyVersionV0_3, Imports: imports, Rules: ownRules}
+		if len(rules) == 0 {
+			rules = ownRules
+		}
+		stored := &model.AccessControlPolicy{ID: ch.Id, Type: model.AccessControlPolicyTypeChannel, Version: model.AccessControlPolicyVersionV0_3, Imports: imports, Rules: rules}
 		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), ch.Id).Return(stored, nil)
 		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), parent.ID).Return(parent, nil).Maybe()
 		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), danglingID).Return(nil, notFound).Maybe()
@@ -1356,6 +1359,24 @@ func TestDeleteAccessControlPolicyKeepsImports(t *testing.T) {
 		resp, err := client.DeleteAccessControlPolicy(context.Background(), chID)
 		require.Error(t, err)
 		CheckInternalErrorStatus(t, resp)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("channel admin cannot clear rules holding values they cannot see", func(t *testing.T) {
+		// An unnamed non-membership rule: the save path's dropped-rule guard skips it.
+		hidden := model.AccessControlPolicyRule{Expression: "user.attributes.clearance == 'secret'", Actions: []string{model.AccessControlPolicyActionUploadFileAttachment}}
+		client, mockACS, chID := setupChannelAdmin(t, []string{parent.ID}, hidden)
+		th.ConfigStore.SetReadOnlyFF(false)
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.AttributeValueMasking = true })
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.AttributeValueMasking = false })
+		})
+		mockACS.On("HasMaskedValuesForCaller", mock.Anything, hidden.Expression, mock.Anything).Return(true, nil)
+
+		resp, err := client.DeleteAccessControlPolicy(context.Background(), chID)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
 		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
 		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
 	})
