@@ -1403,6 +1403,60 @@ func TestConfigOverwriteSignatureAlgorithm(t *testing.T) {
 	require.Equal(t, *c1.SamlSettings.CanonicalAlgorithm, testAlgorithm)
 }
 
+func TestSamlSettingsVerifyAudienceDefaults(t *testing.T) {
+	t.Run("fresh install defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("upgrade defaults VerifyAudience to false", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.False(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("explicit VerifyAudience is preserved on upgrade and fresh install", func(t *testing.T) {
+		upgradeCfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				VerifyAudience: new(true),
+			},
+		}
+		upgradeCfg.SetDefaults()
+		require.NotNil(t, upgradeCfg.SamlSettings.VerifyAudience)
+		assert.True(t, *upgradeCfg.SamlSettings.VerifyAudience)
+
+		freshCfg := Config{
+			SamlSettings: SamlSettings{
+				VerifyAudience: new(false),
+			},
+		}
+		freshCfg.SetDefaults()
+		require.NotNil(t, freshCfg.SamlSettings.VerifyAudience)
+		assert.False(t, *freshCfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("SamlSettings.SetDefaults respects isUpdate", func(t *testing.T) {
+		fresh := SamlSettings{}
+		fresh.SetDefaults(false)
+		require.NotNil(t, fresh.VerifyAudience)
+		assert.True(t, *fresh.VerifyAudience)
+
+		upgrade := SamlSettings{}
+		upgrade.SetDefaults(true)
+		require.NotNil(t, upgrade.VerifyAudience)
+		assert.False(t, *upgrade.VerifyAudience)
+	})
+}
 func TestConfigIsValidDefaultAlgorithms(t *testing.T) {
 	c1 := Config{}
 	c1.SetDefaults()
