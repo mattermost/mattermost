@@ -69,7 +69,7 @@ func (a *ActionService) ExecuteRoot(req *model.ActionRequest) (actions.Fields, e
 //	}
 //
 // An unknown action returns a 404 error. Handler errors are returned as is; return a
-// *model.AppError to control the ID and status code the caller sees.
+// *model.AppError, wrapped or not, to control the ID and status code the caller sees.
 func (a *ActionService) ServeActionCall(_ *plugin.Context, call *model.ActionCall) (*model.ActionResult, error) {
 	a.mu.RLock()
 	handler := a.handlers[call.Action]
@@ -86,6 +86,10 @@ func (a *ActionService) ServeActionCall(_ *plugin.Context, call *model.ActionCal
 
 	out, err := handler(actions.NewContext(a.api, call), actions.Fields(call.Fields))
 	if err != nil {
+		// The RPC layer only keeps an AppError's ID and status when it isn't wrapped.
+		if appErr, ok := errors.AsType[*model.AppError](err); ok {
+			return nil, appErr
+		}
 		return nil, err
 	}
 	return &model.ActionResult{Fields: out}, nil

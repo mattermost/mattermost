@@ -5,6 +5,7 @@ package pluginapi_test
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -207,9 +208,14 @@ func TestActionsRegisterAndServe(t *testing.T) {
 		require.NoError(t, client.Actions.Register(model.ActionDescriptor{Type: "boom"}, func(*actions.Context, actions.Fields) (actions.Fields, error) {
 			return nil, errors.New("boom")
 		}))
+		require.NoError(t, client.Actions.Register(model.ActionDescriptor{Type: "wrapped"}, func(*actions.Context, actions.Fields) (actions.Fields, error) {
+			return nil, fmt.Errorf("saving page: %w", conflict)
+		}))
 
 		_, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "conflict"})
 		assert.Same(t, conflict, err)
+		_, err = client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "wrapped"})
+		assert.Same(t, conflict, err, "a wrapped AppError is unwrapped so the RPC layer keeps its ID and status")
 		_, err = client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "boom"})
 		assert.EqualError(t, err, "boom")
 	})

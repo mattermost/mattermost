@@ -101,7 +101,7 @@ func (c *hmacCauseCodec) parse(cause model.EventCause) (causeClaims, error) {
 	if len(key) == 0 {
 		return causeClaims{}, model.ErrEventCauseKeyUnavailable
 	}
-	parts := strings.Split(string(cause), ".")
+	parts := strings.SplitN(string(cause), ".", 5)
 	if len(parts) != 4 || parts[0] != causeTokenVersion {
 		return causeClaims{}, model.ErrEventCauseInvalid.Wrapf("unsupported cause format")
 	}

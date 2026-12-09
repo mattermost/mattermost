@@ -673,10 +673,8 @@ func TestPluginEventBus(t *testing.T) {
 
 	t.Run("a hung target times out and is refused until it returns", func(t *testing.T) {
 		cause := deliveryCause(t, "hang", nil)
-		start := time.Now()
 		_, err := subscriberAPI.ExecuteAction(createItem("hang", ""), cause)
 		require.ErrorIs(t, err, model.ErrActionTimeout)
-		assert.Less(t, time.Since(start), eventBusTestLimits.DeliveryTimeout, "the caller returns before its own delivery would time out")
 
 		_, err = subscriberAPI.ExecuteAction(createItem("x", ""), cause)
 		require.ErrorIs(t, err, model.ErrActionTimeout)

@@ -379,8 +379,10 @@ func TestActionTimeout(t *testing.T) {
 				close(release)
 			}
 		})
-		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
-			<-release
+		tb.hooks.onActionCall = func(pluginID string, _ *model.ActionCall) (*model.ActionResult, error) {
+			if pluginID == publisherID {
+				<-release
+			}
 			return &model.ActionResult{}, nil
 		}
 		return tb, release
@@ -397,6 +399,7 @@ func TestActionTimeout(t *testing.T) {
 		assert.Contains(t, err.Error(), publisherID+"/create_item")
 
 		require.ErrorIs(t, execute(tb), model.ErrActionTimeout)
+		require.Eventually(t, func() bool { return len(tb.hooks.actionCalls(publisherID)) == 1 }, 5*time.Second, 5*time.Millisecond)
 		assert.Len(t, tb.hooks.actionCalls(publisherID), 1, "a stuck target gets no more calls")
 		assert.Equal(t, 1, tb.metrics.count("refusal:target_stuck"))
 
@@ -412,7 +415,6 @@ func TestActionTimeout(t *testing.T) {
 		require.NoError(t, tb.RegisterAction(publisher2ID, createItemAction()))
 		req := createItemRequest()
 		req.PluginID = publisher2ID
-		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) { return nil, nil }
 		_, err := tb.ExecuteAction(subscriberID, req, tb.deliveryCause(t, subscriberID, 0, ""))
 		require.NoError(t, err)
 	})

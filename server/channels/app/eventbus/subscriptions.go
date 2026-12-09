@@ -47,12 +47,14 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 		normalized = append(normalized, n)
 	}
 
-	settings := b.settings()
-	qopts := queueOptions{
-		size:    b.clampOption(opts.QueueSize, b.queueSize, settings.MaxQueueSize),
-		workers: b.clampOption(opts.Workers, 1, settings.MaxWorkers),
+	resolve := func() queueOptions {
+		settings := b.settings()
+		return queueOptions{
+			size:    b.clampOption(opts.QueueSize, b.queueSize, settings.MaxQueueSize),
+			workers: b.clampOption(opts.Workers, 1, settings.MaxWorkers),
+		}
 	}
-	if !b.subs.set(pluginID, normalized, qopts, isActive, func(prevDone <-chan struct{}) *queue {
+	if !b.subs.set(pluginID, normalized, resolve, isActive, func(prevDone <-chan struct{}, qopts queueOptions) *queue {
 		return newQueue(pluginID, qopts, b.limits, prevDone, b.deliver)
 	}) {
 		return model.ErrPluginNotActive.Wrapf("%s", pluginID)
@@ -155,13 +157,16 @@ func (s *subscriptionSet) retire(pluginID string) {
 
 // set reports false, changing nothing, if isActive fails. It is checked under the write lock,
 // which drop also takes, so a call racing with deactivation can't start a queue after the drop.
-func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, opts queueOptions, isActive func() bool, newQueue func(prevDone <-chan struct{}) *queue) bool {
+// set resolves the queue options under the lock, so a delayed call can't install options from
+// caps an admin has since lowered.
+func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, resolve func() queueOptions, isActive func() bool, newQueue func(prevDone <-chan struct{}, opts queueOptions) *queue) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if !isActive() {
 		return false
 	}
+	opts := resolve()
 	if len(subs) == 0 {
 		s.retire(pluginID)
 		return true
@@ -187,7 +192,7 @@ func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, 
 	if existing == nil {
 		prev := s.retired[pluginID]
 		delete(s.retired, pluginID)
-		existing = &subscriber{queue: newQueue(prev), opts: opts}
+		existing = &subscriber{queue: newQueue(prev, opts), opts: opts}
 		s.subscribers[pluginID] = existing
 	}
 	existing.byID = byID
