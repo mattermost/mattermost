@@ -144,7 +144,9 @@ test('keyboard reorder: Escape cancels', {tag: '@channel'}, async ({pw}) => {
     await page.keyboard.press(' ');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Escape');
-    await closeOverflow(page);
+
+    // * Cancelling the move also closes the overflow menu
+    await expect(dropdown).toBeHidden();
 
     // * The original first bookmark is still first
     const again = await openOverflow(page);
