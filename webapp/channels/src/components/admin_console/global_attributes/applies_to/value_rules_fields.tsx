@@ -302,7 +302,6 @@ const ValueRulesFields = ({
                                 key={choice}
                                 role='menuitemradio'
                                 aria-checked={choice === value.change}
-                                disabled={choice === 'set_on_create' && resource === 'post'}
                                 forceCloseOnSelect={true}
                                 onClick={() => onChange({...value, change: choice})}
                                 labels={<FormattedMessage {...changeLabel(choice)}/>}
@@ -332,7 +331,11 @@ const messages = defineMessages({
     changeRaiseOnly: {id: 'admin.global_attributes.applies_to.value_rules.change.raise_only', defaultMessage: 'Can only be raised'},
     changeLowerOnly: {id: 'admin.global_attributes.applies_to.value_rules.change.lower_only', defaultMessage: 'Can only be lowered'},
     changeWriteOnce: {id: 'admin.global_attributes.applies_to.value_rules.change.write_once', defaultMessage: 'Locked after it\'s first set'},
-    changeSetOnCreatePost: {id: 'admin.global_attributes.applies_to.value_rules.change.set_on_create_post', defaultMessage: 'Set when posting only (not available yet)'},
+    changeSetOnCreatePost: {
+        id: 'admin.global_attributes.applies_to.value_rules.change.set_on_create_post',
+        defaultMessage: 'Set when posting',
+        description: 'Option in the "Changing the value" menu for a post attribute in System Console > Attributes; the value can be set only when the message is posted, and never changed or added later.',
+    },
     changeSetOnCreateChannel: {id: 'admin.global_attributes.applies_to.value_rules.change.set_on_create_channel', defaultMessage: 'Set when the channel is created'},
     setOutside: {id: 'admin.global_attributes.applies_to.value_rules.set_outside', defaultMessage: 'Set outside System Console'},
     hintRaiseOnly: {id: 'admin.global_attributes.applies_to.value_rules.hint.raise_only', defaultMessage: 'Once set, it can\'t be lowered or cleared.'},

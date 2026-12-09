@@ -6020,8 +6020,8 @@
     "description": "Option in the \"Changing the value\" menu for a channel attribute in System Console > Attributes; the value can be set only when the channel is created, and never changed or added later."
   },
   "admin.global_attributes.applies_to.value_rules.change.set_on_create_post": {
-    "defaultMessage": "Set when posting only (not available yet)",
-    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; posts only; the value can be set only when the post is created. Shown disabled because the feature isn't available yet."
+    "defaultMessage": "Set when posting",
+    "description": "Option in the \"Changing the value\" menu for a post attribute in System Console > Attributes; the value can be set only when the message is posted, and never changed or added later."
   },
   "admin.global_attributes.applies_to.value_rules.change.write_once": {
     "defaultMessage": "Locked after it's first set",
