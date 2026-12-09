@@ -8,9 +8,14 @@ import type {Post} from '@mattermost/types/posts';
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
+import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {allowedOptions, getPropertyFieldOptions} from 'mattermost-redux/utils/property_utils';
 
+import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import {usePostAttributeFields} from 'components/common/hooks/usePostAttributes';
+
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -34,6 +39,11 @@ export type ComposerAttributes = {
     // being written loses its chip, and its value must not go out unseen for
     // the server to refuse the post over.
     values: ComposerPropertyValue[];
+
+    // Per field, the options a new post's value may take: the field's rules
+    // against its limit (the channel's value, else the server's). A staged value
+    // that stops being allowed stays staged; the server decides on send.
+    allowedOptionIds: Map<string, ReadonlySet<string>>;
 };
 
 // The edit modal's hooks take store-shaped values, so each staged pair is
@@ -93,10 +103,17 @@ export function useComposerAttributes(
 
     const propertyValues = useMemo(() => values.map(toPropertyValue), [values]);
 
+    const enforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const parents = useChannelBoundsParents(settable, channelId);
+    const allowedOptionIds = useMemo(() => new Map(settable.map((field) => [
+        field.id,
+        allowedOptions(field, getPropertyFieldOptions(field), {writeKind: 'create', enforced, parents}).optionIds,
+    ])), [settable, enforced, parents]);
+
     return useMemo(() => {
         const {chips, addable} = splitComposerAttributes(settable, propertyValues, added);
         const chipIds = new Set(chips.map(({field}) => field.id));
 
-        return {chips, addable, values: values.filter((value) => chipIds.has(value.field_id))};
-    }, [settable, propertyValues, added, values]);
+        return {chips, addable, values: values.filter((value) => chipIds.has(value.field_id)), allowedOptionIds};
+    }, [settable, propertyValues, added, values, allowedOptionIds]);
 }

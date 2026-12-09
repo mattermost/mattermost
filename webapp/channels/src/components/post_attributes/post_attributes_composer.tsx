@@ -32,6 +32,9 @@ type Props = {
     // `+` in the action row.
     chips: PostAttribute[];
     addable: PropertyField[];
+
+    // What each chip's menu may offer, from the same call.
+    allowedOptionIds: Map<string, ReadonlySet<string>>;
     justAdded: string | null;
     onAdd: (fieldId: string) => void;
     onChange: (fieldId: string, next: unknown) => void;
@@ -46,7 +49,7 @@ type Props = {
  * Fully controlled by `useStagedPostAttributes`, which the editor owns so it can
  * clear the staged state after a send and on a channel or thread switch.
  */
-export default function PostAttributesComposer({chips, addable, justAdded, onAdd, onChange, onRemove}: Props) {
+export default function PostAttributesComposer({chips, addable, allowedOptionIds, justAdded, onAdd, onChange, onRemove}: Props) {
     const {formatMessage} = useIntl();
 
     // Each composer mounted at once (centre channel, thread sidebar) needs its
@@ -69,6 +72,7 @@ export default function PostAttributesComposer({chips, addable, justAdded, onAdd
                     key={field.id}
                     field={field}
                     value={value}
+                    allowedOptionIds={allowedOptionIds.get(field.id)}
                     autoOpen={field.id === justAdded}
                     onChange={onChange}
                     onRemove={onRemove}
@@ -94,6 +98,7 @@ export default function PostAttributesComposer({chips, addable, justAdded, onAdd
 type ChipProps = {
     field: PropertyField;
     value?: PropertyValue<unknown>;
+    allowedOptionIds?: ReadonlySet<string>;
     autoOpen: boolean;
     onChange: (fieldId: string, next: unknown) => void;
     onRemove: (fieldId: string) => void;
@@ -110,7 +115,7 @@ type ChipProps = {
  * input or user picker while the user edits it; leaving the control turns it
  * back into a chip.
  */
-function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}: ChipProps) {
+function PostAttributesComposerChip({field, value, allowedOptionIds, autoOpen, onChange, onRemove}: ChipProps) {
     const {formatMessage, formatList} = useIntl();
 
     const label = getPropertyFieldLabel(field);
@@ -231,6 +236,7 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
                         tooltip={isOptionType && hasValue ? label : undefined}
                         menuMinWidth='180px'
                         menuPlacement='above'
+                        allowedOptionIds={allowedOptionIds}
                     />
                 </span>
             )}
