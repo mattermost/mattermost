@@ -2840,8 +2840,9 @@
 
         ##### Permissions
 
-        Must be authenticated as the user. `user_id` must be the caller's own
-        user ID or `me`; any other value responds with 403.
+        Must be authenticated as the user, or have the `manage_system` permission
+        to get another user's passkeys. Without it, a `user_id` other than the
+        caller's own or `me` responds with 403.
       operationId: GetPasskeysForUser
       parameters:
         - name: user_id
@@ -2893,8 +2894,9 @@
 
         ##### Permissions
 
-        Must be authenticated as the user. `user_id` must be the caller's own
-        user ID or `me`; any other value responds with 403.
+        Must be authenticated as the user, or have the `manage_system` permission
+        to delete another user's passkey. Without it, a `user_id` other than the
+        caller's own or `me` responds with 403.
       operationId: DeletePasskey
       parameters:
         - name: user_id

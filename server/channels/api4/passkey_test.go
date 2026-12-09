@@ -115,6 +115,27 @@ func TestGetPasskeys(t *testing.T) {
 		CheckForbiddenStatus(t, resp)
 	})
 
+	t.Run("a system admin lists another user's passkeys", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		passkeys, resp, err := th.SystemAdminClient.GetPasskeysForUser(context.Background(), th.BasicUser2.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, theirs.Id, passkeys[0].Id)
+	})
+
+	t.Run("a system manager cannot list another user's passkeys", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		th.LoginSystemManager(t)
+		savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		_, resp, err := th.SystemManagerClient.GetPasskeysForUser(context.Background(), th.BasicUser2.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
 	t.Run("flag off", func(t *testing.T) {
 		th := setupPasskeys(t, false)
 		_, resp, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
@@ -190,6 +211,44 @@ func TestDeletePasskey(t *testing.T) {
 		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
 
 		resp, err := th.Client.DeletePasskey(context.Background(), th.BasicUser2.Id, theirs.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		passkeys, appErr := th.App.GetPasskeysForUser(th.BasicUser2.Id)
+		require.NoError(t, appErr)
+		assert.Len(t, passkeys, 1)
+	})
+
+	t.Run("a system admin deletes another user's passkey and ends the sessions it started", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser2.Id,
+			Roles:  th.BasicUser2.GetRawRoles(),
+			Props: model.StringMap{
+				model.SessionPropLoginMethod: model.SessionLoginMethodPasskey,
+				model.SessionPropPasskeyId:   theirs.Id,
+			},
+		})
+		require.Nil(t, appErr)
+
+		resp, err := th.SystemAdminClient.DeletePasskey(context.Background(), th.BasicUser2.Id, theirs.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser2.Id)
+		require.NoError(t, err)
+		assert.Empty(t, passkeys)
+		_, appErr = th.App.GetSession(session.Token)
+		require.NotNil(t, appErr)
+	})
+
+	t.Run("a system manager cannot delete another user's passkey", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		th.LoginSystemManager(t)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		resp, err := th.SystemManagerClient.DeletePasskey(context.Background(), th.BasicUser2.Id, theirs.Id)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 
@@ -371,6 +430,15 @@ func TestRenamePasskey(t *testing.T) {
 		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, "desk")
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
+	})
+
+	t.Run("a system admin cannot rename another user's passkey", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		_, resp, err := th.SystemAdminClient.RenamePasskey(context.Background(), th.BasicUser2.Id, theirs.Id, "renamed")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
 	})
 
 	t.Run("audit-logs the old and new names", func(t *testing.T) {

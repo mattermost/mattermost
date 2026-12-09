@@ -51,6 +51,23 @@ func requirePasskeys(c *Context) bool {
 	return requirePasskeyFlagAndLicense(c)
 }
 
+// requireOwnPasskeysOrSystemAdmin is requirePasskeys, except that a system admin may also act on
+// another user's passkeys. Only listing and deleting allow that: an admin can remove someone's
+// fallback, never add or rename one.
+func requireOwnPasskeysOrSystemAdmin(c *Context) bool {
+	c.RequireUserId()
+	if c.Err != nil {
+		return false
+	}
+
+	if c.Params.UserId != c.AppContext.Session().UserId && !c.IsSystemAdmin() {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return false
+	}
+
+	return requirePasskeyFlagAndLicense(c)
+}
+
 // requirePasskeyFlagAndLicense is the part of the gate that needs no caller: the Passkeys feature
 // flag and a Professional license.
 func requirePasskeyFlagAndLicense(c *Context) bool {
@@ -397,7 +414,7 @@ func createPasskeyEnrollmentTicket(c *Context, w http.ResponseWriter, r *http.Re
 }
 
 func getPasskeys(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !requirePasskeys(c) {
+	if !requireOwnPasskeysOrSystemAdmin(c) {
 		return
 	}
 
@@ -413,7 +430,7 @@ func getPasskeys(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !requirePasskeys(c) {
+	if !requireOwnPasskeysOrSystemAdmin(c) {
 		return
 	}
 
