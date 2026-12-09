@@ -407,6 +407,9 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
             if (pendingValues.size === 0) {
                 return true;
             }
+
+            // A flush is a save too, so it supersedes an earlier refusal's explanation.
+            saveSequenceRef.current += 1;
             for (const [fieldId, value] of pendingValues) {
                 try {
                     // eslint-disable-next-line no-await-in-loop
