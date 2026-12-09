@@ -10,6 +10,8 @@
 package plugintest
 
 import (
+	"io"
+
 	model "github.com/mattermost/mattermost/server/public/model"
 	plugin "github.com/mattermost/mattermost/server/public/plugin"
 )
@@ -100,6 +102,37 @@ func (_m *Hooks) ChannelMemberWillBeAddedWithRPCErr(c *plugin.Context, channelMe
 
 	if rf, ok := ret.Get(2).(func(*plugin.Context, *model.ChannelMember) error); ok {
 		r2 = rf(c, channelMember)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
+}
+
+// FileWillBeUploadedWithRPCErr provides a mock function with given fields: c, info, file, output
+func (_m *Hooks) FileWillBeUploadedWithRPCErr(c *plugin.Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string, error) {
+	ret := _m.Called(c, info, file, output)
+
+	var r0 *model.FileInfo
+	var r1 string
+	var r2 error
+	if rf, ok := ret.Get(0).(func(*plugin.Context, *model.FileInfo, io.Reader, io.Writer) (*model.FileInfo, string, error)); ok {
+		return rf(c, info, file, output)
+	}
+	if rf, ok := ret.Get(0).(func(*plugin.Context, *model.FileInfo, io.Reader, io.Writer) *model.FileInfo); ok {
+		r0 = rf(c, info, file, output)
+	} else if ret.Get(0) != nil {
+		r0 = ret.Get(0).(*model.FileInfo)
+	}
+
+	if rf, ok := ret.Get(1).(func(*plugin.Context, *model.FileInfo, io.Reader, io.Writer) string); ok {
+		r1 = rf(c, info, file, output)
+	} else {
+		r1 = ret.Get(1).(string)
+	}
+
+	if rf, ok := ret.Get(2).(func(*plugin.Context, *model.FileInfo, io.Reader, io.Writer) error); ok {
+		r2 = rf(c, info, file, output)
 	} else {
 		r2 = ret.Error(2)
 	}

@@ -1078,6 +1078,54 @@ func (g *hooksRPCClient) FileWillBeUploaded(c *Context, info *model.FileInfo, fi
 	return _returns.A, _returns.B
 }
 
+// FileWillBeUploadedWithRPCErr returns the same values as FileWillBeUploaded, with an additional
+// trailing error for the RPC transport.
+func (g *hooksRPCClient) FileWillBeUploadedWithRPCErr(c *Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string, error) {
+	if !g.implemented[FileWillBeUploadedID] {
+		return info, "", nil
+	}
+
+	uploadedFileStreamId := g.muxBroker.NextId()
+	go func() {
+		uploadedFileConnection, err := g.muxBroker.Accept(uploadedFileStreamId)
+		if err != nil {
+			g.log.Error("Plugin failed to serve upload file stream. MuxBroker could not Accept connection", mlog.Err(err))
+			return
+		}
+		defer uploadedFileConnection.Close()
+		serveIOReader(file, uploadedFileConnection)
+	}()
+
+	replacementDone := make(chan bool)
+	replacementFileStreamId := g.muxBroker.NextId()
+	go func() {
+		defer close(replacementDone)
+
+		replacementFileConnection, err := g.muxBroker.Accept(replacementFileStreamId)
+		if err != nil {
+			g.log.Error("Plugin failed to serve replacement file stream. MuxBroker could not Accept connection", mlog.Err(err))
+			return
+		}
+		defer replacementFileConnection.Close()
+		if _, err := io.Copy(output, replacementFileConnection); err != nil {
+			g.log.Error("Error reading replacement file.", mlog.Err(err))
+		}
+	}()
+
+	_args := &Z_FileWillBeUploadedArgs{c, info, uploadedFileStreamId, replacementFileStreamId}
+	_returns := &Z_FileWillBeUploadedReturns{A: _args.B}
+	var _err error
+	_err = g.client.Call("Plugin.FileWillBeUploaded", _args, _returns)
+	if _err != nil {
+		_returns = &Z_FileWillBeUploadedReturns{A: info}
+		g.log.Debug("RPC call FileWillBeUploaded to plugin failed.", mlog.Err(_err))
+	}
+
+	<-replacementDone
+
+	return _returns.A, _returns.B, _err
+}
+
 func (s *hooksRPCServer) FileWillBeUploaded(args *Z_FileWillBeUploadedArgs, returns *Z_FileWillBeUploadedReturns) error {
 	uploadFileConnection, err := s.muxBroker.Dial(args.UploadedFileStream)
 	if err != nil {
@@ -1842,6 +1890,7 @@ type HooksWithRPCErr interface {
 	MessageWillBePostedWithRPCErr(c *Context, post *model.Post) (*model.Post, string, error)
 	MessageWillBeUpdatedWithRPCErr(c *Context, newPost, oldPost *model.Post) (*model.Post, string, error)
 	ChannelMemberWillBeAddedWithRPCErr(c *Context, channelMember *model.ChannelMember) (*model.ChannelMember, string, error)
+	FileWillBeUploadedWithRPCErr(c *Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string, error)
 }
 
 var (

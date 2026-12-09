@@ -1098,27 +1098,10 @@ func (a *App) DoUploadFileExpectModification(rctx request.CTX, now time.Time, ra
 		info.ThumbnailPath = pathPrefix + nameWithoutExtension + "_thumb." + getFileExtFromMimeType(info.MimeType)
 	}
 
-	var rejectionError *model.AppError
-	pluginContext := pluginContext(rctx)
-	a.ch.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
-		var newBytes bytes.Buffer
-		replacementInfo, rejectionReason := hooks.FileWillBeUploaded(pluginContext, info, bytes.NewReader(data), &newBytes)
-		if rejectionReason != "" {
-			rejectionError = model.NewAppError("DoUploadFile", "File rejected by plugin. "+rejectionReason, nil, "", http.StatusBadRequest)
-			return false
-		}
-		if replacementInfo != nil {
-			info = replacementInfo
-		}
-		if newBytes.Len() != 0 {
-			data = newBytes.Bytes()
-			info.Size = int64(len(data))
-		}
-
-		return true
-	}, plugin.FileWillBeUploadedID)
-	if rejectionError != nil {
-		return nil, data, rejectionError
+	var guardErr *model.AppError
+	info, data, guardErr = a.runGuardedFileWillBeUploaded(rctx, channelID, info, data)
+	if guardErr != nil {
+		return nil, data, guardErr
 	}
 
 	if _, err := a.WriteFile(bytes.NewReader(data), info.Path); err != nil {

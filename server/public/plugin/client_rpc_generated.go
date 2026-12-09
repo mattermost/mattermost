@@ -2298,6 +2298,219 @@ func (s *hooksRPCServer) PropertyValuesHaveBeenUpdated(args *Z_PropertyValuesHav
 }
 
 func init() {
+	hookNameToId["ReactionWillBeAdded"] = ReactionWillBeAddedID
+}
+
+type Z_ReactionWillBeAddedArgs struct {
+	A *Context
+	B *model.Reaction
+}
+
+type Z_ReactionWillBeAddedReturns struct {
+	A string
+}
+
+func (g *hooksRPCClient) ReactionWillBeAdded(c *Context, reaction *model.Reaction) string {
+	_args := &Z_ReactionWillBeAddedArgs{c, reaction}
+	_returns := &Z_ReactionWillBeAddedReturns{}
+	if g.implemented[ReactionWillBeAddedID] {
+		if err := g.client.Call("Plugin.ReactionWillBeAdded", _args, _returns); err != nil {
+			g.log.Error("RPC call ReactionWillBeAdded to plugin failed.", mlog.Err(err))
+		}
+	}
+	return _returns.A
+}
+
+// ReactionWillBeAddedWithRPCErr returns the same values as ReactionWillBeAdded, with an additional trailing error
+// for the RPC transport — always the LAST return slot.
+func (g *hooksRPCClient) ReactionWillBeAddedWithRPCErr(c *Context, reaction *model.Reaction) (string, error) {
+	_args := &Z_ReactionWillBeAddedArgs{c, reaction}
+	_returns := &Z_ReactionWillBeAddedReturns{}
+	var _err error
+	if g.implemented[ReactionWillBeAddedID] {
+		_err = g.client.Call("Plugin.ReactionWillBeAdded", _args, _returns)
+		if _err != nil {
+			// Reset _returns so partial gob decoding can't leak non-zero
+			// values past a transport failure (HooksWithRPCErrGenerated contract).
+			_returns = &Z_ReactionWillBeAddedReturns{}
+			g.log.Debug("RPC call ReactionWillBeAdded to plugin failed.", mlog.Err(_err))
+		}
+	}
+	return _returns.A, _err
+}
+
+func (s *hooksRPCServer) ReactionWillBeAdded(args *Z_ReactionWillBeAddedArgs, returns *Z_ReactionWillBeAddedReturns) error {
+	if hook, ok := s.impl.(interface {
+		ReactionWillBeAdded(c *Context, reaction *model.Reaction) string
+	}); ok {
+		returns.A = hook.ReactionWillBeAdded(args.A, args.B)
+	} else {
+		return encodableError(fmt.Errorf("Hook ReactionWillBeAdded called but not implemented."))
+	}
+	return nil
+}
+
+func init() {
+	hookNameToId["ReactionWillBeRemoved"] = ReactionWillBeRemovedID
+}
+
+type Z_ReactionWillBeRemovedArgs struct {
+	A *Context
+	B *model.Reaction
+}
+
+type Z_ReactionWillBeRemovedReturns struct {
+	A string
+}
+
+func (g *hooksRPCClient) ReactionWillBeRemoved(c *Context, reaction *model.Reaction) string {
+	_args := &Z_ReactionWillBeRemovedArgs{c, reaction}
+	_returns := &Z_ReactionWillBeRemovedReturns{}
+	if g.implemented[ReactionWillBeRemovedID] {
+		if err := g.client.Call("Plugin.ReactionWillBeRemoved", _args, _returns); err != nil {
+			g.log.Error("RPC call ReactionWillBeRemoved to plugin failed.", mlog.Err(err))
+		}
+	}
+	return _returns.A
+}
+
+// ReactionWillBeRemovedWithRPCErr returns the same values as ReactionWillBeRemoved, with an additional trailing error
+// for the RPC transport — always the LAST return slot.
+func (g *hooksRPCClient) ReactionWillBeRemovedWithRPCErr(c *Context, reaction *model.Reaction) (string, error) {
+	_args := &Z_ReactionWillBeRemovedArgs{c, reaction}
+	_returns := &Z_ReactionWillBeRemovedReturns{}
+	var _err error
+	if g.implemented[ReactionWillBeRemovedID] {
+		_err = g.client.Call("Plugin.ReactionWillBeRemoved", _args, _returns)
+		if _err != nil {
+			// Reset _returns so partial gob decoding can't leak non-zero
+			// values past a transport failure (HooksWithRPCErrGenerated contract).
+			_returns = &Z_ReactionWillBeRemovedReturns{}
+			g.log.Debug("RPC call ReactionWillBeRemoved to plugin failed.", mlog.Err(_err))
+		}
+	}
+	return _returns.A, _err
+}
+
+func (s *hooksRPCServer) ReactionWillBeRemoved(args *Z_ReactionWillBeRemovedArgs, returns *Z_ReactionWillBeRemovedReturns) error {
+	if hook, ok := s.impl.(interface {
+		ReactionWillBeRemoved(c *Context, reaction *model.Reaction) string
+	}); ok {
+		returns.A = hook.ReactionWillBeRemoved(args.A, args.B)
+	} else {
+		return encodableError(fmt.Errorf("Hook ReactionWillBeRemoved called but not implemented."))
+	}
+	return nil
+}
+
+func init() {
+	hookNameToId["MessageWillBeDeleted"] = MessageWillBeDeletedID
+}
+
+type Z_MessageWillBeDeletedArgs struct {
+	A *Context
+	B *model.Post
+}
+
+type Z_MessageWillBeDeletedReturns struct {
+	A string
+}
+
+func (g *hooksRPCClient) MessageWillBeDeleted(c *Context, post *model.Post) string {
+	_args := &Z_MessageWillBeDeletedArgs{c, post}
+	_returns := &Z_MessageWillBeDeletedReturns{}
+	if g.implemented[MessageWillBeDeletedID] {
+		if err := g.client.Call("Plugin.MessageWillBeDeleted", _args, _returns); err != nil {
+			g.log.Error("RPC call MessageWillBeDeleted to plugin failed.", mlog.Err(err))
+		}
+	}
+	return _returns.A
+}
+
+// MessageWillBeDeletedWithRPCErr returns the same values as MessageWillBeDeleted, with an additional trailing error
+// for the RPC transport — always the LAST return slot.
+func (g *hooksRPCClient) MessageWillBeDeletedWithRPCErr(c *Context, post *model.Post) (string, error) {
+	_args := &Z_MessageWillBeDeletedArgs{c, post}
+	_returns := &Z_MessageWillBeDeletedReturns{}
+	var _err error
+	if g.implemented[MessageWillBeDeletedID] {
+		_err = g.client.Call("Plugin.MessageWillBeDeleted", _args, _returns)
+		if _err != nil {
+			// Reset _returns so partial gob decoding can't leak non-zero
+			// values past a transport failure (HooksWithRPCErrGenerated contract).
+			_returns = &Z_MessageWillBeDeletedReturns{}
+			g.log.Debug("RPC call MessageWillBeDeleted to plugin failed.", mlog.Err(_err))
+		}
+	}
+	return _returns.A, _err
+}
+
+func (s *hooksRPCServer) MessageWillBeDeleted(args *Z_MessageWillBeDeletedArgs, returns *Z_MessageWillBeDeletedReturns) error {
+	if hook, ok := s.impl.(interface {
+		MessageWillBeDeleted(c *Context, post *model.Post) string
+	}); ok {
+		returns.A = hook.MessageWillBeDeleted(args.A, args.B)
+	} else {
+		return encodableError(fmt.Errorf("Hook MessageWillBeDeleted called but not implemented."))
+	}
+	return nil
+}
+
+func init() {
+	hookNameToId["PostPinWillBeChanged"] = PostPinWillBeChangedID
+}
+
+type Z_PostPinWillBeChangedArgs struct {
+	A *Context
+	B *model.Post
+	C bool
+}
+
+type Z_PostPinWillBeChangedReturns struct {
+	A string
+}
+
+func (g *hooksRPCClient) PostPinWillBeChanged(c *Context, post *model.Post, isPinned bool) string {
+	_args := &Z_PostPinWillBeChangedArgs{c, post, isPinned}
+	_returns := &Z_PostPinWillBeChangedReturns{}
+	if g.implemented[PostPinWillBeChangedID] {
+		if err := g.client.Call("Plugin.PostPinWillBeChanged", _args, _returns); err != nil {
+			g.log.Error("RPC call PostPinWillBeChanged to plugin failed.", mlog.Err(err))
+		}
+	}
+	return _returns.A
+}
+
+// PostPinWillBeChangedWithRPCErr returns the same values as PostPinWillBeChanged, with an additional trailing error
+// for the RPC transport — always the LAST return slot.
+func (g *hooksRPCClient) PostPinWillBeChangedWithRPCErr(c *Context, post *model.Post, isPinned bool) (string, error) {
+	_args := &Z_PostPinWillBeChangedArgs{c, post, isPinned}
+	_returns := &Z_PostPinWillBeChangedReturns{}
+	var _err error
+	if g.implemented[PostPinWillBeChangedID] {
+		_err = g.client.Call("Plugin.PostPinWillBeChanged", _args, _returns)
+		if _err != nil {
+			// Reset _returns so partial gob decoding can't leak non-zero
+			// values past a transport failure (HooksWithRPCErrGenerated contract).
+			_returns = &Z_PostPinWillBeChangedReturns{}
+			g.log.Debug("RPC call PostPinWillBeChanged to plugin failed.", mlog.Err(_err))
+		}
+	}
+	return _returns.A, _err
+}
+
+func (s *hooksRPCServer) PostPinWillBeChanged(args *Z_PostPinWillBeChangedArgs, returns *Z_PostPinWillBeChangedReturns) error {
+	if hook, ok := s.impl.(interface {
+		PostPinWillBeChanged(c *Context, post *model.Post, isPinned bool) string
+	}); ok {
+		returns.A = hook.PostPinWillBeChanged(args.A, args.B, args.C)
+	} else {
+		return encodableError(fmt.Errorf("Hook PostPinWillBeChanged called but not implemented."))
+	}
+	return nil
+}
+
+func init() {
 	hookNameToId["EntityLookup"] = EntityLookupID
 }
 
@@ -2448,6 +2661,14 @@ type HooksWithRPCErrGenerated interface {
 	DraftWillBeUpsertedWithRPCErr(c *Context, draft *model.Draft) (*model.Draft, string, error)
 
 	PropertyValuesHaveBeenUpdatedWithRPCErr(c *Context, userID, groupID, targetType, targetID string, values, previousValues []*model.PropertyValue) error
+
+	ReactionWillBeAddedWithRPCErr(c *Context, reaction *model.Reaction) (string, error)
+
+	ReactionWillBeRemovedWithRPCErr(c *Context, reaction *model.Reaction) (string, error)
+
+	MessageWillBeDeletedWithRPCErr(c *Context, post *model.Post) (string, error)
+
+	PostPinWillBeChangedWithRPCErr(c *Context, post *model.Post, isPinned bool) (string, error)
 
 	EntityLookupWithRPCErr(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error, error)
 }

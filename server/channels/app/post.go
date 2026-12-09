@@ -1067,6 +1067,11 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	}
 
 	if !updatePostOptions.SafeUpdate {
+		if receivedUpdatedPost.IsPinned != oldPost.IsPinned {
+			if guardErr := a.runGuardedPostPinWillBeChanged(rctx, oldPost, receivedUpdatedPost.IsPinned); guardErr != nil {
+				return nil, false, guardErr
+			}
+		}
 		newPost.IsPinned = receivedUpdatedPost.IsPinned
 		newPost.HasReactions = receivedUpdatedPost.HasReactions
 		newPost.SetProps(receivedUpdatedPost.GetProps())
@@ -2430,6 +2435,10 @@ func (a *App) DeletePost(rctx request.CTX, postID, deleteByID string) (*model.Po
 	if restrictDM {
 		err := model.NewAppError("DeletePost", "api.post.delete_post.can_not_delete_from_restricted_dm.error", nil, "", http.StatusBadRequest)
 		return nil, err
+	}
+
+	if guardErr := a.runGuardedMessageWillBeDeleted(rctx, post); guardErr != nil {
+		return nil, guardErr
 	}
 
 	err = a.Srv().Store().Post().Delete(rctx, postID, model.GetMillis(), deleteByID)

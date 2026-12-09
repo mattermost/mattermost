@@ -54,6 +54,12 @@ func (a *App) genFileInfoFromReader(name string, file io.ReadSeeker, size int64)
 }
 
 func (a *App) runPluginsHook(rctx request.CTX, info *model.FileInfo, file io.Reader) *model.AppError {
+	channelID := info.ChannelId
+	guards, rejectErr := a.resolveGuards(rctx, channelID, "UploadData")
+	if rejectErr != nil {
+		return rejectErr
+	}
+
 	filePath := info.Path
 	// using a pipe to avoid loading the whole file content in memory.
 	r, w := io.Pipe()
@@ -67,7 +73,9 @@ func (a *App) runPluginsHook(rctx request.CTX, info *model.FileInfo, file io.Rea
 		var rejErr *model.AppError
 		var once sync.Once
 		pluginContext := pluginContext(rctx)
-		a.ch.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
+
+		// Phase A: fan out to non-guard plugins, fail-open.
+		a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, _ *model.Manifest) bool {
 			once.Do(func() {
 				hookHasRunCh <- struct{}{}
 			})
@@ -83,6 +91,36 @@ func (a *App) runPluginsHook(rctx request.CTX, info *model.FileInfo, file io.Rea
 			}
 			return true
 		}, plugin.FileWillBeUploadedID)
+		if rejErr != nil {
+			errChan <- rejErr
+			return
+		}
+
+		// Phase B: call each guard claimant in PluginId-sorted order, fail-closed.
+		for _, g := range guards {
+			once.Do(func() {
+				hookHasRunCh <- struct{}{}
+			})
+			hooks, err := a.Channels().HooksForPluginWithRPCErr(g.PluginId)
+			if err != nil {
+				rejErr = logAndErrPluginInactive(rctx, channelID, []string{g.PluginId}, "UploadData")
+				break
+			}
+			newInfo, rejStr, rpcErr := hooks.FileWillBeUploadedWithRPCErr(pluginContext, info, file, w)
+			if rpcErr != nil {
+				rejErr = appErrHookFailed(g.PluginId, "UploadData", rpcErr)
+				break
+			}
+			if rejStr != "" {
+				rejErr = model.NewAppError("runPluginsHook", "app.upload.run_plugins_hook.rejected",
+					map[string]any{"Filename": info.Name, "Reason": rejStr}, "", http.StatusBadRequest)
+				a.sendFileUploadRejectedEvent(info, info.CreatorId, rctx.ConnectionId(), rejStr)
+				break
+			}
+			if newInfo != nil {
+				info = newInfo
+			}
+		}
 		if rejErr != nil {
 			errChan <- rejErr
 		}
