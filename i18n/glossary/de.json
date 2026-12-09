@@ -537,6 +537,6 @@
   },
   "revoke": {
     "target": "zurückziehen",
-    "note": "Button 'Zurückziehen', 'Zugangs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
+    "note": "Button 'Zurückziehen', 'Zugriffs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
   }
 }
