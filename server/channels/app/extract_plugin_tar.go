@@ -72,10 +72,10 @@ func extractTarGz(gzipStream io.Reader, dst string, maxBytes int64, maxFiles int
 			}
 		case tar.TypeReg:
 			// archive/tar guarantees a regular file's data is exactly header.Size bytes.
-			totalBytes += header.Size
-			if totalBytes > maxBytes {
+			if header.Size > maxBytes-totalBytes {
 				return errors.Wrapf(errExtractLimitExceeded, "more than %d bytes", maxBytes)
 			}
+			totalBytes += header.Size
 
 			dir := filepath.Dir(path)
 

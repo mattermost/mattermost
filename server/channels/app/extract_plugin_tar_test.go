@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -139,6 +140,22 @@ func TestExtractTarGz(t *testing.T) {
 			require.ErrorIs(t, err, errExtractLimitExceeded)
 			assertDirectoryContents(t, dst, []string{"", "first.txt"})
 		})
+	})
+
+	t.Run("entry size that would overflow the running total", func(t *testing.T) {
+		var archive bytes.Buffer
+		gzWriter := gzip.NewWriter(&archive)
+		tarWriter := tar.NewWriter(gzWriter)
+		require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "plugin.json", Typeflag: tar.TypeReg, Size: 1, Mode: 0600}))
+		_, err := tarWriter.Write([]byte("{"))
+		require.NoError(t, err)
+		require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "huge.bin", Typeflag: tar.TypeReg, Size: math.MaxInt64, Mode: 0600}))
+		require.NoError(t, gzWriter.Close())
+
+		dst := t.TempDir()
+		err = extractTarGz(&archive, dst, maxBytes, maxPluginBundleFiles)
+		require.ErrorIs(t, err, errExtractLimitExceeded)
+		assertDirectoryContents(t, dst, []string{"", "plugin.json"})
 	})
 
 	t.Run("gzip bomb", func(t *testing.T) {
