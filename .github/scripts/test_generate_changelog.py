@@ -1255,6 +1255,58 @@ New setting options were added to ``config.json``.
         self.assertIn(note["context"], gc._notes_text([note]))
         self.assertNotIn("listed under Database Schema Changes", self.changelog.read_text())  # model context only
 
+    def test_a_note_whose_pr_changed_no_web_app_code_tells_the_model_so(self):
+        # #39631's "Updated channel update handling." went under User Interface though it changed only the server.
+        self.prs[1] = self._pr(2, NOTE_BODY.replace("Added a thing.", "Updated channel update handling."), "2026-10-21T10:00:00Z")
+        self.prs.append(self._pr(6, NOTE_BODY.replace("Added a thing.", "Pre-packaged Jira plugin version v5.1.1."),
+                                 "2026-10-22T10:00:00Z"))
+        self.details[1] = {"head_ref": "ui", "files": [], "webapp": True}
+        self.details[2] = {"head_ref": "server", "files": [], "webapp": False}
+        self.details[6] = {"head_ref": "jira", "files": [], "webapp": False}
+        sent = []
+
+        def polish(notes):
+            sent.extend(notes)
+            return gc._raw_bullets(notes), False
+        gc.polish_with_ai = polish
+        gc.main()
+        context = {n["source"]: n.get("context") for n in sent}
+        self.assertEqual(context["mattermost/mattermost#2"], gc.NO_WEBAPP_CONTEXT)
+        self.assertIsNone(context["mattermost/mattermost#1"])
+        self.assertIsNone(context["mattermost/mattermost#6"])  # plugin bumps lead User Interface
+        self.assertIn(gc.NO_WEBAPP_CONTEXT, gc._notes_text([n for n in sent if n["source"] == "mattermost/mattermost#2"]))
+        self.assertNotIn(gc.NO_WEBAPP_CONTEXT, self.changelog.read_text())
+        self.assertIn(gc.NO_WEBAPP_CONTEXT, gc.SYSTEM_PROMPT)
+
+    def test_pr_details_say_whether_the_pr_changed_the_web_app(self):
+        class Response:
+            def __init__(self, data):
+                self.data = data
+
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return self.data
+
+        pages = {}
+
+        def get(url, timeout, params=None):
+            if url.endswith("/files"):
+                return Response(pages[params["page"]])
+            return Response({"head": {"ref": "b"}})
+        details = self.saved["get_pr_details"]
+        saved = gc.SESSION.get
+        gc.SESSION.get = get
+        try:
+            pages = {1: [{"filename": f"server/f{i}.go"} for i in range(100)], 2: [{"filename": "webapp/a.tsx"}]}
+            self.assertTrue(details("mattermost/mattermost", 1)["webapp"])
+            pages = {1: [{"filename": "server/a.go"}, {"filename": "docs/main/a.mdx", "status": "modified"}]}
+            self.assertFalse(details("mattermost/mattermost", 1)["webapp"])
+            self.assertNotIn("webapp", details("mattermost/enterprise", 1))
+        finally:
+            gc.SESSION.get = saved
+
     def test_an_endpoint_line_the_router_lacks_is_flagged_not_printed(self):
         self.prs[0] = self._pr(1, NOTE_BODY.replace("Added a thing.", "Removed the unused usage API.\n"
                                                     "Removed `GET /posts` (`getPostsUsage`) API endpoint."),
