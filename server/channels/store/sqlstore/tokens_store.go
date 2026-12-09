@@ -95,7 +95,7 @@ func (s SqlTokenStore) ConsumeOnce(tokenType, tokenStr string) (*model.Token, er
 
 func (s SqlTokenStore) Cleanup(expiryTime int64) {
 	if _, err := s.GetMaster().Exec("DELETE FROM Tokens WHERE CreateAt < ? AND Type <> ?", expiryTime, model.TokenTypeCWSAccess); err != nil {
-		mlog.Error("Unable to cleanup token store.")
+		mlog.Error("Unable to cleanup token store.", mlog.Err(err))
 	}
 }
 

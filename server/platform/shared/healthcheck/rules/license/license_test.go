@@ -23,7 +23,7 @@ func newSnapshot() *healthcheck.Snapshot {
 	diag := &model.SupportPacketDiagnostics{License: model.SupportPacketLicense{
 		Users:        500,
 		SkuShortName: model.LicenseShortSkuEnterprise,
-		ExpiresAt:    collectedAt.Add(365 * day).UnixMilli(),
+		ExpiresAt:    model.SupportPacketTime{Time: collectedAt.Add(365 * day)},
 	}}
 	s := healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{{
 		Hostname:    "app-1",
@@ -108,7 +108,7 @@ func TestExpiryRules(t *testing.T) {
 	rules := []healthcheck.Rule{licenseExpired, licenseExpiring}
 	expiringIn := func(d time.Duration) *healthcheck.Snapshot {
 		s := newSnapshot()
-		licenseOf(s).ExpiresAt = collectedAt.Add(d).UnixMilli()
+		licenseOf(s).ExpiresAt = model.SupportPacketTime{Time: collectedAt.Add(d)}
 		return s
 	}
 
@@ -176,7 +176,7 @@ func TestExpiryRules(t *testing.T) {
 				now := time.Now().Truncate(time.Millisecond)
 				s := newSnapshot()
 				s.CollectedAt = now.Add(-40 * day)
-				licenseOf(s).ExpiresAt = now.Add(-20 * day).UnixMilli()
+				licenseOf(s).ExpiresAt = model.SupportPacketTime{Time: now.Add(-20 * day)}
 				return s
 			},
 			want: map[string]want{"LICENSE_EXPIRED": resolved, "LICENSE_EXPIRING": firing(20)},
@@ -194,7 +194,7 @@ func TestExpiryRules(t *testing.T) {
 			name: "expiry not recorded",
 			snapshot: func() *healthcheck.Snapshot {
 				s := newSnapshot()
-				licenseOf(s).ExpiresAt = 0
+				licenseOf(s).ExpiresAt = model.SupportPacketTime{}
 				return s
 			},
 			want: map[string]want{"LICENSE_EXPIRED": unknown(healthcheck.ReasonLicenseUnavailable), "LICENSE_EXPIRING": unknown(healthcheck.ReasonLicenseUnavailable)},

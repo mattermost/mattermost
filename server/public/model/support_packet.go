@@ -6,6 +6,7 @@ package model
 import (
 	"cmp"
 	"crypto/x509"
+	"encoding/json"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/utils/timeutils"
@@ -23,17 +24,16 @@ const (
 )
 
 type SupportPacketLicense struct {
-	Company         string `yaml:"company"`
-	Users           int    `yaml:"users"`
-	SkuShortName    string `yaml:"sku_short_name"`
-	IsTrial         bool   `yaml:"is_trial,omitempty"`
-	IsGovSKU        bool   `yaml:"is_gov_sku,omitempty"`
-	IsNonProduction bool   `yaml:"is_non_production,omitempty"`
-	IsCloud         bool   `yaml:"is_cloud,omitempty"`
-	// ExpiresAt is in epoch milliseconds.
-	ExpiresAt           int64 `yaml:"expires_at,omitempty"`
-	IsSeatCountEnforced bool  `yaml:"is_seat_count_enforced,omitempty"`
-	ExtraUsers          *int  `yaml:"extra_users,omitempty"`
+	Company             string            `yaml:"company"`
+	Users               int               `yaml:"users"`
+	SkuShortName        string            `yaml:"sku_short_name"`
+	IsTrial             bool              `yaml:"is_trial,omitempty"`
+	IsGovSKU            bool              `yaml:"is_gov_sku,omitempty"`
+	IsNonProduction     bool              `yaml:"is_non_production,omitempty"`
+	IsCloud             bool              `yaml:"is_cloud,omitempty"`
+	ExpiresAt           SupportPacketTime `yaml:"expires_at,omitempty"`
+	IsSeatCountEnforced bool              `yaml:"is_seat_count_enforced,omitempty"`
+	ExtraUsers          *int              `yaml:"extra_users,omitempty"`
 	// Features is nil in packets from servers that predate it.
 	Features *Features `yaml:"features,omitempty"`
 }
@@ -239,6 +239,49 @@ type OAuthProviders struct {
 	OpenID    OAuthProviderStatus `yaml:"openid,omitempty"`
 }
 
+// SupportPacketTime is a time written to a Support Packet as a timestamp. Reading also accepts the
+// epoch milliseconds that older packets wrote. In JSON, which cluster nodes exchange, it stays in epoch
+// milliseconds, so nodes of older versions can still read it.
+type SupportPacketTime struct {
+	time.Time
+}
+
+func (t SupportPacketTime) MarshalJSON() ([]byte, error) {
+	if t.IsZero() {
+		return []byte("0"), nil
+	}
+	return json.Marshal(t.UnixMilli())
+}
+
+func (t *SupportPacketTime) UnmarshalJSON(data []byte) error {
+	var millis int64
+	if err := json.Unmarshal(data, &millis); err != nil {
+		return err
+	}
+	*t = SupportPacketTime{}
+	if millis != 0 {
+		t.Time = time.UnixMilli(millis)
+	}
+	return nil
+}
+
+func (t SupportPacketTime) MarshalYAML() (any, error) {
+	return t.Time, nil
+}
+
+func (t *SupportPacketTime) UnmarshalYAML(unmarshal func(any) error) error {
+	var millis int64
+	if err := unmarshal(&millis); err == nil {
+		*t = SupportPacketTime{}
+		if millis != 0 {
+			t.Time = time.UnixMilli(millis)
+		}
+		return nil
+	}
+
+	return unmarshal(&t.Time)
+}
+
 // SupportPacketCertificate identifies a certificate and its expiry, for a chain its leaf, without
 // the certificate itself. Error is set instead when the certificate couldn't be read or parsed.
 type SupportPacketCertificate struct {
@@ -261,7 +304,7 @@ func NewSupportPacketCertificate(cert *x509.Certificate, err error) *SupportPack
 	return &SupportPacketCertificate{
 		CommonName: cmp.Or(cert.Subject.CommonName, cert.Subject.String()),
 		Issuer:     cmp.Or(cert.Issuer.CommonName, cert.Issuer.String()),
-		NotAfter:   cert.NotAfter.UTC(),
+		NotAfter:   cert.NotAfter.Local(),
 	}
 }
 

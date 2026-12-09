@@ -514,7 +514,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		})
 
 		d := getDiagnostics(t)
-		assert.Equal(t, enforcedLicense.ExpiresAt, d.License.ExpiresAt)
+		assert.Equal(t, enforcedLicense.ExpiresAt, d.License.ExpiresAt.UnixMilli())
 		assert.True(t, d.License.IsSeatCountEnforced)
 		assert.Equal(t, new(5), d.License.ExtraUsers)
 		require.NotNil(t, d.License.Features)
@@ -523,7 +523,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		fileData, err := supportPacketDiagnosticsFile(d, nil)
 		require.NoError(t, err)
 		body := string(fileData.Body)
-		assert.Contains(t, body, "expires_at: "+strconv.FormatInt(enforcedLicense.ExpiresAt, 10)+"\n")
+		assert.Contains(t, body, "expires_at: "+time.UnixMilli(enforcedLicense.ExpiresAt).Format(time.RFC3339Nano)+"\n")
 		assert.Contains(t, body, "is_seat_count_enforced: true\n")
 		assert.Contains(t, body, "extra_users: 5\n")
 		assert.Contains(t, body, "    ldap: true\n")
@@ -1499,7 +1499,8 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 		require.NotNil(t, d.Database.MasterConnectionsInUse)
 		assert.Equal(t, 3, *d.Database.MasterConnectionsInUse)
 		assert.Equal(t, &deadTuples, d.Database.PostsDeadTuples)
-		assert.Equal(t, &lastVacuum, d.Database.PostsLastVacuum)
+		require.NotNil(t, d.Database.PostsLastVacuum)
+		assert.Equal(t, lastVacuum.Local(), *d.Database.PostsLastVacuum)
 	})
 
 	t.Run("disk space fails", func(t *testing.T) {
@@ -2135,7 +2136,7 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 	diagnostics.License.SkuShortName = "enterprise"
 	diagnostics.License.IsTrial = true
 	diagnostics.License.IsNonProduction = true
-	diagnostics.License.ExpiresAt = time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC).UnixMilli()
+	diagnostics.License.ExpiresAt = model.SupportPacketTime{Time: time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)}
 	diagnostics.License.Features = &model.Features{IDLoadedPushNotifications: new(true), LDAP: new(false)}
 	diagnostics.Server.OS = "linux"
 	diagnostics.Server.Architecture = "amd64"

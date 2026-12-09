@@ -213,7 +213,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.License.IsGovSKU = license.IsGovSku
 		d.License.IsNonProduction = license.IsNonProduction
 		d.License.IsCloud = license.IsCloud()
-		d.License.ExpiresAt = license.ExpiresAt
+		if license.ExpiresAt != 0 {
+			d.License.ExpiresAt = model.SupportPacketTime{Time: time.UnixMilli(license.ExpiresAt)}
+		}
 		d.License.IsSeatCountEnforced = license.IsSeatCountEnforced
 		d.License.ExtraUsers = license.ExtraUsers
 		d.License.Features = license.Features
@@ -281,9 +283,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	}
 	d.Server.ProcessID = os.Getpid()
 	d.Server.RunningAsRoot = runningAsRoot(os.Geteuid())
-	d.Server.StartedAt = ps.startTime.UTC()
+	d.Server.StartedAt = ps.startTime.Local()
 	if hostUptimeSeconds, hostUptimeErr := getHostUptimeSeconds(); hostUptimeErr == nil {
-		d.Server.HostStartedAt = time.Now().Add(-time.Duration(hostUptimeSeconds) * time.Second).UTC()
+		d.Server.HostStartedAt = time.Now().Add(-time.Duration(hostUptimeSeconds) * time.Second).Local()
 	}
 	d.Server.Version = model.CurrentVersion
 	d.Server.BuildHash = model.BuildHash
@@ -666,8 +668,8 @@ func (ps *PlatformService) applyStoreDiagnostics(rctx request.CTX, diagnostics *
 	diagnostics.Database.PostsDeadTuples = storeDiagnostics.PostsDeadTuples
 	diagnostics.Database.PostsEstimatedRows = storeDiagnostics.PostsEstimatedRows
 	diagnostics.Database.PostsVacuumInProgress = storeDiagnostics.PostsVacuumInProgress
-	diagnostics.Database.PostsLastVacuum = storeDiagnostics.PostsLastVacuum
-	diagnostics.Database.PostsLastAutovacuum = storeDiagnostics.PostsLastAutovacuum
+	diagnostics.Database.PostsLastVacuum = localTime(storeDiagnostics.PostsLastVacuum)
+	diagnostics.Database.PostsLastAutovacuum = localTime(storeDiagnostics.PostsLastAutovacuum)
 
 	if err != nil {
 		return errors.Wrap(err, "error while collecting support packet database diagnostics")
@@ -914,4 +916,13 @@ func connectedClusterNodes(infos []*model.ClusterInfo) int {
 		}
 	}
 	return connected
+}
+
+// localTime returns t in the server's time zone, the one the rest of the Support Packet uses.
+func localTime(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	local := t.Local()
+	return &local
 }
