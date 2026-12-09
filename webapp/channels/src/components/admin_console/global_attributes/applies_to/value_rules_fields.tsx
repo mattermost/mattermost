@@ -355,7 +355,8 @@ const messages = defineMessages({
     },
     hintSetOnCreatePost: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.set_on_create_post',
-        defaultMessage: 'Only the person creating the post can set it. A post created without a value stays unmarked.',
+        defaultMessage: 'Only the person creating the post can set it. A post created without a value can\'t be given one later.',
+        description: 'Hint under the "Changing the value" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute.',
     },
     hintSetOutside: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.set_outside',

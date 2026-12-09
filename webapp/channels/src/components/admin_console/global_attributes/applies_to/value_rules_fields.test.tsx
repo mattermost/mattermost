@@ -204,7 +204,7 @@ describe('ValueRulesFields', () => {
             renderFields({resource: 'post', value: parseValueRules({mutability: 'set_on_create'})});
 
             expect(screen.getByTestId('postValueChangeButton')).toHaveTextContent('Set when posting');
-            expect(screen.getByText('Only the person creating the post can set it. A post created without a value stays unmarked.')).toBeInTheDocument();
+            expect(screen.getByText('Only the person creating the post can set it. A post created without a value can\'t be given one later.')).toBeInTheDocument();
         });
 
         it('shows the hint for the chosen setting', () => {
