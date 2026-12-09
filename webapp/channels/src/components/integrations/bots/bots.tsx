@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {type JSX} from 'react';
+import React, {useEffect, type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
@@ -15,6 +15,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import AlertBanner from 'components/alert_banner';
 import BackstageList from 'components/backstage/components/backstage_list';
+import PaginationButtons from 'components/common/pagination_buttons';
 import ExternalLink from 'components/external_link';
 
 import {getHistory} from 'utils/browser_history';
@@ -29,6 +30,8 @@ import BotCreateWarningsBanner from './bot_create_warnings_banner';
 // The server clamps per_page to PerPageMaximum (200), so bots must be fetched
 // in pages of that size and accumulated rather than in a single large request.
 const BOTS_PER_PAGE = 200;
+
+const BOTS_PER_LIST_PAGE = 50;
 
 type Props = {
 
@@ -88,9 +91,9 @@ type Props = {
         rotateUserAccessToken: (tokenId: string, expiresAt?: number) => Promise<ActionResult<UserAccessToken>>;
 
         /**
-        * Load owner of bot account
+        * Load the owners and users of bot accounts in batches
         */
-        getUser: (userId: string) => void;
+        getMissingProfilesByIds: (userIds: string[]) => Promise<ActionResult>;
 
         /**
         * Disable a bot
@@ -127,9 +130,21 @@ type State = {
     loading: boolean;
     loadError: LoadError;
     createWarnings?: BotCreateWarnings;
+    page: number;
 };
 
+// BackstageList owns the search text, so the bots on the shown page are only known while it renders.
+function LoadPageTokens({userIds, loadTokens}: {userIds: string[]; loadTokens: (userIds: string[]) => void}) {
+    useEffect(() => {
+        loadTokens(userIds);
+    }, [userIds, loadTokens]);
+
+    return null;
+}
+
 export default class Bots extends React.PureComponent<Props, State> {
+    private requestedTokenUserIds = new Set<string>();
+
     public constructor(props: Props) {
         super(props);
 
@@ -137,6 +152,7 @@ export default class Bots extends React.PureComponent<Props, State> {
             loading: true,
             loadError: 'none',
             createWarnings: props.location ? parseBotCreateWarnings(props.location.search) : undefined,
+            page: 0,
         };
     }
 
@@ -185,19 +201,32 @@ export default class Bots extends React.PureComponent<Props, State> {
             page++;
         }
 
-        const promises = [];
+        // A resolved owner is what marks a bot user-owned, so the row would render as
+        // plugin-owned (no expiry control) while this is still in flight.
+        const userIds = new Set<string>();
         for (const bot of allBots) {
-            // A resolved owner is what marks a bot user-owned, so the row would render as
-            // plugin-owned (no expiry control) while this is still in flight.
-            promises.push(this.props.actions.getUser(bot.owner_id));
-
-            promises.push(this.props.actions.getUser(bot.user_id));
-            promises.push(this.props.actions.getUserAccessTokensForUser(bot.user_id));
+            userIds.add(bot.owner_id);
+            userIds.add(bot.user_id);
+        }
+        if (userIds.size > 0) {
+            await this.props.actions.getMissingProfilesByIds([...userIds]);
         }
 
-        await Promise.all(promises);
         this.setState({loading: false, loadError});
     }
+
+    private loadTokens = (userIds: string[]): void => {
+        for (const userId of userIds) {
+            if (!this.requestedTokenUserIds.has(userId)) {
+                this.requestedTokenUserIds.add(userId);
+                this.props.actions.getUserAccessTokensForUser(userId);
+            }
+        }
+    };
+
+    private resetPage = (): void => {
+        this.setState({page: 0});
+    };
 
     private renderLoadError(): JSX.Element | null {
         if (this.state.loadError === 'none') {
@@ -247,8 +276,8 @@ export default class Bots extends React.PureComponent<Props, State> {
         );
     }
 
-    DisabledSection(props: {hasDisabled: boolean; disabledBots: JSX.Element[]; filter?: string}): JSX.Element | null {
-        if (!props.hasDisabled) {
+    DisabledSection(props: {disabledBots: JSX.Element[]; count: number; filter?: string}): JSX.Element | null {
+        if (props.disabledBots.length === 0) {
             return null;
         }
         const botsToDisplay = React.Children.map(props.disabledBots, (child) => {
@@ -260,8 +289,8 @@ export default class Bots extends React.PureComponent<Props, State> {
                     <FormattedMessage
                         id='bots.manage.disabled_count'
                         defaultMessage='Disabled ({count, number})'
-                        description='Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots shown, after any search.'
-                        values={{count: props.disabledBots.length}}
+                        description='Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots that match any search, across all pages.'
+                        values={{count: props.count}}
                     />
                 </div>
                 <div className='bot-list__disabled'>
@@ -271,7 +300,7 @@ export default class Bots extends React.PureComponent<Props, State> {
         );
     }
 
-    EnabledSection(props: {enabledBots: JSX.Element[]; filter?: string}): JSX.Element {
+    EnabledSection(props: {enabledBots: JSX.Element[]; count: number; filter?: string}): JSX.Element {
         const botsToDisplay = React.Children.map(props.enabledBots, (child) => {
             return React.cloneElement(child, {filter: props.filter});
         });
@@ -282,8 +311,8 @@ export default class Bots extends React.PureComponent<Props, State> {
                         <FormattedMessage
                             id='bots.manage.enabled_count'
                             defaultMessage='Enabled ({count, number})'
-                            description='Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots shown, after any search.'
-                            values={{count: botsToDisplay.length}}
+                            description='Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots that match any search, across all pages.'
+                            values={{count: props.count}}
                         />
                     </div>
                 )}
@@ -331,28 +360,69 @@ export default class Bots extends React.PureComponent<Props, State> {
         );
     };
 
-    bots = (filter?: string): [JSX.Element[], boolean] => {
+    bots = (filter?: string): [JSX.Element[], boolean, JSX.Element?] => {
         const bots = Object.values(this.props.bots).sort((a, b) => a.username.localeCompare(b.username));
         const match = (bot: BotType) => matchesFilter(bot, filter, this.props.owners[bot.user_id]);
-        const enabledBots = bots.filter((bot) => bot.delete_at === 0).filter(match).map(this.botToJSX);
-        const disabledBots = bots.filter((bot) => bot.delete_at > 0).filter(match).map(this.botToJSX);
+        const enabledBots = bots.filter((bot) => bot.delete_at === 0).filter(match);
+        const disabledBots = bots.filter((bot) => bot.delete_at > 0).filter(match);
         const matching = enabledBots.length + disabledBots.length;
+
+        // The list can shrink while a later page is shown, so fall back to the last page.
+        const lastPage = Math.max(Math.ceil(matching / BOTS_PER_LIST_PAGE) - 1, 0);
+        const page = Math.min(this.state.page, lastPage);
+        const startIndex = page * BOTS_PER_LIST_PAGE;
+        const endIndex = Math.min(startIndex + BOTS_PER_LIST_PAGE, matching);
+        const pageBots = [...enabledBots, ...disabledBots].slice(startIndex, endIndex);
+
         const sections = [(
             <div key='sections'>
                 <div className='bot-list__summary'>
                     {this.renderSummary(bots.length, matching, filter)}
                 </div>
                 <this.EnabledSection
-                    enabledBots={enabledBots}
+                    enabledBots={pageBots.filter((bot) => bot.delete_at === 0).map(this.botToJSX)}
+                    count={enabledBots.length}
                 />
                 <this.DisabledSection
-                    hasDisabled={disabledBots.length > 0}
-                    disabledBots={disabledBots}
+                    disabledBots={pageBots.filter((bot) => bot.delete_at > 0).map(this.botToJSX)}
+                    count={disabledBots.length}
+                />
+                <LoadPageTokens
+                    userIds={pageBots.map((bot) => bot.user_id)}
+                    loadTokens={this.loadTokens}
                 />
             </div>
         )];
 
-        return [sections, matching > 0];
+        if (matching === 0) {
+            return [sections, false];
+        }
+
+        const footer = (
+            <div className='backstage-footer'>
+                <div className='backstage-footer__cell'>
+                    <FormattedMessage
+                        id='backstage_list.paginatorCount'
+                        defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
+                        values={{
+                            startCount: startIndex + 1,
+                            endCount: endIndex,
+                            total: matching,
+                        }}
+                    />
+                    <PaginationButtons
+                        onPrevious={() => this.setState({page: page - 1})}
+                        onNext={() => this.setState({page: page + 1})}
+                        disablePrevious={page === 0}
+                        disableNext={page === lastPage}
+                        previousButtonClassName='ml-2 prev'
+                        nextButtonClassName='next'
+                    />
+                </div>
+            </div>
+        );
+
+        return [sections, true, footer];
     };
 
     public render(): JSX.Element {
@@ -421,6 +491,7 @@ export default class Bots extends React.PureComponent<Props, State> {
                 loading={this.state.loading}
                 error={this.renderBanners()}
                 hideFooter={true}
+                onSearchChange={this.resetPage}
             >
                 {this.bots}
             </BackstageList>

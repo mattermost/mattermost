@@ -104,5 +104,41 @@ describe('components/backstage/components/BackstageList', () => {
             expect(screen.queryByText('1 - 2 of 2')).not.toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Next page'})).not.toBeInTheDocument();
         });
+
+        it('renders the footer returned by a children function below the list when hideFooter is set', () => {
+            const {container} = renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    hideFooter={true}
+                >
+                    {() => [items, true, (
+                        <div
+                            key='footer'
+                            data-testid='customFooter'
+                        />
+                    )]}
+                </BackstageList>,
+            );
+
+            const footer = screen.getByTestId('customFooter');
+            expect(container.querySelector('.backstage-list')).not.toContainElement(footer);
+            expect(container.querySelector('.backstage-list')!.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            expect(screen.queryByText('1 - 2 of 2')).not.toBeInTheDocument();
+        });
+    });
+
+    it('reports each change to the search text', async () => {
+        const onSearchChange = jest.fn();
+        renderWithContext(
+            <BackstageList
+                {...baseProps}
+                onSearchChange={onSearchChange}
+            />,
+        );
+
+        await userEvent.type(screen.getByRole('searchbox'), 'ab');
+        await userEvent.clear(screen.getByRole('searchbox'));
+
+        expect(onSearchChange.mock.calls).toEqual([['a'], ['ab'], ['']]);
     });
 });

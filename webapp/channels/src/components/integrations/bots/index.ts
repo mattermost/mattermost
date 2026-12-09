@@ -10,7 +10,7 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {loadBots, disableBot, enableBot} from 'mattermost-redux/actions/bots';
 import {getAppsBotIDs as fetchAppsBotIDs} from 'mattermost-redux/actions/integrations';
-import {createUserAccessToken, revokeUserAccessToken, enableUserAccessToken, disableUserAccessToken, getUserAccessTokensForUser, getUser, rotateUserAccessToken} from 'mattermost-redux/actions/users';
+import {createUserAccessToken, revokeUserAccessToken, enableUserAccessToken, disableUserAccessToken, getUserAccessTokensForUser, getMissingProfilesByIds, rotateUserAccessToken} from 'mattermost-redux/actions/users';
 import {appsEnabled} from 'mattermost-redux/selectors/entities/apps';
 import {getExternalBotAccounts} from 'mattermost-redux/selectors/entities/bots';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
@@ -69,7 +69,7 @@ function mapDispatchToProps(dispatch: Dispatch) {
             enableUserAccessToken,
             disableUserAccessToken,
             rotateUserAccessToken,
-            getUser,
+            getMissingProfilesByIds,
             disableBot,
             enableBot,
         }, dispatch),

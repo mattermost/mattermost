@@ -16,7 +16,11 @@ import SearchIcon from 'components/widgets/icons/fa_search_icon';
 import './backstage_list.scss';
 
 type Props = {
-    children?: JSX.Element[] | ((filter: string) => [JSX.Element[], boolean]);
+
+    /**
+     * As a function, it may also return a footer, rendered below the list when hideFooter is set.
+     */
+    children?: JSX.Element[] | ((filter: string) => [JSX.Element[], boolean, ReactNode?]);
     header: ReactNode;
     addLink?: string;
     addText?: ReactNode;
@@ -34,6 +38,7 @@ type Props = {
     pageSize?: number;
     total?: number;
     hideFooter?: boolean;
+    onSearchChange?: (filter: string) => void;
 };
 
 const getPaging = (remainingProps: Props, childCount: number, hasFilter: boolean) => {
@@ -58,7 +63,10 @@ const BackstageList = (remainingProps: Props) => {
     const {formatMessage} = useIntl();
 
     const [filter, setFilter] = useState('');
-    const updateFilter = (e: ChangeEvent<HTMLInputElement>) => setFilter(e.target.value);
+    const updateFilter = (e: ChangeEvent<HTMLInputElement>) => {
+        setFilter(e.target.value);
+        remainingProps.onSearchChange?.(e.target.value);
+    };
     const filterLowered = filter.toLowerCase();
 
     let searchPlaceholder;
@@ -70,6 +78,7 @@ const BackstageList = (remainingProps: Props) => {
 
     let children = [];
     let childCount = 0;
+    let footer: ReactNode = null;
     if (remainingProps.loading) {
         children = [
             <LoadingScreen
@@ -79,7 +88,7 @@ const BackstageList = (remainingProps: Props) => {
     } else {
         let hasChildren = true;
         if (typeof remainingProps.children === 'function') {
-            [children, hasChildren] = remainingProps.children(filterLowered);
+            [children, hasChildren, footer] = remainingProps.children(filterLowered);
         } else {
             children = remainingProps.children as JSX.Element[];
         }
@@ -180,6 +189,7 @@ const BackstageList = (remainingProps: Props) => {
             <div className='backstage-list'>
                 {childrenToDisplay}
             </div>
+            {remainingProps.hideFooter && footer}
             {!remainingProps.hideFooter && (
                 <div className='backstage-footer'>
                     <div className='backstage-footer__cell'>

@@ -31,7 +31,7 @@ describe('components/integrations/bots/Bots', () => {
         enableUserAccessToken: jest.fn(),
         disableUserAccessToken: jest.fn(),
         rotateUserAccessToken: jest.fn(),
-        getUser: jest.fn(),
+        getMissingProfilesByIds: jest.fn().mockResolvedValue({data: []}),
         disableBot: jest.fn(),
         enableBot: jest.fn(),
         fetchAppsBotIDs: jest.fn(),
@@ -179,7 +179,7 @@ describe('components/integrations/bots/Bots', () => {
             }
             return Promise.resolve({data: []});
         });
-        const getUser = jest.fn();
+        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -188,25 +188,24 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={allUsers}
-                actions={{...actions, loadBots, getUser}}
+                actions={{...actions, loadBots, getMissingProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
             />,
         );
 
-        // The newest bot lives on the second page and is rendered once loading completes.
-        await waitFor(() => {
-            expect(screen.getByText(/Iris Newest Bot \(@irisnewbot\)/)).toBeInTheDocument();
-        });
+        // The newest bot lives on the second server page and is counted once loading completes.
+        expect(await screen.findByText('201 bot accounts')).toBeInTheDocument();
 
         // Successive pages are requested with the server's max page size until a short page is returned.
         expect(loadBots).toHaveBeenCalledWith(0, 200);
         expect(loadBots).toHaveBeenCalledWith(1, 200);
         expect(loadBots).toHaveBeenCalledTimes(2);
 
-        // The second-page bot was accumulated and had its user details fetched.
-        expect(getUser).toHaveBeenCalledWith(newestBot.user_id);
+        // The second-page bot was accumulated and its profile requested in the same batch as the rest.
+        expect(getMissingProfilesByIds).toHaveBeenCalledTimes(1);
+        expect(getMissingProfilesByIds.mock.calls[0][0]).toEqual(expect.arrayContaining(['1', '200', newestBot.user_id]));
     });
 
     it('requests one more page when the final data page is exactly full', async () => {
@@ -232,7 +231,7 @@ describe('components/integrations/bots/Bots', () => {
             }
             return Promise.resolve({data: []});
         });
-        const getUser = jest.fn();
+        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -241,7 +240,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={{}}
-                actions={{...actions, loadBots, getUser}}
+                actions={{...actions, loadBots, getMissingProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -252,12 +251,13 @@ describe('components/integrations/bots/Bots', () => {
         expect(loadBots).toHaveBeenNthCalledWith(1, 0, 200);
         expect(loadBots).toHaveBeenNthCalledWith(2, 1, 200);
         expect(loadBots).toHaveBeenNthCalledWith(3, 2, 200);
-        expect(getUser).toHaveBeenCalledWith('400');
+        await waitFor(() => expect(getMissingProfilesByIds).toHaveBeenCalledTimes(1));
+        expect(getMissingProfilesByIds.mock.calls[0][0]).toContain('400');
     });
 
     it('surfaces an error and completes loading when the first page fetch fails', async () => {
         const loadBots = jest.fn(() => Promise.resolve({error: {message: 'Failed to load bots'}}));
-        const getUser = jest.fn();
+        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -266,7 +266,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={{}}
-                actions={{...actions, loadBots, getUser}}
+                actions={{...actions, loadBots, getMissingProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -279,7 +279,7 @@ describe('components/integrations/bots/Bots', () => {
         expect(screen.getByText('No bot accounts found')).toBeInTheDocument();
         expect(loadBots).toHaveBeenCalledTimes(1);
         expect(loadBots).toHaveBeenCalledWith(0, 200);
-        expect(getUser).not.toHaveBeenCalled();
+        expect(getMissingProfilesByIds).not.toHaveBeenCalled();
     });
 
     it('surfaces an incomplete-list warning and shows loaded bots when a later page fetch fails', async () => {
@@ -300,7 +300,7 @@ describe('components/integrations/bots/Bots', () => {
             }
             return Promise.resolve({error: {message: 'Failed to load bots'}});
         });
-        const getUser = jest.fn();
+        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -309,7 +309,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={allUsers}
-                actions={{...actions, loadBots, getUser}}
+                actions={{...actions, loadBots, getMissingProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -325,12 +325,12 @@ describe('components/integrations/bots/Bots', () => {
         expect(loadBots).toHaveBeenCalledWith(0, 200);
         expect(loadBots).toHaveBeenCalledWith(1, 200);
         expect(loadBots).toHaveBeenCalledTimes(2);
-        expect(getUser).toHaveBeenCalledWith('1');
+        expect(getMissingProfilesByIds.mock.calls[0][0]).toContain('1');
     });
 
     it('completes loading when the first page fetch returns no data', async () => {
         const loadBots = jest.fn(() => Promise.resolve({}));
-        const getUser = jest.fn();
+        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -339,7 +339,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={{}}
-                actions={{...actions, loadBots, getUser}}
+                actions={{...actions, loadBots, getMissingProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -351,12 +351,12 @@ describe('components/integrations/bots/Bots', () => {
         });
         expect(loadBots).toHaveBeenCalledTimes(1);
         expect(loadBots).toHaveBeenCalledWith(0, 200);
-        expect(getUser).not.toHaveBeenCalled();
+        expect(getMissingProfilesByIds).not.toHaveBeenCalled();
     });
 
     it('stops after a single request when there are no bots', async () => {
         const loadBots = jest.fn(() => Promise.resolve({data: []}));
-        const getUser = jest.fn();
+        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -365,7 +365,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={{}}
-                actions={{...actions, loadBots, getUser}}
+                actions={{...actions, loadBots, getMissingProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -377,7 +377,7 @@ describe('components/integrations/bots/Bots', () => {
         });
         expect(loadBots).toHaveBeenCalledTimes(1);
         expect(loadBots).toHaveBeenCalledWith(0, 200);
-        expect(getUser).not.toHaveBeenCalled();
+        expect(getMissingProfilesByIds).not.toHaveBeenCalled();
     });
 
     it('bot owner tokens', async () => {
@@ -463,13 +463,15 @@ describe('components/integrations/bots/Bots', () => {
             TestHelper.getBotMock({user_id: '5', username: 'delta', display_name: 'Delta', delete_at: 1000}),
         ];
 
-        it('shows the total, enabled and disabled counts without a paging footer', async () => {
+        it('shows the total, enabled and disabled counts and a single-page footer', async () => {
             renderBots(mixedBots);
 
             expect(await screen.findByText('5 bot accounts')).toBeInTheDocument();
             expect(screen.getByText('Enabled (3)')).toBeInTheDocument();
             expect(screen.getByText('Disabled (2)')).toBeInTheDocument();
-            expect(screen.queryByText('1 - 1 of 1')).not.toBeInTheDocument();
+            expect(screen.getByText('1 - 5 of 5')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Previous page'})).toBeDisabled();
+            expect(screen.getByRole('button', {name: 'Next page'})).toBeDisabled();
         });
 
         it('counts only the bots that match the search', async () => {
@@ -529,6 +531,183 @@ describe('components/integrations/bots/Bots', () => {
 
             expect(screen.getByText(/No bot accounts match/)).toBeInTheDocument();
             expect(screen.queryByText(/bot accounts$/)).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Next page'})).not.toBeInTheDocument();
+        });
+    });
+
+    describe('paging', () => {
+        const makeBots = (count: number) => {
+            const botList: Bot[] = [];
+            for (let i = 1; i <= count; i++) {
+                const name = String(i).padStart(3, '0');
+                botList.push(TestHelper.getBotMock({user_id: `id${name}`, username: `bot${name}`, display_name: `Bot ${name}`, description: '', delete_at: i % 10 === 0 ? 1000 : 0}));
+            }
+            return botList;
+        };
+
+        // 207 enabled bots sort before the 23 disabled ones (bot010, bot020, ..., bot230).
+        const allBots = makeBots(230);
+        const enabledBots = allBots.filter((bot) => bot.delete_at === 0);
+
+        const pagingElement = (botList: Bot[], overrides: Partial<typeof actions> = {}) => {
+            const bots: Record<string, Bot> = {};
+            const users: Record<string, ReturnType<typeof TestHelper.getUserMock>> = {};
+            for (const bot of botList) {
+                bots[bot.user_id] = bot;
+                users[bot.user_id] = TestHelper.getUserMock({id: bot.user_id});
+            }
+            return (
+                <Bots
+                    bots={bots}
+                    team={team}
+                    accessTokens={{}}
+                    owners={{}}
+                    users={users}
+                    actions={{...actions, loadBots: jest.fn(async (page = 0, perPage = 200) => ({data: botList.slice(page * perPage, (page + 1) * perPage)})), ...overrides}}
+                    appsEnabled={false}
+                    appsBotIDs={[]}
+                    maxLifetimeDays={0}
+                />
+            );
+        };
+
+        const rowCount = (container: HTMLElement) => container.querySelectorAll('.backstage-list__item').length;
+        const rowText = (bot: Bot) => `${bot.display_name} (@${bot.username})`;
+        const nextButton = () => screen.getByRole('button', {name: 'Next page'});
+        const previousButton = () => screen.getByRole('button', {name: 'Previous page'});
+
+        it('shows 50 bots per page and moves between pages with the footer buttons', async () => {
+            const {container} = renderWithContext(pagingElement(allBots));
+
+            expect(await screen.findByText('1 - 50 of 230')).toBeInTheDocument();
+            expect(rowCount(container)).toBe(50);
+            expect(screen.getByText(rowText(enabledBots[49]))).toBeInTheDocument();
+            expect(screen.queryByText(rowText(enabledBots[50]))).not.toBeInTheDocument();
+            expect(screen.getByText('230 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('Enabled (207)')).toBeInTheDocument();
+            expect(screen.queryByText(/^Disabled/)).not.toBeInTheDocument();
+            expect(previousButton()).toBeDisabled();
+            expect(nextButton()).toBeEnabled();
+
+            await userEvent.click(nextButton());
+
+            expect(screen.getByText('51 - 100 of 230')).toBeInTheDocument();
+            expect(screen.getByText(rowText(enabledBots[50]))).toBeInTheDocument();
+            expect(screen.queryByText(rowText(enabledBots[49]))).not.toBeInTheDocument();
+            expect(screen.getByText('Enabled (207)')).toBeInTheDocument();
+            expect(previousButton()).toBeEnabled();
+
+            await userEvent.click(nextButton());
+            await userEvent.click(nextButton());
+            await userEvent.click(nextButton());
+
+            expect(screen.getByText('201 - 230 of 230')).toBeInTheDocument();
+            expect(rowCount(container)).toBe(30);
+            expect(screen.getByText('Enabled (207)')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (23)')).toBeInTheDocument();
+            expect(screen.getByText(rowText(enabledBots[206]))).toBeInTheDocument();
+            expect(screen.getByText(/@bot230/)).toBeInTheDocument();
+            expect(nextButton()).toBeDisabled();
+
+            await userEvent.click(previousButton());
+
+            expect(screen.getByText('151 - 200 of 230')).toBeInTheDocument();
+            expect(screen.queryByText(/^Disabled/)).not.toBeInTheDocument();
+        });
+
+        it('searches bots on every page and starts again at page 1', async () => {
+            renderWithContext(pagingElement(allBots));
+            await screen.findByText('1 - 50 of 230');
+            await userEvent.click(nextButton());
+            await userEvent.click(nextButton());
+            expect(screen.getByText('101 - 150 of 230')).toBeInTheDocument();
+
+            await userEvent.type(screen.getByRole('searchbox'), 'bot229');
+
+            expect(screen.getByText('1 of 230 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
+            expect(screen.getByText('Bot 229 (@bot229)')).toBeInTheDocument();
+
+            await userEvent.clear(screen.getByRole('searchbox'));
+            await userEvent.type(screen.getByRole('searchbox'), 'bot1');
+
+            // bot100 to bot199: 90 enabled and 10 disabled.
+            expect(screen.getByText('100 of 230 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('1 - 50 of 100')).toBeInTheDocument();
+            expect(screen.getByText('Enabled (90)')).toBeInTheDocument();
+
+            await userEvent.click(nextButton());
+
+            expect(screen.getByText('51 - 100 of 100')).toBeInTheDocument();
+            expect(screen.getByText('Enabled (90)')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (10)')).toBeInTheDocument();
+            expect(nextButton()).toBeDisabled();
+
+            await userEvent.clear(screen.getByRole('searchbox'));
+
+            expect(screen.getByText('1 - 50 of 230')).toBeInTheDocument();
+        });
+
+        it('moves back to the last page when the bots on the current page go away', async () => {
+            const bots = makeBots(101);
+            const {container, rerender} = renderWithContext(pagingElement(bots));
+            await screen.findByText('1 - 50 of 101');
+            await userEvent.click(nextButton());
+            await userEvent.click(nextButton());
+            expect(screen.getByText('101 - 101 of 101')).toBeInTheDocument();
+
+            rerender(pagingElement(bots.filter((bot) => bot.username !== 'bot100')));
+
+            expect(screen.getByText('51 - 100 of 100')).toBeInTheDocument();
+            expect(rowCount(container)).toBe(50);
+            expect(nextButton()).toBeDisabled();
+
+            await userEvent.click(previousButton());
+
+            expect(screen.getByText('1 - 50 of 100')).toBeInTheDocument();
+            expect(previousButton()).toBeDisabled();
+        });
+
+        it('loads access tokens only for the bots on the shown page, once per bot', async () => {
+            const getUserAccessTokensForUser = jest.fn();
+            const requested = () => getUserAccessTokensForUser.mock.calls.map(([userId]) => userId);
+            const pageIds = (start: number) => enabledBots.slice(start, start + 50).map((bot) => bot.user_id);
+            renderWithContext(pagingElement(allBots, {getUserAccessTokensForUser}));
+            await screen.findByText('1 - 50 of 230');
+
+            expect(requested()).toEqual(pageIds(0));
+
+            await userEvent.click(nextButton());
+
+            expect(requested()).toEqual([...pageIds(0), ...pageIds(50)]);
+
+            await userEvent.click(previousButton());
+            expect(screen.getByText('1 - 50 of 230')).toBeInTheDocument();
+
+            expect(requested()).toHaveLength(100);
+
+            await userEvent.click(screen.getByRole('searchbox'));
+            await userEvent.paste('bot229');
+
+            expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
+            expect(requested()).toEqual([...pageIds(0), ...pageIds(50), 'id229']);
+        });
+
+        it('waits for the batched profile request before showing the list', async () => {
+            const bot = TestHelper.getBotMock({user_id: 'botuser', owner_id: 'owner', username: 'bot1', display_name: 'Bot 1', delete_at: 0});
+            let resolveProfiles: (value: {data: string[]}) => void = () => {};
+            const getMissingProfilesByIds = jest.fn(() => new Promise((resolve) => {
+                resolveProfiles = resolve;
+            }));
+            renderWithContext(pagingElement([bot], {getMissingProfilesByIds}));
+
+            await waitFor(() => expect(getMissingProfilesByIds).toHaveBeenCalledWith(['owner', 'botuser']));
+            expect(screen.queryByText('Bot 1 (@bot1)')).not.toBeInTheDocument();
+
+            resolveProfiles({data: []});
+
+            expect(await screen.findByText('Bot 1 (@bot1)')).toBeInTheDocument();
+            expect(getMissingProfilesByIds).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -537,7 +716,7 @@ describe('components/integrations/bots/Bots', () => {
             jest.restoreAllMocks();
         });
 
-        it('counts every page of bots, leaves out mattermost-advisor, and updates when a bot is disabled', async () => {
+        it('counts every page of bots, leaves out mattermost-advisor, batches profile requests, and updates when a bot is disabled', async () => {
             const owner = TestHelper.getUserMock({id: 'owner', username: 'owner'});
             const profiles: Record<string, ReturnType<typeof TestHelper.getUserMock>> = {[owner.id]: owner};
             const serverBots: Bot[] = [];
@@ -552,6 +731,7 @@ describe('components/integrations/bots/Bots', () => {
 
             jest.spyOn(Client4, 'getBotsIncludeDeleted').mockImplementation(async (page = 0, perPage = 200) => serverBots.slice(page * perPage, (page + 1) * perPage));
             jest.spyOn(Client4, 'getUser').mockImplementation(async (userId: string) => profiles[userId]);
+            jest.spyOn(Client4, 'getProfilesByIds').mockImplementation(async (userIds: string[]) => userIds.map((id) => profiles[id]));
             jest.spyOn(Client4, 'getUserAccessTokensForUser').mockResolvedValue([]);
             jest.spyOn(Client4, 'disableBot').mockImplementation(async (userId: string) => ({...serverBots.find((bot) => bot.user_id === userId)!, delete_at: 2000}));
 
@@ -560,15 +740,43 @@ describe('components/integrations/bots/Bots', () => {
             expect(await screen.findByText('201 bot accounts', {}, {timeout: 5000})).toBeInTheDocument();
             expect(Client4.getBotsIncludeDeleted).toHaveBeenCalledWith(1, 200);
             expect(screen.getByText('Enabled (200)')).toBeInTheDocument();
-            expect(screen.getByText('Disabled (1)')).toBeInTheDocument();
+            expect(screen.queryByText(/^Disabled/)).not.toBeInTheDocument();
             expect(screen.queryByText(/@mattermost-advisor/)).not.toBeInTheDocument();
+            expect(screen.getByText('1 - 50 of 201')).toBeInTheDocument();
+
+            // The owner, 201 bots and the advisor are 203 profiles, fetched in batches of at most 100.
+            expect(Client4.getUser).not.toHaveBeenCalled();
+            expect(Client4.getProfilesByIds).toHaveBeenCalledTimes(3);
+            const requestedProfileIds = (Client4.getProfilesByIds as jest.Mock).mock.calls.flatMap(([ids]) => ids);
+            expect(new Set(requestedProfileIds)).toEqual(new Set(Object.keys(profiles)));
+
+            const tokenUserIds = () => (Client4.getUserAccessTokensForUser as jest.Mock).mock.calls.map(([userId]) => userId);
+            await waitFor(() => expect(tokenUserIds()).toHaveLength(50));
+            expect(tokenUserIds()).toEqual(serverBots.slice(0, 50).map((bot) => bot.user_id));
 
             const row = screen.getByText(/Bot 7 \(@bot007\)/).closest('.backstage-list__item') as HTMLElement;
             await userEvent.click(within(row).getByRole('button', {name: 'Disable'}));
 
             expect(await screen.findByText('Enabled (199)')).toBeInTheDocument();
-            expect(screen.getByText('Disabled (2)')).toBeInTheDocument();
             expect(screen.getByText('201 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('1 - 50 of 201')).toBeInTheDocument();
+
+            // bot007 left page 1 for the disabled section, so bot051 moved onto it and needs its tokens.
+            expect(screen.queryByText(/@bot007/)).not.toBeInTheDocument();
+            expect(screen.getByText(/Bot 51 \(@bot051\)/)).toBeInTheDocument();
+            await waitFor(() => expect(tokenUserIds()).toHaveLength(51));
+            expect(tokenUserIds()[50]).toBe('bot051');
+
+            for (let i = 0; i < 4; i++) {
+                // eslint-disable-next-line no-await-in-loop
+                await userEvent.click(screen.getByRole('button', {name: 'Next page'}));
+            }
+
+            // Only bot150 is left for the last page; bot007 sorts before it, onto page 4.
+            expect(screen.getByText('201 - 201 of 201')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (2)')).toBeInTheDocument();
+            expect(screen.queryByText(/^Enabled/)).not.toBeInTheDocument();
+            expect(screen.getByText(/Bot 150 \(@bot150\)/)).toBeInTheDocument();
         });
     });
 

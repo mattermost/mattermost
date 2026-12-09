@@ -19445,7 +19445,7 @@
   },
   "bots.manage.disabled_count": {
     "defaultMessage": "Disabled ({count, number})",
-    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots shown, after any search."
+    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots that match any search, across all pages."
   },
   "bots.manage.edit": {
     "defaultMessage": "Edit",
@@ -19477,7 +19477,7 @@
   },
   "bots.manage.enabled_count": {
     "defaultMessage": "Enabled ({count, number})",
-    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots shown, after any search."
+    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots that match any search, across all pages."
   },
   "bots.manage.header": {
     "defaultMessage": "Bot Accounts",
