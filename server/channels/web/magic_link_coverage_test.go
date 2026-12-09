@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -27,6 +28,13 @@ const testSiteURL = "http://localhost:8065"
 
 func callMagicLinkLogin(t *testing.T, th *TestHelper, query string, session *model.Session) (*Context, *httptest.ResponseRecorder) {
 	t.Helper()
+	return callMagicLinkLoginWithKey(t, th, query, session, "")
+}
+
+// callMagicLinkLoginWithKey sends the request with an X-Test-Key header, which the rate limiter
+// in TestMagicLinkRateLimited varies on, so each key gets its own allowance.
+func callMagicLinkLoginWithKey(t *testing.T, th *TestHelper, query string, session *model.Session, key string) (*Context, *httptest.ResponseRecorder) {
+	t.Helper()
 	var rctx request.CTX = request.EmptyContext(th.TestLogger)
 	if session != nil {
 		rctx = rctx.WithSession(session)
@@ -36,6 +44,9 @@ func callMagicLinkLogin(t *testing.T, th *TestHelper, query string, session *mod
 	rec := httptest.NewRecorder()
 	req, err := http.NewRequest(http.MethodGet, th.App.GetSiteURL()+"/login/one_time_link?"+query, nil)
 	require.NoError(t, err)
+	if key != "" {
+		req.Header.Set("X-Test-Key", key)
+	}
 	loginWithMagicLinkToken(c, rec, req)
 	return c, rec
 }
@@ -134,12 +145,26 @@ func TestMagicLinkRateLimited(t *testing.T) {
 
 	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
-	// First request consumes the allowance (invalid token → login error redirect).
-	_, rec1 := callMagicLinkLogin(t, th, "t="+model.NewId(), nil)
-	require.Equal(t, http.StatusFound, rec1.Code)
+	// The limiter admits one request per second per key. A stalled machine could let the allowance
+	// refill between the two requests, so try a fresh key if the second request was not throttled
+	// and only fail if every attempt was slow.
+	var c *Context
+	var rec2 *httptest.ResponseRecorder
+	for attempt := range 3 {
+		key := fmt.Sprintf("attempt-%d", attempt)
 
-	// Second request is throttled before the token is looked up.
-	c, rec2 := callMagicLinkLogin(t, th, "t="+token.Token, nil)
+		// First request consumes the allowance (invalid token → login error redirect).
+		_, rec1 := callMagicLinkLoginWithKey(t, th, "t="+model.NewId(), nil, key)
+		require.Equal(t, http.StatusFound, rec1.Code)
+
+		// Second request is throttled before the token is looked up.
+		c, rec2 = callMagicLinkLoginWithKey(t, th, "t="+token.Token, nil, key)
+		if rec2.Code == http.StatusTooManyRequests {
+			break
+		}
+		// Not throttled, so the allowance refilled and the token was consumed. Use a new one.
+		token = saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	}
 	assert.Equal(t, http.StatusTooManyRequests, rec2.Code)
 	assert.Empty(t, rec2.Header().Get("Location"))
 	assert.Nil(t, c.Err)
