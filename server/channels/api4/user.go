@@ -1514,7 +1514,13 @@ func updateUser(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
+	// Cannot update a system admin unless user making request is a systemadmin also.
+	if ouser.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	if model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(user.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -1601,7 +1607,13 @@ func patchUser(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventPriorState(ouser)
 	auditRec.AddEventObjectType("user")
 
-	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
+	// Cannot update a system admin unless user making request is a systemadmin also
+	if ouser.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	if patch.Email != nil && model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(*patch.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}

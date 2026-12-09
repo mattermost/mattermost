@@ -13112,7 +13112,7 @@ func TestDelegatedAdminUserCredentialsPermissions(t *testing.T) {
 		assert.NotEmpty(t, secret.Secret)
 	})
 
-	t.Run("updateUser and patchUser blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+	t.Run("updateUser and patchUser block email changes for higher-privileged role while allowing non-credential edits", func(t *testing.T) {
 		updatedMgr := *systemManager
 		updatedMgr.Email = th.GenerateTestEmail()
 		_, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedMgr)
@@ -13124,6 +13124,20 @@ func TestDelegatedAdminUserCredentialsPermissions(t *testing.T) {
 		})
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
+
+		patchedMgr, resp, err := delegatedClient.PatchUser(context.Background(), systemManager.Id, &model.UserPatch{
+			FirstName: new("PatchedManager"),
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "PatchedManager", patchedMgr.FirstName)
+
+		updatedMgrProfile := *patchedMgr
+		updatedMgrProfile.LastName = "UpdatedManager"
+		gotMgr, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedMgrProfile)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "UpdatedManager", gotMgr.LastName)
 
 		newEmail := th.GenerateTestEmail()
 		patched, resp, err := delegatedClient.PatchUser(context.Background(), regularUser.Id, &model.UserPatch{
