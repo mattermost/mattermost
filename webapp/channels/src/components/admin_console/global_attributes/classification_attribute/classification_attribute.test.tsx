@@ -625,6 +625,50 @@ describe('ClassificationAttribute', () => {
             expect(within(modal).getByText('SECRET')).toBeInTheDocument();
         });
 
+        it('drops the refused limit\'s report once the Channels resource is removed', async () => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: 'refused',
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                total_count: 1,
+                target_type_counts: {channel: 1},
+                breaches: [{field_id: 'channel_field_id_1234567890', target_type: 'channel', target_id: 'c1', value: 'lvl2'}],
+                targets: null,
+            });
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            expect(await screen.findByText('1 channel is above UNCLASSIFIED')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('channelsResourceRowRemove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+            await waitFor(() => expect(deleteSpy).toHaveBeenCalled());
+            await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
+
+            // The re-added row starts capped by the server, which is where the old notice would show.
+            await clickAdd();
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+            expect(screen.queryByText('1 channel is above UNCLASSIFIED')).not.toBeInTheDocument();
+            expect(screen.getByText(/A channel can't be set above the server level, UNCLASSIFIED\./)).toBeInTheDocument();
+        });
+
         it.each([
             ['finds only users above the level', () => Promise.resolve({total_count: 2, target_type_counts: {user: 2}, breaches: [], targets: null})],
             ['fails', () => Promise.reject(new Error('network'))],
