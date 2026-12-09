@@ -418,12 +418,6 @@ $sidebarOpacityAnimationDuration: 0.15s;
                 }
             }
 
-            .SubMenuItemContainer:not(.hasDivider) {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-            }
-
             .selected {
                 width: 60%;
                 margin-top: 1px;
