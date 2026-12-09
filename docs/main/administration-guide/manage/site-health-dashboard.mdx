@@ -157,7 +157,7 @@ By default, only open findings and checks that couldn't run are shown. Use the f
 | --- | --- |
 | `--include-resolved` | Include resolved findings. |
 | `--include-muted` | Include muted findings. |
-| `--packet <file>` | Evaluate a [Support Packet](/administration-guide/manage/admin/generating-support-packet) zip file on your own machine instead of querying a server. No server connection is needed, and findings intended for support engineers are also included. Can't be combined with `--include-muted`, because findings from a Support Packet are never muted. |
+| `--packet <file>` | Evaluate a [Support Packet](/administration-guide/manage/admin/generating-support-packet) zip file on your own machine instead of querying a server. From Mattermost v12.3, you can also pass the directory the Support Packet was unzipped to, or a zip that holds the Support Packet inside a single folder, such as one re-zipped with macOS Finder. No server connection is needed, and findings intended for support engineers are also included. Can't be combined with `--include-muted`, because findings from a Support Packet are never muted. |
 
 Add `--json` for machine-readable output.
 

@@ -25,7 +25,7 @@ const SCRIPT = path.join(__dirname, 'check_icu.mjs');
  * them is about. Real en.json pairs each key with a {defaultMessage,
  * description}, so wrap it into that shape on the way out.
  */
-function check(en, locales, {warnMissingKeys = false, extraFiles = {}} = {}) {
+function check(en, locales, {warnMissingKeys = false, sourceOnly = false, extraFiles = {}} = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-icu-'));
 
     // Objects are written in canonical form, as the checker requires of every
@@ -42,7 +42,7 @@ function check(en, locales, {warnMissingKeys = false, extraFiles = {}} = {}) {
         fs.writeFileSync(path.join(dir, name), serialize(body));
     }
 
-    const args = [SCRIPT, dir, ...(warnMissingKeys ? ['--warn-missing-keys'] : [])];
+    const args = [SCRIPT, dir, ...(warnMissingKeys ? ['--warn-missing-keys'] : []), ...(sourceOnly ? ['--source-only'] : [])];
     const result = spawnSync(process.execPath, args, {encoding: 'utf8'});
 
     return {code: result.status, stdout: result.stdout, stderr: result.stderr};
@@ -204,6 +204,27 @@ describe('check_icu', () => {
 
             expect(result.status).toBe(0);
             expect(result.stderr).toBe('');
+        });
+    });
+
+    describe('--source-only', () => {
+        test('skips the locale catalogs, which a change to en.json may leave behind', () => {
+            const {code, stdout, stderr} = check(
+                {'a.b': 'Hello {user}'},
+                {'fr.json': {'a.b': 'Bonjour {name}', 'c.d': 'Supprimé'}},
+                {sourceOnly: true},
+            );
+
+            expect(code).toBe(0);
+            expect(stderr).toBe('');
+            expect(stdout).toContain('locale catalogs skipped');
+        });
+
+        test('still fails a source that does not parse', () => {
+            const {code, stderr} = check({'a.b': 'Hello {name'}, {}, {sourceOnly: true});
+
+            expect(code).toBe(1);
+            expect(stderr).toContain('en.json:a.b: source does not parse');
         });
     });
 

@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"sync/atomic"
 	"time"
 
 	"github.com/mattermost/mattermost/server/v8/enterprise/elasticsearch/common"
@@ -27,12 +26,12 @@ import (
 // createIndexerClient bounds each request attempt, since the bulk indexer
 // flushes with an uncancellable context and a stalled connection would
 // otherwise block its worker forever.
-func createIndexerClient(logger mlog.LoggerIFace, cfg *model.Config, fileBackend filestore.FileBackend) (*opensearchapi.Client, *model.AppError) {
+func createIndexerClient(logger mlog.LoggerIFace, cfg *model.Config, fileBackend filestore.FileBackend, timeout time.Duration) (*opensearchapi.Client, *model.AppError) {
 	osCfg, appErr := createClientConfig(logger, cfg, fileBackend, true)
 	if appErr != nil {
 		return nil, appErr
 	}
-	osCfg.Client.RequestTimeout = time.Duration(*cfg.ElasticsearchSettings.RequestTimeoutSeconds) * time.Second
+	osCfg.Client.RequestTimeout = timeout
 
 	client, err := opensearchapi.NewClient(*osCfg)
 	if err != nil {
@@ -56,13 +55,15 @@ func (esi *OpensearchIndexerInterfaceImpl) MakeWorker() model.Worker {
 	// Creating the client
 	metricsFn := func() einterfaces.MetricsInterface { return esi.Server.Platform().Metrics() }
 
-	client, appErr := createIndexerClient(logger, esi.Server.Jobs.Config(), esi.Server.Platform().FileBackend())
+	client, appErr := createIndexerClient(logger, esi.Server.Jobs.Config(), esi.Server.Platform().FileBackend(),
+		common.BulkRequestTimeout(*esi.Server.Jobs.Config().ElasticsearchSettings.RequestTimeoutSeconds))
 	if appErr != nil {
 		logger.Error("Worker: Failed to Create Client", mlog.Err(appErr))
 		return nil
 	}
 
-	var realFailed atomic.Int64
+	// Set per job, so the counts start from zero.
+	var retrier *common.BulkRetrier
 	failures := common.NewBulkFailureTracker(model.ElasticsearchSettingsOSBackend, logger, metricsFn)
 
 	return common.NewIndexerWorker(workerName, model.ElasticsearchSettingsOSBackend,
@@ -71,8 +72,9 @@ func (esi *OpensearchIndexerInterfaceImpl) MakeWorker() model.Worker {
 		esi.Server.Platform().FileBackend(),
 		esi.Server.License,
 		metricsFn,
-		func() error {
+		func(retryCtx context.Context) error {
 			failures.Reset()
+			retrier = common.NewBulkRetrier(retryCtx, &bulkBackend{client: client}, logger)
 
 			// Creating the bulk indexer from the client.
 			biCfg := opensearchutil.BulkIndexerConfig{
@@ -82,7 +84,7 @@ func (esi *OpensearchIndexerInterfaceImpl) MakeWorker() model.Worker {
 				},
 				OnFlushStart: failures.FlushStart,
 				OnFlushEnd:   failures.FlushEnd,
-				Timeout:      time.Duration(*esi.Server.Jobs.Config().ElasticsearchSettings.RequestTimeoutSeconds) * time.Second,
+				Timeout:      common.BulkRequestTimeout(*esi.Server.Jobs.Config().ElasticsearchSettings.RequestTimeoutSeconds),
 				NumWorkers:   common.NumIndexWorkers(),
 			}
 			if *esi.Server.Jobs.Config().ElasticsearchSettings.Trace == "all" {
@@ -99,42 +101,13 @@ func (esi *OpensearchIndexerInterfaceImpl) MakeWorker() model.Worker {
 				Action:     indexOp,
 				DocumentID: docID,
 				Body:       body,
-				OnSuccess: func(_ context.Context, _ opensearchutil.BulkIndexerItem, _ opensearchapi.BulkRespItem) {
-					failures.Success()
-				},
-				OnFailure: func(_ context.Context, item opensearchutil.BulkIndexerItem, resp opensearchapi.BulkRespItem, err error) {
-					if item.Action == "delete" && resp.Status == http.StatusNotFound {
-						failures.Gone()
-						return
-					}
-					realFailed.Add(1)
-					var errType, errReason string
-					if resp.Error != nil {
-						errType, errReason = resp.Error.Type, resp.Error.Reason
-					}
-					failures.Failure(item.Index, item.DocumentID, item.Action, resp.Status, errType, errReason, err)
-				},
+				OnSuccess:  onBulkSuccess(failures),
+				OnFailure:  onBulkFailure(retrier, failures),
 			})
 		},
 		// Closing the bulk processor and returning the number of failed items.
 		func() (int64, error) {
-			err := esi.bulkProcessor.Close(context.Background())
-			stats := esi.bulkProcessor.Stats()
-			fields := []mlog.Field{
-				mlog.Uint("num_indexed", stats.NumIndexed),
-				mlog.Int("num_failed", realFailed.Load()),
-				mlog.Uint("stats_num_failed", stats.NumFailed),
-				mlog.Uint("num_added", stats.NumAdded),
-				mlog.Uint("num_flushed", stats.NumFlushed),
-				mlog.Uint("num_requests", stats.NumRequests),
-			}
-			fields = append(fields, failures.Close()...)
-			if err != nil {
-				logger.Warn("Bulk indexer closed with error", append(fields, mlog.Err(err))...)
-			} else {
-				logger.Info("Bulk indexer closed", fields...)
-			}
-			return realFailed.Load(), err
+			return closeBulk(esi.bulkProcessor, retrier, failures, logger)
 		},
 		func(indexName string) (bool, error) {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*esi.Server.Jobs.Config().ElasticsearchSettings.RequestTimeoutSeconds)*time.Second)

@@ -141,7 +141,7 @@ Available from Mattermost v12.2.
 
 <Note>
 
-\- This setting is applicable to self-hosted deployments only. - When plugin uploads are enabled, the error `Received invlaid response from the server` when uploading a plugin file typically indicates that the [MaxFileSize](/administration-guide/configure/environment-configuration-settings#maximum-file-size) configuration setting isn't large enough to support the plugin file upload. Additional proxy setting updateds may also be required. - The ability to upload plugin files is disabled when the [Require plugin signature](#require-plugin-signature) configuration setting is enabled.
+\- This setting is applicable to self-hosted deployments only. - When plugin uploads are enabled, the error `Received invalid response from the server` when uploading a plugin file typically indicates that proxy settings aren't sufficient for the plugin file upload. From Mattermost v12.3, plugin uploads are limited to 1 GiB, or to [MaxFileSize](/administration-guide/configure/environment-configuration-settings#maximum-file-size) when that is set higher. - The ability to upload plugin files is disabled when the [Require plugin signature](#require-plugin-signature) configuration setting is enabled.
 
 </Note>
 
