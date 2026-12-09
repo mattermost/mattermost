@@ -246,6 +246,14 @@ type SupportPacketTime struct {
 	time.Time
 }
 
+// SupportPacketTimeFromMillis returns the time at millis, or the zero time for 0.
+func SupportPacketTimeFromMillis(millis int64) SupportPacketTime {
+	if millis == 0 {
+		return SupportPacketTime{}
+	}
+	return SupportPacketTime{Time: time.UnixMilli(millis)}
+}
+
 func (t SupportPacketTime) MarshalJSON() ([]byte, error) {
 	if t.IsZero() {
 		return []byte("0"), nil
@@ -258,10 +266,7 @@ func (t *SupportPacketTime) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &millis); err != nil {
 		return err
 	}
-	*t = SupportPacketTime{}
-	if millis != 0 {
-		t.Time = time.UnixMilli(millis)
-	}
+	*t = SupportPacketTimeFromMillis(millis)
 	return nil
 }
 
@@ -272,10 +277,7 @@ func (t SupportPacketTime) MarshalYAML() (any, error) {
 func (t *SupportPacketTime) UnmarshalYAML(unmarshal func(any) error) error {
 	var millis int64
 	if err := unmarshal(&millis); err == nil {
-		*t = SupportPacketTime{}
-		if millis != 0 {
-			t.Time = time.UnixMilli(millis)
-		}
+		*t = SupportPacketTimeFromMillis(millis)
 		return nil
 	}
 
@@ -304,7 +306,7 @@ func NewSupportPacketCertificate(cert *x509.Certificate, err error) *SupportPack
 	return &SupportPacketCertificate{
 		CommonName: cmp.Or(cert.Subject.CommonName, cert.Subject.String()),
 		Issuer:     cmp.Or(cert.Issuer.CommonName, cert.Issuer.String()),
-		NotAfter:   cert.NotAfter.Local(),
+		NotAfter:   cert.NotAfter.UTC(),
 	}
 }
 

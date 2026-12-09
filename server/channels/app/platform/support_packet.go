@@ -113,7 +113,7 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 	functions := map[string]func(request.CTX) (*model.FileData, error){
 		"diagnostics": func(rctx request.CTX) (*model.FileData, error) {
 			nodeDiagnostics, err := ps.GetSupportPacketDiagnostics(rctx)
-			return supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, err)
+			return supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, err, time.Local)
 		},
 		"config": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketConfigFile(ps.GetSupportPacketConfig(rctx))
@@ -171,8 +171,14 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 	return fileDatas, rErr.ErrorOrNil()
 }
 
-func supportPacketDiagnosticsFile(d *model.SupportPacketDiagnostics, err error) (*model.FileData, error) {
-	return YAMLFile(model.SupportPacketDiagnosticsFileName, d, err, yaml.WithComment(diagnosticsYAMLComments))
+// supportPacketDiagnosticsFile writes every time in loc, the server's time zone in a packet, so
+// that diagnostics.yaml agrees with jobs.yaml and the server log.
+func supportPacketDiagnosticsFile(d *model.SupportPacketDiagnostics, err error, loc *time.Location) (*model.FileData, error) {
+	return YAMLFile(model.SupportPacketDiagnosticsFileName, d, err,
+		yaml.WithComment(diagnosticsYAMLComments),
+		yaml.CustomMarshaler[time.Time](func(t time.Time) ([]byte, error) { return t.In(loc).MarshalText() }),
+		yaml.CustomMarshaler[*time.Time](func(t *time.Time) ([]byte, error) { return t.In(loc).MarshalText() }),
+	)
 }
 
 func supportPacketConfigFile(c *model.SupportPacketConfig, err error) (*model.FileData, error) {
@@ -213,9 +219,7 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.License.IsGovSKU = license.IsGovSku
 		d.License.IsNonProduction = license.IsNonProduction
 		d.License.IsCloud = license.IsCloud()
-		if license.ExpiresAt != 0 {
-			d.License.ExpiresAt = model.SupportPacketTime{Time: time.UnixMilli(license.ExpiresAt)}
-		}
+		d.License.ExpiresAt = model.SupportPacketTimeFromMillis(license.ExpiresAt)
 		d.License.IsSeatCountEnforced = license.IsSeatCountEnforced
 		d.License.ExtraUsers = license.ExtraUsers
 		d.License.Features = license.Features
@@ -283,9 +287,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	}
 	d.Server.ProcessID = os.Getpid()
 	d.Server.RunningAsRoot = runningAsRoot(os.Geteuid())
-	d.Server.StartedAt = ps.startTime.Local()
+	d.Server.StartedAt = ps.startTime.UTC()
 	if hostUptimeSeconds, hostUptimeErr := getHostUptimeSeconds(); hostUptimeErr == nil {
-		d.Server.HostStartedAt = time.Now().Add(-time.Duration(hostUptimeSeconds) * time.Second).Local()
+		d.Server.HostStartedAt = time.Now().Add(-time.Duration(hostUptimeSeconds) * time.Second).UTC()
 	}
 	d.Server.Version = model.CurrentVersion
 	d.Server.BuildHash = model.BuildHash
@@ -668,8 +672,8 @@ func (ps *PlatformService) applyStoreDiagnostics(rctx request.CTX, diagnostics *
 	diagnostics.Database.PostsDeadTuples = storeDiagnostics.PostsDeadTuples
 	diagnostics.Database.PostsEstimatedRows = storeDiagnostics.PostsEstimatedRows
 	diagnostics.Database.PostsVacuumInProgress = storeDiagnostics.PostsVacuumInProgress
-	diagnostics.Database.PostsLastVacuum = localTime(storeDiagnostics.PostsLastVacuum)
-	diagnostics.Database.PostsLastAutovacuum = localTime(storeDiagnostics.PostsLastAutovacuum)
+	diagnostics.Database.PostsLastVacuum = storeDiagnostics.PostsLastVacuum
+	diagnostics.Database.PostsLastAutovacuum = storeDiagnostics.PostsLastAutovacuum
 
 	if err != nil {
 		return errors.Wrap(err, "error while collecting support packet database diagnostics")
@@ -916,13 +920,4 @@ func connectedClusterNodes(infos []*model.ClusterInfo) int {
 		}
 	}
 	return connected
-}
-
-// localTime returns t in the server's time zone, the one the rest of the Support Packet uses.
-func localTime(t *time.Time) *time.Time {
-	if t == nil {
-		return nil
-	}
-	local := t.Local()
-	return &local
 }

@@ -161,7 +161,7 @@ func TestNewSupportPacketCertificate(t *testing.T) {
 		assert.Equal(t, &SupportPacketCertificate{
 			CommonName: "chat.example.com",
 			Issuer:     "R11",
-			NotAfter:   notAfter.Local(),
+			NotAfter:   time.Date(2026, 11, 28, 8, 14, 2, 0, time.UTC),
 		}, NewSupportPacketCertificate(cert, nil))
 	})
 
@@ -249,7 +249,7 @@ func TestSupportPacketCertificateYAML(t *testing.T) {
   certificate:
     common_name: chat.example.com
     issuer: R11
-    not_after: `+cert.NotAfter.Local().Format(time.RFC3339)+`
+    not_after: 2026-11-28T09:14:02Z
 `)
 	assert.Contains(t, body, `  client_certificate:
     error: "failed to read certificate \"ldap-public.crt\": not found"
@@ -260,9 +260,7 @@ func TestSupportPacketCertificateYAML(t *testing.T) {
 	var roundTrip SupportPacketDiagnostics
 	err = yaml.Unmarshal(data, &roundTrip)
 	require.NoError(t, err)
-	require.NotNil(t, roundTrip.TLS.Certificate)
-	assert.Equal(t, diagnostics.TLS.Certificate.CommonName, roundTrip.TLS.Certificate.CommonName)
-	assert.True(t, diagnostics.TLS.Certificate.NotAfter.Equal(roundTrip.TLS.Certificate.NotAfter))
+	assert.Equal(t, diagnostics.TLS.Certificate, roundTrip.TLS.Certificate)
 	assert.Equal(t, diagnostics.LDAP.ClientCertificate, roundTrip.LDAP.ClientCertificate)
 	assert.Nil(t, roundTrip.SAML.IdpCertificate)
 }
