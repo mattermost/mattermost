@@ -12,6 +12,7 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {ProfilesInChannelSortBy} from 'mattermost-redux/actions/users';
 
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import {areChannelAccessControlIndicatorsEnabled, getConnectionId} from 'selectors/general';
 
 import AlertBanner from 'components/alert_banner';
@@ -177,6 +178,16 @@ export default function ChannelMembersRHS({
 
     // show search if there's more than 20 or if the user have an active search.
     const showSearch = searching || membersCount >= 20;
+
+    const channelMembersOverride = useSelector((state) => getChannelMembersModalOverride(state, channel));
+
+    // When the current channel has a registered override, the native member list is not the right
+    // UI — close the RHS so the plugin's Share modal can be opened instead.
+    useEffect(() => {
+        if (channelMembersOverride) {
+            actions.closeRightHandSide();
+        }
+    }, [channel.id, channelMembersOverride]);
 
     useEffect(() => {
         return () => {
