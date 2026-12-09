@@ -35,7 +35,7 @@ import StartTrialFormModalResult from './failure_modal';
 
 import './start_trial_form_modal.scss';
 
-const TrialBenefitsModal = makeAsyncComponent('TrialBenefitsModal', React.lazy(() => import('components/trial_benefits_modal/trial_benefits_modal')));
+const TrialBenefitsModal = makeAsyncComponent('TrialBenefitsModal', () => import('components/trial_benefits_modal/trial_benefits_modal'));
 
 enum TrialLoadStatus {
     NotStarted = 'NOT_STARTED',

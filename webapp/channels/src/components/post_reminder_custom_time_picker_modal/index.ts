@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
 import {connect} from 'react-redux';
 import type {ConnectedProps} from 'react-redux';
 import {bindActionCreators} from 'redux';
@@ -15,7 +14,7 @@ import {makeAsyncComponent} from 'components/async_load';
 
 import type {GlobalState} from 'types/store';
 
-const PostReminderCustomTimePicker = makeAsyncComponent('PostReminderCustomTimePicker', React.lazy(() => import('./post_reminder_custom_time_picker_modal')));
+const PostReminderCustomTimePicker = makeAsyncComponent('PostReminderCustomTimePicker', () => import('./post_reminder_custom_time_picker_modal'));
 
 function mapStateToProps(state: GlobalState) {
     const timezone = getCurrentTimezone(state);
