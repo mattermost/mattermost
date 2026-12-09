@@ -111,11 +111,13 @@ func (a *App) JoinDefaultChannels(rctx request.CTX, teamID string, user *model.U
 
 		a.invalidateCacheForChannelMembers(channel.Id)
 
-		message := model.NewWebSocketEvent(model.WebsocketEventUserAdded, "", channel.Id, "", nil, "")
-		message.Add("user_id", user.Id)
-		message.Add("team_id", channel.TeamId)
-		a.setupBroadcastHookForChannelReadAccess(channel.Id, message)
-		a.Publish(message)
+		if !channel.HiddenFromChannelList {
+			message := model.NewWebSocketEvent(model.WebsocketEventUserAdded, "", channel.Id, "", nil, "")
+			message.Add("user_id", user.Id)
+			message.Add("team_id", channel.TeamId)
+			a.setupBroadcastHookForChannelReadAccess(channel.Id, message)
+			a.Publish(message)
+		}
 	}
 
 	if len(adminChannels) > 0 {
@@ -213,6 +215,10 @@ func (a *App) CreateChannelWithUserAndPropertyValues(rctx request.CTX, channel *
 	rchannel, err := a.CreateChannel(rctx, channel, true, propertyValues...)
 	if err != nil {
 		return nil, err
+	}
+
+	if channel.HiddenFromChannelList {
+		return rchannel, nil
 	}
 
 	a.addChannelToDefaultCategory(rctx, userID, channel)
@@ -2164,7 +2170,7 @@ func (a *App) AddUserToChannel(rctx request.CTX, user *model.User, channel *mode
 		return nil, err
 	}
 
-	if channel.IsSpace() {
+	if channel.IsSpace() || channel.HiddenFromChannelList {
 		return newMember, nil
 	}
 

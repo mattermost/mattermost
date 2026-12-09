@@ -3825,6 +3825,9 @@ func (s SqlChannelStore) channelSearchQuery(opts *store.ChannelSearchOpts) sq.Se
 	} else if !opts.IncludeDeleted {
 		query = query.Where(sq.Eq{"c.DeleteAt": int(0)})
 	}
+	if !opts.IncludeHidden {
+		query = query.Where(sq.Eq{"c.HiddenFromChannelList": false})
+	}
 
 	if opts.IsPaginated() && !opts.CountOnly {
 		query = query.Offset(uint64(*opts.Page * *opts.PerPage))
