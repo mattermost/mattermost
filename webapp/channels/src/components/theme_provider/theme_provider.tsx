@@ -20,11 +20,7 @@ export default function ThemeProvider({children}: {children: React.ReactNode}) {
         const query = getSystemColorSchemeQuery();
         const onChange = (event: MediaQueryListEvent) => dispatch(setSystemDarkMode(event.matches));
 
-        if (query?.addEventListener) {
-            query.addEventListener('change', onChange);
-        } else {
-            query?.addListener?.(onChange);
-        }
+        query?.addEventListener('change', onChange);
 
         // Keep the snapshot current even in manual mode so enabling sync applies the right slot immediately.
         dispatch(setSystemDarkMode(query?.matches ?? false));
@@ -32,13 +28,7 @@ export default function ThemeProvider({children}: {children: React.ReactNode}) {
         // Child routes register their theme in layout effects, too. Wait for those updates and the
         // snapshot before applying or publishing anything; a transient Denim can change Electron's appearance.
         setReady(true);
-        return () => {
-            if (query?.removeEventListener) {
-                query.removeEventListener('change', onChange);
-            } else {
-                query?.removeListener?.(onChange);
-            }
-        };
+        return () => query?.removeEventListener('change', onChange);
     }, [dispatch]);
 
     // This keeps track of if we're in a themed part of the app. Realistically, it should only ever be 0 (unthemed) or
