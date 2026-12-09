@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import throttle from 'lodash/throttle';
-import React, {forwardRef, memo, useCallback, useMemo} from 'react';
+import React, {forwardRef, memo, useCallback, useMemo, useRef} from 'react';
 import {useSelector} from 'react-redux';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import {FixedSizeList} from 'react-window';
@@ -81,19 +81,28 @@ const EmojiPickerCurrentResults = forwardRef<InfiniteLoader, Props>(({categoryOr
         return index < categoryOrEmojisRows.length;
     };
 
+    // Overlapping calls read the same customEmojiPage and each increment it, which refetches that page and skips the next
+    const isLoadingMore = useRef(false);
+
     const handleLoadMoreItems = async () => {
-        if (customEmojisEnabled === false) {
+        if (customEmojisEnabled === false || isLoadingMore.current) {
             return;
         }
 
-        const {data} = await getCustomEmojis(customEmojiPage, CUSTOM_EMOJIS_PER_PAGE);
+        isLoadingMore.current = true;
 
-        // If data came back empty, or data is less than the perPage, then we know there are no more pages
-        if (!data || data.length < CUSTOM_EMOJIS_PER_PAGE) {
-            return;
+        try {
+            const {data} = await getCustomEmojis(customEmojiPage, CUSTOM_EMOJIS_PER_PAGE);
+
+            // If data came back empty, or data is less than the perPage, then we know there are no more pages
+            if (!data || data.length < CUSTOM_EMOJIS_PER_PAGE) {
+                return;
+            }
+
+            incrementEmojiPickerPage();
+        } finally {
+            isLoadingMore.current = false;
         }
-
-        incrementEmojiPickerPage();
     };
 
     const context = useMemo(() => ({
