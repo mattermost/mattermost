@@ -324,8 +324,8 @@ func TestSearchGlobalAttributeListing(t *testing.T) {
 					Field: model.WriteOnly{Write: model.PermissionLevelSysadmin},
 				},
 				Grants: []model.Grant{{
-					Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: model.NewId()},
-					Allow:    []string{model.PropertyActionValueWrite},
+					Type: model.PropertyOwnerTypeUser, ID: model.NewId(),
+					Allow: []string{model.PropertyActionValueWrite},
 				}},
 			},
 		})

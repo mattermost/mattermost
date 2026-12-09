@@ -2004,11 +2004,9 @@ func TestGetAllTeams(t *testing.T) {
 	})
 	// Now actually create the policy and assign the team to it
 	policy, savePolicyErr := th.App.Srv().Store().RetentionPolicy().Save(&model.RetentionPolicyWithTeamAndChannelIDs{
-		RetentionPolicy: model.RetentionPolicy{
-			DisplayName:      "Policy 1",
-			PostDurationDays: new(int64(30)),
-		},
-		TeamIDs: []string{policyTeam.Id},
+		DisplayName:      "Policy 1",
+		PostDurationDays: new(int64(30)),
+		TeamIDs:          []string{policyTeam.Id},
 	})
 	require.NoError(t, savePolicyErr)
 	// This time, the team shouldn't be returned
@@ -2335,11 +2333,9 @@ func TestSearchAllTeams(t *testing.T) {
 	policyTeam := sysManagerTeams[0]
 	// Now actually create the policy and assign the team to it
 	policy, savePolicyErr := th.App.Srv().Store().RetentionPolicy().Save(&model.RetentionPolicyWithTeamAndChannelIDs{
-		RetentionPolicy: model.RetentionPolicy{
-			DisplayName:      "Policy 1",
-			PostDurationDays: new(int64(30)),
-		},
-		TeamIDs: []string{policyTeam.Id},
+		DisplayName:      "Policy 1",
+		PostDurationDays: new(int64(30)),
+		TeamIDs:          []string{policyTeam.Id},
 	})
 	require.NoError(t, savePolicyErr)
 	t.Run("does not return policy ID", func(t *testing.T) {
