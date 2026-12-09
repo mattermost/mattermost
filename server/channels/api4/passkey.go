@@ -15,6 +15,10 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
 
+// InitPasskey registers the passkey endpoints. Those that register, rename or delete a passkey, log a
+// user in, revoke passkey sessions or export user data make their audit record before any check, so
+// a refused request is logged as a failure too. Reads, ceremony begins, ticket issue and the "I
+// already have a passkey" check change no passkey and start no session, so they are not audit-logged.
 func (api *API) InitPasskey() {
 	api.BaseRoutes.User.Handle("/passkeys", api.APISessionRequired(getPasskeys)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/passkeys/registration/begin", api.RateLimitedHandler(api.APISessionRequired(beginPasskeyRegistration), loginRateLimit())).Methods(http.MethodPost)
@@ -480,11 +484,18 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 
 // renamePasskey is allowed from a passkey session, like delete: a name adds no way to log in.
 func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventRenamePasskey, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	// Resolved before the gate, so a refused request's record still names the account.
+	c.RequireUserId()
+	passkeyID := mux.Vars(r)["passkey_id"]
+	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
+
 	if !requirePasskeys(c) {
 		return
 	}
 
-	passkeyID := mux.Vars(r)["passkey_id"]
 	if !model.IsValidId(passkeyID) {
 		c.SetInvalidURLParam("passkey_id")
 		return
@@ -495,11 +506,6 @@ func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.SetInvalidParamWithErr("passkey", err)
 		return
 	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventRenamePasskey, model.AuditStatusFail)
-	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
-	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
 
 	old, renamed, err := c.App.RenamePasskey(c.Params.UserId, passkeyID, patch.Name)
 	if err != nil {
@@ -520,13 +526,13 @@ func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 // an admin needs it is right after turning passkey sign-in off, or after the license lapses, when
 // sessions started while it was on still exist.
 func revokePasskeySessions(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventRevokePasskeySessions, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventRevokePasskeySessions, model.AuditStatusFail)
-	defer c.LogAuditRec(auditRec)
 
 	if err := c.App.RevokePasskeySessions(c.AppContext); err != nil {
 		c.Err = model.AsAppError(err)
@@ -571,12 +577,12 @@ func getPasskeyCoverage(c *Context, w http.ResponseWriter, r *http.Request) {
 
 // startPasskeyCoverageExport is audit-logged because the file lists every user's email.
 func startPasskeyCoverageExport(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventExportPasskeyCoverage, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
 	if !requirePasskeyCoverage(c) {
 		return
 	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventExportPasskeyCoverage, model.AuditStatusFail)
-	defer c.LogAuditRec(auditRec)
 
 	if err := c.App.StartPasskeyCoverageExport(c.AppContext); err != nil {
 		c.Err = model.AsAppError(err)

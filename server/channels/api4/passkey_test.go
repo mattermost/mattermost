@@ -2238,4 +2238,43 @@ func TestPasskeyAudit(t *testing.T) {
 
 		assert.Equal(t, model.AuditStatusFail, only(t, entries(t, th, model.AuditEventLoginWithPasskey)).Status)
 	})
+
+	t.Run("a rename refused for another user's passkey is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		pk := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), th.BasicUser2.Id, pk.Id, "mine now")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventRenamePasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser2.Id, entry.Parameters["user_id"])
+		assert.Equal(t, pk.Id, entry.Parameters["passkey_id"])
+	})
+
+	t.Run("a coverage export refused for a non-admin is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+
+		resp, err := th.Client.StartPasskeyCoverageExport(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventExportPasskeyCoverage))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+	})
+
+	t.Run("a passkey session revoke refused for a non-admin is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+
+		resp, err := th.Client.RevokePasskeySessions(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventRevokePasskeySessions))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+	})
 }
