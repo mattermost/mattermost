@@ -62,7 +62,7 @@ const SidebarChannelMenu = ({
 }: Props) => {
     const isLeaving = useRef(false);
     const isInManagedCategory = useSelector((state: GlobalState) => isChannelInManagedCategory(state, channel.id));
-    const channelMembersOverride = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel.type));
+    const channelMembersOverride = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel));
     const channelKind = useChannelKind(channel);
 
     const {formatMessage} = useIntl();

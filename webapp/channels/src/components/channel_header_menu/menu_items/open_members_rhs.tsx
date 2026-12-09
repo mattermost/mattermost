@@ -34,7 +34,7 @@ const OpenMembersRHS = ({
     const dispatch = useDispatch();
     let rhsOpen = useSelector(getIsRhsOpen);
     const rhsState = useSelector(getRhsState);
-    const override = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel.type));
+    const override = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel));
     if (rhsState !== RHSStates.CHANNEL_MEMBERS) {
         rhsOpen = false;
     }

@@ -3,7 +3,6 @@
 
 import React from 'react';
 
-import type {ChannelType} from '@mattermost/types/channels';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import * as modalActions from 'actions/views/modals';
@@ -27,6 +26,20 @@ const BoardShareModal = ({onExited}: ChannelMembersModalOverrideProps) => (
     </div>
 );
 
+// Boards channels have type 'O' or 'P'; the plugin identifies its channels via a matcher, not channel.type.
+const boardChannel = TestHelper.getChannelMock({id: 'board-channel-id'});
+const normalChannel = TestHelper.getChannelMock({id: 'normal-channel-id'});
+
+// Matcher that approximates a boards-plugin matcher using a channel id allowlist
+const boardMatcher = (_: GlobalState, channel: typeof boardChannel) => channel.id === boardChannel.id;
+
+const boardOverrideRegistration: ChannelMembersModalOverrideRegistration = {
+    id: 'override-1',
+    pluginId: 'com.mattermost.boards',
+    matcher: boardMatcher,
+    component: BoardShareModal,
+};
+
 function makeStateWithOverride(overrides: ChannelMembersModalOverrideRegistration[]): DeepPartial<GlobalState> {
     return {
         plugins: {
@@ -37,34 +50,23 @@ function makeStateWithOverride(overrides: ChannelMembersModalOverrideRegistratio
     } as unknown as DeepPartial<GlobalState>;
 }
 
-// 'board' is a plugin-defined channel type outside the core ChannelType union
-const boardChannel = TestHelper.getChannelMock({type: 'board' as ChannelType});
-const normalChannel = TestHelper.getChannelMock({type: 'O' as ChannelType});
-
-const boardOverrideRegistration: ChannelMembersModalOverrideRegistration = {
-    id: 'override-1',
-    pluginId: 'com.mattermost.boards',
-    channelType: 'board',
-    component: BoardShareModal,
-};
-
 describe('getChannelMembersModalOverride selector', () => {
     it('returns undefined when no overrides are registered', () => {
         const state = {plugins: {components: {ChannelMembersModalOverride: []}}} as unknown as GlobalState;
-        expect(getChannelMembersModalOverride(state, 'board')).toBeUndefined();
+        expect(getChannelMembersModalOverride(state, boardChannel)).toBeUndefined();
     });
 
-    it('returns the registration matching the given channel type', () => {
+    it('returns the registration when matcher returns true', () => {
         const state = {plugins: {components: {ChannelMembersModalOverride: [boardOverrideRegistration]}}} as unknown as GlobalState;
-        expect(getChannelMembersModalOverride(state, 'board')).toBe(boardOverrideRegistration);
+        expect(getChannelMembersModalOverride(state, boardChannel)).toBe(boardOverrideRegistration);
     });
 
-    it('returns undefined for a channel type with no matching registration', () => {
+    it('returns undefined when no matcher matches the channel', () => {
         const state = {plugins: {components: {ChannelMembersModalOverride: [boardOverrideRegistration]}}} as unknown as GlobalState;
-        expect(getChannelMembersModalOverride(state, 'O')).toBeUndefined();
+        expect(getChannelMembersModalOverride(state, normalChannel)).toBeUndefined();
     });
 
-    it('returns the first matching registration when multiple plugins register the same type', () => {
+    it('returns the first matching registration when multiple plugins match', () => {
         const secondRegistration: ChannelMembersModalOverrideRegistration = {
             ...boardOverrideRegistration,
             id: 'override-2',
@@ -77,7 +79,16 @@ describe('getChannelMembersModalOverride selector', () => {
                 },
             },
         } as unknown as GlobalState;
-        expect(getChannelMembersModalOverride(state, 'board')).toBe(boardOverrideRegistration);
+        expect(getChannelMembersModalOverride(state, boardChannel)).toBe(boardOverrideRegistration);
+    });
+
+    it('returns undefined when the matcher throws', () => {
+        const throwingRegistration: ChannelMembersModalOverrideRegistration = {
+            ...boardOverrideRegistration,
+            matcher: () => { throw new Error('boom'); },
+        };
+        const state = {plugins: {components: {ChannelMembersModalOverride: [throwingRegistration]}}} as unknown as GlobalState;
+        expect(getChannelMembersModalOverride(state, boardChannel)).toBeUndefined();
     });
 });
 
@@ -90,7 +101,7 @@ describe('AddChannelMembers with channel members modal override', () => {
         jest.clearAllMocks();
     });
 
-    it('opens the override modal for a registered channel type', async () => {
+    it('opens the override modal when matcher returns true', async () => {
         renderWithContext(
             <WithTestMenuContext>
                 <AddChannelMembers channel={boardChannel}/>
@@ -110,14 +121,14 @@ describe('AddChannelMembers with channel members modal override', () => {
         );
     });
 
-    it('opens the native ChannelInviteModal for channels with no override', async () => {
+    it('opens the native ChannelInviteModal when no override matches', async () => {
         const ChannelInviteModal = require('components/channel_invite_modal').default;
 
         renderWithContext(
             <WithTestMenuContext>
                 <AddChannelMembers channel={normalChannel}/>
             </WithTestMenuContext>,
-            makeStateWithOverride([]),
+            makeStateWithOverride([boardOverrideRegistration]),
         );
 
         await userEvent.click(screen.getByText('Add Members'));
@@ -142,7 +153,7 @@ describe('OpenMembersRHS with channel members modal override', () => {
         jest.clearAllMocks();
     });
 
-    it('opens the override modal instead of RHS for a registered channel type', async () => {
+    it('opens the override modal instead of RHS when matcher returns true', async () => {
         renderWithContext(
             <WithTestMenuContext>
                 <OpenMembersRHS
@@ -167,7 +178,7 @@ describe('OpenMembersRHS with channel members modal override', () => {
         expect(rhsActions.showChannelMembers).not.toHaveBeenCalled();
     });
 
-    it('opens the RHS for channels with no override', async () => {
+    it('opens the RHS when no override matches', async () => {
         renderWithContext(
             <WithTestMenuContext>
                 <OpenMembersRHS
@@ -176,7 +187,7 @@ describe('OpenMembersRHS with channel members modal override', () => {
                     text={<span>{'Members'}</span>}
                 />
             </WithTestMenuContext>,
-            makeStateWithOverride([]),
+            makeStateWithOverride([boardOverrideRegistration]),
         );
 
         await userEvent.click(screen.getByText('Members'));

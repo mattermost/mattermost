@@ -98,7 +98,7 @@ function makeMapStateToProps() {
             team: getCurrentTeam(state),
             channel,
             channelMember: getMyCurrentChannelMembership(state),
-            channelMembersOverride: channel ? getChannelMembersModalOverride(state, channel.type) : undefined,
+            channelMembersOverride: channel ? getChannelMembersModalOverride(state, channel) : undefined,
             memberCount: stats?.member_count || 0,
             currentUser: user,
             dmUser,

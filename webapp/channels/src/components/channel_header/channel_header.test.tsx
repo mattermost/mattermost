@@ -3,8 +3,6 @@
 
 import React from 'react';
 
-import type {ChannelType} from '@mattermost/types/channels';
-
 import * as modalActions from 'actions/views/modals';
 
 import {renderWithContext, screen} from 'tests/react_testing_utils';
@@ -176,14 +174,14 @@ describe('components/ChannelHeader', () => {
             <button onClick={onExited}>{'Share'}</button>
         );
 
-        const channel = TestHelper.getChannelMock({type: 'board' as ChannelType});
+        const channel = TestHelper.getChannelMock({id: 'board-channel-id'});
         const props = {
             ...populatedProps,
             channel,
             channelMembersOverride: {
                 id: 'override-1',
                 pluginId: 'com.mattermost.boards',
-                channelType: 'board',
+                matcher: (_: unknown, ch: typeof channel) => ch.id === channel.id,
                 component: OverrideModal,
             },
         };

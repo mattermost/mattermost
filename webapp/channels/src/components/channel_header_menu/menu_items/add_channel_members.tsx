@@ -24,7 +24,7 @@ type Props = {
 
 const AddChannelMembers = ({channel}: Props): JSX.Element => {
     const dispatch = useDispatch();
-    const override = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel.type));
+    const override = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel));
 
     const handleAddMembers = () => {
         if (override) {

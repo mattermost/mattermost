@@ -265,11 +265,11 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
         expect(screen.queryByRole('menuitem', {name: 'Unmute Channel'})).not.toBeInTheDocument();
     });
 
-    test('shows Add Members and opens override modal for a custom channel type with override registered', async () => {
+    test('shows Add Members and opens override modal when matcher matches', async () => {
         jest.spyOn(modalActions, 'openModal');
 
         const BoardShareModal = () => <div>{'Share'}</div>;
-        const customChannel = TestHelper.getChannelMock({type: 'board' as ChannelType});
+        const customChannel = TestHelper.getChannelMock({id: 'board-channel-id'});
 
         const propsWithCustomChannel = {
             ...baseProps,
@@ -287,7 +287,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
                         ChannelMembersModalOverride: [{
                             id: 'override-1',
                             pluginId: 'com.mattermost.boards',
-                            channelType: 'board',
+                            matcher: (_: unknown, ch: typeof customChannel) => ch.id === customChannel.id,
                             component: BoardShareModal,
                         }],
                     },

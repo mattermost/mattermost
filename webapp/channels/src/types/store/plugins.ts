@@ -566,7 +566,7 @@ export type ChannelMembersModalOverrideProps = {
 };
 
 export type ChannelMembersModalOverrideRegistration = PluginComponent & {
-    channelType: string;
+    matcher: (state: GlobalState, channel: Channel) => boolean;
     component: React.ComponentType<ChannelMembersModalOverrideProps>;
 };
 

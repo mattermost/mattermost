@@ -1530,28 +1530,30 @@ export default class PluginRegistry {
 
     /**
      * Register a React component that replaces the native channel-members and invite modals for
-     * channels whose `type` property matches `channelType` (e.g. `'board'`, `'conflux_space'`).
+     * channels matched by `matcher`.
      *
      * When the user opens "Members", "Manage Members", or "Add People" for a matching channel, the
      * webapp renders this component instead of its built-in modals and RHS panel. The component
      * receives `channel` and `onExited` and is responsible for its own dismissal logic.
      *
-     * When more than one plugin registers for the same `channelType`, the first by plugin id wins,
-     * consistent with other per-channel-type registries.
+     * `matcher` receives the full Redux state and the channel, so plugins can inspect any state
+     * slice to decide (e.g. `state['plugins-<pluginId>']`). Throws from `matcher` are caught,
+     * logged once per plugin, and treated as no-match. When multiple plugins match the same
+     * channel the first by plugin id wins, consistent with other per-channel registries.
      *
      * Registrations are cleaned up automatically when the plugin is removed.
      *
      * @returns Auto-generated unique id for this registration, usable with `unregisterComponent`.
      */
-    registerChannelMembersModalOverride = reArg(['channelType', 'component'], ({channelType, component}: {
-        channelType: ChannelMembersModalOverrideRegistration['channelType'];
+    registerChannelMembersModalOverride = reArg(['matcher', 'component'], ({matcher, component}: {
+        matcher: ChannelMembersModalOverrideRegistration['matcher'];
         component: ChannelMembersModalOverrideRegistration['component'];
     }) => {
         const id = generateId();
         this.dispatchPluginComponentWithData('ChannelMembersModalOverride', {
             id,
             pluginId: this.id,
-            channelType,
+            matcher,
             component,
         });
         return id;
