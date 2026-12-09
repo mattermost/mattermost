@@ -326,9 +326,9 @@ func (ps *PlatformService) RevokeAllSessions(rctx request.CTX, userID string) ([
 }
 
 // RevokeSessionsExcept revokes every session of the user except keepSessionID, which may be
-// empty, and removes all of the user's OAuth grants and auth codes. keepSessionID must not be
-// an OAuth session: those are always removed. Returns the removed sessions, also on error, so
-// the caller can notify their devices.
+// empty, and removes all of the user's OAuth grants and auth codes. Pass a non-OAuth session as
+// keepSessionID: an OAuth one loses its grant and is removed by the sweep anyway. Returns the
+// removed sessions, also on error, so the caller can notify their devices.
 func (ps *PlatformService) RevokeSessionsExcept(rctx request.CTX, userID, keepSessionID string) ([]*model.Session, error) {
 	sessions, err := ps.Store.Session().GetSessions(rctx, userID)
 	if err != nil {
