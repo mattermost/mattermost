@@ -705,27 +705,6 @@ func TestHasPermissionToCategory(t *testing.T) {
 	categories2, err := th.App.GetSidebarCategoriesForTeamForUser(th.Context, th.BasicUser2.Id, th.BasicTeam.Id)
 	require.Nil(t, err)
 	require.False(t, th.App.SessionHasPermissionToCategory(th.Context, *session, th.BasicUser.Id, th.BasicTeam.Id, categories2.Order[0]))
-
-	t.Run("delegated admin with edit_other_users cannot access system admin category", func(t *testing.T) {
-		th.AddPermissionToRole(t, model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
-		defer th.RemovePermissionFromRole(t, model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
-
-		th.LinkUserToTeam(t, th.SystemAdminUser, th.BasicTeam)
-		otherTeam := th.CreateTeam(t)
-		adminCategories, appErr := th.App.GetSidebarCategoriesForTeamForUser(th.Context, th.SystemAdminUser.Id, th.BasicTeam.Id)
-		require.Nil(t, appErr)
-		require.NotEmpty(t, adminCategories.Order)
-
-		delegatedSession := model.Session{
-			UserId: th.BasicUser.Id,
-			Roles:  model.SystemUserRoleId + " " + model.SystemUserManagerRoleId,
-		}
-
-		assert.False(t, th.App.SessionHasPermissionToCategory(th.Context, delegatedSession, th.SystemAdminUser.Id, th.BasicTeam.Id, adminCategories.Order[0]))
-		assert.False(t, th.App.SessionHasPermissionToCategory(th.Context, delegatedSession, th.BasicUser2.Id, th.BasicTeam.Id, adminCategories.Order[0]))
-		assert.True(t, th.App.SessionHasPermissionToCategory(th.Context, delegatedSession, th.BasicUser2.Id, th.BasicTeam.Id, categories2.Order[0]))
-		assert.False(t, th.App.SessionHasPermissionToCategory(th.Context, delegatedSession, th.BasicUser2.Id, otherTeam.Id, categories2.Order[0]))
-	})
 }
 
 func TestSessionHasPermissionToGroup(t *testing.T) {

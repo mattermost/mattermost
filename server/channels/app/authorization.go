@@ -307,11 +307,11 @@ func (a *App) SessionHasPermissionToReadPost(rctx request.CTX, session model.Ses
 }
 
 func (a *App) SessionHasPermissionToCategory(rctx request.CTX, session model.Session, userID, teamID, categoryId string) bool {
-	if !a.SessionHasPermissionToUser(rctx, session, userID) {
-		return false
+	if a.SessionHasPermissionTo(session, model.PermissionEditOtherUsers) {
+		return true
 	}
 	category, err := a.GetSidebarCategory(rctx, categoryId)
-	return err == nil && category != nil && category.UserId == userID && category.TeamId == teamID
+	return err == nil && category != nil && category.UserId == session.UserId && category.UserId == userID && category.TeamId == teamID
 }
 
 func (a *App) SessionHasPermissionToUser(rctx request.CTX, session model.Session, userID string) bool {

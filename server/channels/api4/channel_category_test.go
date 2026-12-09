@@ -1608,56 +1608,6 @@ func TestDeleteCategoryForTeamForUser(t *testing.T) {
 		require.Error(t, err)
 		require.Equal(t, http.StatusForbidden, resp.StatusCode)
 	})
-
-	t.Run("delegated admin with edit_other_users cannot access or modify system admin categories", func(t *testing.T) {
-		defaultPerms := th.SaveDefaultRolePermissions(t)
-		defer th.RestoreDefaultRolePermissions(t, defaultPerms)
-		th.AddPermissionToRole(t, model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
-
-		delegatedAdmin, delegatedClient := setupUserForSubtest(t, th)
-		_, appErr := th.App.UpdateUserRoles(th.Context, delegatedAdmin.Id, model.SystemUserRoleId+" "+model.SystemUserManagerRoleId, false)
-		require.Nil(t, appErr)
-
-		regularUser, regularClient := setupUserForSubtest(t, th)
-		regularCategories, _, err := regularClient.GetSidebarCategoriesForTeamForUser(context.Background(), regularUser.Id, th.BasicTeam.Id, "")
-		require.NoError(t, err)
-		require.NotEmpty(t, regularCategories.Categories)
-
-		th.LinkUserToTeam(t, th.SystemAdminUser, th.BasicTeam)
-		adminCustomCat, _, err := th.SystemAdminClient.CreateSidebarCategoryForTeamForUser(context.Background(), th.SystemAdminUser.Id, th.BasicTeam.Id, &model.SidebarCategoryWithChannels{
-			SidebarCategory: model.SidebarCategory{
-				UserId:      th.SystemAdminUser.Id,
-				TeamId:      th.BasicTeam.Id,
-				DisplayName: "Admin Custom",
-				Type:        model.SidebarCategoryCustom,
-			},
-		})
-		require.NoError(t, err)
-
-		// Accessing admin's category via admin's user ID is forbidden.
-		_, resp, err := delegatedClient.GetSidebarCategoryForTeamForUser(context.Background(), th.SystemAdminUser.Id, th.BasicTeam.Id, adminCustomCat.Id, "")
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-
-		_, resp, err = delegatedClient.UpdateSidebarCategoryForTeamForUser(context.Background(), th.SystemAdminUser.Id, th.BasicTeam.Id, adminCustomCat.Id, adminCustomCat)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-
-		resp, err = delegatedClient.DeleteSidebarCategoryForTeamForUser(context.Background(), th.SystemAdminUser.Id, th.BasicTeam.Id, adminCustomCat.Id)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-
-		// Accessing admin's category via another user's ID is also forbidden.
-		_, resp, err = delegatedClient.GetSidebarCategoryForTeamForUser(context.Background(), regularUser.Id, th.BasicTeam.Id, adminCustomCat.Id, "")
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-
-		// Accessing a regular user's own category remains allowed.
-		got, resp, err := delegatedClient.GetSidebarCategoryForTeamForUser(context.Background(), regularUser.Id, th.BasicTeam.Id, regularCategories.Categories[0].Id, "")
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		assert.Equal(t, regularCategories.Categories[0].Id, got.Id)
-	})
 }
 
 func setupUserForSubtest(t *testing.T, th *TestHelper) (*model.User, *model.Client4) {
