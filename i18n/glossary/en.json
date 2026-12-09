@@ -1159,5 +1159,39 @@
       "parent rules",
       "Parent rule"
     ]
+  },
+  "app node": {
+    "definition": "A server in a Mattermost high availability cluster that runs the Mattermost application server, as opposed to a search node, a database or file storage. 'App' means the application server here, never the mobile or desktop app. Build it from the locale's settled word for a cluster node.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "app nodes",
+      "App node"
+    ]
+  },
+  "Entry Edition": {
+    "definition": "Name of the Mattermost server edition when it runs a Mattermost Entry license, shown as an edition badge in the product switcher, like Team Edition and Enterprise Edition.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "message options": {
+    "definition": "The menu behind the + button on the message composer, holding attach files, attributes and formatting, plus emoji, message priority, burn-on-read, skills and rewrite while the formatting bar is hidden. Not the 'Message actions' menu on a posted message.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Message options"
+    ]
+  },
+  "revoke": {
+    "definition": "To invalidate a session, token or permission so it can no longer be used, as in Revoke Sessions. It is an action that takes effect, never the Cancel that dismisses a dialog without acting.",
+    "partOfSpeech": "verb",
+    "doNotTranslate": false,
+    "aliases": [
+      "Revoke",
+      "revokes",
+      "revoked",
+      "revoking",
+      "revocation"
+    ]
   }
 }

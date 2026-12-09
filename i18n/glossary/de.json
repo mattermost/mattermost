@@ -523,5 +523,20 @@
   "parent rule": {
     "target": "übergeordnete Regel",
     "note": "Feminine: die übergeordnete Regel, Plural übergeordnete Regeln. Follows the catalog's übergeordnete Richtlinie (parent policy) and übergeordneter Wert, with Regel for rule."
+  },
+  "app node": {
+    "target": "App-Knoten",
+    "note": "Masculine: der App-Knoten, Plural App-Knoten. The catalog is inconsistent about node: older cluster strings keep Node/Nodes, newer ones (Alle Knoten, the health rules) use Knoten; follow Knoten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "Nachrichtenoptionen",
+    "note": "Compound like Anrufoptionen (call options). Not Nachrichten-Aktionen, the actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "zurückziehen",
+    "note": "Button 'Zurückziehen', 'Zugriffs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
   }
 }

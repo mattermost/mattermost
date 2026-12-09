@@ -20,9 +20,11 @@ import {Client4} from 'mattermost-redux/client';
 import {Permissions} from 'mattermost-redux/constants';
 import {ACCESS_CONTROL_PROPERTY_GROUP} from 'mattermost-redux/constants/properties';
 import {isChannelAutotranslated as isChannelAutotranslatedSelector} from 'mattermost-redux/selectors/entities/channels';
+import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getChannelBannerFields} from 'mattermost-redux/selectors/entities/properties';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getRemotesForChannel} from 'mattermost-redux/selectors/entities/shared_channels';
+import {isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import {ColorSwatch, LevelOptionLabel} from 'components/admin_console/classification_markings/classification_markings_styled';
 import {CLASSIFICATIONS_CHANNEL_FIELD_NAME, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE} from 'components/admin_console/classification_markings/utils';
@@ -226,8 +228,10 @@ function ChannelSettingsConfigurationTab({
     const bannerDrivenByAttribute = channelAttributesEnabled && bannerFields.length > 0 && classificationBanner.hasClassification;
 
     // Required banner attributes mandate the banner: the channel has no say.
-    const bannerRequiredByAttribute = channelAttributesEnabled &&
-        bannerFields.some((f) => Boolean(f.attrs?.required));
+    // Must agree with useChannelClassificationBanner, or the lock contradicts the channel.
+    const requiredAttributesEnforced = useSelector(isChannelAttributesRequiredEnabled);
+    const bannerRequiredByAttribute = channelAttributesEnabled && requiredAttributesEnforced &&
+        bannerFields.some(isPropertyFieldRequired);
 
     // bannerDrivenByAttribute is computed from the saved banner, so it stays true
     // through an edit that has not been saved yet. Without this the toggle springs

@@ -503,5 +503,20 @@
   "parent rule": {
     "target": "quy tắc cấp trên",
     "note": "Follows \"chính sách cấp trên\" for parent policy and \"quy tắc truy cập\" for access rule."
+  },
+  "app node": {
+    "target": "nút ứng dụng",
+    "note": "Already settled in the health check strings; \"nút\" is the catalog's word for a cluster node."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "tùy chọn tin nhắn",
+    "note": "No precedent. Built from \"tùy chọn định dạng\" (formatting options) and message = \"tin nhắn\". Spell \"tùy\", the catalog's majority form, not \"tuỳ\". Not \"Hành động cho tin nhắn\", which is the Message actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "thu hồi",
+    "note": "Not 'Hủy' (Cancel)."
   }
 }

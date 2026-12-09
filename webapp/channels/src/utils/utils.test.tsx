@@ -3,8 +3,10 @@
 
 import type React from 'react';
 
-import {FileTypes} from './constants';
-import {copyToClipboard, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
+import {Preferences} from 'mattermost-redux/constants';
+
+import Constants, {FileTypes} from './constants';
+import {applyTheme, copyToClipboard, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
 
 describe('Utils.getFileType', () => {
     test('should identify image files by extension', () => {
@@ -379,6 +381,127 @@ describe('Utils.makeIsEligibleForClick', () => {
         expect(isEligibleForClick(event)).toBe(false);
 
         document.body.removeChild(post);
+    });
+});
+
+describe('Utils.applyTheme code theme', () => {
+    const githubTheme = {...Preferences.THEMES.denim, codeTheme: 'github'};
+    const monokaiTheme = {...Preferences.THEMES.denim, codeTheme: 'monokai'};
+    const originalXMLHttpRequest = window.XMLHttpRequest;
+
+    let link: HTMLLinkElement;
+    let code: HTMLElement;
+    let requests: Array<{url: string; onload: (() => void) | null; onerror: (() => void) | null}>;
+
+    beforeEach(() => {
+        // Jest maps every CSS import to the same object, so give each code theme its own URL
+        const codeThemes = Constants.THEME_ELEMENTS.find((element) => element.id === 'codeTheme')!.themes!;
+        for (const codeTheme of codeThemes) {
+            jest.replaceProperty(codeTheme, 'cssURL', `/static/${codeTheme.id}.css`);
+        }
+
+        link = document.createElement('link');
+        link.className = 'code_theme';
+        document.head.appendChild(link);
+
+        code = document.createElement('code');
+        code.className = 'hljs';
+        document.body.appendChild(code);
+
+        requests = [];
+        window.XMLHttpRequest = class {
+            url = '';
+            onload: (() => void) | null = null;
+            onerror: (() => void) | null = null;
+
+            open(method: string, url: string) {
+                this.url = url;
+            }
+
+            send() {
+                requests.push(this);
+            }
+        } as unknown as typeof XMLHttpRequest;
+    });
+
+    afterEach(() => {
+        window.XMLHttpRequest = originalXMLHttpRequest;
+        link.remove();
+        code.remove();
+        jest.restoreAllMocks();
+    });
+
+    test('should keep the latest code theme when an earlier request finishes last', () => {
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[1].onload!();
+        requests[0].onload!();
+
+        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+
+    test('should not request the code theme that is already applied', () => {
+        applyTheme(monokaiTheme);
+        requests[0].onload!();
+
+        applyTheme(monokaiTheme);
+
+        expect(requests).toHaveLength(1);
+        expect(code).toBeVisible();
+    });
+
+    test('should keep the applied code theme when switching back to it while another one is loading', () => {
+        applyTheme(monokaiTheme);
+        requests[0].onload!();
+
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+        requests[1].onload!();
+
+        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+    test('should show code blocks again when the latest code theme request fails', () => {
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[1].onerror!();
+        requests[0].onload!();
+
+        expect(link.getAttribute('href')).toBeNull();
+        expect(code).toBeVisible();
+    });
+
+    test('should ignore a failed older request for the same code theme', () => {
+        applyTheme(githubTheme);
+        requests[0].onload!();
+
+        applyTheme(monokaiTheme);
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[1].onerror!();
+        expect(code).not.toBeVisible();
+
+        requests[2].onload!();
+
+        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+
+    test('should ignore a failed request for an older code theme', () => {
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[0].onerror!();
+        expect(code).not.toBeVisible();
+
+        requests[1].onload!();
+
+        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
     });
 });
 

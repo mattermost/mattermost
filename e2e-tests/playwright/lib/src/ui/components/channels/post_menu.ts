@@ -45,11 +45,13 @@ export default class PostMenu {
     }
 
     /**
-     * Clicks on the dot menu button from the post menu.
+     * Opens the dot menu with Enter rather than a click, so the pointer is not left on the
+     * button: on a post near the bottom of the window the menu opens upward over the button,
+     * and if the item under the pointer is `Remind`, its submenu opens and hides the menu.
      */
     async openDotMenu() {
         await this.dotMenuButton.waitFor();
-        await this.dotMenuButton.click();
+        await this.dotMenuButton.press('Enter');
     }
 
     /**

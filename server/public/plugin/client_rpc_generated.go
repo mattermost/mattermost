@@ -6326,6 +6326,36 @@ func (s *apiRPCServer) HasPermissionToFileAction(args *Z_HasPermissionToFileActi
 	return nil
 }
 
+type Z_HasPermissionToChannelActionArgs struct {
+	A string
+	B string
+	C string
+}
+
+type Z_HasPermissionToChannelActionReturns struct {
+	A bool
+}
+
+func (g *apiRPCClient) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	_args := &Z_HasPermissionToChannelActionArgs{sessionID, channelID, action}
+	_returns := &Z_HasPermissionToChannelActionReturns{}
+	if err := g.client.Call("Plugin.HasPermissionToChannelAction", _args, _returns); err != nil {
+		log.Printf("RPC call to HasPermissionToChannelAction API failed: %s", err.Error())
+	}
+	return _returns.A
+}
+
+func (s *apiRPCServer) HasPermissionToChannelAction(args *Z_HasPermissionToChannelActionArgs, returns *Z_HasPermissionToChannelActionReturns) error {
+	if hook, ok := s.impl.(interface {
+		HasPermissionToChannelAction(sessionID, channelID, action string) bool
+	}); ok {
+		returns.A = hook.HasPermissionToChannelAction(args.A, args.B, args.C)
+	} else {
+		return encodableError(fmt.Errorf("API HasPermissionToChannelAction called but not implemented."))
+	}
+	return nil
+}
+
 type Z_GetFileLinkArgs struct {
 	A string
 }

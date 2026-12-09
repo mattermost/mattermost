@@ -543,5 +543,20 @@
   "parent rule": {
     "target": "overordnet regel",
     "note": "Follows the catalog's \"overordnet politik\" (parent policy) and \"overordnede værdier\", with regel for rule. Definite: den overordnede regel; plural: overordnede regler."
+  },
+  "app node": {
+    "target": "applikationsnode",
+    "note": "Common gender: applikationsnoden, plural applikationsnoder; Mattermost-applikationsnoder. Applikation means the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "beskedmuligheder",
+    "note": "Compound like Opkaldsmuligheder (call options). Not -indstillinger, which the catalog uses for settings (Kontoindstillinger), and not Beskedhandlinger, the actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "tilbagekalde",
+    "note": "Button 'Tilbagekald'."
   }
 }

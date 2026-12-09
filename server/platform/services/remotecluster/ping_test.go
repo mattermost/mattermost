@@ -276,6 +276,52 @@ func TestPingNow_NoSpuriousFire(t *testing.T) {
 	assert.Equal(t, 0, calls, "listener must not fire when remote stays online and no sync failure marker is set")
 }
 
+// TestPingNow_OfflineToOnline verifies that a remote whose LastPingAt is older than
+// RemoteOfflineAfterMillis fires an online connection-state-change event on its first
+// successful ping, for both server and plugin remotes (MM-72369).
+func TestPingNow_OfflineToOnline(t *testing.T) {
+	stale := model.GetMillis() - model.RemoteOfflineAfterMillis - 60_000
+
+	testCases := []struct {
+		name           string
+		plugin         bool
+		pingFails      bool
+		pendingSync    bool
+		expectCalls    int
+		expectOnline   bool
+		expectIsOnline bool
+	}{
+		{name: "server remote comes back", expectCalls: 1, expectOnline: true, expectIsOnline: true},
+		{name: "plugin remote comes back", plugin: true, expectCalls: 1, expectOnline: true, expectIsOnline: true},
+		{name: "plugin remote comes back with pending sync", plugin: true, pendingSync: true, expectCalls: 1, expectOnline: true, expectIsOnline: true},
+		{name: "plugin remote still failing", plugin: true, pingFails: true, expectCalls: 0},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			service, listener, rc := newPingTestService(t)
+			rc.LastPingAt = stale
+			if tc.plugin {
+				rc.PluginID = model.NewId()
+			}
+			if tc.pingFails {
+				service.app = newMockApp(t, []string{rc.PluginID})
+			}
+			if tc.pendingSync {
+				service.NotifySyncFailed(rc.RemoteId)
+			}
+			require.False(t, rc.IsOnline())
+
+			service.PingNow(rc)
+
+			calls, online := listener.snapshot()
+			assert.Equal(t, tc.expectCalls, calls)
+			assert.Equal(t, tc.expectOnline, online)
+			assert.Equal(t, tc.expectIsOnline, rc.IsOnline())
+		})
+	}
+}
+
 func checkRecent(millis int64, within int64) bool {
 	now := model.GetMillis()
 	return millis > now-within && millis < now+within
