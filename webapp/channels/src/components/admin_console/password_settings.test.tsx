@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {screen} from '@testing-library/react';
+import {act, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -105,6 +105,9 @@ describe('components/admin_console/PasswordSettings error message preview', () =
 describe('components/admin_console/audit_logging WithConditionalTooltip', () => {
     const TOOLTIP = 'A previous update is still in progress. Please wait.';
 
+    // WithTooltip opens after a 400 ms delay, so absence is only meaningful once that has passed.
+    const waitPastTooltipDelay = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 600)));
+
     function renderCert(disabled: boolean, status: string, value = '') {
         mockInstallationStatus.mockReturnValue(status);
         return renderWithContext(
@@ -133,11 +136,11 @@ describe('components/admin_console/audit_logging WithConditionalTooltip', () => 
         await userEvent.hover(screen.getByText('Certificate'));
         expect(await screen.findByText(TOOLTIP)).toBeInTheDocument();
     });
-
     test('no tooltip when installation is stable', async () => {
         renderCert(false, 'stable');
 
         await userEvent.hover(screen.getByText('Certificate'));
+        await waitPastTooltipDelay();
         expect(screen.queryByText(TOOLTIP)).not.toBeInTheDocument();
     });
 
@@ -145,6 +148,7 @@ describe('components/admin_console/audit_logging WithConditionalTooltip', () => 
         renderCert(true, 'updating');
 
         await userEvent.hover(screen.getByText('Certificate'));
+        await waitPastTooltipDelay();
         expect(screen.queryByText(TOOLTIP)).not.toBeInTheDocument();
     });
 });
