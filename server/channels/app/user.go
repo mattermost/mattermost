@@ -1812,19 +1812,11 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 				continue
 			}
 
-			if err := a.RevokeSession(rctx, session); err != nil {
-				if !errors.Is(err, platform.GetTokenError) {
-					return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-				}
-				// The grant row can already be gone, for example a concurrent refresh moved it
-				// to a new token. The user-wide delete below removes it either way.
-				if err := a.Srv().Store().Session().Remove(session.Id); err != nil {
-					return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-				}
-				a.ClearSessionCacheForUser(user.Id)
-				a.Srv().Go(func() {
-					a.sendMobileWipeSignal(rctx, session)
-				})
+			// GetTokenError means the grant row is no longer under this token, for example a
+			// concurrent refresh moved it. Carry on: the grant delete and the OAuth session sweep
+			// below remove what's left.
+			if err := a.RevokeSession(rctx, session); err != nil && !errors.Is(err, platform.GetTokenError) {
+				return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
 		}
 
@@ -1839,13 +1831,13 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 
 		// The current session is never OAuth, so this can't remove it.
 		removed, rmErr := a.Srv().Platform().RemoveOAuthSessionsWithoutGrant(rctx, user.Id)
-		if rmErr != nil {
-			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(rmErr)
-		}
 		if len(removed) > 0 {
 			a.Srv().Go(func() {
 				a.sendMobileWipeSignal(rctx, removed...)
 			})
+		}
+		if rmErr != nil {
+			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(rmErr)
 		}
 	}
 
