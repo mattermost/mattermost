@@ -86,6 +86,7 @@ export const publishedEditorUtils: PublishedEditorUtils = {
     SuggestionList: publishedEditorComponents.suggestion_list,
     FormattingBar: publishedEditorComponents.formatting_bar,
     providers: publishedSuggestionProviders,
+    supportsAgentComposerStop: true,
 };
 
 const publishedEditorComponentIds = new Set<string>(Object.keys(publishedEditorComponents));

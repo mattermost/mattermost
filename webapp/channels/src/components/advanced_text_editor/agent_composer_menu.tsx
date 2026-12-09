@@ -238,6 +238,7 @@ const AgentComposerMenu = ({
                 id: menuId,
                 'aria-label': label,
                 onToggle: handleToggle,
+                compass: true,
             }}
             anchorOrigin={{vertical: 'top', horizontal: 'left'}}
             transformOrigin={{vertical: 'bottom', horizontal: 'left'}}

@@ -105,3 +105,26 @@
     }
 }
 
+.splitSendButton--agent {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-s);
+
+    &.disabled {
+        background: none;
+    }
+
+    .SendMessageButton {
+        border-radius: var(--radius-s);
+        padding-inline: 0;
+
+        &.singleAction {
+            border-radius: var(--radius-s);
+        }
+    }
+}
+
+.SendMessageButton__icon {
+    transform: translateX(-1px);
+}
+

@@ -35,12 +35,6 @@ export const demoPluginOld = {
     filename: 'com.mattermost.demo-plugin-0.8.0.tar.gz',
 };
 
-export const drawPlugin = {
-    id: 'com.mattermost.draw-plugin',
-    version: '0.0.4',
-    url: 'https://github.com/jespino/mattermost-plugin-draw/releases/download/v0.0.4/com.mattermost.draw-plugin-0.0.4.tar.gz',
-};
-
 export const githubPlugin = {
     id: 'github',
     version: '2.0.1',

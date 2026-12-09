@@ -16,19 +16,13 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 // propertySyncMaxOptionRetries bounds how often a sync re-reads an option list
 // that another writer changed between the sync's read and its write.
 const propertySyncMaxOptionRetries = 3
-
-// The errors an option change answers with when another writer got to the
-// option list first: the list moved under the change's compare-and-swap, or it
-// already has (or no longer has) an option the change names.
-const (
-	propertyFieldConflictErrorID   = "app.property_field.update.conflict.app_error"
-	propertyFieldOptionItemErrorID = "app.property_field.options.invalid_item.app_error"
-)
 
 // propertyValueFieldNotFoundErrorID is what a value write answers with when its
 // field no longer exists.
@@ -416,12 +410,14 @@ func (s *PropertySyncer) pruneDefinition(rctx request.CTX, def *syncDefinition) 
 }
 
 // deleteOptions removes options from def in batches the options API accepts,
-// dropping each batch from the cached list as it lands.
+// dropping each batch from the cached list as it lands. The attribute views are
+// not refreshed for them: no value held them when the references were read, and a
+// value written since is the race pruneDefinition accepts.
 func (s *PropertySyncer) deleteOptions(rctx request.CTX, def *syncDefinition, optionIDs []string) *model.AppError {
 	for batch := range slices.Chunk(optionIDs, model.PropertyFieldOptionsMaxPerRequest) {
-		deleted, appErr := s.app.DeletePropertyFieldOptions(rctx, s.groupID, def.field.ID, batch, "")
-		if appErr != nil {
-			return appErr
+		deleted, err := s.app.deletePropertyFieldOptions(rctx, s.groupID, def.field.ID, batch, "", false)
+		if err != nil {
+			return model.AsAppError(err)
 		}
 		for _, option := range deleted {
 			delete(def.optionIDs, option.Name)
@@ -584,10 +580,15 @@ func (s *PropertySyncer) createOptions(rctx request.CTX, def *syncDefinition, na
 	return created, nil
 }
 
-// lostOptionRace reports whether an option change was refused because another
-// writer changed the option list after this syncer read it.
+// lostOptionRace reports whether an option change may have been refused because
+// another writer changed the option list after this syncer read it: the list
+// moved under the change's compare-and-swap, or an option the change names was
+// rejected, as one is when the list already has (or no longer has) it.
 func lostOptionRace(appErr *model.AppError) bool {
-	return appErr.Id == propertyFieldConflictErrorID || appErr.Id == propertyFieldOptionItemErrorID
+	if _, ok := errors.AsType[*store.ErrConflict](appErr); ok {
+		return true
+	}
+	return errors.Is(appErr, properties.ErrInvalidOptionItem)
 }
 
 // loadFields reads the synced fields and their definitions from the master:

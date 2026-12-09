@@ -430,5 +430,14 @@
   },
   "parent rule": {
     "target": "parent rule"
+  },
+  "app node": {
+    "target": "app node"
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "message options"
   }
 }
