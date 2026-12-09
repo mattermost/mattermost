@@ -554,5 +554,9 @@
   "message options": {
     "target": "beskedmuligheder",
     "note": "Compound like Opkaldsmuligheder (call options). Not -indstillinger, which the catalog uses for settings (Kontoindstillinger), and not Beskedhandlinger, the actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "tilbagekalde",
+    "note": "Button 'Tilbagekald'."
   }
 }

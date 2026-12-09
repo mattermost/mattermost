@@ -514,5 +514,9 @@
   "message options": {
     "target": "tùy chọn tin nhắn",
     "note": "No precedent. Built from \"tùy chọn định dạng\" (formatting options) and message = \"tin nhắn\". Spell \"tùy\", the catalog's majority form, not \"tuỳ\". Not \"Hành động cho tin nhắn\", which is the Message actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "thu hồi",
+    "note": "Not 'Hủy' (Cancel)."
   }
 }
