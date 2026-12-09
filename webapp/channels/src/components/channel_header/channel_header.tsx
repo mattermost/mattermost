@@ -24,6 +24,9 @@ import PopoutButton from 'components/popout_button';
 import Timestamp from 'components/timestamp';
 import Tag from 'components/widgets/tag/tag';
 
+import {openModal} from 'actions/views/modals';
+import store from 'stores/redux_store';
+
 import CallButton from 'plugins/call_button';
 import ChannelHeaderPlug from 'plugins/channel_header_plug';
 import Pluggable from 'plugins/pluggable';
@@ -151,11 +154,11 @@ class ChannelHeader extends React.PureComponent<Props> {
     toggleChannelMembersRHS = () => {
         const {channel, channelMembersOverride} = this.props;
         if (channelMembersOverride && channel) {
-            this.props.actions.openModal({
+            store.dispatch(openModal({
                 modalId: ModalIdentifiers.CHANNEL_MEMBERS_MODAL_OVERRIDE,
                 dialogType: channelMembersOverride.component,
                 dialogProps: {channel},
-            });
+            }));
             return;
         }
         if (this.props.rhsState === RHSStates.CHANNEL_MEMBERS) {
