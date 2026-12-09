@@ -495,5 +495,8 @@
   "message options": {
     "target": "訊息選項",
     "note": "Follows 頻道選項 (Channel options) and 訊息. Keep distinct from 訊息動作, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "支援套件"
   }
 }

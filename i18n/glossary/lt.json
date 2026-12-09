@@ -553,5 +553,9 @@
   "message options": {
     "target": "pranešimo parinktys",
     "note": "No precedent. Built from „pranešimo prioritetas“ (message priority) and „formatavimo parinktys“ (formatting options). Always plural; genitive „pranešimo parinkčių“. Not „Pranešimų veiksmai“, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "palaikymo paketas",
+    "note": "Not 'pagalbos paketas'."
   }
 }
