@@ -2029,3 +2029,213 @@ func TestStartPasskeyCoverageExport(t *testing.T) {
 		assert.Zero(t, pendingExports(t, th, th.SystemAdminUser.Id))
 	})
 }
+
+// withPasskeyAuditLog returns a config change that writes the audit log to a new temporary file,
+// and a function that returns every entry logged so far for one event.
+func withPasskeyAuditLog(t *testing.T) (func(cfg *model.Config), func(t *testing.T, th *TestHelper, event string) []*AuditEntry) {
+	t.Helper()
+
+	logFile, err := os.CreateTemp("", "passkey_audit.log")
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, logFile.Close())
+		require.NoError(t, os.Remove(logFile.Name()))
+	})
+
+	configure := func(cfg *model.Config) {
+		cfg.ExperimentalAuditSettings.FileEnabled = model.NewPointer(true)
+		cfg.ExperimentalAuditSettings.FileName = model.NewPointer(logFile.Name())
+	}
+	entries := func(t *testing.T, th *TestHelper, event string) []*AuditEntry {
+		t.Helper()
+		require.NoError(t, th.Server.Audit.Flush())
+		data, err := os.ReadFile(logFile.Name())
+		require.NoError(t, err)
+		var found []*AuditEntry
+		for line := range strings.SplitSeq(string(data), "\n") {
+			if entry := FindAuditEntry(line, event, ""); entry != nil {
+				found = append(found, entry)
+			}
+		}
+		return found
+	}
+	return configure, entries
+}
+
+func TestPasskeyAudit(t *testing.T) {
+	// The audit log needs an Enterprise Advanced license; Professional still satisfies the passkey gate.
+	setup := func(t *testing.T) (*TestHelper, func(t *testing.T, th *TestHelper, event string) []*AuditEntry) {
+		t.Helper()
+		configure, entries := withPasskeyAuditLog(t)
+		th := setupPasskeyLogin(t, configure)
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		return th, entries
+	}
+	only := func(t *testing.T, entries []*AuditEntry) *AuditEntry {
+		t.Helper()
+		require.Len(t, entries, 1)
+		return entries[0]
+	}
+	eventData := func(entry *AuditEntry, key string) map[string]any {
+		state, _ := entry.Raw["event"].(map[string]any)[key].(map[string]any)
+		return state
+	}
+	meta := func(entry *AuditEntry) map[string]any {
+		return entry.Raw["meta"].(map[string]any)
+	}
+
+	t.Run("a registration from a session records the new passkey", func(t *testing.T) {
+		th, entries := setup(t)
+
+		pk, _, err := registerPasskey(t, th, model.Me, "laptop")
+		require.NoError(t, err)
+
+		entry := only(t, entries(t, th, model.AuditEventRegisterPasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, pk.Id, eventData(entry, "resulting_state")["id"])
+		assert.Equal(t, th.BasicUser.Id, eventData(entry, "resulting_state")["user_id"])
+		assert.Equal(t, "laptop", eventData(entry, "resulting_state")["name"])
+	})
+
+	t.Run("a registration with a ticket records the account it went to", func(t *testing.T) {
+		th, entries := setup(t)
+		ticket, _, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
+		require.NoError(t, err)
+
+		pk, _, err := registerWithTicket(t, th.CreateClient(), ticket.Ticket)
+		require.NoError(t, err)
+
+		entry := only(t, entries(t, th, model.AuditEventRegisterPasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Empty(t, entry.UserID)
+		assert.Equal(t, pk.Id, eventData(entry, "resulting_state")["id"])
+		assert.Equal(t, th.BasicUser.Id, eventData(entry, "resulting_state")["user_id"])
+		assert.Equal(t, true, meta(entry)["enrollment_ticket"])
+	})
+
+	t.Run("a registration refused with enrollment off is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyEnrollment = false })
+
+		_, resp, err := th.Client.FinishPasskeyRegistration(context.Background(), model.Me, &model.PasskeyRegistrationFinish{
+			CeremonyId: model.NewId(),
+			Credential: []byte(`{}`),
+		})
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventRegisterPasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+	})
+
+	passkeySession := func(t *testing.T, th *TestHelper, user *model.User, passkeyID string) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: user.Id,
+			Roles:  user.GetRawRoles(),
+			Props: model.StringMap{
+				model.SessionPropLoginMethod: model.SessionLoginMethodPasskey,
+				model.SessionPropPasskeyId:   passkeyID,
+			},
+		})
+		require.Nil(t, appErr)
+		return session
+	}
+
+	t.Run("a deletion by the user records the passkey and the sessions it ended", func(t *testing.T) {
+		th, entries := setup(t)
+		pk := savePasskey(t, th, th.BasicUser.Id, "laptop")
+		ended := passkeySession(t, th, th.BasicUser, pk.Id)
+
+		_, err := th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
+		require.NoError(t, err)
+
+		entry := only(t, entries(t, th, model.AuditEventDeletePasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser.Id, entry.Parameters["user_id"])
+		assert.Equal(t, pk.Id, entry.Parameters["passkey_id"])
+		assert.Equal(t, "laptop", eventData(entry, "prior_state")["name"])
+		assert.Equal(t, []any{ended.Id}, meta(entry)["ended_session_ids"])
+	})
+
+	t.Run("a deletion by a system admin records the admin as the actor", func(t *testing.T) {
+		th, entries := setup(t)
+		pk := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+		ended := passkeySession(t, th, th.BasicUser2, pk.Id)
+
+		_, err := th.SystemAdminClient.DeletePasskey(context.Background(), th.BasicUser2.Id, pk.Id)
+		require.NoError(t, err)
+
+		entry := only(t, entries(t, th, model.AuditEventDeletePasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.SystemAdminUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser2.Id, entry.Parameters["user_id"])
+		assert.Equal(t, []any{ended.Id}, meta(entry)["ended_session_ids"])
+	})
+
+	t.Run("a deletion refused for another user's passkey is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		pk := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		resp, err := th.Client.DeletePasskey(context.Background(), th.BasicUser2.Id, pk.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventDeletePasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser2.Id, entry.Parameters["user_id"])
+		assert.Equal(t, pk.Id, entry.Parameters["passkey_id"])
+	})
+
+	t.Run("a login records the user, the passkey and the new session", func(t *testing.T) {
+		th, entries := setup(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		client := th.CreateClient()
+
+		_, _, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+		session, appErr := th.App.GetSession(client.AuthToken)
+		require.Nil(t, appErr)
+
+		entry := only(t, entries(t, th, model.AuditEventLoginWithPasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, session.Id, entry.SessionID)
+		assert.Equal(t, pk.Id, meta(entry)["passkey_id"])
+		assert.Equal(t, th.BasicUser.Id, eventData(entry, "resulting_state")["id"])
+	})
+
+	t.Run("a login with a deleted passkey is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, pk.Id)
+		require.NoError(t, err)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventLoginWithPasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Empty(t, entry.UserID)
+		assert.EqualValues(t, http.StatusUnauthorized, entry.Raw["error"].(map[string]any)["status_code"])
+	})
+
+	t.Run("a login refused with login off is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+
+		_, resp, err := th.CreateClient().FinishPasskeyLogin(context.Background(), &model.PasskeyLoginFinish{
+			CeremonyId: model.NewId(),
+			Credential: []byte(`{}`),
+		})
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
+		assert.Equal(t, model.AuditStatusFail, only(t, entries(t, th, model.AuditEventLoginWithPasskey)).Status)
+	})
+}

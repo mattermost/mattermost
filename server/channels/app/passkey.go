@@ -61,44 +61,48 @@ func (a *App) StartPasskeyCoverageExport(rctx request.CTX) error {
 }
 
 // DeletePasskey removes one of the user's passkeys and ends every session it started, on any
-// client. A passkey that does not exist and one that belongs to someone else give the same 404, so
-// callers learn nothing about other users' passkeys.
+// client. It returns the passkey as it was and the ids of the sessions it ended, for the audit log.
+// A passkey that does not exist and one that belongs to someone else give the same 404, so callers
+// learn nothing about other users' passkeys.
 //
 // The passkey is deleted first so it cannot start new sessions. If ending a session then fails the
-// passkey stays deleted, the remaining sessions are still attempted and the caller gets a 500.
-// Sessions with no recorded passkey id are not matched here. Once the passkey is deleted the user
-// is emailed; a failure to send is logged and does not change the result.
-func (a *App) DeletePasskey(rctx request.CTX, userID, passkeyID string) error {
+// passkey stays deleted, the remaining sessions are still attempted and the caller gets a 500 along
+// with the passkey and the sessions that did end. Sessions with no recorded passkey id are not
+// matched here. Once the passkey is deleted the user is emailed; a failure to send is logged and
+// does not change the result.
+func (a *App) DeletePasskey(rctx request.CTX, userID, passkeyID string) (*model.Passkey, []string, error) {
 	// The store delete reports no name, and the removal email needs one.
 	passkey, err := a.userPasskey("DeletePasskey", userID, passkeyID)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	name := passkey.Name
 
 	if err = a.Srv().Store().Passkey().Delete(userID, passkeyID); err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
-			return model.NewAppError("DeletePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
+			return nil, nil, model.NewAppError("DeletePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		}
-		return model.NewAppError("DeletePasskey", "app.passkey.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return nil, nil, model.NewAppError("DeletePasskey", "app.passkey.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	// Deferred so it runs on every return below, after the sessions are revoked: a slow mail server
 	// must not keep them alive.
-	defer a.sendPasskeyRemovedEmail(rctx, userID, name)
+	defer a.sendPasskeyRemovedEmail(rctx, userID, passkey.Name)
 
 	sessions, err := a.Srv().Store().Session().GetSessionsByPasskeyId(userID, passkeyID)
 	if err != nil {
-		return model.NewAppError("DeletePasskey", "app.passkey.revoke_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return passkey, nil, model.NewAppError("DeletePasskey", "app.passkey.revoke_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	ended := []string{}
 	var revokeErr error
 	for _, session := range sessions {
 		if appErr := a.RevokeSession(rctx, session); appErr != nil {
 			revokeErr = model.NewAppError("DeletePasskey", "app.passkey.revoke_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
+			continue
 		}
+		ended = append(ended, session.Id)
 	}
-	return revokeErr
+	return passkey, ended, revokeErr
 }
 
 // RenamePasskey names one of the user's passkeys, after trimming surrounding spaces, and returns the
