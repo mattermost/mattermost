@@ -8,6 +8,8 @@ import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 
 import {Client4} from 'mattermost-redux/client';
 
+import InitialLoadingScreen from 'components/initial_loading_screen';
+
 import {reloadPage} from 'utils/browser_utils';
 import {
     claimAutoReload,
@@ -50,6 +52,8 @@ export default class ChunkLoadErrorBoundary extends React.PureComponent<Props, S
     }
 
     handleChunkLoadError = async (error: ChunkLoadError) => {
+        InitialLoadingScreen.stop('chunk_load_error');
+
         // The browser can't see why a download failed, so only a server upgrade since this page loaded justifies reloading on its own.
         const serverVersion = await fetchServerVersionAndBuild();
         const autoReload = Boolean(this.pageVersion && serverVersion && serverVersion !== this.pageVersion) && claimAutoReload();

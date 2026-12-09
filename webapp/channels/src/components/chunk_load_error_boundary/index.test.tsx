@@ -7,6 +7,7 @@ import React from 'react';
 import {Client4} from 'mattermost-redux/client';
 
 import {makeAsyncComponent} from 'components/async_load';
+import InitialLoadingScreen from 'components/initial_loading_screen';
 
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {reloadPage} from 'utils/browser_utils';
@@ -17,6 +18,11 @@ import ChunkLoadErrorBoundary from '.';
 
 jest.mock('utils/browser_utils', () => ({
     reloadPage: jest.fn(),
+}));
+
+jest.mock('components/initial_loading_screen', () => ({
+    __esModule: true,
+    default: {stop: jest.fn()},
 }));
 
 Client4.setUrl('http://localhost:8065');
@@ -86,6 +92,7 @@ describe('ChunkLoadErrorBoundary', () => {
         jest.useRealTimers();
         jest.restoreAllMocks();
         jest.mocked(reloadPage).mockClear();
+        jest.mocked(InitialLoadingScreen.stop).mockClear();
         Client4.serverVersion = '';
         Client4.setEnableLogging(false);
         nock.cleanAll();
@@ -135,10 +142,22 @@ describe('ChunkLoadErrorBoundary', () => {
         expect(reloadPage).toHaveBeenCalledTimes(1);
     });
 
+    test('stops the initial loading screen before the server version is known', async () => {
+        mockServerVersion(PAGE_VERSION_ID);
+        captureLoggedMessages();
+
+        renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
+        await advanceTimers(1000);
+
+        expect(await screen.findByRole('heading', {name: errorTitle})).toBeVisible();
+        expect(InitialLoadingScreen.stop).toHaveBeenCalledWith('chunk_load_error');
+    });
+
     test('lets other errors through to the next error boundary', async () => {
         renderAsyncComponent(() => Promise.reject(new TypeError('Cannot read properties of undefined')));
 
         expect(await screen.findByText('Outer boundary caught: Cannot read properties of undefined')).toBeVisible();
+        expect(InitialLoadingScreen.stop).not.toHaveBeenCalled();
         expect(screen.queryByText(errorTitle)).not.toBeInTheDocument();
     });
 
