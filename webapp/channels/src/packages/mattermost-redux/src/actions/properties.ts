@@ -43,11 +43,16 @@ function scopeKey(groupName: string, objectType: string, scope: PropertyFieldsSc
  * (`channelId` or `teamId`), which the server expands to the named scope plus every
  * ancestor above it. For a channel, system > team > channel in one request, with the
  * channel's team resolved server-side.
+ *
+ * `replaceScope: false` merges a single-target result into the cache instead of
+ * replacing its (objectType, groupId) bucket, for a caller that fetches one target
+ * of a bucket that also holds other targets' fields.
  */
 export function fetchPropertyFields(
     groupName: string,
     objectType: string,
     scope: PropertyFieldsScope,
+    {replaceScope = true}: {replaceScope?: boolean} = {},
 ): ActionFuncAsync<PropertyField[]> {
     return async (dispatch, getState) => {
         const key = scopeKey(groupName, objectType, scope);
@@ -99,7 +104,7 @@ export function fetchPropertyFields(
         // by (objectType, groupId), which is coarser than the fetch scope, so letting a
         // hierarchical fetch through would make one channel's chain evict every other
         // channel's fields. Hierarchical results take the incremental merge above only.
-        if (scope.targetType) {
+        if (scope.targetType && replaceScope) {
             // Resolve the scope's groupId even when nothing came back, so an empty result
             // can still clear a previously-cached, now-fully-deleted scope. Falls back to
             // the cached name -> id mapping from an earlier fetch; if that's not known
