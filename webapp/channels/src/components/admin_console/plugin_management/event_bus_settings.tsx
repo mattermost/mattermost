@@ -1,10 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useMemo} from 'react';
+import React, {useMemo, useState} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
+import type {AdminPanelExpandedState} from '@mattermost/compass-ui/components/admin-panel';
 import {Combobox} from '@mattermost/compass-ui/components/combobox';
 import type {ComboboxOption} from '@mattermost/compass-ui/components/combobox';
 import {TextInput} from '@mattermost/compass-ui/components/text-input';
@@ -97,6 +98,8 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
 
     const actOnBehalfSetByEnv = isSetByEnv('EventBusActOnBehalfPluginIds');
     const actOnBehalfLabel = intl.formatMessage(eventBusMessages.actOnBehalf);
+    const hasError = !areEventBusNumbersValid(numbers);
+    const [expandedState, setExpandedState] = useState<AdminPanelExpandedState>('expanded');
 
     return (
         <AdminPanel
@@ -105,7 +108,8 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
             title={eventBusMessages.title}
             subtitle={eventBusMessages.subtitle}
             expandable={true}
-            defaultExpandedState='expanded'
+            expandedState={hasError ? 'expanded' : expandedState}
+            onExpandedStateChange={setExpandedState}
             expandLabel={intl.formatMessage({
                 id: 'admin.panel.expand',
                 defaultMessage: 'Expand section',

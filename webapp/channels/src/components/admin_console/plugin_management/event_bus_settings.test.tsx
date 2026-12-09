@@ -88,4 +88,14 @@ describe('components/admin_console/plugin_management/EventBusSettings', () => {
     ])('validates %s', (_, overrides, valid) => {
         expect(areEventBusNumbersValid({...numbers, ...overrides})).toBe(valid);
     });
+
+    test('stays expanded when a number field has a validation error', async () => {
+        renderSettings({numbers: {...numbers, eventBusMaxWorkers: '9'}});
+
+        const toggle = screen.getByRole('button', {name: 'Collapse section'});
+        await userEvent.click(toggle);
+
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText('Enter a whole number from 1 to 8.')).toBeVisible();
+    });
 });

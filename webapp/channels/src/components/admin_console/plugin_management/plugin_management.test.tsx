@@ -671,4 +671,43 @@ describe('components/PluginManagement', () => {
             });
         });
     });
+
+    describe('admin panel structure', () => {
+        test('hides Plugin Settings, Plugin Marketplace, and upload dropzone when RestrictSystemAdmin is true', async () => {
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    config={{
+                        ...defaultProps.config,
+                        ExperimentalSettings: {
+                            RestrictSystemAdmin: true,
+                        },
+                    }}
+                />,
+            );
+
+            expect(screen.queryByRole('heading', {name: 'Plugin Settings'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {name: 'Plugin Marketplace'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /Click or drop plugin bundle to upload/})).not.toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'Installed Plugins'})).toBeInTheDocument();
+            expect(await screen.findByTestId('plugin_0')).toBeInTheDocument();
+        });
+
+        test('renders LoadingScreen inside Installed Plugins while plugins are loading', () => {
+            const pending = new Promise(() => {});
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    actions={{
+                        ...defaultProps.actions,
+                        getPlugins: jest.fn().mockReturnValue(pending),
+                        getPluginStatuses: jest.fn().mockReturnValue(pending),
+                    }}
+                />,
+            );
+
+            const installedPanel = document.getElementById('InstalledPlugins')!;
+            expect(within(installedPanel).getByText('Loading')).toBeInTheDocument();
+        });
+    });
 });

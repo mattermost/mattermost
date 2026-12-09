@@ -1547,7 +1547,11 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                             <Setting
                                 inputId='marketplaceUrl'
                                 label={<FormattedMessage {...messages.marketplaceUrl}/>}
-                                helpText={this.getMarketplaceURLHelpText(this.state.marketplaceUrl, this.state.enableUploads)}
+                                helpText={
+                                    <span id='marketplaceUrl-help-text'>
+                                        {this.getMarketplaceURLHelpText(this.state.marketplaceUrl, this.state.enableUploads)}
+                                    </span>
+                                }
                                 setByEnv={this.isSetByEnv('PluginSettings.MarketplaceURL')}
                             >
                                 <TextInput
@@ -1557,6 +1561,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                     value={this.state.marketplaceUrl ?? ''}
                                     onChange={(e) => this.handleChange('marketplaceUrl', e.target.value)}
                                     disabled={this.props.isDisabled || !this.state.enable || !this.state.enableUploads || !this.state.enableMarketplace || !this.state.enableRemoteMarketplace || this.isSetByEnv('PluginSettings.MarketplaceURL')}
+                                    aria-describedby='marketplaceUrl-help-text'
                                 />
                             </Setting>
                         </AdminPanel>
