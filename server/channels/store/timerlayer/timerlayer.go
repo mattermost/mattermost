@@ -38,6 +38,7 @@ type TimerLayer struct {
 	DeliveryTrackingStore           store.DeliveryTrackingStore
 	DesktopTokensStore              store.DesktopTokensStore
 	DraftStore                      store.DraftStore
+	EmergencySetupLinkStore         store.EmergencySetupLinkStore
 	EmojiStore                      store.EmojiStore
 	FileInfoStore                   store.FileInfoStore
 	GroupStore                      store.GroupStore
@@ -160,6 +161,10 @@ func (s *TimerLayer) DesktopTokens() store.DesktopTokensStore {
 
 func (s *TimerLayer) Draft() store.DraftStore {
 	return s.DraftStore
+}
+
+func (s *TimerLayer) EmergencySetupLink() store.EmergencySetupLinkStore {
+	return s.EmergencySetupLinkStore
 }
 
 func (s *TimerLayer) Emoji() store.EmojiStore {
@@ -438,6 +443,11 @@ type TimerLayerDesktopTokensStore struct {
 
 type TimerLayerDraftStore struct {
 	store.DraftStore
+	Root *TimerLayer
+}
+
+type TimerLayerEmergencySetupLinkStore struct {
+	store.EmergencySetupLinkStore
 	Root *TimerLayer
 }
 
@@ -1269,6 +1279,22 @@ func (s *TimerLayerAuthenticationPolicyStore) Update(policy *model.Authenticatio
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.Update", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) UpdateEmergencyAccess(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.UpdateEmergencyAccess(policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.UpdateEmergencyAccess", success, elapsed)
 	}
 	return result, err
 }
@@ -5015,6 +5041,86 @@ func (s *TimerLayerDraftStore) Upsert(d *model.Draft) (*model.Draft, error) {
 		s.Root.Metrics.ObserveStoreMethodDuration("DraftStore.Upsert", success, elapsed)
 	}
 	return result, err
+}
+
+func (s *TimerLayerEmergencySetupLinkStore) Complete(id string, confirmDigest string) error {
+	start := time.Now()
+
+	err := s.EmergencySetupLinkStore.Complete(id, confirmDigest)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("EmergencySetupLinkStore.Complete", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerEmergencySetupLinkStore) DeleteExpired(now int64, limit int) (int64, error) {
+	start := time.Now()
+
+	result, err := s.EmergencySetupLinkStore.DeleteExpired(now, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("EmergencySetupLinkStore.DeleteExpired", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerEmergencySetupLinkStore) GetByConfirmDigest(confirmDigest string, now int64) (*model.EmergencySetupLink, error) {
+	start := time.Now()
+
+	result, err := s.EmergencySetupLinkStore.GetByConfirmDigest(confirmDigest, now)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("EmergencySetupLinkStore.GetByConfirmDigest", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerEmergencySetupLinkStore) Redeem(id string, now int64, confirmDigest string, confirmExpiresAt int64) (*model.EmergencySetupLink, error) {
+	start := time.Now()
+
+	result, err := s.EmergencySetupLinkStore.Redeem(id, now, confirmDigest, confirmExpiresAt)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("EmergencySetupLinkStore.Redeem", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerEmergencySetupLinkStore) Save(link *model.EmergencySetupLink) error {
+	start := time.Now()
+
+	err := s.EmergencySetupLinkStore.Save(link)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("EmergencySetupLinkStore.Save", success, elapsed)
+	}
+	return err
 }
 
 func (s *TimerLayerEmojiStore) Delete(emoji *model.Emoji, timestamp int64) error {
@@ -17267,6 +17373,7 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.DeliveryTrackingStore = &TimerLayerDeliveryTrackingStore{DeliveryTrackingStore: childStore.DeliveryTracking(), Root: &newStore}
 	newStore.DesktopTokensStore = &TimerLayerDesktopTokensStore{DesktopTokensStore: childStore.DesktopTokens(), Root: &newStore}
 	newStore.DraftStore = &TimerLayerDraftStore{DraftStore: childStore.Draft(), Root: &newStore}
+	newStore.EmergencySetupLinkStore = &TimerLayerEmergencySetupLinkStore{EmergencySetupLinkStore: childStore.EmergencySetupLink(), Root: &newStore}
 	newStore.EmojiStore = &TimerLayerEmojiStore{EmojiStore: childStore.Emoji(), Root: &newStore}
 	newStore.FileInfoStore = &TimerLayerFileInfoStore{FileInfoStore: childStore.FileInfo(), Root: &newStore}
 	newStore.GroupStore = &TimerLayerGroupStore{GroupStore: childStore.Group(), Root: &newStore}

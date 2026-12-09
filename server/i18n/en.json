@@ -6358,6 +6358,16 @@
     "description": "Sign-in refusal shown after correct credentials when an authentication policy condition on the network address, client or browser refuses the sign-in."
   },
   {
+    "id": "api.user.login.emergency.invalid_credentials.app_error",
+    "translation": "Enter a valid username or email, password and authenticator app code.",
+    "description": "Error at the emergency access sign-in when the account, password or authenticator app code is wrong. It is the same whatever was wrong, so it does not reveal which accounts exist."
+  },
+  {
+    "id": "api.user.login.emergency.not_allowed.app_error",
+    "translation": "This account cannot use emergency access.",
+    "description": "Error at the emergency access sign-in, shown only after the password was verified, when the Emergency access policy is off or does not name the account."
+  },
+  {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "Guest accounts are disabled",
     "description": "Login error when a guest account tries to log in while the Guest Access feature is disabled."
@@ -8855,6 +8865,76 @@
     "id": "app.email.setup_rate_limiter.app_error",
     "translation": "Error occurred in the rate limiter.",
     "description": "Internal API error when initializing the email invitation rate limiter fails."
+  },
+  {
+    "id": "app.emergency_access.account_not_eligible.app_error",
+    "translation": "{{.Username}} cannot be an emergency access account. It needs a username and password of its own and must be active.",
+    "description": "Error when an admin names an account for emergency access that signs in with single sign-on or AD/LDAP, is a bot, a remote or deactivated account. {{.Username}} is the account's username."
+  },
+  {
+    "id": "app.emergency_access.account_not_found.app_error",
+    "translation": "An account named for emergency access does not exist.",
+    "description": "Error when an admin names an account for emergency access, or issues a setup link for one, that does not exist."
+  },
+  {
+    "id": "app.emergency_access.already_set_up.app_error",
+    "translation": "This account already has an authenticator app. Reset its MFA first to set up a new one.",
+    "description": "Error when an admin issues an emergency setup link for an account that already has an authenticator app."
+  },
+  {
+    "id": "app.emergency_access.get_accounts.app_error",
+    "translation": "Unable to read the emergency access accounts.",
+    "description": "Error when the accounts named in the Emergency access policy cannot be read from the database."
+  },
+  {
+    "id": "app.emergency_access.issue.app_error",
+    "translation": "Unable to issue the setup link.",
+    "description": "Error when an emergency setup link cannot be created or saved."
+  },
+  {
+    "id": "app.emergency_access.not_listed.app_error",
+    "translation": "This account is not named in the Emergency access policy.",
+    "description": "Error when an admin issues an emergency setup link for an account the Emergency access policy does not name."
+  },
+  {
+    "id": "app.emergency_access.notify.local_mode",
+    "translation": "local mode",
+    "description": "Names who issued an emergency setup link when it was issued from the server host with mmctl in local mode, in the message to system admins."
+  },
+  {
+    "id": "app.emergency_access.notify.setup_completed",
+    "translation": "@{{.Username}} set up an authenticator app for emergency access from {{.IPAddress}}.",
+    "description": "Direct message from the system bot to every system admin when an emergency account finishes setting up its authenticator app from a setup link. {{.Username}} is the emergency account; {{.IPAddress}} is the network address."
+  },
+  {
+    "id": "app.emergency_access.notify.setup_issued",
+    "translation": "An emergency access setup link was issued for @{{.Username}} by {{.Actor}}.",
+    "description": "Direct message from the system bot to every system admin when an emergency setup link is issued. {{.Username}} is the emergency account; {{.Actor}} is the admin who issued it, as @username, or local mode."
+  },
+  {
+    "id": "app.emergency_access.notify.setup_redeemed",
+    "translation": "The emergency access setup link for @{{.Username}} was opened from {{.IPAddress}}.",
+    "description": "Direct message from the system bot to every system admin when an emergency setup link is used. {{.Username}} is the emergency account; {{.IPAddress}} is the network address it was used from."
+  },
+  {
+    "id": "app.emergency_access.notify.signed_in",
+    "translation": "Emergency access was used: @{{.Username}} signed in from {{.IPAddress}}. The session ends in one hour.",
+    "description": "Direct message from the system bot to every system admin when the Emergency access policy admits a sign-in. {{.Username}} is the emergency account; {{.IPAddress}} is the network address it signed in from."
+  },
+  {
+    "id": "app.emergency_access.redeem.app_error",
+    "translation": "Unable to use the setup link.",
+    "description": "Error when an emergency setup link or its confirmation cannot be read or updated in the database."
+  },
+  {
+    "id": "app.emergency_access.setup_link_invalid.app_error",
+    "translation": "This setup link is not valid. It may have been used or expired. Ask a system admin for a new one.",
+    "description": "Error when an emergency setup link, or the authenticator app set-up it started, has been used, has expired, or no longer applies to the account."
+  },
+  {
+    "id": "app.emergency_access.too_many_attempts.app_error",
+    "translation": "Too many failed attempts from this network address. Try again later.",
+    "description": "Error when the emergency access sign-in or setup link is refused because too many attempts from the same network address failed recently."
   },
   {
     "id": "app.emoji.create.internal_error",
@@ -19318,6 +19398,36 @@
     "id": "model.draft.is_valid.user_id.app_error",
     "translation": "Invalid user id.",
     "description": "API validation error when syncing a message draft whose author user ID is malformed."
+  },
+  {
+    "id": "model.emergency_access_policy.is_valid.allowed_provider_ids.app_error",
+    "translation": "Emergency access lists an unknown sign-in method.",
+    "description": "Error when the Emergency access policy allows a sign-in method that does not exist, or lists one twice."
+  },
+  {
+    "id": "model.emergency_access_policy.is_valid.mode.app_error",
+    "translation": "Emergency access can only be on or off.",
+    "description": "Error when the Emergency access policy is saved with a mode other than enforced or off; it has no report-only mode."
+  },
+  {
+    "id": "model.emergency_access_policy.is_valid.named_account_ids.app_error",
+    "translation": "Emergency access can name at most {{.Max}} accounts, each once.",
+    "description": "Error when the Emergency access policy names too many accounts, an invalid account ID, or the same account twice. {{.Max}} is the largest number of accounts allowed."
+  },
+  {
+    "id": "model.emergency_setup_link.is_valid.expires_at.app_error",
+    "translation": "Invalid expiry on the emergency setup link.",
+    "description": "Error when an emergency setup link would last longer than its fixed lifetime of a few minutes, or ends before it starts."
+  },
+  {
+    "id": "model.emergency_setup_link.is_valid.id.app_error",
+    "translation": "Invalid emergency setup link ID.",
+    "description": "Error when an emergency setup link is saved without a valid digest as its ID."
+  },
+  {
+    "id": "model.emergency_setup_link.is_valid.user_id.app_error",
+    "translation": "Invalid account on the emergency setup link.",
+    "description": "Error when an emergency setup link is saved for an invalid account ID or issued by an invalid user ID."
   },
   {
     "id": "model.emoji.create_at.app_error",

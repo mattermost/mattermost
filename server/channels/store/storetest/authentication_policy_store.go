@@ -25,6 +25,7 @@ func TestAuthenticationPolicyStore(t *testing.T, rctx request.CTX, ss store.Stor
 	t.Run("CustomPolicies", func(t *testing.T) { testAuthenticationPolicyCustomPolicies(t, ss, s) })
 	t.Run("CustomPoliciesConcurrently", func(t *testing.T) { testAuthenticationPolicyCustomPoliciesConcurrently(t, ss, s) })
 	t.Run("CustomPolicyErrors", func(t *testing.T) { testAuthenticationPolicyCustomPolicyErrors(t, ss, s) })
+	t.Run("UpdateEmergencyAccess", func(t *testing.T) { testAuthenticationPolicyUpdateEmergencyAccess(t, ss, s) })
 }
 
 func resetAuthenticationPolicies(t *testing.T, s SqlStore) {
@@ -544,4 +545,44 @@ func testAuthenticationPolicyCustomPolicyErrors(t *testing.T, ss store.Store, s 
 	require.NoError(t, err)
 	_, err = policies.GetAll()
 	require.Error(t, err, "conditions that are not a list do not read")
+}
+
+func testAuthenticationPolicyUpdateEmergencyAccess(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+
+	var nfErr *store.ErrNotFound
+	_, err := policies.UpdateEmergencyAccess(model.BuiltInAuthenticationPolicies()[0])
+	require.ErrorAs(t, err, &nfErr, "nothing to update before seeding")
+
+	require.NoError(t, policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()))
+	emergency, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInEmergencyAccess)
+	require.NoError(t, err)
+
+	accountID := model.NewId()
+	changed := (&model.EmergencyAccessPolicyPatch{
+		Mode:               model.AuthenticationPolicyModeEnforced,
+		NamedAccountIds:    []string{accountID},
+		AllowedProviderIds: []string{model.SignInProviderLdap},
+	}).ApplyTo(emergency)
+	changed.Name = "Renamed"
+	changed.UpdateAt = emergency.UpdateAt + 1
+	updated, err := policies.UpdateEmergencyAccess(changed)
+	require.NoError(t, err)
+	assert.Equal(t, model.AuthenticationPolicyModeEnforced, updated.Mode)
+	assert.Equal(t, model.StringArray{accountID}, updated.NamedAccountIds)
+	assert.Equal(t, model.StringArray{model.SignInProviderEmail, model.SignInProviderLdap}, updated.AllowedProviderIds)
+	assert.Equal(t, model.StringArray{model.SignInMfaTOTP}, updated.MfaMethods)
+	assert.True(t, updated.MfaRequired)
+	assert.Equal(t, "Emergency access", updated.Name, "the name is not changed")
+	assert.Equal(t, 0, updated.Position)
+	assert.Equal(t, changed.UpdateAt, updated.UpdateAt)
+
+	defaultPolicy, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+	require.NoError(t, err)
+	assert.Empty(t, defaultPolicy.NamedAccountIds, "only the Emergency access policy changes")
+
+	changed.Mode = "bad\x00mode"
+	_, err = policies.UpdateEmergencyAccess(changed)
+	require.Error(t, err)
 }

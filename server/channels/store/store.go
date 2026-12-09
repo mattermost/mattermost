@@ -92,6 +92,7 @@ type Store interface {
 	DesktopTokens() DesktopTokensStore
 	SignInEvent() SignInEventStore
 	PendingSignIn() PendingSignInStore
+	EmergencySetupLink() EmergencySetupLinkStore
 	AuthenticationPolicy() AuthenticationPolicyStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
@@ -872,6 +873,22 @@ type PendingSignInStore interface {
 
 // AuthenticationPolicyStore keeps authentication policies, session policies
 // and the record of each settings copy into them.
+// EmergencySetupLinkStore keeps one-time emergency setup links by digest.
+type EmergencySetupLinkStore interface {
+	// Save adds link and removes the account's links that were not redeemed.
+	Save(link *model.EmergencySetupLink) error
+	// Redeem marks the link used, once, while it has not expired, and binds a
+	// confirmation digest to it. A used or expired link is not found.
+	Redeem(id string, now int64, confirmDigest string, confirmExpiresAt int64) (*model.EmergencySetupLink, error)
+	// GetByConfirmDigest returns the link the unexpired confirmation digest
+	// is bound to.
+	GetByConfirmDigest(confirmDigest string, now int64) (*model.EmergencySetupLink, error)
+	// Complete clears the confirmation digest of the link, once.
+	Complete(id, confirmDigest string) error
+	// DeleteExpired removes up to limit links that can no longer be used.
+	DeleteExpired(now int64, limit int) (int64, error)
+}
+
 type AuthenticationPolicyStore interface {
 	// SeedBuiltIns adds each built-in policy that has no row yet and leaves
 	// existing ones as they are.
@@ -885,6 +902,9 @@ type AuthenticationPolicyStore interface {
 	Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
 	// Update changes a policy an admin created. It keeps its position.
 	Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
+	// UpdateEmergencyAccess changes the mode, named accounts, allowed
+	// providers and second step of the Emergency access policy.
+	UpdateEmergencyAccess(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
 	// Delete removes a policy an admin created.
 	Delete(id string) error
 	// Reorder puts the policies admins created in the order of ids, which

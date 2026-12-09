@@ -434,6 +434,26 @@ func (_m *Store) DropAllTables() {
 	_m.Called()
 }
 
+// EmergencySetupLink provides a mock function with no fields
+func (_m *Store) EmergencySetupLink() store.EmergencySetupLinkStore {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for EmergencySetupLink")
+	}
+
+	var r0 store.EmergencySetupLinkStore
+	if rf, ok := ret.Get(0).(func() store.EmergencySetupLinkStore); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.EmergencySetupLinkStore)
+		}
+	}
+
+	return r0
+}
+
 // Emoji provides a mock function with no fields
 func (_m *Store) Emoji() store.EmojiStore {
 	ret := _m.Called()

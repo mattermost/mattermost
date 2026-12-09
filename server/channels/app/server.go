@@ -163,6 +163,7 @@ type Server struct {
 	AuthenticationPolicy einterfaces.AuthenticationPolicyInterface
 
 	authPolicies            authPolicyCache
+	emergencyAttempts       emergencyAttempts
 	OutgoingOAuthConnection einterfaces.OutgoingOAuthConnectionInterface
 	PushProxy               einterfaces.PushProxyInterface
 	AutoTranslation         einterfaces.AutoTranslationInterface
@@ -1645,6 +1646,7 @@ func doSessionCleanup(s *Server) {
 		mlog.Warn("Error while cleaning up sessions", mlog.Err(err))
 	}
 	doPendingSignInCleanup(s)
+	doEmergencySetupLinkCleanup(s)
 }
 
 func doJobsCleanup(s *Server) {

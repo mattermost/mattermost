@@ -41,6 +41,16 @@ const (
 	AuditEventUpdateAuthenticationPolicy    = "updateAuthenticationPolicy"    // update authentication policy
 )
 
+// Emergency access
+const (
+	AuditEventConfirmEmergencySetup       = "confirmEmergencySetup"       // turn on an emergency account's authenticator app from a setup link
+	AuditEventEmergencyAccessSignIn       = "emergencyAccessSignIn"       // a session the Emergency access policy admitted
+	AuditEventIssueEmergencySetupLink     = "issueEmergencySetupLink"     // issue a one-time setup link for an emergency account
+	AuditEventLoginEmergency              = "loginEmergency"              // sign in at the emergency access link
+	AuditEventRedeemEmergencySetupLink    = "redeemEmergencySetupLink"    // use a one-time setup link for an emergency account
+	AuditEventUpdateEmergencyAccessPolicy = "updateEmergencyAccessPolicy" // update the Emergency access policy
+)
+
 // Audit & Certificates
 const (
 	AuditEventAddAuditLogCertificate    = "addAuditLogCertificate"    // add certificate for secure audit log transmission

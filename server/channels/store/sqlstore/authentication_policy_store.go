@@ -327,6 +327,28 @@ func (s *SqlAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy
 	return s.Get(policy.Id)
 }
 
+func (s *SqlAuthenticationPolicyStore) UpdateEmergencyAccess(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+	update := s.getQueryBuilder().Update("AuthenticationPolicies").
+		Set("Mode", policy.Mode).
+		Set("NamedAccountIds", stringList(policy.NamedAccountIds)).
+		Set("MfaRequired", policy.MfaRequired).
+		Set("MfaMethods", stringList(policy.MfaMethods)).
+		Set("IfNoMethod", policy.IfNoMethod).
+		Set("AllowedProviderIds", stringList(policy.AllowedProviderIds)).
+		Set("UpdateAt", policy.UpdateAt).
+		Where(sq.Eq{"BuiltIn": model.AuthenticationPolicyBuiltInEmergencyAccess})
+	result, err := s.GetMaster().ExecBuilder(update)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to update the Emergency access policy")
+	}
+	if rows, err := result.RowsAffected(); err != nil {
+		return nil, errors.Wrap(err, "failed to update the Emergency access policy")
+	} else if rows != 1 {
+		return nil, store.NewErrNotFound("AuthenticationPolicy", model.AuthenticationPolicyBuiltInEmergencyAccess)
+	}
+	return s.GetBuiltIn(model.AuthenticationPolicyBuiltInEmergencyAccess)
+}
+
 func (s *SqlAuthenticationPolicyStore) Delete(id string) (err error) {
 	tx, err := s.GetMaster().Begin()
 	if err != nil {

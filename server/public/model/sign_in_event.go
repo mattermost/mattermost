@@ -11,6 +11,10 @@ import (
 
 const (
 	SignInEventTypeSignIn = "sign_in"
+	// The life of an emergency setup link. UserId is the account it is for.
+	SignInEventTypeEmergencySetupIssued    = "emergency_setup_issued"
+	SignInEventTypeEmergencySetupRedeemed  = "emergency_setup_redeemed"
+	SignInEventTypeEmergencySetupCompleted = "emergency_setup_completed"
 
 	SignInResultSuccess = "success"
 	SignInResultRefused = "refused"

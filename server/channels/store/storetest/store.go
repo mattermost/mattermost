@@ -65,6 +65,7 @@ type Store struct {
 	DesktopTokensStore              mocks.DesktopTokensStore
 	SignInEventStore                mocks.SignInEventStore
 	PendingSignInStore              mocks.PendingSignInStore
+	EmergencySetupLinkStore         mocks.EmergencySetupLinkStore
 	AuthenticationPolicyStore       mocks.AuthenticationPolicyStore
 	ChannelBookmarkStore            mocks.ChannelBookmarkStore
 	ChannelGuardStore               mocks.ChannelGuardStore
@@ -132,15 +133,18 @@ func (s *Store) ChannelGuard() store.ChannelGuardStore       { return &s.Channel
 func (s *Store) DesktopTokens() store.DesktopTokensStore     { return &s.DesktopTokensStore }
 func (s *Store) SignInEvent() store.SignInEventStore         { return &s.SignInEventStore }
 func (s *Store) PendingSignIn() store.PendingSignInStore     { return &s.PendingSignInStore }
-func (s *Store) NotifyAdmin() store.NotifyAdminStore         { return &s.NotifyAdminStore }
-func (s *Store) Group() store.GroupStore                     { return &s.GroupStore }
-func (s *Store) LinkMetadata() store.LinkMetadataStore       { return &s.LinkMetadataStore }
-func (s *Store) SharedChannel() store.SharedChannelStore     { return &s.SharedChannelStore }
-func (s *Store) PostPriority() store.PostPriorityStore       { return &s.PostPriorityStore }
-func (s *Store) ScheduledPost() store.ScheduledPostStore     { return &s.ScheduledPostStore }
-func (s *Store) PropertyGroup() store.PropertyGroupStore     { return &s.PropertyGroupStore }
-func (s *Store) PropertyField() store.PropertyFieldStore     { return &s.PropertyFieldStore }
-func (s *Store) PropertyValue() store.PropertyValueStore     { return &s.PropertyValueStore }
+func (s *Store) EmergencySetupLink() store.EmergencySetupLinkStore {
+	return &s.EmergencySetupLinkStore
+}
+func (s *Store) NotifyAdmin() store.NotifyAdminStore     { return &s.NotifyAdminStore }
+func (s *Store) Group() store.GroupStore                 { return &s.GroupStore }
+func (s *Store) LinkMetadata() store.LinkMetadataStore   { return &s.LinkMetadataStore }
+func (s *Store) SharedChannel() store.SharedChannelStore { return &s.SharedChannelStore }
+func (s *Store) PostPriority() store.PostPriorityStore   { return &s.PostPriorityStore }
+func (s *Store) ScheduledPost() store.ScheduledPostStore { return &s.ScheduledPostStore }
+func (s *Store) PropertyGroup() store.PropertyGroupStore { return &s.PropertyGroupStore }
+func (s *Store) PropertyField() store.PropertyFieldStore { return &s.PropertyFieldStore }
+func (s *Store) PropertyValue() store.PropertyValueStore { return &s.PropertyValueStore }
 func (s *Store) PostAcknowledgement() store.PostAcknowledgementStore {
 	return &s.PostAcknowledgementStore
 }
@@ -262,6 +266,7 @@ func (s *Store) AssertExpectations(t mock.TestingT) bool {
 		&s.DesktopTokensStore,
 		&s.SignInEventStore,
 		&s.PendingSignInStore,
+		&s.EmergencySetupLinkStore,
 		&s.AuthenticationPolicyStore,
 		&s.ChannelBookmarkStore,
 		&s.ChannelGuardStore,

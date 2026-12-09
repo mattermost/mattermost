@@ -4733,6 +4733,72 @@ func (c *Client4) SimulateAuthenticationPolicies(ctx context.Context, simRequest
 	return DecodeJSONFromResponse[*AuthenticationPolicySimulation](r)
 }
 
+// UpdateEmergencyAccessPolicy changes the Emergency access policy. Only a
+// system admin may.
+func (c *Client4) UpdateEmergencyAccessPolicy(ctx context.Context, patch *EmergencyAccessPolicyPatch) (*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIPutJSON(ctx, c.authenticationPoliciesRoute().Join("emergency_access"), patch)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicy](r)
+}
+
+// GetEmergencyAccessAccounts lists the accounts the Emergency access policy
+// names and whether each can use it.
+func (c *Client4) GetEmergencyAccessAccounts(ctx context.Context) ([]*EmergencyAccessAccount, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.authenticationPoliciesRoute().Join("emergency_access", "accounts"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*EmergencyAccessAccount](r)
+}
+
+// IssueEmergencySetupLink issues a one-time link that sets up the
+// authenticator app of an emergency account. Only a system admin may.
+func (c *Client4) IssueEmergencySetupLink(ctx context.Context, userID string) (*EmergencySetupLinkIssue, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.authenticationPoliciesRoute().Join("emergency_access", "accounts", userID, "setup_link"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*EmergencySetupLinkIssue](r)
+}
+
+// RedeemEmergencySetupLink uses a setup link and starts setting up the
+// authenticator app. It needs no session.
+func (c *Client4) RedeemEmergencySetupLink(ctx context.Context, token string) (*EmergencySetupStart, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("login", "emergency", "setup", "redeem"), EmergencySetupRedeem{Token: token})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*EmergencySetupStart](r)
+}
+
+// ConfirmEmergencySetup turns on the authenticator app a setup link started.
+func (c *Client4) ConfirmEmergencySetup(ctx context.Context, confirmToken, code string) (*Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("login", "emergency", "setup", "confirm"), EmergencySetupConfirm{ConfirmToken: confirmToken, Code: code})
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// LoginEmergency signs in at the emergency access link.
+func (c *Client4) LoginEmergency(ctx context.Context, signIn *EmergencySignIn) (*User, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("login", "emergency"), signIn)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	c.AuthToken = r.Header.Get(HeaderToken)
+	c.AuthType = HeaderBearer
+	return DecodeJSONFromResponse[*User](r)
+}
+
 // GetCopiedSettings reports which settings were copied from config into the
 // database and which of them config holds a different value for.
 func (c *Client4) GetCopiedSettings(ctx context.Context) (*CopiedSettingsStatus, *Response, error) {

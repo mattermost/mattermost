@@ -106,6 +106,7 @@ type SqlStoreStores struct {
 	desktopTokens              store.DesktopTokensStore
 	signInEvent                store.SignInEventStore
 	pendingSignIn              store.PendingSignInStore
+	emergencySetupLink         store.EmergencySetupLinkStore
 	authenticationPolicy       store.AuthenticationPolicyStore
 	channelBookmarks           store.ChannelBookmarkStore
 	channelGuard               store.ChannelGuardStore
@@ -304,6 +305,7 @@ func New(settings model.SqlSettings, logger mlog.LoggerIFace, metrics einterface
 	store.stores.desktopTokens = newSqlDesktopTokensStore(store, metrics)
 	store.stores.signInEvent = newSqlSignInEventStore(store)
 	store.stores.pendingSignIn = newSqlPendingSignInStore(store)
+	store.stores.emergencySetupLink = newSqlEmergencySetupLinkStore(store)
 	store.stores.authenticationPolicy = newSqlAuthenticationPolicyStore(store)
 	store.stores.channelBookmarks = newSqlChannelBookmarkStore(store)
 	store.stores.channelGuard = newSqlChannelGuardStore(store)
@@ -928,6 +930,10 @@ func (ss *SqlStore) SignInEvent() store.SignInEventStore {
 
 func (ss *SqlStore) PendingSignIn() store.PendingSignInStore {
 	return ss.stores.pendingSignIn
+}
+
+func (ss *SqlStore) EmergencySetupLink() store.EmergencySetupLinkStore {
+	return ss.stores.emergencySetupLink
 }
 
 func (ss *SqlStore) AuthenticationPolicy() store.AuthenticationPolicyStore {

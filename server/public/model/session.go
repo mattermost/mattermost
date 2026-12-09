@@ -43,6 +43,10 @@ const (
 // MFA the account has not set up. The session is restricted until it is.
 const SessionPropMfaSetUpOwed = "mfa_set_up_owed"
 
+// SessionPropEmergencyAccess marks a session the Emergency access policy
+// admitted. Its length is fixed and no session policy applies to it.
+const SessionPropEmergencyAccess = "emergency_access"
+
 //msgp:tuple StringMap
 type StringMap map[string]string
 
@@ -65,6 +69,9 @@ type LoginOptions struct {
 	// SignIn is how the person signed in, as the server verified it. It is
 	// stamped on the session only while the MultiAuthPolicy flag is on.
 	SignIn *SignInRecord
+	// EmergencyAccess is a sign-in at the emergency access link, which the
+	// Emergency access policy must decide.
+	EmergencyAccess bool
 }
 
 // Session contains the user session details.

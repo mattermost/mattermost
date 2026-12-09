@@ -354,6 +354,36 @@ func (_m *AuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) 
 	return r0, r1
 }
 
+// UpdateEmergencyAccess provides a mock function with given fields: policy
+func (_m *AuthenticationPolicyStore) UpdateEmergencyAccess(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+	ret := _m.Called(policy)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateEmergencyAccess")
+	}
+
+	var r0 *model.AuthenticationPolicy
+	var r1 error
+	if rf, ok := ret.Get(0).(func(*model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)); ok {
+		return rf(policy)
+	}
+	if rf, ok := ret.Get(0).(func(*model.AuthenticationPolicy) *model.AuthenticationPolicy); ok {
+		r0 = rf(policy)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AuthenticationPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.AuthenticationPolicy) error); ok {
+		r1 = rf(policy)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // NewAuthenticationPolicyStore creates a new instance of AuthenticationPolicyStore. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
 func NewAuthenticationPolicyStore(t interface {

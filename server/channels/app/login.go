@@ -279,6 +279,9 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 	}
 	a.signInPolicyEvent(&event, user, opts.SignIn, admission.verdict)
 	a.RecordSignInEvent(rctx, r, opts.IsMobile, event)
+	if admission.emergency {
+		a.reportEmergencySignIn(rctx, r, user, session)
+	}
 
 	if user.LastLogin == 0 && len(user.Props) > 0 && user.Props[model.UserPropsKeyImportedInactive] == "true" {
 		delete(user.Props, model.UserPropsKeyImportedInactive)

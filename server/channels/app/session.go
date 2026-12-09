@@ -441,7 +441,7 @@ func (a *App) ExtendSessionExpiryIfNeeded(rctx request.CTX, session *model.Sessi
 		return false
 	}
 
-	if session == nil || session.IsExpired() {
+	if session == nil || session.IsExpired() || isEmergencyAccessSession(session) {
 		return false
 	}
 
@@ -521,8 +521,17 @@ func (a *App) GetSessionLengthInMillis(session *model.Session) int64 {
 // SetSessionExpireInHours sets the session's expiry the specified number of hours
 // relative to either the session creation date or the current time, depending
 // on the `ExtendSessionOnActivity` config setting.
+// SetSessionExpireInHours leaves an emergency access session as it is: its
+// length is fixed.
 func (a *App) SetSessionExpireInHours(session *model.Session, hours int) {
+	if isEmergencyAccessSession(session) {
+		return
+	}
 	a.ch.srv.platform.SetSessionExpireInHours(session, hours)
+}
+
+func isEmergencyAccessSession(session *model.Session) bool {
+	return session.Props[model.SessionPropEmergencyAccess] == "true"
 }
 
 // validateUserAccessTokenExpiry checks a token's ExpiresAt against
