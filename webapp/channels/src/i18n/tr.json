@@ -6469,7 +6469,6 @@
   "installed_integrations.never_used": "Hiç kullanılmamış",
   "installed_integrations.regenSecret": "Parolayı yeniden oluştur",
   "installed_integrations.regenToken": "Kodu yeniden oluştur",
-  "installed_integrations.showSecret": "Parolayı gizle",
   "installed_integrations.token": "Kod: {token}",
   "installed_integrations.token_url": "Kod adresi: {url}",
   "installed_integrations.triggerWhen": "Tetiklenme zamanı: {triggerWhen}",
