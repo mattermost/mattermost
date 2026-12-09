@@ -645,7 +645,9 @@ export default function ClassificationMarkings({disabled}: Props) {
                         try {
                             const storedLevelId = await fetchSystemClassificationValue(linkedField.id);
                             if (storedLevelId && result.levels.some((l) => l.id === storedLevelId)) {
-                                await savePatchLinkedField(linkedField.id, actionsToGlobalBanner(previousActions, storedLevelId));
+                                const restored = actionsToGlobalBanner(previousActions, storedLevelId);
+                                await savePatchLinkedField(linkedField.id, restored);
+                                setInitialGlobalBanner(restored);
                             }
                         } catch (restoreErr: unknown) {
                             console.error('ClassificationMarkings-restore-banner: ', restoreErr); // eslint-disable-line no-console
@@ -658,6 +660,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             }
             if (resolvedBanner.enabled) {
                 savedLinked = await savePatchLinkedField(savedLinked.id, resolvedBanner);
+                setInitialGlobalBanner(resolvedBanner);
             }
 
             // Created on the transition into enabled, not on every save: an admin who
