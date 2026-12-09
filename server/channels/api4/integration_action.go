@@ -6,8 +6,10 @@ package api4
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -130,10 +132,57 @@ func doPostAction(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// openDialogShape decodes only the fields needed to authenticate the request
+// and count its elements, so the full request is not decoded until both pass.
+type openDialogShape struct {
+	TriggerId string `json:"trigger_id"`
+	Dialog    struct {
+		Elements []dialogElementShape `json:"elements"`
+	} `json:"dialog"`
+}
+
+type dialogElementShape struct {
+	CollapsibleConfig *struct {
+		Elements []dialogElementShape `json:"elements"`
+	} `json:"collapsible_config"`
+}
+
+func countDialogElementShapes(elements []dialogElementShape) int {
+	count := len(elements)
+	for _, e := range elements {
+		if e.CollapsibleConfig != nil {
+			count += countDialogElementShapes(e.CollapsibleConfig.Elements)
+		}
+	}
+	return count
+}
+
 func openDialog(c *Context, w http.ResponseWriter, r *http.Request) {
-	var dialog model.OpenDialogRequest
-	err := json.NewDecoder(r.Body).Decode(&dialog)
+	body, err := io.ReadAll(r.Body)
 	if err != nil {
+		c.SetInvalidParamWithErr("dialog", err)
+		return
+	}
+
+	var shape openDialogShape
+	if err = json.Unmarshal(body, &shape); err != nil {
+		c.SetInvalidParamWithErr("dialog", err)
+		return
+	}
+
+	timeout := time.Duration(*c.App.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout) * time.Second
+	if _, _, _, appErr := model.DecodeAndVerifyTriggerId(shape.TriggerId, c.App.AsymmetricSigningKey(), timeout); appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	if countDialogElementShapes(shape.Dialog.Elements) > model.MaxDialogElements {
+		c.SetInvalidParamWithDetails("dialog.elements", fmt.Sprintf("dialog may not contain more than %d elements", model.MaxDialogElements))
+		return
+	}
+
+	var dialog model.OpenDialogRequest
+	if err = json.Unmarshal(body, &dialog); err != nil {
 		c.SetInvalidParamWithErr("dialog", err)
 		return
 	}
