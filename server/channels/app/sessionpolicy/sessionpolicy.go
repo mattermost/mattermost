@@ -130,9 +130,13 @@ func HideBuiltInLimits(p *model.SessionPolicy) *model.SessionPolicy {
 	return &model.SessionPolicy{Id: p.Id, Name: p.Name, BuiltIn: p.BuiltIn, CreateAt: p.CreateAt, UpdateAt: p.UpdateAt}
 }
 
-// Client is the client a session was signed in with. A session without the
-// sign-in record is a mobile or web one, as before session policies.
+// Client is the client a session was signed in with. A session a mobile
+// device is attached to is a mobile one; a session without the sign-in
+// record is a mobile or web one, as before session policies.
 func Client(session *model.Session) string {
+	if session.DeviceId != "" {
+		return model.SignInClientMobile
+	}
 	if client := session.Props[model.SessionPropSignInClient]; client != "" {
 		return client
 	}
@@ -140,6 +144,35 @@ func Client(session *model.Session) string {
 		return model.SignInClientMobile
 	}
 	return model.SignInClientWeb
+}
+
+// SignedInAt is when the sign-in that made session was, which its maximum age
+// counts from.
+func SignedInAt(session *model.Session) int64 {
+	if session.SignedInAt > 0 {
+		return session.SignedInAt
+	}
+	return session.CreateAt
+}
+
+// CapExpiresAt gives expiresAt, or the end of policy's maximum age for a
+// sign-in at signedInAt when that is sooner.
+func CapExpiresAt(policy *model.SessionPolicy, signedInAt, expiresAt int64) int64 {
+	maxAge := model.SafeDereference(policy.MaxAgeHours)
+	if maxAge <= 0 {
+		return expiresAt
+	}
+	return min(expiresAt, signedInAt+int64(maxAge)*time.Hour.Milliseconds())
+}
+
+// IdleTimedOut reports whether session has had no activity for policy's idle
+// timeout at now. The timeout is off while sessions extend with activity.
+func IdleTimedOut(session *model.Session, policy *model.SessionPolicy, now int64) bool {
+	idle := model.SafeDereference(policy.IdleTimeoutMinutes)
+	if idle <= 0 || model.SafeDereference(policy.ExtendWithActivity) {
+		return false
+	}
+	return now-session.LastActivityAt > int64(idle)*time.Minute.Milliseconds()
 }
 
 // EndsUnder reports whether session would end under the limits of policy at
@@ -158,5 +191,5 @@ func EndsUnder(session *model.Session, policy *model.SessionPolicy, now int64) b
 		return true
 	}
 	maxAge := model.SafeDereference(policy.MaxAgeHours)
-	return maxAge > 0 && session.CreateAt+int64(maxAge)*time.Hour.Milliseconds() <= now
+	return maxAge > 0 && SignedInAt(session)+int64(maxAge)*time.Hour.Milliseconds() <= now
 }

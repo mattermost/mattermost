@@ -6358,6 +6358,11 @@
     "description": "Login error when someone tries to log in interactively with a bot account, which is not allowed."
   },
   {
+    "id": "api.user.login.client_not_allowed.app_error",
+    "translation": "Your organization doesn't allow you to sign in from this app or browser.",
+    "description": "Sign-in refusal when the person's session policy does not allow sessions on the client they signed in with (web browser, desktop app or mobile app)."
+  },
+  {
     "id": "api.user.login.condition_refused.app_error",
     "translation": "Your organization does not allow signing in from this network or app.",
     "description": "Sign-in refusal shown after correct credentials when an authentication policy condition on the network address, client or browser refuses the sign-in."
@@ -13891,6 +13896,16 @@
     "id": "app.user_access_token.search.app_error",
     "translation": "We encountered an error searching user access tokens.",
     "description": "API error shown to admins when searching personal access tokens fails."
+  },
+  {
+    "id": "app.user_access_token.session_policy.app_error",
+    "translation": "Your session policy doesn't allow personal access tokens.",
+    "description": "Error when creating or using a personal access token for a person whose session policy does not allow access tokens."
+  },
+  {
+    "id": "app.user_access_token.session_policy_unavailable.app_error",
+    "translation": "Personal access tokens can't be checked against your session policy right now. Please try again later.",
+    "description": "Error when the session policy that decides a person's personal access tokens cannot be worked out, so the token is refused."
   },
   {
     "id": "app.user_access_token.update_token_disable.app_error",

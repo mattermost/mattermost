@@ -2797,6 +2797,11 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 		c.SetInvalidParam("voip_device_id")
 		return
 	}
+	mobileHours := c.App.MobileSessionLengthHours(c.AppContext.Session())
+	if mobileHours == 0 {
+		c.Err = model.NewAppError("attachDeviceIds", "api.user.login.client_not_allowed.app_error", nil, "", http.StatusForbidden)
+		return
+	}
 
 	// Logout other sessions for the same device(s).
 	if deviceId != "" {
@@ -2813,9 +2818,9 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 	}
 
 	c.App.ClearSessionCacheForUser(c.AppContext.Session().UserId)
-	c.App.SetSessionExpireInHours(c.AppContext.Session(), *c.App.Config().ServiceSettings.SessionLengthMobileInHours)
+	c.App.SetSessionExpireInHours(c.AppContext.Session(), mobileHours)
 
-	maxAgeSeconds := *c.App.Config().ServiceSettings.SessionLengthMobileInHours * 60 * 60
+	maxAgeSeconds := mobileHours * 60 * 60
 
 	secure := false
 	if app.GetProtocol(r) == "https" {

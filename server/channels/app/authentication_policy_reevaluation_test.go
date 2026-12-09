@@ -145,7 +145,7 @@ func TestReevaluateAuthenticationSessions(t *testing.T) {
 		kept := liveSession(t, th, session.Id)
 		require.NotNil(t, kept)
 		assert.Equal(t, defaultID, kept.AuthPolicyId)
-		assert.Empty(t, kept.SessionPolicyId)
+		assert.Equal(t, builtInSessionPolicyOf(t, th, model.SessionPolicyBuiltInDefault).Id, kept.SessionPolicyId, "the built-in policy of its sign-in")
 		assert.NotContains(t, kept.Props, model.SessionPropMfaSetUpOwed, "the custom policy's set-up no longer holds the session")
 	})
 

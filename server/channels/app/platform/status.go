@@ -294,6 +294,28 @@ func (ps *PlatformService) UpdateLastActivityAtIfNeeded(session model.Session) {
 	}
 }
 
+// RecordSessionActivity moves a signed-in session's activity time to now, at
+// most every SessionActivityTimeout, so its idle timeout and its place among
+// the least recently used read a current time. It does so only with the
+// MultiAuthPolicy flag on, and returns the session as updated, or nil.
+func (ps *PlatformService) RecordSessionActivity(session *model.Session) *model.Session {
+	now := model.GetMillis()
+	if !ps.MultiAuthPolicyEnabled() || session == nil || session.Id == "" || session.IsUserAccessToken() ||
+		now-session.LastActivityAt < model.SessionActivityTimeout {
+		return nil
+	}
+	if err := ps.Store.Session().UpdateLastActivityAt(session.Id, now); err != nil {
+		ps.Log().Warn("Failed to update LastActivityAt", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
+		return nil
+	}
+	updated := *session
+	updated.LastActivityAt = now
+	if err := ps.AddSessionToCache(&updated); err != nil {
+		ps.Log().Warn("Failed to add session to cache", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
+	}
+	return &updated
+}
+
 func (ps *PlatformService) SetStatusOnline(userID string, manual bool) {
 	if !*ps.Config().ServiceSettings.EnableUserStatuses {
 		return

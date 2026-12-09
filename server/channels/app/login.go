@@ -222,13 +222,7 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 	}
 	session.GenerateCSRF()
 
-	if opts.IsMobile {
-		a.ch.srv.platform.SetSessionExpireInHours(session, *a.Config().ServiceSettings.SessionLengthMobileInHours)
-	} else if opts.IsOAuthUser || opts.IsSaml {
-		a.ch.srv.platform.SetSessionExpireInHours(session, *a.Config().ServiceSettings.SessionLengthSSOInHours)
-	} else {
-		a.ch.srv.platform.SetSessionExpireInHours(session, *a.Config().ServiceSettings.SessionLengthWebInHours)
-	}
+	a.ch.srv.platform.SetSessionExpireInHours(session, admission.sessionLengthHours(a.Config(), opts))
 
 	if opts.DeviceId != "" {
 		if err := a.RevokeOtherSessionsForDeviceId(rctx, user.Id, opts.DeviceId, ""); err != nil {
@@ -367,7 +361,7 @@ func (a *App) AttachSessionCookies(rctx request.CTX, w http.ResponseWriter, r *h
 		secure = true
 	}
 
-	maxAgeSeconds := *a.Config().ServiceSettings.SessionLengthWebInHours * 60 * 60
+	maxAgeSeconds := a.sessionCookieMaxAgeSeconds(rctx.Session())
 	domain := a.GetCookieDomain()
 	subpath, _ := utils.GetSubpathFromConfig(a.Config())
 

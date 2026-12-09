@@ -274,7 +274,7 @@ func TestDoLoginEnforcesAuthenticationPolicies(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	checker := setupAuthenticationPolicies(t, th)
 	policy := createAppTestPolicy(t, th, "Admins")
-	sessionPolicyID := model.NewId()
+	sessionPolicyID := createAppTestSessionPolicy(t, th, "Admin sessions").Id
 	r := signInTestRequest(firefoxUserAgent, "192.0.2.50")
 
 	login := func(user *model.User, signIn *model.SignInRecord) (*model.Session, *model.AppError) {

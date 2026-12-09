@@ -17,6 +17,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+	"github.com/mattermost/mattermost/server/v8/channels/app/sessionpolicy"
 	"github.com/mattermost/mattermost/server/v8/channels/app/users"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
@@ -135,7 +136,7 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session is either nil or expired, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
-	if a.isSessionIdleTimedOut(session) {
+	if reason := a.sessionEndReason(session); reason != "" {
 		// Revoking the session is an asynchronous task anyways since we are not checking
 		// for the return value of the call before returning the error.
 		// So moving this to a goroutine has 2 advantages:
@@ -149,7 +150,7 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 				rctx.Logger().Warn("Error while revoking session", mlog.Err(err))
 			}
 		})
-		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "idle timeout, session_id="+session.Id, http.StatusUnauthorized)
+		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, reason+", session_id="+session.Id, http.StatusUnauthorized)
 	}
 
 	return session, nil
@@ -437,11 +438,12 @@ func (a *App) SetExtraSessionProps(session *model.Session, newProps map[string]s
 // A new ExpiresAt is only written if enough time has elapsed since last update.
 // Returns true only if the session was extended.
 func (a *App) ExtendSessionExpiryIfNeeded(rctx request.CTX, session *model.Session) bool {
-	if !*a.Config().ServiceSettings.ExtendSessionLengthWithActivity {
+	if session == nil || session.IsExpired() || isEmergencyAccessSession(session) {
 		return false
 	}
 
-	if session == nil || session.IsExpired() || isEmergencyAccessSession(session) {
+	policy := a.sessionPolicyOf(session)
+	if !a.extendsWithActivity(policy) {
 		return false
 	}
 
@@ -468,6 +470,12 @@ func (a *App) ExtendSessionExpiryIfNeeded(rctx request.CTX, session *model.Sessi
 	auditRec.AddEventPriorState(session)
 
 	newExpiry := now + sessionLength
+	if policy != nil {
+		newExpiry = sessionpolicy.CapExpiresAt(policy, sessionpolicy.SignedInAt(session), newExpiry)
+		if newExpiry <= session.ExpiresAt {
+			return false
+		}
+	}
 	if err := a.ch.srv.platform.ExtendSessionExpiry(session, newExpiry); err != nil {
 		rctx.Logger().Error("Failed to update ExpiresAt", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
 		auditRec.AddMeta("err", err.Error())
@@ -507,6 +515,10 @@ func (a *App) GetSessionLengthInMillis(session *model.Session) int64 {
 		return remaining
 	}
 
+	if policy := a.sessionPolicyOf(session); policy != nil {
+		return int64(policy.LengthHours(sessionpolicy.Client(session))) * time.Hour.Milliseconds()
+	}
+
 	var hours int
 	if session.IsMobileApp() {
 		hours = *a.Config().ServiceSettings.SessionLengthMobileInHours
@@ -527,7 +539,9 @@ func (a *App) SetSessionExpireInHours(session *model.Session, hours int) {
 	if isEmergencyAccessSession(session) {
 		return
 	}
-	a.ch.srv.platform.SetSessionExpireInHours(session, hours)
+	if !a.setSessionPolicyExpiry(session, hours) {
+		a.ch.srv.platform.SetSessionExpireInHours(session, hours)
+	}
 }
 
 func isEmergencyAccessSession(session *model.Session) bool {
@@ -665,6 +679,10 @@ func (a *App) CreateUserAccessToken(rctx request.CTX, token *model.UserAccessTok
 		return nil, appErr
 	}
 
+	if _, _, err := a.checkAccessTokensAllowed(rctx, user, http.StatusForbidden); err != nil {
+		return nil, model.AsAppError(err)
+	}
+
 	token.Token = model.NewId()
 
 	token, nErr = a.Srv().Store().UserAccessToken().Save(token)
@@ -720,6 +738,11 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 		return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "inactive_user_id="+user.Id, http.StatusUnauthorized)
 	}
 
+	authPolicyID, sessionPolicy, policyErr := a.checkAccessTokensAllowed(rctx, user, http.StatusUnauthorized)
+	if policyErr != nil {
+		return nil, model.AsAppError(policyErr)
+	}
+
 	if appErr := a.limitNumberOfSessions(rctx, user.Id); appErr != nil {
 		return nil, appErr
 	}
@@ -754,6 +777,10 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 		CredentialType: model.SignInCredentialAccessToken,
 		MfaMethod:      model.SignInMfaNone,
 	})
+	if sessionPolicy != nil {
+		session.AuthPolicyId = authPolicyID
+		session.SessionPolicyId = sessionPolicy.Id
+	}
 
 	session, nErr = a.Srv().Store().Session().Save(rctx, session)
 	if nErr != nil {
