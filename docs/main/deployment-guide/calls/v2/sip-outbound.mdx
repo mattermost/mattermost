@@ -54,7 +54,7 @@ With self-hosted LiveKit, use **managed** mode. In **existing** mode the plugin 
 
 ### SIP settings reference
 
-These settings are in **System Console > Plugins > Calls > Outbound phone calls**. {/* TODO: the section name is confirmed in the v2 console. Confirm the individual setting labels below against the build; they come from the plugin manifest. The trunk fields have no help text in the console; screenshots would help. */}
+These settings are in **System Console > Plugins > Calls > Outbound phone calls**.
 
 **General**
 
@@ -129,10 +129,12 @@ Place a test call to a phone number you control:
 Clicking `tel:` links in the web app and desktop app dials through the plugin while outbound dialing is enabled. If the click opens your operating system's phone app instead (for example the Phone app on macOS), outbound dialing is turned off or not licensed. If it shows an error, the trunk or SIP settings need attention: see [If the trunk status shows an error](#if-the-trunk-status-shows-an-error).
 
 :::note
-Use the web or desktop app for this test. The mobile apps hand `tel:` links to the phone's own dialer, and call pop-out windows do not dial.
+Use the web or desktop app for this test. Outbound dialing from `tel:` links is not supported in the mobile apps in the first release. The mobile apps hand `tel:` links to the phone's own dialer.
+
+An outbound phone call appears in the call widget only. The widget does not offer the expanded view for phone calls, because they have no video or screen sharing to show.
 :::
 
-{/* Verified on macOS: bare tel: links are auto-linked by the webapp; with outbound dialing enabled the link dials through the plugin, and with it disabled the click opens the local phone app. TODO: confirm the mobile and pop-out behavior; from the code they are not intercepted. */}
+{/* Verified on macOS: bare tel: links are auto-linked by the webapp; with outbound dialing enabled the link dials through the plugin, and with it disabled the click opens the local phone app. */}
 
 Then check the bridge logs:
 

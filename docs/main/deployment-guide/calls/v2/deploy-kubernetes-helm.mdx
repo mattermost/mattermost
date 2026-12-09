@@ -152,6 +152,7 @@ This section covers only the Kubernetes setup. Plugin configuration and testing 
 ## Operations
 
 - **Logs:** `kubectl -n livekit logs -f deploy/livekit-server`
+- **Metrics:** LiveKit serves Prometheus metrics on port 6789. See [LiveKit metrics](livekit-metrics.mdx).
 - **Upgrade:** change `image.tag` (and the chart `--version`), then run `helm upgrade livekit livekit/livekit-server --version <v> -n livekit -f values.yaml -f values-site.yaml`. Pods restart one at a time, and calls on the restarting pod are dropped.
 - **Remove:** run `helm uninstall livekit -n livekit`, then `kubectl delete namespace livekit`. To remove the whole example cluster, first run `helm uninstall ingress-nginx -n ingress-nginx`. It created the load balancer, which Kubernetes owns and which can block VPC deletion or keep billing if left behind. Then run `helm uninstall cert-manager -n cert-manager`, then `eksctl delete cluster -f eks/cluster.yaml`, and finally delete the DNS record.
 

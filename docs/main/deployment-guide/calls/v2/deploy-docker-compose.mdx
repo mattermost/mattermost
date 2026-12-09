@@ -150,6 +150,7 @@ The `turn/README.md` in the deployment directory describes the full procedure fo
 ## Operations
 
 - **Logs:** `docker compose logs -f livekit`
+- **Metrics:** LiveKit serves Prometheus metrics on port 6789. See [LiveKit metrics](livekit-metrics.mdx).
 - **Upgrade:** change the image tags in `docker-compose.yaml`, then run `docker compose pull && docker compose up -d`.
 - **Stop:** `docker compose down`. Add `-v` to also delete the certificate and Redis volumes. If SIP is enabled, Redis and the bridge stop too.
 
