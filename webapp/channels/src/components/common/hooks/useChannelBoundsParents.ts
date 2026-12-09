@@ -9,14 +9,13 @@ import {PROPERTY_BOUNDS_REFERENCE_PARENT} from '@mattermost/types/properties';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {fetchPropertyFields, fetchPropertyValues, fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
-import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, POST_OBJECT_TYPE, SYSTEM_TARGET_ID, SYSTEM_TARGET_TYPE} from 'mattermost-redux/constants/properties';
+import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, POST_OBJECT_TYPE, SYSTEM_TARGET_ID, SYSTEM_TARGET_TYPE, SYSTEM_VALUE_TARGET_ID} from 'mattermost-redux/constants/properties';
 import {arePropertyValuesLoadedForTarget, getPropertyGroupByName, makeGetPropertyFieldsForObjectTypeAndGroup} from 'mattermost-redux/selectors/entities/properties';
 import type {BoundsParents} from 'mattermost-redux/utils/property_utils';
 
 import useChannelAttributes from './useChannelAttributes';
 
 const SYSTEM_OBJECT_TYPE = 'system';
-const SYSTEM_VALUE_TARGET_ID = 'system';
 
 const NO_FIELDS: PropertyField[] = [];
 
@@ -30,7 +29,8 @@ function hasParentRule(field: PropertyField): boolean {
  * (channelId), then the server's when the channel has none. Only Classification
  * Markings' banner loads system fields and values, and only its own, and a
  * channel's values aren't always in the store either, so whatever a limited
- * field needs and the store lacks is fetched once. A value that stays missing
+ * field needs and the store lacks is fetched, unless the store already marks
+ * that target loaded: every message editor mounts this. A value that stays missing
  * (none set, or one the reader may not see) sets no limit.
  */
 export default function useChannelBoundsParents(fields: PropertyField[], channelId = ''): BoundsParents {
@@ -41,6 +41,7 @@ export default function useChannelBoundsParents(fields: PropertyField[], channel
         return groupId ? getSystemFields(state, SYSTEM_OBJECT_TYPE, groupId) : NO_FIELDS;
     });
     const systemValues = useSelector((state: GlobalState) => state.entities.properties.values.byTargetId[SYSTEM_VALUE_TARGET_ID]);
+    const systemValuesLoaded = useSelector((state: GlobalState) => arePropertyValuesLoadedForTarget(state, SYSTEM_VALUE_TARGET_ID));
 
     const limited = fields.filter(hasParentRule);
     const limitedPosts = limited.filter((field) => field.object_type === POST_OBJECT_TYPE);
@@ -56,7 +57,7 @@ export default function useChannelBoundsParents(fields: PropertyField[], channel
     // A post reaches the server's value only through a channel field carrying the limit too.
     const systemLimited = [...limited.filter((field) => field.object_type !== POST_OBJECT_TYPE), ...postParents.filter(hasParentRule)];
     const missingField = systemLimited.some((field) => !systemFields.some((candidate) => candidate.linked_field_id === field.linked_field_id));
-    const missingValue = systemLimited.some((field) => {
+    const missingValue = !systemValuesLoaded && systemLimited.some((field) => {
         const parent = systemFields.find((candidate) => candidate.linked_field_id === field.linked_field_id);
         return parent !== undefined && systemValues?.[parent.id] === undefined;
     });
