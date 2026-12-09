@@ -3,8 +3,7 @@
 
 import React from 'react';
 import type {ReactNode} from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {ClientConfig} from '@mattermost/types/config';
@@ -28,7 +27,6 @@ import TextDismissableBar from '../text_dismissable_bar';
 
 type Props = {
     config?: Partial<ClientConfig>;
-    intl: IntlShape;
     license?: any;
     canViewSystemErrors: boolean;
     dismissedExpiringTrialLicense?: boolean;
@@ -43,7 +41,7 @@ type Props = {
 };
 
 const ConfigurationAnnouncementBar = (props: Props) => {
-    const {formatMessage} = props.intl;
+    const {formatMessage} = useIntl();
 
     const dismissExpiringLicense = () => {
         props.actions.dismissNotice(AnnouncementBarMessages.LICENSE_EXPIRING);
@@ -278,4 +276,4 @@ const ConfigurationAnnouncementBar = (props: Props) => {
     return null;
 };
 
-export default injectIntl(ConfigurationAnnouncementBar);
+export default ConfigurationAnnouncementBar;

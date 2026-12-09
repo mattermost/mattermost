@@ -3,7 +3,7 @@
 
 import React, {createRef} from 'react';
 import type {ChangeEvent, ClipboardEvent, JSX, MouseEvent, RefObject} from 'react';
-import {defineMessages, FormattedMessage, injectIntl} from 'react-intl';
+import {defineMessages, FormattedMessage} from 'react-intl';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -13,6 +13,7 @@ import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 import {setThemeDefaults} from 'mattermost-redux/utils/theme_utils';
 
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 import ColorChooser from '../color_chooser/color_chooser';
 

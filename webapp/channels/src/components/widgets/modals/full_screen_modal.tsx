@@ -2,11 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
 import {CSSTransition} from 'react-transition-group';
 
 import BackIcon from 'components/widgets/icons/back_icon';
 import CloseIcon from 'components/widgets/icons/close_icon';
+
+import {injectIntl} from 'utils/inject_intl';
 
 import './full_screen_modal.scss';
 
