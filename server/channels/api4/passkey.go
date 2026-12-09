@@ -180,13 +180,18 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A refusal after the passkey is identified still returns its user and passkey, for this record.
 	user, passkey, err := c.App.FinishPasskeyLogin(c.AppContext, finish.CeremonyId, finish.Credential)
+	if user != nil {
+		auditRec.AddEventResultState(user)
+	}
+	if passkey != nil {
+		auditRec.AddMeta("passkey_id", passkey.Id)
+	}
 	if err != nil {
 		c.Err = model.AsAppError(err)
 		return
 	}
-	auditRec.AddEventResultState(user)
-	auditRec.AddMeta("passkey_id", passkey.Id)
 
 	if appErr := checkUserMaySignIn(c, user); appErr != nil {
 		c.Err = appErr

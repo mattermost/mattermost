@@ -2225,6 +2225,38 @@ func TestPasskeyAudit(t *testing.T) {
 		assert.EqualValues(t, http.StatusUnauthorized, entry.Raw["error"].(map[string]any)["status_code"])
 	})
 
+	for name, refuse := range map[string]func(t *testing.T, th *TestHelper, auth *testlib.SoftAuthenticator){
+		"a counter that did not increase": func(t *testing.T, th *TestHelper, auth *testlib.SoftAuthenticator) {
+			auth.SignCount = 5
+			_, _, err := signInWithPasskey(t, th.CreateClient(), auth)
+			require.NoError(t, err)
+		},
+		"a deactivated user": func(t *testing.T, th *TestHelper, _ *testlib.SoftAuthenticator) {
+			_, appErr := th.App.UpdateActive(th.Context, th.BasicUser, false)
+			require.Nil(t, appErr)
+		},
+	} {
+		t.Run("a login refused for "+name+" records the account and the passkey", func(t *testing.T) {
+			th, entries := setup(t)
+			auth, pk := registerAndAuthenticator(t, th)
+			refuse(t, th, auth)
+
+			_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+			require.Error(t, err)
+			CheckUnauthorizedStatus(t, resp)
+
+			var failed []*AuditEntry
+			for _, entry := range entries(t, th, model.AuditEventLoginWithPasskey) {
+				if entry.Status == model.AuditStatusFail {
+					failed = append(failed, entry)
+				}
+			}
+			entry := only(t, failed)
+			assert.Equal(t, th.BasicUser.Id, eventData(entry, "resulting_state")["id"])
+			assert.Equal(t, pk.Id, meta(entry)["passkey_id"])
+		})
+	}
+
 	t.Run("a login refused with login off is recorded as a failure", func(t *testing.T) {
 		th, entries := setup(t)
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })

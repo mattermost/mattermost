@@ -666,8 +666,10 @@ func (a *App) consumePasskeyTicket(where, failedID, ticket string) error {
 }
 
 // FinishPasskeyLogin verifies the authenticator's response to a ceremony begun by BeginPasskeyLogin
-// and returns the passkey's user and the passkey that signed in (nil on every error) after the account
-// checks password sign-in applies. It creates no session, checks no MFA code and leaves the user's
+// and returns the passkey's user and the passkey that signed in after the account checks password
+// sign-in applies. Once the assertion is verified, a refusal (counter, account checks, recording the
+// use) still returns the user and passkey along with the error, so the audit record can name them;
+// any earlier error returns neither. It creates no session, checks no MFA code and leaves the user's
 // failed-attempt count alone: a failed assertion is not a failed password attempt, and a passkey
 // sign-in is not a reason to forgive earlier ones.
 func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential []byte) (*model.User, *model.Passkey, error) {
@@ -737,7 +739,7 @@ func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential
 	user := wu.(*passkeyUser).user
 
 	if appErr := checkPasskeyCounter(where, parsed, cred, passkey); appErr != nil {
-		return nil, nil, appErr
+		return user, passkey, appErr
 	}
 
 	maxAttempts := *a.Config().ServiceSettings.MaximumLoginAttempts
@@ -754,13 +756,13 @@ func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential
 			continue
 		}
 		if appErr, ok := errors.AsType[*model.AppError](err); ok {
-			return nil, nil, appErr
+			return user, passkey, appErr
 		}
-		return nil, nil, model.NewAppError(where, "app.passkey.finish_login.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return user, passkey, model.NewAppError(where, "app.passkey.finish_login.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	if appErr := a.recordPasskeyUse(where, passkey, cred); appErr != nil {
-		return nil, nil, appErr
+		return user, passkey, appErr
 	}
 	return user, passkey, nil
 }
