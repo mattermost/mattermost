@@ -130,6 +130,8 @@ func (rcs *Service) pingRemote(rc *model.RemoteCluster) error {
 			return ErrPluginPingFail
 		}
 		ping.RecvAt = model.GetMillis()
+		// PingNow compares rc.IsOnline() before and after, so SetLastPingAt alone is not enough.
+		rc.LastPingAt = ping.RecvAt
 	} else {
 		frame, err := makePingFrame(rc)
 		if err != nil {
