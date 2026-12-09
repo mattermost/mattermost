@@ -122,8 +122,6 @@ To let the user log in to their existing Mattermost account:
 
 <Warning>
 
-The returning user regains access to everything their old account could access, including team and channel memberships, direct messages, and message history. Review the account's memberships before relinking it, or give the user a new account instead.
+The returning user regains access to everything their old account could access, including team and channel memberships, direct messages, and message history. Review the account's memberships before relinking it.
 
 </Warning>
-
-To give the returning user a new Mattermost account instead, change the email address of the old account first, for example with `mmctl user edit email john.doe john.doe.old@example.com`. The user's next Entra ID login then creates a new account. The old account and its message history are kept.
