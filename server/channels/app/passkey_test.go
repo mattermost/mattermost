@@ -1165,7 +1165,8 @@ func TestPasskeyRegistrationWithTicket(t *testing.T) {
 	}
 	finish := func(t *testing.T, opts *model.PasskeyRegistrationOptions, name string, resp []byte) (*model.Passkey, error) {
 		t.Helper()
-		return th.App.FinishPasskeyRegistrationWithTicket(th.Context, opts.CeremonyId, name, chromeOnMac, resp)
+		pk, _, err := th.App.FinishPasskeyRegistrationWithTicket(th.Context, opts.CeremonyId, name, chromeOnMac, resp)
+		return pk, err
 	}
 	requireFails := func(t *testing.T, pk *model.Passkey, err error, status int, id string) {
 		t.Helper()
@@ -1486,7 +1487,8 @@ func TestPasskeyRegistrationWithTicket(t *testing.T) {
 		_, _, ticket := fresh(t)
 		opts := begin(t, ticket)
 
-		pk, appErr := th.App.FinishPasskeyRegistrationWithTicket(th.Context, model.NewId(), "a", chromeOnMac, respond(t, newAuthenticator(t), opts))
+		pk, sessionID, appErr := th.App.FinishPasskeyRegistrationWithTicket(th.Context, model.NewId(), "a", chromeOnMac, respond(t, newAuthenticator(t), opts))
+		require.Empty(t, sessionID)
 		requireFails(t, pk, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
 	})
 

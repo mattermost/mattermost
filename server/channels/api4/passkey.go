@@ -372,7 +372,10 @@ func finishPasskeyRegistrationWithTicket(c *Context, w http.ResponseWriter, r *h
 		return
 	}
 
-	passkey, err := c.App.FinishPasskeyRegistrationWithTicket(c.AppContext, finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
+	passkey, ticketSessionID, err := c.App.FinishPasskeyRegistrationWithTicket(c.AppContext, finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
+	if ticketSessionID != "" {
+		auditRec.AddMeta("ticket_session_id", ticketSessionID)
+	}
 	writePasskeyRegistered(c, w, auditRec, passkey, err)
 }
 

@@ -532,26 +532,28 @@ func (a *App) FinishPasskeyRegistration(rctx request.CTX, session *model.Session
 // BeginPasskeyRegistrationWithTicket and stores the new passkey. The issuing session is resolved again
 // from the ticket and must still be a recent sign-in. The ticket is spent once the library accepts
 // the credential, before the passkey is saved: a refused credential leaves the ticket usable, and
-// two finishes on one ticket save at most one passkey.
-func (a *App) FinishPasskeyRegistrationWithTicket(rctx request.CTX, ceremonyID, name, userAgent string, credential []byte) (*model.Passkey, error) {
+// two finishes on one ticket save at most one passkey. It also returns the issuing session's id, for
+// the audit log, once the ticket has resolved it, error or not.
+func (a *App) FinishPasskeyRegistrationWithTicket(rctx request.CTX, ceremonyID, name, userAgent string, credential []byte) (*model.Passkey, string, error) {
 	const where = "FinishPasskeyRegistrationWithTicket"
 
 	name, ceremony, appErr := a.takePasskeyCeremony(where, ceremonyID, name, userAgent)
 	if appErr != nil {
-		return nil, appErr
+		return nil, "", appErr
 	}
 	invalidCeremony := model.NewAppError(where, "app.passkey.ceremony_invalid.app_error", nil, "", http.StatusBadRequest)
 	if ceremony.Ticket == "" {
-		return nil, invalidCeremony
+		return nil, "", invalidCeremony
 	}
 	session, appErr := a.passkeyTicketSession(rctx, ceremony.Ticket)
 	if appErr != nil {
-		return nil, appErr
+		return nil, "", appErr
 	}
 	if ceremony.UserID != session.UserId || ceremony.SessionID != session.Id {
-		return nil, invalidCeremony
+		return nil, session.Id, invalidCeremony
 	}
-	return a.completePasskeyRegistration(rctx, where, session, ceremony, name, credential)
+	passkey, err := a.completePasskeyRegistration(rctx, where, session, ceremony, name, credential)
+	return passkey, session.Id, err
 }
 
 func (a *App) takePasskeyCeremony(where, ceremonyID, name, userAgent string) (string, *passkeyCeremony, error) {

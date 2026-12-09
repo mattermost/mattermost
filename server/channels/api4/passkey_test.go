@@ -2103,6 +2103,9 @@ func TestPasskeyAudit(t *testing.T) {
 		ticket, _, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
 		require.NoError(t, err)
 
+		issuing, appErr := th.App.GetSession(th.Client.AuthToken)
+		require.Nil(t, appErr)
+
 		pk, _, err := registerWithTicket(t, th.CreateClient(), ticket.Ticket)
 		require.NoError(t, err)
 
@@ -2112,6 +2115,7 @@ func TestPasskeyAudit(t *testing.T) {
 		assert.Equal(t, pk.Id, eventData(entry, "resulting_state")["id"])
 		assert.Equal(t, th.BasicUser.Id, eventData(entry, "resulting_state")["user_id"])
 		assert.Equal(t, true, meta(entry)["enrollment_ticket"])
+		assert.Equal(t, issuing.Id, meta(entry)["ticket_session_id"])
 	})
 
 	t.Run("a registration refused with enrollment off is recorded as a failure", func(t *testing.T) {
