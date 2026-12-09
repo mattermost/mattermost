@@ -189,11 +189,16 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		auditRec.AddMeta("passkey_id", passkey.Id)
 	}
 	if err != nil {
+		// Only a refusal that knows the account goes to its access history.
+		if user != nil {
+			c.LogAuditWithUserId(user.Id, "failure")
+		}
 		c.Err = model.AsAppError(err)
 		return
 	}
 
 	if appErr := checkUserMaySignIn(c, user); appErr != nil {
+		c.LogAuditWithUserId(user.Id, "failure")
 		c.Err = appErr
 		return
 	}
@@ -206,6 +211,7 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		PasskeyId:   passkey.Id,
 	})
 	if appErr != nil {
+		c.LogAuditWithUserId(user.Id, "failure")
 		c.Err = appErr
 		return
 	}
@@ -214,9 +220,11 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 	// DoLogin has already put the token on the response; take it back if the passkey is gone.
 	if err = c.App.ConfirmPasskeySession(c.AppContext, session, passkey); err != nil {
 		w.Header().Del(model.HeaderToken)
+		c.LogAuditWithUserId(user.Id, "failure")
 		c.Err = model.AsAppError(err)
 		return
 	}
+	c.LogAuditWithUserId(user.Id, "success")
 
 	if r.Header.Get(model.HeaderRequestedWith) == model.HeaderRequestedWithXML {
 		c.App.AttachSessionCookies(c.AppContext, w, r)
@@ -317,6 +325,8 @@ func writePasskeyRegistered(c *Context, w http.ResponseWriter, auditRec *model.A
 
 	auditRec.AddEventResultState(passkey)
 	auditRec.Success()
+	// The ticket path may have no session user, so the entry goes to the passkey's owner.
+	c.LogAuditWithUserId(passkey.UserId, "success")
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(passkey); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -484,6 +494,7 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	auditRec.Success()
+	c.LogAuditWithUserId(c.Params.UserId, "success")
 	web.ReturnStatusOK(w)
 }
 

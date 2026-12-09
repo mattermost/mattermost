@@ -2310,3 +2310,62 @@ func TestPasskeyAudit(t *testing.T) {
 		assert.Equal(t, th.BasicUser.Id, entry.UserID)
 	})
 }
+
+func TestPasskeyAccessHistory(t *testing.T) {
+	// history returns the user's passkey entries in the Audits table, newest first, as
+	// "<path> <first word of extra info>".
+	history := func(t *testing.T, th *TestHelper, userID string) []string {
+		t.Helper()
+		audits, appErr := th.App.GetAuditsPage(th.Context, userID, 0, 100)
+		require.Nil(t, appErr)
+		var got []string
+		for _, a := range audits {
+			if strings.Contains(a.Action, "passkey") {
+				got = append(got, a.Action+" "+strings.Fields(a.ExtraInfo)[0])
+			}
+		}
+		return got
+	}
+
+	t.Run("a registration, a login and a deletion are written to the user's access history", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		_, _, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.NoError(t, err)
+		_, err = th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
+		require.NoError(t, err)
+
+		assert.Equal(t, []string{
+			"/api/v4/users/me/passkeys/" + pk.Id + " success",
+			"/api/v4/users/login/passkey/finish success",
+			"/api/v4/users/me/passkeys/registration/finish success",
+		}, history(t, th, th.BasicUser.Id))
+	})
+
+	t.Run("a registration with a ticket is written to the ticket user's access history", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		ticket, _, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
+		require.NoError(t, err)
+
+		_, _, err = registerWithTicket(t, th.CreateClient(), ticket.Ticket)
+		require.NoError(t, err)
+
+		assert.Equal(t, []string{"/api/v4/users/passkeys/enrollment/registration/finish success"}, history(t, th, th.BasicUser.Id))
+	})
+
+	t.Run("a login refused once the account is known is written as a failure", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		_, appErr := th.App.UpdateActive(th.Context, th.BasicUser, false)
+		require.Nil(t, appErr)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+
+		assert.Equal(t, []string{
+			"/api/v4/users/login/passkey/finish failure",
+			"/api/v4/users/me/passkeys/registration/finish success",
+		}, history(t, th, th.BasicUser.Id))
+	})
+}
