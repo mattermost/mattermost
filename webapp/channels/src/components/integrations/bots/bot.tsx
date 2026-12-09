@@ -36,6 +36,8 @@ import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import * as Utils from 'utils/utils';
 
+import {clearCreatedBotToken, peekCreatedBotToken, stashCreatedBotToken} from './bot_created_token';
+
 const copyTokenMessage = defineMessage({id: 'integrations.copy_token', defaultMessage: 'Copy Token'});
 
 export function matchesFilter(bot: BotType, filter?: string, owner?: UserProfile): boolean {
@@ -136,13 +138,17 @@ type State = {
 };
 
 export default class Bot extends React.PureComponent<Props, State> {
+    private unmounted = false;
+
     public constructor(props: Props) {
         super(props);
 
+        const createdToken = peekCreatedBotToken(props.bot.user_id);
+
         this.state = {
             confirmingId: '',
-            creatingTokenState: 'CLOSED',
-            token: {},
+            creatingTokenState: createdToken ? 'CREATED' : 'CLOSED',
+            token: createdToken || {},
             error: '',
             serverError: '',
             expiryPreset: this.defaultExpiryPreset(),
@@ -153,6 +159,25 @@ export default class Bot extends React.PureComponent<Props, State> {
             saving: false,
         };
     }
+
+    public componentDidMount(): void {
+        clearCreatedBotToken(this.props.bot.user_id);
+    }
+
+    public componentWillUnmount(): void {
+        this.unmounted = true;
+        if (this.state.creatingTokenState === 'CREATED') {
+            stashCreatedBotToken(this.props.bot.user_id, this.state.token as UserAccessToken);
+        }
+    }
+
+    showCreatedToken = (token: UserAccessToken): void => {
+        if (this.unmounted) {
+            stashCreatedBotToken(this.props.bot.user_id, token);
+            return;
+        }
+        this.setState({creatingTokenState: 'CREATED', token, regeneratingTokenId: '', saving: false});
+    };
 
     enableBot = (): void => {
         this.props.actions.enableBot(this.props.bot.user_id);
@@ -285,7 +310,7 @@ export default class Bot extends React.PureComponent<Props, State> {
         this.setState({saving: true, error: '', serverError: ''});
         const {data, error} = await this.props.actions.createUserAccessToken(this.props.bot.user_id, description, clampedExpiresAt > 0 ? clampedExpiresAt : undefined);
         if (data) {
-            this.setState({creatingTokenState: 'CREATED', token: data, saving: false});
+            this.showCreatedToken(data);
         } else if (error) {
             const serverError = error as ServerError;
             const mapped = mapServerErrorIdToMessage(serverError.server_error_id, this.props.maxLifetimeDays);
@@ -325,7 +350,7 @@ export default class Bot extends React.PureComponent<Props, State> {
         const {data, error} = await this.props.actions.rotateUserAccessToken(this.state.regeneratingTokenId, clampedExpiresAt > 0 ? clampedExpiresAt : undefined);
 
         if (data) {
-            this.setState({creatingTokenState: 'CREATED', token: data, regeneratingTokenId: '', saving: false});
+            this.showCreatedToken(data);
         } else if (error) {
             const serverError = error as ServerError;
             const mapped = mapServerErrorIdToMessage(serverError.server_error_id, this.props.maxLifetimeDays);

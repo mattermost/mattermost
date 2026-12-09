@@ -489,6 +489,41 @@ describe('components/integrations/bots/Bot', () => {
         expect(await screen.findByRole('button', {name: 'Copied'})).toBeInTheDocument();
     });
 
+    it('shows a created token again after the row is unmounted and mounted again', async () => {
+        const bot = UtilsTestHelper.getBotMock({user_id: 'remount1', owner_id: 'owner1'});
+        const owner = UtilsTestHelper.getUserMock({id: bot.owner_id, username: 'owner1'});
+        const user = UtilsTestHelper.getUserMock({id: bot.user_id});
+        const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, description: 'deploy token', token: 'new-secret'})});
+        const element = (
+            <Bot
+                bot={bot}
+                owner={owner}
+                user={user}
+                accessTokens={{}}
+                team={team}
+                actions={{...actions, createUserAccessToken}}
+                fromApp={false}
+                maxLifetimeDays={0}
+            />
+        );
+
+        const first = renderWithContext(element);
+        fireEvent.click(screen.getByText('Create New Token'));
+        fireEvent.change(screen.getByLabelText('Token Description:'), {target: {value: 'deploy token'}});
+        fireEvent.click(screen.getByText('Save'));
+        expect(await screen.findByText(/new-secret/)).toBeVisible();
+        first.unmount();
+
+        const second = renderWithContext(element);
+        expect(screen.getByText(/new-secret/)).toBeVisible();
+
+        fireEvent.click(screen.getByText('Close'));
+        second.unmount();
+
+        renderWithContext(element);
+        expect(screen.queryByText(/new-secret/)).not.toBeInTheDocument();
+    });
+
     describe('section notices', () => {
         const renderBot = (overrides: Partial<React.ComponentProps<typeof Bot>> = {}) => {
             const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: 'owner1'});

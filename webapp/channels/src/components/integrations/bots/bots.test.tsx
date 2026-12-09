@@ -549,7 +549,7 @@ describe('components/integrations/bots/Bots', () => {
         const allBots = makeBots(230);
         const enabledBots = allBots.filter((bot) => bot.delete_at === 0);
 
-        const pagingElement = (botList: Bot[], overrides: Partial<typeof actions> = {}) => {
+        const pagingElement = (botList: Bot[], overrides: Partial<typeof actions> = {}, owners: Record<string, ReturnType<typeof TestHelper.getUserMock>> = {}) => {
             const bots: Record<string, Bot> = {};
             const users: Record<string, ReturnType<typeof TestHelper.getUserMock>> = {};
             for (const bot of botList) {
@@ -561,7 +561,7 @@ describe('components/integrations/bots/Bots', () => {
                     bots={bots}
                     team={team}
                     accessTokens={{}}
-                    owners={{}}
+                    owners={owners}
                     users={users}
                     actions={{...actions, loadBots: jest.fn(async (page = 0, perPage = 200) => ({data: botList.slice(page * perPage, (page + 1) * perPage)})), ...overrides}}
                     appsEnabled={false}
@@ -691,6 +691,29 @@ describe('components/integrations/bots/Bots', () => {
 
             expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
             expect(requested()).toEqual([...pageIds(0), ...pageIds(50), 'id229']);
+        });
+
+        it('keeps a token created while paging away and shows it when the page comes back', async () => {
+            let resolveToken: (value: {data: ReturnType<typeof TestHelper.getUserAccessTokenMock>}) => void = () => {};
+            const createUserAccessToken = jest.fn(() => new Promise((resolve) => {
+                resolveToken = resolve;
+            }));
+            renderWithContext(pagingElement(allBots, {createUserAccessToken}, {id001: TestHelper.getUserMock({id: 'owner1', username: 'owner1'})}));
+            await screen.findByText('1 - 50 of 230');
+
+            await userEvent.click(screen.getAllByText('Create New Token')[0]);
+            await userEvent.type(screen.getByLabelText('Token Description:'), 'deploy token');
+            await userEvent.click(screen.getByText('Save'));
+            await waitFor(() => expect(createUserAccessToken).toHaveBeenCalledWith('id001', 'deploy token', undefined));
+
+            await userEvent.click(nextButton());
+            expect(screen.getByText('51 - 100 of 230')).toBeInTheDocument();
+
+            resolveToken({data: TestHelper.getUserAccessTokenMock({id: 't1', user_id: 'id001', description: 'deploy token', token: 'new-secret'})});
+            await userEvent.click(previousButton());
+
+            expect(await screen.findByText(/new-secret/)).toBeVisible();
+            expect(screen.getByText(/Token ID:\s*t1/)).toBeVisible();
         });
 
         it('waits for the batched profile request before showing the list', async () => {
