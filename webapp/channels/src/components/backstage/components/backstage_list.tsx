@@ -59,6 +59,40 @@ const getPaging = (remainingProps: Props, childCount: number, hasFilter: boolean
     return {startCount, endCount, total, isFirstPage, isLastPage};
 };
 
+type FooterProps = {
+    startCount: number;
+    endCount: number;
+    total: number;
+    onPrevious?: () => void;
+    onNext?: () => void;
+    isFirstPage: boolean;
+    isLastPage: boolean;
+};
+
+export const BackstageListFooter = ({startCount, endCount, total, onPrevious, onNext, isFirstPage, isLastPage}: FooterProps) => (
+    <div className='backstage-footer'>
+        <div className='backstage-footer__cell'>
+            <FormattedMessage
+                id='backstage_list.paginatorCount'
+                defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
+                values={{
+                    startCount,
+                    endCount,
+                    total,
+                }}
+            />
+            <PaginationButtons
+                onPrevious={onPrevious}
+                onNext={onNext}
+                disablePrevious={isFirstPage}
+                disableNext={isLastPage}
+                previousButtonClassName='ml-2 prev'
+                nextButtonClassName='next'
+            />
+        </div>
+    </div>
+);
+
 const BackstageList = (remainingProps: Props) => {
     const {formatMessage} = useIntl();
 
@@ -191,27 +225,15 @@ const BackstageList = (remainingProps: Props) => {
             </div>
             {remainingProps.hideFooter && footer}
             {!remainingProps.hideFooter && (
-                <div className='backstage-footer'>
-                    <div className='backstage-footer__cell'>
-                        <FormattedMessage
-                            id='backstage_list.paginatorCount'
-                            defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
-                            values={{
-                                startCount,
-                                endCount,
-                                total,
-                            }}
-                        />
-                        <PaginationButtons
-                            onPrevious={previousPageFn}
-                            onNext={nextPageFn}
-                            disablePrevious={isFirstPage}
-                            disableNext={isLastPage}
-                            previousButtonClassName='ml-2 prev'
-                            nextButtonClassName='next'
-                        />
-                    </div>
-                </div>
+                <BackstageListFooter
+                    startCount={startCount}
+                    endCount={endCount}
+                    total={total}
+                    onPrevious={previousPageFn}
+                    onNext={nextPageFn}
+                    isFirstPage={isFirstPage}
+                    isLastPage={isLastPage}
+                />
             )}
         </div>
     );

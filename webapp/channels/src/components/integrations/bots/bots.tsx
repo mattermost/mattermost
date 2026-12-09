@@ -14,8 +14,7 @@ import type {RelationOneToOne} from '@mattermost/types/utilities';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import AlertBanner from 'components/alert_banner';
-import BackstageList from 'components/backstage/components/backstage_list';
-import PaginationButtons from 'components/common/pagination_buttons';
+import BackstageList, {BackstageListFooter} from 'components/backstage/components/backstage_list';
 import ExternalLink from 'components/external_link';
 
 import {getHistory} from 'utils/browser_history';
@@ -289,13 +288,10 @@ export default class Bots extends React.PureComponent<Props, State> {
         );
     }
 
-    DisabledSection(props: {disabledBots: JSX.Element[]; count: number; filter?: string}): JSX.Element | null {
+    DisabledSection(props: {disabledBots: JSX.Element[]; count: number}): JSX.Element | null {
         if (props.disabledBots.length === 0) {
             return null;
         }
-        const botsToDisplay = React.Children.map(props.disabledBots, (child) => {
-            return React.cloneElement(child, {filter: props.filter});
-        });
         return (
             <>
                 <div className='bot-list__heading'>
@@ -307,19 +303,16 @@ export default class Bots extends React.PureComponent<Props, State> {
                     />
                 </div>
                 <div className='bot-list__disabled'>
-                    {botsToDisplay}
+                    {props.disabledBots}
                 </div>
             </>
         );
     }
 
-    EnabledSection(props: {enabledBots: JSX.Element[]; count: number; filter?: string}): JSX.Element {
-        const botsToDisplay = React.Children.map(props.enabledBots, (child) => {
-            return React.cloneElement(child, {filter: props.filter});
-        });
+    EnabledSection(props: {enabledBots: JSX.Element[]; count: number}): JSX.Element {
         return (
             <div>
-                {botsToDisplay.length > 0 && (
+                {props.enabledBots.length > 0 && (
                     <div className='bot-list__heading'>
                         <FormattedMessage
                             id='bots.manage.enabled_count'
@@ -329,7 +322,7 @@ export default class Bots extends React.PureComponent<Props, State> {
                         />
                     </div>
                 )}
-                {botsToDisplay}
+                {props.enabledBots}
             </div>
         );
     }
@@ -415,27 +408,15 @@ export default class Bots extends React.PureComponent<Props, State> {
         }
 
         const footer = (
-            <div className='backstage-footer'>
-                <div className='backstage-footer__cell'>
-                    <FormattedMessage
-                        id='backstage_list.paginatorCount'
-                        defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
-                        values={{
-                            startCount: startIndex + 1,
-                            endCount: endIndex,
-                            total: matching,
-                        }}
-                    />
-                    <PaginationButtons
-                        onPrevious={() => this.setState({page: page - 1})}
-                        onNext={() => this.setState({page: page + 1})}
-                        disablePrevious={page === 0}
-                        disableNext={page === lastPage}
-                        previousButtonClassName='ml-2 prev'
-                        nextButtonClassName='next'
-                    />
-                </div>
-            </div>
+            <BackstageListFooter
+                startCount={startIndex + 1}
+                endCount={endIndex}
+                total={matching}
+                onPrevious={() => this.setState({page: page - 1})}
+                onNext={() => this.setState({page: page + 1})}
+                isFirstPage={page === 0}
+                isLastPage={page === lastPage}
+            />
         );
 
         return [sections, true, footer];
