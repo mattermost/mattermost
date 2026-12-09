@@ -22,6 +22,24 @@ When creating a pull request, follow `.github/PULL_REQUEST_TEMPLATE.md` exactly:
 - Omit sections that are not applicable (Ticket Link, Screenshots) — do not write N/A, just remove the header.
 - The `#### Release Note` header and its "```release-note" fenced code block **must always be present** (WITHOUT escaping the ``` characters). Write `NONE` if the change has no API, schema, UI, or breaking changes.
 
+## Filing GitHub issues
+
+These rules apply only to issues filed on GitHub (github.com/mattermost/mattermost/issues).
+
+- Only file a bug report for a problem someone actually observed on a running
+  Mattermost instance. Use `.github/ISSUE_TEMPLATE/bug_report.yml` and include
+  the server version, steps to reproduce, expected vs. observed behavior, and
+  logs or screenshots.
+- Do not file a bug report based only on reading the code. A suspected bug
+  found that way, with no observed impact, will generally be closed.
+- Describe the problem from the user's point of view. Do not include suggested
+  code changes or links to the lines you think are responsible.
+- Do not open a pull request for a GitHub issue until a maintainer has
+  commented on the issue that a fix is welcome.
+- Outside a translation run (the `translate-i18n` skill), do not open a pull
+  request that rewrites translations in a non-English catalog or changes a
+  glossary term without saying, for each term, why the current one is wrong. See `i18n/README.md#contributing-translations`.
+
 ## Responding to review bots (CodeRabbit, Bugbot)
 
 - Before fixing any finding, verify it against the code: read the callee, check

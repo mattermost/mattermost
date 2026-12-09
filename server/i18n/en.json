@@ -3835,8 +3835,8 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Uploaded plugin size exceeds limit. This limit can be changed in the System Console via File Storage > Maximum File Size",
-    "description": "API error shown to a system admin when an uploaded plugin bundle exceeds the maximum file size; 'File Storage > Maximum File Size' is a System Console navigation path."
+    "translation": "Uploaded plugin is too large. Plugin uploads are limited to 1 GB, or to Maximum File Size when that is set higher.",
+    "description": "API error shown to a system admin when an uploaded plugin bundle exceeds the plugin upload size limit, which is 1 GB or the System Console 'Maximum File Size' setting, whichever is larger."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -17161,8 +17161,8 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest or System Admin role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role."
+    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
