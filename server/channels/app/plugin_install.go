@@ -76,6 +76,7 @@ package app
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -388,6 +389,24 @@ const (
 	installPluginLocallyAlways
 )
 
+// minPluginBundleSize keeps typical plugin bundles installable when
+// FileSettings.MaxFileSize is set low to restrict post attachments.
+const minPluginBundleSize = 1024 * 1024 * 1024
+
+const (
+	maxPluginBundleExtractedSizeFactor = 4
+	maxPluginBundleFiles               = 10000
+)
+
+// MaxPluginBundleSize returns the largest compressed plugin bundle the server accepts.
+func MaxPluginBundleSize(cfg *model.Config) int64 {
+	return max(*cfg.FileSettings.MaxFileSize, minPluginBundleSize)
+}
+
+func maxPluginBundleExtractedSize(cfg *model.Config) int64 {
+	return maxPluginBundleExtractedSizeFactor * MaxPluginBundleSize(cfg)
+}
+
 // installPluginLocally extracts and installs the given plugin bundle for the current server,
 // activating the plugin if already enabled.
 //
@@ -404,7 +423,7 @@ func (ch *Channels) installPluginLocally(bundle io.ReadSeeker, installationStrat
 	}
 	defer os.RemoveAll(tmpDir)
 
-	manifest, pluginDir, appErr := extractPlugin(bundle, tmpDir)
+	manifest, pluginDir, appErr := extractPlugin(bundle, tmpDir, maxPluginBundleExtractedSize(ch.cfgSvc.Config()))
 	if appErr != nil {
 		return nil, appErr
 	}
@@ -418,11 +437,14 @@ func (ch *Channels) installPluginLocally(bundle io.ReadSeeker, installationStrat
 }
 
 // extractPlugin unpacks the given plugin bundle into the specified directory.
-func extractPlugin(bundle io.ReadSeeker, extractDir string) (*model.Manifest, string, *model.AppError) {
+func extractPlugin(bundle io.ReadSeeker, extractDir string, maxExtractedSize int64) (*model.Manifest, string, *model.AppError) {
 	if _, err := bundle.Seek(0, 0); err != nil {
 		return nil, "", model.NewAppError("extractPlugin", "app.plugin.seek.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	if err := extractTarGz(bundle, extractDir); err != nil {
+	if err := extractTarGz(bundle, extractDir, maxExtractedSize, maxPluginBundleFiles); err != nil {
+		if errors.Is(err, errExtractLimitExceeded) {
+			return nil, "", model.NewAppError("extractPlugin", "app.plugin.extract.too_large.app_error", nil, "", http.StatusRequestEntityTooLarge).Wrap(err)
+		}
 		return nil, "", model.NewAppError("extractPlugin", "app.plugin.extract.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 	}
 

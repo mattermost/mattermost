@@ -519,6 +519,43 @@ func TestUploadPluginRemovesMultipartTempFiles(t *testing.T) {
 	assert.Empty(t, leftovers)
 }
 
+func TestUploadPluginTooManyFiles(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.EnableUploads = true
+	})
+
+	const pluginID = "toomanyfiles"
+	var bundle bytes.Buffer
+	gz := gzip.NewWriter(&bundle)
+	tw := tar.NewWriter(gz)
+	manifest := fmt.Sprintf(`{"id":%q,"version":"1.0.0"}`, pluginID)
+	require.NoError(t, tw.WriteHeader(&tar.Header{Name: "plugin.json", Mode: 0600, Size: int64(len(manifest))}))
+	_, err := tw.Write([]byte(manifest))
+	require.NoError(t, err)
+	for i := range 10000 {
+		require.NoError(t, tw.WriteHeader(&tar.Header{Name: fmt.Sprintf("assets/%d.txt", i), Mode: 0600}))
+	}
+	require.NoError(t, tw.Close())
+	require.NoError(t, gz.Close())
+
+	_, resp, err := th.SystemAdminClient.UploadPlugin(context.Background(), bytes.NewReader(bundle.Bytes()))
+	require.Error(t, err)
+	CheckRequestEntityTooLargeStatus(t, resp)
+	CheckErrorID(t, err, "app.plugin.extract.too_large.app_error")
+
+	stored, appErr := th.App.FileExists("plugins/" + pluginID + ".tar.gz")
+	require.Nil(t, appErr)
+	require.False(t, stored)
+	bundles, err := th.App.GetPluginsEnvironment().Available()
+	require.NoError(t, err)
+	for _, b := range bundles {
+		require.NotEqual(t, pluginID, b.Manifest.Id)
+	}
+}
+
 func TestPluginInstallDirectoryConflict(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)

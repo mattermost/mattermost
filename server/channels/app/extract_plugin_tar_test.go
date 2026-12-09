@@ -63,28 +63,122 @@ func TestExtractTarGz(t *testing.T) {
 		return archive
 	}
 
+	const maxBytes = maxPluginBundleExtractedSizeFactor * minPluginBundleSize
+
 	t.Run("empty dst", func(t *testing.T) {
 		archive := makeArchive(t, nil)
-		err := extractTarGz(&archive, "")
+		err := extractTarGz(&archive, "", maxBytes, maxPluginBundleFiles)
 		require.Error(t, err)
 	})
 
-	t.Run("huge tar", func(t *testing.T) {
-		files := make([]*tar.Header, 0, 10000)
-		for i := range 10000 {
+	makeFiles := func(count int) []*tar.Header {
+		files := make([]*tar.Header, 0, count)
+		for i := range count {
 			files = append(files, &tar.Header{
 				Name:     fmt.Sprintf("%d.txt", i),
 				Typeflag: tar.TypeReg,
 			})
 		}
+		return files
+	}
 
-		dst, err := os.MkdirTemp("", "TestExtractTarGz")
-		require.NoError(t, err)
-		defer os.RemoveAll(dst)
+	t.Run("tar at the file limit", func(t *testing.T) {
+		dst := t.TempDir()
 
-		archive := makeArchive(t, files)
-		err = extractTarGz(&archive, dst)
+		archive := makeArchive(t, makeFiles(maxPluginBundleFiles))
+		err := extractTarGz(&archive, dst, maxBytes, maxPluginBundleFiles)
 		require.NoError(t, err)
+	})
+
+	t.Run("tar over the file limit", func(t *testing.T) {
+		dst := t.TempDir()
+
+		archive := makeArchive(t, makeFiles(maxPluginBundleFiles+1))
+		err := extractTarGz(&archive, dst, maxBytes, maxPluginBundleFiles)
+		require.ErrorIs(t, err, errExtractLimitExceeded)
+
+		entries, err := os.ReadDir(dst)
+		require.NoError(t, err)
+		assert.Len(t, entries, maxPluginBundleFiles)
+	})
+
+	t.Run("directories and skipped entries count towards the file limit", func(t *testing.T) {
+		dst := t.TempDir()
+
+		archive := makeArchive(t, []*tar.Header{
+			{Name: "dir", Typeflag: tar.TypeDir},
+			{Name: "link", Typeflag: tar.TypeSymlink, Linkname: "dir"},
+			{Name: "dir/file.txt", Typeflag: tar.TypeReg},
+		})
+		err := extractTarGz(&archive, dst, maxBytes, 2)
+		require.ErrorIs(t, err, errExtractLimitExceeded)
+		assertDirectoryContents(t, dst, []string{"", "dir"})
+	})
+
+	t.Run("total size limit", func(t *testing.T) {
+		// Each file's contents are its name, so the archive holds 9 + 10 bytes.
+		files := func() []*tar.Header {
+			return []*tar.Header{
+				{Name: "first.txt", Typeflag: tar.TypeReg},
+				{Name: "second.txt", Typeflag: tar.TypeReg},
+			}
+		}
+
+		t.Run("at the limit", func(t *testing.T) {
+			dst := t.TempDir()
+			archive := makeArchive(t, files())
+			err := extractTarGz(&archive, dst, 19, maxPluginBundleFiles)
+			require.NoError(t, err)
+			assertDirectoryContents(t, dst, []string{"", "first.txt", "second.txt"})
+		})
+
+		t.Run("over the limit stops before writing the file that crosses it", func(t *testing.T) {
+			dst := t.TempDir()
+			archive := makeArchive(t, files())
+			err := extractTarGz(&archive, dst, 18, maxPluginBundleFiles)
+			require.ErrorIs(t, err, errExtractLimitExceeded)
+			assertDirectoryContents(t, dst, []string{"", "first.txt"})
+		})
+	})
+
+	t.Run("gzip bomb", func(t *testing.T) {
+		const size = 64 * 1024 * 1024
+		var archive bytes.Buffer
+		gzWriter, err := gzip.NewWriterLevel(&archive, gzip.BestCompression)
+		require.NoError(t, err)
+		tarWriter := tar.NewWriter(gzWriter)
+		require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "zeros.bin", Typeflag: tar.TypeReg, Size: size, Mode: 0600}))
+		_, err = tarWriter.Write(make([]byte, size))
+		require.NoError(t, err)
+		require.NoError(t, tarWriter.Close())
+		require.NoError(t, gzWriter.Close())
+		require.Less(t, archive.Len(), size/100)
+
+		dst := t.TempDir()
+		err = extractTarGz(&archive, dst, size-1, maxPluginBundleFiles)
+		require.ErrorIs(t, err, errExtractLimitExceeded)
+		assertDirectoryContents(t, dst, []string{""})
+	})
+
+	t.Run("paths escaping into sibling directories", func(t *testing.T) {
+		for name, pattern := range map[string]string{
+			"parent then sibling":            "../%sevil/x",
+			"child then parent then sibling": "a/../../%sx/y",
+		} {
+			t.Run(name, func(t *testing.T) {
+				parent := t.TempDir()
+				dst, err := os.MkdirTemp(parent, "plugintmp")
+				require.NoError(t, err)
+
+				archive := makeArchive(t, []*tar.Header{
+					{Name: fmt.Sprintf(pattern, filepath.Base(dst)), Typeflag: tar.TypeReg},
+				})
+				err = extractTarGz(&archive, dst, maxBytes, maxPluginBundleFiles)
+				require.Error(t, err)
+
+				assertDirectoryContents(t, parent, []string{"", filepath.Base(dst)})
+			})
+		}
 	})
 
 	testCases := []struct {
@@ -177,7 +271,7 @@ func TestExtractTarGz(t *testing.T) {
 			defer os.RemoveAll(dst)
 
 			archive := makeArchive(t, testCase.Files)
-			err = extractTarGz(&archive, dst)
+			err = extractTarGz(&archive, dst, maxBytes, maxPluginBundleFiles)
 			if testCase.ExpectedError {
 				require.Error(t, err)
 			} else {

@@ -16,9 +16,12 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
+var errExtractLimitExceeded = errors.New("archive exceeds extraction limits")
+
 // extractTarGz takes in an io.Reader containing the bytes for a .tar.gz file and
-// a destination string to extract to.
-func extractTarGz(gzipStream io.Reader, dst string) error {
+// a destination string to extract to. It fails with errExtractLimitExceeded once the
+// archive holds more than maxFiles entries or more than maxBytes of file data.
+func extractTarGz(gzipStream io.Reader, dst string, maxBytes int64, maxFiles int) error {
 	if dst == "" {
 		return errors.New("no destination path provided")
 	}
@@ -31,12 +34,19 @@ func extractTarGz(gzipStream io.Reader, dst string) error {
 
 	tarReader := tar.NewReader(uncompressedStream)
 
+	var files int
+	var totalBytes int64
 	for {
 		header, err := tarReader.Next()
 		if err == io.EOF {
 			break
 		} else if err != nil {
 			return errors.Wrap(err, "failed to read next file from archive")
+		}
+
+		files++
+		if files > maxFiles {
+			return errors.Wrapf(errExtractLimitExceeded, "more than %d files", maxFiles)
 		}
 
 		// Preemptively check type flag to avoid reporting a misleading error in
@@ -49,10 +59,9 @@ func extractTarGz(gzipStream io.Reader, dst string) error {
 			continue
 		}
 
-		// filepath.HasPrefix is deprecated, so we just use strings.HasPrefix to ensure
-		// the target path remains rooted at dst and has no `../` escaping outside.
 		path := filepath.Join(dst, header.Name)
-		if !strings.HasPrefix(path, dst) {
+		rel, err := filepath.Rel(dst, path)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			return errors.Errorf("failed to sanitize path %s", header.Name)
 		}
 
@@ -62,6 +71,12 @@ func extractTarGz(gzipStream io.Reader, dst string) error {
 				return err
 			}
 		case tar.TypeReg:
+			// archive/tar guarantees a regular file's data is exactly header.Size bytes.
+			totalBytes += header.Size
+			if totalBytes > maxBytes {
+				return errors.Wrapf(errExtractLimitExceeded, "more than %d bytes", maxBytes)
+			}
+
 			dir := filepath.Dir(path)
 
 			if err := os.MkdirAll(dir, 0744); err != nil {

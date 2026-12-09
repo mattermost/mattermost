@@ -10763,6 +10763,11 @@
     "description": "Admin console error when unpacking an uploaded plugin bundle archive fails."
   },
   {
+    "id": "app.plugin.extract.too_large.app_error",
+    "translation": "The plugin bundle is too large when extracted.",
+    "description": "Admin console error when a plugin bundle is rejected because unpacking it would exceed the allowed total size or number of files."
+  },
+  {
     "id": "app.plugin.filesystem.app_error",
     "translation": "Encountered filesystem error.",
     "description": "Admin console error when a file-system operation during plugin install/removal fails."

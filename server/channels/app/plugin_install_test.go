@@ -8,7 +8,9 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -69,6 +71,66 @@ func TestInstallPluginLocally(t *testing.T) {
 		require.NotNil(t, appErr)
 		assert.Equal(t, "app.plugin.extract.app_error", appErr.Id, appErr.Error())
 		require.Nil(t, actualManifest)
+	})
+
+	t.Run("too many files", func(t *testing.T) {
+		th := Setup(t)
+
+		manifestJSON, err := json.Marshal(&model.Manifest{Id: "toomanyfiles", Version: "1.0.0"})
+		require.NoError(t, err)
+		files := []testFile{{"plugin.json", string(manifestJSON)}}
+		for i := range maxPluginBundleFiles {
+			files = append(files, testFile{fmt.Sprintf("assets/%d.txt", i), ""})
+		}
+
+		actualManifest, appErr := th.App.ch.installPluginLocally(makeInMemoryGzipTarFile(t, files), installPluginLocallyOnlyIfNew)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.plugin.extract.too_large.app_error", appErr.Id, appErr.Error())
+		assert.Equal(t, http.StatusRequestEntityTooLarge, appErr.StatusCode)
+		require.Nil(t, actualManifest)
+
+		bundles, err := th.App.GetPluginsEnvironment().Available()
+		require.NoError(t, err)
+		for _, bundle := range bundles {
+			require.NotEqual(t, "toomanyfiles", bundle.Manifest.Id)
+		}
+	})
+
+	t.Run("extracted size limit", func(t *testing.T) {
+		th := Setup(t)
+
+		manifestJSON, err := json.Marshal(&model.Manifest{Id: "toolarge", Version: "1.0.0"})
+		require.NoError(t, err)
+		limit := maxPluginBundleExtractedSize(th.App.Config())
+
+		// Only the header of the big file is written, so a bundle within the limit fails
+		// later on the missing data rather than allocating gigabytes.
+		installWithTotalSize := func(t *testing.T, total int64) *model.AppError {
+			var buf bytes.Buffer
+			gzWriter := gzip.NewWriter(&buf)
+			tarWriter := tar.NewWriter(gzWriter)
+			require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "plugin.json", Mode: 0600, Size: int64(len(manifestJSON))}))
+			_, err := tarWriter.Write(manifestJSON)
+			require.NoError(t, err)
+			require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "big.bin", Mode: 0600, Size: total - int64(len(manifestJSON))}))
+			require.NoError(t, gzWriter.Close())
+
+			actualManifest, appErr := th.App.ch.installPluginLocally(bytes.NewReader(buf.Bytes()), installPluginLocallyOnlyIfNew)
+			require.NotNil(t, appErr)
+			require.Nil(t, actualManifest)
+			return appErr
+		}
+
+		t.Run("over the limit", func(t *testing.T) {
+			appErr := installWithTotalSize(t, limit+1)
+			assert.Equal(t, "app.plugin.extract.too_large.app_error", appErr.Id, appErr.Error())
+			assert.Equal(t, http.StatusRequestEntityTooLarge, appErr.StatusCode)
+		})
+
+		t.Run("at the limit", func(t *testing.T) {
+			appErr := installWithTotalSize(t, limit)
+			assert.Equal(t, "app.plugin.extract.app_error", appErr.Id, appErr.Error())
+		})
 	})
 
 	t.Run("missing manifest", func(t *testing.T) {
@@ -322,6 +384,46 @@ func TestInstallPluginLocally(t *testing.T) {
 			assertBundleInfoManifests(t, th, []*model.Manifest{manifest})
 		})
 	})
+}
+
+func TestExtractPluginSizeLimit(t *testing.T) {
+	mainHelper.Parallel(t)
+	manifestJSON, err := json.Marshal(&model.Manifest{Id: "toolarge", Version: "1.0.0"})
+	require.NoError(t, err)
+	bundle := makeInMemoryGzipTarFile(t, []testFile{
+		{"plugin.json", string(manifestJSON)},
+		{"server/dist/plugin-linux-amd64", "binary"},
+	})
+
+	t.Run("over the limit", func(t *testing.T) {
+		manifest, _, appErr := extractPlugin(bundle, t.TempDir(), int64(len(manifestJSON)))
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.plugin.extract.too_large.app_error", appErr.Id, appErr.Error())
+		assert.Equal(t, http.StatusRequestEntityTooLarge, appErr.StatusCode)
+		assert.Nil(t, manifest)
+	})
+
+	t.Run("at the limit", func(t *testing.T) {
+		manifest, _, appErr := extractPlugin(bundle, t.TempDir(), int64(len(manifestJSON)+len("binary")))
+		require.Nil(t, appErr)
+		assert.Equal(t, "toolarge", manifest.Id)
+	})
+}
+
+func TestMaxPluginBundleExtractedSize(t *testing.T) {
+	const gib = 1024 * 1024 * 1024
+	for name, tc := range map[string]struct {
+		maxFileSize int64
+		expected    int64
+	}{
+		"MaxFileSize below 1 GiB uses 4 GiB":        {maxFileSize: 100 * 1024 * 1024, expected: 4 * gib},
+		"MaxFileSize above 1 GiB uses 4 times that": {maxFileSize: 3 * gib, expected: 12 * gib},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg := &model.Config{FileSettings: model.FileSettings{MaxFileSize: model.NewPointer(tc.maxFileSize)}}
+			assert.Equal(t, tc.expected, maxPluginBundleExtractedSize(cfg))
+		})
+	}
 }
 
 func TestInstallPluginAlreadyActive(t *testing.T) {
