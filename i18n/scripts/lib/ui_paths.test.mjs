@@ -71,6 +71,20 @@ describe('ui paths', () => {
         assert.deepEqual(steps('Create block quotes using <code>></code>.'), []);
     });
 
+    test('markup around a path marks where it starts and ends', () => {
+        assert.deepEqual(steps('Go to <b>Settings > Display on mobile</b> to change it.'), ['Settings=user.settings.modal.title']);
+        assert.deepEqual(steps('Go to Settings > Display on mobile to change it.'), [
+            'Settings=user.settings.modal.title',
+            'Display=user.settings.modal.display+admin.sidebar.display',
+        ]);
+        assert.deepEqual(steps('Use **Sync** in Settings > Display, or **Profile > Security**.'), [
+            'Settings=user.settings.modal.title',
+            'Display=user.settings.modal.display+admin.sidebar.display',
+            'Profile=menu.profile',
+            'Security=menu.security',
+        ]);
+    });
+
     test('a locale\'s labels for a path, one key for each translation', () => {
         const labels = new Labels(repo, 'lt');
         assert.deepEqual(labels.of('In Settings > Display > Rich text editing').map(({step, labels: l}) => [step, l]), [

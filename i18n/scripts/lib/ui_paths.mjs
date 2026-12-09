@@ -57,12 +57,41 @@ export function labelIndex(tree) {
 
 const words = (text) => text.trim().split(/\s+/).filter(Boolean);
 
+// Markup and quotes mark out a path, so the step inside one is all of a label
+// or none: "**Settings > Advanced > Send Messages on CTRL+ENTER**". Asterisks,
+// backticks and straight quotes open and close in turn.
+const OPENING = /^(?:<[A-Za-z]|[“«„([])/u;
+const CLOSING = /^(?:<\/|[”»)\]])/u;
+const TOGGLING = /^(?:\*\*|[`"])$/u;
+
+/** text cut at its boundaries, as {chunk, opened, closed}: whether markup encloses it on either side. */
+function chunksOf(text) {
+    const out = [];
+    const open = new Map();
+    let start = 0;
+    let opened = false;
+    for (const m of text.matchAll(BOUNDARY)) {
+        let opens = OPENING.test(m[0]);
+        let closes = CLOSING.test(m[0]);
+        if (TOGGLING.test(m[0])) {
+            opens = !open.get(m[0]);
+            closes = !opens;
+            open.set(m[0], opens);
+        }
+        out.push({chunk: text.slice(start, m.index), opened, closed: closes});
+        start = m.index + m[0].length;
+        opened = opens;
+    }
+    out.push({chunk: text.slice(start), opened, closed: false});
+    return out;
+}
+
 /**
  * The steps of every path english contains that name a label in index, in
- * order, once each, as {step, keys}. The first and last steps of a path run
- * into the sentence around them, "go to Settings > Display > Rich text editing
- * to", so they are taken as the longest run of words next to the separator
- * that is a label.
+ * order, once each, as {step, keys}. Markup or quotes around a path mark where
+ * it starts and ends. Otherwise its first and last steps run into the sentence
+ * around them, "go to Settings > Display > Rich text editing to", so they are
+ * taken as the longest run of words next to the separator that is a label.
  */
 export function pathSteps(english, index) {
     const out = new Map();
@@ -73,14 +102,16 @@ export function pathSteps(english, index) {
         }
         return Boolean(keys);
     };
-    for (const chunk of flatten(english).split(BOUNDARY)) {
+    for (const {chunk, opened, closed} of chunksOf(flatten(english))) {
         const parts = chunk.split(SEPARATOR);
         if (parts.length < 2) {
             continue;
         }
         parts.forEach((part, i) => {
             const w = words(part);
-            if (i > 0 && i < parts.length - 1) {
+            const first = i === 0;
+            const last = i === parts.length - 1;
+            if ((!first && !last) || (first && opened) || (last && closed)) {
                 add(w.join(' '));
                 return;
             }
@@ -88,12 +119,12 @@ export function pathSteps(english, index) {
                 // A capitalized word beyond the match means it is part of a
                 // longer name, "View" in "View Statistics", unless it starts
                 // the clause: "Open Settings".
-                const next = i === 0 ? w[w.length - n - 1] : w[n];
-                const starts = i === 0 && n === w.length - 1;
+                const next = first ? w[w.length - n - 1] : w[n];
+                const starts = first && n === w.length - 1;
                 if (next && !starts && (/^\p{Lu}/u).test(next)) {
                     continue;
                 }
-                if (add((i === 0 ? w.slice(-n) : w.slice(0, n)).join(' '))) {
+                if (add((first ? w.slice(-n) : w.slice(0, n)).join(' '))) {
                     break;
                 }
             }
