@@ -92,6 +92,60 @@ test('MM-T268 Add a nickname', {tag: '@account_settings'}, async ({pw}) => {
     );
 });
 
+const usernameColor = 'rgb(63, 67, 80)';
+
+/**
+ * @objective Verify an @username stays visible in the center-channel color when names show as first and last.
+ */
+test('MM-T2060 username keeps the @ and center-channel color', {tag: '@account_settings'}, async ({pw}) => {
+    const {adminClient, user, userClient, team} = await pw.initSetup();
+    const other = await pw.createNewUserProfile(adminClient, {prefix: 'styled'});
+    await adminClient.addToTeam(team.id, other.id);
+    const channel = await userClient.createChannel(
+        pw.random.channel({
+            teamId: team.id,
+            name: 'styled-names',
+            displayName: 'Styled names',
+            type: 'O',
+            unique: true,
+        }),
+    );
+
+    // # Show first and last names, then open Add people and search for the other member
+    const {channelsPage, page} = await pw.testBrowser.login(user);
+    await channelsPage.goto(team.name, channel.name);
+    await channelsPage.toBeVisible();
+    const settings = await channelsPage.openSettings();
+    const display = await settings.openDisplayTab();
+    await display.teammateNameDisplayEditButton.click();
+    await display.container.getByRole('radio', {name: 'Show first and last name', exact: true}).check();
+    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await settings.close();
+    await channelsPage.centerView.header.openChannelMenu();
+    await page.locator('#channelMembers').click();
+    await channelsPage.sidebarRight.addMembersButton.click();
+    const addPeople = channelsPage.getAddPeopleToChannelModal();
+    await addPeople.toBeVisible();
+    await expect(addPeople.container).toContainText(`Add people to ${channel.display_name}`);
+    await addPeople.container.getByRole('combobox', {name: 'Search for people or groups'}).fill(other.username);
+
+    // * The @username is shown in the center-channel text color
+    const inviteName = addPeople.container.locator('.channel-invite__username').filter({hasText: `@${other.username}`});
+    await expect(inviteName).toBeVisible();
+    await expect(inviteName).toHaveCSS('color', usernameColor);
+    await page.keyboard.press('Escape');
+
+    // # Open Direct Messages and search for the same member
+    const direct = await channelsPage.openDirectChannelsModal();
+    await direct.fillSearchInput(other.username);
+
+    // * That row's @username uses the same color
+    const directName = direct.container.locator(`#displayedUserName${other.username}`);
+    await expect(directName).toContainText(`@${other.username}`);
+    await expect(directName).toHaveCSS('color', usernameColor);
+    await page.keyboard.press('Escape');
+});
+
 async function memberRow(channelsPage: ChannelsPage, username: string) {
     await channelsPage.sidebarLeft.teamMenuButton.click();
     await channelsPage.teamMenu.toBeVisible();
