@@ -159,6 +159,40 @@ test('MM-T2056 Username changes when viewed by other user', {tag: '@account_sett
     await expect(after.container.locator('#userPopoverUsername')).toContainText(nextUsername);
 });
 
+/**
+ * @objective Verify a username that contains a dash is shown in the account menu and in recent mentions.
+ */
+test('MM-T2053 a dashed username still shows in recent mentions', {tag: '@account_settings'}, async ({pw}) => {
+    const {user, team} = await pw.initSetup();
+    const nextUsername = `a-${user.username}`;
+    const message = `${nextUsername} test message!`;
+
+    // # Save a username that contains a dash, then post that username
+    const {channelsPage, page} = await pw.testBrowser.login(user);
+    await channelsPage.goto(team.name, 'off-topic');
+    await channelsPage.toBeVisible();
+    const profile = await channelsPage.openProfileModal();
+    await profile.openSection('username');
+    await replaceUsername(profile.usernameInput, nextUsername);
+    await profile.saveButton.click();
+    await expect(profile.container.locator('#usernameDesc')).toHaveText(nextUsername);
+    await profile.closeModal();
+    await page.reload();
+    await channelsPage.toBeVisible();
+    const menu = await channelsPage.openUserAccountMenu();
+    await expect(menu.container.getByText(`@${nextUsername}`)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await channelsPage.postMessage(message);
+    await channelsPage.globalHeader.recentMentionsButton.click();
+
+    // * Recent mentions shows the username and the message, then the panel closes
+    await channelsPage.searchResultsPanel.toBeVisible();
+    await expect(channelsPage.searchResultsPanel.getResultByText(message)).toBeVisible();
+    await expect(channelsPage.searchResultsPanel.container.getByText(nextUsername).first()).toBeVisible();
+    await channelsPage.globalHeader.recentMentionsButton.click();
+    await channelsPage.searchResultsPanel.notToBeVisible();
+});
+
 // The username field moves the caret to the end on focus, so fill() can append instead of replace.
 async function replaceUsername(input: Locator, value: string) {
     await input.click();
