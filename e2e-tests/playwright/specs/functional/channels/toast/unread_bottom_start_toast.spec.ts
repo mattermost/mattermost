@@ -11,7 +11,7 @@ import {
     scrollUntilNotificationSeparator,
     seedPosts,
     setupToastChannel,
-    waitForUnreadPosts,
+    waitForPostsInClient,
 } from './toast_helpers';
 
 async function preferNewestUnread(userId: string, userClient: PlaywrightClient4) {
@@ -43,8 +43,8 @@ test(
         await channelsPage.sidebarLeft.goToItem('off-topic');
         await channelsPage.centerView.header.toHaveTitle('Off-Topic');
         await channelsPage.page.setViewportSize({width: 1280, height: 640});
-        await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(8));
-        await waitForUnreadPosts(userClient, channel.id, user.id, 30);
+        const posts = await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(8));
+        await waitForPostsInClient(channelsPage.page, posts);
 
         // # Return, starting from the newest post
         await channelsPage.sidebarLeft.goToItem(channel.name);
@@ -79,8 +79,8 @@ test('MM-T4873_2 Unread with bottom start toast jumps to the new messages indica
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await channelsPage.centerView.header.toHaveTitle('Off-Topic');
     await channelsPage.page.setViewportSize({width: 1280, height: 640});
-    await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(8));
-    await waitForUnreadPosts(userClient, channel.id, user.id, 30);
+    const posts = await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(8));
+    await waitForPostsInClient(channelsPage.page, posts);
 
     // # Return
     await channelsPage.sidebarLeft.goToItem(channel.name);

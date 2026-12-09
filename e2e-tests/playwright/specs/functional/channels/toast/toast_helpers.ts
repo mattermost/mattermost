@@ -2,6 +2,8 @@
 // See LICENSE.txt for license information.
 
 import type {Locator, Page} from '@playwright/test';
+import type {Post} from '@mattermost/types/posts';
+import type {GlobalState} from '@mattermost/types/store';
 
 import {expect} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
@@ -106,6 +108,23 @@ export async function waitForUnreadPosts(
             return channel.total_msg_count - member.msg_count;
         })
         .toBeGreaterThanOrEqual(minimum);
+}
+
+/**
+ * After the first five posts of a burst, the webapp batches `posted` websocket events until 100ms after the last one,
+ * so the webapp stores them after the API calls return. Opening the channel before then renders the list without them.
+ */
+export async function waitForPostsInClient(page: Page, posts: Post[]) {
+    const postIds = posts.map((post) => post.id);
+    await expect
+        .poll(() =>
+            page.evaluate((ids) => {
+                const received = (window as unknown as {store: {getState(): GlobalState}}).store.getState().entities
+                    .posts.posts;
+                return ids.filter((id) => !received[id]).length;
+            }, postIds),
+        )
+        .toBe(0);
 }
 
 export async function seedPosts(
