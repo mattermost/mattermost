@@ -45,7 +45,12 @@ test('MM-T77 Consecutive message does not repeat profile info', {tag: '@messagin
  * @objective Verify a character key returns focus to the main message box and is typed there.
  */
 test('MM-T201 Focus move to main input box when a character key is selected', {tag: '@messaging'}, async ({pw}) => {
-    const {user, team} = await pw.initSetup();
+    const {user, userClient, team} = await pw.initSetup();
+
+    // # Turn off click to open threads: otherwise the click opens the thread and its reply box takes the keystroke
+    await userClient.savePreferences(user.id, [
+        {user_id: user.id, category: 'display_settings', name: 'click_to_reply', value: 'false'},
+    ]);
 
     // # Post a message and click it so focus leaves the composer
     const {channelsPage, page} = await pw.testBrowser.login(user);
@@ -53,11 +58,12 @@ test('MM-T201 Focus move to main input box when a character key is selected', {t
     await channelsPage.toBeVisible();
     await channelsPage.postMessage('Message');
     const post = await channelsPage.getLastPost();
+    const input = channelsPage.centerView.postCreate.input;
     await post.messageText.click();
+    await expect(input).not.toBeFocused();
     await page.keyboard.press('a');
 
     // * Verify the character was captured in the composer. The editor inside the textbox holds it.
-    const input = channelsPage.centerView.postCreate.input;
     await expect(input).toContainText('a');
 
     // # Open the post menu, then dismiss it
