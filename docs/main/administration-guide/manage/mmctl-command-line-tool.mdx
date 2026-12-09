@@ -7497,7 +7497,7 @@ mmctl user edit testuser --help
 
 **Description**
 
-Edit user authentication data. This command addresses the common customer pain point where SAML-authenticated users need to change their authentication information when SAML configuration uses email as the ID attribute, eliminating the need for direct database manipulation.
+Edit user authentication data, the ID that links a Mattermost account to the user's account in an SSO provider. Use it when that ID changes, for example when SAML uses email as the ID attribute and the user's email changes, or when a returning user's Entra ID account has a new object ID. See [Why can't a returning user log in with Entra ID?](/administration-guide/onboard/sso-entraid#why-cant-a-returning-user-log-in-with-entra-id)
 
 **Format**
 
@@ -7510,6 +7510,9 @@ mmctl user edit authdata [user] [authdata] [flags]
 ``` sh
 # Update SAML authentication data for a user
 mmctl user edit authdata john.doe newsamlid@example.com
+
+# Link a user to a new Entra ID object ID
+mmctl user edit authdata john.doe 6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b
 
 # Clear authentication data for a user
 mmctl user edit authdata john.doe ""
