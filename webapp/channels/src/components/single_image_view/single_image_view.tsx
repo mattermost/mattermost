@@ -10,7 +10,7 @@ import type {WrappedComponentProps} from 'react-intl';
 import type {FileInfo} from '@mattermost/types/files';
 
 import {Client4} from 'mattermost-redux/client';
-import {getFilePreviewUrl, getFileUrl, getFileThumbnailUrl, isUndecodableImage} from 'mattermost-redux/utils/file_utils';
+import {getFilePreviewUrl, getFileUrl, getFileThumbnailUrl, isEmptyImage} from 'mattermost-redux/utils/file_utils';
 
 import FileAttachment from 'components/file_attachment';
 import FilePreviewModal from 'components/file_preview_modal';
@@ -34,6 +34,9 @@ export interface Props extends PropsFromRedux {
     isEmbedVisible?: boolean;
     isInPermalink?: boolean;
     disableActions?: boolean;
+    disableDownload?: boolean;
+    handleFileDropdownOpened?: (open: boolean) => void;
+    overrideGenerateFileDownloadUrl?: (fileId: string) => string;
 }
 
 type State = {
@@ -44,6 +47,7 @@ type State = {
     };
     thumbnailCheckComplete: boolean;
     thumbnailRejected: boolean;
+    failedFileId?: string;
 };
 
 class SingleImageView extends React.PureComponent<Props & WrappedComponentProps, State> {
@@ -130,6 +134,12 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
         }
     };
 
+    imageLoadFailed = () => {
+        if (this.mounted) {
+            this.setState({failedFileId: this.props.fileInfo.id});
+        }
+    };
+
     handleImageClick = (e: (KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLDivElement | HTMLImageElement>)) => {
         e.preventDefault();
         this.openFilePreview();
@@ -193,7 +203,7 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
             );
         }
 
-        if (isUndecodableImage(fileInfo)) {
+        if (isEmptyImage(fileInfo) || this.state.failedFileId === fileInfo.id) {
             return (
                 <div className='post-image__columns clearfix'>
                     <FileAttachment
@@ -201,7 +211,11 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
                         index={0}
                         handleImageClick={this.openFilePreview}
                         disableThumbnail={true}
+                        disablePreview={fileInfo.delete_at > 0}
                         disableActions={this.props.disableActions}
+                        preventDownload={this.props.disableDownload}
+                        handleFileDropdownOpened={this.props.handleFileDropdownOpened}
+                        overrideGenerateFileDownloadUrl={this.props.overrideGenerateFileDownloadUrl}
                     />
                 </div>
             );
@@ -333,6 +347,7 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
                                     fileInfo={this.props.fileInfo}
                                     fileURL={fileURL}
                                     onImageLoaded={this.imageLoaded}
+                                    onImageLoadFail={this.imageLoadFailed}
                                     showLoader={this.props.isEmbedVisible}
                                     renderPlaceholderOnly={renderPlaceholderOnly}
                                     handleSmallImageContainer={true}

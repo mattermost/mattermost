@@ -38,17 +38,18 @@ describe('FileUtils', () => {
         expect(FileUtils.getFilePreviewUrl('id2')).toEqual('localhost/api/v4/files/id2/preview');
     });
 
-    describe('isUndecodableImage', () => {
+    describe('isEmptyImage', () => {
         test.each<[string, Partial<FileInfo>, boolean]>([
-            ['an empty PNG', {extension: 'png', has_preview_image: false, width: 0, height: 0, size: 0}, true],
-            ['a corrupt WebP', {extension: 'webp', has_preview_image: false, width: 0, height: 0}, true],
-            ['an image whose dimensions the API omitted', {extension: 'JPG', has_preview_image: undefined, width: undefined, height: undefined}, true],
-            ['an animated GIF with no generated preview', {extension: 'gif', has_preview_image: false, width: 200, height: 150}, false],
-            ['an image with a generated preview', {extension: 'png', has_preview_image: true, width: 300, height: 200}, false],
-            ['an SVG without dimensions', {extension: 'svg', has_preview_image: false, width: 0, height: 0}, false],
-            ['a non-image file', {extension: 'pdf', has_preview_image: false, width: 0, height: 0}, false],
+            ['a zero-byte PNG', {extension: 'png', size: 0}, true],
+            ['a zero-byte WebP', {extension: 'webp', size: 0}, true],
+            ['a zero-byte image with an uppercase extension', {extension: 'JPG', size: 0}, true],
+            ['an image the server stored no dimensions for, such as a 16-bit BMP', {extension: 'bmp', has_preview_image: false, width: 0, height: 0, size: 1234}, false],
+            ['an animated GIF with no generated preview', {extension: 'gif', has_preview_image: false, width: 200, height: 150, size: 25802}, false],
+            ['an image with a generated preview', {extension: 'png', has_preview_image: true, width: 300, height: 200, size: 656}, false],
+            ['a zero-byte SVG', {extension: 'svg', size: 0}, false],
+            ['a zero-byte non-image file', {extension: 'pdf', size: 0}, false],
         ])('%s', (_, fileInfo, expected) => {
-            expect(FileUtils.isUndecodableImage(TestHelper.getFileInfoMock(fileInfo))).toBe(expected);
+            expect(FileUtils.isEmptyImage(TestHelper.getFileInfoMock(fileInfo))).toBe(expected);
         });
     });
 

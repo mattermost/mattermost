@@ -22,6 +22,7 @@ interface Props {
     isDragging?: boolean;
     onWheel?: (e: WheelEvent) => void;
     onMouseDown?: (e: React.MouseEvent<HTMLElement>) => void;
+    onError?: () => void;
 }
 
 function buildTransform(scale?: number, translate?: {x: number; y: number}): string | undefined {
@@ -40,7 +41,7 @@ function buildTransform(scale?: number, translate?: {x: number; y: number}): str
     return parts.join(' ');
 }
 
-export default function ImagePreview({fileInfo, canDownloadFiles, scale, translate, isZoomed, isDragging, onWheel, onMouseDown}: Props) {
+export default function ImagePreview({fileInfo, canDownloadFiles, scale, translate, isZoomed, isDragging, onWheel, onMouseDown, onError}: Props) {
     const isExternalFile = !fileInfo.id;
 
     // React's synthetic wheel events are passive by default in modern React, so
@@ -101,6 +102,7 @@ export default function ImagePreview({fileInfo, canDownloadFiles, scale, transla
                     src={previewUrl}
                     style={imgStyle}
                     draggable={false}
+                    onError={onError}
                 />
             </span>
         );
@@ -125,6 +127,7 @@ export default function ImagePreview({fileInfo, canDownloadFiles, scale, transla
                 src={previewUrl}
                 style={imgStyle}
                 draggable={false}
+                onError={onError}
             />
         </a>
     );

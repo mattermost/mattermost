@@ -146,6 +146,24 @@ describe('components/view_image/ImagePreview', () => {
         expect(container.querySelector('img')!.getAttribute('src')).toMatch(/\/api\/v4\/files\/gif_file_id$/);
     });
 
+    test.each([
+        ['downloads are allowed', true],
+        ['downloads are disabled', false],
+    ])('should report an image that fails to load when %s', (_, canDownloadFiles) => {
+        const onError = jest.fn();
+        const {container} = render(
+            <ImagePreview
+                {...baseProps}
+                canDownloadFiles={canDownloadFiles}
+                onError={onError}
+            />,
+        );
+
+        fireEvent.error(container.querySelector('img')!);
+
+        expect(onError).toHaveBeenCalledTimes(1);
+    });
+
     test('should show the generated preview of an image that has one', () => {
         const props = {
             ...baseProps,

@@ -47,7 +47,12 @@ jest.mock('components/file_preview_modal/file_preview_modal_header/file_preview_
     mockHeader(props);
     return <div>{'File Preview Modal Header'}</div>;
 });
-jest.mock('components/file_preview_modal/image_preview', () => () => <div>{'Image Preview'}</div>);
+const mockImagePreview = jest.fn();
+const lastImagePreviewProps = () => mockImagePreview.mock.calls[mockImagePreview.mock.calls.length - 1][0];
+jest.mock('components/file_preview_modal/image_preview', () => (props: unknown) => {
+    mockImagePreview(props);
+    return <div>{'Image Preview'}</div>;
+});
 jest.mock('components/file_preview_modal/popover_bar', () => () => <div>{'Popover Bar'}</div>);
 
 describe('components/FilePreviewModal', () => {
@@ -230,7 +235,7 @@ describe('components/FilePreviewModal', () => {
             loadImageSpy.mockRestore();
         });
 
-        test('should show the generic file preview for an image the server could not decode, without fetching it', () => {
+        test('should show the generic file preview for an empty image, without fetching it', () => {
             const emptyImage = TestHelper.getFileInfoMock({id: 'empty_png', extension: 'png', has_preview_image: false, width: 0, height: 0, size: 0});
 
             const {ref} = renderModal({...baseProps, fileInfos: [emptyImage]});
@@ -251,6 +256,32 @@ describe('components/FilePreviewModal', () => {
             expect(loadImageSpy.mock.calls[0][0]).toMatch(/\/api\/v4\/files\/animated_gif$/);
             expect(screen.getByText('Image Preview')).toBeInTheDocument();
             expect(screen.getByText('Popover Bar')).toBeInTheDocument();
+        });
+
+        test('should still try to show a non-empty image the server stored no dimensions for', () => {
+            const bmp = TestHelper.getFileInfoMock({id: 'bmp_16bit', extension: 'bmp', has_preview_image: false, width: 0, height: 0, size: 1234});
+
+            const {ref} = renderModal({...baseProps, fileInfos: [bmp]});
+
+            expect(loadImageSpy.mock.calls[0][0]).toMatch(/\/api\/v4\/files\/bmp_16bit$/);
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(true);
+        });
+
+        test('should switch to the generic file preview when the image fails to render', () => {
+            const corruptImage = TestHelper.getFileInfoMock({id: 'corrupt_png', extension: 'png', has_preview_image: false, width: 0, height: 0, size: 1234});
+
+            const {ref} = renderModal({...baseProps, fileInfos: [corruptImage]});
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+
+            act(() => {
+                lastImagePreviewProps().onError();
+            });
+
+            expect(screen.getByText('File Info Preview')).toBeInTheDocument();
+            expect(screen.queryByText('Image Preview')).not.toBeInTheDocument();
+            expect(screen.queryByText('Popover Bar')).not.toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(false);
         });
 
         test('should still preview an external image, which has no file id or dimensions', () => {
