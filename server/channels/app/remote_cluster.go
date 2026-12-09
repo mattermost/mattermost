@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"encoding/base64"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/pkg/errors"
 
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
 
@@ -52,9 +54,7 @@ func (a *App) RegisterPluginForSharedChannels(rctx request.CTX, opts model.Regis
 	// When SiteURL is empty, fall back to the legacy single-remote behavior
 	// using the "plugin_" prefix. This preserves compatibility for older plugins
 	// that haven't been updated to provide a SiteURL.
-	if opts.SiteURL == "" {
-		opts.SiteURL = model.SiteURLPlugin + opts.PluginID
-	}
+	opts.SiteURL = cmp.Or(opts.SiteURL, model.SiteURLPlugin+opts.PluginID)
 
 	// Check if this SiteURL is already registered.
 	rc, err := a.Srv().Store().RemoteCluster().GetBySiteURL(opts.SiteURL)
@@ -188,8 +188,14 @@ func (a *App) UnregisterPluginRemoteForSharedChannels(pluginID, remoteID string)
 func (a *App) AddRemoteCluster(rc *model.RemoteCluster) (*model.RemoteCluster, *model.AppError) {
 	rc, err := a.Srv().Store().RemoteCluster().Save(rc)
 	if err != nil {
-		if sqlstore.IsUniqueConstraintError(errors.Cause(err), []string{sqlstore.RemoteClusterSiteURLUniqueIndex}) {
-			return nil, model.NewAppError("AddRemoteCluster", "api.remote_cluster.save_not_unique.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		var appErr *model.AppError
+		if errors.As(err, &appErr) {
+			return nil, appErr
+		}
+
+		var conflictErr *store.ErrConflict
+		if errors.As(err, &conflictErr) {
+			return nil, model.NewAppError("AddRemoteCluster", "api.remote_cluster.save_not_unique.app_error", nil, "", http.StatusConflict).Wrap(err)
 		}
 
 		return nil, model.NewAppError("AddRemoteCluster", "api.remote_cluster.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -372,6 +378,29 @@ func (a *App) CreateRemoteClusterInvite(remoteId, siteURL, token, password strin
 	}
 
 	return base64.URLEncoding.EncodeToString(encrypted), nil
+}
+
+// CreateRemoteClusterWithInvite builds the encrypted invite for rc before saving it, so a
+// failed invite never persists a remote cluster. Plugin remotes do not use invites and
+// should be added with AddRemoteCluster.
+func (a *App) CreateRemoteClusterWithInvite(rc *model.RemoteCluster, siteURL, password string) (*model.RemoteCluster, string, *model.AppError) {
+	if rc.RemoteId == "" {
+		rc.RemoteId = model.NewId()
+	}
+	if rc.Token == "" {
+		rc.Token = model.NewId()
+	}
+
+	inviteCode, appErr := a.CreateRemoteClusterInvite(rc.RemoteId, siteURL, rc.Token, password)
+	if appErr != nil {
+		return nil, "", appErr
+	}
+
+	rcSaved, appErr := a.AddRemoteCluster(rc)
+	if appErr != nil {
+		return nil, "", appErr
+	}
+	return rcSaved, inviteCode, nil
 }
 
 func (a *App) DecryptRemoteClusterInvite(inviteCode, password string) (*model.RemoteClusterInvite, *model.AppError) {

@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	testPropertyGroupName = "test_property_group"
+	testPropertyGroupName = model.AccessControlPropertyGroupName
 	testPropertyA         = "test_property_a"
 	testPropertyB         = "test_property_b"
 	testPropertyC         = "test_property_c"
@@ -32,9 +32,13 @@ var (
 
 func TestAttributesStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("RefreshAndGet", func(t *testing.T) { testAttributesStoreRefresh(t, rctx, ss) })
+	t.Run("GetChannelSubject", func(t *testing.T) { testAttributesStoreGetChannelSubject(t, rctx, ss) })
+	t.Run("EmptyMultiselect", func(t *testing.T) { testAttributesStoreEmptyMultiselect(t, rctx, ss) })
+	t.Run("DeletedOptions", func(t *testing.T) { testAttributesStoreDeletedOptions(t, rctx, ss) })
 	t.Run("SearchUsers", func(t *testing.T) { testAttributesStoreSearchUsers(t, rctx, ss, s) })
 	t.Run("SearchUsersBySubjectID", func(t *testing.T) { testAttributesStoreSearchUsersBySubjectID(t, rctx, ss, s) })
 	t.Run("GetChannelMembersToRemove", func(t *testing.T) { testAttributesStoreGetChannelMembersToRemove(t, rctx, ss, s) })
+	t.Run("GetTeamMembersToRemove", func(t *testing.T) { testAttributesStoreGetTeamMembersToRemove(t, rctx, ss, s) })
 }
 
 // To help mental model of the test users created by this function:
@@ -200,6 +204,40 @@ func createTestUsers(t *testing.T, rctx request.CTX, ss store.Store) ([]*model.U
 	}
 }
 
+// addOtherGroupUserValue gives userID a value in a user field outside the
+// access_control group, so the user has a second UserAttributeView row.
+func addOtherGroupUserValue(t *testing.T, ss store.Store, userID string) {
+	t.Helper()
+
+	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: "other_user_group", Version: model.PropertyGroupVersionV1})
+	require.NoError(t, err)
+	field, err := ss.PropertyField().Create(&model.PropertyField{
+		GroupID:    group.ID,
+		Name:       model.NewId(),
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+	})
+	require.NoError(t, err)
+	raw, err := json.Marshal("other_value")
+	require.NoError(t, err)
+	value, err := ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID:   userID,
+		TargetType: model.PropertyValueTargetTypeUser,
+		GroupID:    group.ID,
+		FieldID:    field.ID,
+		Value:      raw,
+	})
+	require.NoError(t, err)
+	require.NoError(t, ss.Attributes().RefreshAttributes())
+
+	t.Cleanup(func() {
+		require.NoError(t, ss.PropertyValue().Delete(group.ID, value.ID))
+		require.NoError(t, ss.PropertyField().Delete(group.ID, field.ID))
+		require.NoError(t, ss.Attributes().RefreshAttributes())
+	})
+}
+
 func testAttributesStoreRefresh(t *testing.T, rctx request.CTX, ss store.Store) {
 	users, groupID, cleanup := createTestUsers(t, rctx, ss)
 	t.Cleanup(cleanup)
@@ -210,7 +248,7 @@ func testAttributesStoreRefresh(t *testing.T, rctx request.CTX, ss store.Store) 
 
 		// Check if the attributes are set correctly
 		for _, user := range users {
-			subject, err := ss.Attributes().GetSubject(rctx, user.Id, groupID)
+			subject, err := ss.Attributes().GetSubject(rctx, user.Id, groupID, model.PropertyFieldObjectTypeUser)
 			require.NoError(t, err, "couldn't get subject")
 
 			require.Equal(t, user.Id, subject.ID)
@@ -219,10 +257,342 @@ func testAttributesStoreRefresh(t *testing.T, rctx request.CTX, ss store.Store) 
 	})
 
 	t.Run("Get non-existing subject", func(t *testing.T) {
-		subject, err := ss.Attributes().GetSubject(rctx, "non-existing-id", groupID)
+		subject, err := ss.Attributes().GetSubject(rctx, "non-existing-id", groupID, model.PropertyFieldObjectTypeUser)
 		require.Error(t, err, "expected error when getting non-existing subject")
 		require.IsType(t, &store.ErrNotFound{}, err, "expected not found error")
 		require.Nil(t, subject, "expected nil subject for non-existing ID")
+	})
+}
+
+// testAttributesStoreGetChannelSubject verifies the per-object-type view split
+// (migration 000223, which recreates both views 000216 introduced): a
+// channel-scoped attribute is readable via
+// GetSubject(..., "channel") from ChannelAttributeView, and is *not* visible
+// through the user view — proving the two views filter by ObjectType.
+func testAttributesStoreGetChannelSubject(t *testing.T, rctx request.CTX, ss store.Store) {
+	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV1})
+	require.NoError(t, err)
+	groupID := group.ID
+
+	field, err := ss.PropertyField().Create(&model.PropertyField{
+		GroupID:    groupID,
+		Name:       "channel_prop",
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeChannel,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+	})
+	require.NoError(t, err)
+
+	channelID := model.NewId()
+	val, err := json.Marshal("channel_value")
+	require.NoError(t, err)
+	pv, err := ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID:   channelID,
+		TargetType: model.PropertyValueTargetTypeChannel,
+		GroupID:    groupID,
+		FieldID:    field.ID,
+		Value:      val,
+	})
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		require.NoError(t, ss.PropertyValue().Delete(groupID, pv.ID))
+		require.NoError(t, ss.PropertyField().Delete(groupID, field.ID))
+	})
+
+	require.NoError(t, ss.Attributes().RefreshAttributes())
+
+	t.Run("channel view returns channel attributes", func(t *testing.T) {
+		subject, err := ss.Attributes().GetSubject(rctx, channelID, groupID, model.PropertyFieldObjectTypeChannel)
+		require.NoError(t, err)
+		require.Equal(t, channelID, subject.ID)
+		require.Equal(t, model.PropertyValueTargetTypeChannel, subject.Type)
+		require.Equal(t, "channel_value", subject.Attributes["channel_prop"])
+	})
+
+	t.Run("user view does not see the channel row", func(t *testing.T) {
+		subject, err := ss.Attributes().GetSubject(rctx, channelID, groupID, model.PropertyFieldObjectTypeUser)
+		require.Error(t, err)
+		require.IsType(t, &store.ErrNotFound{}, err)
+		require.Nil(t, subject)
+	})
+}
+
+// testAttributesStoreEmptyMultiselect pins the fail-closed contract for
+// multiselect attributes (migration 000223): an empty multiselect resolves to
+// NULL in the matview, never an empty array. The view builds the value with
+// jsonb_agg over the joined option rows, and jsonb_agg over zero rows yields
+// NULL — the multiselect branch has no NULLIF/COALESCE, unlike the graph branch
+// beside it, which wraps its aggregate so it projects an empty array instead.
+// A refactor that wrapped this one in
+// COALESCE(..., '[]') would silently flip fail-closed to fail-open (an empty tag
+// set would start satisfying an "in"/membership rule) with the rest of the suite
+// still green, so assert the NULL directly.
+func testAttributesStoreEmptyMultiselect(t *testing.T, rctx request.CTX, ss store.Store) {
+	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV1})
+	require.NoError(t, err)
+	groupID := group.ID
+
+	optID1, optID2 := model.NewId(), model.NewId()
+	field, err := ss.PropertyField().Create(&model.PropertyField{
+		GroupID: groupID,
+		Name:    "tags",
+		Type:    model.PropertyFieldTypeMultiselect,
+		Attrs: map[string]any{"options": []any{
+			map[string]any{"id": optID1, "name": "blue", "color": ""},
+			map[string]any{"id": optID2, "name": "green", "color": ""},
+		}},
+		ObjectType: model.PropertyFieldObjectTypeChannel,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+	})
+	require.NoError(t, err)
+
+	emptyChannelID := model.NewId()
+	fullChannelID := model.NewId()
+
+	emptyVal, err := json.Marshal([]string{})
+	require.NoError(t, err)
+	fullVal, err := json.Marshal([]string{optID1, optID2})
+	require.NoError(t, err)
+
+	pvEmpty, err := ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID:   emptyChannelID,
+		TargetType: model.PropertyValueTargetTypeChannel,
+		GroupID:    groupID,
+		FieldID:    field.ID,
+		Value:      emptyVal,
+	})
+	require.NoError(t, err)
+	pvFull, err := ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID:   fullChannelID,
+		TargetType: model.PropertyValueTargetTypeChannel,
+		GroupID:    groupID,
+		FieldID:    field.ID,
+		Value:      fullVal,
+	})
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		require.NoError(t, ss.PropertyValue().Delete(groupID, pvEmpty.ID))
+		require.NoError(t, ss.PropertyValue().Delete(groupID, pvFull.ID))
+		require.NoError(t, ss.PropertyField().Delete(groupID, field.ID))
+	})
+
+	require.NoError(t, ss.Attributes().RefreshAttributes())
+
+	t.Run("empty multiselect resolves to NULL, not []", func(t *testing.T) {
+		subject, err := ss.Attributes().GetSubject(rctx, emptyChannelID, groupID, model.PropertyFieldObjectTypeChannel)
+		require.NoError(t, err)
+		// nil (JSON null), never []any{} — an empty slice would satisfy a
+		// membership rule and open the fail-open hole this test guards.
+		require.Nil(t, subject.Attributes["tags"])
+	})
+
+	t.Run("populated multiselect resolves to option names", func(t *testing.T) {
+		subject, err := ss.Attributes().GetSubject(rctx, fullChannelID, groupID, model.PropertyFieldObjectTypeChannel)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []any{"blue", "green"}, subject.Attributes["tags"])
+	})
+}
+
+// testAttributesStoreDeletedOptions pins migration 000246 (MM-71837): an attribute whose value names
+// an option that is not live is left out of the views, so a deleted option cannot make a comparison
+// pass, negated or not. Leaving it out rather than projecting what is left of the value costs the
+// options a multiselect or graph still holds. A select or rank naming no live option is left out
+// whatever its shape; an empty multiselect or graph projects as before.
+func testAttributesStoreDeletedOptions(t *testing.T, rctx request.CTX, ss store.Store) {
+	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV1})
+	require.NoError(t, err)
+	groupID := group.ID
+
+	newField := func(t *testing.T, fieldType model.PropertyFieldType, objectType string, linkedTo *model.PropertyField, options ...map[string]any) *model.PropertyField {
+		t.Helper()
+		field := &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "f_" + model.NewId(),
+			Type:       fieldType,
+			ObjectType: objectType,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		}
+		if len(options) > 0 {
+			list := make([]any, len(options))
+			for i, o := range options {
+				list[i] = o
+			}
+			field.Attrs = map[string]any{"options": list}
+		}
+		if linkedTo != nil {
+			field.LinkedFieldID = &linkedTo.ID
+		}
+		created, cErr := ss.PropertyField().Create(field)
+		require.NoError(t, cErr)
+		t.Cleanup(func() { require.NoError(t, ss.PropertyField().Delete(groupID, created.ID)) })
+		return created
+	}
+	opt := func(name string, extra ...any) map[string]any {
+		o := map[string]any{"id": model.NewId(), "name": name}
+		for i := 0; i+1 < len(extra); i += 2 {
+			o[extra[i].(string)] = extra[i+1]
+		}
+		return o
+	}
+	id := func(o map[string]any) string { return o["id"].(string) }
+	set := func(t *testing.T, field *model.PropertyField, targetID string, value any) {
+		t.Helper()
+		raw, mErr := json.Marshal(value)
+		require.NoError(t, mErr)
+		pv, cErr := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   targetID,
+			TargetType: field.ObjectType,
+			GroupID:    groupID,
+			FieldID:    field.ID,
+			Value:      raw,
+		})
+		require.NoError(t, cErr)
+		t.Cleanup(func() { require.NoError(t, ss.PropertyValue().Delete(groupID, pv.ID)) })
+	}
+	deleteOptions := func(t *testing.T, field *model.PropertyField, options ...map[string]any) {
+		t.Helper()
+		current, gErr := ss.PropertyField().Get(rctx, groupID, field.ID)
+		require.NoError(t, gErr)
+		ids := make([]string, len(options))
+		for i, o := range options {
+			ids[i] = id(o)
+		}
+		require.NoError(t, ss.PropertyField().DeleteOptions(groupID, field.ID, current.UpdateAt, ids))
+	}
+	attributes := func(t *testing.T, targetID, objectType string) (map[string]any, bool) {
+		t.Helper()
+		subject, gErr := ss.Attributes().GetSubject(rctx, targetID, groupID, objectType)
+		if gErr != nil {
+			require.IsType(t, &store.ErrNotFound{}, gErr)
+			return nil, false
+		}
+		return subject.Attributes, true
+	}
+
+	gone, kept := opt("gone"), opt("kept")
+	selectField := newField(t, model.PropertyFieldTypeSelect, model.PropertyFieldObjectTypeUser, nil, gone, kept)
+	// Option IDs are unique only within a field, so an unrelated field's live option can carry
+	// gone's ID without keeping gone live.
+	newField(t, model.PropertyFieldTypeSelect, model.PropertyFieldObjectTypeUser, nil, map[string]any{"id": id(gone), "name": "gone"})
+	low, high := opt("Low", "rank", 1), opt("High", "rank", 2)
+	rankField := newField(t, model.PropertyFieldTypeRank, model.PropertyFieldObjectTypeUser, nil, low, high)
+	blue, green := opt("blue"), opt("green")
+	multiField := newField(t, model.PropertyFieldTypeMultiselect, model.PropertyFieldObjectTypeUser, nil, blue, green)
+	g1, g2, g3 := opt("g1"), opt("g2"), opt("g3")
+	graphField := newField(t, model.PropertyFieldTypeGraph, model.PropertyFieldObjectTypeUser, nil, g1, g2, g3)
+	textField := newField(t, model.PropertyFieldTypeText, model.PropertyFieldObjectTypeUser, nil)
+	t1 := opt("t1")
+	template := newField(t, model.PropertyFieldTypeSelect, model.PropertyFieldObjectTypeTemplate, nil, t1)
+	linkedField := newField(t, model.PropertyFieldTypeSelect, model.PropertyFieldObjectTypeUser, template)
+	channelGone, channelKept := opt("c_gone"), opt("c_kept")
+	channelField := newField(t, model.PropertyFieldTypeSelect, model.PropertyFieldObjectTypeChannel, nil, channelGone, channelKept)
+
+	heldSelect, heldRank, heldMulti, heldGraph := model.NewId(), model.NewId(), model.NewId(), model.NewId()
+	heldNothing, heldLive, onlyDeleted, channelID := model.NewId(), model.NewId(), model.NewId(), model.NewId()
+
+	set(t, selectField, heldSelect, id(gone))
+	set(t, textField, heldSelect, "still here")
+	set(t, rankField, heldRank, id(high))
+	set(t, multiField, heldMulti, []string{id(blue), id(green)})
+	set(t, graphField, heldGraph, []string{id(g1), id(g2)})
+	set(t, multiField, heldNothing, []string{})
+	set(t, graphField, heldNothing, []string{})
+	set(t, selectField, heldLive, id(kept))
+	set(t, multiField, heldLive, []string{id(blue)})
+	set(t, graphField, heldLive, []string{id(g3)})
+	set(t, linkedField, heldLive, id(t1))
+	set(t, selectField, onlyDeleted, id(gone))
+	set(t, channelField, channelID, id(channelGone))
+
+	shapes := []struct {
+		name  string
+		field *model.PropertyField
+		value any
+	}{
+		{"an empty select", selectField, ""},
+		{"a null select", selectField, nil},
+		{"a numeric select", selectField, 3},
+		{"a select holding an array", selectField, []string{id(kept)}},
+		{"a null rank", rankField, nil},
+		{"a rank holding an array", rankField, []string{id(low)}},
+	}
+	shapeTargets := make([]string, len(shapes))
+	for i, s := range shapes {
+		shapeTargets[i] = model.NewId()
+		set(t, s.field, shapeTargets[i], s.value)
+		set(t, textField, shapeTargets[i], "still here")
+	}
+
+	require.NoError(t, ss.Attributes().RefreshAttributes())
+	before, ok := attributes(t, heldMulti, model.PropertyFieldObjectTypeUser)
+	require.True(t, ok)
+	require.ElementsMatch(t, []any{"blue", "green"}, before[multiField.Name])
+
+	deleteOptions(t, selectField, gone)
+	deleteOptions(t, rankField, high)
+	deleteOptions(t, multiField, green)
+	deleteOptions(t, graphField, g1, g2)
+	deleteOptions(t, channelField, channelGone)
+	require.NoError(t, ss.Attributes().RefreshAttributes())
+
+	t.Run("a deleted select is left out, and the subject keeps its other attributes", func(t *testing.T) {
+		attrs, ok := attributes(t, heldSelect, model.PropertyFieldObjectTypeUser)
+		require.True(t, ok)
+		require.NotContains(t, attrs, selectField.Name)
+		require.Equal(t, "still here", attrs[textField.Name])
+	})
+
+	t.Run("a deleted rank is left out", func(t *testing.T) {
+		_, ok := attributes(t, heldRank, model.PropertyFieldObjectTypeUser)
+		require.False(t, ok, "the subject held nothing else, so it should have no row")
+	})
+
+	t.Run("a multiselect that lost one of its two options is left out whole", func(t *testing.T) {
+		_, ok := attributes(t, heldMulti, model.PropertyFieldObjectTypeUser)
+		require.False(t, ok)
+	})
+
+	t.Run("a graph value whose options are all deleted is left out", func(t *testing.T) {
+		_, ok := attributes(t, heldGraph, model.PropertyFieldObjectTypeUser)
+		require.False(t, ok)
+	})
+
+	t.Run("a subject holding only a deleted option has no row", func(t *testing.T) {
+		_, ok := attributes(t, onlyDeleted, model.PropertyFieldObjectTypeUser)
+		require.False(t, ok)
+	})
+
+	t.Run("a select or rank naming no live option is left out whatever its shape", func(t *testing.T) {
+		for i, s := range shapes {
+			attrs, ok := attributes(t, shapeTargets[i], model.PropertyFieldObjectTypeUser)
+			require.True(t, ok, s.name)
+			require.NotContains(t, attrs, s.field.Name, s.name)
+			require.Equal(t, "still here", attrs[textField.Name], s.name)
+		}
+	})
+
+	t.Run("an empty multiselect and graph project as before", func(t *testing.T) {
+		attrs, ok := attributes(t, heldNothing, model.PropertyFieldObjectTypeUser)
+		require.True(t, ok)
+		require.Contains(t, attrs, multiField.Name)
+		require.Nil(t, attrs[multiField.Name])
+		require.Equal(t, []any{}, attrs[graphField.Name])
+	})
+
+	t.Run("live options project as before, a linked field's included", func(t *testing.T) {
+		attrs, ok := attributes(t, heldLive, model.PropertyFieldObjectTypeUser)
+		require.True(t, ok)
+		require.Equal(t, "kept", attrs[selectField.Name])
+		require.Equal(t, []any{"blue"}, attrs[multiField.Name])
+		require.Equal(t, []any{id(g3)}, attrs[graphField.Name])
+		require.Equal(t, "t1", attrs[linkedField.Name])
+	})
+
+	t.Run("a channel holding a deleted option is left out of the channel view", func(t *testing.T) {
+		_, ok := attributes(t, channelID, model.PropertyFieldObjectTypeChannel)
+		require.False(t, ok)
 	})
 }
 
@@ -312,6 +682,55 @@ func testAttributesStoreSearchUsers(t *testing.T, rctx request.CTX, ss store.Sto
 			require.Equal(t, int64(2), count, "expected count 2 user with the query")
 		}
 	})
+
+	// Regression test: pagination must page on Users.Id, not the LEFT-JOINed
+	// UserAttributeView.TargetID. A user with no custom-attribute row has a NULL
+	// TargetID, so a "TargetID > cursor" predicate silently drops them from
+	// every page. Native-only policies (e.g. user.verified) match exactly such
+	// users, and the membership sync always seeds a cursor, so this manifested
+	// as the sync adding zero members while the Test modal (no cursor) showed
+	// the full set.
+	t.Run("Search paginates users with no attribute row", func(t *testing.T) {
+		// A fresh user with no custom attributes => no UserAttributeView row.
+		u := model.User{Email: MakeEmail(), Username: model.NewUsername()}
+		_, err := ss.User().Save(rctx, &u)
+		require.NoError(t, err, "couldn't save attribute-less user")
+		t.Cleanup(func() {
+			require.NoError(t, ss.User().PermanentDelete(rctx, u.Id), "couldn't delete attribute-less user")
+		})
+
+		require.NoError(t, ss.Attributes().RefreshAttributes(), "couldn't refresh attributes")
+
+		// Native-style predicate against the Users table; matches the user above
+		// despite the missing UserAttributeView row.
+		subjects, _, err := ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{
+			Query: "Users.Email = $1::text",
+			Args:  []any{u.Email},
+			Cursor: model.SubjectCursor{
+				TargetID: strings.Repeat("0", 26),
+			},
+		})
+		require.NoError(t, err, "couldn't search attribute-less user with cursor")
+		require.Len(t, subjects, 1, "attribute-less user must be returned despite the pagination cursor")
+		require.Equal(t, u.Id, subjects[0].Id, "expected the attribute-less user")
+	})
+
+	t.Run("Search ignores user attributes from other groups", func(t *testing.T) {
+		addOtherGroupUserValue(t, ss, users[0].Id)
+
+		subjects, count, err := ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{})
+		require.NoError(t, err)
+		require.Len(t, subjects, 4, "a user with values in another group must be listed once")
+		require.Equal(t, int64(4), count)
+
+		subjects, count, err = ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{
+			Query: "Attributes ->> '" + testPropertyA + "' = $1::text",
+			Args:  []any{testPropertyValueA1},
+		})
+		require.NoError(t, err)
+		require.Len(t, subjects, 2)
+		require.Equal(t, int64(2), count)
+	})
 }
 
 func testAttributesStoreGetChannelMembersToRemove(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
@@ -397,6 +816,179 @@ func testAttributesStoreGetChannelMembersToRemove(t *testing.T, rctx request.CTX
 		})
 		require.NoError(t, err, "couldn't get channel members to remove")
 		require.Len(t, members, 2, "expected 2 channel member to remove")
+	})
+
+	// Regression test: a native-attribute policy resolves against the Users
+	// table (the query is joined to Users), and a member with no UserAttributeView
+	// row who satisfies it must NOT be removed. Before the fix, native columns
+	// failed to resolve (no Users join) and the "OR UserAttributeView.TargetID IS
+	// NULL" clause removed attribute-less members outright.
+	t.Run("native policy keeps members with no attribute row", func(t *testing.T) {
+		extra := model.User{Email: MakeEmail(), Username: model.NewUsername()}
+		_, err := ss.User().Save(rctx, &extra)
+		require.NoError(t, err, "couldn't save attribute-less member")
+		_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{
+			ChannelId:   ch.Id,
+			UserId:      extra.Id,
+			NotifyProps: defaultNotifyProps,
+		})
+		require.NoError(t, err, "couldn't add attribute-less member")
+		t.Cleanup(func() {
+			require.NoError(t, ss.Channel().RemoveMember(rctx, ch.Id, extra.Id), "couldn't remove attribute-less member")
+			require.NoError(t, ss.User().PermanentDelete(rctx, extra.Id), "couldn't delete attribute-less member")
+		})
+
+		require.NoError(t, ss.Attributes().RefreshAttributes(), "couldn't refresh attributes")
+
+		// Native-style predicate satisfied by every active user, including the
+		// attribute-less member.
+		members, err := ss.Attributes().GetChannelMembersToRemove(rctx, ch.Id, model.SubjectSearchOptions{
+			Query: "Users.DeleteAt = $1::bigint",
+			Args:  []any{int64(0)},
+		})
+		require.NoError(t, err, "native removal query must not error")
+		require.Empty(t, members, "members satisfying a native policy must not be removed, even without an attribute row")
+	})
+
+	t.Run("user attributes from other groups don't get a qualifying member removed", func(t *testing.T) {
+		addOtherGroupUserValue(t, ss, users[0].Id)
+
+		members, err := ss.Attributes().GetChannelMembersToRemove(rctx, ch.Id, model.SubjectSearchOptions{
+			Query: "Attributes ->> '" + testPropertyA + "' = $1::text",
+			Args:  []any{testPropertyValueA1},
+		})
+		require.NoError(t, err)
+		require.Len(t, members, 1)
+		require.Equal(t, users[1].Id, members[0].UserId)
+	})
+}
+
+func testAttributesStoreGetTeamMembersToRemove(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	users, _, cleanup := createTestUsers(t, rctx, ss)
+	t.Cleanup(cleanup)
+	require.Len(t, users, 3, "expected 3 users")
+
+	err := ss.Attributes().RefreshAttributes()
+	require.NoError(t, err, "couldn't refresh attributes")
+
+	// Use a fresh team so membership is exactly the three users below,
+	// independent of createTestUsers seeding members into testTeamID.
+	teamID := model.NewId()
+	for _, u := range users {
+		_, nErr := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: u.Id}, 1000)
+		require.NoError(t, nErr, "couldn't save team member")
+	}
+	t.Cleanup(func() {
+		for _, u := range users {
+			dErr := ss.Team().RemoveMember(rctx, teamID, u.Id)
+			require.NoError(t, dErr, "couldn't delete team member")
+		}
+	})
+
+	t.Run("Get team members to remove single attribute", func(t *testing.T) {
+		query := "Attributes ->> '" + testPropertyA + "' = $1::text"
+		members, err := ss.Attributes().GetTeamMembersToRemove(rctx, teamID, model.SubjectSearchOptions{
+			Query: query,
+			Args:  []any{testPropertyValueA1},
+		})
+		require.NoError(t, err, "couldn't get team members to remove")
+		require.Len(t, members, 1, "expected 1 team member to remove")
+	})
+
+	t.Run("Get team members to remove multiple attribute", func(t *testing.T) {
+		query := "Attributes ->> '" + testPropertyA + "' = $1::text AND Attributes ->> '" + testPropertyB + "' = $2::text"
+		members, err := ss.Attributes().GetTeamMembersToRemove(rctx, teamID, model.SubjectSearchOptions{
+			Query: query,
+			Args:  []any{testPropertyValueA1, testPropertyValueB1},
+		})
+		require.NoError(t, err, "couldn't get team members to remove")
+		require.Len(t, members, 2, "expected 2 team members to remove")
+	})
+
+	t.Run("Get team members to remove with empty query", func(t *testing.T) {
+		members, err := ss.Attributes().GetTeamMembersToRemove(rctx, teamID, model.SubjectSearchOptions{
+			Query: "",
+		})
+		require.NoError(t, err, "couldn't get team members to remove")
+		require.Len(t, members, 3, "expected all 3 team members to remove")
+	})
+
+	t.Run("Get team members to remove honors limit and cursor", func(t *testing.T) {
+		first, err := ss.Attributes().GetTeamMembersToRemove(rctx, teamID, model.SubjectSearchOptions{
+			Limit: 1,
+		})
+		require.NoError(t, err, "couldn't get team members to remove")
+		require.Len(t, first, 1, "expected the limit to cap results at 1")
+
+		second, err := ss.Attributes().GetTeamMembersToRemove(rctx, teamID, model.SubjectSearchOptions{
+			Limit: 10,
+			Cursor: model.SubjectCursor{
+				TargetID: first[0].UserId,
+			},
+		})
+		require.NoError(t, err, "couldn't get team members to remove")
+		require.Len(t, second, 2, "expected the remaining 2 members after the cursor")
+		for _, m := range second {
+			require.Greater(t, m.UserId, first[0].UserId, "cursor must exclude already-seen members")
+		}
+	})
+
+	t.Run("Get team members to remove excludes soft-deleted members", func(t *testing.T) {
+		// TeamMembers are soft-deleted, so a former member keeps a row with
+		// DeleteAt != 0. Such rows must never be returned as removal candidates.
+		removed := users[0]
+		require.NoError(t, ss.Team().RemoveMember(rctx, teamID, removed.Id), "couldn't soft-delete team member")
+		t.Cleanup(func() {
+			_, nErr := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: removed.Id}, 1000)
+			require.NoError(t, nErr, "couldn't restore team member")
+		})
+
+		members, err := ss.Attributes().GetTeamMembersToRemove(rctx, teamID, model.SubjectSearchOptions{})
+		require.NoError(t, err, "couldn't get team members to remove")
+		require.Len(t, members, 2, "soft-deleted member must be excluded")
+		for _, m := range members {
+			require.NotEqual(t, removed.Id, m.UserId, "soft-deleted member must not appear")
+		}
+	})
+
+	// Regression test: a native-attribute policy resolves against the Users
+	// table (the query is joined to Users), and a member with no UserAttributeView
+	// row who satisfies it must NOT be removed. Before the fix, native columns
+	// failed to resolve (no Users join) and the "OR UserAttributeView.TargetID IS
+	// NULL" clause removed attribute-less members outright.
+	t.Run("native policy keeps members with no attribute row", func(t *testing.T) {
+		extra := model.User{Email: MakeEmail(), Username: model.NewUsername()}
+		_, err := ss.User().Save(rctx, &extra)
+		require.NoError(t, err, "couldn't save attribute-less member")
+		_, nErr := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: extra.Id}, 1000)
+		require.NoError(t, nErr, "couldn't add attribute-less member")
+		t.Cleanup(func() {
+			require.NoError(t, ss.Team().RemoveMember(rctx, teamID, extra.Id), "couldn't remove attribute-less member")
+			require.NoError(t, ss.User().PermanentDelete(rctx, extra.Id), "couldn't delete attribute-less member")
+		})
+
+		require.NoError(t, ss.Attributes().RefreshAttributes(), "couldn't refresh attributes")
+
+		// Native-style predicate satisfied by every active user, including the
+		// attribute-less member.
+		members, err := ss.Attributes().GetTeamMembersToRemove(rctx, teamID, model.SubjectSearchOptions{
+			Query: "Users.DeleteAt = $1::bigint",
+			Args:  []any{int64(0)},
+		})
+		require.NoError(t, err, "native removal query must not error")
+		require.Empty(t, members, "members satisfying a native policy must not be removed, even without an attribute row")
+	})
+
+	t.Run("user attributes from other groups don't get a qualifying member removed", func(t *testing.T) {
+		addOtherGroupUserValue(t, ss, users[0].Id)
+
+		members, err := ss.Attributes().GetTeamMembersToRemove(rctx, teamID, model.SubjectSearchOptions{
+			Query: "Attributes ->> '" + testPropertyA + "' = $1::text",
+			Args:  []any{testPropertyValueA1},
+		})
+		require.NoError(t, err)
+		require.Len(t, members, 1)
+		require.Equal(t, users[1].Id, members[0].UserId)
 	})
 }
 

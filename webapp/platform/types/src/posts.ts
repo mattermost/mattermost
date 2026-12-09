@@ -4,6 +4,7 @@
 import type {Channel, ChannelType} from './channels';
 import type {CustomEmoji} from './emojis';
 import type {FileInfo} from './files';
+import type {PropertyValue} from './properties';
 import type {Reaction} from './reactions';
 import type {TeamType} from './teams';
 import type {UserProfile} from './users';
@@ -57,13 +58,13 @@ export type PostAcknowledgement = {
     post_id: Post['id'];
     user_id: UserProfile['id'];
     acknowledged_at: number;
-}
+};
 
 export type PostPriorityMetadata = {
-    priority: PostPriority|'';
+    priority: PostPriority | '';
     requested_ack?: boolean;
     persistent_notifications?: boolean;
-}
+};
 
 export type PostTranslation = {
     object?: {
@@ -85,6 +86,53 @@ export type PostMetadata = {
     expire_at?: number;
     recipients?: string[];
     redacted_file_count?: number;
+    property_values?: Array<PropertyValue<unknown>>;
+    property_values_unavailable?: boolean;
+    entities?: PostEntity[];
+};
+
+export type EntityBadge = {
+    text?: string;
+    icon?: string;
+    color?: 'none' | 'low' | 'medium' | 'high' | 'critical';
+};
+
+export type PostEntity = {
+    id: string;
+    start: number;
+    end: number;
+    type_ids: string[];
+    matcher_id: string;
+    value: string;
+    url?: string;
+    display_name?: string;
+    title?: string;
+    has_card?: boolean;
+    badge?: EntityBadge;
+};
+
+export type EntityCard = {
+    type_id: string;
+    value: string;
+    title: string;
+    summary?: string;
+    score?: string;
+    severity?: string;
+    exploited?: boolean;
+    rows?: Array<{label: string; value: string; type_id?: string; short?: boolean}>;
+    vector?: Array<{metric: string; value: string; severe?: boolean}>;
+    related?: Array<{label: string; text?: string; value?: string; url?: string; type_id?: string}>;
+    sections?: Array<{title: string; count: number; url?: string; items?: Array<{head?: string; text?: string; url?: string}>}>;
+
+    /** Mattermost Blocks body. When set, preferred over summary/rows/vector/sections. */
+    blocks?: unknown[];
+    url?: string;
+    map?: {
+        kind: string;
+        points?: Array<{lat: number; lon: number; label?: string}>;
+        geojson?: unknown;
+    };
+    instant?: number;
 };
 
 export type Post = {
@@ -135,7 +183,7 @@ export type PostList = {
 
 export type PaginatedPostList = PostList & {
     has_next: boolean;
-}
+};
 
 export type PostSearchResults = PostList & {
     matches: RelationOneToOne<Post, string[]>;
@@ -179,7 +227,7 @@ export declare type OpenGraphMetadataImage = {
     type?: string;
     height?: number;
     width?: number;
-}
+};
 
 export declare type OpenGraphMetadata = {
     type?: string;
@@ -217,16 +265,16 @@ export type PostAnalytics = {
     post_id: string;
     user_actual_id: string;
     root_id: string;
-    priority?: PostPriority|'';
+    priority?: PostPriority | '';
     requested_ack?: boolean;
     persistent_notifications?: boolean;
-}
+};
 export type ActivityEntry = {
     postType: Post['type'];
     actorId: string[];
     userIds: string[];
     usernames: string[];
-}
+};
 
 export type PostInfo = {
     channel_id: string;
@@ -237,11 +285,11 @@ export type PostInfo = {
     team_type: TeamType;
     team_display_name: string;
     has_joined_team: boolean;
-}
+};
 
 export type NotificationStatus = 'error' | 'not_sent' | 'unsupported' | 'success';
 export type NotificationResult = {
     status: NotificationStatus;
     reason?: string;
     data?: string;
-}
+};

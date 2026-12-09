@@ -16,16 +16,16 @@ Options
 
 ::
 
-      --config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
-      --disable-pager                disables paged output
-  -h, --help                         help for mmctl
-      --insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
-      --insecure-tls-version         allows to use TLS versions 1.0 and 1.1
-      --json                         the output format will be in json format
-      --local                        allows communicating with the server through a unix socket
-      --quiet                        prevent mmctl to generate output for the commands
-      --strict                       will only run commands if the mmctl version matches the server one
-      --suppress-warnings            disables printing warning messages
+      --config string                             path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+      --disable-pager[=true|false]                disables paged output
+  -h, --help[=true|false]                         help for mmctl
+      --insecure-sha1-intermediate[=true|false]   allows to use insecure TLS protocols, such as SHA-1
+      --insecure-tls-version[=true|false]         allows to use TLS versions 1.0 and 1.1
+      --json[=true|false]                         the output format will be in json format
+      --local[=true|false]                        allows communicating with the server through a unix socket
+      --quiet[=true|false]                        prevent mmctl to generate output for the commands
+      --strict[=true|false]                       will only run commands if the mmctl version matches the server one
+      --suppress-warnings[=true|false]            disables printing warning messages
 
 SEE ALSO
 ~~~~~~~~
@@ -41,6 +41,7 @@ SEE ALSO
 * `mmctl export <mmctl_export.rst>`_ 	 - Management of exports
 * `mmctl extract <mmctl_extract.rst>`_ 	 - Management of content extraction job.
 * `mmctl group <mmctl_group.rst>`_ 	 - Management of groups
+* `mmctl health <mmctl_health.rst>`_ 	 - Inspect workspace health findings
 * `mmctl import <mmctl_import.rst>`_ 	 - Management of imports
 * `mmctl integrity <mmctl_integrity.rst>`_ 	 - Check database records integrity.
 * `mmctl job <mmctl_job.rst>`_ 	 - Management of jobs
@@ -51,6 +52,7 @@ SEE ALSO
 * `mmctl permissions <mmctl_permissions.rst>`_ 	 - Management of permissions
 * `mmctl plugin <mmctl_plugin.rst>`_ 	 - Management of plugins
 * `mmctl post <mmctl_post.rst>`_ 	 - Management of posts
+* `mmctl report <mmctl_report.rst>`_ 	 - Reporting commands
 * `mmctl roles <mmctl_roles.rst>`_ 	 - Manage user roles
 * `mmctl saml <mmctl_saml.rst>`_ 	 - SAML related utilities
 * `mmctl sampledata <mmctl_sampledata.rst>`_ 	 - Generate sample data

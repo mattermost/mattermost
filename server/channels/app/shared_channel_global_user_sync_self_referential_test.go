@@ -4,7 +4,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -154,6 +153,7 @@ func TestSharedChannelGlobalUserSyncSelfReferential(t *testing.T) {
 
 		var mu sync.Mutex
 		var batchedUserIDs [][]string
+		sentRoles := make(map[string]string)
 		var syncHandler *SelfReferentialSyncHandler
 
 		// Create test HTTP server
@@ -190,7 +190,7 @@ func TestSharedChannelGlobalUserSyncSelfReferential(t *testing.T) {
 		require.NoError(t, err)
 
 		// Verify the user was actually updated with the old timestamp
-		verifiedUser, pErr := ss.User().Get(context.Background(), userWithOldTimestamp.Id)
+		verifiedUser, pErr := ss.User().Get(th.Context, userWithOldTimestamp.Id)
 		require.NoError(t, pErr)
 		userWithOldTimestamp = verifiedUser
 
@@ -205,7 +205,7 @@ func TestSharedChannelGlobalUserSyncSelfReferential(t *testing.T) {
 
 		// Create bot
 		bot := th.CreateBot(t)
-		botUser, appErr := th.App.GetUser(bot.UserId)
+		botUser, appErr := th.App.GetUser(th.Context, bot.UserId)
 		require.Nil(t, appErr)
 		botUser.UpdateAt = baseTime + 300
 		_, err = ss.User().Update(th.Context, botUser, true)
@@ -213,8 +213,9 @@ func TestSharedChannelGlobalUserSyncSelfReferential(t *testing.T) {
 
 		// Create system admin
 		systemAdmin := th.CreateUser(t)
-		_, appErr = th.App.UpdateUserRoles(th.Context, systemAdmin.Id, model.SystemAdminRoleId+" "+model.SystemUserRoleId, false)
+		systemAdmin, appErr = th.App.UpdateUserRoles(th.Context, systemAdmin.Id, model.SystemAdminRoleId+" "+model.SystemUserRoleId, false)
 		require.Nil(t, appErr)
+		require.True(t, systemAdmin.IsSystemAdmin())
 		systemAdmin.UpdateAt = baseTime + 400
 		_, err = ss.User().Update(th.Context, systemAdmin, true)
 		require.NoError(t, err)
@@ -246,6 +247,13 @@ func TestSharedChannelGlobalUserSyncSelfReferential(t *testing.T) {
 			batchedUserIDs = append(batchedUserIDs, userIds)
 			mu.Unlock()
 		}
+		syncHandler.OnGlobalUsers = func(users map[string]*model.User) {
+			mu.Lock()
+			for id, u := range users {
+				sentRoles[id] = u.Roles
+			}
+			mu.Unlock()
+		}
 
 		// Trigger sync
 		err = service.HandleSyncAllUsersForTesting(selfCluster)
@@ -272,8 +280,10 @@ func TestSharedChannelGlobalUserSyncSelfReferential(t *testing.T) {
 			remoteUserNotSynced := !allSyncedUserIDs[remoteUser.Id]
 			inactiveUserNotSynced := !allSyncedUserIDs[inactiveUser.Id]
 
+			rolesCaptured := sentRoles[guest.Id] != "" && sentRoles[systemAdmin.Id] != ""
+
 			return guestSynced && botSynced && systemAdminSynced && userWithOldTimestampSynced &&
-				remoteUserNotSynced && inactiveUserNotSynced
+				remoteUserNotSynced && inactiveUserNotSynced && rolesCaptured
 		}, 10*time.Second, 500*time.Millisecond, "Should sync expected users")
 
 		// Verify results
@@ -293,6 +303,8 @@ func TestSharedChannelGlobalUserSyncSelfReferential(t *testing.T) {
 		assert.Contains(t, allSyncedUserIDs, systemAdmin.Id, "System admin should be synced")
 		assert.Contains(t, allSyncedUserIDs, guest.Id, "Guest user should be synced")
 		assert.Contains(t, allSyncedUserIDs, userWithOldTimestamp.Id, "User with old timestamp should be synced")
+		assert.Equal(t, model.SystemUserRoleId, sentRoles[systemAdmin.Id], "Admin roles should not be sent to the remote")
+		assert.Equal(t, model.SystemGuestRoleId, sentRoles[guest.Id], "Guest role should be sent to the remote")
 		assert.NotContains(t, allSyncedUserIDs, remoteUser.Id, "Remote user should NOT be synced")
 		assert.NotContains(t, allSyncedUserIDs, inactiveUser.Id, "Inactive user should NOT be synced")
 
@@ -1223,7 +1235,7 @@ func TestSharedChannelGlobalUserSyncSelfReferential(t *testing.T) {
 		}, 2*time.Second, 100*time.Millisecond, "Synced user should NEVER be synced back to its originating cluster")
 
 		// Verify that the synced user still exists locally but wasn't synced
-		user, appErr := th.App.GetUser(syncedUserOnB.Id)
+		user, appErr := th.App.GetUser(th.Context, syncedUserOnB.Id)
 		require.Nil(t, appErr)
 		assert.NotNil(t, user.RemoteId, "Synced user should still have RemoteId")
 		assert.Equal(t, clusterB.RemoteId, *user.RemoteId, "RemoteId should point to origin cluster")

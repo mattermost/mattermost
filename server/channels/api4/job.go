@@ -4,11 +4,12 @@
 package api4
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"path"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"time"
 
@@ -23,7 +24,7 @@ func (api *API) InitJob() {
 	api.BaseRoutes.Jobs.Handle("", api.APISessionRequired(getJobs)).Methods(http.MethodGet)
 	api.BaseRoutes.Jobs.Handle("", api.APISessionRequired(createJob)).Methods(http.MethodPost)
 	api.BaseRoutes.Jobs.Handle("/{job_id:[A-Za-z0-9]+}", api.APISessionRequired(getJob)).Methods(http.MethodGet)
-	api.BaseRoutes.Jobs.Handle("/{job_id:[A-Za-z0-9]+}/download", api.APISessionRequiredTrustRequester(downloadJob)).Methods(http.MethodGet)
+	api.BaseRoutes.Jobs.Handle("/{job_id:[A-Za-z0-9]+}/download", api.APISessionRequiredTrustRequesterGzip(downloadJob)).Methods(http.MethodGet)
 	api.BaseRoutes.Jobs.Handle("/{job_id:[A-Za-z0-9]+}/cancel", api.APISessionRequired(cancelJob)).Methods(http.MethodPost)
 	api.BaseRoutes.Jobs.Handle("/type/{job_type:[A-Za-z0-9_-]+}", api.APISessionRequired(getJobsByType)).Methods(http.MethodGet)
 	api.BaseRoutes.Jobs.Handle("/{job_id:[A-Za-z0-9]+}/status", api.APISessionRequired(updateJobStatus)).Methods(http.MethodPatch)
@@ -153,7 +154,7 @@ func createJob(c *Context, w http.ResponseWriter, r *http.Request) {
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "job", &job)
 
-	hasPermission, permissionRequired := c.App.SessionHasPermissionToCreateJob(*c.AppContext.Session(), &job)
+	hasPermission, permissionRequired := c.App.SessionHasPermissionToCreateJob(c.AppContext, *c.AppContext.Session(), &job)
 	if permissionRequired == nil {
 		c.Err = model.NewAppError("unableToCreateJob", "api.job.unable_to_create_job.incorrect_job_type", nil, "", http.StatusBadRequest)
 		return
@@ -218,13 +219,8 @@ func getJobs(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 		validJobTypes = append(validJobTypes, jobType)
 	} else {
-		for _, jType := range model.AllJobTypes {
-			hasPermission, permissionRequired := c.App.SessionHasPermissionToReadJob(*c.AppContext.Session(), jType)
-			if permissionRequired == nil {
-				c.Logger.Warn("The job types of a job you are trying to retrieve does not contain permissions", mlog.String("jobType", jType))
-				continue
-			}
-			if hasPermission {
+		for _, jType := range model.CreatableJobTypes {
+			if hasPermission, _ := c.App.SessionHasPermissionToReadJob(*c.AppContext.Session(), jType); hasPermission {
 				validJobTypes = append(validJobTypes, jType)
 			}
 		}
@@ -239,6 +235,7 @@ func getJobs(c *Context, w http.ResponseWriter, r *http.Request) {
 	isValidStatus := model.IsValidJobStatus(status)
 	if status != "" && !isValidStatus {
 		c.Err = model.NewAppError("getJobs", "api.job.status.invalid", nil, "", http.StatusBadRequest)
+		return
 	}
 
 	var jobs []*model.Job
@@ -292,14 +289,23 @@ func getJobsByType(c *Context, w http.ResponseWriter, r *http.Request) {
 		hasTeamFilter &&
 		c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), teamID, model.PermissionManageTeamAccessRules)
 
-	if !hasPermission && !isTeamScopedSyncRequest {
+	// A team-type policy's ID is its team ID, so filtering team sync jobs by
+	// policy_id keeps a team admin scoped to their own team. Requires the absence
+	// of team_id so this grant can never authorize an unvetted team filter.
+	policyID := r.URL.Query().Get("policy_id")
+	isTeamPolicyScopedSyncRequest := !hasPermission &&
+		c.Params.JobType == model.JobTypeAccessControlTeamSync &&
+		!hasTeamFilter &&
+		policyID != "" && model.IsValidId(policyID) &&
+		c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), policyID, model.PermissionManageTeamAccessRules)
+
+	if !hasPermission && !isTeamScopedSyncRequest && !isTeamPolicyScopedSyncRequest {
 		c.SetPermissionError(permissionRequired)
 		return
 	}
 
 	var jobs []*model.Job
 
-	policyID := r.URL.Query().Get("policy_id")
 	if hasTeamFilter {
 		// When team_id is provided, return only jobs scoped to that team.
 		// Sorted by CreateAt DESC; limited to the requested page size.
@@ -308,8 +314,8 @@ func getJobsByType(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = appErr
 			return
 		}
-		sort.Slice(teamJobs, func(i, j int) bool {
-			return teamJobs[i].CreateAt > teamJobs[j].CreateAt
+		slices.SortFunc(teamJobs, func(a, b *model.Job) int {
+			return cmp.Compare(b.CreateAt, a.CreateAt)
 		})
 		start := c.Params.Page * c.Params.PerPage
 		if start >= len(teamJobs) {
@@ -318,9 +324,10 @@ func getJobsByType(c *Context, w http.ResponseWriter, r *http.Request) {
 			end := min(start+c.Params.PerPage, len(teamJobs))
 			jobs = teamJobs[start:end]
 		}
-	} else if policyID != "" && c.Params.JobType == model.JobTypeAccessControlSync {
-		// Only system admins may filter by policy_id to prevent job enumeration across policies.
-		if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	} else if policyID != "" && (c.Params.JobType == model.JobTypeAccessControlSync || c.Params.JobType == model.JobTypeAccessControlTeamSync) {
+		// Otherwise only system admins may filter by policy_id, to prevent job
+		// enumeration across policies.
+		if !isTeamPolicyScopedSyncRequest && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 			c.SetPermissionError(model.PermissionManageSystem)
 			return
 		}
@@ -330,8 +337,8 @@ func getJobsByType(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = appErr
 			return
 		}
-		sort.Slice(policyJobs, func(i, j int) bool {
-			return policyJobs[i].CreateAt > policyJobs[j].CreateAt
+		slices.SortFunc(policyJobs, func(a, b *model.Job) int {
+			return cmp.Compare(b.CreateAt, a.CreateAt)
 		})
 		start := c.Params.Page * c.Params.PerPage
 		if start >= len(policyJobs) {
@@ -381,7 +388,7 @@ func cancelJob(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventObjectType("job")
 
 	// if permission to create, permission to cancel, same permission
-	hasPermission, permissionRequired := c.App.SessionHasPermissionToCreateJob(*c.AppContext.Session(), job)
+	hasPermission, permissionRequired := c.App.SessionHasPermissionToCreateJob(c.AppContext, *c.AppContext.Session(), job)
 	if permissionRequired == nil {
 		c.Err = model.NewAppError("unableToCancelJob", "api.job.unable_to_create_job.incorrect_job_type", nil, "", http.StatusBadRequest)
 		return
@@ -389,6 +396,14 @@ func cancelJob(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if !hasPermission {
 		c.SetPermissionError(permissionRequired)
+		return
+	}
+
+	// A health check run can't be stopped: its worker doesn't watch for cancellation, so a
+	// cancel_requested run keeps going while no longer counting as active, and another run could
+	// start alongside it.
+	if job.Type == model.JobTypeHealthCheck {
+		c.Err = model.NewAppError("unableToCancelJob", "api.job.cancel.not_supported", nil, "type="+job.Type, http.StatusBadRequest)
 		return
 	}
 

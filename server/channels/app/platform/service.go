@@ -4,7 +4,10 @@
 package platform
 
 import (
+	"context"
 	"crypto/ecdsa"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"hash/maphash"
@@ -17,6 +20,8 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/httpservice"
+	"github.com/mattermost/mattermost/server/public/shared/markdown"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app/featureflag"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs"
@@ -62,6 +67,7 @@ type PlatformService struct {
 	clientConfig         atomic.Value
 	clientConfigHash     atomic.Value
 	limitedClientConfig  atomic.Value
+	auditLoggingActive   atomic.Pointer[func() bool]
 
 	isFirstUserAccountLock sync.Mutex
 	isFirstUserAccount     atomic.Bool
@@ -97,15 +103,38 @@ type PlatformService struct {
 	esWatcher *searchEngineWatcher
 
 	ldapDiagnostic einterfaces.LdapDiagnosticInterface
+	samlDiagnostic einterfaces.SamlDiagnosticInterface
+
+	// tlsCertificate is the leaf certificate the HTTPS listener loaded from TLSCertFile at startup.
+	tlsCertificate atomic.Pointer[x509.Certificate]
+
+	httpService            httpservice.HTTPService
+	pushNotificationClient *http.Client
 
 	Jobs *jobs.JobServer
 
 	hubs     []*Hub
 	hashSeed maphash.Seed
 
+	// hubChannelIteration is EnableWebHubChannelIteration as read when the hubs started; changes take effect at the next restart.
+	hubChannelIteration bool
+
 	goroutineCount      int32
 	goroutineExitSignal chan struct{}
 	goroutineBuffered   chan struct{}
+
+	// goroutineCtx is cancelled when the server begins shutting down. Long-running background
+	// requests (e.g. outgoing integration requests) derive their context from it so shutdown can
+	// cancel them instead of blocking on their full configured timeout.
+	goroutineCtx    context.Context
+	goroutineCancel context.CancelFunc
+
+	// Document content extraction runs on a dedicated, bounded worker pool so
+	// that expensive extractions cannot saturate the generic worker pool and
+	// block the request goroutines that dispatch them.
+	extractionQueue chan func()
+	extractionStop  chan struct{}
+	extractionWG    sync.WaitGroup
 
 	additionalClusterHandlers map[model.ClusterEvent]einterfaces.ClusterMessageHandler
 
@@ -127,6 +156,19 @@ type PlatformService struct {
 
 	// logRootPathOverride overrides MM_LOG_PATH for log root path validation.
 	logRootPathOverride string
+
+	// activeManagedDirs accumulates the managed directories of every config applied since startup.
+	activeManagedDirsMut sync.Mutex
+	activeManagedDirs    []string
+
+	// skipGlobalLogger suppresses this service's claim on the process-wide logging globals.
+	skipGlobalLogger bool
+
+	postDeliveryRecorder func(marker *model.PostDeliveryMarker, userID string)
+
+	// prePublishHook runs on every event Publish sends, before the cluster copy is
+	// serialized. Set by the app layer, which platform can't call into directly.
+	prePublishHook func(message *model.WebSocketEvent)
 }
 
 // SetInstallTypeOverride sets the install type override for support packet diagnostics.
@@ -155,6 +197,8 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 		startTime:           time.Now(),
 		goroutineExitSignal: make(chan struct{}, 1),
 		goroutineBuffered:   make(chan struct{}, runtime.NumCPU()),
+		extractionQueue:     make(chan func(), runtime.NumCPU()),
+		extractionStop:      make(chan struct{}),
 		WebSocketRouter: &WebSocketRouter{
 			handlers: make(map[string]webSocketHandler),
 		},
@@ -164,6 +208,8 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 		statusUpdateExitSignal:    make(chan struct{}),
 		statusUpdateDoneSignal:    make(chan struct{}),
 	}
+
+	ps.goroutineCtx, ps.goroutineCancel = context.WithCancel(context.Background())
 
 	// Assume the first user account has not been created yet. A call to the DB will later check if this is really the case.
 	ps.isFirstUserAccount.Store(true)
@@ -189,6 +235,8 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 
 		ps.configStore = configStore
 	}
+
+	ps.initHTTPClients()
 
 	// Step 1: Start logging.
 	err := ps.initLogging()
@@ -228,12 +276,18 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	if *cacheConfig.CacheType == model.CacheTypeLRU {
 		ps.cacheProvider = cache.NewProvider()
 	} else if *cacheConfig.CacheType == model.CacheTypeRedis {
+		var tlsConfig *tls.Config
+		tlsConfig, err = cache.NewRedisTLSConfig(cacheConfig)
+		if err != nil {
+			return nil, fmt.Errorf("unable to configure Redis TLS: %w", err)
+		}
 		ps.cacheProvider, err = cache.NewRedisProvider(
 			&cache.RedisOptions{
 				RedisAddr:        *cacheConfig.RedisAddress,
 				RedisPassword:    *cacheConfig.RedisPassword,
 				RedisDB:          *cacheConfig.RedisDB,
 				RedisCachePrefix: *cacheConfig.RedisCachePrefix,
+				TLSConfig:        tlsConfig,
 				DisableCache:     *cacheConfig.DisableClientCache,
 			},
 		)
@@ -322,6 +376,10 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 		return nil, fmt.Errorf("cannot create store: %w", err)
 	}
 
+	// The markdown package needs to know what the maximum post size is, so we
+	// let it know once the store is created.
+	markdown.SetMaxPostRunes(ps.MaxPostSize())
+
 	// Step 7: initialize status and session cache.
 	// We need to do this because ps.LoadLicense() called in step 8, could
 	// end up calling InvalidateAllCaches, so the status and session caches
@@ -369,7 +427,8 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	// Step 9: Initialize filestore
 	if ps.filestore == nil {
 		insecure := ps.Config().ServiceSettings.EnableInsecureOutgoingConnections
-		backend, err2 := filestore.NewFileBackend(filestore.NewFileBackendSettingsFromConfig(&ps.Config().FileSettings, license != nil && *license.Features.Compliance, insecure != nil && *insecure))
+		allowedUntrustedInternalConnections := model.SafeDereference(ps.Config().ServiceSettings.AllowedUntrustedInternalConnections)
+		backend, err2 := filestore.NewFileBackend(filestore.NewFileBackendSettingsFromConfig(&ps.Config().FileSettings, license != nil && *license.Features.Compliance, insecure != nil && *insecure, allowedUntrustedInternalConnections))
 		if err2 != nil {
 			return nil, fmt.Errorf("failed to initialize filebackend: %w", err2)
 		}
@@ -381,7 +440,8 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 		ps.exportFilestore = ps.filestore
 		if *ps.Config().FileSettings.DedicatedExportStore {
 			mlog.Info("Setting up dedicated export filestore", mlog.String("driver_name", *ps.Config().FileSettings.ExportDriverName))
-			backend, errFileBack := filestore.NewExportFileBackend(filestore.NewExportFileBackendSettingsFromConfig(&ps.Config().FileSettings, license != nil && *license.Features.Compliance, false))
+			allowedUntrustedInternalConnections := model.SafeDereference(ps.Config().ServiceSettings.AllowedUntrustedInternalConnections)
+			backend, errFileBack := filestore.NewExportFileBackend(filestore.NewExportFileBackendSettingsFromConfig(&ps.Config().FileSettings, license != nil && *license.Features.Compliance, false, allowedUntrustedInternalConnections))
 			if errFileBack != nil {
 				return nil, fmt.Errorf("failed to initialize export filebackend: %w", errFileBack)
 			}
@@ -440,6 +500,8 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	searchConfigListenerId, searchLicenseListenerId := ps.StartSearchEngine()
 	ps.searchConfigListenerId = searchConfigListenerId
 	ps.searchLicenseListenerId = searchLicenseListenerId
+
+	ps.startExtractionWorkers()
 
 	return ps, nil
 }
@@ -534,6 +596,10 @@ func (ps *PlatformService) initEnterprise() {
 		ps.ldapDiagnostic = ldapDiagnosticInterface(ps)
 	}
 
+	if samlDiagnosticInterface != nil {
+		ps.samlDiagnostic = samlDiagnosticInterface(ps)
+	}
+
 	if licenseInterface != nil {
 		ps.licenseManager = licenseInterface(ps)
 	}
@@ -555,6 +621,16 @@ func (ps *PlatformService) TotalWebsocketConnections() int {
 }
 
 func (ps *PlatformService) Shutdown() error {
+	// Deferred so it still runs even if a later step below returns early
+	// (e.g. cacheProvider.Close failing). Must run last: every other step
+	// below (notably HubStop) is a candidate to still attempt a cluster send
+	// after StopInterNodeCommunication has already run, so the cluster
+	// interface's own shutdown accounting needs everything below to have
+	// already happened, which defer guarantees regardless of the early return.
+	if ps.clusterIFace != nil {
+		defer ps.clusterIFace.Shutdown()
+	}
+
 	ps.HubStop()
 
 	// Shutdown status processor.
@@ -564,6 +640,16 @@ func (ps *PlatformService) Shutdown() error {
 	<-ps.statusUpdateDoneSignal
 
 	ps.RemoveLicenseListener(ps.licenseListenerId)
+
+	// Stop the document extraction workers and wait for any in-flight
+	// extraction to finish before closing the store it depends on.
+	ps.stopExtractionWorkers()
+
+	// Cancel in-flight background requests (e.g. outgoing integration requests) derived from
+	// goroutineCtx so shutdown isn't blocked by their full configured timeout.
+	if ps.goroutineCancel != nil {
+		ps.goroutineCancel()
+	}
 
 	// we need to wait the goroutines to finish before closing the store
 	// and this needs to be called after hub stop because hub generates goroutines
@@ -607,6 +693,17 @@ func (ps *PlatformService) GetSharedChannelService() SharedChannelServiceIFace {
 
 func (ps *PlatformService) SetPluginsEnvironment(runner HookRunner) {
 	ps.pluginEnv = runner
+}
+
+func (ps *PlatformService) SetPostDeliveryRecorder(fn func(marker *model.PostDeliveryMarker, userID string)) {
+	ps.postDeliveryRecorder = fn
+}
+
+// SetPrePublishHook sets the function Publish runs on each event before delivering
+// it. It runs only on the originating node: the event it leaves behind is what the
+// cluster receives, so other nodes don't run it again.
+func (ps *PlatformService) SetPrePublishHook(fn func(message *model.WebSocketEvent)) {
+	ps.prePublishHook = fn
 }
 
 // GetPluginStatuses meant to be used by cluster implementation
@@ -663,8 +760,32 @@ func (ps *PlatformService) ExportFileBackend() filestore.FileBackend {
 	return ps.exportFilestore
 }
 
+func (ps *PlatformService) initHTTPClients() {
+	ps.httpService = httpservice.MakeHTTPService(ps)
+	ps.pushNotificationClient = ps.httpService.MakeClient(true)
+}
+
+func (ps *PlatformService) HTTPService() httpservice.HTTPService {
+	return ps.httpService
+}
+
+// PushNotificationClient returns the client for requests to the push proxy. It is built once, so it keeps
+// the EnableInsecureOutgoingConnections value the server started with.
+func (ps *PlatformService) PushNotificationClient() *http.Client {
+	return ps.pushNotificationClient
+}
+
 func (ps *PlatformService) LdapDiagnostic() einterfaces.LdapDiagnosticInterface {
 	return ps.ldapDiagnostic
+}
+
+func (ps *PlatformService) SamlDiagnostic() einterfaces.SamlDiagnosticInterface {
+	return ps.samlDiagnostic
+}
+
+// SetTLSCertificate records the leaf certificate the HTTPS listener serves, for the Support Packet.
+func (ps *PlatformService) SetTLSCertificate(cert *x509.Certificate) {
+	ps.tlsCertificate.Store(cert)
 }
 
 // DatabaseTypeAndSchemaVersion returns the database type and current version of the schema

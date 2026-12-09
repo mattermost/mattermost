@@ -5,21 +5,21 @@ import cloneDeep from 'lodash/cloneDeep';
 import React, {useState, useEffect, useMemo, useCallback} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {Button} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {GenericModal} from '@mattermost/components';
-import {Button} from '@mattermost/shared/components/button';
 import type {AccessControlPolicy, AccessControlPolicyActiveUpdate, AccessControlPolicyRule} from '@mattermost/types/access_control';
 import type {ChannelSearchOpts, ChannelWithTeamData} from '@mattermost/types/channels';
 import type {AccessControlSettings} from '@mattermost/types/config';
 import type {JobTypeBase} from '@mattermost/types/jobs';
-import type {UserPropertyField} from '@mattermost/types/properties';
+import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
-import {hasUsableAttributes} from 'components/admin_console/access_control/editors/shared';
+import {excludeSessionAttributes, hasUsableAttributes} from 'components/admin_console/access_control/editors/shared';
 import TableEditor from 'components/admin_console/access_control/editors/table_editor/table_editor';
 import ChannelList from 'components/admin_console/access_control/policy_details/channel_list';
 import ChannelSelectorModal from 'components/channel_selector_modal';
-import SectionNotice from 'components/section_notice';
 import Input from 'components/widgets/inputs/input/input';
 import type {CustomMessageInputType} from 'components/widgets/inputs/input/input';
 import SaveChangesPanel from 'components/widgets/modals/components/save_changes_panel';
@@ -123,7 +123,7 @@ export default function TeamPolicyEditor({
     useEffect(() => {
         abacActions.getAccessControlFields('', 100).then((result) => {
             if (result.data) {
-                setAutocompleteResult(result.data);
+                setAutocompleteResult(excludeSessionAttributes(result.data));
             }
             setAttributesLoaded(true);
         }).catch(() => {
@@ -521,7 +521,7 @@ export default function TeamPolicyEditor({
                                     defaultMessage='This policy contains restricted values'
                                 />
                             }
-                            text={formatMessage({
+                            description={formatMessage({
                                 id: 'admin.access_control.policy.edit_policy.masked_values_warning.text',
                                 defaultMessage: 'Some rules include attribute values you cannot see. Editing or deleting these rules may change who has access in ways you cannot fully anticipate.',
                             })}
@@ -598,7 +598,7 @@ export default function TeamPolicyEditor({
                                     defaultMessage='Membership policies affect public and private channels differently'
                                 />
                             }
-                            text={formatMessage({
+                            description={formatMessage({
                                 id: 'admin.access_control.policy.edit_policy.mixed_channels.text',
                                 defaultMessage: 'On private channels, only matching users can join and non-matching members are removed. On public channels, matching users are recommended or auto-added, but the channel stays open to everyone.',
                             })}
@@ -623,7 +623,7 @@ export default function TeamPolicyEditor({
                                     {hasChannels() ? (
                                         <FormattedMessage
                                             id='admin.access_control.policy.edit_policy.delete_policy.subtitle.has_resources'
-                                            defaultMessage='Remove all assigned resources (eg. Channels) to be able to delete this policy'
+                                            defaultMessage='Remove all assigned resources (eg. Channels and Teams) to be able to delete this policy'
                                         />
                                     ) : (
                                         <FormattedMessage
@@ -634,7 +634,7 @@ export default function TeamPolicyEditor({
                                 </p>
                             </div>
                             <Button
-                                variant='destructive'
+                                destructive={true}
                                 onClick={() => setShowDeleteModal(true)}
                                 disabled={hasChannels() || hasMaskedRows}
                             >
@@ -700,7 +700,7 @@ export default function TeamPolicyEditor({
                             </Button>
                             <Button
                                 type='button'
-                                variant='destructive'
+                                destructive={true}
                                 onClick={handleDelete}
                             >
                                 {formatMessage({id: 'team_settings.policy_editor.delete_confirmation.confirm', defaultMessage: 'Delete'})}

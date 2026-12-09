@@ -5,7 +5,8 @@ import React from 'react';
 
 import SingleImageView from 'components/single_image_view/single_image_view';
 
-import {fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen, userEvent, waitFor, act} from 'tests/react_testing_utils';
+import {HttpHeaders} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
 describe('components/SingleImageView', () => {
@@ -39,7 +40,80 @@ describe('components/SingleImageView', () => {
         isFileRejected: false,
     };
 
-    test('should match snapshot', async () => {
+    test('should reserve image space without loading preview while thumbnail check is pending', async () => {
+        let resolveFetch: (response: Response) => void;
+        mockFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+        }));
+
+        const {container} = renderWithContext(
+            <SingleImageView {...baseProps}/>,
+        );
+
+        const placeholder = container.querySelector('.image-loading__container > img.image-loading__placeholder');
+        expect(placeholder).toBeInTheDocument();
+        expect(placeholder?.getAttribute('src')).toContain(encodeURIComponent('viewBox="0 0 350 200"'));
+
+        // The actual preview image is not rendered/loaded while the thumbnail check is pending
+        expect(container.querySelector('img:not(.image-loading__placeholder)')).not.toBeInTheDocument();
+
+        await act(async () => {
+            resolveFetch!({
+                status: 200,
+                headers: new Headers(),
+            } as Response);
+        });
+
+        await waitFor(() => {
+            expect(container.querySelector('img')).toBeInTheDocument();
+        });
+    });
+
+    test('should collapse placeholder to filename when thumbnail check is rejected by plugin', async () => {
+        let resolveFetch: (response: Response) => void;
+        mockFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+        }));
+
+        const {container} = renderWithContext(
+            <SingleImageView {...baseProps}/>,
+        );
+
+        expect(container.querySelector('.image-loading__container > img.image-loading__placeholder')).toBeInTheDocument();
+        expect(container.querySelector('img:not(.image-loading__placeholder)')).not.toBeInTheDocument();
+
+        await act(async () => {
+            resolveFetch!({
+                status: 403,
+                headers: new Headers({
+                    [HttpHeaders.REJECT_REASON]: 'plugin_rejected',
+                }),
+            } as Response);
+        });
+
+        await waitFor(() => {
+            expect(container.querySelector('.image-name')?.textContent).toEqual(baseProps.fileInfo.name);
+        });
+        expect(container.querySelector('.image-loading__container')).not.toBeInTheDocument();
+        expect(container.querySelector('img')).not.toBeInTheDocument();
+    });
+
+    test('should keep rejected files collapsed without reserving image space', () => {
+        mockFetch.mockImplementationOnce(() => new Promise<Response>(() => {}));
+
+        const {container} = renderWithContext(
+            <SingleImageView
+                {...baseProps}
+                isFileRejected={true}
+            />,
+        );
+
+        expect(container.querySelector('.image-name')?.textContent).toEqual(baseProps.fileInfo.name);
+        expect(container.querySelector('.image-loading__container')).not.toBeInTheDocument();
+        expect(container.querySelector('img')).not.toBeInTheDocument();
+    });
+
+    test('should render', async () => {
         const {container} = renderWithContext(
             <SingleImageView {...baseProps}/>,
         );
@@ -49,20 +123,17 @@ describe('components/SingleImageView', () => {
             expect(container.querySelector('img')).toBeInTheDocument();
         });
 
-        expect(container).toMatchSnapshot();
-
         // Simulate loaded state by triggering image load
-        const img = container.querySelector('img');
+        const img = screen.getByRole('img', {hidden: true});
         expect(img).toBeInTheDocument();
         Object.defineProperty(img, 'naturalHeight', {value: 100, configurable: true});
         Object.defineProperty(img, 'naturalWidth', {value: 100, configurable: true});
 
         // Simulate image load event - fireEvent used because userEvent doesn't support image loading events
         fireEvent.load(img!);
-        expect(container).toMatchSnapshot();
     });
 
-    test('should match snapshot, SVG image', async () => {
+    test('should render SVG image', async () => {
         const fileInfo = TestHelper.getFileInfoMock({
             id: 'svg_file_info_id',
             name: 'name_svg',
@@ -78,16 +149,42 @@ describe('components/SingleImageView', () => {
             expect(container.querySelector('img')).toBeInTheDocument();
         });
 
-        expect(container).toMatchSnapshot();
-
         // Simulate loaded state by triggering image load
-        const img = container.querySelector('img');
+        const img = screen.getByRole('img', {hidden: true});
         expect(img).toBeInTheDocument();
         Object.defineProperty(img, 'naturalHeight', {value: 100, configurable: true});
         Object.defineProperty(img, 'naturalWidth', {value: 100, configurable: true});
 
         fireEvent.load(img!);
-        expect(container).toMatchSnapshot();
+    });
+
+    test('should size a dimensionless SVG from the browser default instead of a fixed sliver', async () => {
+        const fileInfo = TestHelper.getFileInfoMock({
+            id: 'svg_file_info_id',
+            name: 'name_svg',
+            extension: 'svg',
+            width: 0,
+            height: 0,
+        });
+        const props = {...baseProps, fileInfo};
+        const {container} = renderWithContext(
+            <SingleImageView {...props}/>,
+        );
+
+        await waitFor(() => {
+            expect(container.querySelector('img:not(.image-loading__placeholder)')).toBeInTheDocument();
+        });
+
+        // The container shrinks to the rendered SVG rather than reserving a fixed 350px box.
+        const imageContainer = container.querySelector('.image-container') as HTMLElement;
+        expect(imageContainer.style.height).toBe('auto');
+        expect(imageContainer.style.width).toBe('100%');
+
+        // The SVG is left unsized so the browser renders it at its default, avoiding the tall,
+        // empty sliver that a forced MIN_IMAGE_SIZE width previously produced.
+        const img = container.querySelector('img:not(.image-loading__placeholder)') as HTMLElement;
+        expect(img.style.width).toBe('');
+        expect(img.style.height).toBe('');
     });
 
     test('should call openModal on handleImageClick', async () => {
@@ -100,7 +197,7 @@ describe('components/SingleImageView', () => {
             expect(container.querySelector('img')).toBeInTheDocument();
         });
 
-        const img = container.querySelector('img');
+        const img = screen.getByRole('img', {hidden: true});
         expect(img).toBeInTheDocument();
 
         // Simulate loaded state
@@ -152,7 +249,7 @@ describe('components/SingleImageView', () => {
         expect(imageLoadedDiv).not.toHaveClass('image-fade-in');
 
         // Simulate image loaded
-        const img = container.querySelector('img');
+        const img = screen.getByRole('img', {hidden: true});
         expect(img).toBeInTheDocument();
         Object.defineProperty(img, 'naturalHeight', {value: 100, configurable: true});
         Object.defineProperty(img, 'naturalWidth', {value: 100, configurable: true});
@@ -161,7 +258,6 @@ describe('components/SingleImageView', () => {
 
         // After load, should have image-fade-in class (loaded = true)
         expect(container.querySelector('.image-loaded')).toHaveClass('image-fade-in');
-        expect(container).toMatchSnapshot();
     });
 
     test('should correctly pass prop down to surround small images with a container', async () => {
@@ -227,7 +323,6 @@ describe('components/SingleImageView', () => {
             });
 
             expect(container.querySelector('.image-permalink')).toBeInTheDocument();
-            expect(container).toMatchSnapshot();
         });
     });
 });

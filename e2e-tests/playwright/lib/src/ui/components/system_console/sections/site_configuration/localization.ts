@@ -1,7 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Locator, expect} from '@playwright/test';
+import type {Locator} from '@playwright/test';
+import {expect} from '@playwright/test';
 
 /**
  * System Console -> Site Configuration -> Localization
@@ -27,15 +28,18 @@ export default class Localization {
 
         this.header = container.getByText('Localization', {exact: true});
         this.featureDiscoveryBlock = container.getByText('Remove language barriers with auto-translation');
-        this.autoTranslationSection = container.locator('.autotranslation-section-header');
-        this.autoTranslationToggle = container.locator('.autotranslation-section-toggle').locator('button');
+        this.autoTranslationSection = container.getByTestId('autotranslation-section-header');
+        // Compass Switch keeps role="switch" on an opacity-0 input; click the
+        // wrapping label in turnOnAutoTranslation so the label does not
+        // intercept pointer events on the input.
+        this.autoTranslationToggle = container.getByTestId('autotranslation-section-header').getByRole('switch');
         this.providerDropdown = container.getByTestId('Providerdropdown');
         this.mattermostAgentsInactiveNotice = container.getByText(
             'LLMs must first be configured in the Agents plugin.',
         );
         this.mattermostAgentsConfigLink = container.getByRole('link', {name: /Go to Agents plugin config/i});
-        this.libreTranslateUrlInput = container.locator('input[id="URL"]');
-        this.libreTranslateApiKeyInput = container.locator('input[id="APIKey"]');
+        this.libreTranslateUrlInput = container.locator('#URL');
+        this.libreTranslateApiKeyInput = container.locator('#APIKey');
         this.targetLanguagesMultiSelect = container.getByTestId('TargetLanguages');
         this.saveButton = container.getByRole('button', {name: 'Save'});
     }
@@ -47,7 +51,7 @@ export default class Localization {
 
     async isToggleOn(): Promise<boolean> {
         const toggle = this.autoTranslationToggle;
-        await toggle.waitFor({state: 'visible'});
+        await toggle.waitFor({state: 'attached'});
         const ariaChecked = await toggle.getAttribute('aria-checked');
         return ariaChecked === 'true';
     }
@@ -55,7 +59,14 @@ export default class Localization {
     async turnOnAutoTranslation() {
         const on = await this.isToggleOn();
         if (!on) {
-            await this.autoTranslationToggle.click();
+            const switchControl = this.autoTranslationSection
+                .locator('label')
+                .filter({has: this.autoTranslationToggle});
+            if (await switchControl.count()) {
+                await switchControl.click();
+            } else {
+                await this.autoTranslationToggle.click({force: true});
+            }
         }
     }
 

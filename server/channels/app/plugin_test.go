@@ -5,12 +5,15 @@ package app
 
 import (
 	"archive/tar"
+	"bytes"
+	"cmp"
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -22,6 +25,8 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/plugin/utils"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
@@ -131,6 +136,47 @@ func TestPluginKeyValueStore(t *testing.T) {
 	list, err = th.App.ListPluginKeys(pluginID, -1, 0)
 	assert.Nil(t, err)
 	assert.Equal(t, []string{"key", "key3", "key4", hashedKey2}, list)
+}
+
+func TestPluginKeyValueStoreListWithOptions(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	pluginID := "testpluginid-listopts"
+
+	defer func() {
+		assert.Nil(t, th.App.DeletePluginKey(pluginID, "prefix_a"))
+		assert.Nil(t, th.App.DeletePluginKey(pluginID, "prefix_b"))
+		assert.Nil(t, th.App.DeletePluginKey(pluginID, "other_c"))
+	}()
+
+	assert.Nil(t, th.App.SetPluginKey(pluginID, "prefix_a", []byte("val1")))
+	assert.Nil(t, th.App.SetPluginKey(pluginID, "prefix_b", []byte("val2")))
+	assert.Nil(t, th.App.SetPluginKey(pluginID, "other_c", []byte("val3")))
+
+	// List with prefix filter
+	list, err := th.App.ListPluginKeysWithOptions(pluginID, model.PluginKVListOptions{Prefix: "prefix_"}, 0, 100)
+	assert.Nil(t, err)
+	assert.Equal(t, []string{"prefix_a", "prefix_b"}, list)
+
+	// List with prefix that matches nothing
+	list, err = th.App.ListPluginKeysWithOptions(pluginID, model.PluginKVListOptions{Prefix: "nomatch_"}, 0, 100)
+	assert.Nil(t, err)
+	assert.Equal(t, []string{}, list)
+
+	// List with empty prefix (behaves like ListPluginKeys)
+	list, err = th.App.ListPluginKeysWithOptions(pluginID, model.PluginKVListOptions{}, 0, 100)
+	assert.Nil(t, err)
+	assert.Equal(t, []string{"other_c", "prefix_a", "prefix_b"}, list)
+
+	// Pagination with prefix
+	list, err = th.App.ListPluginKeysWithOptions(pluginID, model.PluginKVListOptions{Prefix: "prefix_"}, 0, 1)
+	assert.Nil(t, err)
+	assert.Equal(t, []string{"prefix_a"}, list)
+
+	list, err = th.App.ListPluginKeysWithOptions(pluginID, model.PluginKVListOptions{Prefix: "prefix_"}, 1, 1)
+	assert.Nil(t, err)
+	assert.Equal(t, []string{"prefix_b"}, list)
 }
 
 func TestPluginKeyValueStoreCompareAndSet(t *testing.T) {
@@ -377,15 +423,9 @@ func TestPluginSync(t *testing.T) {
 		{
 			"s3",
 			func(cfg *model.Config) {
-				s3Host := os.Getenv("CI_MINIO_HOST")
-				if s3Host == "" {
-					s3Host = "localhost"
-				}
+				s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
 
-				s3Port := os.Getenv("CI_MINIO_PORT")
-				if s3Port == "" {
-					s3Port = "9000"
-				}
+				s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 
 				s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
 				cfg.FileSettings.DriverName = model.NewPointer(model.ImageDriverS3)
@@ -604,6 +644,57 @@ func TestSyncPluginsActiveState(t *testing.T) {
 	require.Equal(t, pluginStatus[0].State, model.PluginStateNotRunning)
 }
 
+func TestSyncPluginsActiveStateNilPluginState(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.RequirePluginSignature = false
+	})
+
+	env := th.App.GetPluginsEnvironment()
+	require.NotNil(t, env)
+
+	path, _ := fileutils.FindDir("tests")
+	fileReader, err := os.Open(filepath.Join(path, "testplugin.tar.gz"))
+	require.NoError(t, err)
+	defer fileReader.Close()
+
+	_, appErr := th.App.WriteFile(fileReader, getBundleStorePath("testplugin"))
+	checkNoError(t, appErr)
+
+	appErr = th.App.SyncPlugins()
+	checkNoError(t, appErr)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.PluginStates["testplugin"] = &model.PluginState{Enable: true}
+	})
+
+	pluginStatus, err := env.Statuses()
+	require.NoError(t, err)
+	require.Len(t, pluginStatus, 1)
+	require.Equal(t, "testplugin", pluginStatus[0].PluginId)
+	require.Equal(t, model.PluginStateRunning, pluginStatus[0].State)
+
+	// Inject the nil entry into the live config directly, bypassing the config
+	// store's SetDefaults, so syncPluginsActiveState itself must tolerate it.
+	liveStates := th.App.Config().PluginSettings.PluginStates
+	original := liveStates["testplugin"]
+	liveStates["testplugin"] = nil
+	t.Cleanup(func() { liveStates["testplugin"] = original })
+
+	require.NotPanics(t, func() {
+		th.App.ch.syncPluginsActiveState()
+	})
+
+	pluginStatus, err = env.Statuses()
+	require.NoError(t, err)
+	require.Len(t, pluginStatus, 1)
+	require.Equal(t, "testplugin", pluginStatus[0].PluginId)
+	require.Equal(t, model.PluginStateNotRunning, pluginStatus[0].State)
+}
+
 func TestPluginPanicLogs(t *testing.T) {
 	mainHelper.Parallel(t)
 	t.Run("should panic", func(t *testing.T) {
@@ -648,7 +739,7 @@ func TestPluginPanicLogs(t *testing.T) {
 		th.App.ch.ShutDownPlugins()
 		tearDown()
 
-		testlib.AssertLog(t, th.LogBuffer, mlog.LvlDebug.Name, "panic: some text from panic")
+		testlib.AssertLog(t, th.LogBuffer, mlog.LvlError.Name, "panic: some text from panic")
 	})
 }
 
@@ -1248,30 +1339,46 @@ func TestProcessPrepackagedPlugins(t *testing.T) {
 	})
 }
 
+const (
+	testAddOnPluginID = "testaddonplugin"
+	testAddOn         = "test-addon"
+)
+
 func TestGetPluginStateOverride(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
+	manifestFor := func(id string) *model.Manifest {
+		return &model.Manifest{Id: id}
+	}
+
+	addOnManifest := &model.Manifest{Id: testAddOnPluginID, RequiredAddOn: testAddOn}
+
 	t.Run("no override", func(t *testing.T) {
-		overrides, value := th.App.ch.getPluginStateOverride("focalboard")
+		overrides, value := th.App.ch.getPluginStateOverride(manifestFor("focalboard"))
 		require.False(t, overrides)
 		require.False(t, value)
 	})
 
 	t.Run("apps override", func(t *testing.T) {
 		t.Run("without enabled flag", func(t *testing.T) {
-			overrides, value := th.App.ch.getPluginStateOverride("com.mattermost.apps")
+			overrides, value := th.App.ch.getPluginStateOverride(manifestFor("com.mattermost.apps"))
 			require.True(t, overrides)
 			require.False(t, value)
 		})
 
 		t.Run("with enabled flag set to true", func(t *testing.T) {
+			// AppsEnabled is retired and forced off on config load (MM-69643), so this
+			// override path can no longer be reached at runtime. Kept skipped rather
+			// than deleted so it is removed alongside the rest of the Apps code.
+			t.Skip("AppsEnabled feature flag is retired (MM-69643)")
+
 			mainHelper.Parallel(t)
 			th2 := SetupConfig(t, func(cfg *model.Config) {
 				cfg.FeatureFlags.AppsEnabled = true
 			})
 
-			overrides, value := th2.App.ch.getPluginStateOverride("com.mattermost.apps")
+			overrides, value := th2.App.ch.getPluginStateOverride(manifestFor("com.mattermost.apps"))
 			require.False(t, overrides)
 			require.False(t, value)
 		})
@@ -1282,9 +1389,359 @@ func TestGetPluginStateOverride(t *testing.T) {
 				cfg.FeatureFlags.AppsEnabled = false
 			})
 
-			overrides, value := th2.App.ch.getPluginStateOverride("com.mattermost.apps")
+			overrides, value := th2.App.ch.getPluginStateOverride(manifestFor("com.mattermost.apps"))
 			require.True(t, overrides)
 			require.False(t, value)
 		})
 	})
+
+	t.Run("add-on override", func(t *testing.T) {
+		t.Run("without a license", func(t *testing.T) {
+			mainHelper.Parallel(t)
+			th2 := Setup(t)
+			require.Nil(t, th2.App.Srv().RemoveLicense())
+
+			overrides, value := th2.App.ch.getPluginStateOverride(addOnManifest)
+			require.True(t, overrides)
+			require.False(t, value)
+		})
+
+		t.Run("with a license that does not grant the add-on", func(t *testing.T) {
+			mainHelper.Parallel(t)
+			th2 := Setup(t)
+			th2.App.Srv().SetLicense(model.NewTestLicense())
+
+			overrides, value := th2.App.ch.getPluginStateOverride(addOnManifest)
+			require.True(t, overrides)
+			require.False(t, value)
+		})
+
+		t.Run("with a license granting a different add-on", func(t *testing.T) {
+			mainHelper.Parallel(t)
+			th2 := Setup(t)
+			th2.App.Srv().SetLicense(model.NewTestLicenseWithAddOns("some-other-addon"))
+
+			overrides, value := th2.App.ch.getPluginStateOverride(addOnManifest)
+			require.True(t, overrides)
+			require.False(t, value)
+		})
+
+		t.Run("with a license granting the add-on", func(t *testing.T) {
+			mainHelper.Parallel(t)
+			th2 := Setup(t)
+			th2.App.Srv().SetLicense(model.NewTestLicenseWithAddOns(testAddOn))
+
+			overrides, value := th2.App.ch.getPluginStateOverride(addOnManifest)
+			require.False(t, overrides)
+			require.False(t, value)
+		})
+
+		t.Run("plugins that declare no add-on are unaffected by add-on entitlements", func(t *testing.T) {
+			mainHelper.Parallel(t)
+			th2 := Setup(t)
+			th2.App.Srv().SetLicense(model.NewTestLicenseWithAddOns(testAddOn))
+
+			overrides, value := th2.App.ch.getPluginStateOverride(manifestFor("testplugin"))
+			require.False(t, overrides)
+			require.False(t, value)
+		})
+
+		t.Run("a mixed-case add-on name still matches the entitlement", func(t *testing.T) {
+			mainHelper.Parallel(t)
+			th2 := Setup(t)
+			th2.App.Srv().SetLicense(model.NewTestLicenseWithAddOns(testAddOn))
+
+			for _, addOn := range []string{"Test-AddOn", "TEST-ADDON"} {
+				manifest := &model.Manifest{Id: testAddOnPluginID, RequiredAddOn: addOn}
+				overrides, value := th2.App.ch.getPluginStateOverride(manifest)
+				require.False(t, overrides, "expected %q to be satisfied by the licensed add-on", addOn)
+				require.False(t, value)
+			}
+		})
+	})
+}
+
+func TestAddOnEntitlementsEqual(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	withAddOns := func(addOns ...string) *model.License {
+		return &model.License{AddOns: addOns}
+	}
+
+	testCases := []struct {
+		description string
+		oldLicense  *model.License
+		newLicense  *model.License
+		expected    bool
+	}{
+		{"both nil", nil, nil, true},
+		{"nil and no add-ons", nil, withAddOns(), true},
+		{"nil and an add-on", nil, withAddOns("crossguard"), false},
+		{"an add-on and nil", withAddOns("crossguard"), nil, false},
+		{"identical", withAddOns("crossguard"), withAddOns("crossguard"), true},
+		{"differing case", withAddOns("crossguard"), withAddOns("CrossGuard"), true},
+		{"differing order", withAddOns("a", "b"), withAddOns("b", "a"), true},
+		{"duplicates only", withAddOns("a"), withAddOns("a", "a"), true},
+		{"added", withAddOns("a"), withAddOns("a", "b"), false},
+		{"removed", withAddOns("a", "b"), withAddOns("a"), false},
+		{"replaced", withAddOns("a"), withAddOns("b"), false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.description, func(t *testing.T) {
+			require.Equal(t, testCase.expected, addOnEntitlementsEqual(testCase.oldLicense, testCase.newLicense))
+		})
+	}
+}
+
+// Covers activation as the license changes with no accompanying config change,
+// which no config listener would ever fire for.
+func TestAddOnPluginLicenseGate(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.RequirePluginSignature = false
+	})
+
+	env := th.App.GetPluginsEnvironment()
+	require.NotNil(t, env)
+
+	// Without a server or webapp component the plugin parks in
+	// PluginStateFailedToStart and never reaches the gate.
+	bundlePath := "webapp/testaddon_bundle.js"
+	manifest := &model.Manifest{
+		Id:            testAddOnPluginID,
+		Version:       "0.0.1",
+		RequiredAddOn: testAddOn,
+		Webapp:        &model.ManifestWebapp{BundlePath: bundlePath},
+	}
+	manifestJSON, jsonErr := json.Marshal(manifest)
+	require.NoError(t, jsonErr)
+
+	_, appErr := th.App.ch.installPluginLocally(
+		makeInMemoryGzipTarFile(t, []testFile{
+			{"plugin.json", string(manifestJSON)},
+			{bundlePath, "console.log('testaddon');"},
+		}),
+		installPluginLocallyOnlyIfNew,
+	)
+	checkNoError(t, appErr)
+
+	requireState := func(t *testing.T, expected int) {
+		t.Helper()
+
+		statuses, err := env.Statuses()
+		require.NoError(t, err)
+		require.Len(t, statuses, 1)
+		require.Equal(t, testAddOnPluginID, statuses[0].PluginId)
+		require.Equal(t, expected, statuses[0].State)
+	}
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.PluginStates[testAddOnPluginID] = &model.PluginState{Enable: true}
+	})
+	require.Nil(t, th.App.Srv().RemoveLicense())
+
+	t.Run("enabled in config but unlicensed stays inactive", func(t *testing.T) {
+		requireState(t, model.PluginStateNotRunning)
+	})
+
+	t.Run("a license without the add-on leaves it inactive", func(t *testing.T) {
+		th.App.Srv().SetLicense(model.NewTestLicense())
+		requireState(t, model.PluginStateNotRunning)
+	})
+
+	t.Run("granting the add-on activates it with no config change", func(t *testing.T) {
+		th.App.Srv().SetLicense(model.NewTestLicenseWithAddOns(testAddOn))
+		requireState(t, model.PluginStateRunning)
+	})
+
+	t.Run("removing the license deactivates it", func(t *testing.T) {
+		require.Nil(t, th.App.Srv().RemoveLicense())
+		requireState(t, model.PluginStateNotRunning)
+	})
+
+	t.Run("re-granting the add-on reactivates it", func(t *testing.T) {
+		th.App.Srv().SetLicense(model.NewTestLicenseWithAddOns(testAddOn))
+		requireState(t, model.PluginStateRunning)
+	})
+}
+
+// Covers the activation check in installExtractedPlugin, which runs when a plugin
+// is installed while config already has it enabled.
+func TestInstallAddOnPluginUnlicensed(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.RequirePluginSignature = false
+		cfg.PluginSettings.PluginStates[testAddOnPluginID] = &model.PluginState{Enable: true}
+	})
+	require.Nil(t, th.App.Srv().RemoveLicense())
+
+	env := th.App.GetPluginsEnvironment()
+	require.NotNil(t, env)
+
+	bundlePath := "webapp/testaddon_bundle.js"
+	manifest := &model.Manifest{
+		Id:            testAddOnPluginID,
+		Version:       "0.0.1",
+		RequiredAddOn: testAddOn,
+		Webapp:        &model.ManifestWebapp{BundlePath: bundlePath},
+	}
+	manifestJSON, jsonErr := json.Marshal(manifest)
+	require.NoError(t, jsonErr)
+
+	_, appErr := th.App.ch.installPluginLocally(
+		makeInMemoryGzipTarFile(t, []testFile{
+			{"plugin.json", string(manifestJSON)},
+			{bundlePath, "console.log('testaddon');"},
+		}),
+		installPluginLocallyOnlyIfNew,
+	)
+	checkNoError(t, appErr)
+
+	statuses, err := env.Statuses()
+	require.NoError(t, err)
+	require.Len(t, statuses, 1)
+	require.Equal(t, testAddOnPluginID, statuses[0].PluginId)
+	require.Equal(t, model.PluginStateNotRunning, statuses[0].State)
+}
+
+func TestEnablePluginAddOnLicenseCheck(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.RequirePluginSignature = false
+	})
+
+	bundlePath := "webapp/testaddon_bundle.js"
+	manifest := &model.Manifest{
+		Id:            testAddOnPluginID,
+		Version:       "0.0.1",
+		RequiredAddOn: testAddOn,
+		Webapp:        &model.ManifestWebapp{BundlePath: bundlePath},
+	}
+	manifestJSON, jsonErr := json.Marshal(manifest)
+	require.NoError(t, jsonErr)
+
+	_, appErr := th.App.ch.installPluginLocally(
+		makeInMemoryGzipTarFile(t, []testFile{
+			{"plugin.json", string(manifestJSON)},
+			{bundlePath, "console.log('testaddon');"},
+		}),
+		installPluginLocallyOnlyIfNew,
+	)
+	checkNoError(t, appErr)
+
+	t.Run("rejects an unlicensed add-on instead of reporting success", func(t *testing.T) {
+		require.Nil(t, th.App.Srv().RemoveLicense())
+
+		appErr := th.App.EnablePlugin(testAddOnPluginID)
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.plugin.addon_not_licensed.app_error", appErr.Id)
+		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
+
+		// A stale Enable: true would activate the plugin on the next license change.
+		state := th.App.Config().PluginSettings.PluginStates[testAddOnPluginID]
+		require.True(t, state == nil || !state.Enable)
+
+		// An add-on name need not match the plugin id, so it is what tells the admin
+		// what to buy.
+		// A missing {{.AddOn}} placeholder drops the param silently.
+		appErr.Translate(i18n.GetUserTranslations("en"))
+		require.Contains(t, appErr.Message, testAddOn)
+	})
+
+	t.Run("allows a licensed add-on", func(t *testing.T) {
+		th.App.Srv().SetLicense(model.NewTestLicenseWithAddOns(testAddOn))
+
+		appErr := th.App.EnablePlugin(testAddOnPluginID)
+		require.Nil(t, appErr)
+		require.True(t, th.App.Config().PluginSettings.PluginStates[testAddOnPluginID].Enable)
+	})
+
+	t.Run("disabling still works after the license lapses", func(t *testing.T) {
+		require.Nil(t, th.App.Srv().RemoveLicense())
+
+		// The gate must not block disabling, or a stale Enable: true is unclearable.
+		appErr := th.App.DisablePlugin(testAddOnPluginID)
+		require.Nil(t, appErr)
+		require.False(t, th.App.Config().PluginSettings.PluginStates[testAddOnPluginID].Enable)
+	})
+}
+
+func TestReservedPluginColdStart(t *testing.T) {
+	th := Setup(t)
+	markerDir := t.TempDir()
+	backend := filepath.Join(t.TempDir(), "backend.exe")
+	utils.CompileGo(t, fmt.Sprintf(`
+ package main
+ import (
+  "os"
+  "path/filepath"
+  "github.com/mattermost/mattermost/server/public/plugin"
+ )
+ type markerPlugin struct { plugin.MattermostPlugin }
+ func (p *markerPlugin) OnActivate() error {
+  executable, err := os.Executable()
+  if err != nil { return err }
+  return os.WriteFile(filepath.Join(%q, filepath.Base(filepath.Dir(executable))), []byte("activated"), 0600)
+ }
+ func main() { plugin.ClientMain(&markerPlugin{}) }
+ `, markerDir), backend)
+	executable, err := os.ReadFile(backend)
+	require.NoError(t, err)
+	ids := []string{model.CoreServerPluginID, "startup-control"}
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.RequirePluginSignature = false
+		*cfg.PluginSettings.AutomaticPrepackagedPlugins = false
+		for _, id := range ids {
+			cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: true}
+		}
+	})
+	th.App.ch.ShutDownPlugins()
+	require.Nil(t, th.App.GetPluginsEnvironment())
+	for _, id := range ids {
+		manifest, marshalErr := json.Marshal(&model.Manifest{Id: id, Version: "1.0.0", Server: &model.ManifestServer{Executable: "backend.exe"}})
+		require.NoError(t, marshalErr)
+		var bundle bytes.Buffer
+		gz := gzip.NewWriter(&bundle)
+		tw := tar.NewWriter(gz)
+		for _, file := range []struct {
+			name string
+			data []byte
+		}{{"plugin.json", manifest}, {"backend.exe", executable}} {
+			require.NoError(t, tw.WriteHeader(&tar.Header{Name: file.name, Mode: 0700, Size: int64(len(file.data))}))
+			_, err = tw.Write(file.data)
+			require.NoError(t, err)
+		}
+		require.NoError(t, tw.Close())
+		require.NoError(t, gz.Close())
+		_, appErr := th.App.WriteFile(bytes.NewReader(bundle.Bytes()), getBundleStorePath(id))
+		require.Nil(t, appErr)
+	}
+	cfg := th.App.Config()
+	th.App.ch.initPlugins(th.Context, *cfg.PluginSettings.Directory, *cfg.PluginSettings.ClientDirectory)
+	env := th.App.GetPluginsEnvironment()
+	require.NotNil(t, env)
+	require.True(t, env.IsActive("startup-control"))
+	require.FileExists(t, filepath.Join(markerDir, "startup-control"))
+	require.NoFileExists(t, filepath.Join(markerDir, ids[0]))
+	require.False(t, env.IsActive(ids[0]))
+	bundles, err := env.Available()
+	require.NoError(t, err)
+	for _, bundle := range bundles {
+		require.NotEqual(t, ids[0], bundle.Manifest.Id)
+	}
+	_, activated, err := env.Activate(ids[0])
+	require.ErrorContains(t, err, "reserved for the core server")
+	require.False(t, activated)
+	require.NoFileExists(t, filepath.Join(markerDir, ids[0]))
 }

@@ -10,7 +10,7 @@
 // Stage: @prod
 // Group: @channels @bot_accounts
 
-import {Team} from '@mattermost/types/teams';
+import type {Team} from '@mattermost/types/teams';
 
 import * as TIMEOUTS from '@/fixtures/timeouts';
 import {getRandomId} from '@/utils';
@@ -115,7 +115,7 @@ describe('Edit bot username', () => {
             // * Verify confirmation page
             cy.url().
                 should('include', `/${team.name}/integrations/confirm`).
-                should('match', /token=[a-zA-Z0-9]{26}/);
+                should('not.match', /[?&]token=/);
 
             // * Verify confirmation form/token
             cy.get('div.backstage-form').

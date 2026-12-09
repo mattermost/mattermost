@@ -3,7 +3,7 @@
 
 import {batchActions} from 'redux-batched-actions';
 
-import type {LogFilter} from '@mattermost/types/admin';
+import type {LogFilter, LogFilterQuery, LogsByNode} from '@mattermost/types/admin';
 import type {
     Channel,
     ChannelSearchOpts,
@@ -35,18 +35,47 @@ import {bindClientFunc, forceLogoutIfNecessary} from './helpers';
 
 import {General} from '../constants';
 
-export function getLogs({serverNames = [], logLevels = [], dateFrom, dateTo}: LogFilter) {
-    const logFilter = {
+function toLogFilterQuery({serverNames = [], logLevels = [], dateFrom, dateTo, search = '', fields}: LogFilter): LogFilterQuery {
+    return {
         server_names: serverNames,
         log_levels: logLevels,
         date_from: dateFrom,
         date_to: dateTo,
+        search,
+        fields,
     };
+}
+
+// Aborting signal drops the request without storing or reporting anything, as a newer one replaces it
+export function getLogs(logFilter: LogFilter, signal?: AbortSignal): ActionFuncAsync<LogsByNode> {
+    return async (dispatch, getState) => {
+        let data: LogsByNode;
+        try {
+            data = await Client4.getLogs(toLogFilterQuery(logFilter), undefined, undefined, signal);
+        } catch (error) {
+            if (signal?.aborted) {
+                return {error};
+            }
+            forceLogoutIfNecessary(error, dispatch, getState);
+            dispatch(logError(error));
+            return {error};
+        }
+
+        if (signal?.aborted) {
+            return {error: signal.reason};
+        }
+        dispatch({type: AdminTypes.RECEIVED_LOGS, data});
+        return {data};
+    };
+}
+
+// Merges the response into the loaded entries instead of replacing them
+export function getNewLogs(logFilter: LogFilter) {
     return bindClientFunc({
         clientFunc: Client4.getLogs,
-        onSuccess: [AdminTypes.RECEIVED_LOGS],
+        onSuccess: [AdminTypes.RECEIVED_NEW_LOGS],
         params: [
-            logFilter,
+            toLogFilterQuery(logFilter),
         ],
     });
 }
@@ -121,9 +150,23 @@ export function testSiteURL(siteURL: string) {
     });
 }
 
+/**
+ * @deprecated Use testFileStoreConnection instead. The /file/s3_test
+ * endpoint is kept for backwards compatibility but is no longer
+ * backend-specific.
+ */
 export function testS3Connection(config?: AdminConfig) {
     return bindClientFunc({
         clientFunc: Client4.testS3Connection,
+        params: [
+            config,
+        ],
+    });
+}
+
+export function testFileStoreConnection(config?: AdminConfig) {
+    return bindClientFunc({
+        clientFunc: Client4.testFileStoreConnection,
         params: [
             config,
         ],
@@ -427,6 +470,15 @@ export function uploadLicense(fileData: File) {
     });
 }
 
+export function previewLicense(fileData: File) {
+    return bindClientFunc({
+        clientFunc: Client4.previewLicense,
+        params: [
+            fileData,
+        ],
+    });
+}
+
 export function removeLicense(): ActionFuncAsync<boolean> {
     return async (dispatch, getState) => {
         try {
@@ -536,11 +588,30 @@ export function getPlugins() {
     });
 }
 
-export function getPluginStatuses() {
-    return bindClientFunc({
-        clientFunc: Client4.getPluginStatuses,
-        onSuccess: [AdminTypes.RECEIVED_PLUGIN_STATUSES],
-    });
+let pluginStatusesRequestSeq = 0;
+let pluginStatusesAppliedSeq = 0;
+
+// Each response replaces all stored statuses, so a slower, older request must not overwrite a newer one.
+export function getPluginStatuses(): ActionFuncAsync<Awaited<ReturnType<typeof Client4.getPluginStatuses>>> {
+    return async (dispatch, getState) => {
+        const seq = ++pluginStatusesRequestSeq;
+
+        let data;
+        try {
+            data = await Client4.getPluginStatuses();
+        } catch (error) {
+            forceLogoutIfNecessary(error as ServerError, dispatch, getState);
+            dispatch(logError(error as ServerError));
+            return {error};
+        }
+
+        if (seq > pluginStatusesAppliedSeq) {
+            pluginStatusesAppliedSeq = seq;
+            dispatch({type: AdminTypes.RECEIVED_PLUGIN_STATUSES, data});
+        }
+
+        return {data};
+    };
 }
 
 export function removePlugin(pluginId: string): ActionFuncAsync {

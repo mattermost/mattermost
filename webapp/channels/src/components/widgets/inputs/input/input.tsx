@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, type JSX} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {useIntl} from 'react-intl';
 
@@ -24,7 +24,7 @@ export type CustomMessageInputType = {type?: 'info' | 'error' | 'warning' | 'suc
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement | HTMLTextAreaElement>, 'placeholder'> {
     required?: boolean;
     hasError?: boolean;
-    addon?: React.ReactElement;
+    addon?: React.ReactElement<any>;
     textPrefix?: string;
     inputPrefix?: JSX.Element;
     inputSuffix?: JSX.Element;
@@ -83,34 +83,23 @@ const Input = React.forwardRef((
     const {formatMessage} = useIntl();
 
     const [focused, setFocused] = useState(false);
-    const [customInputLabel, setCustomInputLabel] = useState<CustomMessageInputType>(null);
+    const [validationLabel, setValidationLabel] = useState<CustomMessageInputType>(null);
+
+    const propLabel = customMessage?.value ? customMessage : null;
+
+    // A parent-supplied error is more specific than local validation, but local errors outrank parent info/warnings.
+    const customInputLabel = propLabel?.type === ItemStatus.ERROR ? propLabel : (validationLabel ?? propLabel);
 
     const errorId = `error_${name || ''}`;
     const inputId = `input_${name || ''}`;
-
-    useEffect(() => {
-        if (customMessage === undefined || customMessage === null) {
-            if (customInputLabel !== null) {
-                // edge-use case: a consumer of this component may have its input updated
-                // from more than one place, such as by a network fetching data after load
-                // in that case, we need to remove the error according to the response
-                setCustomInputLabel(customMessage || null);
-            }
-            return;
-        }
-
-        if (customMessage !== undefined && customMessage !== null && Boolean(customMessage.value)) {
-            setCustomInputLabel(customMessage);
-        }
-    }, [customMessage]);
 
     // Re-validate input when value changes (e.g. when a parent component sets a new value,not just when the user types)
     useEffect(() => {
         // Only run validation if we're not focused (to avoid validating during typing)
         // and if there is currently an error displayed
-        if (!focused && customInputLabel?.type === 'error') {
+        if (!focused && validationLabel?.type === 'error') {
             // Clear error state when value changes
-            setCustomInputLabel(null);
+            setValidationLabel(null);
 
             // Re-run validation to check if the new value is valid
             if (value !== undefined && value !== null && value !== '') {
@@ -149,8 +138,8 @@ const Input = React.forwardRef((
     };
 
     const handleOnChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        // Clear custom messages when user types
-        setCustomInputLabel(null);
+        // Clear validation messages when user types; messages from the customMessage prop are controlled by the parent
+        setValidationLabel(null);
 
         if (onChange) {
             onChange(event);
@@ -167,7 +156,7 @@ const Input = React.forwardRef((
         if (validate) {
             const validationError = validate(value);
             if (validationError) {
-                setCustomInputLabel(validationError);
+                setValidationLabel(validationError);
                 return;
             }
         }
@@ -176,7 +165,7 @@ const Input = React.forwardRef((
         // Length validation is handled through derived values in the render function
         if (required && (value === null || value === '')) {
             const validationErrorMsg = formatMessage({id: 'widget.input.required', defaultMessage: 'This field is required'});
-            setCustomInputLabel({type: ItemStatus.ERROR, value: validationErrorMsg});
+            setValidationLabel({type: ItemStatus.ERROR, value: validationErrorMsg});
             return;
         }
 
@@ -186,14 +175,14 @@ const Input = React.forwardRef((
         // Show min length error even when the input is empty (to match existing behavior in tests)
         // Generate derived error messages
         if (limitExceeded > 0) {
-            setCustomInputLabel({
+            setValidationLabel({
                 type: ItemStatus.ERROR,
                 value: formatMessage(
                     {id: 'widget.input.max_length', defaultMessage: 'Must be no more than {limit} characters'},
                     {limit},
                 )});
         } else if (minLengthNotMet > 0) {
-            setCustomInputLabel({
+            setValidationLabel({
                 type: ItemStatus.ERROR,
                 value: formatMessage(
                     {id: 'widget.input.min_length', defaultMessage: 'Must be at least {minLength} characters'},
@@ -225,13 +214,17 @@ const Input = React.forwardRef((
         const placeholderValue = formatAsString(formatMessage, focused ? (label && placeholder) || label : label || placeholder);
         const ariaLabel = formatAsString(formatMessage, label || placeholder);
 
+        // Omit `value` when unset so defaultValue can keep the field uncontrolled.
+        // Passing value={undefined} still makes React treat the input as controlled
+        // and re-assert an empty string on render, which wipes IME composition (MM-70289).
+        const valueProps = value === undefined || value === null ? {} : {value};
+
         if (otherProps.type === 'textarea') {
             return (
                 <textarea
-                    ref={ref as React.RefObject<HTMLTextAreaElement>}
+                    ref={ref as React.RefObject<HTMLTextAreaElement | null>}
                     id={inputId}
                     className={classNames('Input form-control', inputSize, inputClassName, {Input__focus: showLegend})}
-                    value={value}
                     placeholder={placeholderValue}
                     aria-label={ariaLabel}
                     aria-describedby={customInputLabel ? errorId : undefined}
@@ -239,25 +232,27 @@ const Input = React.forwardRef((
                     rows={rows || 3}
                     name={name}
                     disabled={disabled}
+                    {...valueProps}
                     {...otherProps}
                     maxLength={limit ? undefined : maxLength}
                     onFocus={handleOnFocus}
                     onBlur={handleOnBlur}
                     onChange={handleOnChange}
-                />);
+                />
+            );
         }
         return (
             <input
-                ref={ref as React.RefObject<HTMLInputElement>}
+                ref={ref as React.RefObject<HTMLInputElement | null>}
                 id={inputId}
                 className={classNames('Input form-control', inputSize, inputClassName, {Input__focus: showLegend})}
-                value={value}
                 placeholder={placeholderValue}
                 aria-label={ariaLabel}
                 aria-describedby={customInputLabel ? errorId : undefined}
                 aria-invalid={error || hasError}
                 name={name}
                 disabled={disabled}
+                {...valueProps}
                 {...otherProps}
                 maxLength={limit ? undefined : maxLength}
                 onFocus={handleOnFocus}

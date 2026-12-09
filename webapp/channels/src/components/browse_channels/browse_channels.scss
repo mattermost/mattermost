@@ -1,3 +1,5 @@
+@use 'utils/mixins';
+
 #browseChannelsModal {
     .modal-content {
         width: 100%;
@@ -102,10 +104,15 @@
                 }
             }
 
-            #hideJoinedPreferenceCheckbox {
+            #hideJoinedPreferenceCheckbox,
+            #hideArchivedPreferenceCheckbox {
                 display: flex;
                 align-items: center;
                 cursor: pointer;
+            }
+
+            #hideArchivedPreferenceCheckbox {
+                margin-right: 16px;
             }
 
             #menuWrapper {
@@ -192,6 +199,16 @@
                         }
                     }
 
+                    .discoverableIndicatorContainer {
+                        display: flex;
+                        align-items: center;
+
+                        span,
+                        svg {
+                            color: var(--button-bg);
+                        }
+                    }
+
                     span {
                         margin: 0 4px;
                         font-size: 12px;
@@ -211,27 +228,41 @@
                 }
             }
 
+            // Row actions are revealed on hover. They cannot use
+            // visibility: hidden -- that takes a control out of the tab order
+            // entirely, so the button can never be focused to reveal itself,
+            // and Withdraw request is the only affordance a pending row has.
+            // pointer-events stops an invisible button swallowing row clicks.
             .more-modal__actions {
                 button {
                     min-width: 54px;
                     height: 32px;
                     font-size: 12px;
                     font-weight: 600;
-                    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-                    visibility: hidden;
+                    opacity: 0;
+                    pointer-events: none;
+                    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+                }
+
+                button:focus-visible {
+                    opacity: 1;
+                    pointer-events: auto;
                 }
             }
         }
 
         .more-modal__row:hover,
-        .more-modal__row:focus {
+        .more-modal__row:focus,
+        .more-modal__row:focus-within {
             background-color: rgba(var(--center-channel-color-rgb), 0.08);
             cursor: pointer;
 
             .more-modal__actions {
                 .primaryButton,
-                .outlineButton {
-                    visibility: visible;
+                .outlineButton,
+                .withdrawButton {
+                    opacity: 1;
+                    pointer-events: auto;
                 }
             }
         }
@@ -265,6 +296,18 @@
     }
 }
 
+// Give the empty state the full height of the list area so the Compass
+// EmptyState can center itself vertically.
+#moreChannelsList:has(> .browse-channels-empty-state) {
+    @include mixins.fill-height-column;
+
+    overflow: hidden;
+}
+
+.browse-channels-empty-state {
+    @include mixins.fill-empty-state;
+}
+
 #moreChannelsList {
     .primary-message {
         margin-top: 8px;
@@ -283,5 +326,21 @@
         padding: 2px 4px;
         font-size: 14px;
         line-height: 20px;
+    }
+}
+
+// Mobile parity at 480px: the row's actions wrap below the channel name
+// so the touch targets do not get squeezed.
+@media (max-width: 480px) {
+    #moreChannelsList {
+        .more-modal__row {
+            flex-wrap: wrap;
+        }
+
+        .more-modal__actions {
+            width: 100%;
+            padding-left: 0;
+            margin-top: 8px;
+        }
     }
 }

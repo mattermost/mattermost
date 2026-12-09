@@ -11,8 +11,8 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
-func PostPriorityCheckWithApp(where string, a *App, userId string, priority *model.PostPriority, rootId string) *model.AppError {
-	user, appErr := a.GetUser(userId)
+func PostPriorityCheckWithApp(where string, a *App, rctx request.CTX, userId string, priority *model.PostPriority, rootId string) *model.AppError {
+	user, appErr := a.GetUser(rctx, userId)
 	if appErr != nil {
 		return appErr
 	}
@@ -83,7 +83,7 @@ func postPriorityCheck(
 }
 
 func PostHardenedModeCheckWithApp(a *App, isIntegration bool, props model.StringInterface) *model.AppError {
-	hardenedModeEnabled := *a.Config().ServiceSettings.ExperimentalEnableHardenedMode
+	hardenedModeEnabled := *a.Config().ServiceSettings.EnableHardenedMode
 	return postHardenedModeCheck(hardenedModeEnabled, isIntegration, props)
 }
 
@@ -97,6 +97,10 @@ func postHardenedModeCheck(hardenedModeEnabled, isIntegration bool, props model.
 	return nil
 }
 
+// userCreatePostPermissionCheckWithApp is RBAC-only, like the HasPermissionToChannel it
+// calls. It runs from the scheduled-post job, which has no session for a policy over
+// user.session.* to evaluate, so there is no channel-access gate here; the interactive
+// twin in api4/post_utils.go carries one.
 func userCreatePostPermissionCheckWithApp(rctx request.CTX, a *App, userId, channelId string) *model.AppError {
 	hasPermission := false
 	if ok, _ := a.HasPermissionToChannel(rctx, userId, channelId, model.PermissionCreatePost); ok {
@@ -112,15 +116,6 @@ func userCreatePostPermissionCheckWithApp(rctx request.CTX, a *App, userId, chan
 		return model.MakePermissionErrorForUser(userId, []*model.Permission{model.PermissionCreatePost})
 	}
 
-	return nil
-}
-
-// PostCardTypeCheckWithApp validates whether a card post can be created
-// based on the IntegratedBoards feature flag.
-func PostCardTypeCheckWithApp(where string, a *App, postType string) *model.AppError {
-	if postType == model.PostTypeCard && !a.Config().FeatureFlags.IntegratedBoards {
-		return model.NewAppError(where, "api.post.create_post.card_type_disabled.app_error", nil, "", http.StatusBadRequest)
-	}
 	return nil
 }
 
@@ -157,7 +152,7 @@ func PostBurnOnReadCheckWithApp(where string, a *App, rctx request.CTX, userId, 
 		// Check if the DM is with a bot (AI agents, plugins, etc.)
 		otherUserId := channel.GetOtherUserIdForDM(userId)
 		if otherUserId != "" && otherUserId != userId {
-			otherUser, err := a.GetUser(otherUserId)
+			otherUser, err := a.GetUser(rctx, otherUserId)
 			if err != nil {
 				// Failed to retrieve the other user (user not found, DB error, etc.)
 				// Block burn-on-read post as we cannot validate the recipient

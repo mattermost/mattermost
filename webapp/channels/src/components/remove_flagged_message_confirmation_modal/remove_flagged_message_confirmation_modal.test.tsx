@@ -4,7 +4,9 @@
 import {screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import type {MockStoreEnhanced} from 'redux-mock-store';
 
+import {ContentFlaggingTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
 
 import {renderWithContext} from 'tests/react_testing_utils';
@@ -52,11 +54,16 @@ describe('KeepRemoveFlaggedMessageConfirmationModal', () => {
 
     const onExited = jest.fn();
 
+    const serverReportFilename = `flagged-post-${flaggedPost.id}-1700000000000.zip`;
+
     let originalCreateObjectURL: typeof URL.createObjectURL;
     let originalRevokeObjectURL: typeof URL.revokeObjectURL;
 
     const mockReportSuccess = () => {
-        Client4.generateFlaggedPostReport = jest.fn().mockResolvedValue(new Blob(['report'], {type: 'application/zip'}));
+        Client4.generateFlaggedPostReport = jest.fn().mockResolvedValue({
+            blob: new Blob(['report'], {type: 'application/zip'}),
+            filename: serverReportFilename,
+        });
     };
 
     const mockReportFailure = () => {
@@ -175,6 +182,31 @@ describe('KeepRemoveFlaggedMessageConfirmationModal', () => {
                 expect(Client4.removeFlaggedPost).toHaveBeenCalledWith(flaggedPost.id, '');
             });
             expect(onExited).toHaveBeenCalled();
+        });
+
+        test('should save the report under the filename the server sent', async () => {
+            const downloadedNames: string[] = [];
+            const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function(this: HTMLAnchorElement) {
+                downloadedNames.push(this.download);
+            });
+
+            renderWithContext(
+                <KeepRemoveFlaggedMessageConfirmationModal
+                    action='remove'
+                    onExited={onExited}
+                    flaggedPost={flaggedPost}
+                    reportingUser={reportingUser}
+                />,
+            );
+
+            await userEvent.click(screen.getByRole('button', {name: 'Continue'}));
+
+            await waitFor(() => {
+                expect(screen.getByTestId('generated-section')).toBeVisible();
+            });
+            expect(downloadedNames).toEqual([serverReportFilename]);
+
+            clickSpy.mockRestore();
         });
 
         test('should go through skip-confirm when checkbox is unchecked', async () => {
@@ -514,6 +546,101 @@ describe('KeepRemoveFlaggedMessageConfirmationModal', () => {
             await waitFor(() => {
                 expect(screen.getByRole('button', {name: 'Remove message'})).toBeVisible();
             });
+        });
+    });
+
+    describe('store cleanup after remove', () => {
+        test('dispatches FLAGGED_POST_REMOVED after a successful removeFlaggedPost call', async () => {
+            const {store} = renderWithContext(
+                <KeepRemoveFlaggedMessageConfirmationModal
+                    action='remove'
+                    onExited={onExited}
+                    flaggedPost={flaggedPost}
+                    reportingUser={reportingUser}
+                />,
+                {},
+                {useMockedStore: true},
+            );
+
+            await userEvent.click(screen.getByRole('button', {name: 'Continue'}));
+
+            await waitFor(() => {
+                expect(screen.getByTestId('generated-section')).toBeVisible();
+            });
+
+            await userEvent.click(screen.getByRole('button', {name: 'Remove permanently'}));
+
+            await waitFor(() => {
+                expect(Client4.removeFlaggedPost).toHaveBeenCalledWith(flaggedPost.id, '');
+            });
+
+            await waitFor(() => {
+                expect((store as unknown as MockStoreEnhanced).getActions()).toContainEqual({
+                    type: ContentFlaggingTypes.FLAGGED_POST_REMOVED,
+                    data: {postId: flaggedPost.id},
+                });
+            });
+        });
+
+        test('does not dispatch FLAGGED_POST_REMOVED when removeFlaggedPost fails', async () => {
+            Client4.removeFlaggedPost = jest.fn().mockRejectedValue({message: 'boom'});
+
+            const {store} = renderWithContext(
+                <KeepRemoveFlaggedMessageConfirmationModal
+                    action='remove'
+                    onExited={onExited}
+                    flaggedPost={flaggedPost}
+                    reportingUser={reportingUser}
+                />,
+                {},
+                {useMockedStore: true},
+            );
+
+            await userEvent.click(screen.getByTestId('download-report-checkbox'));
+            await userEvent.click(screen.getByRole('button', {name: 'Remove message'}));
+
+            await waitFor(() => {
+                expect(screen.getByTestId('skip-confirm-body')).toBeVisible();
+            });
+
+            await userEvent.click(screen.getByRole('button', {name: 'Remove without report'}));
+
+            await waitFor(() => {
+                expect(Client4.removeFlaggedPost).toHaveBeenCalledWith(flaggedPost.id, '');
+            });
+
+            expect((store as unknown as MockStoreEnhanced).getActions()).not.toContainEqual(
+                expect.objectContaining({type: ContentFlaggingTypes.FLAGGED_POST_REMOVED}),
+            );
+        });
+
+        test('does not dispatch FLAGGED_POST_REMOVED for keep action', async () => {
+            const {store} = renderWithContext(
+                <KeepRemoveFlaggedMessageConfirmationModal
+                    action='keep'
+                    onExited={onExited}
+                    flaggedPost={flaggedPost}
+                    reportingUser={reportingUser}
+                />,
+                {},
+                {useMockedStore: true},
+            );
+
+            await userEvent.click(screen.getByRole('button', {name: 'Continue'}));
+
+            await waitFor(() => {
+                expect(screen.getByTestId('generated-section')).toBeVisible();
+            });
+
+            await userEvent.click(screen.getByRole('button', {name: 'Keep permanently'}));
+
+            await waitFor(() => {
+                expect(Client4.keepFlaggedPost).toHaveBeenCalledWith(flaggedPost.id, '');
+            });
+
+            expect((store as unknown as MockStoreEnhanced).getActions()).not.toContainEqual(
+                expect.objectContaining({type: ContentFlaggingTypes.FLAGGED_POST_REMOVED}),
+            );
         });
     });
 

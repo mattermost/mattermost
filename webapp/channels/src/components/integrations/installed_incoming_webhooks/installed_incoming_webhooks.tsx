@@ -4,6 +4,7 @@
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import IncomingWebhookSvg from '@mattermost/compass-ui/illustrations/incoming-webhook';
 import type {Channel} from '@mattermost/types/channels';
 import type {IncomingWebhook, IncomingWebhooksWithCount} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
@@ -35,12 +36,12 @@ type Props = {
         loadIncomingHooksAndProfilesForTeam: (teamId: string, startPageNumber: number,
             pageSize: number, includeTotalCount: boolean) => Promise<ActionResult<IncomingWebhook[] | IncomingWebhooksWithCount>>;
     };
-}
+};
 
 type State = {
     page: number;
     loading: boolean;
-}
+};
 
 export default class InstalledIncomingWebhooks extends React.PureComponent<Props, State> {
     constructor(props: Props) {
@@ -144,6 +145,7 @@ export default class InstalledIncomingWebhooks extends React.PureComponent<Props
                 }
                 addLink={'/' + this.props.team.name + '/integrations/incoming_webhooks/add'}
                 addButtonId='addIncomingWebhook'
+                emptyIllustration={<IncomingWebhookSvg/>}
                 emptyText={
                     <FormattedMessage
                         id='installed_incoming_webhooks.empty'

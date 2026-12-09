@@ -5,6 +5,7 @@ import deepFreeze from 'mattermost-redux/utils/deep_freeze';
 
 export const WizardSteps = {
     Organization: 'Organization',
+    SiteUrl: 'SiteUrl',
     Plugins: 'Plugins',
     InviteMembers: 'InviteMembers',
     LaunchingWorkspace: 'LaunchingWorkspace',
@@ -47,12 +48,13 @@ export const PLUGIN_NAME_TO_ID_MAP: PluginNameMap = {
     gitlab: 'com.github.manland.mattermost-plugin-gitlab',
     jira: 'jira',
     zoom: 'zoom',
-    servicenow: 'mattermost-plugin-servicenow',
 } as const;
 
 export type Form = {
     organization?: string;
     url?: string;
+
+    // set if user clicks "I'll do this later" on the Site URL step
     urlSkipped: boolean;
     inferredProtocol: 'http' | 'https' | null;
     useCase: {
@@ -65,7 +67,6 @@ export type Form = {
         gitlab: boolean;
         jira: boolean;
         zoom: boolean;
-        servicenow: boolean;
 
         // set if user clicks skip for now
         skipped: boolean;
@@ -79,7 +80,7 @@ export type Form = {
         invites: string[];
         skipped: boolean;
     };
-}
+};
 
 export const emptyForm = deepFreeze({
     organization: '',
@@ -95,7 +96,6 @@ export const emptyForm = deepFreeze({
         gitlab: false,
         jira: false,
         zoom: false,
-        servicenow: false,
 
         // set if user clicks skip for now
         skipped: false,
@@ -117,5 +117,5 @@ export type PreparingWorkspacePageProps = {
     skip?: () => void;
     previous?: React.ReactNode;
     show: boolean;
-}
+};
 

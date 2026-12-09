@@ -1,13 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import debounce from 'lodash/debounce';
 import type {ReactNode} from 'react';
 import React, {memo, useLayoutEffect, useRef} from 'react';
 
+import {roundItemHeight} from './item_height';
 import {ListItemSizeObserver} from './list_item_size_observer';
-
-const RESIZE_DEBOUNCE_TIME = 200; // in ms
 
 const listItemSizeObserver = ListItemSizeObserver.getInstance();
 
@@ -17,7 +15,9 @@ export interface Props {
     index: number;
     height: number;
     width?: number; // Its optional since it may not be available when the parent component is mounted
-    onHeightChange: (itemId: string, height: number, forceScrollCorrection: boolean) => void;
+
+    // height is rounded up to a whole pixel, exactHeight is the unrounded height of the row
+    onHeightChange: (itemId: string, height: number, forceScrollCorrection: boolean, exactHeight: number) => void;
     onUnmount: (itemId: string, index: number) => void;
 }
 
@@ -41,37 +41,29 @@ const ListItem = (props: Props) => {
         indexRef.current = props.index;
     }, [props.itemId, props.height, props.width, props.index]);
 
-    // This effect is used to measure the height of the row as soon as the component mounts
+    // This effect is used to measure the height of the row as soon as the component mounts.
+    // It has to round the same way as the size observer, otherwise the first observed size would differ by a pixel.
     useLayoutEffect(() => {
-        const newHeight = Math.ceil(rowRef?.current?.offsetHeight ?? 0);
-        props.onHeightChange(props.itemId, newHeight, false);
+        const exactHeight = rowRef.current?.getBoundingClientRect().height ?? 0;
+        props.onHeightChange(props.itemId, roundItemHeight(exactHeight), false, exactHeight);
     }, [props.itemId]);
 
-    // This effects adds the observer which calls height change callback debounced
+    // This effects adds the observer which calls height change callback
     useLayoutEffect(() => {
-        const debouncedOnHeightChange = debounce((changedHeight: number) => {
-            // Check if component is still mounted as it may have been
-            // unmounted by the time the debounced function is called
+        function itemRowSizeObserverCallback(exactHeight: number) {
             if (!rowRef.current) {
                 return;
             }
 
+            const changedHeight = roundItemHeight(exactHeight);
+            if (changedHeight !== heightRef.current) {
             // If width of container has changed then scroll bar position will be out of sync
             // so we need to force a scroll correction
-            const forceScrollCorrection = rowRef.current.offsetWidth !== widthRef.current;
+                const forceScrollCorrection = rowRef.current.offsetWidth !== widthRef.current;
 
-            heightRef.current = changedHeight;
+                heightRef.current = changedHeight;
 
-            props.onHeightChange(props.itemId, changedHeight, forceScrollCorrection);
-        }, RESIZE_DEBOUNCE_TIME);
-
-        function itemRowSizeObserverCallback(changedHeight: number) {
-            if (!rowRef.current) {
-                return;
-            }
-
-            if (changedHeight !== heightRef.current) {
-                debouncedOnHeightChange(changedHeight);
+                props.onHeightChange(props.itemId, changedHeight, forceScrollCorrection, exactHeight);
             }
         }
 
@@ -85,7 +77,6 @@ const ListItem = (props: Props) => {
         return () => {
             // We remove the observer here from a row
             cleanupSizeObserver?.();
-            debouncedOnHeightChange?.cancel();
             props.onUnmount(props.itemId, indexRef.current);
         };
     }, [props.itemId]);

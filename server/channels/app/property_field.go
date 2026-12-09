@@ -5,13 +5,16 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
 )
 
 // propertyFieldOptionsEqual reports whether two values from
@@ -19,11 +22,101 @@ import (
 // patch on a linked field — see UpdatePropertyFields' linked-field invariants.
 // Both nil/zero forms compare equal; otherwise reflect.DeepEqual handles the
 // nested map/slice shape produced by JSON unmarshalling.
+//
+// A field read above model.PropertyFieldMaxHydratedOptions has no options key,
+// so a read-modify-write of one compares nil against nil and is allowed through
+// to leave its options untouched. A caller that supplies a real list for such a
+// field is refused before reaching the store, by the option-list invariant in
+// the property service's UpdatePropertyFields.
 func propertyFieldOptionsEqual(a, b any) bool {
 	if a == nil && b == nil {
 		return true
 	}
 	return reflect.DeepEqual(a, b)
+}
+
+// checkRequiredAttributeTransition blocks flipping a channel attribute to
+// required while active, local channels still lack a value. Edge-triggered on
+// false->true only: required can legitimately be true while channels are
+// non-compliant (people are asked for values at creation, conversion and
+// unarchive, but a plugin restore, or a person who can't set a value, still
+// brings a channel back without one), so a level-triggered check would trap
+// admins on unrelated edits to an already-required field.
+func (a *App) checkRequiredAttributeTransition(rctx request.CTX, callerName, groupID string, prev, next *model.PropertyField) error {
+	if !a.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() || !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+		return nil
+	}
+
+	// The store never updates ObjectType, so an existing field keeps its own
+	// whatever the patch claims.
+	objectType := next.ObjectType
+	if prev != nil {
+		objectType = prev.ObjectType
+	}
+	if objectType != model.PropertyFieldObjectTypeChannel || next.TargetType != string(model.PropertyFieldTargetLevelSystem) {
+		return nil
+	}
+
+	if !model.IsPropertyFieldRequired(next) {
+		return nil
+	}
+
+	accessControlGroup, appErr := a.GetPropertyGroup(rctx, model.AccessControlPropertyGroupName)
+	if appErr != nil {
+		return appErr
+	}
+	if accessControlGroup.ID != groupID {
+		return nil
+	}
+
+	// Required on a team-scoped field was never enforced, so moving such a
+	// field to system scope is a false->true transition too.
+	enforced := func(f *model.PropertyField) bool {
+		return f != nil && f.TargetType == string(model.PropertyFieldTargetLevelSystem) && model.IsPropertyFieldRequired(f)
+	}
+	if enforced(prev) {
+		// prev may come from a lagging replica: Required turned off and
+		// straight back on would otherwise read as already required.
+		current, err := a.Srv().propertyService.GetPropertyField(RequestContextWithMaster(rctx), groupID, prev.ID)
+		if err != nil {
+			return model.NewAppError(callerName, "app.property_field.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		if enforced(current) {
+			return nil
+		}
+	}
+
+	exists, storeErr := a.Srv().Store().Channel().ExistsChannelMissingPropertyValue(groupID, next.ID)
+	if storeErr != nil {
+		return model.NewAppError(callerName, "app.channel.missing_property_values.app_error", nil, "", http.StatusInternalServerError).Wrap(storeErr)
+	}
+	if exists {
+		return model.NewAppError(callerName, "api.property_field.required.channels_missing_values.app_error", nil, "", http.StatusConflict)
+	}
+
+	return nil
+}
+
+// checkRequiredFieldFillable refuses a channel field that would end up
+// required while channel creators can't set it. The access_control hook
+// enforces the same rule on every path; running it here as well makes the
+// refusal win over checkRequiredAttributeTransition's channel scan, which
+// would otherwise answer first with a misleading conflict.
+func (a *App) checkRequiredFieldFillable(rctx request.CTX, callerName, groupID string, prev, next *model.PropertyField) error {
+	if !a.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() || !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+		return nil
+	}
+	if !model.IsPropertyFieldRequired(next) || !a.isAccessControlGroup(groupID) {
+		return nil
+	}
+
+	if err := a.Srv().propertyService.CheckRequiredChannelFieldFillable(rctx, next, prev); err != nil {
+		if appErr := mapPropertyServiceError(callerName, err); appErr != nil {
+			return appErr
+		}
+		return model.NewAppError(callerName, "app.property_field.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return nil
 }
 
 func propertyFieldBroadcastParams(rctx request.CTX, field *model.PropertyField) (teamID, channelID string, ok bool) {
@@ -52,7 +145,39 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 	if !ok {
 		return
 	}
-	fieldJSON, err := json.Marshal(field)
+	// A broadcast has no single caller to shape permissions for, and no target
+	// narrow enough to make a partial payload safe (a system-scoped field
+	// broadcasts to every connected client) -- so the event drops permissions
+	// entirely rather than shaping them, the same answer the CPA payload and
+	// the access-control autocomplete give. Copy first: field is the object the
+	// caller who triggered this event is about to get back themselves.
+	broadcastField := *field
+	broadcastField.Permissions = nil
+	// Same reasoning for bounds and mutability: the event reaches v2 clients
+	// too, and there is no caller to shape it for. Nothing in the webapp reads
+	// either, so a cached copy without them loses nothing.
+	broadcastField.Bounds = nil
+	broadcastField.Mutability = ""
+
+	// It has no recipient to filter options against either, so a field whose
+	// option list not everyone may read must go out with none at all — a
+	// caller reads the field back afterward to get the copy filtered for them.
+	// readableByEveryone follows a linked field to its template: a linked
+	// field's own Masking is always nil, even when the template whose option
+	// list it is broadcasting is masked.
+	if field.Type.SupportsOptions() && !a.readableByEveryone(rctx, field.GroupID, field, model.PropertyActionOptionRead) {
+		broadcastField.Attrs = make(model.StringInterface, len(field.Attrs))
+		maps.Copy(broadcastField.Attrs, field.Attrs)
+		broadcastField.HideOptions()
+		// The broadcast withheld the list whatever the source field carried, so
+		// restore the withheld-options marker HideOptions deletes — a client
+		// must be able to tell "options withheld" from "field has no options".
+		// options_count stays deleted: on a field not everyone may read the
+		// count is controlled information too.
+		broadcastField.Attrs[model.PropertyFieldAttributeOptionsOmitted] = true
+	}
+
+	fieldJSON, err := json.Marshal(&broadcastField)
 	if err != nil {
 		rctx.Logger().Warn("Failed to encode property field to JSON", mlog.Err(err))
 		return
@@ -61,6 +186,76 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 	message.Add("property_field", string(fieldJSON))
 	message.Add("object_type", field.ObjectType)
 	a.Publish(message)
+}
+
+// rankPropertyFieldGate blocks the user-facing "rank" custom profile attribute
+// type while the PropertyFieldRank feature flag is disabled. Consolidated here
+// so that both CreatePropertyField (which blocks creating a rank field) and
+// UpdatePropertyFields (which blocks converting an existing field to rank)
+// share a single check.
+//
+// The gate is scoped to user-object fields, because that is the only place the
+// user-facing rank type can originate: createCPAField forces ObjectType=user
+// before reaching CreatePropertyField. Rank fields on other object types are
+// intentionally exempt — in particular the classification-markings fields
+// (template/system/channel in the access_control group) legitimately use the
+// rank type and ship behind the separate, GA-by-default ClassificationMarkings
+// flag. Gating those here would break the classification admin panel (create
+// and edit alike) whenever PropertyFieldRank is off.
+func (a *App) rankPropertyFieldGate(where string, field *model.PropertyField) error {
+	if field == nil || field.Type != model.PropertyFieldTypeRank {
+		return nil
+	}
+	if field.ObjectType != model.PropertyFieldObjectTypeUser {
+		return nil
+	}
+	if a.Config().FeatureFlags.PropertyFieldRank {
+		return nil
+	}
+	return model.NewAppError(
+		where,
+		"app.property_field.rank_disabled.app_error",
+		nil,
+		"rank property fields are not enabled",
+		http.StatusBadRequest,
+	)
+}
+
+// graphPropertyFieldGate blocks creating a "graph" property field while the
+// PropertyFieldGraph feature flag is disabled. It runs only on the create
+// path — nothing on the update path reads the flag, because
+// PropertyService.updatePropertyFields already rejects any conversion to or
+// from the graph type unconditionally, so a create-only gate loses no
+// coverage.
+//
+// A graph field that already exists therefore stays fully operable with the
+// flag off — its definition and options stay editable, and every path that
+// merely reads one is untouched. That half is the one a reader will not
+// assume, and it is deliberate: the flag exists to stop new graph fields
+// appearing, not to freeze the ones already in use. A flag switched off
+// underneath a field somebody is halfway through populating would leave that
+// field uncorrectable, with no way out but deleting it — a worse outcome than
+// the type shipping with no flag at all.
+//
+// Unlike rankPropertyFieldGate this is not narrowed to user-object fields.
+// Nothing shipped uses the graph type yet, so there is no existing feature to
+// exempt, and a hierarchy is normally defined on a template field that user and
+// channel fields link to — narrowing to user objects would leave the definition
+// itself ungated.
+func (a *App) graphPropertyFieldGate(field *model.PropertyField) error {
+	if field == nil || field.Type != model.PropertyFieldTypeGraph {
+		return nil
+	}
+	if a.Config().FeatureFlags.PropertyFieldGraph {
+		return nil
+	}
+	return model.NewAppError(
+		"CreatePropertyField",
+		"app.property_field.graph_disabled.app_error",
+		nil,
+		"graph property fields are not enabled",
+		http.StatusBadRequest,
+	)
 }
 
 // CreatePropertyField creates a new property field.
@@ -72,6 +267,64 @@ func (a *App) CreatePropertyField(rctx request.CTX, field *model.PropertyField, 
 	// Intrinsic invariants (apply to every caller — HTTP, plugin, internal).
 	CanonicalizeSystemObjectField(field)
 	field.Name = strings.TrimSpace(field.Name)
+
+	// A linked field takes its levels from its template; a default here would
+	// read to the property service as the caller pinning PermissionValues.
+	if !field.IsPSAv1() && field.Permissions == nil && !field.Protected && field.LinkSourceID() == "" {
+		defaultLevel := DefaultPropertyFieldPermissionLevel(field)
+		if field.PermissionField == nil {
+			field.PermissionField = &defaultLevel
+		}
+		if field.PermissionValues == nil {
+			defaultValuesLevel := DefaultPropertyFieldValuesPermissionLevel(field)
+			field.PermissionValues = &defaultValuesLevel
+		}
+		if field.PermissionOptions == nil {
+			field.PermissionOptions = &defaultLevel
+		}
+	}
+
+	if err := a.rankPropertyFieldGate("CreatePropertyField", field); err != nil {
+		return nil, model.AsAppError(err)
+	}
+
+	if err := a.graphPropertyFieldGate(field); err != nil {
+		return nil, model.AsAppError(err)
+	}
+
+	// A field created with a linked_field_id takes its type from the template it
+	// links to — the property service copies the source's type over whatever the
+	// request said — so the check above cannot see what is about to be created.
+	// Gate on the source's type as well, or a graph template hands out new graph
+	// fields while the flag is off. Skipped once the flag is on: the gate below
+	// is then a no-op regardless of source, so the read would only fetch an
+	// argument nothing needs.
+	if field.LinkedFieldID != nil && *field.LinkedFieldID != "" && !a.Config().FeatureFlags.PropertyFieldGraph {
+		source, appErr := a.GetPropertyField(rctx, field.GroupID, *field.LinkedFieldID)
+		switch {
+		case appErr != nil && appErr.StatusCode == http.StatusNotFound:
+			// No such source in this group. Nothing to gate, and the service has
+			// the specific errors for an unusable link target.
+		case appErr != nil:
+			return nil, appErr
+		default:
+			if err := a.graphPropertyFieldGate(source); err != nil {
+				return nil, model.AsAppError(err)
+			}
+		}
+	}
+
+	// Apply the same false-to-true gate as updates so API, plugin and internal
+	// callers cannot bypass the required-attribute rollout by creating a field
+	// already marked required. Since a new field has no ID yet, no existing
+	// channel can hold a value for it; installations with active local channels
+	// must therefore create it optional, backfill values, then mark it required.
+	if err := a.checkRequiredFieldFillable(rctx, "CreatePropertyField", field.GroupID, nil, field); err != nil {
+		return nil, model.AsAppError(err)
+	}
+	if err := a.checkRequiredAttributeTransition(rctx, "CreatePropertyField", field.GroupID, nil, field); err != nil {
+		return nil, model.AsAppError(err)
+	}
 
 	if !bypassProtectedCheck && field.Protected {
 		return nil, model.NewAppError(
@@ -121,6 +374,10 @@ func (a *App) GetPropertyFields(rctx request.CTX, groupID string, ids []string) 
 }
 
 // GetPropertyFieldByName retrieves a property field by name within a group and target.
+//
+// Deprecated: name is not unique within a group when fields of different object
+// types share a name. Use GetPropertyFieldByNameForObjectType to scope the
+// lookup to a single object type and get a deterministic result.
 func (a *App) GetPropertyFieldByName(rctx request.CTX, groupID, targetID, name string) (*model.PropertyField, *model.AppError) {
 	field, err := a.Srv().propertyService.GetPropertyFieldByName(rctx, groupID, targetID, name)
 	if err != nil {
@@ -128,6 +385,21 @@ func (a *App) GetPropertyFieldByName(rctx request.CTX, groupID, targetID, name s
 			return nil, appErr
 		}
 		return nil, model.NewAppError("GetPropertyFieldByName", "app.property_field.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return field, nil
+}
+
+// GetPropertyFieldByNameForObjectType retrieves a property field by name within
+// a group and target, scoped to a single object type. Prefer this over
+// GetPropertyFieldByName when a name may be shared across object types within a
+// group (e.g. the access_control "classification" fields).
+func (a *App) GetPropertyFieldByNameForObjectType(rctx request.CTX, groupID, targetID, objectType, name string) (*model.PropertyField, *model.AppError) {
+	field, err := a.Srv().propertyService.GetPropertyFieldByNameForObjectType(rctx, groupID, targetID, objectType, name)
+	if err != nil {
+		if appErr := mapPropertyServiceError("GetPropertyFieldByNameForObjectType", err); appErr != nil {
+			return nil, appErr
+		}
+		return nil, model.NewAppError("GetPropertyFieldByNameForObjectType", "app.property_field.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return field, nil
 }
@@ -140,6 +412,18 @@ func (a *App) SearchPropertyFields(rctx request.CTX, groupID string, opts model.
 			return nil, appErr
 		}
 		return nil, model.NewAppError("SearchPropertyFields", "app.property_field.search.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return fields, nil
+}
+
+// GetPropertyFieldsForGroup retrieves all active property fields for a group.
+func (a *App) GetPropertyFieldsForGroup(rctx request.CTX, groupID string) ([]*model.PropertyField, *model.AppError) {
+	fields, err := a.Srv().propertyService.GetPropertyFieldsForGroup(rctx, groupID)
+	if err != nil {
+		if appErr := mapPropertyServiceError("GetPropertyFieldsForGroup", err); appErr != nil {
+			return nil, appErr
+		}
+		return nil, model.NewAppError("GetPropertyFieldsForGroup", "app.property_field.get_for_group.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return fields, nil
 }
@@ -214,10 +498,9 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	}
 
 	// Load existing fields once. Used for: protected-check (gated by
-	// bypassProtectedCheck), PSAv1 reject (always-on), linked-field diff
-	// invariants (always-on).
+	// bypassProtectedCheck) and linked-field diff invariants (always-on).
 
-	existingFields, err := a.Srv().propertyService.GetPropertyFields(rctx, groupID, ids)
+	existingFields, err := a.Srv().propertyService.GetPropertyFields(RequestContextWithMaster(rctx), groupID, ids)
 	if err != nil {
 		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
 			return nil, nil, appErr
@@ -226,8 +509,27 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	}
 
 	existingByID := make(map[string]*model.PropertyField, len(existingFields))
+	readUpdateAts := make(map[string]int64, len(existingFields))
 	for _, ex := range existingFields {
 		existingByID[ex.ID] = ex
+		readUpdateAts[ex.ID] = ex.UpdateAt
+	}
+
+	// Removed options are found on the stored fields, read from the primary so
+	// a lagging replica cannot hide them. The read above runs the access
+	// control hook, which empties the option list for a caller who may write
+	// options but not read them. Read after existingFields, so a write that
+	// passes the readUpdateAts check replaces this state too.
+	storedFields, err := a.Srv().Store().PropertyField().GetMany(RequestContextWithMaster(rctx), groupID, ids)
+	if err != nil {
+		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
+			return nil, nil, appErr
+		}
+		return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.update.get_existing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	storedByID := make(map[string]*model.PropertyField, len(storedFields))
+	for _, sf := range storedFields {
+		storedByID[sf.ID] = sf
 	}
 
 	for _, f := range fields {
@@ -238,9 +540,18 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 			continue
 		}
 
+		// Rank-type gate: block converting a field to rank while the feature
+		// flag is off (shares the create-path check).
+		if err = a.rankPropertyFieldGate("UpdatePropertyFields", f); err != nil {
+			return nil, nil, model.AsAppError(err)
+		}
+
 		// Linked-field diff invariants. "Linked" = LinkedFieldID != nil &&
 		// *LinkedFieldID != "". Unlink (nil or "") is always allowed when
-		// existing was linked.
+		// existing was linked. This is an early refusal for a clean 400; the
+		// property service (property_field.go, updatePropertyFields) enforces
+		// the same four rules on every caller, so removing one here must never
+		// turn a refusal into a write.
 		existingLinked := existing.LinkedFieldID != nil && *existing.LinkedFieldID != ""
 		incomingLinked := f.LinkedFieldID != nil && *f.LinkedFieldID != ""
 
@@ -291,7 +602,7 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		}
 
 		// Protected-check is the only invariant gated on the caller's opt-out.
-		if !bypassProtectedCheck && existing.Protected {
+		if !bypassProtectedCheck && model.ProjectLegacyPermissions(existing).Protected && !a.isAccessControlGroup(groupID) {
 			return nil, nil, model.NewAppError(
 				"UpdatePropertyFields",
 				"app.property_field.update.protected.app_error",
@@ -300,9 +611,25 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 				http.StatusForbidden,
 			)
 		}
+
+		if fillableErr := a.checkRequiredFieldFillable(rctx, "UpdatePropertyFields", groupID, existing, f); fillableErr != nil {
+			return nil, nil, model.AsAppError(fillableErr)
+		}
+		if transitionErr := a.checkRequiredAttributeTransition(rctx, "UpdatePropertyFields", groupID, existing, f); transitionErr != nil {
+			return nil, nil, model.AsAppError(transitionErr)
+		}
+		if a.refusesOptionsInUse() {
+			if droppedErr := a.refuseUpdateDroppingOptionsInUse(rctx, "UpdatePropertyFields", groupID, existing, f); droppedErr != nil {
+				return nil, nil, model.AsAppError(droppedErr)
+			}
+		}
 	}
 
-	updated, propagated, clearedFieldIDs, err := a.Srv().propertyService.UpdatePropertyFields(rctx, groupID, fields)
+	// Every check above ran on existingByID, and the option comparison below runs
+	// on storedByID, so the write must replace exactly that state. An option added
+	// since and dropped by this write would otherwise go unseen, and the attribute
+	// views would keep projecting it.
+	updated, propagated, clearedFieldIDs, err := a.Srv().propertyService.UpdatePropertyFieldsIfUnchanged(rctx, groupID, fields, readUpdateAts)
 	if err != nil {
 		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
 			return nil, nil, appErr
@@ -310,7 +637,38 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	// Broadcast websocket events for both requested and propagated fields
+	// Before any cache is dropped, so that none can refill from the projection
+	// the refresh replaces.
+	if anyAttributeViewObjectType(updated) || anyAttributeViewObjectType(propagated) {
+		updatedByID := make(map[string]*model.PropertyField, len(updated))
+		for _, field := range updated {
+			updatedByID[field.ID] = field
+		}
+		if clearsOptionValues(clearedFieldIDs, storedByID) || slices.ContainsFunc(fields, func(f *model.PropertyField) bool {
+			return dropsOptions(f, storedByID[f.ID], updatedByID[f.ID])
+		}) {
+			a.refreshAttributeViewsAfterOptionRemoval(rctx)
+		}
+	}
+
+	// This runs before the websocket broadcast so a client reacting to the
+	// event never re-reads stale cached metadata (mirrors the ordering in
+	// DeletePropertyField).
+	for _, field := range updated {
+		a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
+	}
+	for _, field := range propagated {
+		a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
+	}
+
+	// Renaming or re-ranking an option rewrites what the matview materializes, and a type change
+	// drops dependent values, none of it touching the rows the per-user epoch is computed from.
+	if anyUserObjectType(updated) || anyUserObjectType(propagated) {
+		a.invalidateAllUserAttributeCaches()
+	}
+
+	// Broadcast websocket events for the requested fields and for the linked
+	// fields whose derived option list changed with them
 	for _, field := range updated {
 		a.publishPropertyFieldEvent(rctx, model.WebsocketEventPropertyFieldUpdated, field, connectionID)
 	}
@@ -332,9 +690,116 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	return updated, clearedFieldIDs, nil
 }
 
+// anyUserObjectType reports whether any field is one the AttributeView materializes, and that ABAC
+// policies can therefore match on.
+func anyUserObjectType(fields []*model.PropertyField) bool {
+	for _, f := range fields {
+		if f != nil && f.ObjectType == model.PropertyFieldObjectTypeUser {
+			return true
+		}
+	}
+	return false
+}
+
+// anyAttributeViewObjectType reports whether any field is one of the attribute views reads: a
+// user field, which subjects match on, or a channel field, which resources do.
+func anyAttributeViewObjectType(fields []*model.PropertyField) bool {
+	for _, f := range fields {
+		if f != nil && (f.ObjectType == model.PropertyFieldObjectTypeUser || f.ObjectType == model.PropertyFieldObjectTypeChannel) {
+			return true
+		}
+	}
+	return false
+}
+
+// clearsOptionValues reports whether a type change deleted the values of a field the attribute
+// views read and that served options before the write, such as a select turned into text. Until
+// they are refreshed, the views keep projecting each deleted value's option by name.
+func clearsOptionValues(clearedFieldIDs []string, before map[string]*model.PropertyField) bool {
+	for _, id := range clearedFieldIDs {
+		if f := before[id]; f != nil && f.Type.SupportsOptions() && anyAttributeViewObjectType([]*model.PropertyField{f}) {
+			return true
+		}
+	}
+	return false
+}
+
+// dropsOptions reports whether a field write soft-deleted options: the write carried an option
+// list, which replaces the owned one, and an option the field served before is not in what it
+// serves after. A list that is withheld or cannot be read cannot be compared, so it counts as
+// dropping options whenever the write carried a list.
+func dropsOptions(incoming, before, after *model.PropertyField) bool {
+	if incoming == nil || !incoming.Type.SupportsOptions() || model.PropertyFieldOptionsOmitted(incoming.Attrs) {
+		return false
+	}
+	if before == nil || after == nil {
+		return true
+	}
+	beforeIDs, beforeOK := optionIDs(before)
+	afterIDs, afterOK := optionIDs(after)
+	if !beforeOK || !afterOK {
+		return true
+	}
+	kept := make(map[string]bool, len(afterIDs))
+	for _, id := range afterIDs {
+		kept[id] = true
+	}
+	for _, id := range beforeIDs {
+		if !kept[id] {
+			return true
+		}
+	}
+	return false
+}
+
+// optionIDs returns the identifiers in a field's inline option list, and false when the list is
+// withheld or unreadable. The list reaches the app layer as []any of map[string]any, or as typed
+// options from a Go caller, so it is read through JSON.
+func optionIDs(field *model.PropertyField) ([]string, bool) {
+	if model.PropertyFieldOptionsOmitted(field.Attrs) {
+		return nil, false
+	}
+	raw, ok := field.Attrs[model.PropertyFieldAttributeOptions]
+	if !ok || raw == nil {
+		return nil, true
+	}
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return nil, false
+	}
+	var options []struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(encoded, &options); err != nil {
+		return nil, false
+	}
+	ids := make([]string, 0, len(options))
+	for _, option := range options {
+		ids = append(ids, option.ID)
+	}
+	return ids, true
+}
+
+// isAccessControlGroup reports whether groupID is the access_control group.
+// There the AccessControlHook decides a protected field's writes from its
+// Permissions, so the app layer's blanket protected guard must not run first.
+// A failed lookup reports false, which keeps the guard.
+func (a *App) isAccessControlGroup(groupID string) bool {
+	group, err := a.Srv().propertyService.GroupByID(groupID)
+	return err == nil && group.Name == model.AccessControlPropertyGroupName
+}
+
+// OrphanedPropertyFieldForDelete returns the field a session's delete of field
+// should be judged on; see properties.OrphanedFieldForDelete.
+func (a *App) OrphanedPropertyFieldForDelete(field *model.PropertyField) (*model.PropertyField, bool) {
+	return properties.OrphanedFieldForDelete(field, a.IsInstalledPlugin)
+}
+
 // DeletePropertyField deletes a property field.
 func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassProtectedCheck bool, connectionID string) *model.AppError {
-	existing, err := a.Srv().propertyService.GetPropertyField(rctx, groupID, id)
+	// A lagging replica could report a type without options and skip the
+	// attribute view refresh below.
+	existing, err := a.Srv().propertyService.GetPropertyField(RequestContextWithMaster(rctx), groupID, id)
 	if err != nil {
 		if appErr := mapPropertyServiceError("DeletePropertyField", err); appErr != nil {
 			return appErr
@@ -345,7 +810,7 @@ func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassPr
 		return model.NewAppError("DeletePropertyField", "app.property_field.delete.not_found.app_error", nil, "", http.StatusNotFound)
 	}
 
-	if !bypassProtectedCheck && existing.Protected {
+	if !bypassProtectedCheck && model.ProjectLegacyPermissions(existing).Protected && !a.isAccessControlGroup(groupID) {
 		return model.NewAppError(
 			"DeletePropertyField",
 			"app.property_field.delete.protected.app_error",
@@ -361,6 +826,21 @@ func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassPr
 		}
 		return model.NewAppError("DeletePropertyField", "app.property_field.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+
+	// Deleting the field soft-deletes the options it owns.
+	if existing.Type.SupportsOptions() && anyAttributeViewObjectType([]*model.PropertyField{existing}) {
+		a.refreshAttributeViewsAfterOptionRemoval(rctx)
+	}
+
+	// The matview filters out soft-deleted fields, so this attribute disappears from every subject
+	// while PropertyValues stays untouched and the per-user epoch cannot see it.
+	if existing.ObjectType == model.PropertyFieldObjectTypeUser {
+		a.invalidateAllUserAttributeCaches()
+	}
+
+	// Without this a deleted rank field's stale options would linger in the
+	// per-node cache until restart.
+	a.invalidatePolicyCachesForOptionChange(rctx, existing.ID)
 
 	if existing.IsPSAv2() {
 		teamID, channelID, ok := propertyFieldBroadcastParams(rctx, existing)

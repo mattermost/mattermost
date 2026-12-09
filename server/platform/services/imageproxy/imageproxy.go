@@ -4,6 +4,7 @@
 package imageproxy
 
 import (
+	"cmp"
 	"errors"
 	"io"
 	"net/http"
@@ -73,8 +74,6 @@ func (proxy *ImageProxy) makeBackend(proxySettings model.ImageProxySettings) Ima
 	switch *proxySettings.ImageProxyType {
 	case model.ImageProxyTypeLocal:
 		return makeLocalBackend(proxy)
-	case model.ImageProxyTypeAtmosCamo:
-		return makeAtmosCamoBackend(proxy, proxySettings)
 	default:
 		return nil
 	}
@@ -143,9 +142,7 @@ func (proxy *ImageProxy) GetProxiedImageURL(imageURL string) string {
 	}
 
 	// Handle protocol-relative URLs.
-	if parsedURL.Scheme == "" {
-		parsedURL.Scheme = proxy.siteURL.Scheme
-	}
+	parsedURL.Scheme = cmp.Or(parsedURL.Scheme, proxy.siteURL.Scheme)
 
 	// If it's a relative URL, fill up the hostname and return.
 	if parsedURL.Host == "" {

@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"net/http"
-	"sort"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/pkg/errors"
@@ -167,7 +167,7 @@ type SharedChannelRemoteStatus struct {
 	DisplayName      string `json:"display_name"`
 	SiteURL          string `json:"site_url"`
 	LastPingAt       int64  `json:"last_ping_at"`
-	NextSyncAt       int64  `json:"next_sync_at"`
+	LastSyncAt       int64  `json:"last_sync_at"`
 	ReadOnly         bool   `json:"readonly"`
 	IsInviteAccepted bool   `json:"is_invite_accepted"`
 	Token            string `json:"token"`
@@ -298,12 +298,16 @@ type SyncMsg struct {
 	MembershipChanges []*MembershipChangeMsg `json:"membership_changes,omitempty"`
 	Acknowledgements  []*PostAcknowledgement `json:"acknowledgements,omitempty"`
 	MentionTransforms map[string]string      `json:"mention_transforms,omitempty"`
+	// Older servers omit this and send every guest as system_user, so a receiver must not
+	// promote a guest based on a message without it.
+	GuestRolesSynced bool `json:"guest_roles_synced,omitempty"`
 }
 
 func NewSyncMsg(channelID string) *SyncMsg {
 	return &SyncMsg{
-		Id:        NewId(),
-		ChannelId: channelID,
+		Id:               NewId(),
+		ChannelId:        channelID,
+		GuestRolesSynced: true,
 	}
 }
 
@@ -377,7 +381,7 @@ func (sm *SyncMsg) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
 		for k := range sm.Users {
 			keys = append(keys, k)
 		}
-		sort.Strings(keys)
+		slices.Sort(keys)
 
 		for _, k := range keys {
 			entry := xmlSyncMsgUser{ID: k, User: sm.Users[k]}
@@ -402,7 +406,7 @@ func (sm *SyncMsg) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
 		for k := range sm.MentionTransforms {
 			keys = append(keys, k)
 		}
-		sort.Strings(keys)
+		slices.Sort(keys)
 
 		for _, k := range keys {
 			entry := xmlSyncMsgMentionTransform{Key: k, Value: sm.MentionTransforms[k]}

@@ -15,15 +15,19 @@ type Props = {
     teammateDisplayName: string;
     location: string;
     postId: string;
-}
+    hideRemoteUserHour?: boolean;
+    hideScheduledPosts?: boolean;
+};
 
-export default function PostBoxIndicator({channelId, teammateDisplayName, location, postId}: Props) {
+export default function PostBoxIndicator({channelId, teammateDisplayName, location, postId, hideRemoteUserHour = false, hideScheduledPosts = false}: Props) {
     const {
-        showRemoteUserHour,
+        showRemoteUserHour: showRemoteUserHourFromHook,
         isScheduledPostEnabled,
         currentUserTimesStamp,
         teammateTimezone,
     } = useTimePostBoxIndicator(channelId);
+
+    const showRemoteUserHour = showRemoteUserHourFromHook && !hideRemoteUserHour;
 
     return (
         <div className='postBoxIndicator'>
@@ -38,7 +42,7 @@ export default function PostBoxIndicator({channelId, teammateDisplayName, locati
 
             {
 
-                isScheduledPostEnabled &&
+                isScheduledPostEnabled && !hideScheduledPosts &&
                 <ScheduledPostIndicator
                     location={location}
                     channelId={channelId}

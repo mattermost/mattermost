@@ -22,7 +22,7 @@ type Props = {
     onExited: () => void;
     onSuccess: () => void;
     onError: (error: ServerError) => void;
-}
+};
 
 export default function DeactivateMemberModal({user, onExited, onSuccess, onError}: Props) {
     const dispatch = useDispatch();
@@ -153,7 +153,7 @@ export default function DeactivateMemberModal({user, onExited, onSuccess, onErro
         <ConfirmModalRedux
             title={title}
             message={message}
-            confirmButtonVariant='destructive'
+            destructive={true}
             confirmButtonText={deactivateMemberButton}
             onConfirm={deactivateMember}
             onExited={onExited}

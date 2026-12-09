@@ -5,6 +5,8 @@ package opensearch
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"sync/atomic"
@@ -18,7 +20,26 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
+
+// createIndexerClient bounds each request attempt, since the bulk indexer
+// flushes with an uncancellable context and a stalled connection would
+// otherwise block its worker forever.
+func createIndexerClient(logger mlog.LoggerIFace, cfg *model.Config, fileBackend filestore.FileBackend) (*opensearchapi.Client, *model.AppError) {
+	osCfg, appErr := createClientConfig(logger, cfg, fileBackend, true)
+	if appErr != nil {
+		return nil, appErr
+	}
+	osCfg.Client.RequestTimeout = time.Duration(*cfg.ElasticsearchSettings.RequestTimeoutSeconds) * time.Second
+
+	client, err := opensearchapi.NewClient(*osCfg)
+	if err != nil {
+		return nil, model.NewAppError("Opensearch.createIndexerClient", "ent.elasticsearch.create_client.connect_failed", map[string]any{"Backend": model.ElasticsearchSettingsOSBackend}, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	return client, nil
+}
 
 type OpensearchIndexerInterfaceImpl struct {
 	Server        *app.Server
@@ -32,7 +53,7 @@ func (esi *OpensearchIndexerInterfaceImpl) MakeWorker() model.Worker {
 	logger := esi.Server.Jobs.Logger().With(mlog.String("worker_name", workerName))
 
 	// Creating the client
-	client, appErr := createClient(logger, esi.Server.Jobs.Config(), esi.Server.Platform().FileBackend(), true)
+	client, appErr := createIndexerClient(logger, esi.Server.Jobs.Config(), esi.Server.Platform().FileBackend())
 	if appErr != nil {
 		logger.Error("Worker: Failed to Create Client", mlog.Err(appErr))
 		return nil
@@ -110,5 +131,32 @@ func (esi *OpensearchIndexerInterfaceImpl) MakeWorker() model.Worker {
 				logger.Info("Bulk indexer closed", fields...)
 			}
 			return realFailed.Load(), err
+		},
+		func(indexName string) (bool, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*esi.Server.Jobs.Config().ElasticsearchSettings.RequestTimeoutSeconds)*time.Second)
+			defer cancel()
+			// Count only sees refreshed documents.
+			refreshResp, err := client.Indices.Refresh(ctx, &opensearchapi.IndicesRefreshReq{Index: []string{indexName}})
+			if isIndexNotFound(err) {
+				return true, nil
+			}
+			if err != nil {
+				return false, err
+			}
+			var refreshShards opensearchapi.ResponseShards
+			if err = json.Unmarshal(refreshResp.Shards, &refreshShards); err != nil {
+				return false, err
+			}
+			if refreshShards.Failed > 0 {
+				return false, fmt.Errorf("incomplete refresh of index %s: %d shards failed", indexName, refreshShards.Failed)
+			}
+			resp, err := client.Indices.Count(ctx, &opensearchapi.IndicesCountReq{Indices: []string{indexName}})
+			if err != nil {
+				return false, err
+			}
+			if resp.Shards.Failed > 0 {
+				return false, fmt.Errorf("incomplete count for index %s: %d shards failed", indexName, resp.Shards.Failed)
+			}
+			return resp.Count == 0, nil
 		})
 }

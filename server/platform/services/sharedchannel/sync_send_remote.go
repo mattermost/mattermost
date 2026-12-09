@@ -85,6 +85,30 @@ func (sd *syncData) setDataFromMsg(msg *model.SyncMsg) {
 	sd.statuses = msg.Statuses
 }
 
+// withStoredStatuses returns msg with each status replaced by the user's status in the store.
+// Status tasks queued on different nodes merge in the order they reach the leader, not the order
+// the statuses changed, so the status in the task can be older than the stored one.
+func (scs *Service) withStoredStatuses(msg *model.SyncMsg) *model.SyncMsg {
+	if len(msg.Statuses) == 0 {
+		return msg
+	}
+
+	stored := *msg
+	stored.Statuses = make([]*model.Status, 0, len(msg.Statuses))
+	for _, status := range msg.Statuses {
+		latest, err := scs.server.GetStore().Status().Get(status.UserId)
+		if err != nil {
+			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Failed to fetch status for sync, sending the queued status",
+				mlog.String("user_id", status.UserId),
+				mlog.Err(err),
+			)
+			latest = status
+		}
+		stored.Statuses = append(stored.Statuses, latest)
+	}
+	return &stored
+}
+
 // syncForRemote updates a remote cluster with any new posts/reactions for a specific
 // channel. If many changes are found, only the oldest X changes are sent and the channel
 // is re-added to the task map. This ensures no channels are starved for updates even if some
@@ -114,7 +138,7 @@ func (scs *Service) syncForRemote(task syncTask, rc *model.RemoteCluster) error 
 		}
 	}()
 
-	scr, err := scs.server.GetStore().SharedChannel().GetRemoteByIds(task.channelID, rc.RemoteId)
+	scr, err := scs.server.GetStore().SharedChannel().GetRemoteByIdsFromMaster(task.channelID, rc.RemoteId)
 	if isNotFoundError(err) && rc.IsOptionFlagSet(model.BitflagOptionAutoInvited) {
 		// if SharedChannelRemote not found and remote has autoinvite flag, create a scr for it, thus inviting the remote.
 		scr = &model.SharedChannelRemote{
@@ -152,7 +176,7 @@ func (scs *Service) syncForRemote(task syncTask, rc *model.RemoteCluster) error 
 
 	// if this has an already existing msg, just send it right away
 	if task.existingMsg != nil {
-		sd.setDataFromMsg(task.existingMsg)
+		sd.setDataFromMsg(scs.withStoredStatuses(task.existingMsg))
 		return scs.sendSyncData(sd)
 	}
 
@@ -165,7 +189,9 @@ func (scs *Service) syncForRemote(task syncTask, rc *model.RemoteCluster) error 
 	// schedule another sync if the repeat flag is set at some point.
 	defer func(rpt *bool) {
 		if *rpt {
-			scs.addTask(newSyncTask(task.channelID, task.userID, task.remoteID, nil, nil))
+			repeat := newSyncTask(task.channelID, task.userID, task.remoteID, nil, nil)
+			repeat.catchUp = task.catchUp
+			scs.addTask(repeat)
 		}
 	}(&sd.resultRepeat)
 
@@ -222,7 +248,7 @@ func (scs *Service) syncForRemote(task syncTask, rc *model.RemoteCluster) error 
 			mlog.Bool("repeat", sd.resultRepeat),
 		)
 		if sd.isCursorChanged() {
-			scs.updateCursorForRemote(sd.scr.Id, sd.rc, sd.resultNextCursor)
+			scs.updateCursorForRemote(sd)
 		}
 		return nil
 	}
@@ -302,7 +328,6 @@ func (scs *Service) fetchPostsForSync(sd *syncData) error {
 		IncludeDeleted:                    true,
 		SinceCreateAt:                     true,
 		ExcludeChannelMetadataSystemPosts: true,
-		ExcludedPostTypes:                 []string{model.PostTypeCard},
 	}
 	cursor := model.GetPostsSinceForSyncCursor{
 		LastPostUpdateAt: sd.scr.LastPostUpdateAt,
@@ -333,8 +358,9 @@ func (scs *Service) fetchPostsForSync(sd *syncData) error {
 		if err != nil {
 			return fmt.Errorf("could not fetch modified posts for sync: %w", err)
 		}
-		posts = reducePostsSliceInCache(posts, cache)
+		// Count before dropping posts already fetched as new: nextCursor is past the whole page.
 		count += len(posts)
+		posts = reducePostsSliceInCache(posts, cache)
 		sd.posts = appendPosts(sd.posts, posts, scs.server.GetStore().Post(), cursor.LastPostUpdateAt, scs.server.Log())
 	}
 
@@ -359,10 +385,6 @@ func (scs *Service) fetchPostsForSync(sd *syncData) error {
 
 // fetchMembershipsForSync populates the sync data with membership changes from ChannelMemberHistory.
 func (scs *Service) fetchMembershipsForSync(sd *syncData) error {
-	if !scs.server.Config().FeatureFlags.EnableSharedChannelsMemberSync {
-		return nil
-	}
-
 	start := time.Now()
 	defer func() {
 		if metrics := scs.server.GetMetrics(); metrics != nil {
@@ -421,7 +443,7 @@ func (scs *Service) fetchMembershipsForSync(sd *syncData) error {
 
 	// Build MembershipChangeMsg entries
 	for userID, state := range byUser {
-		user, userErr := scs.server.GetStore().User().Get(context.Background(), userID)
+		user, userErr := scs.server.GetStore().User().Get(request.EmptyContext(scs.server.Log()), userID)
 		if userErr != nil {
 			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Failed to get user for membership sync",
 				mlog.String("user_id", userID),
@@ -545,7 +567,7 @@ func containsPost(posts []*model.Post, post *model.Post) bool {
 	return false
 }
 
-// fetchReactionsForSync populates the sync data with any new reactions since the last sync.
+// fetchReactionsForSync populates the sync data with all reactions of each post, removed ones included.
 func (scs *Service) fetchReactionsForSync(sd *syncData) error {
 	start := time.Now()
 	defer func() {
@@ -557,7 +579,7 @@ func (scs *Service) fetchReactionsForSync(sd *syncData) error {
 	merr := merror.New()
 	for _, post := range sd.posts {
 		// any reactions originating from the remote cluster are filtered out
-		reactions, err := scs.server.GetStore().Reaction().GetForPostSince(post.Id, sd.scr.LastPostUpdateAt, sd.rc.RemoteId, true)
+		reactions, err := scs.server.GetStore().Reaction().GetForPostSince(post.Id, 0, sd.rc.RemoteId, true)
 		if err != nil {
 			merr.Append(fmt.Errorf("could not get reactions for post %s: %w", post.Id, err))
 			continue
@@ -567,7 +589,7 @@ func (scs *Service) fetchReactionsForSync(sd *syncData) error {
 	return merr.ErrorOrNil()
 }
 
-// fetchAcknowledgementsForSync populates the sync data with any new acknowledgements since the last sync.
+// fetchAcknowledgementsForSync populates the sync data with all acknowledgements of each post, removed ones included.
 func (scs *Service) fetchAcknowledgementsForSync(sd *syncData) error {
 	start := time.Now()
 	defer func() {
@@ -579,7 +601,7 @@ func (scs *Service) fetchAcknowledgementsForSync(sd *syncData) error {
 	merr := merror.New()
 	for _, post := range sd.posts {
 		// any acknowledgements originating from the remote cluster are filtered out
-		acknowledgements, err := scs.server.GetStore().PostAcknowledgement().GetForPostSince(post.Id, sd.scr.LastPostUpdateAt, sd.rc.RemoteId, true)
+		acknowledgements, err := scs.server.GetStore().PostAcknowledgement().GetForPostSince(post.Id, 0, sd.rc.RemoteId, true)
 		if err != nil {
 			merr.Append(fmt.Errorf("could not get acknowledgements for post %s: %w", post.Id, err))
 			continue
@@ -624,7 +646,7 @@ func (scs *Service) fetchPostUsersForSync(sd *syncData) error {
 
 		// Skip notifications for remote users unless mentioned with @username:remote format
 		for mention, userID := range mentionMap {
-			user, err := scs.server.GetStore().User().Get(context.Background(), userID)
+			user, err := scs.server.GetStore().User().Get(request.EmptyContext(scs.server.Log()), userID)
 			if err != nil {
 				continue
 			}
@@ -652,7 +674,7 @@ func (scs *Service) fetchPostUsersForSync(sd *syncData) error {
 
 	merr := merror.New()
 	for userID, v := range userIDs {
-		user, err := scs.server.GetStore().User().Get(context.Background(), userID)
+		user, err := scs.server.GetStore().User().Get(request.EmptyContext(scs.server.Log()), userID)
 		if err != nil {
 			merr.Append(fmt.Errorf("could not get user %s: %w", userID, err))
 			continue
@@ -731,17 +753,6 @@ func (scs *Service) filterPostsForSync(sd *syncData) {
 	filtered := make([]*model.Post, 0, len(sd.posts))
 
 	for _, p := range sd.posts {
-		// Don't resend an existing post where only the reactions changed.
-		// Posts we must send:
-		//   - new posts (EditAt == 0)
-		//   - edited posts (EditAt >= LastPostUpdateAt)
-		//   - deleted posts (DeleteAt > 0)
-		//   - posts with metadata changes (acknowledgements/priority)
-		hasMetadataChanges := p.Metadata != nil && (p.Metadata.Acknowledgements != nil || p.Metadata.Priority != nil)
-		if p.EditAt > 0 && p.EditAt < sd.scr.LastPostUpdateAt && p.DeleteAt == 0 && !hasMetadataChanges {
-			continue
-		}
-
 		// Don't send a deleted post if it is just the original copy from an edit.
 		if p.DeleteAt > 0 && p.OriginalId != "" {
 			continue
@@ -794,27 +805,41 @@ func (scs *Service) sendSyncData(sd *syncData) error {
 		scs.sendAttachmentSyncData(sd)
 	}
 
+	// The post cursor also covers the reactions and acknowledgements fetched for the batch.
+	cursorDelivered := true
+
 	// send posts
 	if len(sd.posts) != 0 {
-		if err := scs.sendPostSyncData(sd); err != nil {
+		delivered, err := scs.sendPostSyncData(sd)
+		if err != nil {
 			merr.Append(fmt.Errorf("cannot send post sync data: %w", err))
 		}
-	} else if sd.isCursorChanged() {
-		scs.updateCursorForRemote(sd.scr.Id, sd.rc, sd.resultNextCursor)
+		cursorDelivered = cursorDelivered && delivered
 	}
 
 	// send acknowledgements
 	if len(sd.acknowledgements) != 0 {
-		if err := scs.sendAcknowledgementSyncData(sd); err != nil {
+		delivered, err := scs.sendAcknowledgementSyncData(sd)
+		if err != nil {
 			merr.Append(fmt.Errorf("cannot send acknowledgement sync data: %w", err))
 		}
+		cursorDelivered = cursorDelivered && delivered
 	}
 
 	// send reactions
 	if len(sd.reactions) != 0 {
-		if err := scs.sendReactionSyncData(sd); err != nil {
+		delivered, err := scs.sendReactionSyncData(sd)
+		if err != nil {
 			merr.Append(fmt.Errorf("cannot send reaction sync data: %w", err))
 		}
+		cursorDelivered = cursorDelivered && delivered
+	}
+
+	if !cursorDelivered {
+		// A repeat would re-send the held batch at once, bypassing SyncRetryDelay.
+		sd.resultRepeat = false
+	} else if sd.isCursorChanged() {
+		scs.updateCursorForRemote(sd)
 	}
 
 	// send statuses
@@ -886,8 +911,9 @@ func (scs *Service) sendAttachmentSyncData(sd *syncData) {
 	}
 }
 
-// sendPostSyncData sends the collected post updates to the remote cluster.
-func (scs *Service) sendPostSyncData(sd *syncData) error {
+// sendPostSyncData sends the collected post updates to the remote cluster and reports whether
+// the remote confirmed delivery.
+func (scs *Service) sendPostSyncData(sd *syncData) (bool, error) {
 	start := time.Now()
 	defer func() {
 		if metrics := scs.server.GetMetrics(); metrics != nil {
@@ -899,7 +925,9 @@ func (scs *Service) sendPostSyncData(sd *syncData) error {
 	msg.Posts = sd.posts
 	msg.MentionTransforms = sd.mentionTransforms
 
-	return scs.sendSyncMsgToRemote(msg, sd.rc, func(syncResp model.SyncResponse, errResp error) {
+	var delivered bool
+	err := scs.sendSyncMsgToRemote(msg, sd.rc, func(syncResp model.SyncResponse, errResp error) {
+		delivered = true
 		if len(syncResp.PostErrors) != 0 {
 			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Response indicates error for post(s) sync",
 				mlog.String("channel_id", sd.task.channelID),
@@ -911,12 +939,13 @@ func (scs *Service) sendPostSyncData(sd *syncData) error {
 				scs.handlePostError(postID, sd.task, sd.rc)
 			}
 		}
-		scs.updateCursorForRemote(sd.scr.Id, sd.rc, sd.resultNextCursor)
 	})
+	return delivered, err
 }
 
-// sendReactionSyncData sends the collected reaction updates to the remote cluster.
-func (scs *Service) sendReactionSyncData(sd *syncData) error {
+// sendReactionSyncData sends the collected reaction updates to the remote cluster and reports
+// whether the remote confirmed delivery.
+func (scs *Service) sendReactionSyncData(sd *syncData) (bool, error) {
 	start := time.Now()
 	defer func() {
 		if metrics := scs.server.GetMetrics(); metrics != nil {
@@ -927,7 +956,9 @@ func (scs *Service) sendReactionSyncData(sd *syncData) error {
 	msg := model.NewSyncMsg(sd.task.channelID)
 	msg.Reactions = sd.reactions
 
-	return scs.sendSyncMsgToRemote(msg, sd.rc, func(syncResp model.SyncResponse, errResp error) {
+	var delivered bool
+	err := scs.sendSyncMsgToRemote(msg, sd.rc, func(syncResp model.SyncResponse, errResp error) {
+		delivered = true
 		if len(syncResp.ReactionErrors) != 0 {
 			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Response indicates error for reactions(s) sync",
 				mlog.String("channel_id", sd.task.channelID),
@@ -936,10 +967,12 @@ func (scs *Service) sendReactionSyncData(sd *syncData) error {
 			)
 		}
 	})
+	return delivered, err
 }
 
-// sendAcknowledgementSyncData sends the collected acknowledgement updates to the remote cluster.
-func (scs *Service) sendAcknowledgementSyncData(sd *syncData) error {
+// sendAcknowledgementSyncData sends the collected acknowledgement updates to the remote cluster
+// and reports whether the remote confirmed delivery.
+func (scs *Service) sendAcknowledgementSyncData(sd *syncData) (bool, error) {
 	start := time.Now()
 	defer func() {
 		if metrics := scs.server.GetMetrics(); metrics != nil {
@@ -950,7 +983,9 @@ func (scs *Service) sendAcknowledgementSyncData(sd *syncData) error {
 	msg := model.NewSyncMsg(sd.task.channelID)
 	msg.Acknowledgements = sd.acknowledgements
 
-	return scs.sendSyncMsgToRemote(msg, sd.rc, func(syncResp model.SyncResponse, errResp error) {
+	var delivered bool
+	err := scs.sendSyncMsgToRemote(msg, sd.rc, func(syncResp model.SyncResponse, errResp error) {
+		delivered = true
 		if len(syncResp.AcknowledgementErrors) != 0 {
 			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Response indicates error for acknowledgement(s) sync",
 				mlog.String("channel_id", sd.task.channelID),
@@ -959,6 +994,7 @@ func (scs *Service) sendAcknowledgementSyncData(sd *syncData) error {
 			)
 		}
 	})
+	return delivered, err
 }
 
 // sendStatusSyncData sends the collected status updates to the remote cluster.
@@ -1055,6 +1091,7 @@ func (scs *Service) syncAllUsers(rc *model.RemoteCluster) error {
 	// Add users to sync data
 	sd.users = users
 	sd.GlobalUserSyncLastTimestamp = latestTimestamp
+	sanitizeSyncData(sd)
 
 	// Send the collected users to remote
 	if err := scs.sendUserSyncData(sd); err != nil {
@@ -1222,44 +1259,83 @@ func (scs *Service) sendSyncMsgToRemote(msg *model.SyncMsg, rc *model.RemoteClus
 			return
 		}
 
-		var syncResp model.SyncResponse
-		if errResp == nil {
-			if rcResp != nil && len(rcResp.Payload) > 0 {
-				if err2 := json.Unmarshal(rcResp.Payload, &syncResp); err2 != nil {
-					scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Invalid sync msg response from remote cluster",
-						mlog.String("remote", rc.Name),
-						mlog.String("channel_id", msg.ChannelId),
-						mlog.Err(err2),
-					)
-					return
-				}
+		// Any failure to confirm delivery means the content was not applied: a transport
+		// error (remote unreachable) or a non-success response envelope reported by the
+		// remote. The send is fire-and-forget, so instead of surfacing an error to the
+		// caller we signal the remote cluster service: on its next successful ping it
+		// fires a connection-state-change event that triggers ForceSyncForRemote,
+		// re-syncing this channel once the remote is reachable again. The cursor is only
+		// advanced on success (via the result callback below), so nothing is lost in the
+		// meantime. Checking IsSuccess() here is essential: without it a failed envelope
+		// carrying a JSON body would be unmarshalled and passed to f, advancing the cursor
+		// as if the sync had succeeded.
+		if errResp != nil || (rcResp != nil && !rcResp.IsSuccess()) {
+			scs.notifyRemoteSyncFailed(rc)
+			return
+		}
 
-				if f != nil {
-					f(syncResp, errResp)
-				}
-			} else {
-				// No error but response is nil or empty
-				scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Empty or nil response payload from remote cluster",
+		var syncResp model.SyncResponse
+		if rcResp != nil && len(rcResp.Payload) > 0 {
+			if err2 := json.Unmarshal(rcResp.Payload, &syncResp); err2 != nil {
+				// A 200 response whose body we cannot parse: we can't confirm the sync
+				// landed, so leave the cursor un-advanced and trigger the same ping-driven
+				// resync as a delivery failure.
+				scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Invalid sync msg response from remote cluster",
 					mlog.String("remote", rc.Name),
 					mlog.String("channel_id", msg.ChannelId),
+					mlog.Err(err2),
 				)
+				scs.notifyRemoteSyncFailed(rc)
+				return
 			}
+
+			if f != nil {
+				f(syncResp, errResp)
+			}
+		} else {
+			// A 200 with no payload. The receive side always sets a SyncResponse payload on
+			// success (onReceiveSyncMessage), so an empty payload means the sync was not
+			// confirmed. Treat it like an unparseable response: don't advance the cursor and
+			// trigger a ping-driven resync.
+			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Empty or nil response payload from remote cluster",
+				mlog.String("remote", rc.Name),
+				mlog.String("channel_id", msg.ChannelId),
+			)
+			scs.notifyRemoteSyncFailed(rc)
 		}
 	})
 
+	if err != nil {
+		// The enqueue failed (e.g. BufferFullError), so the callback never runs and
+		// wg.Done() is never called; returning here avoids blocking on wg.Wait() forever.
+		return err
+	}
 	wg.Wait()
 	return err
+}
+
+// notifyRemoteSyncFailed signals the remote cluster service that a sync to rc failed to
+// be delivered. On the remote's next successful ping this drives a connection-state-change
+// event and a ForceSyncForRemote, recovering content that could not be sent while the
+// remote was briefly unreachable (including short outages where IsOnline() never flipped).
+func (scs *Service) notifyRemoteSyncFailed(rc *model.RemoteCluster) {
+	if rcs := scs.server.GetRemoteClusterService(); rcs != nil {
+		rcs.NotifySyncFailed(rc.RemoteId)
+	}
 }
 
 // sendSyncMsgToRemote synchronously sends the sync message to a plugin.
 func (scs *Service) sendSyncMsgToPlugin(msg *model.SyncMsg, rc *model.RemoteCluster, f sendSyncMsgResultFunc) error {
 	syncResp, errResp := scs.app.OnSharedChannelsSyncMsg(msg, rc)
-
-	if f != nil {
-		f(syncResp, errResp)
+	if errResp != nil {
+		scs.notifyRemoteSyncFailed(rc)
+		return errResp
 	}
 
-	return errResp
+	if f != nil {
+		f(syncResp, nil)
+	}
+	return nil
 }
 
 func sanitizeSyncData(sd *syncData) {

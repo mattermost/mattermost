@@ -7,12 +7,13 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {CSSTransition} from 'react-transition-group';
 
+import {Illustration} from '@mattermost/compass-ui/components/illustration';
+import OfficeSvg from '@mattermost/compass-ui/illustrations/office';
 import type {Team} from '@mattermost/types/teams';
 
 import {getTeams} from 'mattermost-redux/actions/teams';
 import {getActiveTeamsList} from 'mattermost-redux/selectors/entities/teams';
 
-import CompanySVG from 'components/common/svg_images_components/company_svg';
 import QuickInput from 'components/quick_input';
 
 import Constants from 'utils/constants';
@@ -35,14 +36,15 @@ type Props = PreparingWorkspacePageProps & {
     createTeam: (OrganizationName: string) => Promise<{error: string | null; newTeam: Team | null | undefined}>;
     updateTeam: (teamToUpdate: Team) => Promise<{error: string | null; updatedTeam: Team | null}>;
     setInviteId: (inviteId: string) => void;
-}
+};
 
 const Organization = (props: Props) => {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
     const [triedNext, setTriedNext] = useState(false);
-    const inputRef = useRef<HTMLInputElement>();
+    const nodeRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(undefined);
     const validation = teamNameToUrl(props.organization || '');
     const teamApiError = useRef<typeof TeamApiError | null>(null);
 
@@ -122,21 +124,28 @@ const Organization = (props: Props) => {
         className += ' ' + props.className;
     }
     return (
+
         <CSSTransition
             in={props.show}
+            nodeRef={nodeRef}
             timeout={Animations.PAGE_SLIDE}
             classNames={mapAnimationReasonToClass('Organization', props.transitionDirection)}
             mountOnEnter={true}
             unmountOnExit={true}
         >
-            <div className={className}>
+            <div
+                ref={nodeRef}
+                className={className}
+            >
                 <div className='Organization-right-col'>
                     <div className='Organization-form-wrapper'>
                         <div className='Organization__progress-path'>
-                            <CompanySVG
-                                width={205}
-                                height={180}
-                            />
+                            <Illustration
+                                width='180px'
+                                height='139px'
+                            >
+                                <OfficeSvg/>
+                            </Illustration>
                             <PageLine
                                 style={{
                                     marginTop: '5px',

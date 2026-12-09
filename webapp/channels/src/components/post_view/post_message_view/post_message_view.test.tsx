@@ -10,6 +10,7 @@ import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 
 import PostMessageView from 'components/post_view/post_message_view/post_message_view';
 
+import {testPluginComponentErrorHandling} from 'tests/helpers/plugin_error_handling';
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 jest.mock('components/properties_card_view/propertyValueRenderer/post_preview_property_renderer/post_preview_property_renderer', () => {
@@ -61,12 +62,7 @@ describe('components/post_view/PostAttachment', () => {
         userLanguage: 'en',
     };
 
-    test('should match snapshot', () => {
-        const {container} = renderWithContext(<PostMessageView {...baseProps}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, on Show More', async () => {
+    test('should render on Show More', async () => {
         // ShowMore sets isOverflow when textContainer.scrollHeight > maxHeight.
         // Default max height (600px) is never exceeded by the mocked short message; use a tiny maxHeight.
         let container: HTMLElement | undefined;
@@ -83,10 +79,9 @@ describe('components/post_view/PostAttachment', () => {
             expect(screen.getByRole('button', {name: /show more/i})).toBeInTheDocument();
         });
         expect(container).toBeDefined();
-        expect(container).toMatchSnapshot();
     });
 
-    test('should match snapshot, on Show Less', async () => {
+    test('should render on Show Less', async () => {
         let container: HTMLElement | undefined;
         stubShowMoreOverflowLayout(() => {
             container = renderWithContext(
@@ -106,31 +101,48 @@ describe('components/post_view/PostAttachment', () => {
             expect(screen.getByRole('button', {name: /show less/i})).toBeInTheDocument();
         });
         expect(container).toBeDefined();
-        expect(container).toMatchSnapshot();
     });
 
-    test('should match snapshot, on deleted post', () => {
+    test('should render on deleted post', () => {
         const props = {...baseProps, post: {...post, state: Posts.POST_DELETED as 'DELETED'}};
-        const {container} = renderWithContext(<PostMessageView {...props}/>);
-
-        expect(container).toMatchSnapshot();
+        renderWithContext(<PostMessageView {...props}/>);
 
         // Verify the deleted post message is rendered
         expect(screen.getByText('(message deleted)')).toBeInTheDocument();
     });
 
-    test('should match snapshot, on edited post', () => {
-        const props = {...baseProps, post: {...post, edit_at: 1}};
-        const {container} = renderWithContext(<PostMessageView {...props}/>);
+    test('renders messageBodyFooter inside ShowMore text container', () => {
+        const {container} = renderWithContext(
+            <PostMessageView
+                {...baseProps}
+                maxHeight={200}
+                overflowType='ellipsis'
+                messageBodyFooter={<div data-testid='message-body-footer'/>}
+            />,
+        );
 
-        expect(container).toMatchSnapshot();
+        const textContainer = container.querySelector('.post-message__text-container');
+        expect(textContainer).toContainElement(screen.getByTestId('message-body-footer'));
     });
 
-    test('should match snapshot, on ephemeral post', () => {
-        const props = {...baseProps, post: {...post, type: Posts.POST_TYPES.EPHEMERAL as PostType}};
-        const {container} = renderWithContext(<PostMessageView {...props}/>);
+    test('applies maxHeight to text container when collapsed with ellipsis overflow', async () => {
+        stubShowMoreOverflowLayout(() => {
+            renderWithContext(
+                <PostMessageView
+                    {...baseProps}
+                    maxHeight={50}
+                    overflowType='ellipsis'
+                    messageBodyFooter={<div data-testid='message-body-footer'/>}
+                />,
+            );
+        });
 
-        expect(container).toMatchSnapshot();
+        await waitFor(() => {
+            expect(screen.getByRole('button', {name: /show more/i})).toBeInTheDocument();
+        });
+
+        const textContainer = screen.getByTestId('message-body-footer').closest('.post-message__text-container');
+        expect(textContainer).toHaveStyle({maxHeight: '50px'});
     });
 
     test('should match checkOverflow state on handleHeightReceived change', () => {
@@ -166,5 +178,17 @@ describe('components/post_view/PostAttachment', () => {
 
         // Should not cause additional re-render since height is 0
         expect(PostMarkdown.mock.calls.length).toEqual(callCountAfterFirst);
+    });
+
+    testPluginComponentErrorHandling((pluginComponent) => {
+        renderWithContext(
+            <PostMessageView
+                {...baseProps}
+                post={{...post, type: 'custom_plugin_type' as PostType}}
+                pluginPostTypes={{
+                    custom_plugin_type: pluginComponent as any,
+                }}
+            />,
+        );
     });
 });

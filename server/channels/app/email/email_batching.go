@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
@@ -49,12 +51,12 @@ func (es *Service) InitEmailBatching() {
 	}
 }
 
-func (es *Service) AddNotificationEmailToBatch(user *model.User, post *model.Post, team *model.Team) *model.AppError {
+func (es *Service) AddNotificationEmailToBatch(user *model.User, post *model.Post, team *model.Team, withholdContents bool) *model.AppError {
 	if !*es.config().EmailSettings.EnableEmailBatching {
 		return model.NewAppError("AddNotificationEmailToBatch", "api.email_batching.add_notification_email_to_batch.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	if !es.EmailBatching.Add(user, post, team) {
+	if !es.EmailBatching.Add(user, post, team, withholdContents) {
 		mlog.Error("Email batching job's receiving buffer was full. Please increase the EmailBatchingBufferSize. Falling back to sending immediate mail.")
 		return model.NewAppError("AddNotificationEmailToBatch", "api.email_batching.add_notification_email_to_batch.channel_full.app_error", nil, "", http.StatusInternalServerError)
 	}
@@ -63,9 +65,10 @@ func (es *Service) AddNotificationEmailToBatch(user *model.User, post *model.Pos
 }
 
 type batchedNotification struct {
-	userID   string
-	post     *model.Post
-	teamName string
+	userID           string
+	post             *model.Post
+	teamName         string
+	withholdContents bool
 }
 
 type EmailBatchingJob struct {
@@ -112,11 +115,12 @@ func (job *EmailBatchingJob) Stop() {
 	job.taskMutex.Unlock()
 }
 
-func (job *EmailBatchingJob) Add(user *model.User, post *model.Post, team *model.Team) bool {
+func (job *EmailBatchingJob) Add(user *model.User, post *model.Post, team *model.Team, withholdContents bool) bool {
 	notification := &batchedNotification{
-		userID:   user.Id,
-		post:     post,
-		teamName: team.Name,
+		userID:           user.Id,
+		post:             post,
+		teamName:         team.Name,
+		withholdContents: withholdContents,
 	}
 
 	select {
@@ -249,8 +253,19 @@ func truncateUserNames(name string, i int) string {
 	return name
 }
 
+func (es *Service) batchedEmailContentsType(notifications []*batchedNotification) string {
+	if slices.ContainsFunc(notifications, func(n *batchedNotification) bool { return n.withholdContents }) {
+		return model.EmailNotificationContentsGeneric
+	}
+
+	if license := es.license(); license != nil && *license.Features.EmailNotificationContents {
+		return *es.config().EmailSettings.EmailNotificationContentsType
+	}
+	return model.EmailNotificationContentsFull
+}
+
 func (es *Service) sendBatchedEmailNotification(userID string, notifications []*batchedNotification) {
-	user, err := es.userService.GetUser(userID)
+	user, err := es.userService.GetUser(request.EmptyContext(es.logger), userID)
 	if err != nil {
 		mlog.Warn("Unable to find recipient for batched email notification")
 		return
@@ -263,10 +278,7 @@ func (es *Service) sendBatchedEmailNotification(userID string, notifications []*
 	postsData := make([]*postData, 0 /* len */, len(notifications) /* cap */)
 	embeddedFiles := make(map[string]io.Reader)
 
-	emailNotificationContentsType := model.EmailNotificationContentsFull
-	if license := es.license(); license != nil && *license.Features.EmailNotificationContents {
-		emailNotificationContentsType = *es.config().EmailSettings.EmailNotificationContentsType
-	}
+	emailNotificationContentsType := es.batchedEmailContentsType(notifications)
 
 	// check if user has CRT set to ON
 	appCRT := *es.config().ServiceSettings.CollapsedThreads
@@ -288,7 +300,7 @@ func (es *Service) sendBatchedEmailNotification(userID string, notifications []*
 
 	if emailNotificationContentsType == model.EmailNotificationContentsFull {
 		for i, notification := range notifications {
-			sender, errSender := es.userService.GetUser(notification.post.UserId)
+			sender, errSender := es.userService.GetUser(request.EmptyContext(es.logger), notification.post.UserId)
 			if errSender != nil {
 				mlog.Warn("Unable to find sender of post for batched email notification")
 			}
@@ -375,5 +387,13 @@ func (es *Service) sendBatchedEmailNotification(userID string, notifications []*
 
 	if nErr := es.SendMailWithEmbeddedFiles(user.Email, subject, renderedPage, embeddedFiles, "", "", "", "BatchedEmailNotification"); nErr != nil {
 		mlog.Warn("Unable to send batched email notification", mlog.String("email", user.Email), mlog.Err(nErr))
+		return
+	}
+
+	// Only track post deliveries if email notifications are configured to send the post contents in the email
+	if es.postDeliveryRecorder != nil && emailNotificationContentsType == model.EmailNotificationContentsFull {
+		for _, notification := range notifications {
+			es.postDeliveryRecorder(userID, notification.post)
+		}
 	}
 }

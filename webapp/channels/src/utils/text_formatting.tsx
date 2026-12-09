@@ -5,6 +5,7 @@ import emojiRegex from 'emoji-regex';
 import type {Renderer} from 'marked';
 
 import type {SystemEmoji} from '@mattermost/types/emojis';
+import type {PostEntity} from '@mattermost/types/posts';
 import {isRecordOf} from '@mattermost/types/utilities';
 
 import type {HighlightWithoutNotificationKey} from 'mattermost-redux/selectors/entities/users';
@@ -168,13 +169,6 @@ export interface TextFormattingOptionsBase {
     team: Team;
 
     /**
-     * If specified, images are proxied.
-     *
-     * Defaults to `false`.
-     */
-    proxyImages: boolean;
-
-    /**
      * An array of paths on the server that are managed by another server. Any path provided will be treated as an
      * external link that will not by handled by react-router.
      *
@@ -203,20 +197,6 @@ export interface TextFormattingOptionsBase {
     postId: string;
 
     /**
-     * Whether or not to render sum of members mentions e.g. "5 members..." into spans with a data-sum-of-members-mention attribute.
-     *
-     * Defaults to `false`.
-     */
-    atSumOfMembersMentions: boolean;
-
-    /**
-     * Whether or not to render plan mentions e.g. "Professional plan, Enterprise plan, Starter plan" into spans with a data-plan-mention attribute.
-     *
-     * Defaults to `false`.
-     */
-    atPlanMentions: boolean;
-
-    /**
      * If true, the renderer will assume links are not safe.
      *
      * Defaults to `false`.
@@ -227,6 +207,11 @@ export interface TextFormattingOptionsBase {
      * Whether or not to render text emoticons (:D) as emojis
      */
     renderEmoticonsAsEmoji: boolean;
+
+    /**
+     * Entities detected in the raw post message. Offsets are UTF-16 code units.
+     */
+    entities: PostEntity[];
 }
 
 export type TextFormattingOptions = Partial<TextFormattingOptionsBase>;
@@ -248,10 +233,7 @@ const DEFAULT_OPTIONS: TextFormattingOptions = {
     emoticons: true,
     markdown: true,
     atMentions: false,
-    atSumOfMembersMentions: false,
-    atPlanMentions: false,
     minimumHashtagLength: 3,
-    proxyImages: false,
     editedAt: 0,
     postId: '',
     unsafeLinks: false,
@@ -278,6 +260,59 @@ const DEFAULT_OPTIONS: TextFormattingOptions = {
 // eslint-disable-next-line no-misleading-character-class
 export const cjkrPattern = /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0500-\u052f\u2de0-\u2dff\u0e00-\u0e7f]/;
 
+function applyEntitySentinels(text: string, entities: PostEntity[]): string {
+    if (text.includes('\uE000') || text.includes('\uE001')) {
+        return text;
+    }
+    const indexed = entities.map((entity, index) => ({entity, index}));
+    indexed.sort((a, b) => b.entity.start - a.entity.start);
+    let output = text;
+    for (const {entity, index} of indexed) {
+        if (entity.start < 0 || entity.end > output.length || entity.start >= entity.end) {
+            continue;
+        }
+        const span = output.slice(entity.start, entity.end);
+        let from = entity.start;
+        let to = entity.end;
+        if (span !== entity.value) {
+            const offset = span.indexOf(entity.value);
+            if (offset < 0) {
+                continue;
+            }
+            from = entity.start + offset;
+            to = from + entity.value.length;
+        }
+        output = `${output.slice(0, from)}\uE000${index}\uE001${output.slice(to)}`;
+    }
+    return output;
+}
+
+function replaceEntitySentinels(text: string, tokens: Tokens, entities?: PostEntity[]): string {
+    if (!entities || entities.length === 0 || !text.includes('\uE000')) {
+        return text;
+    }
+    return text.replace(/\uE000(\d+)\uE001/g, (_match: string, index: string) => {
+        const entity = entities[Number(index)];
+        if (!entity) {
+            return '';
+        }
+        const alias = `\uE002${index}\uE003`;
+        const urlAttr = entity.url ? ` data-entity-url="${escapeHtml(entity.url)}"` : '';
+        const labelAttr = entity.display_name ? ` data-entity-label="${escapeHtml(entity.display_name)}"` : '';
+        const titleAttr = entity.title ? ` data-entity-title="${escapeHtml(entity.title)}"` : '';
+        const cardAttr = entity.has_card ? ' data-entity-card="1"' : '';
+        const badge = entity.badge;
+        const badgeTextAttr = badge?.text ? ` data-entity-badge-text="${escapeHtml(badge.text)}"` : '';
+        const badgeIconAttr = badge?.icon ? ` data-entity-badge-icon="${escapeHtml(badge.icon)}"` : '';
+        const badgeColorAttr = badge?.color ? ` data-entity-badge-color="${escapeHtml(badge.color)}"` : '';
+        tokens.set(alias, {
+            value: `<span data-entity="${escapeHtml(entity.id)}" data-entity-type="${escapeHtml(entity.type_ids[0] || '')}" data-entity-value="${escapeHtml(entity.value)}"${urlAttr}${labelAttr}${titleAttr}${cardAttr}${badgeTextAttr}${badgeIconAttr}${badgeColorAttr}>${escapeHtml(entity.value)}</span>`,
+            originalText: entity.value,
+        });
+        return alias;
+    });
+}
+
 export function formatText(
     text: string,
     inputOptions: TextFormattingOptions = DEFAULT_OPTIONS,
@@ -289,6 +324,9 @@ export function formatText(
 
     let output = text;
     const options = Object.assign({}, inputOptions);
+    if (options.entities && options.entities.length > 0 && !output.includes('\uE000') && !output.includes('\uE001')) {
+        output = applyEntitySentinels(output, options.entities);
+    }
     const hasPhrases = (/"([^"]*)"/).test(options.searchTerm || '');
 
     if (options.searchMatches && !hasPhrases) {
@@ -353,6 +391,17 @@ export function formatText(
         output = `<span class="all-emoji">${output.trim()}</span>`;
     }
 
+    if (options.entities && options.entities.length > 0 && (output.includes('\uE000') || output.includes('\uE001'))) {
+        // Only restore sentinels we inserted. Author text that already carried these
+        // code points skipped applyEntitySentinels and must be left alone.
+        if (!text.includes('\uE000') && !text.includes('\uE001')) {
+            output = output.replace(/\uE000(\d+)\uE001/g, (_match: string, index: string) => {
+                const entity = options.entities?.[Number(index)];
+                return entity ? escapeHtml(entity.value) : '';
+            });
+        }
+    }
+
     if (options.postId) {
         // unwrap the output from the closing p tag and add a span that will serve as a
         // palceholder for `messageToHtmlComponent` function later on
@@ -373,17 +422,11 @@ export function doFormatText(text: string, options: TextFormattingOptions, emoji
     const tokens = new Tokens();
 
     try {
+        output = replaceEntitySentinels(output, tokens, options.entities);
+
         // replace important words and phrases with tokens
         if (options.atMentions) {
             output = autolinkAtMentions(output, tokens);
-        }
-
-        if (options.atSumOfMembersMentions) {
-            output = autoLinkSumOfMembersMentions(output, tokens);
-        }
-
-        if (options.atPlanMentions) {
-            output = autoPlanMentions(output, tokens);
         }
 
         if (options.channelNamesMap) {
@@ -468,50 +511,6 @@ function autolinkEmails(text: string, tokens: Tokens) {
     }
 
     return text.replace(emailRegex, replaceEmailWithToken);
-}
-
-export function autoLinkSumOfMembersMentions(text: string, tokens: Tokens): string {
-    function replaceSumOfMembersMentionWithToken(fullMatch: string) {
-        const index = tokens.size;
-        const alias = `$MM_SUMOFMEMBERSMENTION${index}$`;
-
-        tokens.set(alias, {
-            value: `<span data-sum-of-members-mention="${fullMatch}">${fullMatch}</span>`,
-            originalText: fullMatch,
-        });
-
-        return alias;
-    }
-
-    let output = text;
-    output = output.replace(
-        Constants.SUM_OF_MEMBERS_MENTION_REGEX,
-        replaceSumOfMembersMentionWithToken,
-    );
-
-    return output;
-}
-
-export function autoPlanMentions(text: string, tokens: Tokens): string {
-    function replacePlanMentionWithToken(fullMatch: string) {
-        const index = tokens.size;
-        const alias = `$MM_PLANMENTION${index}$`;
-
-        tokens.set(alias, {
-            value: `<span data-plan-mention="${fullMatch}">${fullMatch}</span>`,
-            originalText: fullMatch,
-        });
-
-        return alias;
-    }
-
-    let output = text;
-    output = output.replace(
-        Constants.PLAN_MENTIONS,
-        replacePlanMentionWithToken,
-    );
-
-    return output;
 }
 
 export function autolinkAtMentions(text: string, tokens: Tokens): string {
@@ -1005,7 +1004,7 @@ export function highlightSearchTerms(
         const alias = `$MM_SEARCHTERM${index}$`;
 
         tokens.set(alias, {
-            value: `<span class="search-highlight">${word}</span>`,
+            value: `<span class="search-highlight" data-testid="search-highlight">${word}</span>`,
             originalText: word,
         });
 
@@ -1039,7 +1038,7 @@ export function highlightSearchTerms(
                 const newAlias = `$MM_SEARCHTERM${index}$`;
 
                 newTokens.set(newAlias, {
-                    value: `<span class="search-highlight">${alias}</span>`,
+                    value: `<span class="search-highlight" data-testid="search-highlight">${alias}</span>`,
                     originalText: token.originalText,
                 });
 
@@ -1112,7 +1111,7 @@ export function handleUnicodeEmoji(text: string, emojiMap: EmojiMap, searchPatte
         }
 
         // wrap unsupported unicode emoji in span to style as needed
-        return `<span class="emoticon emoticon--unicode">${emojiMatch}</span>`;
+        return `<span class="emoticon emoticon--unicode" data-testid="channel-banner-unicode-emoji">${emojiMatch}</span>`;
     });
 
     return output;

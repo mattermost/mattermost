@@ -12,6 +12,7 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -882,7 +883,7 @@ func (s *SqlGroupStore) GetAllGroupSyncablesByGroupId(groupID string, syncableTy
 				ChannelType:        result.ChannelType,
 				TeamDisplayName:    result.TeamDisplayName,
 				TeamType:           result.TeamType,
-				TeamID:             result.TeamID,
+				TeamID:             result.TeamId,
 				SchemeAdmin:        result.SchemeAdmin,
 			}
 			groupSyncables = append(groupSyncables, groupSyncable)
@@ -1124,11 +1125,11 @@ func (s *SqlGroupStore) TeamMembersToRemove(teamID *string) ([]*model.TeamMember
 	return teamMembers, nil
 }
 
-func (s *SqlGroupStore) CountGroupsByChannel(channelId string, opts model.GroupSearchOpts) (int64, error) {
+func (s *SqlGroupStore) CountGroupsByChannel(rctx request.CTX, channelId string, opts model.GroupSearchOpts) (int64, error) {
 	builder := s.groupsBySyncableBaseQuery(model.GroupSyncableTypeChannel, selectCountGroups, channelId, opts)
 
 	var count int64
-	if err := s.GetReplica().GetBuilder(&count, builder); err != nil {
+	if err := s.DBXFromContext(rctx.Context()).GetBuilder(&count, builder); err != nil {
 		return int64(0), errors.Wrapf(err, "failed to count Groups by channel with channelId=%s", channelId)
 	}
 
@@ -1289,6 +1290,8 @@ func (s *SqlGroupStore) ChannelMembersToRemove(channelID *string) ([]*model.Chan
 		Join("Channels ON Channels.Id = ChannelMembers.ChannelId").
 		LeftJoin("Bots ON Bots.UserId = ChannelMembers.UserId").
 		Where(sq.Eq{"Channels.DeleteAt": 0, "Channels.GroupConstrained": true, "Bots.UserId": nil}).
+		// Only public/private channels support group sync; never treat other channel members as removable.
+		Where(sq.Eq{"Channels.Type": []model.ChannelType{model.ChannelTypeOpen, model.ChannelTypePrivate}}).
 		Where(whereStmt)
 
 	if channelID != nil {
@@ -1302,6 +1305,13 @@ func (s *SqlGroupStore) ChannelMembersToRemove(channelID *string) ([]*model.Chan
 	}
 
 	return channelMembers, nil
+}
+
+// groupSearchPattern builds the LIKE pattern used to match a group search term against a group's
+// name or display name. A leading "@" is stripped so that searching by mention, which is how groups
+// are referenced throughout the product, matches the same groups as searching by bare name.
+func groupSearchPattern(q string) string {
+	return fmt.Sprintf("%%%s%%", sanitizeSearchTerm(strings.TrimPrefix(q, "@"), "\\"))
 }
 
 func (s *SqlGroupStore) groupsBySyncableBaseQuery(st model.GroupSyncableType, t selectType, syncableID string, opts model.GroupSearchOpts) sq.SelectBuilder {
@@ -1349,7 +1359,7 @@ func (s *SqlGroupStore) groupsBySyncableBaseQuery(st model.GroupSyncableType, t 
 	}
 
 	if opts.Q != "" {
-		pattern := fmt.Sprintf("%%%s%%", sanitizeSearchTerm(opts.Q, "\\"))
+		pattern := groupSearchPattern(opts.Q)
 		operatorKeyword := "ILIKE"
 		query = query.Where(fmt.Sprintf("(UserGroups.Name %[1]s ? OR UserGroups.DisplayName %[1]s ?)", operatorKeyword), pattern, pattern)
 	}
@@ -1409,7 +1419,7 @@ func (s *SqlGroupStore) getGroupsAssociatedToChannelsByTeam(teamID string, opts 
 	}
 
 	if opts.Q != "" {
-		pattern := fmt.Sprintf("%%%s%%", sanitizeSearchTerm(opts.Q, "\\"))
+		pattern := groupSearchPattern(opts.Q)
 		operatorKeyword := "ILIKE"
 		query = query.Where(fmt.Sprintf("(UserGroups.Name %[1]s ? OR UserGroups.DisplayName %[1]s ?)", operatorKeyword), pattern, pattern)
 	}
@@ -1560,7 +1570,7 @@ func (s *SqlGroupStore) GetGroups(page, perPage int, opts model.GroupSearchOpts,
 	}
 
 	if opts.Q != "" {
-		pattern := fmt.Sprintf("%%%s%%", sanitizeSearchTerm(opts.Q, "\\"))
+		pattern := groupSearchPattern(opts.Q)
 		operatorKeyword := "ILIKE"
 		groupsQuery = groupsQuery.Where(fmt.Sprintf("(UserGroups.Name %[1]s ? OR UserGroups.DisplayName %[1]s ?)", operatorKeyword), pattern, pattern)
 	}

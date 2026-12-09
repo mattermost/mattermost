@@ -1,0 +1,88 @@
+ldap_sync_jobs:
+- id: job-ldap
+  type: ldap_sync
+  priority: 0
+  create_at: "1970-01-01T00:00:01.111Z"
+  start_at: "1970-01-01T00:00:02.222Z"
+  last_activity_at: "1970-01-01T00:00:03.333Z"
+  status: success
+  progress: 0
+  data:
+    result: ok
+data_retention_jobs:
+- id: job-retention
+  type: data_retention
+  priority: 0
+  create_at: "1970-01-01T00:00:01.111Z"
+  start_at: "1970-01-01T00:00:02.222Z"
+  last_activity_at: "1970-01-01T00:00:03.333Z"
+  status: success
+  progress: 0
+  data:
+    result: ok
+message_export_jobs:
+- id: job-export
+  type: message_export
+  priority: 0
+  create_at: "1970-01-01T00:00:01.111Z"
+  start_at: "1970-01-01T00:00:02.222Z"
+  last_activity_at: "1970-01-01T00:00:03.333Z"
+  status: success
+  progress: 0
+  data:
+    result: ok
+elastic_post_indexing_jobs:
+- id: job-index
+  type: elasticsearch_post_indexing
+  priority: 0
+  create_at: "1970-01-01T00:00:01.111Z"
+  start_at: "1970-01-01T00:00:02.222Z"
+  last_activity_at: "1970-01-01T00:00:03.333Z"
+  status: success
+  progress: 0
+  data:
+    result: ok
+elastic_post_aggregation_jobs:
+- id: job-agg
+  type: elasticsearch_post_aggregation
+  priority: 0
+  create_at: "1970-01-01T00:00:01.111Z"
+  start_at: "1970-01-01T00:00:02.222Z"
+  last_activity_at: "1970-01-01T00:00:03.333Z"
+  status: success
+  progress: 0
+  data:
+    result: ok
+migration_jobs:
+- id: job-migrate
+  type: migrations
+  priority: 0
+  create_at: "1970-01-01T00:00:01.111Z"
+  start_at: "1970-01-01T00:00:02.222Z"
+  last_activity_at: "1970-01-01T00:00:03.333Z"
+  status: success
+  progress: 0
+  data:
+    result: ok
+job_summary:
+  delete_empty_drafts_migration:
+    last_run_id: job-drafts
+    last_run_status: success
+    last_run_create_at: "1970-01-01T00:00:01.111Z"
+    last_success_at: "1970-01-01T00:00:01.111Z"
+    runs_created: 0
+    runs_failed: 0
+  export_process:
+    last_run_id: job-export-process
+    last_run_status: pending
+    last_run_create_at: "1970-01-01T00:00:05.555Z"
+    runs_created: 1
+    runs_failed: 0
+  refresh_materialized_views:
+    last_run_id: job-refresh
+    last_run_status: error
+    last_run_create_at: "1970-01-01T00:00:04.444Z"
+    last_run_error: error refreshing materialized view poststats
+    last_success_at: "1970-01-01T00:00:01.111Z"
+    runs_created: 30
+    runs_failed: 2

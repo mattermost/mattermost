@@ -4,14 +4,17 @@
 package common
 
 import (
+	"cmp"
 	"encoding/xml"
 	"fmt"
 	"io"
 	"net/url"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
@@ -49,6 +52,52 @@ var (
 	urlRe          = regexp.MustCompile(URLRegexpRE)
 	markdownLinkRe = regexp.MustCompile(URLMarkdownLinkRE)
 )
+
+// analysisPluginPrefixes lists the prefixes a managed service can prepend to the component name of
+// an analysis plugin. AWS OpenSearch Service reports a plugin installed through associate-package
+// as "opensearch-analysis-nori", while the plugins it bundles keep their unprefixed names.
+var analysisPluginPrefixes = []string{"", "opensearch-"}
+
+// HasAnalysisPlugin reports whether the named analysis plugin is present in the plugin list
+// reported by the cluster, accepting both the bundled and the prefixed component names.
+func HasAnalysisPlugin(plugins []string, name string) bool {
+	for _, prefix := range analysisPluginPrefixes {
+		if slices.Contains(plugins, prefix+name) {
+			return true
+		}
+	}
+	return false
+}
+
+// CJKFieldVariants returns the CJK analyzer sub-fields of fieldName that suit the scripts used in
+// query. smartcn splits Hangul and kana into single characters, so a query containing them would
+// match any post containing each character anywhere; it is only searched for Han-only queries.
+func CJKFieldVariants(fieldName string, query string, plugins []string) []string {
+	var hasHangul, hasKana, hasHan bool
+	for _, r := range query {
+		switch {
+		case unicode.Is(unicode.Hangul, r):
+			hasHangul = true
+		case unicode.In(r, unicode.Hiragana, unicode.Katakana):
+			hasKana = true
+		case unicode.Is(unicode.Han, r):
+			hasHan = true
+		}
+	}
+
+	var variants []string
+	if hasHangul && HasAnalysisPlugin(plugins, "analysis-nori") {
+		variants = append(variants, fieldName+".nori")
+	}
+	if (hasKana || (hasHan && !hasHangul)) && HasAnalysisPlugin(plugins, "analysis-kuromoji") {
+		variants = append(variants, fieldName+".kuromoji")
+	}
+	if hasHan && !hasHangul && !hasKana && HasAnalysisPlugin(plugins, "analysis-smartcn") {
+		variants = append(variants, fieldName+".smartcn")
+	}
+
+	return variants
+}
 
 type ESPost struct {
 	Id          string   `json:"id"`
@@ -95,7 +144,7 @@ type ESUser struct {
 	ChannelsIds                []string `json:"channel_id"`
 }
 
-func ESPostFromPost(post *model.Post, teamId string, channelType string) (*ESPost, error) {
+func ESPostFromPost(post *model.Post, teamId string, channelType string, mmBlocksEnabled bool) (*ESPost, error) {
 	p := &model.PostForIndexing{
 		TeamId:      teamId,
 		ChannelType: channelType,
@@ -104,10 +153,10 @@ func ESPostFromPost(post *model.Post, teamId string, channelType string) (*ESPos
 	if err != nil {
 		return nil, err
 	}
-	return ESPostFromPostForIndexing(p), nil
+	return ESPostFromPostForIndexing(p, mmBlocksEnabled), nil
 }
 
-func ESPostFromPostForIndexing(post *model.PostForIndexing) *ESPost {
+func ESPostFromPostForIndexing(post *model.PostForIndexing, mmBlocksEnabled bool) *ESPost {
 	searchPost := ESPost{
 		Id:          post.Id,
 		TeamId:      post.TeamId,
@@ -120,87 +169,25 @@ func ESPostFromPostForIndexing(post *model.PostForIndexing) *ESPost {
 		ChannelType: post.ChannelType,
 	}
 
-	var searchAttachments []string
+	// Message stays in its own field; everything else searchable (attachments, mm_blocks, Block Kit blocks,
+	// Adaptive cards) comes from model.Post.AllStrings (attachment Fallback is omitted), omitting the leading message segment when it is
+	// the same bytes as post.Message so it is not duplicated in the ES "attachments" text field.
+	allStrings := post.AllStrings(model.AllStringsOptions{OmitInteractiveBlocks: !mmBlocksEnabled})
+	allStringsButMessage := allStrings
+	if len(allStringsButMessage) > 0 && strings.TrimSpace(post.Message) != "" && allStringsButMessage[0] == post.Message {
+		allStringsButMessage = allStringsButMessage[1:]
+	}
+	searchPost.Attachments = strings.Join(allStringsButMessage, " ")
 
-	if attachments := post.GetProp(model.PostPropsAttachments); attachments != nil {
-		attachmentsInterfaceArray, ok := attachments.([]any)
-		if ok {
-			for _, attachment := range attachmentsInterfaceArray {
-				if attachment == nil {
-					continue
-				}
-				m, mOk := attachment.(map[string]any)
-				if !mOk {
-					continue
-				}
-				for _, key := range []string{"text", "title", "pretext", "fallback", "footer", "author_name"} {
-					if s, _ := m[key].(string); s != "" {
-						searchAttachments = append(searchAttachments, s)
-					}
-				}
-				if fields, fOk := m["fields"].([]any); fOk {
-					for _, f := range fields {
-						if fm, fmOk := f.(map[string]any); fmOk {
-							if s, _ := fm["title"].(string); s != "" {
-								searchAttachments = append(searchAttachments, s)
-							}
-							if v := fm["value"]; v != nil {
-								if s, vOk := v.(string); vOk {
-									if s != "" {
-										searchAttachments = append(searchAttachments, s)
-									}
-								} else {
-									searchAttachments = append(searchAttachments, fmt.Sprint(v))
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-
-		attachmentsArray, ok := attachments.([]*model.MessageAttachment)
-		if ok {
-			for _, attachment := range attachmentsArray {
-				if attachment == nil {
-					continue
-				}
-				for _, s := range []string{attachment.Text, attachment.Title, attachment.Pretext, attachment.Fallback, attachment.Footer, attachment.AuthorName} {
-					if s != "" {
-						searchAttachments = append(searchAttachments, s)
-					}
-				}
-				for _, field := range attachment.Fields {
-					if field == nil {
-						continue
-					}
-					if field.Title != "" {
-						searchAttachments = append(searchAttachments, field.Title)
-					}
-					if field.Value != nil {
-						if s, ok := field.Value.(string); ok {
-							if s != "" {
-								searchAttachments = append(searchAttachments, s)
-							}
-						} else {
-							searchAttachments = append(searchAttachments, fmt.Sprint(field.Value))
-						}
-					}
-				}
-			}
-		}
+	var urlAccum []string
+	for _, s := range allStrings {
+		urlAccum = append(urlAccum, extractURLsFromMessage(s)...)
+	}
+	if len(urlAccum) > 0 {
+		searchPost.URLs = model.RemoveDuplicateStringsNonSort(urlAccum)
 	}
 
-	searchPost.Attachments = strings.Join(searchAttachments, " ")
-
-	urls := extractURLsFromMessage(post.Message)
-	if len(urls) > 0 {
-		searchPost.URLs = urls
-	}
-
-	if searchPost.Type == "" {
-		searchPost.Type = "default"
-	}
+	searchPost.Type = cmp.Or(searchPost.Type, "default")
 
 	return &searchPost
 }
@@ -384,6 +371,22 @@ func ReadFileSafely(fb filestore.FileBackend, path string) ([]byte, error) {
 	}
 }
 
+// stripInvalidXMLChars removes characters outside the XML 1.0 Char production
+// (e.g. terminal escape codes), which encoding/xml rejects. Invalid UTF-8 is
+// replaced with U+FFFD.
+func stripInvalidXMLChars(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\t', r == '\n', r == '\r',
+			r >= 0x20 && r <= 0xD7FF,
+			r >= 0xE000 && r <= 0xFFFD,
+			r >= 0x10000 && r <= 0x10FFFF:
+			return r
+		}
+		return -1
+	}, s)
+}
+
 func GetMatchesForHit(highlights map[string][]string) ([]string, error) {
 	matchMap := make(map[string]bool)
 
@@ -391,7 +394,7 @@ func GetMatchesForHit(highlights map[string][]string) ([]string, error) {
 		// Highlighted matches are returned as an array of snippets of the post where
 		// each snippet has the highlighted text surrounded by html <em> tags
 		for _, snippet := range snippets {
-			decoder := xml.NewDecoder(strings.NewReader(snippet))
+			decoder := xml.NewDecoder(strings.NewReader(stripInvalidXMLChars(snippet)))
 			inMatch := false
 
 			for {

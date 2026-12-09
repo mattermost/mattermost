@@ -11,7 +11,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import {Posts} from 'mattermost-redux/constants';
 import {getNewMessagesIndex, isDateLine, isStartOfNewMessages, isCreateComment} from 'mattermost-redux/utils/post_list';
 
-import type {OnScrollArgs, OnItemsRenderedArgs} from 'components/dynamic_virtualized_list';
+import type {OnScrollArgs, OnItemsRenderedArgs, InitialScrollIndex, DynamicVirtualizedChildProps} from 'components/dynamic_virtualized_list';
 import {DynamicVirtualizedList} from 'components/dynamic_virtualized_list';
 import NewRepliesBanner from 'components/new_replies_banner';
 import FloatingTimestamp from 'components/post_view/floating_timestamp';
@@ -44,9 +44,11 @@ type Props = {
     isThreadView: boolean;
     newMessagesSeparatorActions: NewMessagesSeparatorActionComponent[];
     inputPlaceholder?: string;
+    agentMode?: boolean;
+    onStop?: () => void;
     measureRhsOpened: () => void;
     isChannelAutotranslated: boolean;
-}
+};
 
 type State = {
     isScrolling: boolean;
@@ -57,7 +59,7 @@ type State = {
     visibleStopIndex?: number;
     overscanStartIndex?: number;
     overscanStopIndex?: number;
-}
+};
 
 const virtListStyles = {
     position: 'absolute',
@@ -66,7 +68,7 @@ const virtListStyles = {
     overflowAnchor: 'none',
     bottom: '0px',
     maxHeight: '100%',
-};
+} as const;
 
 const innerStyles = {
     paddingTop: '28px',
@@ -98,8 +100,8 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
     private mounted = false;
     private scrollStopAction: DelayedAction;
     private scrollShortCircuit = 0;
-    listRef: RefObject<DynamicVirtualizedList>;
-    innerRef: RefObject<HTMLDivElement>;
+    listRef: RefObject<DynamicVirtualizedList | null>;
+    innerRef: RefObject<HTMLDivElement | null>;
     initRangeToRender: number[];
 
     constructor(props: Props) {
@@ -161,7 +163,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
         return Promise.resolve();
     }
 
-    initScrollToIndex = (): {index: number; position: string; offset?: number} => {
+    initScrollToIndex = (): InitialScrollIndex => {
         const {highlightedPostId, replyListIds} = this.props;
 
         if (highlightedPostId) {
@@ -329,7 +331,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
         }
     };
 
-    renderRow = ({data, itemId, style}: {data: any; itemId: any; style: any}) => {
+    renderRow = ({data, itemId}: DynamicVirtualizedChildProps) => {
         const index = data.indexOf(itemId);
         let className = '';
         let a11yIndex = 0;
@@ -359,10 +361,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
         }
 
         return (
-            <div
-                style={style}
-                className={className}
-            >
+            <div className={className}>
                 <Row
                     a11yIndex={a11yIndex}
                     isRootPost={isRootPost}
@@ -380,7 +379,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
         );
     };
 
-    getInnerStyles = (): React.CSSProperties|undefined => {
+    getInnerStyles = (): React.CSSProperties | undefined => {
         if (!this.props.useRelativeTimestamp) {
             return innerStyles;
         }
@@ -472,6 +471,8 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
                     isThreadView={this.props.isThreadView}
                     teammate={this.props.directTeammate}
                     threadId={this.props.selected.id}
+                    agentMode={this.props.agentMode}
+                    onStop={this.props.onStop}
                 />
             </div>
         );

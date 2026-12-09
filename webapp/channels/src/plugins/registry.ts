@@ -6,6 +6,7 @@ import {isValidElementType} from 'react-is';
 import type {Reducer} from 'redux';
 
 import type {WebSocketMessages} from '@mattermost/client';
+import type {EntityCard} from '@mattermost/types/posts';
 
 import reducerRegistry from 'mattermost-redux/store/reducer_registry';
 
@@ -27,13 +28,23 @@ import {
     registerPluginReconnectHandler,
     unregisterPluginReconnectHandler,
 } from 'actions/websocket_actions';
+import {clearLoggedChannelIntroErrors} from 'selectors/channel_intro';
+import {clearLoggedChannelViewErrors} from 'selectors/channel_view_plugin';
+import {clearLoggedSidebarChannelChildrenErrors} from 'selectors/sidebar_channel_children';
 import store from 'stores/redux_store';
 
+import {clearComposerPlaceholderErrors} from 'components/advanced_text_editor/composer_placeholder';
+import {compassIconForName} from 'components/channel_type_icon';
+import {clearLoggedMatcherErrors} from 'components/channel_type_icon/channel_icon_override';
+
+import {clearLoggedChannelKindErrors} from 'utils/channel_kind';
 import {ActionTypes} from 'utils/constants';
 import {reArg} from 'utils/func';
 import {registerRHSPluginPopoutListener, type PopoutListeners} from 'utils/popouts/popout_windows';
 import {generateId} from 'utils/utils';
 
+import type {ChannelSettingsTab} from 'types/plugins/channel_settings';
+import type {ActionFunc, MMAction} from 'types/store';
 import type {
     PluginsState,
     ProductComponent,
@@ -41,6 +52,8 @@ import type {
     PostDropdownMenuAction,
     ChannelHeaderAction,
     ChannelHeaderButtonAction,
+    ChannelInfoMenuAction,
+    ChannelBookmarksMenuAction,
     RightHandSidebarComponent,
     AppBarAction,
     FileUploadMethodAction,
@@ -68,33 +81,20 @@ import type {
     PluggableText,
     SidebarBrowseOrAddChannelMenuAction,
     AIActionMenuItemComponent,
+    ChannelTypeOptionComponent,
+    ChannelIconOverrideRegistration,
+    ChannelKindRegistration,
+    ChannelIntroRegistration,
+    ChannelViewRegistration,
+    SidebarChannelChildrenRegistration,
+    ComposerPlaceholderRegistration,
+    ProductSwitcherMenuItemRegistration,
 } from 'types/store/plugins';
+import {CHANNEL_KINDS} from 'types/store/plugins';
 
 const defaultShouldRender = () => true;
 
 type DPluginComponentProp = {component: React.ComponentType<unknown>};
-function dispatchPluginComponentAction(name: keyof PluginsState['components'], pluginId: string, component: React.ComponentType<any>, id = generateId()) {
-    store.dispatch({
-        type: ActionTypes.RECEIVED_PLUGIN_COMPONENT,
-        name,
-        data: {
-            id,
-            pluginId,
-            component,
-        },
-    });
-
-    return id;
-}
-
-function dispatchPluginComponentWithData<T extends keyof PluginsState['components']>(name: T, data: PluginsState['components'][T][number]) {
-    store.dispatch({
-        type: ActionTypes.RECEIVED_PLUGIN_COMPONENT,
-        name,
-        data,
-    });
-}
-
 type ReactResolvable = React.ReactNode | React.ElementType;
 const resolveReactElement = (element: ReactResolvable): React.ReactNode => {
     if (
@@ -120,8 +120,51 @@ const standardizeRoute = (route: string) => {
 
 export default class PluginRegistry {
     id: string;
-    constructor(id: string) {
+    constructor(id: string, private readonly isActive: () => boolean = () => true) {
         this.id = id;
+    }
+
+    // Async initialization can continue after timeout cleanup. Ignore its state changes,
+    // but still return normal IDs and handles so late plugin callbacks can finish safely.
+    private dispatch(action: MMAction) {
+        if (this.isActive()) {
+            store.dispatch(action);
+        }
+    }
+
+    private guardAction(action: MMAction | ActionFunc<boolean>): ActionFunc<boolean> {
+        return (dispatch, getState, extra) => {
+            if (!this.isActive()) {
+                return {data: false};
+            }
+            if (typeof action === 'function') {
+                return action(dispatch, getState, extra);
+            }
+            dispatch(action);
+            return {data: true};
+        };
+    }
+
+    private dispatchPluginComponentAction(name: keyof PluginsState['components'], component: React.ComponentType<any>, id = generateId()) {
+        this.dispatch({
+            type: ActionTypes.RECEIVED_PLUGIN_COMPONENT,
+            name,
+            data: {
+                id,
+                pluginId: this.id,
+                component,
+            },
+        });
+
+        return id;
+    }
+
+    private dispatchPluginComponentWithData<T extends keyof PluginsState['components']>(name: T, data: PluginsState['components'][T][number]) {
+        this.dispatch({
+            type: ActionTypes.RECEIVED_PLUGIN_COMPONENT,
+            name,
+            data,
+        });
     }
 
     supports = {
@@ -134,7 +177,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerRootComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('Root', this.id, component);
+        return this.dispatchPluginComponentAction('Root', component);
     });
 
     /**
@@ -142,7 +185,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerPopoverUserAttributesComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('PopoverUserAttributes', this.id, component);
+        return this.dispatchPluginComponentAction('PopoverUserAttributes', component);
     });
 
     /**
@@ -150,7 +193,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerPopoverUserActionsComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('PopoverUserActions', this.id, component);
+        return this.dispatchPluginComponentAction('PopoverUserActions', component);
     });
 
     /**
@@ -158,7 +201,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerLeftSidebarHeaderComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('LeftSidebarHeader', this.id, component);
+        return this.dispatchPluginComponentAction('LeftSidebarHeader', component);
     });
 
     /**
@@ -167,7 +210,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerBottomTeamSidebarComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('BottomTeamSidebar', this.id, component);
+        return this.dispatchPluginComponentAction('BottomTeamSidebar', component);
     });
 
     /**
@@ -175,33 +218,44 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerPostMessageAttachmentComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('PostMessageAttachment', this.id, component);
+        return this.dispatchPluginComponentAction('PostMessageAttachment', component);
     });
 
     /**
      * Register components for search.
-     * Accepts React components. Returns a unique identifier.
+     * Accepts the following:
+     * - buttonComponent - A react component rendered as the search type option.
+     * - suggestionsComponent - A react component rendered as the suggestions for this search type.
+     * - hintsComponent - A react component rendered as the hints for this search type.
+     * - action - A function called with the search terms when the user runs a search of this type.
+     * - priority - Optional number (default: 0). Search types with a priority greater than 0 are shown before the
+     *   built-in keyword search types, and the highest priority one is selected by default when search is opened.
+     *   Unregister the component with unregisterComponent when the search type becomes unavailable.
+     * Returns a unique identifier.
      */
     registerSearchComponents = ({
         buttonComponent,
         suggestionsComponent,
         hintsComponent,
         action,
+        priority = 0,
     }: {
         buttonComponent: SearchButtonsComponent['component'];
         suggestionsComponent: SearchSuggestionsComponent['component'];
         hintsComponent: SearchHintsComponent['component'];
         action: SearchButtonsComponent['action'];
+        priority?: number;
     }) => {
         const id = generateId();
-        dispatchPluginComponentWithData('SearchButtons', {
+        this.dispatchPluginComponentWithData('SearchButtons', {
             id,
             pluginId: this.id,
             component: buttonComponent,
             action,
+            priority,
         });
-        dispatchPluginComponentAction('SearchSuggestions', this.id, suggestionsComponent, id);
-        dispatchPluginComponentAction('SearchHints', this.id, hintsComponent, id);
+        this.dispatchPluginComponentAction('SearchSuggestions', suggestionsComponent, id);
+        this.dispatchPluginComponentAction('SearchHints', hintsComponent, id);
         return id;
     };
 
@@ -213,12 +267,12 @@ export default class PluginRegistry {
      * - show - A boolean used to signal that the user is currently hovering over this link. Use this value to initialize your component when this boolean is true for the first time, using `componentDidUpdate` or `useEffect`.
      */
     registerLinkTooltipComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('LinkTooltip', this.id, component);
+        return this.dispatchPluginComponentAction('LinkTooltip', component);
     });
 
     /**
      * Register a component fixed to the bottom of the create new channel modal and also registers a callback function to be called after
-     * the channel has been succesfully created
+     * the channel has been successfully created
      * Accepts a React component. Returns a unique identifier.
      */
     registerActionAfterChannelCreation = reArg(['component', 'action'], ({
@@ -229,7 +283,7 @@ export default class PluginRegistry {
         action: CreateBoardFromTemplateComponent['action'];
     }) => {
         const id = generateId();
-        dispatchPluginComponentWithData('CreateBoardFromTemplate', {
+        this.dispatchPluginComponentWithData('CreateBoardFromTemplate', {
             id,
             pluginId: this.id,
             component,
@@ -245,7 +299,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerChannelHeaderIcon = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('ChannelHeaderIcon', this.id, component);
+        return this.dispatchPluginComponentAction('ChannelHeaderIcon', component);
     });
 
     /**
@@ -284,8 +338,8 @@ export default class PluginRegistry {
             tooltipText: resolveReactElement(tooltipText),
         };
 
-        dispatchPluginComponentWithData('ChannelHeaderButton', data);
-        dispatchPluginComponentWithData('MobileChannelHeaderButton', data);
+        this.dispatchPluginComponentWithData('ChannelHeaderButton', data);
+        this.dispatchPluginComponentWithData('MobileChannelHeaderButton', data);
 
         return id;
     });
@@ -320,7 +374,7 @@ export default class PluginRegistry {
             text: text as PluggableText,
         };
 
-        dispatchPluginComponentWithData('ChannelIntroButton', data);
+        this.dispatchPluginComponentWithData('ChannelIntroButton', data);
 
         return id;
     });
@@ -332,6 +386,10 @@ export default class PluginRegistry {
      * - button - A React element to use as the main button to be displayed in case of a single registration.
      * - dropdownButton -A React element to use as the dropdown button to be displayed in case of multiple registrations.
      * - action - A function called when the button is clicked, passed the channel and channel member as arguments.
+     * - phoneAction - Optional. A function that places an outbound phone call, passed the number, the user it
+     *   belongs to, and the label and ID of the profile attribute it came from. When given, and the other person
+     *   in a DM or profile popover has a phone number, the call button opens a menu offering a call through
+     *   action or a phone call to each number.
      * Returns an unique identifier
      * Minimum required version: 6.5
      */
@@ -341,18 +399,21 @@ export default class PluginRegistry {
         'action',
         'icon',
         'dropdownText',
+        'phoneAction',
     ], ({
         button,
         dropdownButton,
         action,
         icon,
         dropdownText,
+        phoneAction,
     }: {
         button: ReactResolvable;
         dropdownButton: ReactResolvable;
         action: CallButtonAction['action'];
         icon: ReactResolvable;
         dropdownText: ReactResolvable;
+        phoneAction?: CallButtonAction['phoneAction'];
     }) => {
         const id = generateId();
 
@@ -364,10 +425,11 @@ export default class PluginRegistry {
             icon: resolveReactElement(icon),
             dropdownText: resolveReactElement(dropdownText),
             action,
+            phoneAction,
         };
 
-        dispatchPluginComponentWithData('CallButton', data);
-        dispatchPluginComponentWithData('MobileChannelHeaderButton', data);
+        this.dispatchPluginComponentWithData('CallButton', data);
+        this.dispatchPluginComponentWithData('MobileChannelHeaderButton', data);
 
         return id;
     });
@@ -382,7 +444,7 @@ export default class PluginRegistry {
     registerPostTypeComponent = reArg(['type', 'component'], ({type, component}) => {
         const id = generateId();
 
-        store.dispatch({
+        this.dispatch({
             type: ActionTypes.RECEIVED_PLUGIN_POST_COMPONENT,
             data: {
                 id,
@@ -404,7 +466,7 @@ export default class PluginRegistry {
     registerPostCardTypeComponent = reArg(['type', 'component'], ({type, component}) => {
         const id = generateId();
 
-        store.dispatch({
+        this.dispatch({
             type: ActionTypes.RECEIVED_PLUGIN_POST_CARD_COMPONENT,
             data: {
                 id,
@@ -440,7 +502,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('PostWillRenderEmbedComponent', {
+        this.dispatchPluginComponentWithData('PostWillRenderEmbedComponent', {
             id,
             pluginId: this.id,
             component,
@@ -474,7 +536,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('MainMenu', {
+        this.dispatchPluginComponentWithData('MainMenu', {
             id,
             pluginId: this.id,
             text: resolveReactElement(text),
@@ -509,12 +571,136 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('ChannelHeader', {
+        this.dispatchPluginComponentWithData('ChannelHeader', {
             id,
             pluginId: this.id,
             text: resolveReactElement(text),
             action,
             shouldRender,
+        });
+
+        return id;
+    });
+
+    /**
+     * Register an item in the channel bookmarks "+" / header Bookmarks Bar menus
+     * (alongside Add a link / Attach a file).
+     * Accepts the following:
+     * - icon - A React element for the leading icon
+     * - text - A string or React element to display
+     * - action - A function that receives the channelId when the item is clicked
+     * - shouldRender - Optional. (state, channelId) => boolean for conditional display
+     * Returns a unique identifier.
+     */
+    registerChannelBookmarksMenuAction = reArg([
+        'icon',
+        'text',
+        'action',
+        'shouldRender',
+    ], ({
+        icon,
+        text,
+        action,
+        shouldRender = defaultShouldRender,
+    }: {
+        icon: ReactResolvable;
+        text: ChannelBookmarksMenuAction['text'];
+        action: ChannelBookmarksMenuAction['action'];
+        shouldRender?: ChannelBookmarksMenuAction['shouldRender'];
+    }) => {
+        const id = generateId();
+
+        this.dispatchPluginComponentWithData('ChannelBookmarksMenu', {
+            id,
+            pluginId: this.id,
+            icon: resolveReactElement(icon),
+            text: resolveReactElement(text),
+            action,
+            shouldRender,
+        });
+
+        return id;
+    });
+
+    /**
+     * Register a Channel Info RHS menu item (below Files / Pinned messages).
+     * Accepts the following:
+     * - icon - A React element for the leading icon
+     * - text - A string or React element to display
+     * - action - A function that receives the channelId when the item is clicked
+     * - shouldRender - Optional. (state, channel) => boolean for conditional display
+     * - badge - Optional. Count or React node shown on the trailing edge
+     * - opensSubpanel - Optional. Show a chevron (default false)
+     * Returns a unique identifier.
+     */
+    registerChannelInfoMenuAction = reArg([
+        'icon',
+        'text',
+        'action',
+        'shouldRender',
+        'badge',
+        'opensSubpanel',
+    ], ({
+        icon,
+        text,
+        action,
+        shouldRender = defaultShouldRender,
+        badge,
+        opensSubpanel = false,
+    }: {
+        icon: ReactResolvable;
+        text: ChannelInfoMenuAction['text'];
+        action: ChannelInfoMenuAction['action'];
+        shouldRender?: ChannelInfoMenuAction['shouldRender'];
+        badge?: ChannelInfoMenuAction['badge'];
+        opensSubpanel?: boolean;
+    }) => {
+        const id = generateId();
+
+        this.dispatchPluginComponentWithData('ChannelInfoMenu', {
+            id,
+            pluginId: this.id,
+            icon: resolveReactElement(icon),
+            text: resolveReactElement(text),
+            action,
+            shouldRender,
+            badge: badge === undefined || badge === null ? badge : resolveReactElement(badge as ReactResolvable),
+            opensSubpanel,
+        });
+
+        return id;
+    });
+
+    /**
+     * Register a tab for the channel settings modal. A registration is either:
+     *
+     * - A declarative `schema` (`sections` + `onSave`): the host renders the
+     *   controls, tracks changes, and owns the save bar. On save the host
+     *   collects the values and calls the plugin's `onSave(values, channel)`.
+     *   The plugin owns persistence; reject in `onSave` to keep the tab dirty.
+     * - A custom `component`: the plugin renders the whole tab body. It receives
+     *   the current `channel`, `setUnsaved`, and `registerHandlers` so the
+     *   host-owned save bar can delegate Save/Reset to plugin logic.
+     *
+     * Both branches accept `uiName`, `icon`, and `shouldRender(state, channel)`.
+     * Returns a unique identifier.
+     */
+    registerChannelSettingsTab = reArg([
+        'uiName',
+        'icon',
+        'shouldRender',
+        'sections',
+        'onSave',
+        'loadValues',
+        'component',
+    ], (registration: ChannelSettingsTab) => {
+        const id = generateId();
+
+        // The raw registration is validated and normalized in the plugins
+        // reducer (see `extractChannelSettingsTab`), mirroring user settings.
+        this.dispatch({
+            type: ActionTypes.RECEIVED_PLUGIN_CHANNEL_SETTINGS_TAB,
+            data: {...registration, id, pluginId: this.id},
         });
 
         return id;
@@ -543,7 +729,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('FilesDropdown', {
+        this.dispatchPluginComponentWithData('FilesDropdown', {
             id,
             pluginId: this.id,
             match,
@@ -573,7 +759,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('UserGuideDropdown', {
+        this.dispatchPluginComponentWithData('UserGuideDropdown', {
             id,
             pluginId: this.id,
             text: resolveReactElement(text),
@@ -588,7 +774,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerPostActionComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('PostAction', this.id, component);
+        return this.dispatchPluginComponentAction('PostAction', component);
     });
 
     /**
@@ -596,7 +782,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerPostEditorActionComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('PostEditorAction', this.id, component);
+        return this.dispatchPluginComponentAction('PostEditorAction', component);
     });
 
     /**
@@ -615,7 +801,7 @@ export default class PluginRegistry {
         ({icon, text, sortOrder, component, action}: {icon: React.ReactNode; text: PluggableText; sortOrder: number; component?: AIActionMenuItemComponent['component']; action?: AIActionMenuItemComponent['action']}) => {
             const id = generateId();
 
-            dispatchPluginComponentWithData('AIActionMenuItem', {
+            this.dispatchPluginComponentWithData('AIActionMenuItem', {
                 id,
                 pluginId: this.id,
                 icon,
@@ -634,7 +820,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerCodeBlockActionComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('CodeBlockAction', this.id, component);
+        return this.dispatchPluginComponentAction('CodeBlockAction', component);
     });
 
     /**
@@ -642,7 +828,7 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerNewMessagesSeparatorActionComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('NewMessagesSeparatorAction', this.id, component);
+        return this.dispatchPluginComponentAction('NewMessagesSeparatorAction', component);
     });
 
     /**
@@ -668,7 +854,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('PostDropdownMenu', {
+        this.dispatchPluginComponentWithData('PostDropdownMenu', {
             id,
             pluginId: this.id,
             text: resolveReactElement(text),
@@ -712,7 +898,7 @@ export default class PluginRegistry {
             innerAction: PostDropdownMenuAction['action'],
             innerFilter: PostDropdownMenuAction['filter'],
         ) => {
-            dispatchPluginComponentWithData('PostDropdownMenu', {
+            this.dispatchPluginComponentWithData('PostDropdownMenu', {
                 id,
                 parentMenuId,
                 pluginId,
@@ -728,7 +914,7 @@ export default class PluginRegistry {
                 innerFilter: PostDropdownMenuAction['filter'],
             ];
 
-            return function registerSubMenuItem(...args: TInnerParams) {
+            return (...args: TInnerParams) => {
                 if (parentMenuId) {
                     throw new Error('Submenus are currently limited to a single level.');
                 }
@@ -760,7 +946,7 @@ export default class PluginRegistry {
             );
             this.warnedAboutRegisterPostDropdownMenuComponent = true;
         }
-        return dispatchPluginComponentAction('PostDropdownMenuItem', this.id, component);
+        return this.dispatchPluginComponentAction('PostDropdownMenuItem', component);
     });
 
     /**
@@ -786,7 +972,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('FileUploadMethod', {
+        this.dispatchPluginComponentWithData('FileUploadMethod', {
             id,
             pluginId: this.id,
             text: text as PluggableText,
@@ -811,7 +997,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('FilesWillUploadHook', {
+        this.dispatchPluginComponentWithData('FilesWillUploadHook', {
             id,
             pluginId: this.id,
             hook,
@@ -826,7 +1012,7 @@ export default class PluginRegistry {
      * Returns undefined in all cases.
      */
     unregisterComponent = reArg(['componentId'], ({componentId}: {componentId: string}) => {
-        store.dispatch({
+        this.dispatch({
             type: ActionTypes.REMOVED_PLUGIN_COMPONENT,
             id: componentId,
         });
@@ -838,7 +1024,7 @@ export default class PluginRegistry {
      * Returns undefined in all cases.
      */
     unregisterPostTypeComponent = reArg(['componentId'], ({componentId}: {componentId: string}) => {
-        store.dispatch({
+        this.dispatch({
             type: ActionTypes.REMOVED_PLUGIN_POST_COMPONENT,
             id: componentId,
         });
@@ -850,7 +1036,9 @@ export default class PluginRegistry {
      * Accepts a reducer. Returns undefined.
      */
     registerReducer = reArg(['reducer'], ({reducer}: {reducer: Reducer}) => {
-        reducerRegistry.register('plugins-' + this.id, reducer);
+        if (this.isActive()) {
+            reducerRegistry.register('plugins-' + this.id, reducer);
+        }
     });
 
     /**
@@ -871,7 +1059,9 @@ export default class PluginRegistry {
         event: string;
         handler: (msg: WebSocketMessages.Unknown) => void;
     }) => {
-        registerPluginWebSocketEvent(this.id, event, handler);
+        if (this.isActive()) {
+            registerPluginWebSocketEvent(this.id, event, handler);
+        }
     });
 
     /**
@@ -879,8 +1069,10 @@ export default class PluginRegistry {
      * Accepts a string event type.
      * Returns undefined.
      */
-    unregisterWebSocketEventHandler = reArg(['event'], ({event}: { event: string }) => {
-        unregisterPluginWebSocketEvent(this.id, event);
+    unregisterWebSocketEventHandler = reArg(['event'], ({event}: {event: string}) => {
+        if (this.isActive()) {
+            unregisterPluginWebSocketEvent(this.id, event);
+        }
     });
 
     /**
@@ -889,7 +1081,9 @@ export default class PluginRegistry {
      * Accepts a function to handle the event. Returns undefined.
      */
     registerReconnectHandler = reArg(['handler'], ({handler}: {handler: () => void}) => {
-        registerPluginReconnectHandler(this.id, handler);
+        if (this.isActive()) {
+            registerPluginReconnectHandler(this.id, handler);
+        }
     });
 
     /**
@@ -897,7 +1091,9 @@ export default class PluginRegistry {
      * Returns undefined.
      */
     unregisterReconnectHandler() {
-        unregisterPluginReconnectHandler(this.id);
+        if (this.isActive()) {
+            unregisterPluginReconnectHandler(this.id);
+        }
     }
 
     /**
@@ -918,7 +1114,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('MessageWillBePosted', {
+        this.dispatchPluginComponentWithData('MessageWillBePosted', {
             id,
             pluginId: this.id,
             hook,
@@ -954,7 +1150,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('SlashCommandWillBePosted', {
+        this.dispatchPluginComponentWithData('SlashCommandWillBePosted', {
             id,
             pluginId: this.id,
             hook,
@@ -975,7 +1171,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('MessageWillFormat', {
+        this.dispatchPluginComponentWithData('MessageWillFormat', {
             id,
             pluginId: this.id,
             hook,
@@ -999,7 +1195,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('FilePreview', {
+        this.dispatchPluginComponentWithData('FilePreview', {
             id,
             pluginId: this.id,
             override,
@@ -1010,7 +1206,9 @@ export default class PluginRegistry {
     });
 
     registerTranslations = reArg(['getTranslationsForLocale'], ({getTranslationsForLocale}: {getTranslationsForLocale: TranslationPluginFunction}) => {
-        store.dispatch(registerPluginTranslationsSource(this.id, getTranslationsForLocale));
+        if (this.isActive()) {
+            store.dispatch(registerPluginTranslationsSource(this.id, getTranslationsForLocale));
+        }
     });
 
     /**
@@ -1018,13 +1216,15 @@ export default class PluginRegistry {
      * Note that this is a low-level interface primarily meant for internal use, and is not subject
      * to semver guarantees. It may change in the future.
      * Accepts the following:
-     * - func - A function that recieve the admin console config definitions and return a new
+     * - func - A function that receive the admin console config definitions and return a new
      *          version of it, which is used for build the admin console.
      * Each plugin can register at most one admin console plugin function, with newer registrations
      * replacing older ones.
      */
     registerAdminConsolePlugin = reArg(['func'], ({func}) => {
-        store.dispatch(registerAdminConsolePlugin(this.id, func));
+        if (this.isActive()) {
+            store.dispatch(registerAdminConsolePlugin(this.id, func));
+        }
     });
 
     /**
@@ -1032,7 +1232,9 @@ export default class PluginRegistry {
      * Returns undefined.
      */
     unregisterAdminConsolePlugin() {
-        store.dispatch(unregisterAdminConsolePlugin(this.id));
+        if (this.isActive()) {
+            store.dispatch(unregisterAdminConsolePlugin(this.id));
+        }
     }
 
     /**
@@ -1058,7 +1260,9 @@ export default class PluginRegistry {
         component: AdminConsolePluginComponent['component'];
         options?: {showTitle: boolean};
     }) => {
-        store.dispatch(registerAdminConsoleCustomSetting(this.id, key, component, {showTitle}));
+        if (this.isActive()) {
+            store.dispatch(registerAdminConsoleCustomSetting(this.id, key, component, {showTitle}));
+        }
     });
 
     /**
@@ -1077,7 +1281,9 @@ export default class PluginRegistry {
         key: string;
         component: AdminConsolePluginCustomSection['component'];
     }) => {
-        store.dispatch(registerAdminConsoleCustomSection(this.id, key, component));
+        if (this.isActive()) {
+            store.dispatch(registerAdminConsoleCustomSection(this.id, key, component));
+        }
     });
 
     /**
@@ -1085,6 +1291,7 @@ export default class PluginRegistry {
      * Accepts the following:
      * - component - A react component to display in the Right-Hand Sidebar.
      * - title - A string or JSX element to display as a title for the RHS.
+     * - showPopout - Optional boolean (default: true). Set to false to hide the "Open in new window" button in the RHS header.
      * Returns:
      * - id: a unique identifier
      * - showRHSPlugin: the action to dispatch that will open the RHS.
@@ -1094,23 +1301,32 @@ export default class PluginRegistry {
     registerRightHandSidebarComponent = reArg([
         'component',
         'title',
+        'showPopout',
     ], ({
         component,
         title,
+        showPopout = true,
     }: {
         component: RightHandSidebarComponent['component'];
         title: ReactResolvable;
+        showPopout?: boolean;
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('RightHandSidebarComponent', {
+        this.dispatchPluginComponentWithData('RightHandSidebarComponent', {
             id,
             pluginId: this.id,
             component,
             title: resolveReactElement(title),
+            showPopout,
         });
 
-        return {id, showRHSPlugin: showRHSPlugin(id), hideRHSPlugin: hideRHSPlugin(id), toggleRHSPlugin: toggleRHSPlugin(id)};
+        return {
+            id,
+            showRHSPlugin: this.guardAction(showRHSPlugin(id)),
+            hideRHSPlugin: this.guardAction(hideRHSPlugin(id)),
+            toggleRHSPlugin: this.guardAction(toggleRHSPlugin(id)),
+        };
     });
 
     /**
@@ -1135,7 +1351,7 @@ export default class PluginRegistry {
         let fixedRoute = standardizeRoute(route);
         fixedRoute = this.id + '/' + fixedRoute;
 
-        dispatchPluginComponentWithData('NeedsTeamComponent', {
+        this.dispatchPluginComponentWithData('NeedsTeamComponent', {
             id,
             pluginId: this.id,
             component,
@@ -1167,7 +1383,7 @@ export default class PluginRegistry {
         let fixedRoute = standardizeRoute(route);
         fixedRoute = this.id + '/' + fixedRoute;
 
-        dispatchPluginComponentWithData('CustomRouteComponent', {
+        this.dispatchPluginComponentWithData('CustomRouteComponent', {
             id,
             pluginId: this.id,
             component,
@@ -1196,6 +1412,7 @@ export default class PluginRegistry {
         'showAppBar',
         'wrapped',
         'publicComponent',
+        'isTeamScoped',
     ], ({
         baseURL,
         switcherIcon,
@@ -1208,10 +1425,11 @@ export default class PluginRegistry {
         showAppBar = false,
         wrapped = true,
         publicComponent,
+        isTeamScoped = false,
     }: Omit<ProductComponent, 'id' | 'pluginId'>) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('Product', {
+        this.dispatchPluginComponentWithData('Product', {
             id,
             pluginId: this.id,
             switcherIcon: resolveReactElement(switcherIcon),
@@ -1225,6 +1443,7 @@ export default class PluginRegistry {
             showAppBar,
             wrapped,
             publicComponent,
+            isTeamScoped,
         });
 
         return id;
@@ -1248,7 +1467,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('MessageWillBeUpdated', {
+        this.dispatchPluginComponentWithData('MessageWillBeUpdated', {
             id,
             pluginId: this.id,
             hook,
@@ -1264,7 +1483,48 @@ export default class PluginRegistry {
      * Returns a unique identifier.
      */
     registerSidebarChannelLinkLabelComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('SidebarChannelLinkLabel', this.id, component);
+        return this.dispatchPluginComponentAction('SidebarChannelLinkLabel', component);
+    });
+
+    /**
+     * INTERNAL: Subject to change without notice.
+     * Register a component rendered inside a channel's item in the channel sidebar, right below
+     * the channel's link, for channels the matcher selects. It renders wherever the channel is
+     * listed (Favorites, custom categories, Agents, ...), since it belongs to the channel and not
+     * to the category.
+     *
+     * `matcher` receives the full GlobalState as the first argument and a Channel object as the
+     * second, so it can read plugin-owned slices (e.g. state['plugins-<id>']). It runs on every
+     * store update for each channel in the sidebar, so it must be cheap or memoized by the plugin.
+     * Matcher throws are caught and treated as no-match. Unlike registerChannelViewComponent,
+     * every registration whose matcher returns exactly `true` renders, ordered by plugin id and then registration order.
+     *
+     * `component` receives {channel, currentTeamName, isCurrentChannel}. A component that throws
+     * is hidden, and only the first error per plugin is logged. The item is also the drag handle
+     * for moving the channel between categories, and drags that start on interactive elements
+     * such as buttons and inputs don't move it. A drag that starts on a link, or on other text,
+     * does, so keep links to clicks. Children of a channel in a collapsed category are
+     * hidden with it unless the channel is the current or an unread channel.
+     *
+     * Registrations are cleaned up automatically when the plugin is removed.
+     *
+     * @returns Auto-generated unique id for this registration, usable with `unregisterComponent`.
+     */
+    registerSidebarChannelChildrenComponent = reArg(['matcher', 'component'], ({matcher, component}: {
+        matcher: SidebarChannelChildrenRegistration['matcher'];
+        component: SidebarChannelChildrenRegistration['component'];
+    }) => {
+        if (this.isActive()) {
+            clearLoggedSidebarChannelChildrenErrors(this.id);
+        }
+        const id = generateId();
+        this.dispatchPluginComponentWithData('SidebarChannelChildren', {
+            id,
+            pluginId: this.id,
+            matcher,
+            component,
+        });
+        return id;
     });
 
     /**
@@ -1273,31 +1533,331 @@ export default class PluginRegistry {
      * - text - A string or React element to display in the menu
      * - action - A function to trigger when component is clicked on. It receives the teamId as an argument.
      * - icon - A React element to use as the button's icon
+     * - placement - Optional. 'afterCreateChannel' shows the item right below "Create new channel";
+     *   by default it follows the built-in items.
      * Returns a unique identifier.
      */
     registerSidebarBrowseOrAddChannelMenuAction = reArg([
         'text',
         'action',
         'icon',
+        'placement',
     ], ({
         text,
         action,
         icon,
+        placement,
     }: {
         text: ReactResolvable;
         action: SidebarBrowseOrAddChannelMenuAction['action'];
         icon: ReactResolvable;
+        placement?: SidebarBrowseOrAddChannelMenuAction['placement'];
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('SidebarBrowseOrAddChannelMenu', {
+        this.dispatchPluginComponentWithData('SidebarBrowseOrAddChannelMenu', {
             id,
             pluginId: this.id,
             text: resolveReactElement(text),
             action,
             icon: resolveReactElement(icon),
+            placement,
         });
 
+        return id;
+    });
+
+    /**
+     * Register a channel-type option in the "Create a new channel" modal.
+     *
+     * When the user selects this option, the modal calls `onCreate` with the current form state and
+     * awaits one of three outcomes:
+     *   - `{status: 'created', channel}` – plugin created the channel; modal closes with the new channel.
+     *   - `{status: 'deferred'}` – plugin will finish asynchronously; modal closes immediately.
+     *   - `{status: 'error', message}` – creation failed; modal surfaces the message.
+     *
+     * `isAvailable(state)` receives the full Redux state and gates whether this option appears. Plugins
+     * may read their own plugin-scoped state (e.g. `state['plugins-<pluginId>']`) to decide visibility.
+     *
+     * `showInNewChannelModal: false` keeps the option out of "Create a new channel"; it is then offered
+     * only when the plugin opens the published `new_channel_modal` with its own `channelTypePluginId`.
+     *
+     * Returns a unique identifier for the registered option, which can be passed to
+     * `unregisterComponent`.
+     */
+    registerChannelTypeOption = reArg([
+        'label',
+        'description',
+        'icon',
+        'isAvailable',
+        'extraContent',
+        'onCreate',
+        'createButtonText',
+        'showInNewChannelModal',
+    ], ({
+        label,
+        description,
+        icon,
+        isAvailable,
+        extraContent,
+        onCreate,
+        createButtonText,
+        showInNewChannelModal,
+    }: {
+        label: ReactResolvable;
+        description: ReactResolvable;
+        icon: ReactResolvable;
+        isAvailable: ChannelTypeOptionComponent['isAvailable'];
+        extraContent?: ChannelTypeOptionComponent['extraContent'];
+        onCreate: ChannelTypeOptionComponent['onCreate'];
+        createButtonText?: ReactResolvable;
+        showInNewChannelModal?: boolean;
+    }) => {
+        const id = generateId();
+        this.dispatchPluginComponentWithData('ChannelTypeOption', {
+            id,
+            pluginId: this.id,
+            label: resolveReactElement(label),
+            description: resolveReactElement(description),
+            icon: resolveReactElement(icon),
+            isAvailable,
+            extraContent,
+            onCreate,
+            createButtonText: createButtonText === undefined ? undefined : resolveReactElement(createButtonText),
+            showInNewChannelModal,
+        });
+
+        return id;
+    });
+
+    /**
+     * Register an icon override for matching channels.
+     *
+     * `matcher` receives the full GlobalState as the first argument and a Channel object as the
+     * second. It is called for every channel, including archived ones. Matcher throws are caught
+     * and treated as no-match. Collisions between plugins are resolved by reducer order
+     * (alphabetical by pluginId across plugins; insertion order within a plugin after stable sort).
+     * First match wins.
+     *
+     * `iconName` must be a Compass IconGlyphTypes value such as 'shield-outline'. Core renders the
+     * glyph as `icon-${iconName}` using the existing icon-font DOM family. Plugins must not supply
+     * React components, arbitrary class names, colors, wrappers, or SVGs.
+     *
+     * Registrations are cleaned up automatically when the plugin is removed.
+     *
+     * @returns Auto-generated unique id for this registration.
+     */
+    registerChannelIconOverride = reArg(['matcher', 'iconName'], ({matcher, iconName}: {
+        matcher: ChannelIconOverrideRegistration['matcher'];
+        iconName: ChannelIconOverrideRegistration['iconName'];
+    }) => {
+        if (compassIconForName(iconName) === null) {
+            // eslint-disable-next-line no-console
+            console.error(
+                `ChannelIconOverride: plugin '${this.id}' supplied unknown iconName '${iconName}' — registration ignored.`,
+            );
+            return generateId();
+        }
+        if (this.isActive()) {
+            clearLoggedMatcherErrors(this.id);
+        }
+        const id = generateId();
+        this.dispatchPluginComponentWithData('ChannelIconOverride', {
+            id,
+            pluginId: this.id,
+            matcher,
+            iconName,
+        });
+        return id;
+    });
+
+    /**
+     * Register a kind for matching channels, which the webapp then names with that kind's own
+     * words: a 'board' is a board everywhere the webapp would say channel ("Board Settings",
+     * "Leave Board", "Add a board header", "joined the board"). Each such string is its own
+     * translated message beside the channel one.
+     *
+     * `matcher` receives the full GlobalState and a Channel, as for registerChannelIconOverride;
+     * throws are caught and treated as no-match, and the first match wins. Its answer is kept until
+     * the channel or the registrations change, so it should decide from the channel. `kind` must be one the
+     * webapp knows: 'board'. Registrations are cleaned up automatically when the plugin is removed.
+     *
+     * @returns Auto-generated unique id for this registration.
+     */
+    registerChannelKind = reArg(['matcher', 'kind'], ({matcher, kind}: {
+        matcher: ChannelKindRegistration['matcher'];
+        kind: ChannelKindRegistration['kind'];
+    }) => {
+        if (!(CHANNEL_KINDS as readonly string[]).includes(kind)) {
+            // eslint-disable-next-line no-console
+            console.error(`ChannelKind: plugin '${this.id}' supplied unknown kind '${kind}' — registration ignored.`);
+            return generateId();
+        }
+        if (this.isActive()) {
+            clearLoggedChannelKindErrors(this.id);
+        }
+        const id = generateId();
+        this.dispatchPluginComponentWithData('ChannelKind', {
+            id,
+            pluginId: this.id,
+            matcher,
+            kind,
+        });
+        return id;
+    });
+
+    /**
+     * Register a component rendered above the message input in both the center-channel composer
+     * and the thread/RHS composer. Receives {channel}; return null when nothing should show.
+     * Multiple registrations stack. Cleaned up automatically when the plugin is removed.
+     */
+    registerChannelComposerBannerComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
+        return this.dispatchPluginComponentAction('ChannelComposerBanner', component);
+    });
+
+    /**
+     * Register a component that replaces the descriptive body (icon, title, creation info, and
+     * description) of a standard public/private channel's intro for channels the matcher selects.
+     * The channel's action buttons (favorite, add members, set header, notification preferences,
+     * and plugin intro buttons) remain rendered by the server. The matcher receives the full Redux
+     * state so it can read plugin-owned slices (e.g. state['plugins-<id>']). First registration
+     * whose matcher returns true wins (alphabetical pluginId, then insertion order); the rest are
+     * ignored for that channel. Cleaned up automatically when the plugin is removed.
+     */
+    registerChannelIntro = reArg(['matcher', 'component'], ({matcher, component}: {
+        matcher: ChannelIntroRegistration['matcher'];
+        component: ChannelIntroRegistration['component'];
+    }) => {
+        if (this.isActive()) {
+            clearLoggedChannelIntroErrors(this.id);
+        }
+        const id = generateId();
+        this.dispatchPluginComponentWithData('ChannelIntro', {id, pluginId: this.id, matcher, component});
+        return id;
+    });
+
+    /**
+     * Register a component that replaces the center view of channels the matcher selects. The
+     * channel header, channel banner, and bookmarks bar stay rendered by core; the post list and
+     * the message composer (including the archived-channel and read-only notices that replace it)
+     * are not rendered, and the component fills the remaining space instead.
+     *
+     * `matcher` receives the full GlobalState as the first argument and a Channel object as the
+     * second, so it can read plugin-owned slices (e.g. state['plugins-<id>']). It runs on every
+     * store update while a channel is open, so it should be cheap or memoized by the plugin.
+     * Matcher throws are caught and treated as no-match. The first registration whose matcher
+     * returns exactly `true` wins (alphabetical pluginId, then insertion order).
+     *
+     * `component` receives {channel, channelId, teamId, focusedPostId}, where teamId is the current
+     * team's id. Core marks the channel as read when the component mounts and whenever the channel
+     * changes, as the post list would, and skips that on a permalink.
+     *
+     * Permalinks (`/:team/channels/:channel/:postid`) render the component too. It receives the
+     * linked post id as `focusedPostId` and is responsible for showing that post. `focusedPostId`
+     * stays set after the post id is removed from the URL, until the user switches channels.
+     *
+     * Registrations are cleaned up automatically when the plugin is removed.
+     *
+     * @returns Auto-generated unique id for this registration, usable with `unregisterComponent`.
+     */
+    registerChannelViewComponent = reArg(['matcher', 'component'], ({matcher, component}: {
+        matcher: ChannelViewRegistration['matcher'];
+        component: ChannelViewRegistration['component'];
+    }) => {
+        if (this.isActive()) {
+            clearLoggedChannelViewErrors(this.id);
+        }
+        const id = generateId();
+        this.dispatchPluginComponentWithData('ChannelView', {
+            id,
+            pluginId: this.id,
+            matcher,
+            component,
+        });
+        return id;
+    });
+
+    /**
+     * Register a React component rendered in the header of every post, after the timestamp and
+     * alongside any other registered post-header components. The component receives the post as a
+     * prop and should return null for posts it has nothing to show for (e.g., read its own
+     * plugin-scoped Redux state to decide).
+     *
+     * The component is suppressed on consecutive posts where the server hides the post timestamp.
+     *
+     * Registrations are cleaned up automatically when the plugin is removed.
+     *
+     * @returns Auto-generated unique id for this registration.
+     */
+    registerPostHeaderComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
+        return this.dispatchPluginComponentAction('PostHeader', component);
+    });
+
+    /**
+     * Register a transform applied to the composer placeholder for the current channel.
+     *
+     * `transform` receives (placeholder, channel, state, intl) and returns the placeholder to show —
+     * append to it, replace it, or return it unchanged for channels the plugin doesn't act on. `state`
+     * is the full Redux state, so plugins can read state['plugins-<pluginId>'] slices to decide; use
+     * intl.formatMessage() for i18n. Transforms chain: across plugins they run in pluginId alphabetical
+     * order, within one plugin in registration order, each receiving the previous result.
+     *
+     * Registrations are cleaned up automatically when the plugin is removed.
+     */
+    registerComposerPlaceholder = reArg(['transform'], ({transform}: {
+        transform: ComposerPlaceholderRegistration['transform'];
+    }) => {
+        if (this.isActive()) {
+            clearComposerPlaceholderErrors(this.id);
+        }
+        const id = generateId();
+        this.dispatchPluginComponentWithData('ComposerPlaceholder', {
+            id,
+            pluginId: this.id,
+            transform,
+        });
+        return id;
+    });
+
+    /**
+     * Register a clickable menu item in the product-switcher dropdown.
+     *
+     * Use this instead of `registerProduct` when your plugin only needs a menu entry point
+     * (e.g., opens a modal or navigates to a route) and does not need full product routing or
+     * header components.
+     *
+     * `isHidden` receives the full Redux `GlobalState` — do not project or narrow the state
+     * type. This lets plugins read `state['plugins-<pluginId>']` to gate visibility on plugin-owned
+     * data. Return `true` to hide the item. If `isHidden` is omitted the item is always visible.
+     *
+     * `action` is called when the user clicks the item. It typically dispatches a route push or
+     * opens a modal. The menu will close automatically after `action` is invoked.
+     *
+     * Items from multiple plugins are sorted alphabetically by `pluginId` in the menu.
+     * Cleaned up automatically when the plugin is removed.
+     *
+     * @returns Auto-generated unique id for this registration.
+     */
+    registerProductSwitcherMenuItem = reArg(['text', 'icon', 'action', 'isHidden'], ({
+        text,
+        icon,
+        action,
+        isHidden,
+    }: {
+        text: ProductSwitcherMenuItemRegistration['text'];
+        icon: ReactResolvable;
+        action: ProductSwitcherMenuItemRegistration['action'];
+        isHidden?: ProductSwitcherMenuItemRegistration['isHidden'];
+    }) => {
+        const id = generateId();
+        this.dispatchPluginComponentWithData('ProductSwitcherMenuItem', {
+            id,
+            pluginId: this.id,
+            text,
+            icon: resolveReactElement(icon),
+            action,
+            isHidden,
+        });
         return id;
     });
 
@@ -1308,7 +1868,7 @@ export default class PluginRegistry {
      * Returns a unique identifier.
      */
     registerChannelToastComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('ChannelToast', this.id, component);
+        return this.dispatchPluginComponentAction('ChannelToast', component);
     });
 
     /**
@@ -1318,7 +1878,7 @@ export default class PluginRegistry {
      * Returns a unique identifier.
      */
     registerGlobalComponent = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('Global', this.id, component);
+        return this.dispatchPluginComponentAction('Global', component);
     });
 
     /**
@@ -1364,7 +1924,7 @@ export default class PluginRegistry {
 
         const registeredRhsComponent = rhsComponent && this.registerRightHandSidebarComponent({title: rhsTitle, component: rhsComponent});
 
-        dispatchPluginComponentWithData('AppBar', {
+        this.dispatchPluginComponentWithData('AppBar', {
             id,
             pluginId: this.id,
             iconUrl,
@@ -1393,7 +1953,7 @@ export default class PluginRegistry {
             pluginId: this.id,
             handler,
         };
-        store.dispatch({
+        this.dispatch({
             type: ActionTypes.RECEIVED_PLUGIN_STATS_HANDLER,
             data,
         });
@@ -1438,7 +1998,7 @@ export default class PluginRegistry {
     }) => {
         const id = generateId();
 
-        dispatchPluginComponentWithData('DesktopNotificationHooks', {
+        this.dispatchPluginComponentWithData('DesktopNotificationHooks', {
             id,
             pluginId: this.id,
             hook,
@@ -1461,7 +2021,7 @@ export default class PluginRegistry {
             pluginId: this.id,
             setting,
         };
-        store.dispatch({
+        this.dispatch({
             type: ActionTypes.RECEIVED_PLUGIN_USER_SETTINGS,
             data,
         });
@@ -1472,10 +2032,33 @@ export default class PluginRegistry {
      * Accepts a React component. Returns a unique identifier.
      */
     registerSystemConsoleGroupTable = reArg(['component'], ({component}: DPluginComponentProp) => {
-        return dispatchPluginComponentAction('SystemConsoleGroupTable', this.id, component);
+        return this.dispatchPluginComponentAction('SystemConsoleGroupTable', component);
+    });
+
+    /**
+     * Register a drawing for one part of an entity card.
+     *
+     * `map` replaces the coordinate fallback where the card carries a map payload.
+     * Any other part name is rendered after the card body, so a later kind can
+     * arrive without a new registry method. The component receives the whole card.
+     */
+    registerEntityCardPart = reArg(['part', 'component'], ({part, component}: {
+        part: string;
+        component: React.ComponentType<{card: EntityCard; reload?: () => void}>;
+    }) => {
+        const id = generateId();
+        this.dispatchPluginComponentWithData('EntityCardPart', {
+            id,
+            pluginId: this.id,
+            part,
+            component,
+        });
+        return id;
     });
 
     registerRHSPluginPopoutListener = reArg(['pluginId', 'onPopoutOpened'], ({pluginId, onPopoutOpened}: {pluginId: string; onPopoutOpened: (teamName: string, channelName: string | undefined, listeners: Partial<PopoutListeners>) => void}) => {
-        registerRHSPluginPopoutListener(pluginId, onPopoutOpened);
+        if (this.isActive()) {
+            registerRHSPluginPopoutListener(pluginId, onPopoutOpened);
+        }
     });
 }

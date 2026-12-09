@@ -7,7 +7,9 @@ import isEqual from 'lodash/isEqual';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {IntlShape} from 'react-intl';
 import {injectIntl, FormattedMessage, defineMessage} from 'react-intl';
+import {useSelector} from 'react-redux';
 
+import type {ButtonSize} from '@mattermost/compass-ui/components/button';
 import {GenericModal} from '@mattermost/components';
 import type {Channel} from '@mattermost/types/channels';
 import type {Group, GroupSearchParams} from '@mattermost/types/groups';
@@ -19,6 +21,8 @@ import {Client4} from 'mattermost-redux/client';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {filterGroupsMatchingTerm} from 'mattermost-redux/utils/group_utils';
 import {displayUsername, filterProfilesStartingWithTerm, isGuest} from 'mattermost-redux/utils/user_utils';
+
+import {areChannelAccessControlIndicatorsEnabled} from 'selectors/general';
 
 import AlertBanner from 'components/alert_banner';
 import useAccessControlAttributes, {EntityType} from 'components/common/hooks/useAccessControlAttributes';
@@ -32,6 +36,9 @@ import BotTag from 'components/widgets/tag/bot_tag';
 import GuestTag from 'components/widgets/tag/guest_tag';
 import TagGroup from 'components/widgets/tag/tag_group';
 
+import {useChannelKind} from 'hooks/useChannelKind';
+import type {KindMessages} from 'utils/channel_kind';
+import {isMembershipPolicyEnforced} from 'utils/channel_utils';
 import Constants, {ModalIdentifiers} from 'utils/constants';
 import {formatAttributeName} from 'utils/format_attribute_name';
 import {sortUsersAndGroups} from 'utils/utils';
@@ -80,10 +87,10 @@ export type Props = {
         loadStatusesForProfilesList: (users: UserProfile[]) => void;
         searchProfiles: (term: string, options: any) => Promise<ActionResult>;
         closeModal: (modalId: string) => void;
-        searchAssociatedGroupsForReference: (prefix: string, teamId: string, channelId: string | undefined, opts: GroupSearchParams) => Promise<ActionResult>;
+        searchAssociatedGroupsForReference: (prefix: string, teamId: string, channelId: string, opts: GroupSearchParams) => Promise<ActionResult>;
         getTeamMembersByIds: (teamId: string, userIds: string[]) => Promise<ActionResult>;
     };
-}
+};
 
 // Helper function to check if an option is a user
 const isUser = (option: UserProfileValue | GroupValue): option is UserProfileValue => {
@@ -122,17 +129,27 @@ const ChannelInviteModalComponent = (props: Props) => {
     // overwrite abacFilteredUsers after the user switches channels.
     const abacProfilesFetchRequestId = useRef<number>(0);
 
-    // Public channels with a policy are advisory — the invite list is not
-    // filtered and matching users are merely surfaced as a recommendation.
-    // Private channels with a policy remain a hard gate.
-    const isPolicyEnforcedPrivate = props.channel.policy_enforced && props.channel.type !== Constants.OPEN_CHANNEL;
-    const isPolicyRecommendedPublic = props.channel.policy_enforced && props.channel.type === Constants.OPEN_CHANNEL;
+    const channelKind = useChannelKind(props.channel);
+
+    // Public channels with a membership policy are advisory — the invite
+    // list is not filtered and matching users are merely surfaced as a
+    // recommendation. Private channels with a membership policy remain a
+    // hard gate. Permission-only policies (e.g. file upload) must not flip
+    // either branch, which is why we read the membership action key
+    // specifically instead of the broad policy_enforced flag.
+    const isMembershipPolicy = isMembershipPolicyEnforced(props.channel);
+    const isPolicyEnforcedPrivate = isMembershipPolicy && props.channel.type !== Constants.OPEN_CHANNEL;
+    const isPolicyRecommendedPublic = isMembershipPolicy && props.channel.type === Constants.OPEN_CHANNEL;
+
+    // Admins can disable the attribute indicators to avoid leaking policy
+    // details; when off we skip fetching/rendering the tags entirely.
+    const indicatorsEnabled = useSelector(areChannelAccessControlIndicatorsEnabled);
 
     // Use the useAccessControlAttributes hook
     const {structuredAttributes} = useAccessControlAttributes(
         EntityType.Channel,
         props.channel.id,
-        props.channel.policy_enforced,
+        isMembershipPolicy && indicatorsEnabled,
     );
 
     // Memoise the rendered access-control tags so they don't re-render on
@@ -224,9 +241,7 @@ const ChannelInviteModalComponent = (props: Props) => {
         let users: UserProfileValue[];
         if (isPolicyEnforcedPrivate) {
             const sourceList =
-                term.trim().length > 0 ?
-                    (privateAbacSearchHits ?? []) :
-                    abacFilteredUsers;
+                term.trim().length > 0 ? (privateAbacSearchHits ?? []) : abacFilteredUsers;
             users = filterOutDeletedAndExcludedAndNotInTeamUsers(sourceList, excludedAndNotInTeamUserIds);
         } else {
             // Non-ABAC or advisory (public policy): full team list.
@@ -367,7 +382,7 @@ const ChannelInviteModalComponent = (props: Props) => {
         try {
             const ids = new Set<string>();
             let cursorId = '';
-            // eslint-disable-next-line no-constant-condition
+
             while (true) {
                 // eslint-disable-next-line no-await-in-loop
                 const profiles = await Client4.getProfilesMatchingChannelPolicy(
@@ -417,16 +432,14 @@ const ChannelInviteModalComponent = (props: Props) => {
             // getOptions() reads from. Routing through Redux here would
             // populate profilesNotInCurrentChannel which getOptions ignores
             // on the strict-gate path, leaving subsequent pages invisible.
-            const fetchPage = isPolicyEnforcedPrivate ?
-                fetchAbacUsers(page + 1, USERS_PER_PAGE, cursorId) :
-                props.actions.getProfilesNotInChannel(
-                    props.channel.team_id,
-                    props.channel.id,
-                    props.channel.group_constrained,
-                    page + 1,
-                    USERS_PER_PAGE,
-                    cursorId,
-                );
+            const fetchPage = isPolicyEnforcedPrivate ? fetchAbacUsers(page + 1, USERS_PER_PAGE, cursorId) : props.actions.getProfilesNotInChannel(
+                props.channel.team_id,
+                props.channel.id,
+                props.channel.group_constrained,
+                page + 1,
+                USERS_PER_PAGE,
+                cursorId,
+            );
 
             fetchPage.then((result) => {
                 // Store the cursor for the next page (ID of the last user)
@@ -563,6 +576,13 @@ const ChannelInviteModalComponent = (props: Props) => {
         return option.name;
     }, []);
 
+    const renderValueLabel = useCallback((option: UserProfileValue | GroupValue): React.ReactNode => {
+        if (isUser(option)) {
+            return displayUsername(option, props.teammateNameDisplaySetting);
+        }
+        return option.display_name || option.name;
+    }, [props.teammateNameDisplaySetting]);
+
     // Render option for multiselect
     const renderOption = useCallback((option: UserProfileValue | GroupValue, isSelected: boolean, onAdd: (option: UserProfileValue | GroupValue) => void, onMouseMove: (option: UserProfileValue | GroupValue) => void) => {
         let rowSelected = '';
@@ -575,7 +595,7 @@ const ChannelInviteModalComponent = (props: Props) => {
 
             const userMapping: Record<string, string> = {};
             for (let i = 0; i < ProfilesInGroup.length; i++) {
-                userMapping[ProfilesInGroup[i]] = 'Already in channel';
+                userMapping[ProfilesInGroup[i]] = props.intl.formatMessage(messages.alreadyMember[channelKind]);
             }
             const displayName = displayUsername(option, props.teammateNameDisplaySetting);
             const isRecommended = isPolicyRecommendedPublic && recommendedUserIds.has(option.id);
@@ -610,10 +630,7 @@ const ChannelInviteModalComponent = (props: Props) => {
                                             id: 'channel_invite.recommended_tag',
                                             defaultMessage: 'Recommended',
                                         })}
-                                        tooltipTitle={props.intl.formatMessage({
-                                            id: 'channel_invite.recommended_tag.tooltip',
-                                            defaultMessage: 'Matches the suggested membership for this channel',
-                                        })}
+                                        tooltipTitle={props.intl.formatMessage(messages.recommendedTagTooltip[channelKind])}
                                     />
                                 )}
                                 <span
@@ -627,7 +644,7 @@ const ChannelInviteModalComponent = (props: Props) => {
                     <div className='more-modal__actions'>
                         <button
                             className='more-modal__actions--round'
-                            aria-label='Add channel to invite'
+                            aria-label={props.intl.formatMessage({id: 'accessibility.add_user_to_invite', defaultMessage: 'Add user to invite'})}
                         >
                             <i
                                 className='icon icon-plus'
@@ -649,7 +666,7 @@ const ChannelInviteModalComponent = (props: Props) => {
                 selectedItemRef={selectedItemRef}
             />
         );
-    }, [props.profilesInCurrentChannel, props.teammateNameDisplaySetting, props.userStatuses, props.intl, isPolicyRecommendedPublic, recommendedUserIds]);
+    }, [props.profilesInCurrentChannel, props.teammateNameDisplaySetting, props.userStatuses, props.intl, isPolicyRecommendedPublic, recommendedUserIds, channelKind]);
 
     // Initial data loading - only run when channel changes or component mounts
     useEffect(() => {
@@ -756,33 +773,15 @@ const ChannelInviteModalComponent = (props: Props) => {
     }, []);
 
     // Render the component
+    const {channel} = props;
+
     const buttonSubmitText = defineMessage({id: 'multiselect.add', defaultMessage: 'Add'});
     const buttonSubmitLoadingText = defineMessage({id: 'multiselect.adding', defaultMessage: 'Adding...'});
 
-    const closeMembersInviteModal = () => {
-        props.actions.closeModal(ModalIdentifiers.CHANNEL_INVITE);
-    };
-
-    const InviteModalLink = (props: {inviteAsGuest?: boolean; children: React.ReactNode; id?: string; abacChannelPolicyEnforced?: boolean}) => {
-        return (
-            <ToggleModalButton
-                className={`${props.inviteAsGuest ? 'invite-as-guest' : ''} btn btn-link`}
-                modalId={ModalIdentifiers.INVITATION}
-                dialogType={InvitationModal}
-                dialogProps={{
-                    channelToInvite: channel,
-                    initialValue: term,
-                    inviteAsGuest: props.inviteAsGuest,
-                    focusOriginElement: 'customNoOptionsMessageLink',
-                    canInviteGuests: Boolean(!props.abacChannelPolicyEnforced),
-                }}
-                onClick={closeMembersInviteModal}
-                id={props.id}
-            >
-                {props.children}
-            </ToggleModalButton>
-        );
-    };
+    const {closeModal} = props.actions;
+    const closeMembersInviteModal = useCallback(() => {
+        closeModal(ModalIdentifiers.CHANNEL_INVITE);
+    }, [closeModal]);
 
     const customNoOptionsMessage = (
         <div
@@ -796,6 +795,11 @@ const ChannelInviteModalComponent = (props: Props) => {
                         <InviteModalLink
                             id='customNoOptionsMessageLink'
                             abacChannelPolicyEnforced={isPolicyEnforcedPrivate}
+                            channel={channel}
+                            closeMembersInviteModal={closeMembersInviteModal}
+                            inviteAsGuest={false}
+                            size='large'
+                            term={term}
                         >
                             {chunks}
                         </InviteModalLink>
@@ -828,22 +832,32 @@ const ChannelInviteModalComponent = (props: Props) => {
             loading={loadingUsers}
             placeholderText={props.isGroupsEnabled ? defineMessage({id: 'multiselect.placeholder.peopleOrGroups', defaultMessage: 'Search for people or groups'}) : defineMessage({id: 'multiselect.placeholder', defaultMessage: 'Search for people'})}
             valueWithImage={true}
+            valueLabelRenderer={renderValueLabel}
             backButtonText={defineMessage({id: 'multiselect.cancel', defaultMessage: 'Cancel'})}
             backButtonClick={closeMembersInviteModal}
             customNoOptionsMessage={props.emailInvitationsEnabled ? customNoOptionsMessage : null}
         />
     );
 
+    const isPublicChannel = channel.type === Constants.OPEN_CHANNEL;
+    const policyBannerTitle = <FormattedMessage {...(isPublicChannel ? messages.policyRecommendedTitle : messages.policyEnforcedTitle)[channelKind]}/>;
+    const policyBannerMessage = <FormattedMessage {...(isPublicChannel ? messages.policyRecommendedDescription : messages.policyEnforcedDescription)[channelKind]}/>;
+
     const inviteGuestLink = (
-        <InviteModalLink inviteAsGuest={true}>
+        <InviteModalLink
+            id='inviteAsGuestLink'
+            abacChannelPolicyEnforced={false}
+            channel={channel}
+            closeMembersInviteModal={closeMembersInviteModal}
+            inviteAsGuest={true}
+            term={term}
+        >
             <FormattedMessage
                 id='channel_invite.invite_guest'
                 defaultMessage='Invite as a Guest'
             />
         </InviteModalLink>
     );
-
-    const {channel} = props;
 
     return (
         <GenericModal
@@ -866,33 +880,13 @@ const ChannelInviteModalComponent = (props: Props) => {
         >
             <div className='channel-invite__wrapper'>
                 {inviteError && <label className='has-error control-label'>{inviteError}</label>}
-                {(channel.policy_enforced) && (
+                {isMembershipPolicy && (
                     <div className='channel-invite__policy-banner'>
                         <AlertBanner
                             mode='info'
                             variant='app'
-                            title={channel.type === Constants.OPEN_CHANNEL ? (
-                                <FormattedMessage
-                                    id='channel_invite.policy_recommended.title'
-                                    defaultMessage='This channel has recommended members based on user attributes'
-                                />
-                            ) : (
-                                <FormattedMessage
-                                    id='channel_invite.policy_enforced.title'
-                                    defaultMessage='Channel access is restricted by user attributes'
-                                />
-                            )}
-                            message={channel.type === Constants.OPEN_CHANNEL ? (
-                                <FormattedMessage
-                                    id='channel_invite.policy_recommended.description'
-                                    defaultMessage='A membership policy suggests who should be members of this channel. You can still add anyone who can join a public channel.'
-                                />
-                            ) : (
-                                <FormattedMessage
-                                    id='channel_invite.policy_enforced.description'
-                                    defaultMessage='Only people who match the specified access rules can be selected and added to this channel.'
-                                />
-                            )}
+                            title={policyBannerTitle}
+                            message={policyBannerMessage}
                         >
                             {accessControlTags}
                         </AlertBanner>
@@ -903,6 +897,7 @@ const ChannelInviteModalComponent = (props: Props) => {
                     <TeamWarningBanner
                         guests={guestsNotInTeam}
                         teamId={channel.team_id}
+                        channelKind={channelKind}
                         users={usersNotInTeam}
                     />
                     {(props.emailInvitationsEnabled && props.canInviteGuests && !isPolicyEnforcedPrivate) && inviteGuestLink}
@@ -911,5 +906,113 @@ const ChannelInviteModalComponent = (props: Props) => {
         </GenericModal>
     );
 };
+
+interface InviteModalLinkProps extends Pick<Props, 'channel'> {
+    abacChannelPolicyEnforced: boolean;
+    children: React.ReactNode;
+    closeMembersInviteModal: () => void;
+    id: string;
+    inviteAsGuest: boolean;
+    term: string;
+
+    // The Compass label takes its font size from the size class, so callers set
+    // it to match whatever copy the link sits in.
+    size?: ButtonSize;
+}
+
+const InviteModalLink = ({
+    abacChannelPolicyEnforced,
+    channel,
+    children,
+    closeMembersInviteModal,
+    id,
+    inviteAsGuest,
+    size,
+    term,
+}: InviteModalLinkProps) => {
+    return (
+        <ToggleModalButton
+            className={inviteAsGuest ? 'invite-as-guest' : undefined}
+            emphasis='link'
+            size={size}
+            modalId={ModalIdentifiers.INVITATION}
+            dialogType={InvitationModal}
+            dialogProps={{
+                channelToInvite: channel,
+                initialValue: term,
+                inviteAsGuest,
+                focusOriginElement: id,
+                canInviteGuests: Boolean(!abacChannelPolicyEnforced),
+            }}
+            onClick={closeMembersInviteModal}
+            id={id}
+        >
+            {children}
+        </ToggleModalButton>
+    );
+};
+
+const messages = {
+    alreadyMember: {
+        channel: defineMessage({
+            id: 'channel_invite.already_member',
+            defaultMessage: 'Already in channel',
+        }),
+        board: defineMessage({
+            id: 'channel_invite.already_member.board',
+            defaultMessage: 'Already in board',
+        }),
+    },
+    recommendedTagTooltip: {
+        channel: defineMessage({
+            id: 'channel_invite.recommended_tag.tooltip',
+            defaultMessage: 'Matches the suggested membership for this channel',
+        }),
+        board: defineMessage({
+            id: 'channel_invite.recommended_tag.tooltip.board',
+            defaultMessage: 'Matches the suggested membership for this board',
+        }),
+    },
+    policyRecommendedTitle: {
+        channel: defineMessage({
+            id: 'channel_invite.policy_recommended.title',
+            defaultMessage: 'This channel has recommended members based on user attributes',
+        }),
+        board: defineMessage({
+            id: 'channel_invite.policy_recommended.title.board',
+            defaultMessage: 'This board has recommended members based on user attributes',
+        }),
+    },
+    policyRecommendedDescription: {
+        channel: defineMessage({
+            id: 'channel_invite.policy_recommended.description',
+            defaultMessage: 'A membership policy suggests who should be members of this channel. You can still add anyone who can join a public channel.',
+        }),
+        board: defineMessage({
+            id: 'channel_invite.policy_recommended.description.board',
+            defaultMessage: 'A membership policy suggests who should be members of this board. You can still add anyone who can join a public board.',
+        }),
+    },
+    policyEnforcedTitle: {
+        channel: defineMessage({
+            id: 'channel_invite.policy_enforced.title',
+            defaultMessage: 'Channel access is restricted by user attributes',
+        }),
+        board: defineMessage({
+            id: 'channel_invite.policy_enforced.title.board',
+            defaultMessage: 'Board access is restricted by user attributes',
+        }),
+    },
+    policyEnforcedDescription: {
+        channel: defineMessage({
+            id: 'channel_invite.policy_enforced.description',
+            defaultMessage: 'Only people who match the specified access rules can be selected and added to this channel.',
+        }),
+        board: defineMessage({
+            id: 'channel_invite.policy_enforced.description.board',
+            defaultMessage: 'Only people who match the specified access rules can be selected and added to this board.',
+        }),
+    },
+} satisfies Record<string, KindMessages>;
 
 export default injectIntl(ChannelInviteModalComponent);

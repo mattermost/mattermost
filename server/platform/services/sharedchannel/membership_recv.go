@@ -27,11 +27,6 @@ const (
 // Out-of-order messages resolve naturally: if an old "add" arrives after a newer "remove",
 // the sender's next sync cycle will send a corrective "remove" because the history shows the user left.
 func (scs *Service) onReceiveMembershipChanges(syncMsg *model.SyncMsg, rc *model.RemoteCluster) error {
-	// Check if feature flag is enabled
-	if !scs.server.Config().FeatureFlags.EnableSharedChannelsMemberSync {
-		return nil
-	}
-
 	if len(syncMsg.MembershipChanges) == 0 {
 		return fmt.Errorf("onReceiveMembershipChanges: no membership changes")
 	}
@@ -112,13 +107,13 @@ func (scs *Service) processMemberAdd(change *model.MembershipChangeMsg, channel 
 
 	// First try to upsert user from sync message (mirrors mention scenario)
 	if userProfile, exists := syncMsg.Users[change.UserId]; exists {
-		user, err = scs.upsertSyncUser(rctx, userProfile, channel, rc)
+		user, err = scs.upsertSyncUser(rctx, userProfile, channel, rc, syncMsg.GuestRolesSynced)
 		if err != nil {
 			return fmt.Errorf("cannot upsert user for channel add: %w", err)
 		}
 	} else {
 		// Fallback to existing lookup for users not in sync message
-		user, err = scs.server.GetStore().User().Get(rctx.Context(), change.UserId)
+		user, err = scs.server.GetStore().User().Get(rctx, change.UserId)
 		if err != nil {
 			return fmt.Errorf("cannot get user for channel add: %w", err)
 		}
@@ -171,7 +166,7 @@ func (scs *Service) processMemberRemove(change *model.MembershipChangeMsg, rc *m
 	}
 
 	rctx := request.EmptyContext(scs.server.Log())
-	user, userErr := scs.server.GetStore().User().Get(rctx.Context(), change.UserId)
+	user, userErr := scs.server.GetStore().User().Get(rctx, change.UserId)
 	if userErr != nil {
 		return fmt.Errorf("cannot get user for channel remove: %w", userErr)
 	}

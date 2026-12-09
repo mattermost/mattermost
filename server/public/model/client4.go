@@ -39,6 +39,7 @@ const (
 	HeaderRequestedWith             = "X-Requested-With"
 	HeaderRequestedWithXML          = "XMLHttpRequest"
 	HeaderFirstInaccessiblePostTime = "First-Inaccessible-Post-Time"
+	// Deprecated: the server no longer sets this header.
 	HeaderFirstInaccessibleFileTime = "First-Inaccessible-File-Time"
 	HeaderRange                     = "Range"
 	HeaderRejectReason              = "X-Reject-Reason"
@@ -269,10 +270,6 @@ func (c *Client4) teamStatsRoute(teamId string) clientRoute {
 	return c.teamRoute(teamId).Join("stats")
 }
 
-func (c *Client4) teamImportRoute(teamId string) clientRoute {
-	return c.teamRoute(teamId).Join("import")
-}
-
 func (c *Client4) channelsRoute() clientRoute {
 	return newClientRoute("channels")
 }
@@ -311,6 +308,14 @@ func (c *Client4) postsRoute() clientRoute {
 
 func (c *Client4) contentFlaggingRoute() clientRoute {
 	return newClientRoute("content_flagging")
+}
+
+func (c *Client4) deliveryTrackingRoute() clientRoute {
+	return newClientRoute("delivery_tracking")
+}
+
+func (c *Client4) healthFindingsRoute() clientRoute {
+	return newClientRoute("health").Join("findings")
 }
 
 func (c *Client4) postsEphemeralRoute() clientRoute {
@@ -373,16 +378,16 @@ func (c *Client4) testNotificationRoute() clientRoute {
 	return newClientRoute("notifications").Join("test")
 }
 
-func (c *Client4) usageRoute() clientRoute {
-	return newClientRoute("usage")
-}
-
 func (c *Client4) testSiteURLRoute() clientRoute {
 	return newClientRoute("site_url").Join("test")
 }
 
 func (c *Client4) testS3Route() clientRoute {
 	return newClientRoute("file").Join("s3_test")
+}
+
+func (c *Client4) testFileStoreRoute() clientRoute {
+	return newClientRoute("file").Join("test")
 }
 
 func (c *Client4) databaseRoute() clientRoute {
@@ -646,18 +651,6 @@ func (c *Client4) bookmarkRoute(channelId, bookmarkId string) clientRoute {
 	return c.bookmarksRoute(channelId).Join(bookmarkId)
 }
 
-func (c *Client4) boardsRoute() clientRoute {
-	return newClientRoute("boards")
-}
-
-func (c *Client4) viewsRoute(channelId string) clientRoute {
-	return c.channelRoute(channelId).Join("views")
-}
-
-func (c *Client4) viewRoute(channelId, viewId string) clientRoute {
-	return c.viewsRoute(channelId).Join(viewId)
-}
-
 func (c *Client4) clientPerfMetricsRoute() clientRoute {
 	return newClientRoute("client_perf")
 }
@@ -686,6 +679,25 @@ func (c *Client4) propertyFieldRoute(groupName, objectType, fieldID string) clie
 	return c.propertyFieldsRoute(groupName, objectType).Join(fieldID)
 }
 
+func (c *Client4) propertyFieldOptionsRoute(groupName, objectType, fieldID string) clientRoute {
+	return c.propertyFieldRoute(groupName, objectType, fieldID).Join("options")
+}
+
+func (c *Client4) propertyFieldsSearchRoute(groupName string) clientRoute {
+	return newClientRoute("properties").Join("groups", groupName, "fields", "search")
+}
+
+// channelAttributeMissingValuesRoute builds the route for the required-channel-
+// attribute compliance endpoints. An empty fieldID targets the field-less
+// "create mode" form, used before the attribute has been saved and thus has no
+// ID yet.
+func (c *Client4) channelAttributeMissingValuesRoute(groupName, fieldID string) clientRoute {
+	if fieldID == "" {
+		return c.propertyFieldsRoute(groupName, PropertyFieldObjectTypeChannel).Join("missing_values")
+	}
+	return c.propertyFieldRoute(groupName, PropertyFieldObjectTypeChannel, fieldID).Join("missing_values")
+}
+
 func (c *Client4) propertyValuesRoute(groupName, objectType, targetID string) clientRoute {
 	return newClientRoute("properties").Join("groups", groupName, objectType, "values", targetID)
 }
@@ -704,6 +716,10 @@ func (c *Client4) celRoute() clientRoute {
 
 func (c *Client4) accessControlPolicyRoute(policyID string) clientRoute {
 	return c.accessControlPoliciesRoute().Join(url.PathEscape(policyID))
+}
+
+func (c *Client4) accessControlDecisionsRoute() clientRoute {
+	return newClientRoute("access_control").Join("decisions")
 }
 
 func (c *Client4) logsRoute() clientRoute {
@@ -728,13 +744,13 @@ func (c *Client4) integrityRoute() clientRoute {
 
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIGet(ctx context.Context, url string, etag string) (*http.Response, error) {
-	return c.doAPIRequest(ctx, http.MethodGet, c.APIURL+url, "", etag)
+	return c.DoAPIRequest(ctx, http.MethodGet, c.APIURL+url, "", etag)
 }
 
 // DoAPIPost makes a POST request to the specified URL with optional string data.
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIPost(ctx context.Context, url, data string) (*http.Response, error) {
-	return c.doAPIRequest(ctx, http.MethodPost, c.APIURL+url, data, "")
+	return c.DoAPIRequest(ctx, http.MethodPost, c.APIURL+url, data, "")
 }
 
 // DoAPIPostJSON marshals the provided data to JSON and makes a POST request to the specified URL.
@@ -744,13 +760,13 @@ func (c *Client4) DoAPIPostJSON(ctx context.Context, url string, data any) (*htt
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestBytes(ctx, http.MethodPost, c.APIURL+url, buf, "")
+	return c.DoAPIRequestBytes(ctx, http.MethodPost, c.APIURL+url, buf, "")
 }
 
 // DoAPIPut makes a PUT request to the specified URL with optional string data.
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIPut(ctx context.Context, url, data string) (*http.Response, error) {
-	return c.doAPIRequest(ctx, http.MethodPut, c.APIURL+url, data, "")
+	return c.DoAPIRequest(ctx, http.MethodPut, c.APIURL+url, data, "")
 }
 
 // DoAPIPutJSON marshals the provided data to JSON and makes a PUT request to the specified URL.
@@ -760,7 +776,7 @@ func (c *Client4) DoAPIPutJSON(ctx context.Context, url string, data any) (*http
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestBytes(ctx, http.MethodPut, c.APIURL+url, buf, "")
+	return c.DoAPIRequestBytes(ctx, http.MethodPut, c.APIURL+url, buf, "")
 }
 
 // DoAPIPatchJSON marshals the provided data to JSON and makes a PATCH request to the specified URL.
@@ -770,13 +786,13 @@ func (c *Client4) DoAPIPatchJSON(ctx context.Context, url string, data any) (*ht
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestBytes(ctx, http.MethodPatch, c.APIURL+url, buf, "")
+	return c.DoAPIRequestBytes(ctx, http.MethodPatch, c.APIURL+url, buf, "")
 }
 
 // DoAPIDelete makes a DELETE request to the specified URL.
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIDelete(ctx context.Context, url string) (*http.Response, error) {
-	return c.doAPIRequest(ctx, http.MethodDelete, c.APIURL+url, "", "")
+	return c.DoAPIRequest(ctx, http.MethodDelete, c.APIURL+url, "", "")
 }
 
 // DoAPIDeleteJSON marshals the provided data to JSON and makes a DELETE request to the specified URL.
@@ -786,13 +802,13 @@ func (c *Client4) DoAPIDeleteJSON(ctx context.Context, url string, data any) (*h
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestBytes(ctx, http.MethodDelete, c.APIURL+url, buf, "")
+	return c.DoAPIRequestBytes(ctx, http.MethodDelete, c.APIURL+url, buf, "")
 }
 
 // DoAPIRequestWithHeaders makes an HTTP request with the specified method, URL, and custom headers.
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIRequestWithHeaders(ctx context.Context, method, url, data string, headers map[string]string) (*http.Response, error) {
-	return c.doAPIRequestReader(ctx, method, c.APIURL+url, "", strings.NewReader(data), headers)
+	return c.DoAPIRequestReader(ctx, method, c.APIURL+url, "", strings.NewReader(data), headers)
 }
 
 func (c *Client4) doAPIRequestWithHeadersRoute(ctx context.Context, method string, route clientRoute, data string, headers map[string]string) (*http.Response, error) {
@@ -803,12 +819,16 @@ func (c *Client4) doAPIRequestWithHeadersRoute(ctx context.Context, method strin
 	return c.DoAPIRequestWithHeaders(ctx, method, routePath, data, headers)
 }
 
-func (c *Client4) doAPIRequest(ctx context.Context, method, url, data, etag string) (*http.Response, error) {
-	return c.doAPIRequestReader(ctx, method, url, "", strings.NewReader(data), map[string]string{HeaderEtagClient: etag})
+// DoAPIRequest makes an HTTP request with the specified method to a fully-qualified URL, with optional string data and ETag.
+// Returns the HTTP response or any error that occurred during the request.
+func (c *Client4) DoAPIRequest(ctx context.Context, method, url, data, etag string) (*http.Response, error) {
+	return c.DoAPIRequestReader(ctx, method, url, "", strings.NewReader(data), map[string]string{HeaderEtagClient: etag})
 }
 
-func (c *Client4) doAPIRequestBytes(ctx context.Context, method, url string, data []byte, etag string) (*http.Response, error) {
-	return c.doAPIRequestReader(ctx, method, url, "", bytes.NewReader(data), map[string]string{HeaderEtagClient: etag})
+// DoAPIRequestBytes makes an HTTP request with the specified method to a fully-qualified URL, with optional byte data and ETag.
+// Returns the HTTP response or any error that occurred during the request.
+func (c *Client4) DoAPIRequestBytes(ctx context.Context, method, url string, data []byte, etag string) (*http.Response, error) {
+	return c.DoAPIRequestReader(ctx, method, url, "", bytes.NewReader(data), map[string]string{HeaderEtagClient: etag})
 }
 
 func (c *Client4) doAPIGet(ctx context.Context, route clientRoute, etag string) (*http.Response, error) {
@@ -911,10 +931,10 @@ func (c *Client4) doAPIDeleteJSON(ctx context.Context, route clientRoute, data a
 	return c.DoAPIDeleteJSON(ctx, routePath, data)
 }
 
-// doAPIRequestReader makes an HTTP request using an io.Reader for the request body and custom headers.
+// DoAPIRequestReader makes an HTTP request to a fully-qualified URL using an io.Reader for the request body, with an optional content type and custom headers.
 // This is the most flexible DoAPI method, supporting streaming data and custom headers.
 // Returns the HTTP response or any error that occurred during the request.
-func (c *Client4) doAPIRequestReader(ctx context.Context, method, url, contentType string, data io.Reader, headers map[string]string) (*http.Response, error) {
+func (c *Client4) DoAPIRequestReader(ctx context.Context, method, url, contentType string, data io.Reader, headers map[string]string) (*http.Response, error) {
 	rq, err := http.NewRequestWithContext(ctx, method, url, data)
 	if err != nil {
 		return nil, err
@@ -956,7 +976,7 @@ func (c *Client4) doAPIRequestReader(ctx context.Context, method, url, contentTy
 }
 
 func (c *Client4) DoUploadFile(ctx context.Context, url string, data []byte, contentType string) (*FileUploadResponse, *Response, error) {
-	r, err := c.doAPIRequestReader(ctx, http.MethodPost, c.APIURL+url, contentType, bytes.NewReader(data), nil)
+	r, err := c.DoAPIRequestReader(ctx, http.MethodPost, c.APIURL+url, contentType, bytes.NewReader(data), nil)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -987,7 +1007,7 @@ func (c *Client4) doAPIRequestReaderRoute(ctx context.Context, method string, ro
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestReader(ctx, method, c.APIURL+routeStr, contentType, data, headers)
+	return c.DoAPIRequestReader(ctx, method, c.APIURL+routeStr, contentType, data, headers)
 }
 
 // Authentication Section
@@ -1406,14 +1426,16 @@ func (c *Client4) GetUsersNotInChannel(ctx context.Context, teamId, channelId st
 // GetUsersNotInChannelWithOptionsStruct returns a page of users not in a channel using the options struct.
 func (c *Client4) GetUsersNotInChannelWithOptions(ctx context.Context, channelId string, options *GetUsersNotInChannelOptions) ([]*User, *Response, error) {
 	values := url.Values{}
+	var etag string
 	if options != nil {
 		values.Set("in_team", options.TeamID)
 		values.Set("not_in_channel", channelId)
 		values.Set("page", strconv.Itoa(options.Page))
 		values.Set("per_page", strconv.Itoa(options.Limit))
 		values.Set("cursor_id", options.CursorID)
+		etag = options.Etag
 	}
-	r, err := c.doAPIGetWithQuery(ctx, c.usersRoute(), values, options.Etag)
+	r, err := c.doAPIGetWithQuery(ctx, c.usersRoute(), values, etag)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -1772,6 +1794,20 @@ func (c *Client4) RevokeSessionsFromAllUsers(ctx context.Context) (*Response, er
 	return BuildResponse(r), nil
 }
 
+// GetSessionAttributesManifest returns the enabled session attribute schema for the caller's platform inferred from User-Agent.
+func (c *Client4) GetSessionAttributesManifest(ctx context.Context) ([]*SessionAttributeManifestEntry, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.usersRoute().Join("sessions", "attributes", "manifest"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	manifest, _, err := DecodeJSONFromResponse[[]*SessionAttributeManifestEntry](r)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	return manifest, BuildResponse(r), nil
+}
+
 // AttachDeviceProps attaches a mobile device ID to the current session and other props.
 func (c *Client4) AttachDeviceProps(ctx context.Context, newProps map[string]string) (*Response, error) {
 	r, err := c.doAPIPutJSON(ctx, c.usersRoute().Join("sessions", "device"), newProps)
@@ -1887,8 +1923,12 @@ func (c *Client4) SetProfileImage(ctx context.Context, userId string, data []byt
 // of a session token to access the REST API. Must have the 'create_user_access_token'
 // permission and if generating for another user, must have the 'edit_other_users'
 // permission. A non-blank description is required.
-func (c *Client4) CreateUserAccessToken(ctx context.Context, userId, description string) (*UserAccessToken, *Response, error) {
-	requestBody := map[string]string{"description": description}
+//
+// expiresAt is the Unix-millis expiry for the token; 0 means the token does not
+// expire, subject to server policy (ServiceSettings.MaximumPersonalAccessTokenLifetimeDays:
+// a value > 0 requires tokens to expire within that many days and rejects 0).
+func (c *Client4) CreateUserAccessToken(ctx context.Context, userId, description string, expiresAt int64) (*UserAccessToken, *Response, error) {
+	requestBody := &UserAccessToken{Description: description, ExpiresAt: expiresAt}
 	r, err := c.doAPIPostJSON(ctx, c.userRoute(userId).Join("tokens"), requestBody)
 	if err != nil {
 		return nil, BuildResponse(r), err
@@ -1910,6 +1950,31 @@ func (c *Client4) GetUserAccessTokens(ctx context.Context, page int, perPage int
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[[]*UserAccessToken](r)
+}
+
+// GetNonCompliantUserAccessTokenCount returns the number of active personal
+// access tokens that violate the configured maximum lifetime policy. It lets an
+// admin preview the blast radius before revoking. Must have the 'manage_system'
+// permission.
+func (c *Client4) GetNonCompliantUserAccessTokenCount(ctx context.Context) (*NonCompliantUserAccessTokenResult, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.userAccessTokensRoute().Join("non_compliant", "count"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*NonCompliantUserAccessTokenResult](r)
+}
+
+// RevokeNonCompliantUserAccessTokens revokes (hard-deletes) every active personal
+// access token that violates the configured maximum lifetime policy and returns
+// the number of tokens revoked. Must have the 'manage_system' permission.
+func (c *Client4) RevokeNonCompliantUserAccessTokens(ctx context.Context) (*NonCompliantUserAccessTokenResult, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("tokens", "non_compliant", "revoke"), nil)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*NonCompliantUserAccessTokenResult](r)
 }
 
 // GetUserAccessToken will get a user access tokens' id, description, is_active
@@ -1952,6 +2017,24 @@ func (c *Client4) RevokeUserAccessToken(ctx context.Context, tokenId string) (*R
 	}
 	defer closeBody(r)
 	return BuildResponse(r), nil
+}
+
+// RotateUserAccessToken generates a new secret for the token identified by tokenId,
+// sets a new expiry, and immediately invalidates the old secret and its sessions.
+// The returned token carries the new secret (shown once, like CreateUserAccessToken).
+// Must have the 'create_user_access_token' permission and if rotating for another
+// user, must have the 'edit_other_users' permission.
+func (c *Client4) RotateUserAccessToken(ctx context.Context, tokenId string, expiresAt int64) (*UserAccessToken, *Response, error) {
+	requestBody := struct {
+		TokenId   string `json:"token_id"`
+		ExpiresAt int64  `json:"expires_at"`
+	}{TokenId: tokenId, ExpiresAt: expiresAt}
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("tokens", "rotate"), requestBody)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*UserAccessToken](r)
 }
 
 // SearchUserAccessTokens returns user access tokens matching the provided search term.
@@ -2558,50 +2641,6 @@ func (c *Client4) GetTeamUnread(ctx context.Context, teamId, userId string) (*Te
 	return DecodeJSONFromResponse[*TeamUnread](r)
 }
 
-// ImportTeam will import an exported team from other app into a existing team.
-func (c *Client4) ImportTeam(ctx context.Context, data []byte, filesize int, importFrom, filename, teamId string) (map[string]string, *Response, error) {
-	body := &bytes.Buffer{}
-	writer := multipart.NewWriter(body)
-
-	part, err := writer.CreateFormFile("file", filename)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if _, err = io.Copy(part, bytes.NewBuffer(data)); err != nil {
-		return nil, nil, err
-	}
-
-	part, err = writer.CreateFormField("filesize")
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if _, err = io.Copy(part, strings.NewReader(strconv.Itoa(filesize))); err != nil {
-		return nil, nil, err
-	}
-
-	part, err = writer.CreateFormField("importFrom")
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if _, err = io.Copy(part, strings.NewReader(importFrom)); err != nil {
-		return nil, nil, err
-	}
-
-	if err = writer.Close(); err != nil {
-		return nil, nil, err
-	}
-
-	r, err := c.doAPIRequestReaderRoute(ctx, http.MethodPost, c.teamImportRoute(teamId), writer.FormDataContentType(), body, nil)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[map[string]string](r)
-}
-
 // InviteUsersToTeam invite users by email to the team.
 func (c *Client4) InviteUsersToTeam(ctx context.Context, teamId string, userEmails []string) (*Response, error) {
 	r, err := c.doAPIPostJSON(ctx, c.teamRoute(teamId).Join("invite", "email"), userEmails)
@@ -2646,6 +2685,19 @@ func (c *Client4) InviteUsersToTeamAndChannelsGracefully(ctx context.Context, te
 		ChannelIds: channelIds,
 		Message:    message,
 	}
+	values := url.Values{}
+	values.Set("graceful", c.boolString(true))
+	r, err := c.doAPIPostJSONWithQuery(ctx, c.teamRoute(teamId).Join("invite", "email"), values, memberInvite)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*EmailInviteWithError](r)
+}
+
+// InviteMembersToTeamGracefully invite users by email to the team, optionally carrying
+// per-email profile fields to pre-set on the accounts created from the invitations.
+func (c *Client4) InviteMembersToTeamGracefully(ctx context.Context, teamId string, memberInvite *MemberInvite) ([]*EmailInviteWithError, *Response, error) {
 	values := url.Values{}
 	values.Set("graceful", c.boolString(true))
 	r, err := c.doAPIPostJSONWithQuery(ctx, c.teamRoute(teamId).Join("invite", "email"), values, memberInvite)
@@ -2800,11 +2852,11 @@ func (c *Client4) CreateChannel(ctx context.Context, channel *Channel) (*Channel
 	return DecodeJSONFromResponse[*Channel](r)
 }
 
-// CreateBoard creates a board channel. The channel.Type must be ChannelTypeOpenBoard
-// or ChannelTypePrivateBoard. Requires the IntegratedBoards feature flag to be enabled
-// on the server; otherwise the route is not registered and returns 404.
-func (c *Client4) CreateBoard(ctx context.Context, channel *Channel) (*Channel, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.boardsRoute(), channel)
+// CreateChannelWithPropertyValues creates a channel and its attribute values in
+// one request, which is what lets the server refuse a channel that would not
+// satisfy its own required attributes.
+func (c *Client4) CreateChannelWithPropertyValues(ctx context.Context, req *ChannelCreateRequest) (*Channel, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.channelsRoute(), req)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -2843,9 +2895,31 @@ func (c *Client4) UpdateChannelPrivacy(ctx context.Context, channelId string, pr
 	return DecodeJSONFromResponse[*Channel](r)
 }
 
+// UpdateChannelPrivacyWithPropertyValues updates channel privacy and stores the given channel attribute values.
+func (c *Client4) UpdateChannelPrivacyWithPropertyValues(ctx context.Context, channelId string, privacy ChannelType, values []PropertyValuePatchItem) (*Channel, *Response, error) {
+	requestBody := &ChannelPrivacyUpdateRequest{Privacy: string(privacy), PropertyValues: values}
+	r, err := c.doAPIPutJSON(ctx, c.channelRoute(channelId).Join("privacy"), requestBody)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Channel](r)
+}
+
 // RestoreChannel restores a previously deleted channel. Any missing fields are not updated.
 func (c *Client4) RestoreChannel(ctx context.Context, channelId string) (*Channel, *Response, error) {
 	r, err := c.doAPIPost(ctx, c.channelRoute(channelId).Join("restore"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Channel](r)
+}
+
+// RestoreChannelWithPropertyValues restores a previously deleted channel and stores the given channel attribute values.
+func (c *Client4) RestoreChannelWithPropertyValues(ctx context.Context, channelId string, values []PropertyValuePatchItem) (*Channel, *Response, error) {
+	requestBody := &ChannelRestoreRequest{PropertyValues: values}
+	r, err := c.doAPIPostJSON(ctx, c.channelRoute(channelId).Join("restore"), requestBody)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -3586,6 +3660,23 @@ func (c *Client4) GetPostIncludeDeleted(ctx context.Context, postId string, etag
 	return DecodeJSONFromResponse[*Post](r)
 }
 
+// GetPostWithOptions gets a single post, applying every option the endpoint supports.
+func (c *Client4) GetPostWithOptions(ctx context.Context, postId string, etag string, opts GetPostOptions) (*Post, *Response, error) {
+	values := url.Values{}
+	if opts.IncludeDeleted {
+		values.Set("include_deleted", c.boolString(true))
+	}
+	if opts.PropertyGroup != "" {
+		values.Set("propertyGroup", opts.PropertyGroup)
+	}
+	r, err := c.doAPIGetWithQuery(ctx, c.postRoute(postId), values, etag)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Post](r)
+}
+
 // DeletePost deletes a post from the provided post id string.
 func (c *Client4) DeletePost(ctx context.Context, postId string) (*Response, error) {
 	r, err := c.doAPIDelete(ctx, c.postRoute(postId))
@@ -3650,7 +3741,38 @@ func (c *Client4) GetPostThreadWithOpts(ctx context.Context, postID string, etag
 	if opts.Direction != "" {
 		values.Set("direction", opts.Direction)
 	}
+	if opts.PropertyGroup != "" {
+		values.Set("propertyGroup", opts.PropertyGroup)
+	}
 	r, err := c.doAPIGetWithQuery(ctx, c.postRoute(postID).Join("thread"), values, etag)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PostList](r)
+}
+
+// GetPostsForChannelWithOpts gets a page of posts for a channel, applying every option the endpoint supports.
+func (c *Client4) GetPostsForChannelWithOpts(ctx context.Context, channelId, etag string, opts GetPostsOptions) (*PostList, *Response, error) {
+	values := url.Values{}
+	values.Set("page", strconv.Itoa(opts.Page))
+	values.Set("per_page", strconv.Itoa(opts.PerPage))
+	if opts.CollapsedThreads {
+		values.Set("collapsedThreads", "true")
+	}
+	if opts.SkipFetchThreads {
+		values.Set("skipFetchThreads", "true")
+	}
+	if opts.CollapsedThreadsExtended {
+		values.Set("collapsedThreadsExtended", "true")
+	}
+	if opts.IncludeDeleted {
+		values.Set("include_deleted", "true")
+	}
+	if opts.PropertyGroup != "" {
+		values.Set("propertyGroup", opts.PropertyGroup)
+	}
+	r, err := c.doAPIGetWithQuery(ctx, c.channelRoute(channelId).Join("posts"), values, etag)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -3934,6 +4056,24 @@ func (c *Client4) GetContentFlaggingSettings(ctx context.Context) (*ContentFlagg
 	return DecodeJSONFromResponse[*ContentFlaggingSettingsRequest](r)
 }
 
+func (c *Client4) GetDeliveryTrackingConfig(ctx context.Context) (*DeliveryTrackingConfig, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.deliveryTrackingRoute().Join("config"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*DeliveryTrackingConfig](r)
+}
+
+func (c *Client4) UpdateDeliveryTrackingConfig(ctx context.Context, config *DeliveryTrackingConfig) (*Response, error) {
+	r, err := c.doAPIPutJSON(ctx, c.deliveryTrackingRoute().Join("config"), config)
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
 func (c *Client4) AssignContentFlaggingReviewer(ctx context.Context, postId, reviewerId string) (*Response, error) {
 	r, err := c.doAPIPost(ctx, c.contentFlaggingRoute().Join("post", postId, "assign", reviewerId), "")
 	if err != nil {
@@ -3979,6 +4119,15 @@ func (c *Client4) KeepFlaggedPost(ctx context.Context, postId string, actionRequ
 // flagged post report for the given post.
 func (c *Client4) GenerateFlaggedPostReport(ctx context.Context, postId string, actionRequest *FlagContentActionRequest) ([]byte, *Response, error) {
 	r, err := c.doAPIPostJSON(ctx, c.contentFlaggingRoute().Join("post", postId, "report"), actionRequest)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return ReadBytesFromResponse(r)
+}
+
+func (c *Client4) GeneratePostExposureReport(ctx context.Context, postId string) ([]byte, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.contentFlaggingRoute().Join("post", postId, "exposure_report"), "")
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -4073,9 +4222,9 @@ func (c *Client4) DoPostAction(ctx context.Context, postId, actionId string) (*R
 }
 
 // DoPostActionWithCookie performs a post action with extra arguments
-func (c *Client4) DoPostActionWithCookie(ctx context.Context, postId, actionId, selected, cookieStr string) (*Response, error) {
+func (c *Client4) DoPostActionWithCookie(ctx context.Context, postId, actionId, selected, cookieStr string, query map[string]string, integrationFormat string) (*Response, error) {
 	route := c.postRoute(postId).Join("actions", actionId)
-	if selected == "" && cookieStr == "" {
+	if selected == "" && cookieStr == "" && len(query) == 0 && integrationFormat == "" {
 		r, err := c.doAPIPost(ctx, route, "")
 		if err != nil {
 			return BuildResponse(r), err
@@ -4085,8 +4234,10 @@ func (c *Client4) DoPostActionWithCookie(ctx context.Context, postId, actionId, 
 	}
 
 	req := DoPostActionRequest{
-		SelectedOption: selected,
-		Cookie:         cookieStr,
+		SelectedOption:    selected,
+		Cookie:            cookieStr,
+		Query:             query,
+		IntegrationFormat: integrationFormat,
 	}
 	r, err := c.doAPIPostJSON(ctx, route, req)
 	if err != nil {
@@ -4314,7 +4465,7 @@ func (c *Client4) GenerateSupportPacket(ctx context.Context) (io.ReadCloser, str
 		return nil, "", BuildResponse(r), fmt.Errorf("could not parse Content-Disposition header: %w", err)
 	}
 
-	return r.Body, params["filename"], BuildResponse(r), nil
+	return r.Body, SanitizeFilename(params["filename"]), BuildResponse(r), nil
 }
 
 // GetPing will return ok if the running goRoutines are below the threshold and unhealthy for above.
@@ -4405,8 +4556,24 @@ func (c *Client4) TestSiteURL(ctx context.Context, siteURL string) (*Response, e
 }
 
 // TestS3Connection will attempt to connect to the AWS S3.
+//
+// Deprecated: use TestFileStoreConnection instead. The underlying endpoint
+// is kept for backwards compatibility but now routes through the same
+// backend-agnostic handler as TestFileStoreConnection.
 func (c *Client4) TestS3Connection(ctx context.Context, config *Config) (*Response, error) {
 	r, err := c.doAPIPostJSON(ctx, c.testS3Route(), config)
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// TestFileStoreConnection attempts to connect to the configured file storage
+// backend (Amazon S3, Azure Blob Storage, or local), based on the FileSettings
+// in the supplied config.
+func (c *Client4) TestFileStoreConnection(ctx context.Context, config *Config) (*Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.testFileStoreRoute(), config)
 	if err != nil {
 		return BuildResponse(r), err
 	}
@@ -4439,6 +4606,47 @@ func (c *Client4) GetConfigWithOptions(ctx context.Context, options GetConfigOpt
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[map[string]any](r)
+}
+
+// GetConfigHistory returns a page of the configurations saved by a database-backed
+// config store, newest first, each with the settings changed from the one before it.
+func (c *Client4) GetConfigHistory(ctx context.Context, page, perPage int) ([]*ConfigHistoryEntry, *Response, error) {
+	values := url.Values{}
+	values.Set("page", strconv.Itoa(page))
+	values.Set("per_page", strconv.Itoa(perPage))
+	r, err := c.doAPIGetWithQuery(ctx, c.configRoute().Join("history"), values, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*ConfigHistoryEntry](r)
+}
+
+// GetHistoricalConfig returns a configuration saved by a database-backed config store,
+// with the same items sanitized as GetConfig.
+func (c *Client4) GetHistoricalConfig(ctx context.Context, configID string) (*Config, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.configRoute().Join("history", configID), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Config](r)
+}
+
+// RestoreHistoricalConfig replaces the server configuration with one saved by a database-backed
+// config store, and returns the settings it changed. With dryRun, it returns the settings it
+// would change without saving anything.
+func (c *Client4) RestoreHistoricalConfig(ctx context.Context, configID string, dryRun bool) ([]*ConfigChange, *Response, error) {
+	values := url.Values{}
+	if dryRun {
+		values.Set("dry_run", "true")
+	}
+	r, err := c.doAPIPostWithQuery(ctx, c.configRoute().Join("history", configID, "restore"), values, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*ConfigChange](r)
 }
 
 // ReloadConfig will reload the server configuration.
@@ -4557,6 +4765,33 @@ func (c *Client4) UploadLicenseFile(ctx context.Context, data []byte) (*Response
 	}
 	defer closeBody(r)
 	return BuildResponse(r), nil
+}
+
+// PreviewLicenseFile will validate and parse a license file without saving it.
+// This allows users to preview the license details before applying it.
+func (c *Client4) PreviewLicenseFile(ctx context.Context, data []byte) (*License, *Response, error) {
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+
+	part, err := writer.CreateFormFile("license", "test-license.mattermost-license")
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to create form file for license preview: %w", err)
+	}
+
+	if _, err = io.Copy(part, bytes.NewBuffer(data)); err != nil {
+		return nil, nil, fmt.Errorf("failed to copy license data to form file: %w", err)
+	}
+
+	if err = writer.Close(); err != nil {
+		return nil, nil, fmt.Errorf("failed to close multipart writer for license preview: %w", err)
+	}
+
+	r, err := c.doAPIRequestReaderRoute(ctx, http.MethodPost, c.licenseRoute().Join("preview"), writer.FormDataContentType(), body, nil)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*License](r)
 }
 
 // RemoveLicenseFile will remove the server license it exists. Note that this will
@@ -5383,6 +5618,20 @@ func (c *Client4) GetLogs(ctx context.Context, page, perPage int) ([]string, *Re
 	return DecodeJSONFromResponse[[]string](r)
 }
 
+// QueryLogs returns a page of logs, filtered by the given LogFilter, keyed by node id.
+func (c *Client4) QueryLogs(ctx context.Context, page, perPage int, filter *LogFilter) (map[string][]json.RawMessage, *Response, error) {
+	values := url.Values{}
+	values.Set("page", strconv.Itoa(page))
+	values.Set("logs_per_page", strconv.Itoa(perPage))
+
+	r, err := c.doAPIPostJSONWithQuery(ctx, c.logsRoute().Join("query"), values, filter)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[map[string][]json.RawMessage](r)
+}
+
 // Download logs as mattermost.log file
 func (c *Client4) DownloadLogs(ctx context.Context) ([]byte, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.logsRoute().Join("download"), "")
@@ -5514,7 +5763,7 @@ func (c *Client4) AuthorizeOAuthApp(ctx context.Context, authRequest *AuthorizeR
 		return "", nil, err
 	}
 	// The request doesn't go to the /api/v4 subpath, so we can't use the usual helper methods
-	r, err := c.doAPIRequestBytes(ctx, http.MethodPost, c.URL+"/oauth/authorize", buf, "")
+	r, err := c.DoAPIRequestBytes(ctx, http.MethodPost, c.URL+"/oauth/authorize", buf, "")
 	if err != nil {
 		return "", BuildResponse(r), err
 	}
@@ -5535,7 +5784,7 @@ func (c *Client4) DeauthorizeOAuthApp(ctx context.Context, appId string) (*Respo
 		return nil, err
 	}
 	// The request doesn't go to the /api/v4 subpath, so we can't use the usual helper methods
-	r, err := c.doAPIRequestBytes(ctx, http.MethodPost, c.URL+"/oauth/deauthorize", buf, "")
+	r, err := c.DoAPIRequestBytes(ctx, http.MethodPost, c.URL+"/oauth/deauthorize", buf, "")
 	if err != nil {
 		return BuildResponse(r), err
 	}
@@ -5546,7 +5795,7 @@ func (c *Client4) DeauthorizeOAuthApp(ctx context.Context, appId string) (*Respo
 // GetOAuthAccessToken is a test helper function for the OAuth access token endpoint.
 func (c *Client4) GetOAuthAccessToken(ctx context.Context, data url.Values) (*AccessResponse, *Response, error) {
 	// The request doesn't go to the /api/v4 subpath, so we can't use the usual helper methods
-	r, err := c.doAPIRequestReader(ctx, http.MethodPost, c.URL+"/oauth/access_token", "application/x-www-form-urlencoded", strings.NewReader(data.Encode()), nil)
+	r, err := c.DoAPIRequestReader(ctx, http.MethodPost, c.URL+"/oauth/access_token", "application/x-www-form-urlencoded", strings.NewReader(data.Encode()), nil)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -6229,16 +6478,6 @@ func (c *Client4) DeleteReaction(ctx context.Context, reaction *Reaction) (*Resp
 	return BuildResponse(r), nil
 }
 
-// FetchBulkReactions returns a map of postIds and corresponding reactions
-func (c *Client4) GetBulkReactions(ctx context.Context, postIds []string) (map[string][]*Reaction, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.postsRoute().Join("ids", "reactions"), postIds)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[map[string][]*Reaction](r)
-}
-
 // Timezone Section
 
 // GetSupportedTimezone returns a page of supported timezones on the system.
@@ -6591,6 +6830,66 @@ func (c *Client4) GetPluginStatuses(ctx context.Context) (PluginStatuses, *Respo
 // RemovePlugin will disable and delete a plugin.
 func (c *Client4) RemovePlugin(ctx context.Context, id string) (*Response, error) {
 	r, err := c.doAPIDelete(ctx, c.pluginRoute(id))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// GetPluginPublicKeys returns the names of the configured plugin signature public keys.
+// Only available in local mode.
+func (c *Client4) GetPluginPublicKeys(ctx context.Context) ([]string, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.pluginsRoute().Join("public_keys"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]string](r)
+}
+
+// GetPluginPublicKey returns the contents of a configured plugin signature public key.
+// Only available in local mode.
+func (c *Client4) GetPluginPublicKey(ctx context.Context, name string) ([]byte, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.pluginsRoute().Join("public_keys", name), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return ReadBytesFromResponse(r)
+}
+
+// AddPluginPublicKey adds a plugin signature public key with the given name.
+// Only available in local mode.
+func (c *Client4) AddPluginPublicKey(ctx context.Context, name string, key io.Reader) (*Response, error) {
+	body := new(bytes.Buffer)
+	writer := multipart.NewWriter(body)
+
+	part, err := writer.CreateFormFile("public_key", name)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err = io.Copy(part, key); err != nil {
+		return nil, err
+	}
+
+	if err = writer.Close(); err != nil {
+		return nil, err
+	}
+
+	r, err := c.doAPIRequestReaderRoute(ctx, http.MethodPost, c.pluginsRoute().Join("public_keys"), writer.FormDataContentType(), body, nil)
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// DeletePluginPublicKey removes a configured plugin signature public key.
+// Only available in local mode.
+func (c *Client4) DeletePluginPublicKey(ctx context.Context, name string) (*Response, error) {
+	r, err := c.doAPIDelete(ctx, c.pluginsRoute().Join("public_keys", name))
 	if err != nil {
 		return BuildResponse(r), err
 	}
@@ -7186,15 +7485,6 @@ func (c *Client4) GetCloudProducts(ctx context.Context) ([]*Product, *Response, 
 	return DecodeJSONFromResponse[[]*Product](r)
 }
 
-func (c *Client4) GetSelfHostedProducts(ctx context.Context) ([]*Product, *Response, error) {
-	r, err := c.doAPIGet(ctx, c.cloudRoute().Join("products", "selfhosted"), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*Product](r)
-}
-
 func (c *Client4) GetProductLimits(ctx context.Context) (*ProductLimits, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.cloudRoute().Join("limits"), "")
 	if err != nil {
@@ -7292,33 +7582,6 @@ func (c *Client4) GetSubscription(ctx context.Context) (*Subscription, *Response
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[*Subscription](r)
-}
-
-func (c *Client4) GetInvoicesForSubscription(ctx context.Context) ([]*Invoice, *Response, error) {
-	r, err := c.doAPIGet(ctx, c.cloudRoute().Join("subscription", "invoices"), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*Invoice](r)
-}
-
-func (c *Client4) UpdateCloudCustomer(ctx context.Context, customerInfo *CloudCustomerInfo) (*CloudCustomer, *Response, error) {
-	r, err := c.doAPIPutJSON(ctx, c.cloudRoute().Join("customer"), customerInfo)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*CloudCustomer](r)
-}
-
-func (c *Client4) UpdateCloudCustomerAddress(ctx context.Context, address *Address) (*CloudCustomer, *Response, error) {
-	r, err := c.doAPIPutJSON(ctx, c.cloudRoute().Join("customer", "address"), address)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*CloudCustomer](r)
 }
 
 func (c *Client4) ListImports(ctx context.Context) ([]string, *Response, error) {
@@ -7437,9 +7700,7 @@ func (c *Client4) DownloadComplianceExport(ctx context.Context, jobId string, wr
 	if cd := r.Header.Get("Content-Disposition"); cd != "" {
 		var params map[string]string
 		if _, params, err = mime.ParseMediaType(cd); err == nil {
-			if params["filename"] != "" {
-				filename = params["filename"]
-			}
+			filename = SanitizeFilename(params["filename"])
 		}
 	}
 
@@ -7735,39 +7996,6 @@ func (c *Client4) DeleteAIBridgeTestHelper(ctx context.Context) (*Response, erro
 	return BuildResponse(r), nil
 }
 
-// Usage Section
-
-// GetPostsUsage returns rounded off total usage of posts for the instance
-func (c *Client4) GetPostsUsage(ctx context.Context) (*PostsUsage, *Response, error) {
-	r, err := c.doAPIGet(ctx, c.usageRoute().Join("posts"), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*PostsUsage](r)
-}
-
-// GetStorageUsage returns the file storage usage for the instance,
-// rounded down the most signigicant digit
-func (c *Client4) GetStorageUsage(ctx context.Context) (*StorageUsage, *Response, error) {
-	r, err := c.doAPIGet(ctx, c.usageRoute().Join("storage"), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*StorageUsage](r)
-}
-
-// GetTeamsUsage returns total usage of teams for the instance
-func (c *Client4) GetTeamsUsage(ctx context.Context) (*TeamsUsage, *Response, error) {
-	r, err := c.doAPIGet(ctx, c.usageRoute().Join("teams"), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*TeamsUsage](r)
-}
-
 func (c *Client4) GetPostInfo(ctx context.Context, postId string) (*PostInfo, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.postRoute(postId).Join("info"), "")
 	if err != nil {
@@ -7863,112 +8091,6 @@ func (c *Client4) ListChannelBookmarksForChannel(ctx context.Context, channelId 
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[[]*ChannelBookmarkWithFileInfo](r)
-}
-
-// CreateView creates a view for a channel.
-func (c *Client4) CreateView(ctx context.Context, channelId string, view *View) (*View, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.viewsRoute(channelId), view)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// GetView gets a single view by ID.
-func (c *Client4) GetView(ctx context.Context, channelId, viewId string) (*View, *Response, error) {
-	r, err := c.doAPIGet(ctx, c.viewRoute(channelId, viewId), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// GetViewsForChannel lists views for a channel with page-based pagination.
-func (c *Client4) GetViewsForChannel(ctx context.Context, channelId string, opts ...ViewQueryOpts) ([]*View, *Response, error) {
-	r, err := c.doAPIGetWithQuery(ctx, c.viewsRoute(channelId), c.viewQueryValues(opts...), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*View](r)
-}
-
-// GetViewsForChannelWithCount lists views for a channel with page-based pagination and total count.
-func (c *Client4) GetViewsForChannelWithCount(ctx context.Context, channelId string, opts ...ViewQueryOpts) ([]*View, int64, *Response, error) {
-	query := c.viewQueryValues(opts...)
-	query.Set("include_total_count", c.boolString(true))
-
-	r, err := c.doAPIGetWithQuery(ctx, c.viewsRoute(channelId), query, "")
-	if err != nil {
-		return nil, 0, BuildResponse(r), err
-	}
-	defer closeBody(r)
-
-	vwc, resp, err := DecodeJSONFromResponse[*ViewsWithCount](r)
-	if err != nil {
-		return nil, 0, resp, err
-	}
-	return vwc.Views, vwc.TotalCount, resp, nil
-}
-
-func (c *Client4) viewQueryValues(opts ...ViewQueryOpts) url.Values {
-	query := url.Values{}
-	if len(opts) > 0 {
-		o := opts[0]
-		if o.PerPage > 0 {
-			query.Set("per_page", strconv.Itoa(o.PerPage))
-		}
-		if o.Page > 0 {
-			query.Set("page", strconv.Itoa(o.Page))
-		}
-	}
-	return query
-}
-
-// GetPostsForView gets a page of posts for a specific view (board) in a channel.
-// TODO: Pagination will change once we support filtering/sorting by property values.
-func (c *Client4) GetPostsForView(ctx context.Context, channelId, viewId string, page, perPage int) (*PostList, *Response, error) {
-	values := url.Values{}
-	values.Set("page", strconv.Itoa(page))
-	values.Set("per_page", strconv.Itoa(perPage))
-	r, err := c.doAPIGetWithQuery(ctx, c.viewRoute(channelId, viewId).Join("posts"), values, "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*PostList](r)
-}
-
-// UpdateView patches a view.
-func (c *Client4) UpdateView(ctx context.Context, channelId, viewId string, patch *ViewPatch) (*View, *Response, error) {
-	r, err := c.doAPIPatchJSON(ctx, c.viewRoute(channelId, viewId), patch)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// DeleteView soft-deletes a view.
-func (c *Client4) DeleteView(ctx context.Context, channelId, viewId string) (*Response, error) {
-	r, err := c.doAPIDelete(ctx, c.viewRoute(channelId, viewId))
-	if err != nil {
-		return BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return BuildResponse(r), nil
-}
-
-// UpdateViewSortOrder moves a view to a new position within its channel.
-func (c *Client4) UpdateViewSortOrder(ctx context.Context, channelId, viewId string, sortOrder int64) ([]*View, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.viewRoute(channelId, viewId).Join("sort_order"), sortOrder)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*View](r)
 }
 
 func (c *Client4) SubmitClientMetrics(ctx context.Context, report *PerformanceReport) (*Response, error) {
@@ -8100,13 +8222,34 @@ func (c *Client4) GetPropertyFields(ctx context.Context, groupName, objectType s
 	if search.TargetID != "" {
 		values.Set("target_id", search.TargetID)
 	}
-	if search.CursorID != "" && search.CursorCreateAt > 0 {
+	if search.ChannelID != "" {
+		values.Set("channel_id", search.ChannelID)
+	}
+	if search.TeamID != "" {
+		values.Set("team_id", search.TeamID)
+	}
+	if search.SinceUpdateAt != 0 {
+		values.Set("since", strconv.FormatInt(search.SinceUpdateAt, 10))
+	}
+	if search.CursorID != "" {
 		values.Set("cursor_id", search.CursorID)
+	}
+	if search.CursorCreateAt != 0 {
 		values.Set("cursor_create_at", strconv.FormatInt(search.CursorCreateAt, 10))
-	} else if search.CursorID != "" || search.CursorCreateAt > 0 {
-		return nil, nil, errors.New("both cursor_id and cursor_create_at must be provided together")
+	}
+	if search.CursorUpdateAt != 0 {
+		values.Set("cursor_update_at", strconv.FormatInt(search.CursorUpdateAt, 10))
 	}
 	r, err := c.doAPIGetWithQuery(ctx, c.propertyFieldsRoute(groupName, objectType), values, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*PropertyField](r)
+}
+
+func (c *Client4) SearchPropertyFields(ctx context.Context, groupName string, search PropertyFieldSearch) ([]*PropertyField, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.propertyFieldsSearchRoute(groupName), search)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -8132,16 +8275,133 @@ func (c *Client4) DeletePropertyField(ctx context.Context, groupName, objectType
 	return BuildResponse(r), nil
 }
 
+// GetPropertyFieldOptions returns one page of a property field's options, in
+// creation order. Continue while the page's HasMore is true, passing its
+// NextCursorCreateAt and NextCursorID back on the next call: the page length
+// alone does not say whether the listing is over, and the cursor names the last
+// row the page query examined rather than the last option it returned.
+func (c *Client4) GetPropertyFieldOptions(ctx context.Context, groupName, objectType, fieldID string, cursorCreateAt int64, cursorID string, perPage int) (*PropertyFieldOptionPage, *Response, error) {
+	values := url.Values{}
+	if perPage > 0 {
+		values.Set("per_page", strconv.Itoa(perPage))
+	}
+	if cursorID != "" {
+		values.Set("cursor_id", cursorID)
+	}
+	if cursorCreateAt > 0 {
+		values.Set("cursor_create_at", strconv.FormatInt(cursorCreateAt, 10))
+	}
+	r, err := c.doAPIGetWithQuery(ctx, c.propertyFieldOptionsRoute(groupName, objectType, fieldID), values, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PropertyFieldOptionPage](r)
+}
+
+// GetPropertyFieldOptionsInUse returns which of optionIDs are held by a channel
+// value, on the field or any channel field linking to it.
+func (c *Client4) GetPropertyFieldOptionsInUse(ctx context.Context, groupName, objectType, fieldID string, optionIDs []string) ([]string, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.propertyFieldOptionsRoute(groupName, objectType, fieldID).Join("in_use"), optionIDs)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	result, resp, err := DecodeJSONFromResponse[*PropertyFieldOptionsInUse](r)
+	if err != nil {
+		return nil, resp, err
+	}
+	return result.OptionIDs, resp, nil
+}
+
+// CreatePropertyFieldOptions adds options to a property field. Each option may
+// name the options it sits below, by name, including others in the same call.
+func (c *Client4) CreatePropertyFieldOptions(ctx context.Context, groupName, objectType, fieldID string, options []*PropertyFieldOption) ([]*PropertyFieldOption, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.propertyFieldOptionsRoute(groupName, objectType, fieldID), options)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*PropertyFieldOption](r)
+}
+
+// PatchPropertyFieldOptions changes options a property field owns. Only the
+// options named are touched, and only the parts of each that the option
+// carries — except Name, which every option must carry, since it is how the
+// payload names the option to begin with.
+func (c *Client4) PatchPropertyFieldOptions(ctx context.Context, groupName, objectType, fieldID string, options []*PropertyFieldOption) ([]*PropertyFieldOption, *Response, error) {
+	r, err := c.doAPIPatchJSON(ctx, c.propertyFieldOptionsRoute(groupName, objectType, fieldID), options)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*PropertyFieldOption](r)
+}
+
+// DeletePropertyFieldOptions removes options a property field owns. The whole
+// list is judged together, so a branch of a hierarchy goes in one call.
+func (c *Client4) DeletePropertyFieldOptions(ctx context.Context, groupName, objectType, fieldID string, optionIDs []string) (*Response, error) {
+	r, err := c.doAPIDeleteJSON(ctx, c.propertyFieldOptionsRoute(groupName, objectType, fieldID), optionIDs)
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// GetChannelsMissingAttributeValue returns a paginated list of active, local
+// channels that lack a value for the given channel attribute field.
+func (c *Client4) GetChannelsMissingAttributeValue(ctx context.Context, groupName, fieldID string, page, perPage int) (*ChannelsMissingAttributeValueList, *Response, error) {
+	values := url.Values{}
+	values.Set("page", strconv.Itoa(page))
+	values.Set("per_page", strconv.Itoa(perPage))
+	r, err := c.doAPIGetWithQuery(ctx, c.propertyFieldRoute(groupName, PropertyFieldObjectTypeChannel, fieldID).Join("missing_values"), values, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*ChannelsMissingAttributeValueList](r)
+}
+
+// GetChannelAttributeComplianceSummary returns the compliance counts used by
+// the Required toggle's banner. An empty fieldID reports the count for every
+// active, local channel (create mode).
+func (c *Client4) GetChannelAttributeComplianceSummary(ctx context.Context, groupName, fieldID string) (*ChannelAttributeComplianceSummary, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.channelAttributeMissingValuesRoute(groupName, fieldID).Join("summary"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*ChannelAttributeComplianceSummary](r)
+}
+
+// NotifyChannelAdminsOfMissingAttributeValue sends a batched system-bot DM to
+// every unique channel admin of a channel missing a value for fieldID.
+func (c *Client4) NotifyChannelAdminsOfMissingAttributeValue(ctx context.Context, groupName, fieldID string) (*ChannelAttributeNotifyResult, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.channelAttributeMissingValuesRoute(groupName, fieldID).Join("notify"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*ChannelAttributeNotifyResult](r)
+}
+
 func (c *Client4) GetPropertyValues(ctx context.Context, groupName, objectType, targetID string, search PropertyValueSearch) ([]*PropertyValue, *Response, error) {
 	values := url.Values{}
 	if search.PerPage > 0 {
 		values.Set("per_page", strconv.Itoa(search.PerPage))
 	}
-	if search.CursorID != "" && search.CursorCreateAt > 0 {
+	if search.SinceUpdateAt > 0 {
+		values.Set("since", strconv.FormatInt(search.SinceUpdateAt, 10))
+	}
+	if search.CursorID != "" {
 		values.Set("cursor_id", search.CursorID)
+	}
+	if search.CursorCreateAt > 0 {
 		values.Set("cursor_create_at", strconv.FormatInt(search.CursorCreateAt, 10))
-	} else if search.CursorID != "" || search.CursorCreateAt > 0 {
-		return nil, nil, errors.New("both cursor_id and cursor_create_at must be provided together")
+	}
+	if search.CursorUpdateAt > 0 {
+		values.Set("cursor_update_at", strconv.FormatInt(search.CursorUpdateAt, 10))
 	}
 	r, err := c.doAPIGetWithQuery(ctx, c.propertyValuesRoute(groupName, objectType, targetID), values, "")
 	if err != nil {
@@ -8167,11 +8427,17 @@ func (c *Client4) GetSystemPropertyValues(ctx context.Context, groupName string,
 	if search.PerPage > 0 {
 		values.Set("per_page", strconv.Itoa(search.PerPage))
 	}
-	if search.CursorID != "" && search.CursorCreateAt > 0 {
+	if search.SinceUpdateAt > 0 {
+		values.Set("since", strconv.FormatInt(search.SinceUpdateAt, 10))
+	}
+	if search.CursorID != "" {
 		values.Set("cursor_id", search.CursorID)
+	}
+	if search.CursorCreateAt > 0 {
 		values.Set("cursor_create_at", strconv.FormatInt(search.CursorCreateAt, 10))
-	} else if search.CursorID != "" || search.CursorCreateAt > 0 {
-		return nil, nil, errors.New("both cursor_id and cursor_create_at must be provided together")
+	}
+	if search.CursorUpdateAt > 0 {
+		values.Set("cursor_update_at", strconv.FormatInt(search.CursorUpdateAt, 10))
 	}
 	r, err := c.doAPIGetWithQuery(ctx, c.propertySystemValuesRoute(groupName), values, "")
 	if err != nil {
@@ -8233,11 +8499,23 @@ func (c *Client4) DeleteAccessControlPolicy(ctx context.Context, id string) (*Re
 }
 
 func (c *Client4) CheckExpression(ctx context.Context, expression string, channelId ...string) ([]CELExpressionError, *Response, error) {
+	return c.checkExpression(ctx, expression, false, channelId...)
+}
+
+// CheckMembershipExpression is CheckExpression for a membership rule: it also
+// rejects what the membership sync can't evaluate.
+func (c *Client4) CheckMembershipExpression(ctx context.Context, expression string, channelId ...string) ([]CELExpressionError, *Response, error) {
+	return c.checkExpression(ctx, expression, true, channelId...)
+}
+
+func (c *Client4) checkExpression(ctx context.Context, expression string, membership bool, channelId ...string) ([]CELExpressionError, *Response, error) {
 	checkExpressionRequest := struct {
 		Expression string `json:"expression"`
 		ChannelId  string `json:"channelId,omitempty"`
+		Membership bool   `json:"membership,omitempty"`
 	}{
 		Expression: expression,
+		Membership: membership,
 	}
 	if len(channelId) > 0 && channelId[0] != "" {
 		checkExpressionRequest.ChannelId = channelId[0]
@@ -8266,6 +8544,18 @@ func (c *Client4) SearchAccessControlPolicies(ctx context.Context, options Acces
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[*AccessControlPoliciesWithCount](r)
+}
+
+// SearchAccessControlDecisionActions returns non-authoritative, render-time ABAC
+// decisions for the current session user on a resource. Results are for UI
+// rendering only; enforcement always re-evaluates the PDP server-side.
+func (c *Client4) SearchAccessControlDecisionActions(ctx context.Context, req ActionSearchRequest) (*ActionSearchResponse, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.accessControlDecisionsRoute().Join("actions", "search"), req)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*ActionSearchResponse](r)
 }
 
 func (c *Client4) AssignAccessControlPolicies(ctx context.Context, policyID string, resourceIDs []string) (*Response, error) {
@@ -8356,6 +8646,63 @@ func (c *Client4) RevealPost(ctx context.Context, postID string) (*Post, *Respon
 // If the user is not the author, the post will be expired for that user by updating their read receipt expiration time.
 func (c *Client4) BurnPost(ctx context.Context, postID string) (*Response, error) {
 	r, err := c.doAPIDelete(ctx, c.postRoute(postID).Join("burn"))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// Health Dashboard Section
+
+// GetHealthFindings returns the stored health findings, rendered in the client's locale, and
+// when the server last evaluated them. Only filter.Muted is sent; the server decides which
+// surfaces are returned.
+func (c *Client4) GetHealthFindings(ctx context.Context, filter HealthFindingFilter) (*HealthFindingList, *Response, error) {
+	query := url.Values{}
+	if filter.Muted != MutedExcluded {
+		query.Set("muted", string(filter.Muted))
+	}
+	r, err := c.doAPIGetWithQuery(ctx, c.healthFindingsRoute(), query, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*HealthFindingList](r)
+}
+
+// ExportHealthFindings returns the health report in format, "html" or "md", rendered in the
+// client's locale, and the filename the server suggests for it.
+func (c *Client4) ExportHealthFindings(ctx context.Context, format string) ([]byte, string, *Response, error) {
+	r, err := c.doAPIGetWithQuery(ctx, c.healthFindingsRoute().Join("export"), url.Values{"format": {format}}, "")
+	if err != nil {
+		return nil, "", BuildResponse(r), err
+	}
+	defer closeBody(r)
+
+	_, params, err := mime.ParseMediaType(r.Header.Get("Content-Disposition"))
+	if err != nil {
+		return nil, "", BuildResponse(r), fmt.Errorf("could not parse Content-Disposition header: %w", err)
+	}
+
+	data, resp, err := ReadBytesFromResponse(r)
+	if err != nil {
+		return nil, "", resp, err
+	}
+	return data, SanitizeFilename(params["filename"]), resp, nil
+}
+
+func (c *Client4) MuteHealthFinding(ctx context.Context, fingerprint string) (*Response, error) {
+	r, err := c.doAPIPost(ctx, c.healthFindingsRoute().Join(fingerprint, "mute"), "")
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+func (c *Client4) UnmuteHealthFinding(ctx context.Context, fingerprint string) (*Response, error) {
+	r, err := c.doAPIDelete(ctx, c.healthFindingsRoute().Join(fingerprint, "mute"))
 	if err != nil {
 		return BuildResponse(r), err
 	}

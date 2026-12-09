@@ -7,10 +7,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
+	goi18n "github.com/mattermost/go-i18n/i18n"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -41,7 +45,7 @@ func searchPropertyValue(t *testing.T, th *TestHelper, postId, fieldName string)
 	groupId, err := th.App.ContentFlaggingGroupId()
 	require.Nil(t, err)
 
-	mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+	mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 	require.Nil(t, appErr)
 
 	values, appErr2 := th.App.SearchPropertyValues(th.Context, groupId, model.PropertyValueSearchOpts{
@@ -193,7 +197,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Verify status was updated to assigned
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusAssigned+`"`, string(statusValue.Value))
 
@@ -201,7 +205,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		reviewerValues, err := th.App.SearchPropertyValues(rctx, groupId, model.PropertyValueSearchOpts{
@@ -228,7 +232,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Verify status remains assigned
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusAssigned+`"`, string(statusValue.Value))
 
@@ -236,7 +240,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		reviewerValues, err := th.App.SearchPropertyValues(rctx, groupId, model.PropertyValueSearchOpts{
@@ -272,7 +276,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Verify status remains assigned
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusAssigned+`"`, string(statusValue.Value))
 
@@ -280,7 +284,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		reviewerValues, err := th.App.SearchPropertyValues(rctx, groupId, model.PropertyValueSearchOpts{
@@ -302,7 +306,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Verify status was updated to assigned
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusAssigned+`"`, string(statusValue.Value))
 
@@ -310,7 +314,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		reviewerValues, err := th.App.SearchPropertyValues(rctx, groupId, model.PropertyValueSearchOpts{
@@ -338,7 +342,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 
 		// Set the status to Assigned
@@ -349,7 +353,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		appErr = th.App.AssignFlaggedPostReviewer(th.Context, post.Id, th.BasicChannel.TeamId, th.BasicUser.Id, th.SystemAdminUser.Id)
 		require.Nil(t, appErr)
 
-		statusValue, appErr = th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr = th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusAssigned+`"`, string(statusValue.Value))
 
@@ -361,7 +365,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		appErr = th.App.AssignFlaggedPostReviewer(th.Context, post.Id, th.BasicChannel.TeamId, th.BasicUser.Id, th.SystemAdminUser.Id)
 		require.Nil(t, appErr)
 
-		statusValue, appErr = th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr = th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRemoved+`"`, string(statusValue.Value))
 
@@ -373,7 +377,7 @@ func TestAssignFlaggedPostReviewer(t *testing.T) {
 		appErr = th.App.AssignFlaggedPostReviewer(th.Context, post.Id, th.BasicChannel.TeamId, th.BasicUser.Id, th.SystemAdminUser.Id)
 		require.Nil(t, appErr)
 
-		statusValue, appErr = th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr = th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRetained+`"`, string(statusValue.Value))
 	})
@@ -997,7 +1001,7 @@ func TestCanFlagPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		appErr := th.App.canFlagPost(groupId, post.Id, "en")
+		appErr := th.App.canFlagPost(th.Context, groupId, post.Id, "en")
 		require.Nil(t, appErr)
 	})
 
@@ -1020,7 +1024,7 @@ func TestCanFlagPost(t *testing.T) {
 		require.Nil(t, err)
 
 		// Can't fleg when post already flagged in pending status
-		appErr := th.App.canFlagPost(groupId, post.Id, "en")
+		appErr := th.App.canFlagPost(th.Context, groupId, post.Id, "en")
 		require.NotNil(t, appErr)
 		require.Equal(t, "Cannot quarantine this post as it is already quarantined for review.", appErr.Id)
 
@@ -1029,7 +1033,7 @@ func TestCanFlagPost(t *testing.T) {
 		_, err = th.App.UpdatePropertyValue(rctx, groupId, propertyValue)
 		require.Nil(t, err)
 
-		appErr = th.App.canFlagPost(groupId, post.Id, "en")
+		appErr = th.App.canFlagPost(th.Context, groupId, post.Id, "en")
 		require.NotNil(t, appErr)
 
 		// Can't fleg when post already flagged in retained status
@@ -1037,7 +1041,7 @@ func TestCanFlagPost(t *testing.T) {
 		_, err = th.App.UpdatePropertyValue(rctx, groupId, propertyValue)
 		require.Nil(t, err)
 
-		appErr = th.App.canFlagPost(groupId, post.Id, "en")
+		appErr = th.App.canFlagPost(th.Context, groupId, post.Id, "en")
 		require.NotNil(t, appErr)
 
 		// Can't fleg when post already flagged in removed status
@@ -1045,7 +1049,7 @@ func TestCanFlagPost(t *testing.T) {
 		_, err = th.App.UpdatePropertyValue(rctx, groupId, propertyValue)
 		require.Nil(t, err)
 
-		appErr = th.App.canFlagPost(groupId, post.Id, "en")
+		appErr = th.App.canFlagPost(th.Context, groupId, post.Id, "en")
 		require.NotNil(t, appErr)
 	})
 }
@@ -1085,7 +1089,7 @@ func TestFlagPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		// Check status property
@@ -1270,7 +1274,7 @@ func TestFlagPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		commentValues, err := th.App.SearchPropertyValues(rctx, groupId, model.PropertyValueSearchOpts{
@@ -1304,7 +1308,7 @@ func TestFlagPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		timeValues, err := th.App.SearchPropertyValues(rctx, groupId, model.PropertyValueSearchOpts{
@@ -1636,13 +1640,13 @@ func TestGetReviewerPostsForFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		flaggedPostIdField, ok := mappedFields[contentFlaggingPropertyNameFlaggedPostId]
 		require.True(t, ok)
 
-		reviewerPostIds, appErr := th.App.getReviewerPostsForFlaggedPost(groupId, post.Id, flaggedPostIdField.ID)
+		reviewerPostIds, appErr := th.App.getReviewerPostsForFlaggedPost(th.Context, groupId, post.Id, flaggedPostIdField.ID)
 		require.Nil(t, appErr)
 		require.Len(t, reviewerPostIds, 1)
 
@@ -1661,13 +1665,13 @@ func TestGetReviewerPostsForFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		flaggedPostIdField, ok := mappedFields[contentFlaggingPropertyNameFlaggedPostId]
 		require.True(t, ok)
 
-		reviewerPostIds, appErr := th.App.getReviewerPostsForFlaggedPost(groupId, post.Id, flaggedPostIdField.ID)
+		reviewerPostIds, appErr := th.App.getReviewerPostsForFlaggedPost(th.Context, groupId, post.Id, flaggedPostIdField.ID)
 		require.Nil(t, appErr)
 		require.Len(t, reviewerPostIds, 0)
 	})
@@ -1695,13 +1699,13 @@ func TestGetReviewerPostsForFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		flaggedPostIdField, ok := mappedFields[contentFlaggingPropertyNameFlaggedPostId]
 		require.True(t, ok)
 
-		reviewerPostIds, appErr := th.App.getReviewerPostsForFlaggedPost(groupId, post.Id, flaggedPostIdField.ID)
+		reviewerPostIds, appErr := th.App.getReviewerPostsForFlaggedPost(th.Context, groupId, post.Id, flaggedPostIdField.ID)
 		require.Nil(t, appErr)
 		require.Len(t, reviewerPostIds, 2)
 
@@ -1720,13 +1724,13 @@ func TestGetReviewerPostsForFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		flaggedPostIdField, ok := mappedFields[contentFlaggingPropertyNameFlaggedPostId]
 		require.True(t, ok)
 
-		reviewerPostIds, appErr := th.App.getReviewerPostsForFlaggedPost(groupId, "invalid_post_id", flaggedPostIdField.ID)
+		reviewerPostIds, appErr := th.App.getReviewerPostsForFlaggedPost(th.Context, groupId, "invalid_post_id", flaggedPostIdField.ID)
 		require.Nil(t, appErr)
 		require.Len(t, reviewerPostIds, 0)
 	})
@@ -1747,7 +1751,7 @@ func TestPostReviewerMessage(t *testing.T) {
 		require.Nil(t, err)
 
 		testMessage := "Test reviewer message"
-		_, appErr := th.App.postReviewerMessage(th.Context, testMessage, groupId, post.Id, nil, "")
+		_, appErr := th.App.postReviewerMessage(th.Context, staticMessage(testMessage), groupId, post.Id, nil, "", "")
 		require.Nil(t, appErr)
 
 		// Verify message was posted to the reviewer thread
@@ -1804,7 +1808,7 @@ func TestPostReviewerMessage(t *testing.T) {
 		require.Nil(t, err)
 
 		testMessage := "Test message for multiple reviewers"
-		_, appErr = th.App.postReviewerMessage(th.Context, testMessage, groupId, post.Id, nil, "")
+		_, appErr = th.App.postReviewerMessage(th.Context, staticMessage(testMessage), groupId, post.Id, nil, "", "")
 		require.Nil(t, appErr)
 
 		// Verify message was posted to both reviewer threads
@@ -1869,7 +1873,7 @@ func TestPostReviewerMessage(t *testing.T) {
 		report.AddStep("app.data_spillage.report.step.file_attachments", model.StepFailed, "app.data_spillage.report.detail.failed", []string{"file not found"})
 
 		reportFileName := "deletion_report.md"
-		createdPosts, appErr := th.App.postReviewerMessage(th.Context, "", groupId, post.Id, report, reportFileName)
+		createdPosts, appErr := th.App.postReviewerMessage(th.Context, report.RenderSummary, groupId, post.Id, report, reportFileName, "")
 		require.Nil(t, appErr)
 		require.NotEmpty(t, createdPosts)
 
@@ -1896,7 +1900,7 @@ func TestPostReviewerMessage(t *testing.T) {
 		require.Nil(t, err)
 
 		testMessage := "Test message for non-flagged post"
-		_, appErr := th.App.postReviewerMessage(th.Context, testMessage, groupId, post.Id, nil, "")
+		_, appErr := th.App.postReviewerMessage(th.Context, staticMessage(testMessage), groupId, post.Id, nil, "", "")
 		require.Nil(t, appErr)
 	})
 
@@ -1909,7 +1913,7 @@ func TestPostReviewerMessage(t *testing.T) {
 		require.Nil(t, err)
 
 		testMessage := "Test message with special chars: @user #channel ~team & <script>alert('xss')</script>"
-		_, appErr := th.App.postReviewerMessage(th.Context, testMessage, groupId, post.Id, nil, "")
+		_, appErr := th.App.postReviewerMessage(th.Context, staticMessage(testMessage), groupId, post.Id, nil, "", "")
 		require.Nil(t, appErr)
 
 		// Verify message was posted correctly with special characters preserved
@@ -2267,7 +2271,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		require.Greater(t, updatedPost.DeleteAt, int64(0))
 
 		// Verify status was updated to removed
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRemoved+`"`, string(statusValue.Value))
 
@@ -2275,7 +2279,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		// Check actor user property
@@ -2349,7 +2353,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Verify status was updated to removed
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRemoved+`"`, string(statusValue.Value))
 	})
@@ -2361,7 +2365,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 
 		statusValue.Value = json.RawMessage(fmt.Sprintf(`"%s"`, model.ContentFlaggingStatusRemoved))
@@ -2385,7 +2389,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 
 		statusValue.Value = json.RawMessage(fmt.Sprintf(`"%s"`, model.ContentFlaggingStatusRetained))
@@ -2428,7 +2432,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		commentValues, err := th.App.SearchPropertyValues(rctx, groupId, model.PropertyValueSearchOpts{
@@ -2456,7 +2460,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(groupId)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
 		require.Nil(t, appErr)
 
 		commentValues, err := th.App.SearchPropertyValues(rctx, groupId, model.PropertyValueSearchOpts{
@@ -2525,7 +2529,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		}, 5*time.Second, 200*time.Millisecond)
 
 		// Verify post was deleted and status updated
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRemoved+`"`, string(statusValue.Value))
 
@@ -2566,7 +2570,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		}, 5*time.Second, 200*time.Millisecond)
 
 		// Verify status was updated
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(editedPost.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, editedPost.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 
 		// Verify statusValue.Value is a string
@@ -2612,7 +2616,7 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Verify status was updated to removed
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(deletedPost.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, deletedPost.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 
 		// Verify statusValue.Value is a string
@@ -2621,6 +2625,61 @@ func TestPermanentDeleteFlaggedPost(t *testing.T) {
 		require.NoError(t, err)
 
 		require.Equal(t, `"`+model.ContentFlaggingStatusRemoved+`"`, string(statusValue.Value))
+	})
+
+	t.Run("should post both the deletion report and the removal notice on the reviewer's thread", func(t *testing.T) {
+		require.Nil(t, setBaseConfig(th))
+
+		groupId, err := th.App.ContentFlaggingGroupId()
+		require.Nil(t, err)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupId)
+		require.Nil(t, appErr)
+		flaggedPostIdFieldId := mappedFields[contentFlaggingPropertyNameFlaggedPostId].ID
+
+		// Both are the first replies on a new thread, so each removal is a fresh chance for them to race.
+		const removals = 30
+		reviewerPostIds := make(map[string]string, removals)
+		for range removals {
+			post := th.CreatePost(t, th.BasicChannel)
+			appErr = th.App.FlagPost(th.Context, post, th.BasicTeam.Id, th.BasicUser2.Id, model.FlagContentRequest{Reason: "spam"})
+			require.Nil(t, appErr)
+
+			require.EventuallyWithT(t, func(c *assert.CollectT) {
+				postIds, postsErr := th.App.getReviewerPostsForFlaggedPost(th.Context, groupId, post.Id, flaggedPostIdFieldId)
+				require.Nil(c, postsErr)
+				require.Len(c, postIds, 1)
+				reviewerPostIds[post.Id] = postIds[0]
+			}, 5*time.Second, 100*time.Millisecond)
+
+			appErr = th.App.PermanentDeleteFlaggedPost(th.Context, &model.FlagContentActionRequest{Comment: "removing"}, th.SystemAdminUser.Id, post)
+			require.Nil(t, appErr)
+		}
+
+		for flaggedPostId, reviewerPostId := range reviewerPostIds {
+			require.EventuallyWithT(t, func(c *assert.CollectT) {
+				thread, threadErr := th.App.GetPostThread(th.Context, reviewerPostId, model.GetPostsOptions{}, th.BasicUser.Id)
+				require.Nil(c, threadErr)
+
+				var removalNotices, reports int
+				for _, p := range thread.Posts {
+					if p.Id == reviewerPostId {
+						continue
+					}
+					if strings.HasPrefix(p.Message, "The quarantined message was removed by") {
+						removalNotices++
+					}
+					if len(p.FileIds) == 1 {
+						fileInfo, fileErr := th.App.GetFileInfo(th.Context, p.FileIds[0])
+						require.Nil(c, fileErr)
+						if fileInfo.Name == "deletion_report_"+flaggedPostId+".md" {
+							reports++
+						}
+					}
+				}
+				assert.Equal(c, 1, removalNotices, "removal notice replies on reviewer post %s", reviewerPostId)
+				assert.Equal(c, 1, reports, "deletion report replies on reviewer post %s", reviewerPostId)
+			}, 5*time.Second, 100*time.Millisecond)
+		}
 	})
 }
 
@@ -2791,7 +2850,7 @@ func TestDeleteEditHistories(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Attach a file to the edit history post to exercise the file-reporting code path
-		editHistories, appErr := th.App.GetEditHistoryForPost(post.Id)
+		editHistories, appErr := th.App.GetEditHistoryForPost(th.Context, post.Id)
 		require.Nil(t, appErr)
 		require.Len(t, editHistories, 1)
 
@@ -2848,7 +2907,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		require.Equal(t, int64(0), updatedPost.DeleteAt)
 
 		// Verify status was updated to retained
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRetained+`"`, string(statusValue.Value))
 
@@ -2912,7 +2971,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		require.Equal(t, int64(0), restoredPost.DeleteAt)
 
 		// Verify status was updated to retained
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRetained+`"`, string(statusValue.Value))
 	})
@@ -2935,7 +2994,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Verify status was updated to retained
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRetained+`"`, string(statusValue.Value))
 	})
@@ -2947,7 +3006,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 
 		statusValue.Value = json.RawMessage(fmt.Sprintf(`"%s"`, model.ContentFlaggingStatusRemoved))
@@ -2971,7 +3030,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		groupId, err := th.App.ContentFlaggingGroupId()
 		require.Nil(t, err)
 
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 
 		statusValue.Value = json.RawMessage(fmt.Sprintf(`"%s"`, model.ContentFlaggingStatusRetained))
@@ -3089,7 +3148,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		}, 5*time.Second, 200*time.Millisecond)
 
 		// Verify post was retained
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(post.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, post.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 		require.Equal(t, `"`+model.ContentFlaggingStatusRetained+`"`, string(statusValue.Value))
 
@@ -3111,7 +3170,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// Verify edit history exists before flagging
-		editHistoryBefore, appErr := th.App.GetEditHistoryForPost(post.Id)
+		editHistoryBefore, appErr := th.App.GetEditHistoryForPost(th.Context, post.Id)
 		require.Nil(t, appErr)
 		require.NotEmpty(t, editHistoryBefore)
 		editHistoryPostId := editHistoryBefore[0].Id
@@ -3136,7 +3195,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		}, 5*time.Second, 200*time.Millisecond)
 
 		// Verify status was updated to retained
-		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(editedPost.Id, ContentFlaggingPropertyNameStatus)
+		statusValue, appErr := th.App.GetPostContentFlaggingPropertyValue(th.Context, editedPost.Id, ContentFlaggingPropertyNameStatus)
 		require.Nil(t, appErr)
 
 		var stringValue string
@@ -3145,7 +3204,7 @@ func TestKeepFlaggedPost(t *testing.T) {
 		require.Equal(t, model.ContentFlaggingStatusRetained, stringValue)
 
 		// Verify edit history is still present (not deleted)
-		editHistoryAfter, appErr := th.App.GetEditHistoryForPost(post.Id)
+		editHistoryAfter, appErr := th.App.GetEditHistoryForPost(th.Context, post.Id)
 		require.Nil(t, appErr, "Edit history should be preserved when keeping flagged post")
 		require.NotEmpty(t, editHistoryAfter)
 		require.Equal(t, editHistoryPostId, editHistoryAfter[0].Id)
@@ -3278,7 +3337,8 @@ func TestScrubPost(t *testing.T) {
 		// Verify non-content fields are preserved
 		require.Equal(t, postId, post.Id)
 		require.Equal(t, createAt, post.CreateAt)
-		require.Equal(t, updateAt, post.UpdateAt)
+		// scrubPost refreshes UpdateAt when scrubbing content.
+		require.GreaterOrEqual(t, post.UpdateAt, updateAt)
 		require.Equal(t, editAt, post.EditAt)
 		require.Equal(t, userId, post.UserId)
 		require.Equal(t, channelId, post.ChannelId)
@@ -3327,5 +3387,195 @@ func TestScrubPost(t *testing.T) {
 
 		require.Equal(t, expectedMessage, post.Message)
 		require.Nil(t, post.Metadata)
+	})
+}
+
+// setTwoReviewerConfig gives the flagged post two reviewer threads, so that "posted to
+// only one of them" is observable.
+func setTwoReviewerConfig(th *TestHelper) *model.AppError {
+	config := getBaseConfig(th)
+	config.ReviewerSettings.CommonReviewerIds = []string{th.BasicUser.Id, th.BasicUser2.Id}
+	return th.App.SaveContentFlaggingConfig(config)
+}
+
+// staticMessage renders the same message for every reviewer, regardless of locale.
+func staticMessage(message string) func(i18n.TranslateFunc) string {
+	return func(i18n.TranslateFunc) string { return message }
+}
+
+func countReviewerThreadReplies(t *testing.T, th *TestHelper, reviewerID, message string) int {
+	t.Helper()
+
+	contentReviewBot, appErr := th.App.getContentReviewBot(th.Context)
+	require.Nil(t, appErr)
+
+	dmChannel, appErr := th.App.GetOrCreateDirectChannel(th.Context, reviewerID, contentReviewBot.UserId)
+	require.Nil(t, appErr)
+
+	posts, appErr := th.App.GetPostsPage(th.Context, model.GetPostsOptions{
+		ChannelId: dmChannel.Id,
+		Page:      0,
+		PerPage:   100,
+	})
+	require.Nil(t, appErr)
+
+	count := 0
+	for _, p := range posts.Posts {
+		if p.RootId != "" && p.Message == message {
+			count++
+		}
+	}
+	return count
+}
+
+func TestPostReviewerMessageTargeting(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	require.Nil(t, setTwoReviewerConfig(th))
+
+	post := setupFlaggedPost(t, th)
+
+	groupId, err := th.App.ContentFlaggingGroupId()
+	require.Nil(t, err)
+
+	t.Run("empty target posts to every reviewer thread", func(t *testing.T) {
+		message := "fan out to everyone " + model.NewId()
+
+		created, appErr := th.App.postReviewerMessage(th.Context, staticMessage(message), groupId, post.Id, nil, "", "")
+		require.Nil(t, appErr)
+		require.Len(t, created, 2)
+
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser.Id, message))
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser2.Id, message))
+	})
+
+	t.Run("non-empty target posts only to that reviewer's thread", func(t *testing.T) {
+		message := "for the second reviewer only " + model.NewId()
+
+		created, appErr := th.App.postReviewerMessage(th.Context, staticMessage(message), groupId, post.Id, nil, "", th.BasicUser2.Id)
+		require.Nil(t, appErr)
+		require.Len(t, created, 1)
+
+		require.Equal(t, 0, countReviewerThreadReplies(t, th, th.BasicUser.Id, message))
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser2.Id, message))
+	})
+
+	t.Run("renders the message in each reviewer's locale", func(t *testing.T) {
+		_, appErr := th.App.PatchUser(th.Context, th.BasicUser2.Id, &model.UserPatch{Locale: model.NewPointer("de")}, false)
+		require.Nil(t, appErr)
+		t.Cleanup(func() {
+			_, cleanupErr := th.App.PatchUser(th.Context, th.BasicUser2.Id, &model.UserPatch{Locale: model.NewPointer("en")}, false)
+			require.Nil(t, cleanupErr)
+		})
+
+		const messageID = "app.data_spillage.report.attachments_omitted.notification"
+		renderMessage := func(T i18n.TranslateFunc) string { return T(messageID) }
+
+		created, appErr := th.App.postReviewerMessage(th.Context, renderMessage, groupId, post.Id, nil, "", "")
+		require.Nil(t, appErr)
+		require.Len(t, created, 2)
+
+		english := i18n.GetUserTranslations("en")(messageID)
+		german := i18n.GetUserTranslations("de")(messageID)
+		require.NotEqual(t, english, german)
+
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser.Id, english))
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser2.Id, german))
+	})
+
+	t.Run("target without a review thread posts nothing", func(t *testing.T) {
+		message := "nobody should see this " + model.NewId()
+
+		created, appErr := th.App.postReviewerMessage(th.Context, staticMessage(message), groupId, post.Id, nil, "", th.SystemAdminUser.Id)
+		require.Nil(t, appErr)
+		require.Empty(t, created)
+
+		require.Equal(t, 0, countReviewerThreadReplies(t, th, th.BasicUser.Id, message))
+		require.Equal(t, 0, countReviewerThreadReplies(t, th, th.BasicUser2.Id, message))
+	})
+}
+
+func TestNotifyRequestingReviewerOfSkippedAttachments(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	require.Nil(t, setTwoReviewerConfig(th))
+
+	post := setupFlaggedPost(t, th)
+	T := i18n.GetUserTranslations("en")
+	message := T("app.data_spillage.report.attachments_omitted.notification")
+
+	t.Run("notifies only the requesting reviewer", func(t *testing.T) {
+		th.App.NotifyRequestingReviewerOfSkippedAttachments(th.Context, post.Id, th.BasicUser.Id)
+
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser.Id, message))
+		require.Equal(t, 0, countReviewerThreadReplies(t, th, th.BasicUser2.Id, message),
+			"the other reviewers only see the generic report generation notice")
+	})
+
+	t.Run("is a no-op for a reviewer with no review thread", func(t *testing.T) {
+		th.App.NotifyRequestingReviewerOfSkippedAttachments(th.Context, post.Id, th.SystemAdminUser.Id)
+
+		require.Equal(t, 0, countReviewerThreadReplies(t, th, th.SystemAdminUser.Id, message))
+	})
+}
+
+func TestReviewerActionMessagesAreLocalized(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	require.Nil(t, setTwoReviewerConfig(th))
+
+	// de.json has no translations for these ids until translators add them, so register
+	// test-only ones to tell a de rendering apart from the English fallback.
+	require.NoError(t, goi18n.ParseTranslationFileBytes("de.json", []byte(`[
+		{"id": "app.data_spillage.reviewer_message.assigned", "translation": "[test-de] {{.ReviewerUsername}} assigned by {{.AssignedByUsername}}"},
+		{"id": "app.data_spillage.reviewer_message.removed", "translation": "[test-de] removed by {{.Username}}"},
+		{"id": "app.data_spillage.reviewer_message.retained", "translation": "[test-de] retained by {{.Username}}"},
+		{"id": "app.data_spillage.reviewer_message.with_comment", "translation": "[test-de] comment: {{.Comment}}"}
+	]`)))
+
+	_, appErr := th.App.PatchUser(th.Context, th.BasicUser2.Id, &model.UserPatch{Locale: model.NewPointer("de")}, false)
+	require.Nil(t, appErr)
+
+	post := setupFlaggedPost(t, th)
+	groupID, appErr := th.App.ContentFlaggingGroupId()
+	require.Nil(t, appErr)
+
+	// The comment carries template syntax and HTML to show it is inserted verbatim.
+	comment := "{{.Username}} <b>looked</b> & \"done\""
+
+	t.Run("assigned", func(t *testing.T) {
+		_, appErr := th.App.postAssignReviewerMessage(th.Context, groupID, post.Id, th.BasicUser.Id, th.BasicUser2.Id)
+		require.Nil(t, appErr)
+
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser.Id,
+			fmt.Sprintf("@%s was assigned as a reviewer by @%s", th.BasicUser.Username, th.BasicUser2.Username)))
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser2.Id,
+			fmt.Sprintf("[test-de] %s assigned by %s", th.BasicUser.Username, th.BasicUser2.Username)))
+	})
+
+	t.Run("retained with comment", func(t *testing.T) {
+		_, appErr := th.App.postKeepPostReviewerMessage(th.Context, post.Id, th.BasicUser.Id, comment, groupID)
+		require.Nil(t, appErr)
+
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser.Id,
+			fmt.Sprintf("The quarantined message was retained by @%s\n\nWith comment:\n\n> %s", th.BasicUser.Username, comment)))
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser2.Id,
+			fmt.Sprintf("[test-de] retained by %s\n\n[test-de] comment: %s", th.BasicUser.Username, comment)))
+	})
+
+	t.Run("removed without comment", func(t *testing.T) {
+		_, appErr := th.App.postDeletePostReviewerMessage(th.Context, post.Id, th.BasicUser.Id, "", groupID)
+		require.Nil(t, appErr)
+
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser.Id,
+			fmt.Sprintf("The quarantined message was removed by @%s", th.BasicUser.Username)))
+		require.Equal(t, 1, countReviewerThreadReplies(t, th, th.BasicUser2.Id,
+			fmt.Sprintf("[test-de] removed by %s", th.BasicUser.Username)))
 	})
 }

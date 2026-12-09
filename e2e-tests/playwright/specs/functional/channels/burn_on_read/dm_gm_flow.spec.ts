@@ -22,8 +22,8 @@ test.describe('Burn-on-Read in DMs and GMs', () => {
         await channelsPage.toBeVisible();
         await channelsPage.goto(team.name, `@${otherUser.username}`);
 
-        // * Verify BoR toggle button is available
-        await expect(channelsPage.centerView.postCreate.burnOnReadButton).toBeVisible();
+        // * Verify burn-on-read is available (formatting bar button, or the + menu row when that bar is hidden)
+        await channelsPage.centerView.postCreate.toHaveBurnOnReadVisible();
 
         // # Toggle BoR on
         await channelsPage.centerView.postCreate.toggleBurnOnRead();
@@ -345,10 +345,8 @@ test.describe('Burn-on-Read in DMs and GMs', () => {
         await receiverPage.goto(team.name, `@${sender.username}`);
         await receiverPage.toBeVisible();
 
-        // Wait for posts to load - at least one concealed placeholder should be visible
-        await expect(receiverPage.centerView.container.locator('.BurnOnReadConcealedPlaceholder').first()).toBeVisible({
-            timeout: 10000,
-        });
+        // * Verify concealed BoR placeholders are visible
+        await expect(receiverPage.centerView.container.getByTestId(/^burn-on-read-concealed-/).first()).toBeVisible();
 
         // * Get all concealed placeholders
         const concealedPlaceholders = receiverPage.centerView.container.locator('.BurnOnReadConcealedPlaceholder');

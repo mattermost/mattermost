@@ -4,6 +4,7 @@
 package sqlstore
 
 import (
+	"cmp"
 	"database/sql"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -117,10 +118,7 @@ func (s *SqlChannelJoinRequestStore) GetPendingForChannelAndUser(channelId, user
 // to both the select and count queries. Returning the two filtered builders keeps
 // list and count perfectly in sync.
 func applyJoinRequestStatusFilter(opts model.GetChannelJoinRequestsOpts) sq.Eq {
-	status := opts.Status
-	if status == "" {
-		status = model.ChannelJoinRequestStatusPending
-	}
+	status := cmp.Or(opts.Status, model.ChannelJoinRequestStatusPending)
 	return sq.Eq{"Status": status}
 }
 
@@ -241,4 +239,16 @@ func (s *SqlChannelJoinRequestStore) CountPending(channelId string) (int64, erro
 		return 0, errors.Wrapf(err, "failed to count pending ChannelJoinRequests for channel_id=%s", channelId)
 	}
 	return count, nil
+}
+
+func (s *SqlChannelJoinRequestStore) PermanentDeleteByUser(userId string) error {
+	query := s.getQueryBuilder().
+		Delete(channelJoinRequestsTable).
+		Where(sq.Eq{"UserId": userId})
+
+	if _, err := s.GetMaster().ExecBuilder(query); err != nil {
+		return errors.Wrapf(err, "failed to delete ChannelJoinRequests with userId=%s", userId)
+	}
+
+	return nil
 }

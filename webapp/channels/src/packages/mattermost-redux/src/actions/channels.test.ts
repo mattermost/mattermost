@@ -3,9 +3,11 @@
 
 import nock from 'nock';
 
+import {CollapsedThreads} from '@mattermost/types/config';
 import type {IncomingWebhook, OutgoingWebhook} from '@mattermost/types/integrations';
+import type {TeamMembership} from '@mattermost/types/teams';
 
-import {UserTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, UserTypes} from 'mattermost-redux/action_types';
 import * as Actions from 'mattermost-redux/actions/channels';
 import {createIncomingHook, createOutgoingHook} from 'mattermost-redux/actions/integrations';
 import {getProfilesByIds, loadMe} from 'mattermost-redux/actions/users';
@@ -31,7 +33,7 @@ describe('Actions.Channels', () => {
             entities: {
                 general: {
                     config: {
-                        CollapsedThreads: 'always_on',
+                        CollapsedThreads: CollapsedThreads.ALWAYS_ON,
                     },
                 },
             },
@@ -101,7 +103,7 @@ describe('Actions.Channels', () => {
             post('/channels/direct').
             reply(201, {...TestHelper.fakeChannelWithId(''), type: 'D'});
 
-        const {data: created} = await store.dispatch(Actions.createDirectChannel(TestHelper.basicUser!.id, user.id));
+        const created = (await store.dispatch(Actions.createDirectChannel(TestHelper.basicUser!.id, user.id))).data!;
 
         const createRequest = store.getState().requests.channels.createChannel;
         if (createRequest.status === RequestStatus.FAILURE) {
@@ -196,7 +198,7 @@ describe('Actions.Channels', () => {
             reply(201, {...TestHelper.fakeChannelWithId(''), type: 'G'});
 
         const result = await store.dispatch(Actions.createGroupChannel([TestHelper.basicUser!.id, user.id, user2.id]));
-        const created = result.data;
+        const created = result.data!;
 
         // error was returned
         expect(!result.error).toBeTruthy();
@@ -338,7 +340,7 @@ describe('Actions.Channels', () => {
             post('/channels/direct').
             reply(201, {...TestHelper.fakeChannelWithId(''), team_id: '', type: 'D'});
 
-        const {data: directChannel} = await store.dispatch(Actions.createDirectChannel(TestHelper.basicUser!.id, user.id));
+        const directChannel = (await store.dispatch(Actions.createDirectChannel(TestHelper.basicUser!.id, user.id))).data!;
 
         nock(Client4.getBaseRoute()).
             get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`).
@@ -453,7 +455,7 @@ describe('Actions.Channels', () => {
                 display_name: 'TestIncomingHook',
                 description: 'Some description.',
             });
-        const incomingHook = await store.dispatch(createIncomingHook({channel_id: secondChannel.id, display_name: 'test', description: 'test'} as IncomingWebhook));
+        const incomingHook = (await store.dispatch(createIncomingHook({channel_id: secondChannel.id, display_name: 'test', description: 'test'} as IncomingWebhook))).data!;
 
         nock(Client4.getBaseRoute()).
             post('/hooks/outgoing').
@@ -473,19 +475,23 @@ describe('Actions.Channels', () => {
                 description: '',
                 content_type: 'application/x-www-form-urlencoded',
             });
-        const outgoingHook = await store.dispatch(createOutgoingHook({
+        const outgoingHook = (await store.dispatch(createOutgoingHook({
             channel_id: secondChannel.id,
             team_id: TestHelper.basicTeam!.id,
             display_name: 'TestOutgoingHook',
             trigger_words: [TestHelper.generateId()],
             callback_urls: ['http://notarealurl']} as OutgoingWebhook,
-        ));
+        ))).data!;
 
         nock(Client4.getBaseRoute()).
             delete(`/channels/${secondChannel.id}`).
             reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.deleteChannel(secondChannel.id));
+
+        // In the real app, deleting a channel results in a websocket event that dispatches RECEIVED_CHANNEL_DELETED
+        // which is what actually removes the channel's webhooks from the store.
+        store.dispatch({type: ChannelTypes.RECEIVED_CHANNEL_DELETED, data: {id: secondChannel.id, team_id: TestHelper.basicTeam!.id, viewArchivedChannels: true}});
 
         const {incomingHooks, outgoingHooks} = store.getState().entities.integrations;
 
@@ -557,7 +563,7 @@ describe('Actions.Channels', () => {
                 display_name: 'TestIncomingHook',
                 description: 'Some description.',
             });
-        const incomingHook = await store.dispatch(createIncomingHook({channel_id: secondChannel.id, display_name: 'test', description: 'test'} as IncomingWebhook));
+        const incomingHook = (await store.dispatch(createIncomingHook({channel_id: secondChannel.id, display_name: 'test', description: 'test'} as IncomingWebhook))).data!;
 
         nock(Client4.getBaseRoute()).
             post('/hooks/outgoing').
@@ -577,19 +583,23 @@ describe('Actions.Channels', () => {
                 description: '',
                 content_type: 'application/x-www-form-urlencoded',
             });
-        const outgoingHook = await store.dispatch(createOutgoingHook({
+        const outgoingHook = (await store.dispatch(createOutgoingHook({
             channel_id: secondChannel.id,
             team_id: TestHelper.basicTeam!.id,
             display_name: 'TestOutgoingHook',
             trigger_words: [TestHelper.generateId()],
             callback_urls: ['http://notarealurl']} as OutgoingWebhook,
-        ));
+        ))).data!;
 
         nock(Client4.getBaseRoute()).
             delete(`/channels/${secondChannel.id}`).
             reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.unarchiveChannel(secondChannel.id));
+
+        // In the real app, deleting a channel results in a websocket event that dispatches RECEIVED_CHANNEL_DELETED
+        // which is what actually removes the channel's webhooks from the store.
+        store.dispatch({type: ChannelTypes.RECEIVED_CHANNEL_DELETED, data: {id: secondChannel.id, team_id: TestHelper.basicTeam!.id, viewArchivedChannels: true}});
 
         const {incomingHooks, outgoingHooks} = store.getState().entities.integrations;
 
@@ -599,6 +609,71 @@ describe('Actions.Channels', () => {
         if (outgoingHooks[outgoingHook.id]) {
             throw new Error('unexpected outgoingHooks[outgoingHook.id]');
         }
+    });
+
+    describe('unarchiveChannel with property values', () => {
+        const valuesRoute = (channelId: string) => `/properties/groups/access_control/channel/values/${channelId}`;
+
+        it('stores the values sent with the restore', async () => {
+            const channelId = TestHelper.generateId();
+            const fieldId = TestHelper.generateId();
+            const optionId = TestHelper.generateId();
+            store = configureStore();
+
+            const restoreScope = nock(Client4.getBaseRoute()).
+                post(`/channels/${channelId}/restore`, {property_values: [{field_id: fieldId, value: optionId}]}).
+                reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute()).
+                get(valuesRoute(channelId)).
+                query(true).
+                reply(200, [{id: TestHelper.generateId(), target_id: channelId, target_type: 'channel', group_id: 'group', field_id: fieldId, value: optionId}]);
+
+            const result = await store.dispatch(Actions.unarchiveChannel(channelId, [{field_id: fieldId, value: optionId}]));
+
+            expect(result).toEqual({data: true});
+            const stored = store.getState().entities.properties.values.byTargetId[channelId];
+            expect(stored?.[fieldId]?.value).toBe(optionId);
+            expect(store.getState().entities.properties.loadedValueTargets[channelId]).toBe(true);
+            expect(restoreScope.isDone()).toBe(true);
+            expect(valuesScope.isDone()).toBe(true);
+        });
+
+        it('does not fetch values when none were sent', async () => {
+            const channelId = TestHelper.generateId();
+            store = configureStore();
+
+            nock(Client4.getBaseRoute()).
+                post(`/channels/${channelId}/restore`).
+                reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute()).
+                get(valuesRoute(channelId)).
+                query(true).
+                reply(200, []);
+
+            const result = await store.dispatch(Actions.unarchiveChannel(channelId));
+
+            expect(result).toEqual({data: true});
+            expect(valuesScope.isDone()).toBe(false);
+        });
+
+        it('still succeeds when the values refetch fails', async () => {
+            const channelId = TestHelper.generateId();
+            const fieldId = TestHelper.generateId();
+            store = configureStore();
+
+            nock(Client4.getBaseRoute()).
+                post(`/channels/${channelId}/restore`).
+                reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute()).
+                get(valuesRoute(channelId)).
+                query(true).
+                reply(500, {message: 'boom'});
+
+            const result = await store.dispatch(Actions.unarchiveChannel(channelId, [{field_id: fieldId, value: 'x'}]));
+
+            expect(result).toEqual({data: true});
+            expect(valuesScope.isDone()).toBe(true);
+        });
     });
 
     describe('markChannelAsRead', () => {
@@ -634,7 +709,7 @@ describe('Actions.Channels', () => {
                                 mention_count: 0,
                                 msg_count: 0,
                             },
-                        },
+                        } as unknown as Record<string, TeamMembership>,
                     },
                 },
             });
@@ -683,7 +758,7 @@ describe('Actions.Channels', () => {
                                 mention_count: 2,
                                 msg_count: 5,
                             },
-                        },
+                        } as unknown as Record<string, TeamMembership>,
                     },
                 },
             });
@@ -784,7 +859,7 @@ describe('Actions.Channels', () => {
                                 mention_count: 6,
                                 msg_count: 8,
                             },
-                        },
+                        } as unknown as Record<string, TeamMembership>,
                     },
                 },
             });
@@ -855,7 +930,7 @@ describe('Actions.Channels', () => {
                                 mention_count: 4,
                                 msg_count: 3,
                             },
-                        },
+                        } as unknown as Record<string, TeamMembership>,
                     },
                 },
             });
@@ -1020,7 +1095,7 @@ describe('Actions.Channels', () => {
             query(true).
             reply(200, [TestHelper.basicChannel, userChannel]);
 
-        const {data} = await store.dispatch(Actions.getAllChannels(0));
+        const data = (await store.dispatch(Actions.getAllChannels(0))).data!;
 
         const moreRequest = store.getState().requests.channels.getAllChannels;
         if (moreRequest.status === RequestStatus.FAILURE) {
@@ -1073,7 +1148,7 @@ describe('Actions.Channels', () => {
 
         expect(store.getState().entities.channels.totalCount === 0).toBeTruthy();
 
-        const {data} = await store.dispatch(Actions.getAllChannelsWithCount(0));
+        const data = (await store.dispatch(Actions.getAllChannelsWithCount(0))).data!;
 
         const moreRequest = store.getState().requests.channels.getAllChannels;
         if (moreRequest.status === RequestStatus.FAILURE) {
@@ -1150,7 +1225,7 @@ describe('Actions.Channels', () => {
             throw new Error(JSON.stringify(paginatedRequest.error));
         }
 
-        expect(response.data.channels.length === 2).toBeTruthy();
+        expect(response.data!.channels.length === 2).toBeTruthy();
 
         nock(Client4.getBaseRoute()).
             post('/channels/search?include_deleted=true&exclude_remote=false').
@@ -1158,7 +1233,7 @@ describe('Actions.Channels', () => {
 
         response = await store.dispatch(Actions.searchAllChannels('test', {exclude_default_channels: false, page: 0, per_page: 100, include_deleted: true}));
 
-        expect(response.data.channels.length === 2).toBeTruthy();
+        expect(response.data!.channels.length === 2).toBeTruthy();
     });
 
     it('getChannelMembers', async () => {

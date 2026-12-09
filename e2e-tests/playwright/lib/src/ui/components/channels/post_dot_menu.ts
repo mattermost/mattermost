@@ -1,12 +1,14 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Locator, expect} from '@playwright/test';
+import type {Locator} from '@playwright/test';
+import {expect} from '@playwright/test';
 
 export default class PostDotMenu {
     readonly container: Locator;
 
     readonly replyMenuItem;
+    readonly quoteMenuItem;
     readonly forwardMenuItem;
     readonly followMessageMenuItem;
     readonly markAsUnreadMenuItem;
@@ -29,6 +31,7 @@ export default class PostDotMenu {
         const getMenuItem = (hasText: string) => container.getByRole('menuitem').filter({hasText});
 
         this.replyMenuItem = getMenuItem('Reply');
+        this.quoteMenuItem = getMenuItem('Quote');
         this.forwardMenuItem = getMenuItem('Forward');
         this.followMessageMenuItem = getMenuItem('Follow message');
         this.markAsUnreadMenuItem = getMenuItem('Mark as Unread');

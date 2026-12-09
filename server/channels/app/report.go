@@ -123,7 +123,7 @@ func (a *App) SendReportToUser(rctx request.CTX, job *model.Job, format string) 
 		return err
 	}
 
-	user, err := a.GetUser(requestingUserId)
+	user, err := a.GetUser(rctx, requestingUserId)
 	if err != nil {
 		return err
 	}
@@ -215,6 +215,7 @@ func (a *App) StartUsersBatchExport(rctx request.CTX, ro *model.UserReportOption
 		"start_at":           strconv.FormatInt(startAt, 10),
 		"end_at":             strconv.FormatInt(endAt, 10),
 		"guest_filter":       ro.GuestFilter,
+		"search_term":        ro.SearchTerm,
 	}
 
 	// Check for existing jobs
@@ -240,7 +241,7 @@ func (a *App) StartUsersBatchExport(rctx request.CTX, ro *model.UserReportOption
 			return
 		}
 
-		user, err := a.GetUser(rctx.Session().UserId)
+		user, err := a.GetUser(rctx, rctx.Session().UserId)
 		if err != nil {
 			rctx.Logger().Error("Failed to get the user", mlog.Err(err))
 			return
@@ -271,7 +272,8 @@ func (a *App) checkForExistingJobs(rctx request.CTX, options map[string]string, 
 				job.Data["team"] == options["team"] &&
 				job.Data["hide_active"] == options["hide_active"] &&
 				job.Data["hide_inactive"] == options["hide_inactive"] &&
-				job.Data["guest_filter"] == options["guest_filter"] {
+				job.Data["guest_filter"] == options["guest_filter"] &&
+				job.Data["search_term"] == options["search_term"] {
 				return true
 			}
 		}
@@ -317,13 +319,10 @@ func (a *App) GetPostsForReporting(rctx request.CTX, queryParams model.ReportPos
 
 	response, err := a.Srv().Store().Post().GetPostsForReporting(rctx, queryParams)
 	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return nil, model.NewAppError("GetPostsForReporting", "app.post.get_posts_for_reporting.invalid_input_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsForReporting", "app.post.get_posts_for_reporting.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetPostsForReporting", "app.post.get_posts_for_reporting.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	// Optionally enrich posts with metadata if requested

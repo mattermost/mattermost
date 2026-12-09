@@ -56,6 +56,18 @@
         margin-top: 24px;
     }
 
+    .Input_subheading {
+        color: rgba(var(--center-channel-color-rgb), 0.75);
+        font-family: Open Sans, sans-serif;
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    // Discoverable — Compass Switch settings-row (label + secondary).
+    .new-channel-modal-discoverable {
+        margin-top: 24px;
+    }
+
     .new-channel-modal-classification {
         padding-top: 16px;
         border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);

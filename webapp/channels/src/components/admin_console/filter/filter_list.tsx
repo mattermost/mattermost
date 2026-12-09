@@ -12,7 +12,7 @@ type Props = {
     option: FilterOption;
     optionKey: string;
     updateValues: (values: FilterValues, optionKey: string) => void;
-}
+};
 
 const FilterList = ({
     option,
@@ -57,7 +57,9 @@ const FilterList = ({
                 {option.name}
             </div>
 
-            {valuesToRender}
+            <div className='FilterList_items'>
+                {valuesToRender}
+            </div>
         </div>
     );
 };

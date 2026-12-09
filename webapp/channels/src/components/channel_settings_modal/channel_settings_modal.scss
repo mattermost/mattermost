@@ -14,7 +14,7 @@
     }
 
     .Input_subheading {
-        color: rgba(var(--center-channel-color-rgb), 0.64);
+        color: rgba(var(--center-channel-color-rgb), 0.75);
         font-family: Open Sans, sans-serif;
         font-size: 12px;
         font-weight: 400;
@@ -79,10 +79,32 @@
         }
     }
 
-    &__infoTab {
+    &__pluginTab {
         display: flex;
         flex-direction: column;
         padding-bottom: 60px;
+    }
+
+    &__schemaSection {
+        margin-bottom: 24px;
+    }
+
+    &__schemaSectionTitle {
+        margin-bottom: 12px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    &__infoTab {
+        display: flex;
+        flex-direction: column;
+        padding-bottom: 80px;
+
+        // This container sets no flex gap, so the read-only banner needs its own space
+        // before the first heading. The tabs that do set a gap space it already.
+        .ChannelSettingsModal__readOnlyNotice {
+            margin-bottom: 16px;
+        }
 
         #PreviewInputTextButton {
             position: absolute;
@@ -106,10 +128,32 @@
         .textbox-preview-area {
             box-shadow: none;
         }
+
+        .ChannelSettingsModal__attributesSection {
+            margin-top: 24px;
+        }
     }
 
     &__typeSelector {
         margin-top: 16px;
+    }
+
+    // Discoverable Private Channels — Compass Switch settings-row (label + secondary).
+    &__discoverableSection {
+        display: flex;
+        flex-direction: column;
+        margin-top: 24px;
+        gap: 8px;
+    }
+
+    &__discoverableReadOnly {
+        margin: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+        font-family: 'Open Sans', sans-serif;
+        font-size: 12px;
+        font-style: italic;
+        font-weight: 400;
+        line-height: 16px;
     }
 
     &__purposeContainer, &__headerContainer {
@@ -179,7 +223,10 @@
         flex-direction: column;
         gap: 16px;
 
-        .btn-danger {
+        // A flex item in a column stretches by default, so the button needs
+        // this to keep its own width. Was `.btn-danger`, which the Compass
+        // button does not carry -- it takes `destructive` as a prop.
+        #channelSettingsArchiveChannelButton {
             align-self: flex-start;
         }
     }

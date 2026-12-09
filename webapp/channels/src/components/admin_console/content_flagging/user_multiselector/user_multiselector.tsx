@@ -36,10 +36,10 @@ import {LoadingIndicator} from '../../system_users/system_users_filters_popover/
 import './user_multiselect.scss';
 
 export type AutocompleteOptionType<T> = {
-    label: string | ReactElement;
+    label: string | ReactElement<any>;
     value: string;
     raw?: T;
-}
+};
 
 const BASE_SELECT_COMPONENTS = {
     LoadingIndicator,
@@ -50,12 +50,12 @@ const BASE_SELECT_COMPONENTS = {
 type MultiSelectProps = {
     multiSelectOnChange?: (selectedUserIds: string[]) => void;
     multiSelectInitialValue?: string[];
-}
+};
 
 type SingleSelectProps = {
     singleSelectOnChange?: (selectedUserId: string) => void;
     singleSelectInitialValue?: string;
-}
+};
 
 type Props = MultiSelectProps & SingleSelectProps & {
     id: string;
@@ -68,9 +68,20 @@ type Props = MultiSelectProps & SingleSelectProps & {
     enableGroups?: boolean;
     enableTeams?: boolean;
     disabled?: boolean;
+
+    // Names the search input for assistive technology, for callers where no
+    // visible label sits next to it.
+    ariaLabel?: string;
+
+    // Passed to react-select as they are, for a caller whose menu must not open
+    // below the control or scroll the page to fit. Left unset, react-select's
+    // own defaults apply.
+    menuPlacement?: 'auto' | 'top' | 'bottom';
+    menuPosition?: 'absolute' | 'fixed';
+    menuShouldScrollIntoView?: boolean;
 };
 
-export function UserSelector({id, isMulti, className, multiSelectOnChange, multiSelectInitialValue, singleSelectOnChange, singleSelectInitialValue, hasError, placeholder, showDropdownIndicator, searchFunc, enableGroups = false, enableTeams = false, disabled = false}: Props) {
+export function UserSelector({id, isMulti, className, multiSelectOnChange, multiSelectInitialValue, singleSelectOnChange, singleSelectInitialValue, hasError, placeholder, showDropdownIndicator, searchFunc, enableGroups = false, enableTeams = false, disabled = false, ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView}: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const initialDataLoaded = useRef<boolean>(false);
@@ -135,7 +146,7 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
         }
     }, [dispatch, initialValue, isMulti, multiSelectInitialValue, singleSelectInitialValue, isGroupsEnabled, enableTeams]);
 
-    const getUsersByIds = useMemo(makeGetUsersByIds, []);
+    const getUsersByIds = useMemo(() => makeGetUsersByIds(), []);
     const initialUsers = useSelector((state: GlobalState) => getUsersByIds(state, initialValue || []));
     const allGroups = useSelector(getAllGroups);
     const allTeams = useSelector(getTeams);
@@ -417,8 +428,12 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
             loadOptions: searchUsers,
             menuPortalTarget: document.body,
             isDisabled: disabled,
+            'aria-label': ariaLabel,
+            menuPlacement,
+            menuPosition,
+            menuShouldScrollIntoView,
         };
-    }, [className, defaultPlaceholder, disabled, hasError, id, noUsersMessage, placeholder, searchUsers, userLoadingMessage]);
+    }, [ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView, className, defaultPlaceholder, disabled, hasError, id, noUsersMessage, placeholder, searchUsers, userLoadingMessage]);
 
     const containerClassName = classNames('UserMultiSelector', {multiSelect: isMulti, singleSelect: !isMulti});
 
@@ -443,7 +458,7 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
                 {...baseProps}
                 isMulti={false}
                 onChange={singleSelectHandleOnChange}
-                value={selectInitialValue ? selectInitialValue[0] : null}
+                value={selectInitialValue[0] ?? null}
                 components={singleSelectComponents}
                 isDisabled={disabled}
             />

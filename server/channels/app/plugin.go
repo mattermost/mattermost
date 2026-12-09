@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/base64"
 	"fmt"
 	"io"
@@ -12,7 +13,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 
@@ -97,11 +97,11 @@ func (ch *Channels) syncPluginsActiveState() {
 		for _, plugin := range availablePlugins {
 			pluginID := plugin.Manifest.Id
 			pluginEnabled := false
-			if state, ok := config.PluginStates[pluginID]; ok {
+			if state, ok := config.PluginStates[pluginID]; ok && state != nil {
 				pluginEnabled = state.Enable
 			}
 
-			if hasOverride, value := ch.getPluginStateOverride(pluginID); hasOverride {
+			if hasOverride, value := ch.getPluginStateOverride(plugin.Manifest); hasOverride {
 				pluginEnabled = value
 			}
 
@@ -158,9 +158,7 @@ func (ch *Channels) syncPluginsActiveState() {
 		pluginsEnvironment.Shutdown()
 	}
 
-	if err := ch.notifyPluginStatusesChanged(); err != nil {
-		ch.srv.Log().Warn("failed to notify plugin status changed", mlog.Err(err))
-	}
+	ch.notifyPluginStatusesChanged()
 }
 
 func (a *App) NewPluginAPI(rctx request.CTX, manifest *model.Manifest) plugin.API {
@@ -250,6 +248,23 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 			}
 			return true
 		}, plugin.OnConfigurationChangeID)
+	})
+
+	ch.srv.RemoveLicenseListener(ch.pluginLicenseListenerID)
+	ch.pluginLicenseListenerID = ch.srv.AddLicenseListener(func(oldLicense, newLicense *model.License) {
+		// The config listener above never fires for a license upload, so add-on
+		// gating would go stale. Guarded because SetLicense fires far more often
+		// than entitlements change and the sync activates every installed plugin
+		// on this goroutine. Sync before the hook, so OnLicenseChanged only
+		// reaches plugins the new license permits.
+		if !addOnEntitlementsEqual(oldLicense, newLicense) {
+			ch.syncPluginsActiveState()
+		}
+
+		ch.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
+			hooks.OnLicenseChanged(oldLicense, newLicense)
+			return true
+		}, plugin.OnLicenseChangedID)
 	})
 	ch.pluginsLock.Unlock()
 
@@ -361,6 +376,8 @@ func (ch *Channels) ShutDownPlugins() {
 
 	ch.RemoveConfigListener(ch.pluginConfigListenerID)
 	ch.pluginConfigListenerID = ""
+	ch.srv.RemoveLicenseListener(ch.pluginLicenseListenerID)
+	ch.pluginLicenseListenerID = ""
 	ch.srv.RemoveClusterLeaderChangedListener(ch.pluginClusterLeaderListenerID)
 	ch.pluginClusterLeaderListenerID = ""
 
@@ -441,6 +458,13 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		return model.NewAppError("EnablePlugin", "app.plugin.not_installed.app_error", nil, "", http.StatusNotFound)
 	}
 
+	// Reject up front rather than writing Enable: true and letting
+	// syncPluginsActiveState deactivate it again, reporting success for a plugin
+	// that cannot run.
+	if addOn := manifest.RequiredAddOn; addOn != "" && !ch.srv.License().HasAddOn(addOn) {
+		return model.NewAppError("EnablePlugin", "app.plugin.addon_not_licensed.app_error", map[string]any{"AddOn": addOn}, "", http.StatusForbidden)
+	}
+
 	ch.cfgSvc.UpdateConfig(func(cfg *model.Config) {
 		cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: true}
 	})
@@ -459,15 +483,15 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 // DisablePlugin will set the config for an installed plugin to disabled, triggering deactivation if active.
 // Notifies cluster peers through config change.
 func (a *App) DisablePlugin(id string) *model.AppError {
-	appErr := a.ch.disablePlugin(id)
-	if appErr != nil {
-		return appErr
+	err := a.ch.disablePlugin(id)
+	if err != nil {
+		return model.AsAppError(err)
 	}
 
 	return nil
 }
 
-func (ch *Channels) disablePlugin(id string) *model.AppError {
+func (ch *Channels) disablePlugin(id string) error {
 	pluginsEnvironment := ch.GetPluginsEnvironment()
 	if pluginsEnvironment == nil {
 		return model.NewAppError("DisablePlugin", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented)
@@ -495,7 +519,6 @@ func (ch *Channels) disablePlugin(id string) *model.AppError {
 	ch.cfgSvc.UpdateConfig(func(cfg *model.Config) {
 		cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: false}
 	})
-	ch.unregisterPluginCommands(id)
 
 	// This call will implicitly invoke SyncPluginsActiveState which will deactivate disabled plugins.
 	if _, _, err := ch.cfgSvc.SaveConfig(ch.cfgSvc.Config(), true); err != nil {
@@ -541,9 +564,9 @@ func (a *App) GetMarketplacePlugins(rctx request.CTX, filter *model.MarketplaceP
 	plugins := map[string]*model.MarketplacePlugin{}
 
 	if *a.Config().PluginSettings.EnableRemoteMarketplace && !filter.LocalOnly {
-		p, appErr := a.getRemotePlugins()
-		if appErr != nil {
-			return nil, appErr
+		p, err := a.getRemotePlugins()
+		if err != nil {
+			return nil, model.AsAppError(err)
 		}
 		plugins = p
 	}
@@ -569,8 +592,8 @@ func (a *App) GetMarketplacePlugins(rctx request.CTX, filter *model.MarketplaceP
 	}
 
 	// Sort result alphabetically.
-	sort.SliceStable(result, func(i, j int) bool {
-		return strings.ToLower(result[i].Manifest.Name) < strings.ToLower(result[j].Manifest.Name)
+	slices.SortStableFunc(result, func(a, b *model.MarketplacePlugin) int {
+		return cmp.Compare(strings.ToLower(a.Manifest.Name), strings.ToLower(b.Manifest.Name))
 	})
 
 	return result, nil
@@ -623,7 +646,7 @@ func (ch *Channels) getRemoteMarketplacePlugin(pluginID, version string) (*model
 	return plugin, nil
 }
 
-func (a *App) getRemotePlugins() (map[string]*model.MarketplacePlugin, *model.AppError) {
+func (a *App) getRemotePlugins() (map[string]*model.MarketplacePlugin, error) {
 	result := map[string]*model.MarketplacePlugin{}
 
 	pluginsEnvironment := a.GetPluginsEnvironment()
@@ -1242,13 +1265,39 @@ func getIcon(iconPath string) (string, error) {
 	return fmt.Sprintf("data:image/svg+xml;base64,%s", base64.StdEncoding.EncodeToString(icon)), nil
 }
 
-func (ch *Channels) getPluginStateOverride(pluginID string) (bool, bool) {
-	switch pluginID {
+// addOnEntitlementsEqual compares case- and order-insensitively, to match
+// License.HasAddOn.
+func addOnEntitlementsEqual(oldLicense, newLicense *model.License) bool {
+	normalize := func(l *model.License) []string {
+		if l == nil {
+			return nil
+		}
+
+		addOns := make([]string, 0, len(l.AddOns))
+		for _, addOn := range l.AddOns {
+			addOns = append(addOns, strings.ToLower(addOn))
+		}
+		slices.Sort(addOns)
+
+		return slices.Compact(addOns)
+	}
+
+	return slices.Equal(normalize(oldLicense), normalize(newLicense))
+}
+
+func (ch *Channels) getPluginStateOverride(manifest *model.Manifest) (bool, bool) {
+	switch manifest.Id {
 	case model.PluginIdApps:
 		// Tie Apps proxy disabled status to the feature flag.
 		if !ch.cfgSvc.Config().FeatureFlags.AppsEnabled {
 			return true, false
 		}
+	}
+
+	// Overrides PluginStates, so an unlicensed add-on cannot be enabled by editing
+	// config.
+	if addOn := manifest.RequiredAddOn; addOn != "" && !ch.srv.License().HasAddOn(addOn) {
+		return true, false
 	}
 
 	return false, false

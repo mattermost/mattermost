@@ -1,0 +1,28 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+// Spacing between Definition and Applies to comes from
+// .admin-console__content { gap: var(--spacing-xl) }.
+
+.AttributeAppliesTo__trigger {
+    align-items: center;
+    gap: 6px;
+}
+
+// The Compass EmptyState only pads its bottom, so give it matching room above.
+.AttributeAppliesTo__emptyState {
+    padding-top: var(--spacing-xxl);
+}
+
+.AttributeAppliesTo__list {
+    display: flex;
+    overflow: hidden;
+    flex-direction: column;
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    border-radius: 8px;
+    background: var(--center-channel-bg);
+}
+
+.AttributeAppliesTo__list + .AttributeAppliesTo__trigger {
+    margin-top: 12px;
+}

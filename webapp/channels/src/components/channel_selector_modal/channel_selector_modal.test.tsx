@@ -25,11 +25,6 @@ describe('components/ChannelSelectorModal', () => {
     const channel1: ChannelWithTeamData = Object.assign(TestHelper.getChannelWithTeamDataMock({id: 'channel-1', team_id: 'teamid1'}));
     const channel2: ChannelWithTeamData = Object.assign(TestHelper.getChannelWithTeamDataMock({id: 'channel-2', team_id: 'teamid2'}));
     const channel3: ChannelWithTeamData = Object.assign(TestHelper.getChannelWithTeamDataMock({id: 'channel-3', team_id: 'teamid1'}));
-    const groupSyncedChannel: ChannelWithTeamData = Object.assign(TestHelper.getChannelWithTeamDataMock({
-        id: 'channel-4',
-        team_id: 'teamid3',
-        group_constrained: true,
-    }));
 
     const defaultProps = {
         intl: defaultIntl,
@@ -51,44 +46,6 @@ describe('components/ChannelSelectorModal', () => {
             searchAllChannels: jest.fn(() => Promise.resolve({data: []})),
         },
     };
-
-    test('should match snapshot', () => {
-        const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
-        const {container} = renderWithContext(
-            <ChannelSelectorModal
-                {...defaultProps}
-                ref={ref}
-            />,
-        );
-        act(() => {
-            ref.current!.setState({channels: [
-                channel1,
-                channel2,
-                channel3,
-            ]});
-        });
-        expect(container).toMatchSnapshot();
-    });
-
-    test('exclude already selected', () => {
-        const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
-        const {container} = renderWithContext(
-            <ChannelSelectorModal
-                {...defaultProps}
-                excludeTeamIds={['teamid2']}
-                ref={ref}
-            />,
-        );
-        act(() => {
-            ref.current!.setState({channels: [
-                channel1,
-                channel2,
-                channel3,
-            ]});
-        });
-
-        expect(container).toMatchSnapshot();
-    });
 
     test('should show custom no options message when no channels and no search term', async () => {
         const customMessage = (
@@ -152,52 +109,66 @@ describe('components/ChannelSelectorModal', () => {
         expect(container.querySelector('.custom-message')).toBeNull();
     });
 
-    test('should not show custom message when channels are available', () => {
-        const customMessage = (
-            <div className='custom-message'>
-                {'No private channels available'}
-            </div>
+    test('renders fallback channel icon when matcher returns false', () => {
+        const openChannel: ChannelWithTeamData = Object.assign(
+            TestHelper.getChannelWithTeamDataMock({id: 'ch-open', type: 'O', delete_at: 0}),
         );
-
         const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
-        const {container} = renderWithContext(
+        renderWithContext(
             <ChannelSelectorModal
                 {...defaultProps}
-                searchTerm={''}
-                customNoOptionsMessage={customMessage}
                 ref={ref}
             />,
+            {plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'p', matcher: () => false, iconName: 'shield-outline'}]}}} as any,
         );
-
-        // Set channels array with data
         act(() => {
-            ref.current!.setState({
-                channels: [channel1, channel2],
-                loadingChannels: false,
-            });
+            ref.current!.setState({channels: [openChannel], loadingChannels: false});
         });
 
-        // The component renders normally with channels
-        expect(container).toMatchSnapshot();
+        const icon = document.body.querySelector('.channel-info-block i');
+        expect(icon).toBeInTheDocument();
+        expect(icon).toHaveClass('icon-globe');
+        expect(icon).not.toHaveClass('icon-shield-outline');
     });
 
-    test('excludes group constrained channels when requested', () => {
+    test('does not render channel icon for DM channels', () => {
+        const dmChannel: ChannelWithTeamData = Object.assign(
+            TestHelper.getChannelWithTeamDataMock({id: 'ch-dm', type: 'D', delete_at: 0}),
+        );
         const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
-        const {container} = renderWithContext(
+        renderWithContext(
             <ChannelSelectorModal
                 {...defaultProps}
-                excludeGroupConstrained={true}
                 ref={ref}
             />,
         );
         act(() => {
-            ref.current!.setState({channels: [
-                channel1,
-                groupSyncedChannel,
-            ]});
+            ref.current!.setState({channels: [dmChannel], loadingChannels: false});
         });
 
-        // The group constrained channel should not appear in the rendered output
-        expect(container).toMatchSnapshot();
+        const icon = document.body.querySelector('.channel-info-block i');
+        expect(icon).toBeNull();
+    });
+
+    test('renders override icon-shield-outline when matcher matches', () => {
+        const openChannel: ChannelWithTeamData = Object.assign(
+            TestHelper.getChannelWithTeamDataMock({id: 'ch-open', type: 'O', delete_at: 0}),
+        );
+        const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
+        renderWithContext(
+            <ChannelSelectorModal
+                {...defaultProps}
+                ref={ref}
+            />,
+            {plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'p', matcher: () => true, iconName: 'shield-outline'}]}}} as any,
+        );
+        act(() => {
+            ref.current!.setState({channels: [openChannel], loadingChannels: false});
+        });
+
+        const icon = document.body.querySelector('.channel-info-block i');
+        expect(icon).toBeInTheDocument();
+        expect(icon).toHaveClass('icon-shield-outline');
+        expect(icon).not.toHaveClass('icon-globe');
     });
 });

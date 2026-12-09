@@ -39,14 +39,14 @@
     min-height: 37px;
 
     .textbox-preview-area {
-        ul {
-            white-space: normal;
-        }
-
         position: relative;
         z-index: 2;
         top: 0;
         left: 0;
+
+        ul {
+            white-space: normal;
+        }
 
         &:focus {
             border-color: rgba(functions.v(center-channel-color-rgb), 0.4);
@@ -134,7 +134,6 @@
 
 #post-list {
     position: relative;
-    height: 100%;
     flex: 1 1 auto;
     overflow-y: hidden;
 
@@ -177,62 +176,6 @@
         font-size: 13px;
         outline: none;
         text-align: center;
-    }
-
-    .new-messages__button {
-        position: absolute;
-        z-index: 3;
-        bottom: 0;
-        left: 50%;
-        margin: 5px auto;
-        font-size: 13.5px;
-        opacity: 0;
-        text-align: center;
-        transform: translateX(-50%);
-        visibility: hidden;
-
-        .fa {
-            position: relative;
-            top: 1px;
-            margin-right: 0.5rem;
-            font-size: 1.2em;
-            font-weight: bold;
-        }
-
-        .icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-left: 5px;
-        }
-
-        div {
-            display: flex;
-            height: 28px;
-            align-items: center;
-            padding: 0 20px;
-            border-radius: 50px;
-            cursor: pointer;
-        }
-
-        body.enable-animations & {
-            transition-delay: 0s;
-            transition-duration: variables.$transition-quick;
-            transition-property: opacity, visibility;
-            transition-timing-function: ease-in, step-end;
-        }
-
-        &.visible {
-            opacity: 1;
-            visibility: visible;
-
-            body.enable-animations & {
-                transition-delay: 0s;
-                transition-duration: variables.$transition-quick;
-                transition-property: opacity, visibility;
-                transition-timing-function: ease-out, step-start;
-            }
-        }
     }
 }
 
@@ -462,7 +405,7 @@
     > button {
         @include mixins.button-small;
 
-        padding: 10px 16px;
+        flex-shrink: 0;
         border-width: 0;
         border-radius: 4px;
         box-shadow: none;
@@ -551,6 +494,8 @@
     word-wrap: break-word;
 
     &:not(.post--editing):not(.post--editing):hover {
+        --status-badge-bg: color-mix(in srgb, var(--center-channel-color) 4%, var(--center-channel-bg));
+
         background-color: rgba(functions.v(center-channel-color-rgb), 0.04);
 
         .PostAttachmentOpenGraph .remove-button {
@@ -558,13 +503,32 @@
         }
     }
 
+    // Keep the badge matching the highlight applied by applyTheme (utils.tsx) when a post menu is open
+    // (post--hovered, 8%) or the post has keyboard focus (a11y--active, 4%). Plain pointer hover also adds
+    // post--hovered, but the :hover rule above is more specific and sets both the background and badge to 4%.
+    &.post--hovered {
+        --status-badge-bg: color-mix(in srgb, var(--center-channel-color) 8%, var(--center-channel-bg));
+    }
+
+    &.a11y--active {
+        --status-badge-bg: color-mix(in srgb, var(--center-channel-color) 4%, var(--center-channel-bg));
+    }
+
     .hide-element {
         display: none;
     }
 
     &.post--editing {
+        --status-badge-bg: color-mix(in srgb, var(--button-bg) 8%, var(--center-channel-bg));
+
         overflow: visible;
         background-color: rgba(var(--button-bg-rgb), 0.08);
+
+        // While editing, post--hovered is also set and the themed `.app__body .post.post--hovered` rule
+        // (utils.tsx) paints the row grey (8%) over the tint above, so the badge must follow the grey
+        &.post--hovered {
+            --status-badge-bg: color-mix(in srgb, var(--center-channel-color) 8%, var(--center-channel-bg));
+        }
 
         .post--editing__wrapper {
             position: relative;
@@ -586,6 +550,10 @@
         .custom-textarea {
             max-height: calc(50vh - 40px);
             background-color: var(--center-channel-bg);
+
+            &.textbox-preview-area {
+                overflow-y: auto;
+            }
 
             &.custom-textarea--emoji-picker {
                 padding-right: 50px;
@@ -741,7 +709,8 @@
         }
 
         &.post--system {
-            .status {
+            .status,
+            .user-status-badge {
                 visibility: hidden;
             }
 
@@ -775,6 +744,10 @@
             .profile-icon {
                 display: none;
             }
+        }
+
+        .post-preview__header .col__name:has(.post__img) {
+            display: none;
         }
 
         .post__link {
@@ -827,18 +800,13 @@
         }
 
         .status-wrapper {
-            .status {
+            // Compact posts show the badge inline before the username, vertically centred on the name text
+            .user-status-badge {
                 position: relative;
-                top: 1px;
+                top: 4px;
                 right: auto;
                 bottom: auto;
                 left: -2px;
-                width: 13px;
-                height: 13px;
-            }
-
-            svg {
-                top: 1px;
             }
 
             &::after {
@@ -935,15 +903,6 @@
 
                 span {
                     display: none;
-
-                    &.post-image__archived-name {
-                        display: inline-flex;
-                    }
-
-                    &.post-image__archived-filename,
-                    &.post-image__archived-label {
-                        display: inline-block;
-                    }
                 }
 
                 svg {
@@ -1013,6 +972,8 @@
         color: rgba(var(--center-channel-color-rgb), 0.75);
         font-size: 11px;
         font-style: italic;
+        line-height: normal;
+
         -webkit-user-select: none; /* Chrome all / Safari all */
         -moz-user-select: none; /* Firefox all */
         -ms-user-select: none; /* IE 10+ */
@@ -1084,7 +1045,7 @@
 
     &.same--root {
         &.same--user {
-            padding: 0 0.5em 0 1.5em;
+            padding: 2px 0.5em 2px 1.5em;
 
             &:hover,
             &.post--hovered,
@@ -1145,6 +1106,10 @@
 
                     .col__name {
                         display: flex;
+                    }
+
+                    &.post--compact .post-preview__header .col__name:has(.post__img) {
+                        display: none;
                     }
 
                     .post__permalink {
@@ -1271,7 +1236,7 @@
             min-width: 0;
             flex: 0 auto;
             margin-right: 8px;
-            font-weight: 600;
+            font-weight: 630;
             gap: 8px;
             text-overflow: ellipsis;
 
@@ -1461,10 +1426,6 @@
             }
 
             li {
-                p {
-                    display: inline;
-                }
-
                 ul {
                     padding: 0 0 0 20px;
                     margin: 0;
@@ -1527,7 +1488,7 @@
         white-space: nowrap;
 
         a {
-            font-weight: bold;
+            font-weight: 600;
 
             &.user_name:hover {
                 text-decoration: none;
@@ -1650,12 +1611,6 @@
         position: relative;
         display: inline-block;
 
-        &:hover .image-preview-utility-buttons-container {
-            display: inline-block;
-        }
-    }
-
-    .small-image-utility-buttons-wrapper {
         &:hover .image-preview-utility-buttons-container {
             display: inline-block;
         }
@@ -1890,14 +1845,6 @@
             overflow: hidden;
         }
 
-        .post-message--collapsed.post-message-preview--overflow .post-message__text {
-            display: -webkit-box;
-            overflow: hidden;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 4;
-            text-overflow: ellipsis;
-        }
-
         .post-preview-collapse__show-more-button {
             padding: 0;
             border: none;
@@ -1986,7 +1933,7 @@
         margin: 0 8px;
         background: var(--center-channel-bg);
         font-size: 13px;
-        font-weight: bold;
+        font-weight: 600;
         line-height: 24px;
         transition: all 0.15s ease;
 
@@ -1999,7 +1946,7 @@
             top: 2px;
             margin-right: 5px;
             font-size: 1.4em;
-            font-weight: bold;
+            font-weight: 600;
 
             &.fa-angle-up {
                 top: 1px;
@@ -2067,6 +2014,21 @@
 
     .post-collapse__show-more {
         bottom: 10px;
+    }
+}
+
+// Permalink previews and other ellipsis ShowMore surfaces: soften the hard clip
+// with a bottom fade so truncated content reads as "more below".
+.post-message--collapsed.post-message-preview--overflow {
+    .post-message__text-container {
+        -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 82px), transparent calc(100% - 24px));
+        mask-image: linear-gradient(to bottom, black calc(100% - 82px), transparent calc(100% - 24px));
+    }
+
+    .post-preview-collapse__show-more-button {
+        position: absolute;
+        bottom: 0;
+        left: 0;
     }
 }
 
@@ -2277,13 +2239,18 @@
 }
 
 .app__body .app__content .post.post--highlight {
+    --status-badge-bg: rgb(var(--mention-highlight-bg-mixed-rgb));
+
     animation-delay: 5s;
     animation-duration: 2s;
     animation-fill-mode: forwards;
     animation-name: postHighlight;
+    background: rgba(var(--mention-highlight-bg-rgb), 0.5);
 }
 
 .post--pinned-or-flagged {
+    --status-badge-bg: rgb(var(--pinned-highlight-bg-mixed-rgb));
+
     background-color: rgb(var(--pinned-highlight-bg-mixed-rgb));
 
     .post-collapse {

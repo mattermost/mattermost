@@ -19,7 +19,6 @@ import {
 
 import * as TIMEOUTS from '@/fixtures/timeouts';
 
-
 describe('Upload Files - Audio', () => {
     before(() => {
         // # Create new team and new user and visit test channel
@@ -131,7 +130,7 @@ function testAudioFile(properties) {
 
     // * Download button should exist
     cy.get('@filePreviewModal').uiGetDownloadFilePreviewModal().then((downloadLink) => {
-        cy.wrap(downloadLink).parent().should('have.attr', 'download', fileName).then((link) => {
+        cy.wrap(downloadLink).should('have.attr', 'download', fileName).then((link) => {
             const fileAttachmentURL = link.attr('href');
 
             // * Verify that download link has correct name

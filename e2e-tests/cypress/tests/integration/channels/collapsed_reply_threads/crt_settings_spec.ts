@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Team} from '@mattermost/types/teams';
+import type {Team} from '@mattermost/types/teams';
 
 // ***************************************************************
 // - [#] indicates a test step (e.g. # Go to a page)
@@ -47,6 +47,6 @@ describe('Collapsed Reply Threads', () => {
         cy.visit(`/${testTeam.name}/threads`);
 
         // * should see No followed threads yet in H3 title
-        cy.get('h3.no-results__title').should('have.text', 'No followed threads yet');
+        cy.get('[data-testid="no-results-title"]').should('have.text', 'No followed threads yet');
     });
 });

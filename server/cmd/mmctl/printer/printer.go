@@ -62,6 +62,11 @@ func SetFormat(t string) {
 	printer.Format = t
 }
 
+// GetFormat returns the format for the final output of the printer
+func GetFormat() string {
+	return printer.Format
+}
+
 func SetCommand(cmd *cobra.Command) {
 	printer.cmd = cmd
 }
@@ -140,6 +145,15 @@ func PrintPreparedT(tpl *template.Template, v any) {
 // verb %+v
 func Print(v any) {
 	PrintT("{{printf \"%+v\" .}}", v)
+}
+
+// statLine pluralizes the parent command's name, which is already plural for
+// commands like "channel attributes list".
+func statLine(count int, entity, container string) string {
+	if !strings.HasSuffix(entity, "s") {
+		entity += "s"
+	}
+	return fmt.Sprintf("There are %d %s%s", count, entity, container)
 }
 
 // Flush writes the elements accumulated in the printer
@@ -223,7 +237,7 @@ func Flush() error {
 		if container != "" {
 			container = fmt.Sprintf(" on %s", container)
 		}
-		fmt.Fprintf(printer.eWriter, "There are %d %ss%s\n", len(printer.Lines), entity, container)
+		fmt.Fprintln(printer.eWriter, statLine(len(printer.Lines), entity, container))
 	}
 
 	return nil
@@ -256,7 +270,7 @@ func PrintWarning(msg string) {
 	if printer.Quiet {
 		return
 	}
-	fmt.Fprintf(printer.eWriter, "%s\n", color.YellowString("WARNING: %s", msg))
+	fmt.Fprintf(printer.eWriter, "%s\n", color.YellowString("WARNING: %s", SanitizeForTerminal(msg)))
 }
 
 func (p Printer) linesToBytes(opts printOpts) (b []byte, err error) {
@@ -323,6 +337,6 @@ func (p Printer) printBytes(b []byte, opts printOpts) error {
 
 func (p Printer) printErrors() {
 	for i := range printer.ErrorLines {
-		fmt.Fprintln(printer.eWriter, printer.ErrorLines[i])
+		fmt.Fprintln(printer.eWriter, SanitizeForTerminal(printer.ErrorLines[i]))
 	}
 }

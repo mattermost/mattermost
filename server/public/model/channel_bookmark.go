@@ -34,6 +34,7 @@ type ChannelBookmark struct {
 	ImageUrl    string              `json:"image_url,omitempty"`
 	Emoji       string              `json:"emoji,omitempty"`
 	Type        ChannelBookmarkType `json:"type"`
+	TargetId    string              `json:"target_id,omitempty"`
 	OriginalId  string              `json:"original_id,omitempty"`
 	ParentId    string              `json:"parent_id,omitempty"`
 }
@@ -48,6 +49,7 @@ func (o *ChannelBookmark) Auditable() map[string]any {
 		"owner_id":    o.OwnerId,
 		"file_id":     o.FileId,
 		"type":        o.Type,
+		"target_id":   o.TargetId,
 		"original_id": o.OriginalId,
 		"parent_id":   o.ParentId,
 	}
@@ -94,12 +96,20 @@ func (o *ChannelBookmark) IsValid() *AppError {
 		return NewAppError("ChannelBookmark.IsValid", "model.channel_bookmark.is_valid.owner_id.app_error", nil, "", http.StatusBadRequest)
 	}
 
-	if o.DisplayName == "" || utf8.RuneCountInString(o.DisplayName) > DisplayNameMaxRunes {
+	if o.DisplayName == "" {
 		return NewAppError("ChannelBookmark.IsValid", "model.channel_bookmark.is_valid.display_name.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if utf8.RuneCountInString(o.DisplayName) > DisplayNameMaxRunes {
+		return NewAppError("ChannelBookmark.IsValid", "model.channel_bookmark.is_valid.display_name.too_long.app_error", map[string]any{"MaxLength": DisplayNameMaxRunes}, "", http.StatusBadRequest)
 	}
 
 	if !(o.Type == ChannelBookmarkFile || o.Type == ChannelBookmarkLink) {
 		return NewAppError("ChannelBookmark.IsValid", "model.channel_bookmark.is_valid.type.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+	}
+
+	if o.TargetId != "" {
+		return NewAppError("ChannelBookmark.IsValid", "model.channel_bookmark.is_valid.target_id.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
 	if o.Type == ChannelBookmarkLink && o.FileId != "" {
@@ -172,6 +182,7 @@ func (o *ChannelBookmark) ToBookmarkWithFileInfo(f *FileInfo) *ChannelBookmarkWi
 			ImageUrl:    o.ImageUrl,
 			Emoji:       strings.Trim(o.Emoji, ":"),
 			Type:        o.Type,
+			TargetId:    o.TargetId,
 			OriginalId:  o.OriginalId,
 			ParentId:    o.ParentId,
 		},
@@ -281,6 +292,7 @@ type ChannelBookmarkAndFileInfo struct {
 	ImageUrl        string
 	Emoji           string
 	Type            ChannelBookmarkType
+	TargetId        string
 	OriginalId      string
 	ParentId        string
 	FileId          string
@@ -310,6 +322,7 @@ func (o *ChannelBookmarkAndFileInfo) ToChannelBookmarkWithFileInfo() *ChannelBoo
 			ImageUrl:    o.ImageUrl,
 			Emoji:       o.Emoji,
 			Type:        o.Type,
+			TargetId:    o.TargetId,
 			OriginalId:  o.OriginalId,
 			ParentId:    o.ParentId,
 		},

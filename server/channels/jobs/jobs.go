@@ -4,6 +4,7 @@
 package jobs
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -47,17 +48,34 @@ func (srv *JobServer) CreateJob(rctx request.CTX, jobType string, jobData map[st
 	return job, nil
 }
 
+// CreateJobOnce creates a job unless one of the same type is already pending or in progress. It
+// returns nil, and no error, when it created none.
 func (srv *JobServer) CreateJobOnce(rctx request.CTX, jobType string, jobData map[string]string) (*model.Job, *model.AppError) {
 	job, appErr := srv._createJob(rctx, jobType, jobData)
 	if appErr != nil {
 		return nil, appErr
 	}
 
-	if _, err := srv.Store.Job().SaveOnce(job); err != nil {
+	saved, err := srv.Store.Job().SaveOnce(job)
+	if err != nil {
 		return nil, model.NewAppError("CreateJob", "app.job.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	return job, nil
+	return saved, nil
+}
+
+func (srv *JobServer) CreateJobOnceByTypeAndData(rctx request.CTX, jobType string, jobData map[string]string, data map[string]string) (*model.Job, *model.AppError) {
+	job, appErr := srv._createJob(rctx, jobType, jobData)
+	if appErr != nil {
+		return nil, appErr
+	}
+
+	savedJob, err := srv.Store.Job().SaveOnceByTypeAndData(job, data)
+	if err != nil {
+		return nil, model.NewAppError("CreateJob", "app.job.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	return savedJob, nil
 }
 
 func (srv *JobServer) _createJob(rctx request.CTX, jobType string, jobData map[string]string) (*model.Job, *model.AppError) {
@@ -73,7 +91,12 @@ func (srv *JobServer) _createJob(rctx request.CTX, jobType string, jobData map[s
 		return nil, err
 	}
 
-	if srv.workers.Get(job.Type) == nil {
+	// A type with only a scheduler is valid: health_check is run by a worker set of
+	// its own on app servers, not by the framework, because a run collects
+	// diagnostics from the other nodes and job servers never join the cluster.
+	// If job servers join the cluster or go away, health_check can register a
+	// framework worker and this can require one again.
+	if srv.workers.Get(job.Type) == nil && srv.schedulers.Get(job.Type) == nil {
 		return nil, model.NewAppError("Job.IsValid", "model.job.is_valid.type.app_error", nil, "id="+job.Id, http.StatusBadRequest)
 	}
 
@@ -101,53 +124,100 @@ func (srv *JobServer) ClaimJob(job *model.Job) (*model.Job, *model.AppError) {
 		return nil, model.NewAppError("ClaimJob", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	if newJob != nil && srv.metrics != nil {
-		srv.metrics.IncrementJobActive(newJob.Type)
+	if newJob != nil {
+		if srv.metrics != nil {
+			srv.metrics.IncrementJobActive(newJob.Type)
+		}
+		srv.publishJobStatus(newJob, model.JobStatusInProgress)
 	}
 
 	return newJob, nil
+}
+
+func (srv *JobServer) publishJobStatus(job *model.Job, status string) {
+	if srv.publish == nil {
+		return
+	}
+	jobCopy := *job
+	jobCopy.Status = status
+	jobJSON, err := json.Marshal(&jobCopy)
+	if err != nil {
+		srv.logger.Warn("Failed to marshal job for WebSocket event", mlog.Err(err))
+		return
+	}
+	message := model.NewWebSocketEvent(model.WebsocketEventJobUpdated, "", "", "", nil, "")
+	message.Add("job", string(jobJSON))
+
+	var permission *model.Permission
+	if srv.readPermission != nil {
+		permission = srv.readPermission(job.Type)
+	}
+	// TODO: ContainsSensitiveData is set unconditionally as a temporary workaround for mixed-version
+	// cluster rollouts. Older nodes don't know about RequiredPermissions and silently drop it when
+	// decoding the cluster message, so this makes them fail closed (sysadmin-only) instead of
+	// broadcasting the unfiltered job to everyone. ShouldSendEvent on upgraded nodes ignores
+	// ContainsSensitiveData whenever RequiredPermissions is set. Remove once permission-scoped
+	// WebSocket delivery no longer needs to interoperate with pre-MM-69403 nodes.
+	message.GetBroadcast().ContainsSensitiveData = true
+	if permission != nil {
+		message.GetBroadcast().RequiredPermissions = []string{permission.Id}
+	}
+	srv.publish(message)
 }
 
 func (srv *JobServer) SetJobProgress(job *model.Job, progress int64) *model.AppError {
 	job.Status = model.JobStatusInProgress
 	job.Progress = progress
 
-	if _, err := srv.Store.Job().UpdateOptimistically(job, model.JobStatusInProgress); err != nil {
+	ret, err := srv.Store.Job().UpdateOptimistically(job, model.JobStatusInProgress)
+	if err != nil {
 		return model.NewAppError("SetJobProgress", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if ret != nil {
+		srv.publishJobStatus(ret, model.JobStatusInProgress)
 	}
 	return nil
 }
 
 func (srv *JobServer) SetJobWarning(job *model.Job) *model.AppError {
-	if _, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusWarning); err != nil {
+	ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusWarning)
+	if err != nil {
 		return model.NewAppError("SetJobWarning", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	return nil
-}
-
-func (srv *JobServer) SetJobSuccess(job *model.Job) *model.AppError {
-	if _, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusSuccess); err != nil {
-		return model.NewAppError("SetJobSuccess", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
 	if srv.metrics != nil {
 		srv.metrics.DecrementJobActive(job.Type)
 	}
 
+	srv.publishJobStatus(ret, model.JobStatusWarning)
+	return nil
+}
+
+func (srv *JobServer) SetJobSuccess(job *model.Job) *model.AppError {
+	ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusSuccess)
+	if err != nil {
+		return model.NewAppError("SetJobSuccess", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if srv.metrics != nil {
+		srv.metrics.DecrementJobActive(ret.Type)
+	}
+
+	srv.publishJobStatus(ret, model.JobStatusSuccess)
 	return nil
 }
 
 func (srv *JobServer) SetJobError(job *model.Job, jobError *model.AppError) *model.AppError {
 	if jobError == nil {
-		_, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusError)
+		ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusError)
 		if err != nil {
 			return model.NewAppError("SetJobError", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 
 		if srv.metrics != nil {
-			srv.metrics.DecrementJobActive(job.Type)
+			srv.metrics.DecrementJobActive(ret.Type)
 		}
 
+		srv.publishJobStatus(ret, model.JobStatusError)
 		return nil
 	}
 
@@ -163,48 +233,53 @@ func (srv *JobServer) SetJobError(job *model.Job, jobError *model.AppError) *mod
 	if wrapped := jobError.Unwrap(); wrapped != nil {
 		job.Data["error"] += " — " + wrapped.Error()
 	}
-	updated, err := srv.Store.Job().UpdateOptimistically(job, model.JobStatusInProgress)
+	ret, err := srv.Store.Job().UpdateOptimistically(job, model.JobStatusInProgress)
 	if err != nil {
 		return model.NewAppError("SetJobError", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	if updated && srv.metrics != nil {
+	if ret != nil && srv.metrics != nil {
 		srv.metrics.DecrementJobActive(job.Type)
 	}
 
-	if !updated {
-		updated, err = srv.Store.Job().UpdateOptimistically(job, model.JobStatusCancelRequested)
+	if ret == nil {
+		ret, err = srv.Store.Job().UpdateOptimistically(job, model.JobStatusCancelRequested)
 		if err != nil {
 			return model.NewAppError("SetJobError", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
-		if !updated {
+		if ret == nil {
 			return model.NewAppError("SetJobError", "jobs.set_job_error.update.error", nil, "id="+job.Id, http.StatusInternalServerError)
 		}
 	}
 
+	srv.publishJobStatus(ret, ret.Status)
 	return nil
 }
 
 func (srv *JobServer) SetJobCanceled(job *model.Job) *model.AppError {
-	if _, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusCanceled); err != nil {
+	ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusCanceled)
+	if err != nil {
 		return model.NewAppError("SetJobCanceled", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	if srv.metrics != nil {
-		srv.metrics.DecrementJobActive(job.Type)
+		srv.metrics.DecrementJobActive(ret.Type)
 	}
 
+	srv.publishJobStatus(ret, model.JobStatusCanceled)
 	return nil
 }
 
 func (srv *JobServer) SetJobPending(job *model.Job) *model.AppError {
-	if _, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusPending); err != nil {
+	ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusPending)
+	if err != nil {
 		return model.NewAppError("SetJobPending", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	if srv.metrics != nil {
-		srv.metrics.DecrementJobActive(job.Type)
+		srv.metrics.DecrementJobActive(ret.Type)
 	}
 
+	srv.publishJobStatus(ret, model.JobStatusPending)
 	return nil
 }
 
@@ -255,7 +330,7 @@ func (srv *JobServer) RequestCancellation(rctx request.CTX, jobId string) *model
 		if srv.metrics != nil {
 			srv.metrics.DecrementJobActive(newJob.Type)
 		}
-
+		srv.publishJobStatus(newJob, model.JobStatusCanceled)
 		return nil
 	}
 
@@ -265,6 +340,7 @@ func (srv *JobServer) RequestCancellation(rctx request.CTX, jobId string) *model
 	}
 
 	if newJob != nil {
+		srv.publishJobStatus(newJob, model.JobStatusCancelRequested)
 		return nil
 	}
 

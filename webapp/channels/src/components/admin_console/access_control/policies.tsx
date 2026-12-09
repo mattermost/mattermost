@@ -1,37 +1,42 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState, useEffect, useMemo, useCallback} from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import React, {useState, useEffect, useMemo, useCallback, type JSX} from 'react';
+import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
+import {DotsVerticalIcon, PlusIcon} from '@mattermost/compass-icons/components';
+import {Button} from '@mattermost/compass-ui/components/button';
+import {Icon} from '@mattermost/compass-ui/components/icon';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {GenericModal} from '@mattermost/components';
-import {Button} from '@mattermost/shared/components/button';
 import type {AccessControlPolicy} from '@mattermost/types/access_control';
+import {getAutoAddFromRules} from '@mattermost/types/access_control';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import type {Row, Column} from 'components/admin_console/data_grid/data_grid';
 import DataGrid from 'components/admin_console/data_grid/data_grid';
 import * as Menu from 'components/menu';
-import SectionNotice from 'components/section_notice';
+import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getHistory} from 'utils/browser_history';
 
+import {MASKED_VALUE_TOKEN_LITERAL} from './editors/shared';
+
 import './policies.scss';
 
-// The server emits the eight-dash masked-token sentinel inside raw CEL expressions
-// when masking values the caller cannot see (e.g. `attr == "--------"`). The full
-// visual AST carries a typed `has_masked_values` flag per condition, but on the
-// policies list page we only have the raw expression strings — so we detect masking
-// by the quoted token substring.
-const MASKED_VALUE_TOKEN_LITERAL = '"--------"';
+const PolicyMenuTrigger = Menu.createMenuIconButtonTrigger({size: 'small'});
 
 function policyHasMaskedValues(policy: AccessControlPolicy): boolean {
     return policy.rules?.some((rule) => rule.expression?.includes(MASKED_VALUE_TOKEN_LITERAL)) ?? false;
 }
 
 type Props = {
-    onPolicySelected?: (policy: AccessControlPolicy) => void;
+
+    // The second argument reports the policy's own auto-add setting so the team
+    // assignment flow can seed the team child's auto-add from the parent policy.
+    // Callers that don't need it can ignore the argument.
+    onPolicySelected?: (policy: AccessControlPolicy, autoAdd?: boolean) => void;
     onPoliciesLoaded?: (count: number) => void;
     simpleMode?: boolean;
     hideHeader?: boolean;
@@ -44,6 +49,21 @@ type Props = {
 };
 
 const PAGE_SIZE = 10;
+
+const panelMessages = defineMessages({
+    title: {
+        id: 'admin.access_control.policies.title',
+        defaultMessage: 'Membership Policies',
+    },
+    description: {
+        id: 'admin.access_control.policies.description',
+        defaultMessage: 'Create policies containing attribute-based membership rules and the channels they apply to.',
+    },
+    addPolicy: {
+        id: 'admin.access_control.policies.add_policy',
+        defaultMessage: 'Add policy',
+    },
+});
 
 export default function PolicyList(props: Props): JSX.Element {
     const [policies, setPolicies] = useState<AccessControlPolicy[]>([]);
@@ -103,7 +123,7 @@ export default function PolicyList(props: Props): JSX.Element {
             }
             props.onPoliciesLoaded?.(newTotal);
             return true;
-        } catch (error) {
+        } catch {
             setLoading(false);
             setSearchErrored(true);
             return false;
@@ -151,8 +171,10 @@ export default function PolicyList(props: Props): JSX.Element {
     };
 
     const getResources = (policy: AccessControlPolicy) => {
-        const childIds = policy.props?.child_ids as string[];
-        if (!childIds || childIds.length === 0) {
+        const channelCount = (policy.props?.channel_count as unknown as number) || 0;
+        const teamCount = (policy.props?.team_count as unknown as number) || 0;
+
+        if (channelCount === 0 && teamCount === 0) {
             return (
                 <FormattedMessage
                     id='admin.access_control.policies.resources.none'
@@ -161,14 +183,37 @@ export default function PolicyList(props: Props): JSX.Element {
             );
         }
 
+        const parts: React.ReactNode[] = [];
+        if (channelCount > 0) {
+            parts.push(
+                <FormattedMessage
+                    key='channels'
+                    id='admin.access_control.policies.resources.channels'
+                    defaultMessage='{count, number} {count, plural, one {channel} other {channels}}'
+                    values={{count: channelCount}}
+                />,
+            );
+        }
+        if (teamCount > 0) {
+            parts.push(
+                <FormattedMessage
+                    key='teams'
+                    id='admin.access_control.policies.resources.teams'
+                    defaultMessage='{count, number} {count, plural, one {team} other {teams}}'
+                    values={{count: teamCount}}
+                />,
+            );
+        }
+
         return (
-            <FormattedMessage
-                id='admin.access_control.policies.resources.channels'
-                defaultMessage='{count, number} {count, plural, one {channel} other {channels}}'
-                values={{
-                    count: childIds.length,
-                }}
-            />
+            <>
+                {parts.map((part, index) => (
+                    <React.Fragment key={index}>
+                        {index > 0 && ', '}
+                        {part}
+                    </React.Fragment>
+                ))}
+            </>
         );
     };
 
@@ -206,6 +251,11 @@ export default function PolicyList(props: Props): JSX.Element {
     }, [pendingDeletePolicy, search, intl]);
 
     const getRows = (): Row[] => {
+        const policyMenuLabel = intl.formatMessage({
+            id: 'admin.access_control.policies.menu.aria_label',
+            defaultMessage: 'Policy actions menu',
+        });
+
         return policies.map((policy: AccessControlPolicy) => {
             const descriptionId = `customDescription-${policy.id}`;
             const appliedToId = `customAppliedTo-${policy.id}`;
@@ -233,26 +283,25 @@ export default function PolicyList(props: Props): JSX.Element {
                                 <Menu.Container
                                     menuButton={{
                                         id: `policy-menu-${policy.id}`,
-                                        class: 'policy-menu-button',
-                                        children: (
-                                            <i className='icon icon-dots-vertical'/>
-                                        ),
+                                        as: PolicyMenuTrigger,
+                                        'aria-label': policyMenuLabel,
+                                        children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                                    }}
+                                    menuButtonTooltip={{
+                                        text: policyMenuLabel,
                                     }}
                                     menu={{
                                         id: `policy-menu-dropdown-${policy.id}`,
-                                        'aria-label': intl.formatMessage({
-                                            id: 'admin.access_control.policies.menu.aria_label',
-                                            defaultMessage: 'Policy actions menu',
-                                        }),
+                                        'aria-label': policyMenuLabel,
                                     }}
                                 >
                                     <Menu.Item
                                         id={`policy-menu-edit-${policy.id}`}
                                         onClick={() => {
                                             if (props.onPolicySelected) {
-                                                props.onPolicySelected(policy);
+                                                props.onPolicySelected(policy, getAutoAddFromRules(policy.rules));
                                             } else {
-                                                history.push(`/admin_console/system_attributes/attribute_based_access_control/edit_policy/${policy.id}`);
+                                                history.push(`/admin_console/system_attributes/membership_policies/edit_policy/${policy.id}`);
                                             }
                                         }}
                                         leadingElement={<i className='icon icon-pencil-outline'/>}
@@ -290,7 +339,7 @@ export default function PolicyList(props: Props): JSX.Element {
                 },
                 onClick: () => {
                     if (props.onPolicySelected) {
-                        props.onPolicySelected(policy);
+                        props.onPolicySelected(policy, getAutoAddFromRules(policy.rules));
                     } else {
                         history.push(`/admin_console/system_attributes/membership_policies/edit_policy/${policy.id}`);
                     }
@@ -300,7 +349,7 @@ export default function PolicyList(props: Props): JSX.Element {
     };
 
     const getColumns = (): Column[] => {
-        return [
+        const columns: Column[] = [
             {
                 name: (
                     <FormattedMessage
@@ -322,15 +371,18 @@ export default function PolicyList(props: Props): JSX.Element {
                 textAlign: 'center',
                 width: 4,
             },
-            {
-                name: (
-                    <span/>
-                ),
-                field: 'actions',
-                className: 'actions-column',
-                width: 1,
-            },
         ];
+
+        columns.push({
+            name: (
+                <span/>
+            ),
+            field: 'actions',
+            className: 'actions-column',
+            width: 1,
+        });
+
+        return columns;
     };
 
     const getPaginationProps = () => {
@@ -394,112 +446,111 @@ export default function PolicyList(props: Props): JSX.Element {
         minHeight: `${rows.length * 40}px`,
     };
 
-    return (
-        <div className='PolicyTable'>
-            {!props.simpleMode && !props.hideHeader && (
-                <div className='policy-header'>
-                    <div className='policy-header-text'>
-                        <h1>
-                            <FormattedMessage
-                                id='admin.access_control.policies.title'
-                                defaultMessage='Membership Policies'
-                            />
-                        </h1>
-                        <p>
-                            <FormattedMessage
-                                id='admin.access_control.policies.description'
-                                defaultMessage='Create policies containing attribute-based membership rules and the channels they apply to.'
-                            />
-                        </p>
-                    </div>
-                    <Button
-                        emphasis='primary'
-                        onClick={() => {
-                            history.push('/admin_console/system_attributes/membership_policies/edit_policy');
-                        }}
-                    >
-                        <i className='icon icon-plus'/>
-                        <span>
-                            <FormattedMessage
-                                id='admin.access_control.policies.add_policy'
-                                defaultMessage='Add policy'
-                            />
-                        </span>
-                    </Button>
-                </div>
-            )}
-            <DataGrid
-                columns={columns}
-                rows={rows}
-                loading={loading}
-                startCount={startCount}
-                endCount={endCount}
-                total={total}
-                onSearch={onSearch}
-                term={search}
-                placeholderEmpty={placeholderEmpty}
-                rowsContainerStyles={rowsContainerStyles}
-                nextPage={nextPage}
-                previousPage={previousPage}
-                extraComponent={props.showRefreshButton ? (
-                    <button
-                        className='style--none policy-refresh-btn'
-                        onClick={() => fetchPolicies(search, '', true)}
-                        aria-label={intl.formatMessage({id: 'admin.access_control.policies.refresh', defaultMessage: 'Refresh list'})}
-                        title={intl.formatMessage({id: 'admin.access_control.policies.refresh', defaultMessage: 'Refresh list'})}
-                    >
-                        <i className='icon icon-refresh'/>
-                    </button>
-                ) : undefined}
-            />
-            {pendingDeletePolicy && (
-                <GenericModal
-                    onExited={() => {
-                        setPendingDeletePolicy(null);
-                        setDeleteError(null);
-                    }}
-                    handleConfirm={confirmDelete}
-                    handleCancel={() => {
-                        setPendingDeletePolicy(null);
-                        setDeleteError(null);
-                    }}
-                    modalHeaderText={
-                        <FormattedMessage
-                            id='admin.access_control.policy.edit_policy.delete_confirmation.title'
-                            defaultMessage='Confirm Policy Deletion'
-                        />
-                    }
-                    confirmButtonText={
-                        <FormattedMessage
-                            id='admin.access_control.policy.edit_policy.delete_confirmation.confirm_button'
-                            defaultMessage='Delete Policy'
-                        />
-                    }
-                    confirmButtonVariant='destructive'
-                    compassDesign={true}
+    const dataGrid = (
+        <DataGrid
+            columns={columns}
+            rows={rows}
+            loading={loading}
+            startCount={startCount}
+            endCount={endCount}
+            total={total}
+            onSearch={onSearch}
+            term={search}
+            placeholderEmpty={placeholderEmpty}
+            rowsContainerStyles={rowsContainerStyles}
+            nextPage={nextPage}
+            previousPage={previousPage}
+            extraComponent={props.showRefreshButton ? (
+                <button
+                    className='style--none policy-refresh-btn'
+                    onClick={() => fetchPolicies(search, '', true)}
+                    aria-label={intl.formatMessage({id: 'admin.access_control.policies.refresh', defaultMessage: 'Refresh list'})}
+                    title={intl.formatMessage({id: 'admin.access_control.policies.refresh', defaultMessage: 'Refresh list'})}
                 >
-                    <>
-                        <FormattedMessage
-                            id='admin.access_control.policy.edit_policy.delete_confirmation.message'
-                            defaultMessage='Are you sure you want to delete this policy? This action cannot be undone.'
-                        />
-                        {deleteError && (
-                            <div className='admin-console__warning-notice EditPolicy__masked-values-warning'>
-                                <SectionNotice
-                                    type='danger'
-                                    title={
-                                        <FormattedMessage
-                                            id='admin.access_control.delete_policy.error_title'
-                                            defaultMessage='Unable to delete policy'
-                                        />
-                                    }
-                                    text={deleteError}
+                    <i className='icon icon-refresh'/>
+                </button>
+            ) : undefined}
+        />
+    );
+
+    const deleteModal = pendingDeletePolicy && (
+        <GenericModal
+            onExited={() => {
+                setPendingDeletePolicy(null);
+                setDeleteError(null);
+            }}
+            handleConfirm={confirmDelete}
+            handleCancel={() => {
+                setPendingDeletePolicy(null);
+                setDeleteError(null);
+            }}
+            modalHeaderText={
+                <FormattedMessage
+                    id='admin.access_control.policy.edit_policy.delete_confirmation.title'
+                    defaultMessage='Confirm Policy Deletion'
+                />
+            }
+            confirmButtonText={
+                <FormattedMessage
+                    id='admin.access_control.policy.edit_policy.delete_confirmation.confirm_button'
+                    defaultMessage='Delete Policy'
+                />
+            }
+            destructive={true}
+            compassDesign={true}
+        >
+            <>
+                <FormattedMessage
+                    id='admin.access_control.policy.edit_policy.delete_confirmation.message'
+                    defaultMessage='Are you sure you want to delete this policy? This action cannot be undone.'
+                />
+                {deleteError && (
+                    <div className='admin-console__warning-notice EditPolicy__masked-values-warning'>
+                        <SectionNotice
+                            type='danger'
+                            title={
+                                <FormattedMessage
+                                    id='admin.access_control.delete_policy.error_title'
+                                    defaultMessage='Unable to delete policy'
                                 />
-                            </div>
-                        )}
-                    </>
-                </GenericModal>
-            )}
-        </div>
+                            }
+                            description={deleteError}
+                        />
+                    </div>
+                )}
+            </>
+        </GenericModal>
+    );
+
+    if (props.simpleMode || props.hideHeader) {
+        return (
+            <div className='PolicyTable'>
+                {dataGrid}
+                {deleteModal}
+            </div>
+        );
+    }
+
+    return (
+        <AdminPanel
+            id='membership_policies'
+            className='PolicyTable'
+            title={panelMessages.title}
+            subtitle={panelMessages.description}
+            button={
+                <Button
+                    emphasis='primary'
+                    onClick={() => {
+                        history.push('/admin_console/system_attributes/membership_policies/edit_policy');
+                    }}
+                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                >
+                    <FormattedMessage {...panelMessages.addPolicy}/>
+                </Button>
+            }
+        >
+            {dataGrid}
+            {deleteModal}
+        </AdminPanel>
     );
 }

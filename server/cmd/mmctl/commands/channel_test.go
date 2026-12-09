@@ -5,8 +5,10 @@ package commands
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/hashicorp/go-multierror"
 	"github.com/mattermost/mattermost/server/public/model"
@@ -17,6 +19,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
+	"go.uber.org/mock/gomock"
 )
 
 const (
@@ -382,6 +385,202 @@ func (s *MmctlUnitTestSuite) TestModifyChannelCmdF() {
 		s.Require().NoError(err)
 		s.Len(printer.GetLines(), 0)
 		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("attribute flag", func() {
+		f := newChannelAttributeFixture()
+		secret := optionIDOf(f.classification, "Secret")
+		f.program.Attrs["required"] = true
+
+		channel := &model.Channel{Id: model.NewId(), Name: "town-hall", Type: model.ChannelTypeOpen}
+		classificationItem := model.PropertyValuePatchItem{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)}
+
+		newModifyCmd := func(public, private bool, attributes ...string) *cobra.Command {
+			cmd := newTestCmd(s.T(), ModifyChannelCmd)
+			s.Require().NoError(cmd.Flags().Set("public", strconv.FormatBool(public)))
+			s.Require().NoError(cmd.Flags().Set("private", strconv.FormatBool(private)))
+			for _, attribute := range attributes {
+				s.Require().NoError(cmd.Flags().Set("attribute", attribute))
+			}
+			return cmd
+		}
+		expectChannel := func() {
+			s.client.
+				EXPECT().
+				GetChannel(context.TODO(), channel.Id).
+				Return(channel, &model.Response{}, nil).
+				Times(1)
+		}
+		expectRead := func(values ...*model.PropertyValue) {
+			s.client.
+				EXPECT().
+				GetPropertyValues(context.TODO(), model.AccessControlPropertyGroupName, model.PropertyFieldObjectTypeChannel, channel.Id, model.PropertyValueSearch{PerPage: channelAttributeValuesPageSize}).
+				Return(values, &model.Response{}, nil).
+				Times(1)
+		}
+
+		s.Run("without the flag only UpdateChannelPrivacy is called", func() {
+			printer.Clean()
+			expectChannel()
+			s.client.
+				EXPECT().
+				UpdateChannelPrivacy(context.TODO(), channel.Id, model.ChannelTypePrivate).
+				Return(channel, &model.Response{}, nil).
+				Times(1)
+
+			s.Require().NoError(modifyChannelCmdF(s.client, newModifyCmd(false, true), []string{channel.Id}))
+		})
+
+		s.Run("public with the flag is an error before any request", func() {
+			printer.Clean()
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(true, false, "Classification=Secret"), []string{channel.Id})
+			s.Require().EqualError(err, "--attribute can be used only with --private")
+		})
+
+		s.Run("the flag without private or public is an error before any request", func() {
+			printer.Clean()
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(false, false, "Classification=Secret"), []string{channel.Id})
+			s.Require().EqualError(err, "you must specify only one of --public or --private")
+		})
+
+		s.Run("makes the channel private with the resolved values and reads them back", func() {
+			printer.Clean()
+			expectChannel()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			s.client.
+				EXPECT().
+				UpdateChannelPrivacyWithPropertyValues(context.TODO(), channel.Id, model.ChannelTypePrivate, []model.PropertyValuePatchItem{classificationItem}).
+				Return(channel, &model.Response{}, nil).
+				Times(1)
+			expectRead(&model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)})
+
+			s.Require().NoError(modifyChannelCmdF(s.client, newModifyCmd(false, true, "classification=secret"), []string{channel.Id}))
+			s.Require().Empty(printer.GetLines())
+		})
+
+		s.Run("an unknown option sends no privacy request", func() {
+			printer.Clean()
+			expectChannel()
+			s.expectChannelAttributeFieldSearch(f.fields())
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(false, true, "Classification=Nope"), []string{channel.Id})
+			s.Require().Error(err)
+		})
+
+		s.Run("an already private channel with the flag is an error before any write", func() {
+			printer.Clean()
+			private := &model.Channel{Id: model.NewId(), Name: "ops", Type: model.ChannelTypePrivate}
+			s.client.
+				EXPECT().
+				GetChannel(context.TODO(), private.Id).
+				Return(private, &model.Response{}, nil).
+				Times(1)
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(false, true, "Classification=Secret"), []string{private.Id})
+			s.Require().EqualError(err, `channel "`+private.Id+`" is already private; set its attribute values with "mmctl channel attributes set"`)
+		})
+
+		s.Run("a missing attribute error names the required attributes the channel lacks", func() {
+			printer.Clean()
+			expectChannel()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			missingRequired := model.NewAppError("updateChannelPrivacy", missingRequiredAttributesErrorID, nil, "", http.StatusBadRequest)
+			missingRequired.Message = "This channel is missing required attributes."
+			s.client.
+				EXPECT().
+				UpdateChannelPrivacyWithPropertyValues(context.TODO(), channel.Id, model.ChannelTypePrivate, []model.PropertyValuePatchItem{classificationItem}).
+				Return(nil, &model.Response{}, missingRequired).
+				Times(1)
+			expectRead()
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(false, true, "Classification=Secret"), []string{channel.Id})
+			s.Require().Error(err)
+			s.Require().Contains(err.Error(), "This channel is missing required attributes.")
+			s.Require().Contains(err.Error(), "Required channel attributes that may be missing: Program\n")
+		})
+
+		s.Run("without the flag a missing attribute error skips the attributes the channel holds", func() {
+			printer.Clean()
+			expectChannel()
+			missingRequired := model.NewAppError("updateChannelPrivacy", missingRequiredAttributesErrorID, nil, "", http.StatusBadRequest)
+			missingRequired.Message = "This channel is missing required attributes."
+			gomock.InOrder(
+				s.client.
+					EXPECT().
+					UpdateChannelPrivacy(context.TODO(), channel.Id, model.ChannelTypePrivate).
+					Return(nil, &model.Response{}, missingRequired).
+					Times(1),
+				s.client.
+					EXPECT().
+					SearchPropertyFields(context.TODO(), model.AccessControlPropertyGroupName, gomock.Any()).
+					Return(f.fields(), &model.Response{StatusCode: http.StatusOK}, nil).
+					Times(1),
+			)
+			expectRead(&model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)})
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(false, true), []string{channel.Id})
+			s.Require().Error(err)
+			s.Require().Contains(err.Error(), "failed to update channel (")
+			s.Require().Contains(err.Error(), "This channel is missing required attributes.")
+			s.Require().Contains(err.Error(), "Required channel attributes that may be missing: Program\n")
+			s.Require().NotContains(err.Error(), "Classification")
+		})
+
+		s.Run("without the flag a failed field search leaves only the server error", func() {
+			printer.Clean()
+			expectChannel()
+			missingRequired := model.NewAppError("updateChannelPrivacy", missingRequiredAttributesErrorID, nil, "", http.StatusBadRequest)
+			missingRequired.Message = "This channel is missing required attributes."
+			s.client.
+				EXPECT().
+				UpdateChannelPrivacy(context.TODO(), channel.Id, model.ChannelTypePrivate).
+				Return(nil, &model.Response{}, missingRequired).
+				Times(1)
+			s.client.
+				EXPECT().
+				SearchPropertyFields(context.TODO(), model.AccessControlPropertyGroupName, gomock.Any()).
+				Return(nil, &model.Response{StatusCode: http.StatusNotFound}, errors.New("not found")).
+				Times(1)
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(false, true), []string{channel.Id})
+			s.Require().Error(err)
+			s.Require().Equal(`failed to update channel ("`+channel.Id+`") privacy: `+missingRequired.Error(), err.Error())
+		})
+
+		s.Run("without the flag another server error makes no field search", func() {
+			printer.Clean()
+			expectChannel()
+			forbidden := model.NewAppError("updateChannelPrivacy", "api.context.permissions.app_error", nil, "", http.StatusForbidden)
+			s.client.
+				EXPECT().
+				UpdateChannelPrivacy(context.TODO(), channel.Id, model.ChannelTypePrivate).
+				Return(nil, &model.Response{}, forbidden).
+				Times(1)
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(false, true), []string{channel.Id})
+			s.Require().EqualError(err, `failed to update channel ("`+channel.Id+`") privacy: `+forbidden.Error())
+		})
+
+		s.Run("a read-back that doesn't hold the values is an error", func() {
+			printer.Clean()
+			f.classification.Permissions = &model.Permissions{}
+			defer func() { f.classification.Permissions = nil }()
+			expectChannel()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			s.client.
+				EXPECT().
+				UpdateChannelPrivacyWithPropertyValues(context.TODO(), channel.Id, model.ChannelTypePrivate, []model.PropertyValuePatchItem{classificationItem}).
+				Return(channel, &model.Response{}, nil).
+				Times(1)
+			for range readBackAttempts {
+				expectRead()
+			}
+
+			err := modifyChannelCmdF(s.client, newModifyCmd(false, true, "Classification=Secret"), []string{channel.Id})
+			s.Require().ErrorContains(err, "the channel was updated, but the server didn't save the attribute values")
+		})
 	})
 }
 
@@ -798,6 +997,130 @@ func (s *MmctlUnitTestSuite) TestListChannelsCmd() {
 		s.Len(printer.GetLines(), 2)
 		s.Require().Equal(printer.GetLines()[0], publicChannel1)
 		s.Require().Equal(printer.GetLines()[1], publicChannel2)
+	})
+
+	s.Run("Show channel IDs with --show-ids", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+		defer printer.SetFormat(printer.FormatJSON)
+
+		args := []string{teamID}
+		cmd := &cobra.Command{}
+		cmd.Flags().Bool("show-ids", true, "")
+
+		team := &model.Team{
+			Id: teamID,
+		}
+
+		publicChannel := &model.Channel{Id: "publicChannelId1", Name: "publicChannel1"}
+		archivedChannel := &model.Channel{Id: "archivedChannelId1", Name: "archivedChannel1"}
+		privateChannel := &model.Channel{Id: "privateChannelId1", Name: "privateChannel1"}
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), teamID, "").
+			Return(team, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetPublicChannelsForTeam(context.TODO(), teamID, 0, web.PerPageMaximum, "").
+			Return([]*model.Channel{publicChannel}, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetPublicChannelsForTeam(context.TODO(), teamID, 1, web.PerPageMaximum, "").
+			Return(emptyChannels, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetDeletedChannelsForTeam(context.TODO(), teamID, 0, web.PerPageMaximum, "").
+			Return([]*model.Channel{archivedChannel}, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetDeletedChannelsForTeam(context.TODO(), teamID, 1, web.PerPageMaximum, "").
+			Return(emptyChannels, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetPrivateChannelsForTeam(context.TODO(), teamID, 0, web.PerPageMaximum, "").
+			Return([]*model.Channel{privateChannel}, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetPrivateChannelsForTeam(context.TODO(), teamID, 1, web.PerPageMaximum, "").
+			Return(emptyChannels, &model.Response{}, nil).
+			Times(1)
+
+		err := listChannelsCmdF(s.client, cmd, args)
+
+		s.Require().Nil(err)
+		s.Len(printer.GetErrorLines(), 0)
+		s.Len(printer.GetLines(), 3)
+		s.Require().Equal("publicChannelId1: publicChannel1", printer.GetLines()[0])
+		s.Require().Equal("archivedChannelId1: archivedChannel1 (archived)", printer.GetLines()[1])
+		s.Require().Equal("privateChannelId1: privateChannel1 (private)", printer.GetLines()[2])
+	})
+
+	s.Run("Omit channel IDs without --show-ids", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+		defer printer.SetFormat(printer.FormatJSON)
+
+		args := []string{teamID}
+		cmd := &cobra.Command{}
+
+		team := &model.Team{
+			Id: teamID,
+		}
+
+		publicChannel := &model.Channel{Id: "publicChannelId1", Name: "publicChannel1"}
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), teamID, "").
+			Return(team, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetPublicChannelsForTeam(context.TODO(), teamID, 0, web.PerPageMaximum, "").
+			Return([]*model.Channel{publicChannel}, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetPublicChannelsForTeam(context.TODO(), teamID, 1, web.PerPageMaximum, "").
+			Return(emptyChannels, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetDeletedChannelsForTeam(context.TODO(), teamID, 0, web.PerPageMaximum, "").
+			Return(emptyChannels, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetPrivateChannelsForTeam(context.TODO(), teamID, 0, web.PerPageMaximum, "").
+			Return(emptyChannels, &model.Response{}, nil).
+			Times(1)
+
+		err := listChannelsCmdF(s.client, cmd, args)
+
+		s.Require().Nil(err)
+		s.Len(printer.GetErrorLines(), 0)
+		s.Len(printer.GetLines(), 1)
+		s.Require().Equal("publicChannel1", printer.GetLines()[0])
+	})
+
+	s.Run("show-ids flag is registered on the command", func() {
+		flag := ListChannelsCmd.Flags().Lookup("show-ids")
+		s.Require().NotNil(flag)
+		s.Require().Equal("i", flag.Shorthand)
+		s.Require().Equal("false", flag.DefValue)
 	})
 
 	s.Run("Team with archived channels", func() {
@@ -1899,6 +2222,190 @@ func (s *MmctlUnitTestSuite) TestUnarchiveChannelCmdF() {
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 1)
 	})
+
+	s.Run("attribute flag", func() {
+		f := newChannelAttributeFixture()
+		secret := optionIDOf(f.classification, "Secret")
+		f.program.Attrs["required"] = true
+
+		first := &model.Channel{Id: model.NewId(), Name: "first"}
+		second := &model.Channel{Id: model.NewId(), Name: "second"}
+		classificationItem := model.PropertyValuePatchItem{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)}
+		items := []model.PropertyValuePatchItem{classificationItem}
+
+		newUnarchiveCmd := func(attributes ...string) *cobra.Command {
+			cmd := newTestCmd(s.T(), UnarchiveChannelCmd)
+			for _, attribute := range attributes {
+				s.Require().NoError(cmd.Flags().Set("attribute", attribute))
+			}
+			return cmd
+		}
+		expectChannels := func(channels ...*model.Channel) {
+			for _, channel := range channels {
+				s.client.
+					EXPECT().
+					GetChannel(context.TODO(), channel.Name).
+					Return(channel, &model.Response{}, nil).
+					Times(1)
+			}
+		}
+		expectRead := func(channel *model.Channel, values ...*model.PropertyValue) {
+			s.client.
+				EXPECT().
+				GetPropertyValues(context.TODO(), model.AccessControlPropertyGroupName, model.PropertyFieldObjectTypeChannel, channel.Id, model.PropertyValueSearch{PerPage: channelAttributeValuesPageSize}).
+				Return(values, &model.Response{}, nil).
+				Times(1)
+		}
+		held := &model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)}
+
+		s.Run("restores every channel with the values resolved once", func() {
+			printer.Clean()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			expectChannels(first, second)
+			for _, channel := range []*model.Channel{first, second} {
+				s.client.
+					EXPECT().
+					RestoreChannelWithPropertyValues(context.TODO(), channel.Id, items).
+					Return(channel, &model.Response{}, nil).
+					Times(1)
+				expectRead(channel, held)
+			}
+
+			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd("Classification=Secret"), []string{first.Name, second.Name})
+			s.Require().NoError(err)
+			s.Require().Empty(printer.GetErrorLines())
+		})
+
+		s.Run("one failure doesn't stop the rest and names the failing channel", func() {
+			printer.Clean()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			expectChannels(first, second)
+			missingRequired := model.NewAppError("restoreChannel", missingRequiredAttributesErrorID, nil, "", http.StatusBadRequest)
+			missingRequired.Message = "This channel is missing required attributes."
+			s.client.
+				EXPECT().
+				RestoreChannelWithPropertyValues(context.TODO(), first.Id, items).
+				Return(nil, &model.Response{}, missingRequired).
+				Times(1)
+			expectRead(first)
+			s.client.
+				EXPECT().
+				RestoreChannelWithPropertyValues(context.TODO(), second.Id, items).
+				Return(second, &model.Response{}, nil).
+				Times(1)
+			expectRead(second, held)
+
+			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd("Classification=Secret"), []string{first.Name, second.Name})
+			s.Require().Error(err)
+			s.Require().Contains(err.Error(), "Unable to unarchive channel 'first'")
+			s.Require().NotContains(err.Error(), "'second'")
+			s.Require().Contains(err.Error(), "Required channel attributes that may be missing: Program\n")
+			s.Require().Len(printer.GetErrorLines(), 1)
+		})
+
+		s.Run("without the flag each refused channel gets the hint and the fields are fetched once", func() {
+			printer.Clean()
+			expectChannels(first, second)
+			missingRequired := model.NewAppError("restoreChannel", missingRequiredAttributesErrorID, nil, "", http.StatusBadRequest)
+			missingRequired.Message = "This channel is missing required attributes."
+			s.client.
+				EXPECT().
+				RestoreChannel(context.TODO(), first.Id).
+				Return(nil, &model.Response{}, missingRequired).
+				Times(1)
+			s.expectChannelAttributeFieldSearch(f.fields())
+			expectRead(first)
+			s.client.
+				EXPECT().
+				RestoreChannel(context.TODO(), second.Id).
+				Return(nil, &model.Response{}, missingRequired).
+				Times(1)
+			expectRead(second, held)
+
+			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd(), []string{first.Name, second.Name})
+			s.Require().Error(err)
+			s.Require().Contains(err.Error(), "Unable to unarchive channel 'first'")
+			s.Require().Contains(err.Error(), "Unable to unarchive channel 'second'")
+			s.Require().Contains(err.Error(), "Required channel attributes that may be missing: Classification, Program\n")
+			s.Require().Contains(err.Error(), "Required channel attributes that may be missing: Program\n")
+			s.Require().Len(printer.GetErrorLines(), 2)
+		})
+
+		s.Run("without the flag a failed field search leaves only the server error", func() {
+			printer.Clean()
+			expectChannels(first)
+			missingRequired := model.NewAppError("restoreChannel", missingRequiredAttributesErrorID, nil, "", http.StatusBadRequest)
+			missingRequired.Message = "This channel is missing required attributes."
+			s.client.
+				EXPECT().
+				RestoreChannel(context.TODO(), first.Id).
+				Return(nil, &model.Response{}, missingRequired).
+				Times(1)
+			s.client.
+				EXPECT().
+				SearchPropertyFields(context.TODO(), model.AccessControlPropertyGroupName, gomock.Any()).
+				Return(nil, &model.Response{StatusCode: http.StatusNotFound}, errors.New("not found")).
+				Times(1)
+
+			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd(), []string{first.Name})
+			s.Require().EqualError(err, "1 error occurred:\n\t* Unable to unarchive channel 'first'. Error: "+missingRequired.Error()+"\n\n")
+		})
+
+		s.Run("without the flag another server error makes no field search", func() {
+			printer.Clean()
+			expectChannels(first)
+			forbidden := model.NewAppError("restoreChannel", "api.context.permissions.app_error", nil, "", http.StatusForbidden)
+			s.client.
+				EXPECT().
+				RestoreChannel(context.TODO(), first.Id).
+				Return(nil, &model.Response{}, forbidden).
+				Times(1)
+
+			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd(), []string{first.Name})
+			s.Require().ErrorContains(err, "Unable to unarchive channel 'first'. Error: "+forbidden.Error())
+		})
+
+		s.Run("a read-back that doesn't hold the values is a failure of that channel", func() {
+			printer.Clean()
+			f.classification.Permissions = &model.Permissions{}
+			defer func() { f.classification.Permissions = nil }()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			expectChannels(first)
+			s.client.
+				EXPECT().
+				RestoreChannelWithPropertyValues(context.TODO(), first.Id, items).
+				Return(first, &model.Response{}, nil).
+				Times(1)
+			for range readBackAttempts {
+				expectRead(first)
+			}
+
+			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd("Classification=Secret"), []string{first.Name})
+			s.Require().ErrorContains(err, "the channel was unarchived, but the server didn't save the attribute values")
+			s.Require().Len(printer.GetErrorLines(), 1)
+		})
+
+		s.Run("an unknown option sends no request for any channel", func() {
+			printer.Clean()
+			s.expectChannelAttributeFieldSearch(f.fields())
+
+			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd("Classification=Nope"), []string{first.Name, second.Name})
+			s.Require().Error(err)
+			s.Require().Empty(printer.GetErrorLines())
+		})
+
+		s.Run("a flag-off server stops before any write", func() {
+			printer.Clean()
+			s.client.
+				EXPECT().
+				SearchPropertyFields(context.TODO(), model.AccessControlPropertyGroupName, gomock.Any()).
+				Return(nil, &model.Response{StatusCode: http.StatusNotFound}, errors.New("not found")).
+				Times(1)
+
+			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd("Classification=Secret"), []string{first.Name})
+			s.Require().EqualError(err, "channel attributes aren't enabled on this server")
+		})
+	})
 }
 
 func (s *MmctlUnitTestSuite) TestRenameChannelCmd() {
@@ -2455,6 +2962,12 @@ func (s *MmctlUnitTestSuite) TestMoveChannelCmdF() {
 
 		s.client.
 			EXPECT().
+			GetChannelMembers(context.TODO(), mockChannel.Id, 0, DefaultPageSize, "").
+			Return(model.ChannelMembers{}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
 			MoveChannel(context.TODO(), mockChannel.Id, mockTeam1.Id, false).
 			Return(&mockChannel, &model.Response{}, nil).
 			Times(1)
@@ -2549,6 +3062,12 @@ func (s *MmctlUnitTestSuite) TestMoveChannelCmdF() {
 
 		s.client.
 			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 0, DefaultPageSize, "").
+			Return(model.ChannelMembers{}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
 			MoveChannel(context.TODO(), channelID, mockTeam1.Id, false).
 			Return(nil, &model.Response{}, errors.New("some-error")).
 			Times(1)
@@ -2558,6 +3077,341 @@ func (s *MmctlUnitTestSuite) TestMoveChannelCmdF() {
 		expected = multierror.Append(expected, fmt.Errorf("unable to move channel %q: some-error", "some-name"))
 
 		s.Require().EqualError(err, expected.Error())
+	})
+
+	s.Run("List the missing users and skip the move when they are not in the destination team", func() {
+		printer.Clean()
+
+		dstTeamID := "destination-team-id"
+		mockTeam := model.Team{Name: "destination-team-name", Id: dstTeamID}
+
+		channelID := "channel-id"
+		mockChannel := model.Channel{Name: "channel-name", TeamId: "source-team-id", Id: channelID}
+
+		inTeamUser := &model.User{Id: "in-team-user-id"}
+		missingUser := &model.User{Id: "missing-user-id", Username: "missing-user"}
+		channelMembers := model.ChannelMembers{
+			{UserId: inTeamUser.Id, ChannelId: channelID},
+			{UserId: missingUser.Id, ChannelId: channelID},
+		}
+
+		cmd := &cobra.Command{}
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), dstTeamID, "").
+			Return(&mockTeam, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelID).
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 0, DefaultPageSize, "").
+			Return(channelMembers, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 1, DefaultPageSize, "").
+			Return(model.ChannelMembers{}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetTeamMembersByIds(context.TODO(), dstTeamID, []string{inTeamUser.Id, missingUser.Id}).
+			Return([]*model.TeamMember{{UserId: inTeamUser.Id, TeamId: dstTeamID}}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetUsersByIds(context.TODO(), []string{missingUser.Id}).
+			Return([]*model.User{missingUser}, &model.Response{}, nil).
+			Times(1)
+
+		err := moveChannelCmdF(s.client, cmd, []string{dstTeamID, channelID})
+		s.Require().Error(err)
+		s.Require().Contains(err.Error(), "missing-user")
+		s.Require().NotContains(err.Error(), "in-team-user")
+		s.Require().Contains(err.Error(), "--auto-add-users")
+		s.Require().Len(printer.GetLines(), 0)
+	})
+
+	s.Run("Auto-add the missing users to the destination team before moving the channel", func() {
+		printer.Clean()
+
+		dstTeamID := "destination-team-id"
+		mockTeam := model.Team{Name: "destination-team-name", Id: dstTeamID}
+
+		channelID := "channel-id"
+		mockChannel := model.Channel{Name: "channel-name", TeamId: "source-team-id", Id: channelID}
+
+		inTeamUser := &model.User{Id: "in-team-user-id"}
+		missingUser := &model.User{Id: "missing-user-id", Username: "missing-user"}
+		channelMembers := model.ChannelMembers{
+			{UserId: inTeamUser.Id, ChannelId: channelID},
+			{UserId: missingUser.Id, ChannelId: channelID},
+		}
+
+		cmd := &cobra.Command{}
+		cmd.Flags().Bool("auto-add-users", true, "")
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), dstTeamID, "").
+			Return(&mockTeam, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelID).
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 0, DefaultPageSize, "").
+			Return(channelMembers, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 1, DefaultPageSize, "").
+			Return(model.ChannelMembers{}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetTeamMembersByIds(context.TODO(), dstTeamID, []string{inTeamUser.Id, missingUser.Id}).
+			Return([]*model.TeamMember{{UserId: inTeamUser.Id, TeamId: dstTeamID}}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetUsersByIds(context.TODO(), []string{missingUser.Id}).
+			Return([]*model.User{missingUser}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			AddTeamMember(context.TODO(), dstTeamID, missingUser.Id).
+			Return(&model.TeamMember{TeamId: dstTeamID, UserId: missingUser.Id}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			MoveChannel(context.TODO(), channelID, dstTeamID, false).
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+
+		err := moveChannelCmdF(s.client, cmd, []string{dstTeamID, channelID})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetErrorLines(), 0)
+		s.Require().Len(printer.GetLines(), 2)
+		s.Require().Equal(missingUser, printer.GetLines()[0])
+		s.Require().Equal(&mockChannel, printer.GetLines()[1])
+	})
+
+	s.Run("Report a failure to auto-add a user and skip the move", func() {
+		printer.Clean()
+
+		dstTeamID := "destination-team-id"
+		mockTeam := model.Team{Name: "destination-team-name", Id: dstTeamID}
+
+		channelID := "channel-id"
+		mockChannel := model.Channel{Name: "channel-name", TeamId: "source-team-id", Id: channelID}
+
+		missingUser := &model.User{Id: "missing-user-id", Username: "missing-user"}
+		channelMembers := model.ChannelMembers{
+			{UserId: missingUser.Id, ChannelId: channelID},
+		}
+
+		cmd := &cobra.Command{}
+		cmd.Flags().Bool("auto-add-users", true, "")
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), dstTeamID, "").
+			Return(&mockTeam, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelID).
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 0, DefaultPageSize, "").
+			Return(channelMembers, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 1, DefaultPageSize, "").
+			Return(model.ChannelMembers{}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetTeamMembersByIds(context.TODO(), dstTeamID, []string{missingUser.Id}).
+			Return([]*model.TeamMember{}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetUsersByIds(context.TODO(), []string{missingUser.Id}).
+			Return([]*model.User{missingUser}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			AddTeamMember(context.TODO(), dstTeamID, missingUser.Id).
+			Return(nil, &model.Response{}, errors.New("add-error")).
+			Times(1)
+
+		err := moveChannelCmdF(s.client, cmd, []string{dstTeamID, channelID})
+		s.Require().Error(err)
+		s.Require().Contains(err.Error(), "unable to add user \"missing-user\"")
+		s.Require().Contains(err.Error(), "add-error")
+	})
+
+	s.Run("With --force, skip the team membership check and remove users while moving", func() {
+		printer.Clean()
+
+		dstTeamID := "destination-team-id"
+		mockTeam := model.Team{Name: "destination-team-name", Id: dstTeamID}
+
+		channelID := "channel-id"
+		mockChannel := model.Channel{Name: "channel-name", TeamId: "source-team-id", Id: channelID}
+
+		cmd := &cobra.Command{}
+		cmd.Flags().Bool("force", true, "")
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), dstTeamID, "").
+			Return(&mockTeam, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelID).
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+
+		// With --force the missing-user check is bypassed entirely; the strict
+		// mock controller would fail if GetChannelMembers/GetTeamMembersByIds were
+		// called. force is propagated to the move call.
+		s.client.
+			EXPECT().
+			MoveChannel(context.TODO(), channelID, dstTeamID, true).
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+
+		err := moveChannelCmdF(s.client, cmd, []string{dstTeamID, channelID})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Require().Equal(&mockChannel, printer.GetLines()[0])
+	})
+
+	s.Run("Report an error when the channel members cannot be fetched", func() {
+		printer.Clean()
+
+		dstTeamID := "destination-team-id"
+		mockTeam := model.Team{Name: "destination-team-name", Id: dstTeamID}
+
+		channelID := "channel-id"
+		mockChannel := model.Channel{Name: "channel-name", TeamId: "source-team-id", Id: channelID}
+
+		cmd := &cobra.Command{}
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), dstTeamID, "").
+			Return(&mockTeam, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelID).
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 0, DefaultPageSize, "").
+			Return(nil, &model.Response{}, errors.New("fetch-error")).
+			Times(1)
+
+		// The move must be skipped when membership cannot be determined.
+		err := moveChannelCmdF(s.client, cmd, []string{dstTeamID, channelID})
+		s.Require().Error(err)
+		s.Require().Contains(err.Error(), "unable to determine missing team members for channel \"channel-name\"")
+		s.Require().Contains(err.Error(), "fetch-error")
+	})
+
+	s.Run("Detect deactivated channel members missing from the destination team", func() {
+		printer.Clean()
+
+		dstTeamID := "destination-team-id"
+		mockTeam := model.Team{Name: "destination-team-name", Id: dstTeamID}
+
+		channelID := "channel-id"
+		mockChannel := model.Channel{Name: "channel-name", TeamId: "source-team-id", Id: channelID}
+
+		deactivatedUser := &model.User{Id: "deactivated-user-id", Username: "deactivated-user", DeleteAt: 1}
+		channelMembers := model.ChannelMembers{
+			{UserId: deactivatedUser.Id, ChannelId: channelID},
+		}
+
+		cmd := &cobra.Command{}
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), dstTeamID, "").
+			Return(&mockTeam, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelID).
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 0, DefaultPageSize, "").
+			Return(channelMembers, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetChannelMembers(context.TODO(), channelID, 1, DefaultPageSize, "").
+			Return(model.ChannelMembers{}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetTeamMembersByIds(context.TODO(), dstTeamID, []string{deactivatedUser.Id}).
+			Return([]*model.TeamMember{}, &model.Response{}, nil).
+			Times(1)
+
+		s.client.
+			EXPECT().
+			GetUsersByIds(context.TODO(), []string{deactivatedUser.Id}).
+			Return([]*model.User{deactivatedUser}, &model.Response{}, nil).
+			Times(1)
+
+		err := moveChannelCmdF(s.client, cmd, []string{dstTeamID, channelID})
+		s.Require().Error(err)
+		s.Require().Contains(err.Error(), "deactivated-user")
+		s.Require().Contains(err.Error(), "--auto-add-users")
 	})
 }
 
@@ -2795,6 +3649,231 @@ func (s *MmctlUnitTestSuite) TestCreateChannelCmd() {
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
 		s.Require().Equal(printer.GetLines()[0], foundChannel)
+	})
+
+	s.Run("attribute flag", func() {
+		f := newChannelAttributeFixture()
+		secret := optionIDOf(f.classification, "Secret")
+		borealis := optionIDOf(f.program, "Borealis")
+		f.program.Attrs["required"] = true
+
+		team := &model.Team{Id: "teamId", Name: "teamName"}
+		newChannel := &model.Channel{TeamId: team.Id, Name: "ops", DisplayName: "Ops", Type: model.ChannelTypeOpen}
+		createdChannel := &model.Channel{Id: model.NewId(), TeamId: team.Id, Name: "ops", DisplayName: "Ops", Type: model.ChannelTypeOpen}
+
+		newCreateCmd := func(attributes ...string) *cobra.Command {
+			cmd := newTestCmd(s.T(), ChannelCreateCmd)
+			s.Require().NoError(cmd.Flags().Set("team", "teamName"))
+			s.Require().NoError(cmd.Flags().Set("name", "ops"))
+			s.Require().NoError(cmd.Flags().Set("display-name", "Ops"))
+			for _, attribute := range attributes {
+				s.Require().NoError(cmd.Flags().Set("attribute", attribute))
+			}
+			return cmd
+		}
+
+		expectTeam := func() {
+			s.client.
+				EXPECT().
+				GetTeam(context.TODO(), "teamName", "").
+				Return(team, &model.Response{}, nil).
+				Times(1)
+		}
+
+		classificationItem := model.PropertyValuePatchItem{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)}
+		request := func(items ...model.PropertyValuePatchItem) *model.ChannelCreateRequest {
+			return &model.ChannelCreateRequest{Channel: *newChannel, PropertyValues: items}
+		}
+		expectRead := func(values ...*model.PropertyValue) {
+			s.client.
+				EXPECT().
+				GetPropertyValues(context.TODO(), model.AccessControlPropertyGroupName, model.PropertyFieldObjectTypeChannel, createdChannel.Id, model.PropertyValueSearch{PerPage: channelAttributeValuesPageSize}).
+				Return(values, &model.Response{}, nil).
+				Times(1)
+		}
+		missingRequired := model.NewAppError("createChannel", missingRequiredAttributesErrorID, nil, "", http.StatusBadRequest)
+		missingRequired.Message = "This channel is missing required attributes."
+
+		s.Run("without the flag only CreateChannel is called", func() {
+			printer.Clean()
+			expectTeam()
+			s.client.
+				EXPECT().
+				CreateChannel(context.TODO(), newChannel).
+				Return(createdChannel, &model.Response{}, nil).
+				Times(1)
+
+			err := createChannelCmdF(s.client, newCreateCmd(), nil)
+			s.Require().NoError(err)
+			s.Require().Equal([]any{createdChannel}, printer.GetLines())
+		})
+
+		s.Run("creates the channel with the resolved values and reads them back", func() {
+			printer.Clean()
+			expectTeam()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			s.client.
+				EXPECT().
+				CreateChannelWithPropertyValues(context.TODO(), request(classificationItem)).
+				Return(createdChannel, &model.Response{}, nil).
+				Times(1)
+			expectRead(&model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(` "` + secret + `" `)})
+
+			err := createChannelCmdF(s.client, newCreateCmd("classification=secret"), nil)
+			s.Require().NoError(err)
+			s.Require().Equal([]any{createdChannel}, printer.GetLines())
+		})
+
+		s.Run("an unknown attribute or option sends no create request", func() {
+			for _, attribute := range []string{"Nope=1", "Classification=Nope"} {
+				printer.Clean()
+				expectTeam()
+				s.expectChannelAttributeFieldSearch(f.fields())
+
+				err := createChannelCmdF(s.client, newCreateCmd(attribute), nil)
+				s.Require().Error(err, attribute)
+				s.Require().Empty(printer.GetLines())
+			}
+		})
+
+		s.Run("a missing attribute error names only the required attributes not passed", func() {
+			printer.Clean()
+			expectTeam()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			s.client.
+				EXPECT().
+				CreateChannelWithPropertyValues(context.TODO(), request(classificationItem)).
+				Return(nil, &model.Response{}, missingRequired).
+				Times(1)
+
+			err := createChannelCmdF(s.client, newCreateCmd("Classification=Secret"), nil)
+			s.Require().Error(err)
+			s.Require().Contains(err.Error(), "This channel is missing required attributes.")
+			s.Require().Contains(err.Error(), "Required channel attributes that may be missing: Program\n")
+			s.Require().NotContains(err.Error(), "Classification,")
+			s.Require().Contains(err.Error(), `Run "mmctl channel attributes fields"`)
+			s.Require().Empty(printer.GetLines())
+		})
+
+		s.Run("a missing attribute error with no visible required field prints only the server message", func() {
+			printer.Clean()
+			expectTeam()
+			s.expectChannelAttributeFieldSearch([]*model.PropertyField{f.notes})
+			notesItem := model.PropertyValuePatchItem{FieldID: f.notes.ID, Value: json.RawMessage(`"x"`)}
+			s.client.
+				EXPECT().
+				CreateChannelWithPropertyValues(context.TODO(), request(notesItem)).
+				Return(nil, &model.Response{}, missingRequired).
+				Times(1)
+
+			err := createChannelCmdF(s.client, newCreateCmd("Notes=x"), nil)
+			s.Require().Equal(missingRequired, err)
+		})
+
+		s.Run("another server error is returned as is", func() {
+			printer.Clean()
+			expectTeam()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			forbidden := model.NewAppError("createChannel", "api.context.permissions.app_error", nil, "", http.StatusForbidden)
+			s.client.
+				EXPECT().
+				CreateChannelWithPropertyValues(context.TODO(), request(classificationItem)).
+				Return(nil, &model.Response{}, forbidden).
+				Times(1)
+
+			err := createChannelCmdF(s.client, newCreateCmd("Classification=Secret"), nil)
+			s.Require().Equal(forbidden, err)
+		})
+
+		s.Run("without the flag a missing attribute error names the required attributes after the failure", func() {
+			printer.Clean()
+			expectTeam()
+			gomock.InOrder(
+				s.client.
+					EXPECT().
+					CreateChannel(context.TODO(), newChannel).
+					Return(nil, &model.Response{}, missingRequired).
+					Times(1),
+				s.client.
+					EXPECT().
+					SearchPropertyFields(context.TODO(), model.AccessControlPropertyGroupName, gomock.Any()).
+					Return(f.fields(), &model.Response{StatusCode: http.StatusOK}, nil).
+					Times(1),
+			)
+
+			err := createChannelCmdF(s.client, newCreateCmd(), nil)
+			s.Require().Error(err)
+			s.Require().Contains(err.Error(), "This channel is missing required attributes.")
+			s.Require().Contains(err.Error(), "Required channel attributes that may be missing: Classification, Program\n")
+			s.Require().Empty(printer.GetLines())
+		})
+
+		s.Run("without the flag a failed field search leaves only the server error", func() {
+			for _, status := range []int{http.StatusNotFound, http.StatusForbidden} {
+				printer.Clean()
+				expectTeam()
+				s.client.
+					EXPECT().
+					CreateChannel(context.TODO(), newChannel).
+					Return(nil, &model.Response{}, missingRequired).
+					Times(1)
+				s.client.
+					EXPECT().
+					SearchPropertyFields(context.TODO(), model.AccessControlPropertyGroupName, gomock.Any()).
+					Return(nil, &model.Response{StatusCode: status}, errors.New("refused")).
+					Times(1)
+
+				err := createChannelCmdF(s.client, newCreateCmd(), nil)
+				s.Require().Equal(missingRequired, err)
+			}
+		})
+
+		s.Run("without the flag another server error makes no field search", func() {
+			printer.Clean()
+			expectTeam()
+			forbidden := model.NewAppError("createChannel", "api.context.permissions.app_error", nil, "", http.StatusForbidden)
+			s.client.
+				EXPECT().
+				CreateChannel(context.TODO(), newChannel).
+				Return(nil, &model.Response{}, forbidden).
+				Times(1)
+
+			err := createChannelCmdF(s.client, newCreateCmd(), nil)
+			s.Require().Equal(forbidden, err)
+		})
+
+		s.Run("a read-back that doesn't hold the values still reports the creation and is an error", func() {
+			printer.Clean()
+			f.classification.Permissions = &model.Permissions{}
+			defer func() { f.classification.Permissions = nil }()
+			expectTeam()
+			s.expectChannelAttributeFieldSearch(f.fields())
+			s.client.
+				EXPECT().
+				CreateChannelWithPropertyValues(context.TODO(), request(classificationItem)).
+				Return(createdChannel, &model.Response{}, nil).
+				Times(1)
+			for range readBackAttempts {
+				expectRead(&model.PropertyValue{FieldID: f.program.ID, Value: json.RawMessage(`"` + borealis + `"`)})
+			}
+
+			err := createChannelCmdF(s.client, newCreateCmd("Classification=Secret"), nil)
+			s.Require().EqualError(err, "the channel was created, but the server didn't save the attribute values; the server may be older than this mmctl")
+			s.Require().Equal([]any{createdChannel}, printer.GetLines())
+		})
+
+		s.Run("a flag-off server stops before any write", func() {
+			printer.Clean()
+			expectTeam()
+			s.client.
+				EXPECT().
+				SearchPropertyFields(context.TODO(), model.AccessControlPropertyGroupName, gomock.Any()).
+				Return(nil, &model.Response{StatusCode: http.StatusNotFound}, errors.New("not found")).
+				Times(1)
+
+			err := createChannelCmdF(s.client, newCreateCmd("Classification=Secret"), nil)
+			s.Require().EqualError(err, "channel attributes aren't enabled on this server")
+		})
 	})
 }
 

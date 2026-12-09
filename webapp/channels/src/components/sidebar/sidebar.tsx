@@ -15,9 +15,11 @@ import {isKeyPressed, cmdOrCtrlPressed} from 'utils/keyboard';
 import {localizeMessage} from 'utils/utils';
 
 import type {ModalData} from 'types/actions';
+import type {ChannelKind} from 'types/store/plugins';
 import type {RhsState} from 'types/store/rhs';
 
 import ChannelNavigator from './channel_navigator';
+import SidebarJoinRequestCountsSync from './sidebar_join_request_counts_sync';
 import SidebarList from './sidebar_list';
 
 const MobileSidebarHeader = makeAsyncComponent('MobileSidebarHeader', lazy(() => import('./mobile_sidebar_header')));
@@ -49,6 +51,9 @@ type Props = {
     canCreateCustomGroups: boolean;
     rhsState?: RhsState;
     rhsOpen?: boolean;
+
+    /** 'board' while the product rail narrows the sidebar to boards: browsing then lists boards. */
+    productRailKind: ChannelKind;
 };
 
 type State = {
@@ -147,6 +152,7 @@ export default class Sidebar extends React.PureComponent<Props, State> {
         this.props.actions.openModal({
             modalId: ModalIdentifiers.MORE_CHANNELS,
             dialogType: BrowseChannels,
+            dialogProps: {kind: this.props.productRailKind},
         });
     };
 
@@ -263,6 +269,7 @@ export default class Sidebar extends React.PureComponent<Props, State> {
                     onDragEnd={this.onDragEnd}
                 />
                 <DataPrefetch/>
+                <SidebarJoinRequestCountsSync/>
                 {this.renderModals()}
             </ResizableLhs>
         );

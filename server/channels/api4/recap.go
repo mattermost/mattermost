@@ -15,6 +15,7 @@ import (
 func (api *API) InitRecap() {
 	api.BaseRoutes.Recaps.Handle("", api.APISessionRequired(createRecap)).Methods(http.MethodPost)
 	api.BaseRoutes.Recaps.Handle("", api.APISessionRequired(getRecaps)).Methods(http.MethodGet)
+	api.BaseRoutes.Recaps.Handle("/limit_status", api.APISessionRequired(getRecapLimitStatus)).Methods(http.MethodGet)
 	api.BaseRoutes.Recaps.Handle("/mark_viewed", api.APISessionRequired(markRecapsAsViewed)).Methods(http.MethodPost)
 	api.BaseRoutes.Recaps.Handle("/{recap_id:[A-Za-z0-9]+}", api.APISessionRequired(getRecap)).Methods(http.MethodGet)
 	api.BaseRoutes.Recaps.Handle("/{recap_id:[A-Za-z0-9]+}/read", api.APISessionRequired(markRecapAsRead)).Methods(http.MethodPost)
@@ -23,7 +24,7 @@ func (api *API) InitRecap() {
 }
 
 func requireRecapsEnabled(c *Context) {
-	if !c.App.Config().FeatureFlags.EnableAIRecaps {
+	if !c.App.AIRecapsEnabled() {
 		c.Err = model.NewAppError("requireRecapsEnabled", "api.recap.disabled.app_error", nil, "", http.StatusNotImplemented)
 		return
 	}
@@ -35,11 +36,63 @@ func addRecapChannelIDsToAuditRec(auditRec *model.AuditRecord, recap *model.Reca
 	if len(recap.Channels) == 0 {
 		return
 	}
+	model.AddEventParameterToAuditRec(auditRec, "channel_ids", recapChannelIDs(recap))
+}
+
+func recapChannelIDs(recap *model.Recap) []string {
 	channelIDs := make([]string, 0, len(recap.Channels))
 	for _, channel := range recap.Channels {
 		channelIDs = append(channelIDs, channel.ChannelId)
 	}
-	model.AddEventParameterToAuditRec(auditRec, "channel_ids", channelIDs)
+	return channelIDs
+}
+
+// keepRecapChannels retains only the recap channels whose ids are in channelIDs.
+func keepRecapChannels(recap *model.Recap, channelIDs []string) {
+	if len(channelIDs) == len(recap.Channels) {
+		return
+	}
+
+	keep := make(map[string]bool, len(channelIDs))
+	for _, channelID := range channelIDs {
+		keep[channelID] = true
+	}
+
+	kept := make([]*model.RecapChannel, 0, len(channelIDs))
+	for _, channel := range recap.Channels {
+		if keep[channel.ChannelId] {
+			kept = append(kept, channel)
+		}
+	}
+	recap.Channels = kept
+}
+
+func filterRecapChannelsByReadAccess(c *Context, recap *model.Recap) {
+	if len(recap.Channels) == 0 {
+		return
+	}
+
+	kept := c.App.FilterChannelIDsByReadAccess(c.AppContext, c.AppContext.Session().UserId, recapChannelIDs(recap))
+	keepRecapChannels(recap, kept)
+}
+
+func getRecapLimitStatus(c *Context, w http.ResponseWriter, r *http.Request) {
+	requireRecapsEnabled(c)
+	if c.Err != nil {
+		return
+	}
+
+	userID := c.AppContext.Session().UserId
+
+	status, appErr := c.App.GetRecapLimitStatus(c.AppContext, userID)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(status); err != nil {
+		c.Logger.Warn("Error writing response", mlog.Err(err))
+	}
 }
 
 func createRecap(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -68,6 +121,12 @@ func createRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.SetInvalidParam("agent_id")
 		return
 	}
+
+	kept, ok := requireChannelReadAccessForIDs(c, req.ChannelIds)
+	if !ok {
+		return
+	}
+	req.ChannelIds = kept
 
 	auditRec := c.MakeAuditRecord(model.AuditEventCreateRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
@@ -117,6 +176,8 @@ func getRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = model.NewAppError("getRecap", "api.recap.permission_denied", nil, "", http.StatusForbidden)
 		return
 	}
+
+	filterRecapChannelsByReadAccess(c, recap)
 
 	// Log channel IDs accessed through viewing this recap summary
 	addRecapChannelIDsToAuditRec(auditRec, recap)
@@ -192,6 +253,8 @@ func markRecapAsRead(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	filterRecapChannelsByReadAccess(c, updatedRecap)
+
 	auditRec.Success()
 	auditRec.AddEventResultState(updatedRecap)
 
@@ -252,6 +315,12 @@ func regenerateRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = model.NewAppError("regenerateRecap", "api.recap.permission_denied", nil, "", http.StatusForbidden)
 		return
 	}
+
+	channelIDs, ok := requireChannelReadAccessForIDs(c, recapChannelIDs(recap))
+	if !ok {
+		return
+	}
+	keepRecapChannels(recap, channelIDs)
 
 	// Log channel IDs that will be re-summarized
 	addRecapChannelIDsToAuditRec(auditRec, recap)

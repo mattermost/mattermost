@@ -356,6 +356,23 @@ func (s *MmctlE2ETestSuite) TestDeleteChannelsCmd() {
 		s.CheckErrorID(err, "app.channel.get.existing.app_error")
 	})
 
+	s.RunForSystemAdminAndLocal("Delete channel prints display name and ID", func(c client.Client) {
+		printer.SetFormat(printer.FormatPlain)
+		defer printer.SetFormat(printer.FormatJSON)
+
+		channel, appErr := s.th.App.CreateChannel(s.th.Context, &model.Channel{Type: model.ChannelTypeOpen, Name: model.NewId(), DisplayName: "Project Alpha", CreatorId: user.Id}, true)
+		s.Require().Nil(appErr)
+
+		cmd := newTestCmd(s.T(), DeleteChannelsCmd)
+		s.Require().NoError(cmd.Flags().Set("confirm", "true"))
+
+		err := deleteChannelsCmdF(c, cmd, []string{team.Id + ":" + channel.Id})
+
+		s.Require().NoError(err)
+		s.Require().Equal([]any{"Deleted channel 'Project Alpha' (ID: " + channel.Id + ")"}, printer.GetLines())
+		s.Require().Empty(printer.GetErrorLines())
+	})
+
 	s.Run("Delete channel with disabled config as system admin", func() {
 		channel, appErr := s.th.App.CreateChannel(s.th.Context, &model.Channel{Type: model.ChannelTypeOpen, Name: "channel_name_you_cannot_delete", CreatorId: user.Id}, true)
 		s.Require().Nil(appErr)
@@ -672,5 +689,59 @@ func (s *MmctlE2ETestSuite) TestMoveChannelCmd() {
 		s.Require().Equal(fmt.Sprintf("unable to find destination team %q", team.Id), err.Error())
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+
+	s.RunForSystemAdminAndLocal("Move channel auto-adding users missing from the destination team", func(c client.Client) {
+		printer.Clean()
+
+		testTeamName := api4.GenerateTestTeamName()
+		team, appErr := s.th.App.CreateTeam(s.th.Context, &model.Team{
+			Name:        testTeamName,
+			DisplayName: "dName_" + testTeamName,
+			Type:        model.TeamOpen,
+		})
+		s.Require().Nil(appErr)
+
+		srcChannelName := api4.GenerateTestChannelName()
+		srcChannel, appErr := s.th.App.CreateChannel(s.th.Context, &model.Channel{
+			TeamId:      s.th.BasicTeam.Id,
+			Name:        srcChannelName,
+			DisplayName: "dName_" + srcChannelName,
+			Type:        model.ChannelTypeOpen,
+		}, false)
+		s.Require().Nil(appErr)
+
+		// A channel member that belongs to the source team but not the destination team.
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		s.Require().Nil(appErr)
+		_, _, appErr = s.th.App.AddUserToTeam(s.th.Context, s.th.BasicTeam.Id, user.Id, "")
+		s.Require().Nil(appErr)
+		_, appErr = s.th.App.AddUserToChannel(s.th.Context, user, srcChannel, false)
+		s.Require().Nil(appErr)
+
+		// Without the flag the move is rejected and the missing user is reported.
+		err := moveChannelCmdF(c, &cobra.Command{}, []string{team.Id, srcChannel.Id})
+		s.Require().Error(err)
+		s.Require().Contains(err.Error(), user.Username)
+		s.Require().Contains(err.Error(), "--auto-add-users")
+
+		_, appErr = s.th.App.GetTeamMember(s.th.Context, team.Id, user.Id)
+		s.Require().NotNil(appErr)
+
+		// With the flag the user is added to the destination team and the move succeeds.
+		printer.Clean()
+		cmd := &cobra.Command{}
+		cmd.Flags().Bool("auto-add-users", true, "")
+		err = moveChannelCmdF(c, cmd, []string{team.Id, srcChannel.Id})
+		s.Require().NoError(err)
+		s.Require().Len(printer.GetErrorLines(), 0)
+
+		movedChannel, appErr := s.th.App.GetChannel(s.th.Context, srcChannel.Id)
+		s.Require().Nil(appErr)
+		s.Require().Equal(team.Id, movedChannel.TeamId)
+
+		teamMember, appErr := s.th.App.GetTeamMember(s.th.Context, team.Id, user.Id)
+		s.Require().Nil(appErr)
+		s.Require().Equal(user.Id, teamMember.UserId)
 	})
 }

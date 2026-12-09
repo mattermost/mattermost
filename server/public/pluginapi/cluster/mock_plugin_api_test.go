@@ -2,7 +2,7 @@ package cluster
 
 import (
 	"bytes"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +17,8 @@ type mockPluginAPI struct {
 	keyValues         map[string][]byte
 	failing           bool
 	failingWithPrefix string
+	refreshAttempts   int
+	errorLogs         int
 }
 
 func newMockPluginAPI(t *testing.T) *mockPluginAPI {
@@ -38,6 +40,14 @@ func (pluginAPI *mockPluginAPI) setFailingWithPrefix(prefix string) {
 	defer pluginAPI.lock.Unlock()
 
 	pluginAPI.failingWithPrefix = prefix
+}
+
+// refreshCount returns how many atomic writes expecting an existing value have been attempted.
+func (pluginAPI *mockPluginAPI) refreshCount() int {
+	pluginAPI.lock.Lock()
+	defer pluginAPI.lock.Unlock()
+
+	return pluginAPI.refreshAttempts
 }
 
 func (pluginAPI *mockPluginAPI) clear() {
@@ -95,7 +105,7 @@ func (pluginAPI *mockPluginAPI) KVList(page, count int) ([]string, *model.AppErr
 	}
 
 	// have to sort, because we're paging below
-	sort.Strings(keys)
+	slices.Sort(keys)
 
 	start := min(page*count, len(keys))
 	end := min((page+1)*count, len(keys))
@@ -105,6 +115,10 @@ func (pluginAPI *mockPluginAPI) KVList(page, count int) ([]string, *model.AppErr
 func (pluginAPI *mockPluginAPI) KVSetWithOptions(key string, value []byte, options model.PluginKVSetOptions) (bool, *model.AppError) {
 	pluginAPI.lock.Lock()
 	defer pluginAPI.lock.Unlock()
+
+	if options.Atomic && options.OldValue != nil {
+		pluginAPI.refreshAttempts++
+	}
 
 	if pluginAPI.failing {
 		return false, &model.AppError{Message: "fake error"}
@@ -129,7 +143,19 @@ func (pluginAPI *mockPluginAPI) KVSetWithOptions(key string, value []byte, optio
 	return true, nil
 }
 
+// errorLogCount returns how many errors have been logged.
+func (pluginAPI *mockPluginAPI) errorLogCount() int {
+	pluginAPI.lock.Lock()
+	defer pluginAPI.lock.Unlock()
+
+	return pluginAPI.errorLogs
+}
+
 func (pluginAPI *mockPluginAPI) LogError(msg string, keyValuePairs ...any) {
+	pluginAPI.lock.Lock()
+	pluginAPI.errorLogs++
+	pluginAPI.lock.Unlock()
+
 	if pluginAPI.t == nil {
 		return
 	}

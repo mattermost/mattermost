@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -16,6 +17,7 @@ import (
 )
 
 func (a *App) SaveReactionForPost(rctx request.CTX, reaction *model.Reaction) (*model.Reaction, *model.AppError) {
+	reaction.EmojiName = strings.ToLower(reaction.EmojiName)
 	post, err := a.GetSinglePost(rctx, reaction.PostId, false)
 	if err != nil {
 		return nil, err
@@ -77,13 +79,10 @@ func (a *App) SaveReactionForPost(rctx request.CTX, reaction *model.Reaction) (*
 	reaction.ChannelId = post.ChannelId
 	reaction, nErr := a.Srv().Store().Reaction().Save(reaction)
 	if nErr != nil {
-		var appErr *model.AppError
-		switch {
-		case errors.As(nErr, &appErr):
+		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
 			return nil, appErr
-		default:
-			return nil, model.NewAppError("SaveReactionForPost", "app.reaction.save.save.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		return nil, model.NewAppError("SaveReactionForPost", "app.reaction.save.save.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	if post.RootId == "" {
@@ -124,35 +123,8 @@ func (a *App) GetReactionsForPost(postID string) ([]*model.Reaction, *model.AppE
 	return reactions, nil
 }
 
-func (a *App) GetBulkReactionsForPosts(postIDs []string) (map[string][]*model.Reaction, *model.AppError) {
-	reactions := make(map[string][]*model.Reaction)
-
-	allReactions, err := a.Srv().Store().Reaction().BulkGetForPosts(postIDs)
-	if err != nil {
-		return nil, model.NewAppError("GetBulkReactionsForPosts", "app.reaction.bulk_get_for_post_ids.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	for _, reaction := range allReactions {
-		reactionsForPost := reactions[reaction.PostId]
-		reactionsForPost = append(reactionsForPost, reaction)
-
-		reactions[reaction.PostId] = reactionsForPost
-	}
-
-	reactions = populateEmptyReactions(postIDs, reactions)
-	return reactions, nil
-}
-
-func populateEmptyReactions(postIDs []string, reactions map[string][]*model.Reaction) map[string][]*model.Reaction {
-	for _, postID := range postIDs {
-		if _, present := reactions[postID]; !present {
-			reactions[postID] = []*model.Reaction{}
-		}
-	}
-	return reactions
-}
-
 func (a *App) DeleteReactionForPost(rctx request.CTX, reaction *model.Reaction) *model.AppError {
+	reaction.EmojiName = strings.ToLower(reaction.EmojiName)
 	post, err := a.GetSinglePost(rctx, reaction.PostId, false)
 	if err != nil {
 		return err

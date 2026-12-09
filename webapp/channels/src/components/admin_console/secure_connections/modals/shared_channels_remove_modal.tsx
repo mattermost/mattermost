@@ -12,7 +12,7 @@ type Props = {
     onConfirm: () => void;
     onCancel?: () => void;
     onExited: () => void;
-}
+};
 
 const noop = () => {};
 
@@ -48,7 +48,7 @@ function SharedChannelsRemoveModal({
                     defaultMessage='Remove'
                 />
             )}
-            confirmButtonVariant='destructive'
+            destructive={true}
             onExited={onExited}
             compassDesign={true}
             bodyPadding={false}

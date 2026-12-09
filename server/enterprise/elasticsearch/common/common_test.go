@@ -36,6 +36,62 @@ func TestElasticsearchBuildPostIndexName(t *testing.T) {
 	assert.Equal(t, eightName, "postsmonth_2017_08")
 }
 
+func TestHasAnalysisPlugin(t *testing.T) {
+	installed := []string{"analysis-icu", "analysis-kuromoji", "opensearch-analysis-nori"}
+
+	testCases := []struct {
+		Name     string
+		Plugins  []string
+		Lookup   string
+		Expected bool
+	}{
+		{"bundled name", installed, "analysis-kuromoji", true},
+		{"opensearch prefixed name", installed, "analysis-nori", true},
+		{"not installed", installed, "analysis-stempel", false},
+		{"no plugins reported", nil, "analysis-nori", false},
+		{"unrelated prefix is not accepted", []string{"vendor-analysis-nori"}, "analysis-nori", false},
+		{"elasticsearch prefix is not accepted", []string{"elasticsearch-analysis-nori"}, "analysis-nori", false},
+		{"a longer name is not a match", []string{"analysis-noris"}, "analysis-nori", false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			assert.Equal(t, tc.Expected, HasAnalysisPlugin(tc.Plugins, tc.Lookup))
+		})
+	}
+}
+
+func TestCJKFieldVariants(t *testing.T) {
+	allPlugins := []string{"analysis-icu", "opensearch-analysis-nori", "analysis-kuromoji", "analysis-smartcn"}
+
+	testCases := []struct {
+		Name     string
+		Query    string
+		Plugins  []string
+		Expected []string
+	}{
+		{"Hangul only searches nori", "버거", allPlugins, []string{"message.nori"}},
+		{"Hangul compatibility jamo searches nori", "ㅋㅋ", allPlugins, []string{"message.nori"}},
+		{"Hangul with Hanja searches nori", "韓國 한국", allPlugins, []string{"message.nori"}},
+		{"Hiragana searches kuromoji", "すし", allPlugins, []string{"message.kuromoji"}},
+		{"Katakana searches kuromoji", "ラーメン", allPlugins, []string{"message.kuromoji"}},
+		{"Han with kana searches kuromoji", "食べる", allPlugins, []string{"message.kuromoji"}},
+		{"Han only searches kuromoji and smartcn", "电脑", allPlugins, []string{"message.kuromoji", "message.smartcn"}},
+		{"Han with Latin searches kuromoji and smartcn", "API接口", allPlugins, []string{"message.kuromoji", "message.smartcn"}},
+		{"Hangul with kana searches nori and kuromoji", "버거 すし", allPlugins, []string{"message.nori", "message.kuromoji"}},
+		{"non-CJK searches no sub-field", "search", allPlugins, nil},
+		{"Hangul without nori searches no sub-field", "버거", []string{"analysis-kuromoji", "analysis-smartcn"}, nil},
+		{"Han only without smartcn searches kuromoji", "电脑", []string{"analysis-nori", "analysis-kuromoji"}, []string{"message.kuromoji"}},
+		{"no plugins reported", "电脑", nil, nil},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			assert.Equal(t, tc.Expected, CJKFieldVariants("message", tc.Query, tc.Plugins))
+		})
+	}
+}
+
 func TestESPostFromPostForIndexing(t *testing.T) {
 	t.Run("any form with text only", func(t *testing.T) {
 		post := model.PostForIndexing{
@@ -59,7 +115,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Equal(t, post.Id, espost.Id)
 		assert.Equal(t, post.TeamId, espost.TeamId)
@@ -94,7 +150,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Equal(t, post.Id, espost.Id)
 		assert.Equal(t, post.TeamId, espost.TeamId)
@@ -107,7 +163,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 		assert.Equal(t, "text 2", espost.Attachments)
 	})
 
-	t.Run("any form indexes title, pretext, fallback, and fields", func(t *testing.T) {
+	t.Run("any form indexes title, pretext, and fields", func(t *testing.T) {
 		post := model.PostForIndexing{
 			TeamId: model.NewId(),
 			Post: model.Post{
@@ -140,19 +196,19 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Contains(t, espost.Attachments, "Details here")
 		assert.Contains(t, espost.Attachments, "Build Failed")
 		assert.Contains(t, espost.Attachments, "CI notification")
-		assert.Contains(t, espost.Attachments, "Build Failed on main")
+		assert.NotContains(t, espost.Attachments, "Build Failed on main")
 		assert.Contains(t, espost.Attachments, "Branch")
 		assert.Contains(t, espost.Attachments, "main")
 		assert.Contains(t, espost.Attachments, "Status")
 		assert.Contains(t, espost.Attachments, "failed")
 	})
 
-	t.Run("MessageAttachment form indexes title, pretext, fallback, and fields", func(t *testing.T) {
+	t.Run("MessageAttachment form indexes title, pretext, and fields", func(t *testing.T) {
 		post := model.PostForIndexing{
 			TeamId: model.NewId(),
 			Post: model.Post{
@@ -179,12 +235,12 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Contains(t, espost.Attachments, "Details here")
 		assert.Contains(t, espost.Attachments, "Build Failed")
 		assert.Contains(t, espost.Attachments, "CI notification")
-		assert.Contains(t, espost.Attachments, "Build Failed on main")
+		assert.NotContains(t, espost.Attachments, "Build Failed on main")
 		assert.Contains(t, espost.Attachments, "Branch")
 		assert.Contains(t, espost.Attachments, "main")
 		assert.Contains(t, espost.Attachments, "Status")
@@ -211,7 +267,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Equal(t, "Only Title", espost.Attachments)
 	})
@@ -241,7 +297,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Contains(t, espost.Attachments, "valid")
 		assert.Contains(t, espost.Attachments, "field title")
@@ -278,7 +334,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Contains(t, espost.Attachments, "metrics")
 		assert.Contains(t, espost.Attachments, "Count")
@@ -311,7 +367,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Contains(t, espost.Attachments, "metrics")
 		assert.Contains(t, espost.Attachments, "Count")
@@ -342,7 +398,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Contains(t, espost.Attachments, "body text")
 		assert.Contains(t, espost.Attachments, "Opportunity #OPP-000035341 • United States")
@@ -371,11 +427,97 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Contains(t, espost.Attachments, "body text")
 		assert.Contains(t, espost.Attachments, "Opportunity #OPP-000035341 • United States")
 		assert.Contains(t, espost.Attachments, "Salesforce")
+	})
+
+	t.Run("interactive mm_blocks blocks and cards are indexed in attachments field", func(t *testing.T) {
+		post := model.PostForIndexing{
+			TeamId: model.NewId(),
+			Post: model.Post{
+				Id:        model.NewId(),
+				ChannelId: model.NewId(),
+				UserId:    model.NewId(),
+				CreateAt:  model.GetMillis(),
+				Message:   "root",
+				Type:      model.PostTypeDefault,
+				Props: map[string]any{
+					model.PostPropsMmBlocks: []any{
+						map[string]any{"type": "text", "text": "mm-line"},
+					},
+					model.PostPropsBlockKitBlocks: []any{
+						map[string]any{
+							"type": "section",
+							"text": map[string]any{
+								"type": "mrkdwn",
+								"text": "block kit-line",
+							},
+						},
+					},
+					model.PostPropsAdaptiveCards: []any{
+						map[string]any{
+							"type": "AdaptiveCard",
+							"body": []any{
+								map[string]any{"type": "TextBlock", "text": "card-line"},
+							},
+						},
+					},
+				},
+			},
+		}
+
+		espost := ESPostFromPostForIndexing(&post, true)
+
+		assert.Equal(t, "root", espost.Message)
+		assert.Contains(t, espost.Attachments, "mm-line")
+		assert.Contains(t, espost.Attachments, "block kit-line")
+		assert.Contains(t, espost.Attachments, "card-line")
+	})
+
+	t.Run("interactive content omitted from attachments when mmBlocksEnabled is false", func(t *testing.T) {
+		post := model.PostForIndexing{
+			TeamId: model.NewId(),
+			Post: model.Post{
+				Id:        model.NewId(),
+				ChannelId: model.NewId(),
+				UserId:    model.NewId(),
+				CreateAt:  model.GetMillis(),
+				Message:   "root",
+				Type:      model.PostTypeDefault,
+				Props: map[string]any{
+					model.PostPropsMmBlocks: []any{
+						map[string]any{"type": "text", "text": "mm-line"},
+					},
+					model.PostPropsBlockKitBlocks: []any{
+						map[string]any{
+							"type": "section",
+							"text": map[string]any{
+								"type": "mrkdwn",
+								"text": "block kit-line",
+							},
+						},
+					},
+					model.PostPropsAdaptiveCards: []any{
+						map[string]any{
+							"type": "AdaptiveCard",
+							"body": []any{
+								map[string]any{"type": "TextBlock", "text": "card-line"},
+							},
+						},
+					},
+				},
+			},
+		}
+
+		espost := ESPostFromPostForIndexing(&post, false)
+
+		assert.Equal(t, "root", espost.Message)
+		assert.NotContains(t, espost.Attachments, "mm-line")
+		assert.NotContains(t, espost.Attachments, "block kit-line")
+		assert.NotContains(t, espost.Attachments, "card-line")
 	})
 
 	t.Run("multiple attachments are combined", func(t *testing.T) {
@@ -403,7 +545,7 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 			},
 		}
 
-		espost := ESPostFromPostForIndexing(&post)
+		espost := ESPostFromPostForIndexing(&post, true)
 
 		assert.Contains(t, espost.Attachments, "First")
 		assert.Contains(t, espost.Attachments, "one")
@@ -456,7 +598,7 @@ func TestESPostFromPost_CreatePostJSONRoundTrip(t *testing.T) {
 
 	// Step 3: Simulate ESPostFromPost (what the search layer calls)
 	teamId := model.NewId()
-	esPost, err := ESPostFromPost(original, teamId, "O")
+	esPost, err := ESPostFromPost(original, teamId, "O", true)
 	require.NoError(t, err)
 
 	// Step 4: Verify all attachment fields are indexed
@@ -513,7 +655,7 @@ func TestESPostFromPost_APIJSONUnmarshal(t *testing.T) {
 	_, typeOk := post.GetProp(model.PostPropsAttachments).([]*model.MessageAttachment)
 	assert.False(t, typeOk, "API-created post should have []any, not []*MessageAttachment")
 
-	esPost, err := ESPostFromPost(&post, model.NewId(), "O")
+	esPost, err := ESPostFromPost(&post, model.NewId(), "O", true)
 	require.NoError(t, err)
 
 	assert.Contains(t, esPost.Attachments, "Account: Acme Corp", "title should be indexed")
@@ -549,4 +691,17 @@ func TestGetMatchesForHit(t *testing.T) {
 	actual, err := GetMatchesForHit(snippets)
 	require.NoError(t, err)
 	require.ElementsMatch(t, expected, actual)
+
+	t.Run("characters that are illegal in XML are ignored", func(t *testing.T) {
+		actual, err := GetMatchesForHit(map[string][]string{
+			"message": {
+				"build <em>deployment</em> \x1b[31mFAILED\x1b[0m",
+				"<em>dep\x00loy</em> and <em>release</em>\ufffe",
+				"invalid utf-8 \xff before <em>rollback</em>",
+				"<em>café</em> and <em>日本語</em> and <em>🚀</em>",
+			},
+		})
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{"deployment", "deploy", "release", "rollback", "café", "日本語", "🚀"}, actual)
+	})
 }

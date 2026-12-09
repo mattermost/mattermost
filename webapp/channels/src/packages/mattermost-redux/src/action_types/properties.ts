@@ -7,6 +7,7 @@ export default keyMirror({
 
     // Field actions
     RECEIVED_PROPERTY_FIELDS: null,
+    RECEIVED_PROPERTY_FIELDS_FOR_SCOPE: null,
     PROPERTY_FIELD_DELETED: null,
 
     // Value actions
@@ -14,6 +15,7 @@ export default keyMirror({
     PROPERTY_VALUE_DELETED: null,
     PROPERTY_VALUES_DELETED_FOR_FIELD: null,
     PROPERTY_VALUES_DELETED_FOR_TARGET: null,
+    PROPERTY_VALUES_LOADED_FOR_TARGET: null,
 
     // Group actions
     RECEIVED_PROPERTY_GROUP: null,

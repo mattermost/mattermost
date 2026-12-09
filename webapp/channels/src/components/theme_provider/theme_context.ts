@@ -25,9 +25,8 @@ export function useUserTheme() {
 }
 
 /**
- * useAppBodyClass manages the `app__body` class on the document body for as long as the calling component
- * remains mounted. That class is required for much of our CSS to apply the user's theme, so it should be used
- * wherever those should be used.
+ * useAppBodyClass manages the `app__body` class on the document body for the current route while the calling
+ * component remains mounted. That class is required for theme CSS, including on integrations and custom emoji.
  */
 export function useAppBodyClass() {
     useEffect(() => {

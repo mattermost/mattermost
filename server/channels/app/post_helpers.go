@@ -185,7 +185,7 @@ func (a *App) filterInaccessiblePosts(postList *model.PostList, options filterPo
 		inaccessibleCount := lenPosts - accessibleCount
 		// Linearly cover shorter route to traverse posts map
 		if inaccessibleCount < accessibleCount {
-			for i := 0; i < bounds.start; i++ {
+			for i := range bounds.start {
 				delete(posts, order[i])
 			}
 			for i := bounds.end + 1; i < lenPosts; i++ {
@@ -265,9 +265,15 @@ func (a *App) getFilteredAccessiblePosts(posts []*model.Post, options filterPost
 	return filteredPosts, firstInaccessiblePostTime, nil
 }
 
+// isBurnOnReadEnabled reports whether the burn-on-read feature is active, i.e.
+// both the feature flag and the service setting are turned on.
+func (a *App) isBurnOnReadEnabled() bool {
+	return a.Config().FeatureFlags.BurnOnRead && model.SafeDereference(a.Config().ServiceSettings.EnableBurnOnRead)
+}
+
 // filterBurnOnReadPosts filters out burn-on-read posts from a PostList.
 // This should be used for contexts where burn-on-read posts should not appear (e.g., search results).
-func (a *App) filterBurnOnReadPosts(postList *model.PostList) *model.AppError {
+func (a *App) filterBurnOnReadPosts(postList *model.PostList) error {
 	if postList == nil || postList.Posts == nil || len(postList.Posts) == 0 {
 		return nil
 	}
@@ -379,7 +385,7 @@ func (a *App) revealBurnOnReadPostsForUser(rctx request.CTX, postList *model.Pos
 		// If user is the author, reveal the post with recipients
 		if post.UserId == userID {
 			if err := a.revealPostForAuthor(rctx, postList, post); err != nil {
-				return nil, err
+				return nil, model.AsAppError(err)
 			}
 			continue
 		}
@@ -387,7 +393,7 @@ func (a *App) revealBurnOnReadPostsForUser(rctx request.CTX, postList *model.Pos
 		// Get user's read receipt for this post
 		receipt, err := a.getUserReadReceipt(rctx, post.Id, userID)
 		if err != nil {
-			return nil, err
+			return nil, model.AsAppError(err)
 		}
 
 		// If no receipt exists, show unrevealed message
@@ -404,7 +410,7 @@ func (a *App) revealBurnOnReadPostsForUser(rctx request.CTX, postList *model.Pos
 
 		// Reveal post with expiration metadata
 		if err := a.revealPostForUser(rctx, postList, post, receipt); err != nil {
-			return nil, err
+			return nil, model.AsAppError(err)
 		}
 	}
 

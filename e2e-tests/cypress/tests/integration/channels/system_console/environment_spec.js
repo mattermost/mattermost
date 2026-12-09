@@ -243,7 +243,7 @@ describe('Environment', () => {
         // # Click Save button to save the settings
         cy.get('#saveSetting').click().wait(TIMEOUTS.ONE_SEC);
 
-        cy.get('#TestS3Connection').scrollIntoView().should('be.visible').within(() => {
+        cy.get('#TestFileStoreConnection').scrollIntoView().should('be.visible').within(() => {
             cy.findByText('Test Connection').should('be.visible').click().wait(TIMEOUTS.ONE_SEC);
             waitForAlert('Connection unsuccessful: S3 Bucket is required');
         });
@@ -254,7 +254,7 @@ describe('Environment', () => {
         // # Click Save button to save the settings
         cy.get('#saveSetting').click().wait(TIMEOUTS.ONE_SEC);
 
-        cy.get('#TestS3Connection').scrollIntoView().should('be.visible').within(() => {
+        cy.get('#TestFileStoreConnection').scrollIntoView().should('be.visible').within(() => {
             cy.findByText('Test Connection').should('be.visible').click().wait(TIMEOUTS.ONE_SEC);
             waitForAlert('Connection unsuccessful: Unable to authenticate against the file storage backend. Verify your credentials and authentication settings.');
         });
@@ -277,9 +277,35 @@ describe('Environment', () => {
         });
     });
 
+    describe('Web server mode - compression', () => {
+        let originalWebserverMode;
+
+        before(() => {
+            cy.apiGetConfig().then(({config}) => {
+                originalWebserverMode = config.ServiceSettings.WebserverMode;
+            });
+        });
+
+        after(() => {
+            cy.apiUpdateConfig({ServiceSettings: {WebserverMode: originalWebserverMode}});
+        });
+
+        it('can be set back to gzip and persists', () => {
+            cy.visit('/admin_console/environment/web_server');
+
+            cy.findByTestId('ServiceSettings.WebserverModedropdown').select('gzip');
+            cy.get('#saveSetting').click().wait(TIMEOUTS.ONE_SEC);
+
+            cy.reload();
+            cy.findByTestId('ServiceSettings.WebserverModedropdown').should('have.value', 'gzip');
+
+            cy.apiGetConfig().then(({config}) => {
+                expect(config.ServiceSettings.WebserverMode).to.equal('gzip');
+            });
+        });
+    });
+
     function waitForAlert(message) {
-        cy.waitUntil(() => cy.get('.alert').scrollIntoView().should('be.visible').then((alert) => {
-            return alert[0].innerText === message;
-        }));
+        cy.contains(message).scrollIntoView().should('be.visible');
     }
 });

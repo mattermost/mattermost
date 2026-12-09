@@ -4,6 +4,7 @@
 package model
 
 import (
+	"cmp"
 	"net/http"
 	"regexp"
 )
@@ -30,12 +31,20 @@ var validPropertyGroupNameRegex = regexp.MustCompile(`^[a-z0-9][a-z0-9_]*$`)
 const (
 	PropertyGroupVersionV1 = 1
 	PropertyGroupVersionV2 = 2
+	PropertyGroupVersionV3 = 3
 )
 
+// AccessControlPropertyGroupSchemaVersion is the current schema version for
+// the access_control group's field definitions. Increment this constant
+// whenever the shape of access_control fields (attrs, types, options) changes
+// in a way that consumers need to detect.
+const AccessControlPropertyGroupSchemaVersion = 1
+
 type PropertyGroup struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Version int    `json:"version"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Version       int    `json:"version"`
+	SchemaVersion int    `json:"schema_version"`
 }
 
 func (pg *PropertyGroup) IsPSAv1() bool {
@@ -46,13 +55,19 @@ func (pg *PropertyGroup) IsPSAv2() bool {
 	return pg.Version == PropertyGroupVersionV2
 }
 
+func (pg *PropertyGroup) IsPSAv3() bool {
+	return pg.Version == PropertyGroupVersionV3
+}
+
 func (pg *PropertyGroup) PreSave() {
 	if pg.ID == "" {
 		pg.ID = NewId()
 	}
 
-	if pg.Version == 0 {
-		pg.Version = PropertyGroupVersionV1
+	pg.Version = cmp.Or(pg.Version, PropertyGroupVersionV1)
+
+	if pg.SchemaVersion <= 0 {
+		pg.SchemaVersion = 1
 	}
 }
 
@@ -65,7 +80,7 @@ func (pg *PropertyGroup) IsValid() *AppError {
 		return NewAppError("PropertyGroup.IsValid", "model.property_group.is_valid.app_error", map[string]any{"FieldName": "name", "Reason": "invalid name"}, "id="+pg.ID, http.StatusBadRequest)
 	}
 
-	if pg.Version != PropertyGroupVersionV1 && pg.Version != PropertyGroupVersionV2 {
+	if pg.Version != PropertyGroupVersionV1 && pg.Version != PropertyGroupVersionV2 && pg.Version != PropertyGroupVersionV3 {
 		return NewAppError("PropertyGroup.IsValid", "model.property_group.is_valid.app_error", map[string]any{"FieldName": "version", "Reason": "unknown value"}, "id="+pg.ID, http.StatusBadRequest)
 	}
 

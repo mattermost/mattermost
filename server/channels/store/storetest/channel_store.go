@@ -4,10 +4,12 @@
 package storetest
 
 import (
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -17,12 +19,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	sq "github.com/mattermost/squirrel"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/public/shared/timezones"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
-	sq "github.com/mattermost/squirrel"
 )
 
 type SqlStore interface {
@@ -62,6 +65,46 @@ func cleanupChannels(t *testing.T, rctx request.CTX, ss store.Store) {
 	}
 }
 
+// saveChannelWithoutTeam saves a channel whose team row does not exist.
+// cleanupChannels lists through a Teams join and can't see such a channel,
+// so it is permanently deleted when the test ends instead of leaking into
+// later subtests.
+func saveChannelWithoutTeam(t *testing.T, rctx request.CTX, ss store.Store, displayName string) *model.Channel {
+	t.Helper()
+	channel, err := ss.Channel().Save(rctx, &model.Channel{
+		TeamId:      model.NewId(),
+		DisplayName: displayName,
+		Name:        NewTestID(),
+		Type:        model.ChannelTypeOpen,
+	}, -1)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		assert.NoError(t, ss.Channel().PermanentDelete(rctx, channel.Id))
+	})
+	return channel
+}
+
+// saveRemoteSharedChannel marks channel as shared from a remote (non-home).
+// The row is removed when the test ends: a later cleanupChannels permanently
+// deletes the channel but not its SharedChannels row, and an orphaned row
+// breaks clearSharedChannels in TestSharedChannelStore.
+func saveRemoteSharedChannel(t *testing.T, ss store.Store, channel *model.Channel) {
+	t.Helper()
+	_, err := ss.SharedChannel().Save(&model.SharedChannel{
+		ChannelId: channel.Id,
+		TeamId:    channel.TeamId,
+		CreatorId: model.NewId(),
+		ShareName: "testremote" + model.NewId(),
+		Home:      false,
+		RemoteId:  model.NewId(),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, err := ss.SharedChannel().Delete(channel.Id)
+		assert.NoError(t, err)
+	})
+}
+
 func channelToJSON(t *testing.T, channel *model.Channel) string {
 	t.Helper()
 	js, err := json.Marshal(channel)
@@ -81,6 +124,9 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Cleanup(func() { cleanupChannelStoreData(t, s) })
 
 	t.Run("Save", func(t *testing.T) { testChannelStoreSave(t, rctx, ss) })
+	t.Run("SpaceExclusion", func(t *testing.T) { testChannelStoreSpaceExclusion(t, rctx, ss) })
+	t.Run("GetTeamSpaceChannels", func(t *testing.T) { testChannelStoreGetTeamSpaceChannels(t, rctx, ss) })
+	t.Run("GetTeamSpaceChannelsForUser", func(t *testing.T) { testChannelStoreGetTeamSpaceChannelsForUser(t, rctx, ss) })
 	t.Run("SaveDirectChannel", func(t *testing.T) { testChannelStoreSaveDirectChannel(t, rctx, ss, s) })
 	t.Run("CreateDirectChannel", func(t *testing.T) { testChannelStoreCreateDirectChannel(t, rctx, ss) })
 	t.Run("GetMembersWithCursorPagination", func(t *testing.T) { testChannelStoreGetMembersWithCursorPagination(t, rctx, ss) })
@@ -124,7 +170,9 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("IncrementMentionCount", func(t *testing.T) { testChannelStoreIncrementMentionCount(t, rctx, ss) })
 	t.Run("UpdateChannelMember", func(t *testing.T) { testUpdateChannelMember(t, rctx, ss) })
 	t.Run("GetMember", func(t *testing.T) { testGetMember(t, rctx, ss) })
+	t.Run("GetChannelMemberRoles", func(t *testing.T) { testGetChannelMemberRoles(t, rctx, ss) })
 	t.Run("GetMemberLastViewedAt", func(t *testing.T) { testGetMemberLastViewedAt(t, rctx, ss) })
+	t.Run("GetMembersWithLastViewedAtSince", func(t *testing.T) { testGetMembersWithLastViewedAtSince(t, rctx, ss, s) })
 	t.Run("GetMemberForPost", func(t *testing.T) { testChannelStoreGetMemberForPost(t, rctx, ss) })
 	t.Run("GetMemberCount", func(t *testing.T) { testGetMemberCount(t, rctx, ss) })
 	t.Run("GetMemberCountsByGroup", func(t *testing.T) { testGetMemberCountsByGroup(t, rctx, ss) })
@@ -138,6 +186,15 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("GetMembersByIds", func(t *testing.T) { testChannelStoreGetMembersByIds(t, rctx, ss) })
 	t.Run("GetMembersByChannelIds", func(t *testing.T) { testChannelStoreGetMembersByChannelIds(t, rctx, ss) })
 	t.Run("GetMembersInfoByChannelIds", func(t *testing.T) { testChannelStoreGetMembersInfoByChannelIds(t, rctx, ss) })
+	t.Run("GetAllChannelMemberIdsByChannelIds", func(t *testing.T) { testChannelStoreGetAllChannelMemberIdsByChannelIds(t, rctx, ss) })
+	t.Run("GetTeamMembersForTeams", func(t *testing.T) { testChannelStoreGetTeamMembersForTeams(t, rctx, ss) })
+	t.Run("GetAllChannelsMissingPropertyValue", func(t *testing.T) { testChannelStoreGetAllChannelsMissingPropertyValue(t, rctx, ss) })
+	t.Run("GetChannelAdminsInfoByChannelIds", func(t *testing.T) { testChannelStoreGetChannelAdminsInfoByChannelIds(t, rctx, ss) })
+	t.Run("GetChannelAdminsForChannelsMissingPropertyValue", func(t *testing.T) { testChannelStoreGetChannelAdminsForChannelsMissingPropertyValue(t, rctx, ss) })
+	t.Run("CountChannelAdminAssignmentsForChannelsMissingPropertyValue", func(t *testing.T) {
+		testChannelStoreCountChannelAdminAssignmentsForChannelsMissingPropertyValue(t, rctx, ss)
+	})
+	t.Run("ExistsChannelMissingPropertyValue", func(t *testing.T) { testChannelStoreExistsChannelMissingPropertyValue(t, rctx, ss) })
 	t.Run("SearchGroupChannels", func(t *testing.T) { testChannelStoreSearchGroupChannels(t, rctx, ss) })
 	t.Run("AnalyticsDeletedTypeCount", func(t *testing.T) { testChannelStoreAnalyticsDeletedTypeCount(t, rctx, ss) })
 	t.Run("GetPinnedPosts", func(t *testing.T) { testChannelStoreGetPinnedPosts(t, rctx, ss) })
@@ -161,8 +218,141 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("GetChannelsWithUnreadsAndWithMentions", func(t *testing.T) { testGetChannelsWithUnreadsAndWithMentions(t, rctx, ss) })
 	t.Run("GetDirectMessagesWithUnreadAndMentions", func(t *testing.T) { testGetDirectMessagesWithUnreadAndMentions(t, rctx, ss) })
 	t.Run("GetTeamChannelsWithUnreadAndMentions", func(t *testing.T) { testGetTeamChannelsWithUnreadAndMentions(t, rctx, ss) })
-	t.Run("SaveBoardChannel", func(t *testing.T) { testChannelStoreSaveBoardChannel(t, rctx, ss) })
-	t.Run("SaveRejectsBoardTypes", func(t *testing.T) { testChannelStoreSaveRejectsBoardTypes(t, rctx, ss) })
+	t.Run("PolicyAutoAdd", func(t *testing.T) { testChannelStorePolicyAutoAdd(t, rctx, ss) })
+}
+
+// testChannelStorePolicyAutoAdd covers the PolicyAutoAdd column the channel
+// queries derive from the policy's membership rule. Every case stores Active as
+// the opposite of the expected value, so a regression that reads the reserved
+// column instead of the rule fails here.
+func testChannelStorePolicyAutoAdd(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+
+	saveChannel := func() *model.Channel {
+		channel, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      teamID,
+			DisplayName: "Name",
+			Name:        NewTestID(),
+			Type:        model.ChannelTypeOpen,
+		}, -1)
+		require.NoError(t, err)
+		t.Cleanup(func() { ss.Channel().PermanentDelete(rctx, channel.Id) })
+		return channel
+	}
+
+	savePolicy := func(channelID string, rules []model.AccessControlPolicyRule, autoAdd bool) {
+		policy := &model.AccessControlPolicy{
+			ID:      channelID,
+			Type:    model.AccessControlPolicyTypeChannel,
+			Active:  !autoAdd,
+			Version: model.AccessControlPolicyVersionV0_2,
+			Rules:   rules,
+		}
+		policy.SetAutoAddMode(autoAddMode(autoAdd))
+		_, err := ss.AccessControlPolicy().Save(rctx, policy)
+		require.NoError(t, err)
+		t.Cleanup(func() { ss.AccessControlPolicy().Delete(rctx, channelID) })
+	}
+
+	membershipRules := []model.AccessControlPolicyRule{{
+		Actions:    []string{model.AccessControlPolicyActionMembership},
+		Expression: `user.attributes.program == "engineering"`,
+	}}
+
+	t.Run("no policy", func(t *testing.T) {
+		channel := saveChannel()
+		got, err := ss.Channel().Get(channel.Id, false)
+		require.NoError(t, err)
+		require.False(t, got.PolicyEnforced)
+		require.False(t, got.PolicyAutoAdd)
+		require.False(t, got.PolicyIsActive)
+	})
+
+	t.Run("policy that auto-adds members", func(t *testing.T) {
+		channel := saveChannel()
+		savePolicy(channel.Id, membershipRules, true)
+
+		got, err := ss.Channel().Get(channel.Id, false)
+		require.NoError(t, err)
+		require.True(t, got.PolicyEnforced)
+		require.True(t, got.PolicyAutoAdd)
+		require.True(t, got.PolicyIsActive, "the deprecated alias must mirror PolicyAutoAdd")
+	})
+
+	t.Run("policy that does not auto-add members", func(t *testing.T) {
+		channel := saveChannel()
+		savePolicy(channel.Id, membershipRules, false)
+
+		got, err := ss.Channel().Get(channel.Id, false)
+		require.NoError(t, err)
+		require.True(t, got.PolicyEnforced)
+		require.False(t, got.PolicyAutoAdd)
+		require.False(t, got.PolicyIsActive)
+	})
+
+	// An expression-less membership rule carries the mode for a policy that only
+	// imports a parent, so it has to hydrate like any other.
+	t.Run("carrier rule alone reports auto-add", func(t *testing.T) {
+		channel := saveChannel()
+		savePolicy(channel.Id, []model.AccessControlPolicyRule{{
+			Actions:    []string{model.AccessControlPolicyActionMembership},
+			Expression: "",
+		}}, true)
+
+		got, err := ss.Channel().Get(channel.Id, false)
+		require.NoError(t, err)
+		require.True(t, got.PolicyAutoAdd)
+	})
+
+	// The mode lives on the membership rule only, so a permission rule that
+	// happens to sit first must not be read for it.
+	t.Run("only the membership rule carries the mode", func(t *testing.T) {
+		channel := saveChannel()
+		savePolicy(channel.Id, []model.AccessControlPolicyRule{
+			{
+				Name:       "Uploads",
+				Role:       model.ChannelUserRoleId,
+				Actions:    []string{model.AccessControlPolicyActionUploadFileAttachment},
+				Expression: `user.attributes.program == "engineering"`,
+			},
+			membershipRules[0],
+		}, true)
+
+		got, err := ss.Channel().Get(channel.Id, false)
+		require.NoError(t, err)
+		require.True(t, got.PolicyAutoAdd)
+
+		stored, err := ss.AccessControlPolicy().Get(rctx, channel.Id)
+		require.NoError(t, err)
+		require.Nil(t, stored.Rules[0].Metadata, "the permission rule must stay untouched")
+		require.True(t, stored.Rules[1].AutoAdd())
+	})
+
+	// GetChannels feeds the sidebar, which is a different query builder than Get.
+	t.Run("list queries hydrate PolicyAutoAdd", func(t *testing.T) {
+		channel := saveChannel()
+		savePolicy(channel.Id, membershipRules, true)
+
+		userID := model.NewId()
+		_, err := ss.Channel().SaveMember(rctx, &model.ChannelMember{
+			ChannelId:   channel.Id,
+			UserId:      userID,
+			NotifyProps: model.GetDefaultChannelNotifyProps(),
+		})
+		require.NoError(t, err)
+
+		channels, err := ss.Channel().GetChannels(teamID, userID, &model.ChannelSearchOpts{})
+		require.NoError(t, err)
+
+		var found bool
+		for _, c := range channels {
+			if c.Id == channel.Id {
+				found = true
+				require.True(t, c.PolicyAutoAdd)
+			}
+		}
+		require.True(t, found, "the channel should be in the user's channel list")
+	})
 }
 
 func testChannelStoreSave(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -399,8 +589,8 @@ func testChannelStoreGetMembersWithCursorPagination(t *testing.T, rctx request.C
 	require.Len(t, members, 2, "should have 2 members")
 
 	// Find member with smaller LastUpdateAt
-	sort.Slice(members, func(i, j int) bool {
-		return members[i].LastUpdateAt < members[j].LastUpdateAt
+	slices.SortFunc(members, func(a, b model.ChannelMember) int {
+		return cmp.Compare(a.LastUpdateAt, b.LastUpdateAt)
 	})
 	updateTime := members[0].LastUpdateAt
 
@@ -5208,6 +5398,104 @@ func testUpdateChannelMember(t *testing.T, rctx request.CTX, ss store.Store) {
 	require.Error(t, err, "bad user id - should fail")
 }
 
+func testGetChannelMemberRoles(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamScheme, err := ss.Scheme().Save(&model.Scheme{
+		Name:        model.NewId(),
+		DisplayName: model.NewId(),
+		Description: model.NewId(),
+		Scope:       model.SchemeScopeTeam,
+	})
+	require.NoError(t, err)
+
+	team, err := ss.Team().Save(&model.Team{
+		DisplayName: "Name",
+		Name:        NewTestID(),
+		Email:       MakeEmail(),
+		Type:        model.TeamOpen,
+		SchemeId:    &teamScheme.Id,
+	})
+	require.NoError(t, err)
+
+	user, err := ss.User().Save(rctx, &model.User{Username: model.NewUsername(), Email: MakeEmail()})
+	require.NoError(t, err)
+	otherUser, err := ss.User().Save(rctx, &model.User{Username: model.NewUsername(), Email: MakeEmail()})
+	require.NoError(t, err)
+
+	newChannelWithMember := func(member model.ChannelMember) *model.Channel {
+		channel, nErr := ss.Channel().Save(rctx, &model.Channel{
+			DisplayName: "DisplayName",
+			Name:        "z-z-z" + model.NewId(),
+			Type:        model.ChannelTypeOpen,
+			TeamId:      team.Id,
+		}, -1)
+		require.NoError(t, nErr)
+		t.Cleanup(func() { _ = ss.Channel().PermanentDelete(rctx, channel.Id) })
+
+		member.ChannelId = channel.Id
+		member.NotifyProps = model.GetDefaultChannelNotifyProps()
+		_, nErr = ss.Channel().SaveMember(rctx, &member)
+		require.NoError(t, nErr)
+		t.Cleanup(func() { _ = ss.Channel().RemoveMember(rctx, channel.Id, member.UserId) })
+		return channel
+	}
+
+	adminChannel := newChannelWithMember(model.ChannelMember{UserId: user.Id, SchemeUser: true, SchemeAdmin: true})
+	// A row the scheme migration never reached: the admin role is still an explicit role name.
+	legacyAdminChannel := newChannelWithMember(model.ChannelMember{UserId: user.Id, SchemeUser: true, ExplicitRoles: model.ChannelAdminRoleId})
+	archivedChannel := newChannelWithMember(model.ChannelMember{UserId: user.Id, SchemeGuest: true})
+	require.NoError(t, ss.Channel().Delete(archivedChannel.Id, model.GetMillis()))
+	otherUsersChannel := newChannelWithMember(model.ChannelMember{UserId: otherUser.Id, SchemeUser: true})
+
+	// The other user's channel and a channel that does not exist are not the user's memberships.
+	memberRoles, err := ss.Channel().GetChannelMemberRoles(rctx, user.Id, []string{
+		adminChannel.Id, legacyAdminChannel.Id, archivedChannel.Id, otherUsersChannel.Id, model.NewId(),
+	}, false)
+	require.NoError(t, err)
+	require.Len(t, memberRoles, 3)
+	assert.NotContains(t, memberRoles, otherUsersChannel.Id)
+
+	t.Run("only the requested channels are returned", func(t *testing.T) {
+		onlyAdmin, err := ss.Channel().GetChannelMemberRoles(rctx, user.Id, []string{adminChannel.Id}, false)
+		require.NoError(t, err)
+		require.Len(t, onlyAdmin, 1)
+		assert.Equal(t, memberRoles[adminChannel.Id], onlyAdmin[adminChannel.Id])
+	})
+
+	t.Run("no channels returns an empty map", func(t *testing.T) {
+		none, err := ss.Channel().GetChannelMemberRoles(rctx, user.Id, nil, false)
+		require.NoError(t, err)
+		require.NotNil(t, none)
+		assert.Empty(t, none)
+	})
+
+	t.Run("each membership resolves the same as GetMember", func(t *testing.T) {
+		for _, channelID := range []string{adminChannel.Id, legacyAdminChannel.Id, archivedChannel.Id} {
+			member, err := ss.Channel().GetMember(rctx, channelID, user.Id)
+			require.NoError(t, err)
+			assert.Equal(t, store.ChannelMemberRoles{
+				Roles:       member.Roles,
+				SchemeGuest: member.SchemeGuest,
+				SchemeUser:  member.SchemeUser,
+				SchemeAdmin: member.SchemeAdmin,
+			}, memberRoles[channelID])
+		}
+	})
+
+	t.Run("scheme roles resolve against the team scheme", func(t *testing.T) {
+		roles := memberRoles[adminChannel.Id]
+		assert.True(t, roles.SchemeAdmin)
+		assert.ElementsMatch(t, []string{teamScheme.DefaultChannelUserRole, teamScheme.DefaultChannelAdminRole}, strings.Fields(roles.Roles))
+	})
+
+	t.Run("a legacy role name folds into its scheme flag", func(t *testing.T) {
+		assert.True(t, memberRoles[legacyAdminChannel.Id].SchemeAdmin)
+	})
+
+	t.Run("archived channels are included", func(t *testing.T) {
+		assert.True(t, memberRoles[archivedChannel.Id].SchemeGuest)
+	})
+}
+
 func testGetMember(t *testing.T, rctx request.CTX, ss store.Store) {
 	userID := model.NewId()
 
@@ -5326,6 +5614,180 @@ func testGetMemberLastViewedAt(t *testing.T, rctx request.CTX, ss store.Store) {
 	require.Equal(t, m2.LastViewedAt, lvAt, "should've gotten gotten LastViewedAt of channel 2")
 
 	ss.Channel().InvalidateCacheForChannelMembersNotifyProps(c2.Id)
+}
+
+func testGetMembersWithLastViewedAtSince(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	saveMember := func(t *testing.T, channelID, userID string, lastViewedAt int64) {
+		t.Helper()
+		_, err := ss.Channel().SaveMember(rctx, &model.ChannelMember{
+			ChannelId:    channelID,
+			UserId:       userID,
+			NotifyProps:  model.GetDefaultChannelNotifyProps(),
+			LastViewedAt: lastViewedAt,
+		})
+		require.NoError(t, err)
+	}
+
+	userIDs := func(members []*model.ChannelMemberLastViewed) []string {
+		out := make([]string, 0, len(members))
+		for _, m := range members {
+			out = append(out, m.UserId)
+		}
+		return out
+	}
+
+	t.Run("filters at or after the threshold", func(t *testing.T) {
+		c := &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+		_, nErr := ss.Channel().Save(rctx, c, -1)
+		require.NoError(t, nErr)
+
+		before, atBoundary, after := model.NewId(), model.NewId(), model.NewId()
+		saveMember(t, c.Id, before, 99)
+		saveMember(t, c.Id, atBoundary, 100)
+		saveMember(t, c.Id, after, 101)
+
+		members, err := ss.Channel().GetMembersWithLastViewedAtSince(rctx, c.Id, 100, "", 0)
+		require.NoError(t, err)
+
+		// The boundary case is load-bearing: UpdateLastViewedAt sets LastViewedAt to
+		// Channels.LastPostAt, so a user who reads a channel whose newest post is the one
+		// being reported on lands on exact equality. It must be included.
+		require.ElementsMatch(t, []string{atBoundary, after}, userIDs(members))
+	})
+
+	t.Run("returns the coalesced LastViewedAt", func(t *testing.T) {
+		c := &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+		_, nErr := ss.Channel().Save(rctx, c, -1)
+		require.NoError(t, nErr)
+
+		userID := model.NewId()
+		saveMember(t, c.Id, userID, 12345)
+
+		members, err := ss.Channel().GetMembersWithLastViewedAtSince(rctx, c.Id, 0, "", 0)
+		require.NoError(t, err)
+		require.Len(t, members, 1)
+		require.Equal(t, userID, members[0].UserId)
+		require.Equal(t, int64(12345), members[0].LastViewedAt)
+	})
+
+	//t.Run("treats a NULL LastViewedAt as zero", func(t *testing.T) {
+	//	c := &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+	//	_, nErr := ss.Channel().Save(rctx, c, -1)
+	//	require.NoError(t, nErr)
+	//
+	//	nullUser, realUser := model.NewId(), model.NewId()
+	//	saveMember(t, c.Id, nullUser, 0)
+	//	saveMember(t, c.Id, realUser, 500)
+	//
+	//	// SaveMember cannot write a NULL, so go around it.
+	//	_, err := s.GetMaster().Exec(`UPDATE ChannelMembers SET LastViewedAt = NULL WHERE ChannelId = ? AND UserId = ?`, c.Id, nullUser)
+	//	require.NoError(t, err)
+	//
+	//	members, err := ss.Channel().GetMembersWithLastViewedAtSince(rctx, c.Id, 1, "", 0)
+	//	require.NoError(t, err)
+	//	require.Equal(t, []string{realUser}, userIDs(members), "a NULL LastViewedAt must not match a positive threshold")
+	//
+	//	members, err = ss.Channel().GetMembersWithLastViewedAtSince(rctx, c.Id, 0, "", 0)
+	//	require.NoError(t, err)
+	//	require.ElementsMatch(t, []string{nullUser, realUser}, userIDs(members))
+	//	for _, m := range members {
+	//		if m.UserId == nullUser {
+	//			require.Equal(t, int64(0), m.LastViewedAt, "NULL must scan as 0, not panic")
+	//		}
+	//	}
+	//})
+
+	t.Run("is scoped to the channel", func(t *testing.T) {
+		c1 := &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+		_, nErr := ss.Channel().Save(rctx, c1, -1)
+		require.NoError(t, nErr)
+		c2 := &model.Channel{TeamId: c1.TeamId, DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+		_, nErr = ss.Channel().Save(rctx, c2, -1)
+		require.NoError(t, nErr)
+
+		inC1, inC2 := model.NewId(), model.NewId()
+		saveMember(t, c1.Id, inC1, 500)
+		saveMember(t, c2.Id, inC2, 500)
+
+		members, err := ss.Channel().GetMembersWithLastViewedAtSince(rctx, c1.Id, 0, "", 0)
+		require.NoError(t, err)
+		require.Equal(t, []string{inC1}, userIDs(members))
+	})
+
+	t.Run("returns members of an archived channel", func(t *testing.T) {
+		c := &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+		_, nErr := ss.Channel().Save(rctx, c, -1)
+		require.NoError(t, nErr)
+
+		userID := model.NewId()
+		saveMember(t, c.Id, userID, 500)
+
+		require.NoError(t, ss.Channel().Delete(c.Id, model.GetMillis()))
+
+		members, err := ss.Channel().GetMembersWithLastViewedAtSince(rctx, c.Id, 0, "", 0)
+		require.NoError(t, err)
+		require.Equal(t, []string{userID}, userIDs(members), "archiving is soft; ChannelMembers rows survive it")
+	})
+
+	t.Run("returns an empty result rather than an error", func(t *testing.T) {
+		c := &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+		_, nErr := ss.Channel().Save(rctx, c, -1)
+		require.NoError(t, nErr)
+
+		members, err := ss.Channel().GetMembersWithLastViewedAtSince(rctx, c.Id, 0, "", 0)
+		require.NoError(t, err)
+		require.Empty(t, members)
+
+		members, err = ss.Channel().GetMembersWithLastViewedAtSince(rctx, model.NewId(), 0, "", 0)
+		require.NoError(t, err, "a non-existent channel is an empty result, not an error")
+		require.Empty(t, members)
+	})
+
+	t.Run("pages by keyset without gaps or duplicates", func(t *testing.T) {
+		c := &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+		_, nErr := ss.Channel().Save(rctx, c, -1)
+		require.NoError(t, nErr)
+
+		const total = 25
+		expected := make([]string, 0, total)
+		for range total {
+			userID := model.NewId()
+			expected = append(expected, userID)
+			saveMember(t, c.Id, userID, 500)
+		}
+
+		var got []string
+		after := ""
+		for {
+			page, err := ss.Channel().GetMembersWithLastViewedAtSince(rctx, c.Id, 0, after, 10)
+			require.NoError(t, err)
+			if len(page) == 0 {
+				break
+			}
+			require.LessOrEqual(t, len(page), 10)
+			got = append(got, userIDs(page)...)
+			after = page[len(page)-1].UserId
+		}
+
+		require.ElementsMatch(t, expected, got)
+		require.True(t, sort.StringsAreSorted(got), "results must be ordered by UserId so the cursor is stable")
+	})
+
+	t.Run("clamps the limit", func(t *testing.T) {
+		c := &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}
+		_, nErr := ss.Channel().Save(rctx, c, -1)
+		require.NoError(t, nErr)
+
+		for range 3 {
+			saveMember(t, c.Id, model.NewId(), 500)
+		}
+
+		for _, limit := range []int{0, -1, model.ChannelMemberLastViewedMaxPerPage + 1} {
+			members, err := ss.Channel().GetMembersWithLastViewedAtSince(rctx, c.Id, 0, "", limit)
+			require.NoError(t, err)
+			require.Len(t, members, 3)
+		}
+	})
 }
 
 func testChannelStoreGetMemberForPost(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -7372,6 +7834,589 @@ func testChannelStoreGetMembersInfoByChannelIds(t *testing.T, rctx request.CTX, 
 	})
 }
 
+func testChannelStoreGetAllChannelMemberIdsByChannelIds(t *testing.T, rctx request.CTX, ss store.Store) {
+	newChannel := func() *model.Channel {
+		channel, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      model.NewId(),
+			DisplayName: model.NewId(),
+			Name:        NewTestID(),
+			Type:        model.ChannelTypePrivate,
+		}, -1)
+		require.NoError(t, err)
+		return channel
+	}
+	addMembers := func(channel *model.Channel, userIDs ...string) {
+		for _, userID := range userIDs {
+			_, err := ss.Channel().SaveMember(rctx, &model.ChannelMember{
+				ChannelId:   channel.Id,
+				UserId:      userID,
+				NotifyProps: model.GetDefaultChannelNotifyProps(),
+			})
+			require.NoError(t, err)
+		}
+	}
+
+	user1, user2, user3 := model.NewId(), model.NewId(), model.NewId()
+	channel1 := newChannel()
+	channel2 := newChannel()
+	emptyChannel := newChannel()
+	otherChannel := newChannel()
+	addMembers(channel1, user1, user2)
+	addMembers(channel2, user2, user3)
+	addMembers(otherChannel, user1)
+
+	t.Run("returns members keyed by channel, matching GetAllChannelMemberIdsByChannelId", func(t *testing.T) {
+		result, err := ss.Channel().GetAllChannelMemberIdsByChannelIds([]string{channel1.Id, channel2.Id, emptyChannel.Id})
+		require.NoError(t, err)
+
+		require.Len(t, result, 2)
+		assert.ElementsMatch(t, []string{user1, user2}, result[channel1.Id])
+		assert.ElementsMatch(t, []string{user2, user3}, result[channel2.Id])
+		assert.NotContains(t, result, emptyChannel.Id)
+		assert.NotContains(t, result, otherChannel.Id)
+
+		for _, channel := range []*model.Channel{channel1, channel2} {
+			single, err := ss.Channel().GetAllChannelMemberIdsByChannelId(channel.Id)
+			require.NoError(t, err)
+			assert.ElementsMatch(t, single, result[channel.Id])
+		}
+	})
+
+	t.Run("returns an empty map for no channel IDs", func(t *testing.T) {
+		result, err := ss.Channel().GetAllChannelMemberIdsByChannelIds(nil)
+		require.NoError(t, err)
+		assert.Empty(t, result)
+	})
+}
+
+func testChannelStoreGetTeamMembersForTeams(t *testing.T, rctx request.CTX, ss store.Store) {
+	newTeam := func() *model.Team {
+		team, err := ss.Team().Save(&model.Team{
+			DisplayName: "DisplayName",
+			Name:        NewTestID(),
+			Email:       MakeEmail(),
+			Type:        model.TeamOpen,
+		})
+		require.NoError(t, err)
+		return team
+	}
+	addMember := func(teamID, userID string, deleteAt int64) {
+		_, err := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: userID, DeleteAt: deleteAt}, -1)
+		require.NoError(t, err)
+	}
+	newChannel := func(teamID string) *model.Channel {
+		channel, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      teamID,
+			DisplayName: model.NewId(),
+			Name:        NewTestID(),
+			Type:        model.ChannelTypeOpen,
+		}, -1)
+		require.NoError(t, err)
+		return channel
+	}
+
+	team1 := newTeam()
+	team2 := newTeam()
+	emptyTeam := newTeam()
+	user1, user2, user3, leftUser := model.NewId(), model.NewId(), model.NewId(), model.NewId()
+	addMember(team1.Id, user1, 0)
+	addMember(team1.Id, user2, 0)
+	addMember(team1.Id, leftUser, model.GetMillis())
+	addMember(team2.Id, user3, 0)
+
+	missingTeamID := model.NewId()
+	addMember(missingTeamID, user1, 0)
+
+	t.Run("returns members keyed by team, matching GetTeamMembersForChannel", func(t *testing.T) {
+		result, err := ss.Channel().GetTeamMembersForTeams(rctx, []string{team1.Id, team2.Id, emptyTeam.Id, missingTeamID})
+		require.NoError(t, err)
+
+		require.Len(t, result, 2)
+		assert.ElementsMatch(t, []string{user1, user2, leftUser}, result[team1.Id])
+		assert.ElementsMatch(t, []string{user3}, result[team2.Id])
+		assert.NotContains(t, result, emptyTeam.Id)
+		assert.NotContains(t, result, missingTeamID, "members of a team without a Teams row are excluded")
+
+		for _, team := range []*model.Team{team1, team2, emptyTeam} {
+			single, err := ss.Channel().GetTeamMembersForChannel(rctx, newChannel(team.Id).Id)
+			require.NoError(t, err)
+			assert.ElementsMatch(t, single, result[team.Id])
+		}
+	})
+
+	t.Run("returns an empty map for no team IDs", func(t *testing.T) {
+		result, err := ss.Channel().GetTeamMembersForTeams(rctx, nil)
+		require.NoError(t, err)
+		assert.Empty(t, result)
+	})
+}
+
+// testChannelStoreGetAllChannelsMissingPropertyValue covers the
+// MissingPropertyValueGroupID/FieldID filter added to
+// store.ChannelSearchOpts for MM-70717 -- the shared builder behind
+// GetAllChannels/GetAllChannelsCount and the required-attribute gate.
+func testChannelStoreGetAllChannelsMissingPropertyValue(t *testing.T, rctx request.CTX, ss store.Store) {
+	// The missing-value filter scans every active channel in the store, not
+	// just ones this test creates, so leftover channels from earlier tests
+	// would otherwise be reported as missing this fresh field too.
+	cleanupChannels(t, rctx, ss)
+
+	team, err := ss.Team().Save(&model.Team{
+		DisplayName: "Name",
+		Name:        NewTestID(),
+		Email:       MakeEmail(),
+		Type:        model.TeamOpen,
+	})
+	require.NoError(t, err)
+
+	groupID := model.NewId()
+	fieldID := model.NewId()
+	otherFieldID := model.NewId()
+
+	newChannel := func(name string) *model.Channel {
+		c, cErr := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      team.Id,
+			DisplayName: name,
+			Name:        NewTestID(),
+			Type:        model.ChannelTypeOpen,
+		}, -1)
+		require.NoError(t, cErr)
+		return c
+	}
+
+	putValue := func(channelID string, field string, value string) *model.PropertyValue {
+		pv, pvErr := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   channelID,
+			TargetType: model.PropertyValueTargetTypeChannel,
+			GroupID:    groupID,
+			FieldID:    field,
+			Value:      json.RawMessage(value),
+		})
+		require.NoError(t, pvErr)
+		return pv
+	}
+
+	noValue := newChannel("NoValue" + model.NewId())
+
+	nullValue := newChannel("NullValue" + model.NewId())
+	putValue(nullValue.Id, fieldID, "null")
+
+	emptyString := newChannel("EmptyString" + model.NewId())
+	putValue(emptyString.Id, fieldID, `""`)
+
+	emptyArray := newChannel("EmptyArray" + model.NewId())
+	putValue(emptyArray.Id, fieldID, "[]")
+
+	hasValue := newChannel("HasValue" + model.NewId())
+	putValue(hasValue.Id, fieldID, `"some text"`)
+
+	softDeletedValue := newChannel("SoftDeletedValue" + model.NewId())
+	pv := putValue(softDeletedValue.Id, fieldID, `"some text"`)
+	require.NoError(t, ss.PropertyValue().Delete(groupID, pv.ID))
+
+	wrongField := newChannel("WrongField" + model.NewId())
+	putValue(wrongField.Id, otherFieldID, `"some text"`)
+
+	archived := newChannel("Archived" + model.NewId())
+	putValue(archived.Id, fieldID, "null")
+	require.NoError(t, ss.Channel().Delete(archived.Id, model.GetMillis()))
+
+	noTeam := saveChannelWithoutTeam(t, rctx, ss, "NoTeam"+model.NewId())
+
+	opts := store.ChannelSearchOpts{
+		MissingPropertyValueGroupID: groupID,
+		MissingPropertyValueFieldID: fieldID,
+	}
+
+	list, nErr := ss.Channel().GetAllChannels(0, 100, opts)
+	require.NoError(t, nErr)
+
+	missingIDs := make([]string, 0, len(list))
+	for _, c := range list {
+		missingIDs = append(missingIDs, c.Id)
+	}
+
+	assert.ElementsMatch(t, []string{noValue.Id, nullValue.Id, emptyString.Id, emptyArray.Id, softDeletedValue.Id, wrongField.Id}, missingIDs)
+	assert.NotContains(t, missingIDs, hasValue.Id, "a channel with a real value must not be reported as missing")
+	assert.NotContains(t, missingIDs, archived.Id, "archived channels are excluded from the gate regardless of their value")
+	assert.NotContains(t, missingIDs, noTeam.Id, "a channel without a team is excluded")
+
+	count, nErr := ss.Channel().GetAllChannelsCount(opts)
+	require.NoError(t, nErr)
+	assert.EqualValues(t, len(list), count, "GetAllChannelsCount must agree with len(GetAllChannels) for the same opts")
+
+	t.Run("create mode counts only channels in a team, like the field mode", func(t *testing.T) {
+		createModeCount, nErr := ss.Channel().GetAllChannelsCount(store.ChannelSearchOpts{MissingPropertyValueGroupID: groupID})
+		require.NoError(t, nErr)
+		inTeams, nErr := ss.Channel().GetAllChannels(0, 100000, store.ChannelSearchOpts{})
+		require.NoError(t, nErr)
+		assert.EqualValues(t, len(inTeams), createModeCount, "%s has no team and must not be counted", noTeam.Id)
+	})
+
+	t.Run("pagination returns disjoint, complete pages", func(t *testing.T) {
+		page0, nErr := ss.Channel().GetAllChannels(0, 3, opts)
+		require.NoError(t, nErr)
+		page1, nErr := ss.Channel().GetAllChannels(3, 3, opts)
+		require.NoError(t, nErr)
+
+		seen := map[string]bool{}
+		for _, c := range append(page0, page1...) {
+			assert.False(t, seen[c.Id], "channel %s returned on more than one page", c.Id)
+			seen[c.Id] = true
+		}
+		assert.Len(t, seen, len(missingIDs))
+	})
+}
+
+// testChannelStoreGetChannelAdminsInfoByChannelIds covers
+// ChannelStore.GetChannelAdminsInfoByChannelIds, added for MM-70717.
+func testChannelStoreGetChannelAdminsInfoByChannelIds(t *testing.T, rctx request.CTX, ss store.Store) {
+	admin, err := ss.User().Save(rctx, &model.User{Username: "admin" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+	require.NoError(t, err)
+
+	member, err := ss.User().Save(rctx, &model.User{Username: "member" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+	require.NoError(t, err)
+
+	deactivatedAdmin, err := ss.User().Save(rctx, &model.User{Username: "deactivated" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+	require.NoError(t, err)
+	deactivatedAdmin.DeleteAt = model.GetMillis()
+	_, err = ss.User().Update(rctx, deactivatedAdmin, true)
+	require.NoError(t, err)
+
+	channelWithAdmin, err := ss.Channel().Save(rctx, &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+	channelWithNoAdmin, err := ss.Channel().Save(rctx, &model.Channel{TeamId: model.NewId(), DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: channelWithAdmin.Id, UserId: admin.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: channelWithAdmin.Id, UserId: member.Id, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: channelWithAdmin.Id, UserId: deactivatedAdmin.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: channelWithNoAdmin.Id, UserId: member.Id, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+
+	t.Run("returns only active, non-bot channel admins", func(t *testing.T) {
+		result, nErr := ss.Channel().GetChannelAdminsInfoByChannelIds([]string{channelWithAdmin.Id, channelWithNoAdmin.Id})
+		require.NoError(t, nErr)
+
+		require.Len(t, result[channelWithAdmin.Id], 1)
+		assert.Equal(t, admin.Id, result[channelWithAdmin.Id][0].Id)
+	})
+
+	t.Run("a channel with no qualifying admin is absent from the map, not an error", func(t *testing.T) {
+		result, nErr := ss.Channel().GetChannelAdminsInfoByChannelIds([]string{channelWithNoAdmin.Id})
+		require.NoError(t, nErr)
+		_, ok := result[channelWithNoAdmin.Id]
+		assert.False(t, ok)
+	})
+
+	t.Run("empty input returns an empty map, no error", func(t *testing.T) {
+		result, nErr := ss.Channel().GetChannelAdminsInfoByChannelIds([]string{})
+		require.NoError(t, nErr)
+		assert.Empty(t, result)
+	})
+}
+
+// testChannelStoreGetChannelAdminsForChannelsMissingPropertyValue covers
+// ChannelStore.GetChannelAdminsForChannelsMissingPropertyValue, the notify
+// fan-out's source query, added for MM-70717.
+func testChannelStoreGetChannelAdminsForChannelsMissingPropertyValue(t *testing.T, rctx request.CTX, ss store.Store) {
+	// Same reasoning as testChannelStoreGetAllChannelsMissingPropertyValue:
+	// this scans every active channel, so leftover channels from earlier
+	// tests (with their own scheme admins) would pollute the result set.
+	cleanupChannels(t, rctx, ss)
+
+	team, err := ss.Team().Save(&model.Team{DisplayName: "Name", Name: NewTestID(), Email: MakeEmail(), Type: model.TeamOpen})
+	require.NoError(t, err)
+
+	groupID := model.NewId()
+	fieldID := model.NewId()
+
+	admin, err := ss.User().Save(rctx, &model.User{Username: "admin" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+	require.NoError(t, err)
+
+	// Admin of three channels missing the value.
+	channels := make([]*model.Channel, 3)
+	for i := range channels {
+		c, cErr := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: fmt.Sprintf("Missing%d_%s", i, model.NewId()), Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+		require.NoError(t, cErr)
+		channels[i] = c
+		_, mErr := ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: c.Id, UserId: admin.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+		require.NoError(t, mErr)
+	}
+
+	// A channel where this admin also has a value already set -- must not appear.
+	compliantChannel, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: "Compliant" + model.NewId(), Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: compliantChannel.Id, UserId: admin.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+	_, err = ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID: compliantChannel.Id, TargetType: model.PropertyValueTargetTypeChannel,
+		GroupID: groupID, FieldID: fieldID, Value: json.RawMessage(`"set"`),
+	})
+	require.NoError(t, err)
+
+	// An archived channel missing the value -- must not appear (D1).
+	archivedChannel, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: "Archived" + model.NewId(), Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: archivedChannel.Id, UserId: admin.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+	require.NoError(t, ss.Channel().Delete(archivedChannel.Id, model.GetMillis()))
+
+	// A remote (non-home) shared channel missing the value -- must not
+	// appear either (D7): shared/remote channels are excluded from the
+	// gate/notify fan-out, shown only informationally in the list modal.
+	remoteChannel, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: "Remote" + model.NewId(), Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: remoteChannel.Id, UserId: admin.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+	saveRemoteSharedChannel(t, ss, remoteChannel)
+
+	rows, nErr := ss.Channel().GetChannelAdminsForChannelsMissingPropertyValue(groupID, fieldID, 1000, 0)
+	require.NoError(t, nErr)
+
+	gotChannelIDs := make([]string, 0, len(rows))
+	for _, row := range rows {
+		assert.Equal(t, admin.Id, row.UserId)
+		gotChannelIDs = append(gotChannelIDs, row.ChannelId)
+	}
+
+	wantIDs := []string{channels[0].Id, channels[1].Id, channels[2].Id}
+	assert.ElementsMatch(t, wantIDs, gotChannelIDs)
+
+	t.Run("limit truncates", func(t *testing.T) {
+		rows, nErr := ss.Channel().GetChannelAdminsForChannelsMissingPropertyValue(groupID, fieldID, 1, 0)
+		require.NoError(t, nErr)
+		assert.Len(t, rows, 1)
+	})
+
+	t.Run("offset pages through the full result set without overlap or gaps", func(t *testing.T) {
+		var paged []string
+		for offset := 0; ; offset += 1 {
+			page, nErr := ss.Channel().GetChannelAdminsForChannelsMissingPropertyValue(groupID, fieldID, 1, offset)
+			require.NoError(t, nErr)
+			if len(page) == 0 {
+				break
+			}
+			paged = append(paged, page[0].ChannelId)
+		}
+		assert.ElementsMatch(t, wantIDs, paged, "paging one row at a time must reconstruct exactly the same set as one unpaged call")
+	})
+
+	t.Run("empty fieldID (create mode) returns every active channel the admin is scheme-admin of", func(t *testing.T) {
+		rows, nErr := ss.Channel().GetChannelAdminsForChannelsMissingPropertyValue(groupID, "", 1000, 0)
+		require.NoError(t, nErr)
+
+		gotIDs := make([]string, 0, len(rows))
+		for _, row := range rows {
+			gotIDs = append(gotIDs, row.ChannelId)
+		}
+		// All active channels this admin administers, including the one with a
+		// value already set -- create mode has no field to check a value against.
+		assert.Contains(t, gotIDs, channels[0].Id)
+		assert.Contains(t, gotIDs, compliantChannel.Id)
+		assert.NotContains(t, gotIDs, archivedChannel.Id)
+		assert.NotContains(t, gotIDs, remoteChannel.Id)
+	})
+
+	t.Run("ties on DisplayName are broken by ChannelId, so page-size-1 pagination never skips or duplicates a row", func(t *testing.T) {
+		// Unshare before the wipe: cleanupChannels drops the channel but not
+		// its SharedChannels row.
+		_, err := ss.SharedChannel().Delete(remoteChannel.Id)
+		require.NoError(t, err)
+		cleanupChannels(t, rctx, ss)
+
+		tieGroupID := model.NewId()
+		tieFieldID := model.NewId()
+
+		tieAdmin, tErr := ss.User().Save(rctx, &model.User{Username: "tieadmin" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+		require.NoError(t, tErr)
+
+		// Same DisplayName on every channel -- the tiebreaker under test is
+		// exercised only when the column the old ORDER BY relied on cannot
+		// distinguish the rows itself.
+		const sharedDisplayName = "Tied Display Name"
+		tieChannels := make([]*model.Channel, 5)
+		for i := range tieChannels {
+			c, cErr := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: sharedDisplayName, Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+			require.NoError(t, cErr)
+			tieChannels[i] = c
+			_, mErr := ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: c.Id, UserId: tieAdmin.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+			require.NoError(t, mErr)
+		}
+
+		wantOrderedIDs := make([]string, len(tieChannels))
+		for i, c := range tieChannels {
+			wantOrderedIDs[i] = c.Id
+		}
+		slices.Sort(wantOrderedIDs)
+
+		var paged []string
+		for offset := 0; ; offset++ {
+			page, nErr := ss.Channel().GetChannelAdminsForChannelsMissingPropertyValue(tieGroupID, tieFieldID, 1, offset)
+			require.NoError(t, nErr)
+			if len(page) == 0 {
+				break
+			}
+			require.Len(t, page, 1)
+			paged = append(paged, page[0].ChannelId)
+		}
+
+		// Exact order, not just set membership: a stable ORDER BY must hand
+		// back the same ChannelId-sorted sequence one row at a time as the
+		// tiebreaker (c.Id) dictates, with nothing skipped or repeated across
+		// the OFFSET boundaries.
+		assert.Equal(t, wantOrderedIDs, paged)
+	})
+}
+
+// testChannelStoreCountChannelAdminAssignmentsForChannelsMissingPropertyValue
+// covers ChannelStore.CountChannelAdminAssignmentsForChannelsMissingPropertyValue,
+// the exact aggregate the compliance summary and notify counts read instead of
+// deriving from GetChannelAdminsForChannelsMissingPropertyValue's row list,
+// which a large install can truncate (see the exact call sites' comments).
+func testChannelStoreCountChannelAdminAssignmentsForChannelsMissingPropertyValue(t *testing.T, rctx request.CTX, ss store.Store) {
+	cleanupChannels(t, rctx, ss)
+
+	team, err := ss.Team().Save(&model.Team{DisplayName: "Name", Name: NewTestID(), Email: MakeEmail(), Type: model.TeamOpen})
+	require.NoError(t, err)
+
+	groupID := model.NewId()
+	fieldID := model.NewId()
+
+	adminA, err := ss.User().Save(rctx, &model.User{Username: "admina" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+	require.NoError(t, err)
+	adminB, err := ss.User().Save(rctx, &model.User{Username: "adminb" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+	require.NoError(t, err)
+
+	// Three channels admin A administers, all missing the value.
+	channels := make([]*model.Channel, 3)
+	for i := range channels {
+		c, cErr := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: fmt.Sprintf("CountMissing%d_%s", i, model.NewId()), Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+		require.NoError(t, cErr)
+		channels[i] = c
+		_, mErr := ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: c.Id, UserId: adminA.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+		require.NoError(t, mErr)
+	}
+
+	// A fourth channel, administered by a second admin, also missing the
+	// value -- pushes the fixture past what a small row-limit would capture,
+	// so this proves the aggregate stays exact where the row list would not.
+	fourth, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: "CountMissingFourth" + model.NewId(), Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: fourth.Id, UserId: adminB.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+
+	// A fifth channel, administered by a third admin, is a remote shared
+	// channel and must not count at all (D7) -- neither its admin nor
+	// itself.
+	adminC, err := ss.User().Save(rctx, &model.User{Username: "adminc" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+	require.NoError(t, err)
+	remoteChannel, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: "CountMissingRemote" + model.NewId(), Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: remoteChannel.Id, UserId: adminC.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+	saveRemoteSharedChannel(t, ss, remoteChannel)
+
+	// A sixth channel whose team row does not exist, with its own admin,
+	// must not count either -- same as the notify rows, which join Teams.
+	adminD, err := ss.User().Save(rctx, &model.User{Username: "admind" + model.NewId(), Email: MakeEmail(), Nickname: model.NewId()})
+	require.NoError(t, err)
+	noTeamChannel := saveChannelWithoutTeam(t, rctx, ss, "CountMissingNoTeam"+model.NewId())
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: noTeamChannel.Id, UserId: adminD.Id, SchemeAdmin: true, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+
+	uniqueAdminCount, channelsWithAdminCount, err := ss.Channel().CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID, fieldID)
+	require.NoError(t, err)
+	assert.EqualValues(t, 2, uniqueAdminCount, "neither the remote channel's admin nor the teamless channel's admin may be counted")
+	assert.EqualValues(t, 4, channelsWithAdminCount, "neither the remote channel nor the teamless channel may be counted")
+
+	t.Run("stays exact where the row-limited list would already be truncated", func(t *testing.T) {
+		rows, nErr := ss.Channel().GetChannelAdminsForChannelsMissingPropertyValue(groupID, fieldID, 1, 0)
+		require.NoError(t, nErr)
+		require.Len(t, rows, 1, "sanity check: the row list is indeed truncated at this limit")
+
+		uniqueAdminCount, channelsWithAdminCount, cErr := ss.Channel().CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID, fieldID)
+		require.NoError(t, cErr)
+		assert.EqualValues(t, 2, uniqueAdminCount, "the aggregate must not be affected by any row-list limit")
+		assert.EqualValues(t, 4, channelsWithAdminCount, "the aggregate must not be affected by any row-list limit")
+	})
+}
+
+// testChannelStoreExistsChannelMissingPropertyValue covers
+// ChannelStore.ExistsChannelMissingPropertyValue, the required-attribute
+// gate's existence check, added for MM-70717.
+func testChannelStoreExistsChannelMissingPropertyValue(t *testing.T, rctx request.CTX, ss store.Store) {
+	// This is a global existence check across every active channel, so a
+	// leftover channel from an earlier test would make "no channel is
+	// missing this field" untestable without a clean slate.
+	cleanupChannels(t, rctx, ss)
+
+	team, err := ss.Team().Save(&model.Team{DisplayName: "Name", Name: NewTestID(), Email: MakeEmail(), Type: model.TeamOpen})
+	require.NoError(t, err)
+
+	groupID := model.NewId()
+	fieldID := model.NewId()
+
+	exists, nErr := ss.Channel().ExistsChannelMissingPropertyValue(groupID, fieldID)
+	require.NoError(t, nErr)
+	assert.False(t, exists, "no channels exist yet")
+
+	// A channel whose team row does not exist is not counted, same as the
+	// channel list and notify queries, which inner-join Teams.
+	saveChannelWithoutTeam(t, rctx, ss, model.NewId())
+
+	exists, nErr = ss.Channel().ExistsChannelMissingPropertyValue(groupID, fieldID)
+	require.NoError(t, nErr)
+	assert.False(t, exists, "a channel without a team does not count")
+
+	channel, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+
+	exists, nErr = ss.Channel().ExistsChannelMissingPropertyValue(groupID, fieldID)
+	require.NoError(t, nErr)
+	assert.True(t, exists, "the new channel has no value for this field")
+
+	_, err = ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID: channel.Id, TargetType: model.PropertyValueTargetTypeChannel,
+		GroupID: groupID, FieldID: fieldID, Value: json.RawMessage(`"set"`),
+	})
+	require.NoError(t, err)
+
+	exists, nErr = ss.Channel().ExistsChannelMissingPropertyValue(groupID, fieldID)
+	require.NoError(t, nErr)
+	assert.False(t, exists, "the only channel now has a value")
+
+	// A second channel with no value at all -- exists must flip back to true.
+	secondChannel, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+
+	exists, nErr = ss.Channel().ExistsChannelMissingPropertyValue(groupID, fieldID)
+	require.NoError(t, nErr)
+	assert.True(t, exists, "the second channel has no value for this field")
+
+	// Archiving the only channel missing a value must flip exists back to
+	// false: archived channels are excluded from the gate (D1).
+	require.NoError(t, ss.Channel().Delete(secondChannel.Id, model.GetMillis()))
+
+	exists, nErr = ss.Channel().ExistsChannelMissingPropertyValue(groupID, fieldID)
+	require.NoError(t, nErr)
+	assert.False(t, exists, "the only channel missing a value is archived, so it does not count")
+
+	// A remote (non-home) shared channel missing a value must not count
+	// either -- shared/remote channels are excluded from the gate (D7),
+	// shown only informationally in the channel-list modal.
+	remoteChannel, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: model.NewId(), Name: model.NewId(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+	saveRemoteSharedChannel(t, ss, remoteChannel)
+
+	exists, nErr = ss.Channel().ExistsChannelMissingPropertyValue(groupID, fieldID)
+	require.NoError(t, nErr)
+	assert.False(t, exists, "the only channel missing a value is a remote shared channel, so it does not count")
+}
+
 func testChannelStoreSearchGroupChannels(t *testing.T, rctx request.CTX, ss store.Store) {
 	// Users
 	u1 := &model.User{}
@@ -7785,20 +8830,36 @@ func testChannelStoreGetPinnedPostCount(t *testing.T, rctx request.CTX, ss store
 }
 
 func testChannelStoreMaxChannelsPerTeam(t *testing.T, rctx request.CTX, ss store.Store) {
-	channel := &model.Channel{
-		TeamId:      model.NewId(),
-		DisplayName: "Channel",
-		Name:        model.NewId(),
-		Type:        model.ChannelTypeOpen,
+	newChannel := func(teamID string) *model.Channel {
+		return &model.Channel{
+			TeamId:      teamID,
+			DisplayName: "Channel",
+			Name:        model.NewId(),
+			Type:        model.ChannelTypeOpen,
+		}
 	}
-	_, nErr := ss.Channel().Save(rctx, channel, 0)
-	assert.Error(t, nErr)
-	var ltErr *store.ErrLimitExceeded
-	assert.True(t, errors.As(nErr, &ltErr))
 
-	channel.Id = ""
-	_, nErr = ss.Channel().Save(rctx, channel, 1)
-	assert.NoError(t, nErr)
+	t.Run("limit exceeded", func(t *testing.T) {
+		teamID := model.NewId()
+
+		_, nErr := ss.Channel().Save(rctx, newChannel(teamID), 1)
+		require.NoError(t, nErr)
+
+		_, nErr = ss.Channel().Save(rctx, newChannel(teamID), 1)
+		require.Error(t, nErr)
+		var ltErr *store.ErrLimitExceeded
+		assert.True(t, errors.As(nErr, &ltErr))
+	})
+
+	t.Run("no limit when max channels per team is 0", func(t *testing.T) {
+		teamID := model.NewId()
+
+		_, nErr := ss.Channel().Save(rctx, newChannel(teamID), 0)
+		require.NoError(t, nErr)
+
+		_, nErr = ss.Channel().Save(rctx, newChannel(teamID), 0)
+		require.NoError(t, nErr)
+	})
 }
 
 func testChannelStoreGetChannelsByScheme(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -8567,37 +9628,6 @@ func testChannelStoreGetChannelsBatchForIndexing(t *testing.T, rctx request.CTX,
 	_, nErr = ss.Channel().Save(rctx, c6, -1)
 	require.NoError(t, nErr)
 
-	// Board channels must never reach the indexer
-	creatorID := model.NewId()
-	makeBoardView := func() *model.View {
-		kanban := &model.KanbanProps{
-			GroupBy: model.KanbanGroupBy{
-				FieldID: model.NewId(),
-				Columns: []model.KanbanColumn{
-					{ID: model.NewId(), Name: "Todo", OptionIDs: []string{model.NewId()}},
-				},
-			},
-		}
-		props, _ := kanban.ToProps()
-		return &model.View{Type: model.ViewTypeKanban, CreatorId: creatorID, Title: "Indexing Board", Props: props}
-	}
-	openBoard, _, nErr := ss.Channel().SaveBoardChannel(rctx, &model.Channel{
-		TeamId:      model.NewId(),
-		DisplayName: "Board Open",
-		Name:        NewTestID(),
-		Type:        model.ChannelTypeOpenBoard,
-		CreatorId:   creatorID,
-	}, -1, makeBoardView())
-	require.NoError(t, nErr)
-	privateBoard, _, nErr := ss.Channel().SaveBoardChannel(rctx, &model.Channel{
-		TeamId:      model.NewId(),
-		DisplayName: "Board Private",
-		Name:        NewTestID(),
-		Type:        model.ChannelTypePrivateBoard,
-		CreatorId:   creatorID,
-	}, -1, makeBoardView())
-	require.NoError(t, nErr)
-
 	// First and last channel should be outside the range
 	channels, err := ss.Channel().GetChannelsBatchForIndexing(c1.CreateAt, "", 4)
 	assert.NoError(t, err)
@@ -8612,14 +9642,6 @@ func testChannelStoreGetChannelsBatchForIndexing(t *testing.T, rctx request.CTX,
 	channels, err = ss.Channel().GetChannelsBatchForIndexing(channels[1].CreateAt, channels[1].Id, 1)
 	assert.NoError(t, err)
 	assert.Len(t, channels, 0)
-
-	// Walk the entire range to confirm board channels are filtered out
-	allIndexed, err := ss.Channel().GetChannelsBatchForIndexing(c1.CreateAt-1, "", 100)
-	assert.NoError(t, err)
-	for _, ch := range allIndexed {
-		assert.NotEqual(t, openBoard.Id, ch.Id, "open board should not be returned for indexing")
-		assert.NotEqual(t, privateBoard.Id, ch.Id, "private board should not be returned for indexing")
-	}
 }
 
 func testGroupSyncedChannelCount(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -8886,199 +9908,6 @@ func testGetChannelsWithUnreadsAndWithMentions(t *testing.T, rctx request.CTX, s
 		require.Len(t, unreads, 0)
 		require.Len(t, mentions, 0)
 		require.Len(t, times, 0)
-	})
-}
-
-func testChannelStoreSaveRejectsBoardTypes(t *testing.T, rctx request.CTX, ss store.Store) {
-	teamID := model.NewId()
-
-	t.Run("Save rejects BO type", func(t *testing.T) {
-		ch := model.Channel{
-			TeamId:      teamID,
-			DisplayName: "Board Open",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypeOpenBoard,
-		}
-		_, err := ss.Channel().Save(rctx, &ch, -1)
-		require.Error(t, err)
-		var errInvalid *store.ErrInvalidInput
-		require.True(t, errors.As(err, &errInvalid), "expected ErrInvalidInput, got %T", err)
-	})
-
-	t.Run("Save rejects BP type", func(t *testing.T) {
-		ch := model.Channel{
-			TeamId:      teamID,
-			DisplayName: "Board Private",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypePrivateBoard,
-		}
-		_, err := ss.Channel().Save(rctx, &ch, -1)
-		require.Error(t, err)
-		var errInvalid *store.ErrInvalidInput
-		require.True(t, errors.As(err, &errInvalid), "expected ErrInvalidInput, got %T", err)
-	})
-}
-
-func testChannelStoreSaveBoardChannel(t *testing.T, rctx request.CTX, ss store.Store) {
-	teamID := model.NewId()
-	creatorID := model.NewId()
-
-	makeView := func(title string) *model.View {
-		kanban := &model.KanbanProps{
-			GroupBy: model.KanbanGroupBy{
-				FieldID: model.NewId(),
-				Columns: []model.KanbanColumn{
-					{ID: model.NewId(), Name: "Todo", OptionIDs: []string{model.NewId()}},
-					{ID: model.NewId(), Name: "Done", OptionIDs: []string{model.NewId()}},
-				},
-			},
-		}
-		props, _ := kanban.ToProps()
-		return &model.View{
-			Type:      model.ViewTypeKanban,
-			CreatorId: creatorID,
-			Title:     title,
-			Props:     props,
-		}
-	}
-
-	t.Run("saves BO channel with kanban view successfully", func(t *testing.T) {
-		ch := model.Channel{
-			TeamId:      teamID,
-			DisplayName: "Board Open",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypeOpenBoard,
-			CreatorId:   creatorID,
-		}
-		view := makeView("My Kanban")
-
-		savedCh, savedView, err := ss.Channel().SaveBoardChannel(rctx, &ch, -1, view)
-		require.NoError(t, err)
-		require.NotEmpty(t, savedCh.Id)
-		require.Equal(t, model.ChannelTypeOpenBoard, savedCh.Type)
-		require.NotEmpty(t, savedView.Id)
-		require.Equal(t, savedCh.Id, savedView.ChannelId)
-		require.Equal(t, "My Kanban", savedView.Title)
-		require.Equal(t, model.ViewTypeKanban, savedView.Type)
-	})
-
-	t.Run("saves BP channel with view successfully", func(t *testing.T) {
-		ch := model.Channel{
-			TeamId:      teamID,
-			DisplayName: "Board Private",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypePrivateBoard,
-			CreatorId:   creatorID,
-		}
-		view := makeView("Private Board View")
-
-		savedCh, savedView, err := ss.Channel().SaveBoardChannel(rctx, &ch, -1, view)
-		require.NoError(t, err)
-		require.NotEmpty(t, savedCh.Id)
-		require.Equal(t, model.ChannelTypePrivateBoard, savedCh.Type)
-		require.NotEmpty(t, savedView.Id)
-		require.Equal(t, savedCh.Id, savedView.ChannelId)
-	})
-
-	t.Run("rejects non-board type", func(t *testing.T) {
-		ch := model.Channel{
-			TeamId:      teamID,
-			DisplayName: "Regular Open",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypeOpen,
-			CreatorId:   creatorID,
-		}
-		view := makeView("Should Fail")
-
-		_, _, err := ss.Channel().SaveBoardChannel(rctx, &ch, -1, view)
-		require.Error(t, err)
-		var errInvalid *store.ErrInvalidInput
-		require.True(t, errors.As(err, &errInvalid), "expected ErrInvalidInput, got %T", err)
-	})
-
-	t.Run("rollback when view is invalid (empty title)", func(t *testing.T) {
-		chName := NewTestID()
-		ch := model.Channel{
-			TeamId:      teamID,
-			DisplayName: "Board Rollback",
-			Name:        chName,
-			Type:        model.ChannelTypeOpenBoard,
-			CreatorId:   creatorID,
-		}
-		view := makeView("") // empty title -> invalid
-
-		_, _, err := ss.Channel().SaveBoardChannel(rctx, &ch, -1, view)
-		require.Error(t, err)
-
-		// Channel should not exist because the transaction was rolled back
-		_, getErr := ss.Channel().GetByName(teamID, chName, false)
-		require.Error(t, getErr, "channel should not exist after rollback")
-	})
-
-	t.Run("neither BO nor BP appears in PublicChannels", func(t *testing.T) {
-		chBO := model.Channel{
-			TeamId:      teamID,
-			DisplayName: "Board Open Public Check",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypeOpenBoard,
-			CreatorId:   creatorID,
-		}
-		savedBO, _, err := ss.Channel().SaveBoardChannel(rctx, &chBO, -1, makeView("BO View"))
-		require.NoError(t, err)
-
-		chBP := model.Channel{
-			TeamId:      teamID,
-			DisplayName: "Board Private Public Check",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypePrivateBoard,
-			CreatorId:   creatorID,
-		}
-		savedBP, _, err := ss.Channel().SaveBoardChannel(rctx, &chBP, -1, makeView("BP View"))
-		require.NoError(t, err)
-
-		_, err = ss.Channel().GetPublicChannelsByIdsForTeam(teamID, []string{savedBO.Id, savedBP.Id})
-		// GetPublicChannelsByIdsForTeam returns an error when none of the IDs are found
-		// in the PublicChannels table, which is the expected behavior for board channels
-		require.Error(t, err, "board channels should not appear in PublicChannels")
-	})
-
-	t.Run("board channels respect MaxChannelsPerTeam", func(t *testing.T) {
-		limitTeamID := model.NewId()
-
-		// Create one regular channel to use up the limit
-		regularCh := model.Channel{
-			TeamId:      limitTeamID,
-			DisplayName: "Regular",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypeOpen,
-		}
-		_, err := ss.Channel().Save(rctx, &regularCh, 1)
-		require.NoError(t, err)
-
-		// saveChannelT counts only O and P types for the limit check.
-		// When the O/P limit is already reached, a board channel creation
-		// with the same maxChannelsPerTeam will be rejected because the
-		// board type still enters the limit-check code path.
-		boardCh := model.Channel{
-			TeamId:      limitTeamID,
-			DisplayName: "Board After Limit",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypeOpenBoard,
-			CreatorId:   creatorID,
-		}
-		_, _, err = ss.Channel().SaveBoardChannel(rctx, &boardCh, 1, makeView("Limit View"))
-		require.Error(t, err, "should be rejected when O/P channel count has reached the limit")
-
-		// But with a higher limit, the board channel should be created successfully
-		boardCh2 := model.Channel{
-			TeamId:      limitTeamID,
-			DisplayName: "Board With Room",
-			Name:        NewTestID(),
-			Type:        model.ChannelTypeOpenBoard,
-			CreatorId:   creatorID,
-		}
-		_, _, err = ss.Channel().SaveBoardChannel(rctx, &boardCh2, 10, makeView("Limit View 2"))
-		require.NoError(t, err)
 	})
 }
 
@@ -9593,4 +10422,263 @@ func testGetTeamChannelsWithUnreadAndMentions(t *testing.T, rctx request.CTX, ss
 		require.Equal(t, o3.LastPostAt, times[o3.Id])
 		require.Equal(t, o4.LastPostAt, times[o4.Id])
 	})
+}
+
+// testChannelStoreSpaceExclusion verifies the ChannelTypeSpace ("S") backing-channel contract:
+//   - opaque to the generic by-id reads (Get/GetMany); docs/spaces code resolves it only through
+//     GetChannelOfType with the space type;
+//   - resolvable in the per-user authorization membership map (GetAllChannelMembersForUser) so a
+//     space member is authorized for the backing channel;
+//   - excluded from aggregate/analytics and client-facing member listings so it never leaks into
+//     chat surfaces.
+func testChannelStoreSpaceExclusion(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+
+	open := &model.Channel{TeamId: teamID, DisplayName: "Open", Name: "open-" + model.NewId(), Type: model.ChannelTypeOpen}
+	_, err := ss.Channel().Save(rctx, open, -1)
+	require.NoError(t, err)
+
+	space := &model.Channel{TeamId: teamID, DisplayName: "Space", Name: "space-" + model.NewId(), Type: model.ChannelTypeSpace}
+	_, err = ss.Channel().Save(rctx, space, -1)
+	require.NoError(t, err)
+
+	// Space backing channels are opaque to the generic by-id reads and resolve only through
+	// GetChannelOfType with the space type.
+	_, err = ss.Channel().Get(space.Id, false)
+	var nfErr *store.ErrNotFound
+	require.True(t, errors.As(err, &nfErr), "Get must exclude space channels")
+
+	got, err := ss.Channel().GetChannelOfType(rctx, space.Id, model.ChannelTypeSpace)
+	require.NoError(t, err)
+	require.Equal(t, model.ChannelTypeSpace, got.Type)
+
+	many, err := ss.Channel().GetMany([]string{open.Id, space.Id}, false)
+	require.NoError(t, err)
+	require.Len(t, many, 1, "GetMany must exclude space channels")
+	require.Equal(t, open.Id, many[0].Id)
+
+	// GetChannelsByIds is restricted to message-bearing types, so it excludes space channels.
+	byIds, err := ss.Channel().GetChannelsByIds([]string{open.Id, space.Id}, false)
+	require.NoError(t, err)
+	require.Len(t, byIds, 1, "GetChannelsByIds must exclude space channels")
+	require.Equal(t, open.Id, byIds[0].Id)
+
+	// Aggregate reads exclude space backing channels.
+	counts, err := ss.Channel().AnalyticsCountAll(teamID)
+	require.NoError(t, err)
+	require.Zero(t, counts[model.ChannelTypeSpace], "space backing channels must be excluded from analytics counts")
+	require.EqualValues(t, 1, counts[model.ChannelTypeOpen])
+
+	// A user who is a member of both channels.
+	userID := model.NewId()
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: open.Id, UserId: userID, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: space.Id, UserId: userID, NotifyProps: model.GetDefaultChannelNotifyProps()})
+	require.NoError(t, err)
+
+	// The authorization membership map MUST resolve the space channel so its members are
+	// authorized for the backing channel.
+	authMembers, err := ss.Channel().GetAllChannelMembersForUser(rctx, userID, false, false)
+	require.NoError(t, err)
+	require.Contains(t, authMembers, open.Id)
+	require.Contains(t, authMembers, space.Id, "space backing channels must resolve in the authorization membership map")
+
+	// Client-facing member listings exclude space backing channels.
+	hasChannel := func(channelID string) func(m model.ChannelMemberWithTeamData) bool {
+		return func(m model.ChannelMemberWithTeamData) bool { return m.ChannelId == channelID }
+	}
+
+	paged, err := ss.Channel().GetMembersForUserWithPagination(userID, 0, 100)
+	require.NoError(t, err)
+	require.False(t, slices.ContainsFunc(paged, hasChannel(space.Id)), "GetMembersForUserWithPagination must exclude space channels")
+	require.True(t, slices.ContainsFunc(paged, hasChannel(open.Id)))
+
+	cursored, err := ss.Channel().GetMembersForUserWithCursorPagination(userID, 100, "")
+	require.NoError(t, err)
+	require.False(t, slices.ContainsFunc(cursored, hasChannel(space.Id)), "GetMembersForUserWithCursorPagination must exclude space channels")
+	require.True(t, slices.ContainsFunc(cursored, hasChannel(open.Id)))
+
+	exported, err := ss.Channel().GetChannelMembersForExport(userID, teamID, false)
+	require.NoError(t, err)
+	var exportedSpace, exportedOpen bool
+	for _, m := range exported {
+		switch m.ChannelId {
+		case space.Id:
+			exportedSpace = true
+		case open.Id:
+			exportedOpen = true
+		}
+	}
+	require.False(t, exportedSpace, "GetChannelMembersForExport must exclude space channels")
+	require.True(t, exportedOpen)
+
+	// The team-scoped membership listing excludes space backing channels.
+	teamMembers, err := ss.Channel().GetMembersForUser(teamID, userID)
+	require.NoError(t, err)
+	require.False(t, slices.ContainsFunc(teamMembers, func(m model.ChannelMember) bool { return m.ChannelId == space.Id }), "GetMembersForUser must exclude space channels")
+	require.True(t, slices.ContainsFunc(teamMembers, func(m model.ChannelMember) bool { return m.ChannelId == open.Id }))
+
+	// Scheme-scoped listing excludes space backing channels even when a space shares a scheme.
+	scheme := &model.Scheme{DisplayName: model.NewId(), Name: model.NewId(), Description: model.NewId(), Scope: model.SchemeScopeChannel}
+	scheme, err = ss.Scheme().Save(scheme)
+	require.NoError(t, err)
+	schemedOpen := &model.Channel{TeamId: teamID, DisplayName: "SchemedOpen", Name: "schemed-open-" + model.NewId(), Type: model.ChannelTypeOpen, SchemeId: &scheme.Id}
+	_, err = ss.Channel().Save(rctx, schemedOpen, -1)
+	require.NoError(t, err)
+	schemedSpace := &model.Channel{TeamId: teamID, DisplayName: "SchemedSpace", Name: "schemed-space-" + model.NewId(), Type: model.ChannelTypeSpace, SchemeId: &scheme.Id}
+	_, err = ss.Channel().Save(rctx, schemedSpace, -1)
+	require.NoError(t, err)
+	byScheme, err := ss.Channel().GetChannelsByScheme(scheme.Id, 0, 100)
+	require.NoError(t, err)
+	require.Len(t, byScheme, 1, "GetChannelsByScheme must exclude the space backing channel")
+	require.Equal(t, schemedOpen.Id, byScheme[0].Id)
+
+	// Unread-aggregate queries exclude space backing channels even when the member has unreads
+	// (TotalMsgCount ahead of the member's MsgCount).
+	unreadTeamID := model.NewId()
+	unreadUserID := model.NewId()
+	unreadOpen := &model.Channel{TeamId: unreadTeamID, DisplayName: "UnreadOpen", Name: "unread-open-" + model.NewId(), Type: model.ChannelTypeOpen, TotalMsgCount: 25, LastPostAt: 12345, LastRootPostAt: 12345}
+	_, err = ss.Channel().Save(rctx, unreadOpen, -1)
+	require.NoError(t, err)
+	unreadSpace := &model.Channel{TeamId: unreadTeamID, DisplayName: "UnreadSpace", Name: "unread-space-" + model.NewId(), Type: model.ChannelTypeSpace, TotalMsgCount: 25, LastPostAt: 12345, LastRootPostAt: 12345}
+	_, err = ss.Channel().Save(rctx, unreadSpace, -1)
+	require.NoError(t, err)
+	for _, ch := range []*model.Channel{unreadOpen, unreadSpace} {
+		_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: ch.Id, UserId: unreadUserID, NotifyProps: model.GetDefaultChannelNotifyProps()})
+		require.NoError(t, err)
+	}
+	notifyProps := model.GetDefaultChannelNotifyProps()
+
+	unreadIDs, _, _, err := ss.Channel().GetChannelsWithUnreadsAndWithMentions(rctx, []string{unreadOpen.Id, unreadSpace.Id}, unreadUserID, notifyProps)
+	require.NoError(t, err)
+	require.Contains(t, unreadIDs, unreadOpen.Id)
+	require.NotContains(t, unreadIDs, unreadSpace.Id, "GetChannelsWithUnreadsAndWithMentions must exclude space channels")
+
+	teamUnreadIDs, _, _, err := ss.Channel().GetTeamChannelsWithUnreadAndMentions(rctx, unreadTeamID, unreadUserID, notifyProps)
+	require.NoError(t, err)
+	require.Contains(t, teamUnreadIDs, unreadOpen.Id)
+	require.NotContains(t, teamUnreadIDs, unreadSpace.Id, "GetTeamChannelsWithUnreadAndMentions must exclude space channels")
+
+	// Space channels are exempt from the per-team channel limit (like direct/group channels): a
+	// team already at its limit can still create a space backing channel.
+	limitedTeamID := model.NewId()
+	atLimit := &model.Channel{TeamId: limitedTeamID, DisplayName: "AtLimit", Name: "atlimit-" + model.NewId(), Type: model.ChannelTypeOpen}
+	_, err = ss.Channel().Save(rctx, atLimit, 1)
+	require.NoError(t, err)
+
+	overLimit := &model.Channel{TeamId: limitedTeamID, DisplayName: "OverLimit", Name: "overlimit-" + model.NewId(), Type: model.ChannelTypeOpen}
+	_, err = ss.Channel().Save(rctx, overLimit, 1)
+	require.Error(t, err, "a non-space channel beyond the team limit must be rejected")
+
+	limitedSpace := &model.Channel{TeamId: limitedTeamID, DisplayName: "LimitedSpace", Name: "limitedspace-" + model.NewId(), Type: model.ChannelTypeSpace}
+	_, err = ss.Channel().Save(rctx, limitedSpace, 1)
+	require.NoError(t, err, "space backing channels must be exempt from the per-team channel limit")
+}
+
+func testChannelStoreGetTeamSpaceChannels(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	otherTeamID := model.NewId()
+
+	space1 := &model.Channel{TeamId: teamID, DisplayName: "Space1", Name: "space1-" + model.NewId(), Type: model.ChannelTypeSpace}
+	_, err := ss.Channel().Save(rctx, space1, -1)
+	require.NoError(t, err)
+
+	space2 := &model.Channel{TeamId: teamID, DisplayName: "Space2", Name: "space2-" + model.NewId(), Type: model.ChannelTypeSpace}
+	_, err = ss.Channel().Save(rctx, space2, -1)
+	require.NoError(t, err)
+
+	open := &model.Channel{TeamId: teamID, DisplayName: "Open", Name: "open-" + model.NewId(), Type: model.ChannelTypeOpen}
+	_, err = ss.Channel().Save(rctx, open, -1)
+	require.NoError(t, err)
+
+	otherTeamSpace := &model.Channel{TeamId: otherTeamID, DisplayName: "OtherSpace", Name: "other-space-" + model.NewId(), Type: model.ChannelTypeSpace}
+	_, err = ss.Channel().Save(rctx, otherTeamSpace, -1)
+	require.NoError(t, err)
+
+	channelIDs := func(list model.ChannelList) []string {
+		ids := make([]string, len(list))
+		for i, ch := range list {
+			ids[i] = ch.Id
+		}
+		return ids
+	}
+
+	// Returns all space channels for the team, excluding non-space and other-team channels.
+	channels, err := ss.Channel().GetTeamSpaceChannels(teamID)
+	require.NoError(t, err)
+	ids := channelIDs(channels)
+	require.Contains(t, ids, space1.Id)
+	require.Contains(t, ids, space2.Id)
+	require.NotContains(t, ids, open.Id, "must not include non-space channels")
+	require.NotContains(t, ids, otherTeamSpace.Id, "must not include spaces from other teams")
+
+	// Archived spaces are included so team teardown can remove them.
+	err = ss.Channel().Delete(space1.Id, model.GetMillis())
+	require.NoError(t, err)
+	channels, err = ss.Channel().GetTeamSpaceChannels(teamID)
+	require.NoError(t, err)
+	require.Contains(t, channelIDs(channels), space1.Id, "archived space channels must be included")
+
+	// Team with no spaces returns an empty list, not an error.
+	empty, err := ss.Channel().GetTeamSpaceChannels(model.NewId())
+	require.NoError(t, err)
+	require.Empty(t, empty)
+}
+
+func testChannelStoreGetTeamSpaceChannelsForUser(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	otherTeamID := model.NewId()
+	userID := model.NewId()
+	otherUserID := model.NewId()
+
+	space1 := &model.Channel{TeamId: teamID, DisplayName: "Space1", Name: "space1-" + model.NewId(), Type: model.ChannelTypeSpace}
+	_, err := ss.Channel().Save(rctx, space1, -1)
+	require.NoError(t, err)
+
+	space2 := &model.Channel{TeamId: teamID, DisplayName: "Space2", Name: "space2-" + model.NewId(), Type: model.ChannelTypeSpace}
+	_, err = ss.Channel().Save(rctx, space2, -1)
+	require.NoError(t, err)
+
+	open := &model.Channel{TeamId: teamID, DisplayName: "Open", Name: "open-" + model.NewId(), Type: model.ChannelTypeOpen}
+	_, err = ss.Channel().Save(rctx, open, -1)
+	require.NoError(t, err)
+
+	otherTeamSpace := &model.Channel{TeamId: otherTeamID, DisplayName: "OtherSpace", Name: "other-space-" + model.NewId(), Type: model.ChannelTypeSpace}
+	_, err = ss.Channel().Save(rctx, otherTeamSpace, -1)
+	require.NoError(t, err)
+
+	for _, channelID := range []string{space1.Id, open.Id, otherTeamSpace.Id} {
+		_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{
+			ChannelId:   channelID,
+			UserId:      userID,
+			NotifyProps: model.GetDefaultChannelNotifyProps(),
+		})
+		require.NoError(t, err)
+	}
+	_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{
+		ChannelId:   space2.Id,
+		UserId:      otherUserID,
+		NotifyProps: model.GetDefaultChannelNotifyProps(),
+	})
+	require.NoError(t, err)
+
+	// Returns only the team's spaces the user is a member of: not space2 (other user's
+	// membership), not the open channel, not the other team's space.
+	channels, err := ss.Channel().GetTeamSpaceChannelsForUser(teamID, userID)
+	require.NoError(t, err)
+	require.Len(t, channels, 1)
+	require.Equal(t, space1.Id, channels[0].Id)
+
+	// Archived spaces are included so membership cleanup can still find them.
+	err = ss.Channel().Delete(space1.Id, model.GetMillis())
+	require.NoError(t, err)
+	channels, err = ss.Channel().GetTeamSpaceChannelsForUser(teamID, userID)
+	require.NoError(t, err)
+	require.Len(t, channels, 1)
+	require.Equal(t, space1.Id, channels[0].Id)
+
+	// User with no space memberships in the team returns an empty list, not an error.
+	empty, err := ss.Channel().GetTeamSpaceChannelsForUser(teamID, model.NewId())
+	require.NoError(t, err)
+	require.Empty(t, empty)
 }

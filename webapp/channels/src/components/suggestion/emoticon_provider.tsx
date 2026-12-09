@@ -26,7 +26,7 @@ export const EMOJI_CATEGORY_SUGGESTION_BLOCKLIST = ['skintone'];
 type EmojiItem = {
     emoji: Emoji;
     name: string;
-}
+};
 
 const EmoticonSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<EmojiItem>>((props, ref) => {
     const displayName = ':' + props.item.name + ':';
@@ -84,10 +84,17 @@ export default class EmoticonProvider extends Provider {
             }
         }
 
+        this.startNewRequest(partialName);
+        this.findAndSuggestEmojis(text, partialName, resultsCallback);
+
         if (store.getState().entities.general.config.EnableCustomEmoji === 'true') {
-            store.dispatch(autocompleteCustomEmojis(partialName)).then(() => this.findAndSuggestEmojis(text, partialName, resultsCallback));
-        } else {
-            this.findAndSuggestEmojis(text, partialName, resultsCallback);
+            this.debounceServerRequest(() => {
+                store.dispatch(autocompleteCustomEmojis(partialName)).then(() => {
+                    if (this.requestStarted && partialName === this.latestPrefix) {
+                        this.findAndSuggestEmojis(text, partialName, resultsCallback);
+                    }
+                });
+            });
         }
 
         return true;

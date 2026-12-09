@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -16,15 +18,24 @@ const (
 
 	ExpiredLicenseError = "api.license.add_license.expired.app_error"
 	InvalidLicenseError = "api.license.add_license.invalid.app_error"
-	LicenseGracePeriod  = DayInMilliseconds * 10 //10 days
-	LicenseRenewalLink  = "https://mattermost.com/renew/"
+	// WrongEnvironmentProductionLicenseError is returned when a production license is
+	// uploaded to a server running in a test or development service environment.
+	WrongEnvironmentProductionLicenseError = "api.license.add_license.wrong_environment_production.app_error"
+	// WrongEnvironmentTestLicenseError is returned when a test or development license is
+	// uploaded to a server running in a production service environment.
+	WrongEnvironmentTestLicenseError = "api.license.add_license.wrong_environment_test.app_error"
+	LicenseGracePeriod               = DayInMilliseconds * 10 //10 days
+	LicenseRenewalLink               = "https://mattermost.com/renew/"
 
-	LicenseShortSkuE10                = "E10"
-	LicenseShortSkuE20                = "E20"
 	LicenseShortSkuProfessional       = "professional"
 	LicenseShortSkuEnterprise         = "enterprise"
 	LicenseShortSkuEnterpriseAdvanced = "advanced"
 	LicenseShortSkuMattermostEntry    = "entry"
+
+	// Deprecated: Enterprise E10 is a retired SKU, replaced by Professional.
+	LicenseShortSkuE10 = "E10"
+	// Deprecated: Enterprise E20 is a retired SKU, replaced by Enterprise.
+	LicenseShortSkuE20 = "E20"
 
 	ProfessionalTier = 10
 	EnterpriseTier   = 20
@@ -38,6 +49,33 @@ var LicenseToLicenseTier = map[string]int{
 	LicenseShortSkuEnterprise:         EnterpriseTier,
 	LicenseShortSkuEnterpriseAdvanced: EnterpriseAdvancedTier,
 	LicenseShortSkuMattermostEntry:    EntryTier,
+}
+
+// LicenseSkuDisplayName returns the product name of a license SKU as the webapp shows it, with
+// " Gov" appended for a government license. An unknown SKU is returned as it is, and an empty
+// one stays empty.
+func LicenseSkuDisplayName(skuShortName string, isGovSku bool) string {
+	name := skuShortName
+	switch skuShortName {
+	case LicenseShortSkuE20:
+		name = "Enterprise E20"
+	case LicenseShortSkuE10:
+		name = "Enterprise E10"
+	case LicenseShortSkuProfessional:
+		name = "Professional"
+	case "starter":
+		name = "Starter"
+	case LicenseShortSkuEnterprise:
+		name = "Enterprise"
+	case LicenseShortSkuMattermostEntry:
+		name = "Entry"
+	case LicenseShortSkuEnterpriseAdvanced:
+		name = "Enterprise Advanced"
+	}
+	if isGovSku && name != "" {
+		name += " Gov"
+	}
+	return name
 }
 
 const (
@@ -80,6 +118,7 @@ type License struct {
 	SkuShortName        string    `json:"sku_short_name"`
 	IsTrial             bool      `json:"is_trial"`
 	IsGovSku            bool      `json:"is_gov_sku"`
+	IsNonProduction     bool      `json:"is_non_production"`
 	IsSeatCountEnforced bool      `json:"is_seat_count_enforced"`
 	// ExtraUsers provides a grace mechanism that allows a configurable number of users
 	// beyond the base license limit before restricting user creation. When nil, defaults to 0.
@@ -87,6 +126,10 @@ type License struct {
 	ExtraUsers *int           `json:"extra_users"`
 	SignupJWT  *string        `json:"signup_jwt"`
 	Limits     *LicenseLimits `json:"limits"`
+	// AddOns names products purchased alongside the license that are not part of
+	// any SKU tier. Unrecognized names are ignored, so a license issued for a newer
+	// add-on still validates here. Read it through HasAddOn.
+	AddOns []string `json:"add_ons"`
 }
 
 func (l *License) IsMattermostEntry() bool {
@@ -155,40 +198,41 @@ func (tlr *TrialLicenseRequest) IsValid() bool {
 }
 
 type Features struct {
-	Users                     *int  `json:"users"`
-	LDAP                      *bool `json:"ldap"`
-	LDAPGroups                *bool `json:"ldap_groups"`
-	MFA                       *bool `json:"mfa"`
-	GoogleOAuth               *bool `json:"google_oauth"`
-	Office365OAuth            *bool `json:"office365_oauth"`
-	OpenId                    *bool `json:"openid"`
-	Compliance                *bool `json:"compliance"`
-	Cluster                   *bool `json:"cluster"`
-	Metrics                   *bool `json:"metrics"`
-	MHPNS                     *bool `json:"mhpns"`
-	SAML                      *bool `json:"saml"`
-	Elasticsearch             *bool `json:"elastic_search"`
-	Announcement              *bool `json:"announcement"`
-	ThemeManagement           *bool `json:"theme_management"`
-	EmailNotificationContents *bool `json:"email_notification_contents"`
-	DataRetention             *bool `json:"data_retention"`
-	MessageExport             *bool `json:"message_export"`
-	CustomPermissionsSchemes  *bool `json:"custom_permissions_schemes"`
-	CustomTermsOfService      *bool `json:"custom_terms_of_service"`
-	GuestAccounts             *bool `json:"guest_accounts"`
-	GuestAccountsPermissions  *bool `json:"guest_accounts_permissions"`
-	IDLoadedPushNotifications *bool `json:"id_loaded"`
-	LockTeammateNameDisplay   *bool `json:"lock_teammate_name_display"`
-	EnterprisePlugins         *bool `json:"enterprise_plugins"`
-	AdvancedLogging           *bool `json:"advanced_logging"`
-	Cloud                     *bool `json:"cloud"`
-	SharedChannels            *bool `json:"shared_channels"`
-	RemoteClusterService      *bool `json:"remote_cluster_service"`
-	OutgoingOAuthConnections  *bool `json:"outgoing_oauth_connections"`
-	AutoTranslation           *bool `json:"auto_translation"`
+	Users                     *int  `json:"users" yaml:"users,omitempty"`
+	LDAP                      *bool `json:"ldap" yaml:"ldap,omitempty"`
+	LDAPGroups                *bool `json:"ldap_groups" yaml:"ldap_groups,omitempty"`
+	MFA                       *bool `json:"mfa" yaml:"mfa,omitempty"`
+	GoogleOAuth               *bool `json:"google_oauth" yaml:"google_oauth,omitempty"`
+	Office365OAuth            *bool `json:"office365_oauth" yaml:"office365_oauth,omitempty"`
+	OpenId                    *bool `json:"openid" yaml:"openid,omitempty"`
+	Compliance                *bool `json:"compliance" yaml:"compliance,omitempty"`
+	Cluster                   *bool `json:"cluster" yaml:"cluster,omitempty"`
+	Metrics                   *bool `json:"metrics" yaml:"metrics,omitempty"`
+	MHPNS                     *bool `json:"mhpns" yaml:"mhpns,omitempty"`
+	SAML                      *bool `json:"saml" yaml:"saml,omitempty"`
+	Elasticsearch             *bool `json:"elastic_search" yaml:"elastic_search,omitempty"`
+	Announcement              *bool `json:"announcement" yaml:"announcement,omitempty"`
+	ThemeManagement           *bool `json:"theme_management" yaml:"theme_management,omitempty"`
+	EmailNotificationContents *bool `json:"email_notification_contents" yaml:"email_notification_contents,omitempty"`
+	DataRetention             *bool `json:"data_retention" yaml:"data_retention,omitempty"`
+	MessageExport             *bool `json:"message_export" yaml:"message_export,omitempty"`
+	CustomPermissionsSchemes  *bool `json:"custom_permissions_schemes" yaml:"custom_permissions_schemes,omitempty"`
+	CustomTermsOfService      *bool `json:"custom_terms_of_service" yaml:"custom_terms_of_service,omitempty"`
+	GuestAccounts             *bool `json:"guest_accounts" yaml:"guest_accounts,omitempty"`
+	GuestAccountsPermissions  *bool `json:"guest_accounts_permissions" yaml:"guest_accounts_permissions,omitempty"`
+	IDLoadedPushNotifications *bool `json:"id_loaded" yaml:"id_loaded,omitempty"`
+	LockTeammateNameDisplay   *bool `json:"lock_teammate_name_display" yaml:"lock_teammate_name_display,omitempty"`
+	EnterprisePlugins         *bool `json:"enterprise_plugins" yaml:"enterprise_plugins,omitempty"`
+	AdvancedLogging           *bool `json:"advanced_logging" yaml:"advanced_logging,omitempty"`
+	Cloud                     *bool `json:"cloud" yaml:"cloud,omitempty"`
+	SharedChannels            *bool `json:"shared_channels" yaml:"shared_channels,omitempty"`
+	RemoteClusterService      *bool `json:"remote_cluster_service" yaml:"remote_cluster_service,omitempty"`
+	OutgoingOAuthConnections  *bool `json:"outgoing_oauth_connections" yaml:"outgoing_oauth_connections,omitempty"`
+	AutoTranslation           *bool `json:"auto_translation" yaml:"auto_translation,omitempty"`
+	Entities                  *bool `json:"entities" yaml:"entities,omitempty"`
 
 	// after we enabled more features we'll need to control them with this
-	FutureFeatures *bool `json:"future_features"`
+	FutureFeatures *bool `json:"future_features" yaml:"future_features,omitempty"`
 }
 
 func (f *Features) ToMap() map[string]any {
@@ -220,6 +264,7 @@ func (f *Features) ToMap() map[string]any {
 		"remote_cluster_service":      *f.RemoteClusterService,
 		"future":                      *f.FutureFeatures,
 		"outgoing_oauth_connections":  *f.OutgoingOAuthConnections,
+		"entities":                    *f.Entities,
 	}
 }
 
@@ -347,6 +392,10 @@ func (f *Features) SetDefaults() {
 	if f.OutgoingOAuthConnections == nil {
 		f.OutgoingOAuthConnections = new(*f.FutureFeatures)
 	}
+
+	if f.Entities == nil {
+		f.Entities = new(*f.FutureFeatures)
+	}
 }
 
 func (l *License) IsExpired() bool {
@@ -423,6 +472,29 @@ func (l *License) HasSharedChannels() bool {
 		MinimumProfessionalLicense(l)
 }
 
+// HasMHPNS reports whether the license grants access to the Mattermost hosted push notification service.
+func (l *License) HasMHPNS() bool {
+	return l != nil && l.Features != nil && l.Features.MHPNS != nil && *l.Features.MHPNS
+}
+
+// HasAdvancedLogging reports whether the license allows advanced log and audit targets.
+func (l *License) HasAdvancedLogging() bool {
+	return l != nil && l.Features != nil && l.Features.AdvancedLogging != nil && *l.Features.AdvancedLogging
+}
+
+// HasAddOn reports whether the license grants the named add-on. Unlike the
+// SKU-derived helpers above, this deliberately has no minimum-license fallback:
+// an add-on is bought separately from the tier.
+func (l *License) HasAddOn(addOn string) bool {
+	if l == nil {
+		return false
+	}
+
+	return slices.ContainsFunc(l.AddOns, func(a string) bool {
+		return strings.EqualFold(a, addOn)
+	})
+}
+
 // NewTestLicense returns a license that expires in the future and has the given features.
 func NewTestLicense(features ...string) *License {
 	ret := &License{
@@ -463,6 +535,13 @@ func NewTestLicenseWithFalseDefaults(features ...string) *License {
 	featureJson, _ := json.Marshal(featureMap)
 	json.Unmarshal(featureJson, &ret.Features)
 
+	return ret
+}
+
+// NewTestLicenseWithAddOns returns a test license granting the given add-ons.
+func NewTestLicenseWithAddOns(addOns ...string) *License {
+	ret := NewTestLicense()
+	ret.AddOns = addOns
 	return ret
 }
 

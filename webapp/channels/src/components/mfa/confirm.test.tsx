@@ -21,11 +21,6 @@ describe('components/mfa/components/Confirm', () => {
         document.body.addEventListener = originalAddEventListener;
     });
 
-    test('should match snapshot', () => {
-        const {container} = renderWithContext(<Confirm/>);
-        expect(container).toMatchSnapshot();
-    });
-
     test('should submit on form submit', async () => {
         renderWithContext(<Confirm/>);
 
@@ -35,7 +30,7 @@ describe('components/mfa/components/Confirm', () => {
     });
 
     test('should submit on enter', () => {
-        const map: { [key: string]: any } = {
+        const map: {[key: string]: any} = {
             keydown: null,
         };
         document.body.addEventListener = jest.fn().mockImplementation((event: string, callback: string) => {

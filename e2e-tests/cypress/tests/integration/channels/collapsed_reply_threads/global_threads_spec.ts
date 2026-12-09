@@ -9,11 +9,11 @@
 
 // Group: @channels @collapsed_reply_threads
 
-import {Channel} from '@mattermost/types/channels';
-import {Team} from '@mattermost/types/teams';
-import {UserProfile} from '@mattermost/types/users';
+import type {Channel} from '@mattermost/types/channels';
+import type {Team} from '@mattermost/types/teams';
+import type {UserProfile} from '@mattermost/types/users';
 
-import {PostMessageResp} from '@/support/task_commands';
+import type {PostMessageResp} from '@/support/task_commands';
 
 describe('Collapsed Reply Threads', () => {
     let testTeam: Team;
@@ -93,7 +93,7 @@ describe('Collapsed Reply Threads', () => {
         cy.get('#click_to_replyTitle').click();
 
         // # Click radio button with option B ('off')
-        cy.get('#click_to_replyFormatB').click();
+        cy.get('#click_to_replyFormatB').check({force: true});
 
         // # Save settings
         cy.get('#saveSetting').click();
@@ -382,7 +382,7 @@ describe('Collapsed Reply Threads', () => {
             cy.get('#mark-all-threads-as-read-modal').should('exist');
 
             // # Click close button
-            cy.get('button.close').click();
+            cy.get('#mark-all-threads-as-read-modal').find('button[aria-label="Close"]').click();
 
             // * Verify mark_all_threads_as_read_modal is closed
             cy.get('#mark-all-threads-as-read-modal').should('not.exist');

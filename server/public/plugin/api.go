@@ -447,12 +447,36 @@ type API interface {
 	// Minimum server version: 5.2
 	DeleteChannel(channelId string) *model.AppError
 
+	// RestoreChannel restores a previously deleted (archived) channel.
+	//
+	// @tag Channel
+	// Minimum server version: 11.10
+	RestoreChannel(channelId string) *model.AppError
+
+	// GetChannelOfType resolves a channel by ID, requiring it to be of the given type. Unlike
+	// GetChannel, it resolves opaque backing channel types (e.g. space) that GetChannel excludes;
+	// a caller that needs such a channel asks for it by its exact type.
+	//
+	// @tag Channel
+	// Minimum server version: 11.10
+	GetChannelOfType(channelId string, channelType model.ChannelType) (*model.Channel, *model.AppError)
+
 	// GetPublicChannelsForTeam gets a list of all channels.
 	//
 	// @tag Channel
 	// @tag Team
 	// Minimum server version: 5.2
 	GetPublicChannelsForTeam(teamID string, page, perPage int) ([]*model.Channel, *model.AppError)
+
+	// GetPublicChannelsByIdsForTeamForUser returns the team's active public channels among channelIDs that
+	// userID may read under access control policies. It does not check team membership, channel
+	// membership or the read_public_channel permission; callers check those themselves. It returns
+	// an empty list when none match.
+	//
+	// @tag Channel
+	// @tag Team
+	// Minimum server version: 12.2
+	GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError)
 
 	// GetChannel gets a channel.
 	//
@@ -509,6 +533,26 @@ type API interface {
 	// @tag Channel
 	// Minimum server version: 5.2
 	UpdateChannel(channel *model.Channel) (*model.Channel, *model.AppError)
+
+	// RegisterChannelGuard claims the channel for this plugin, signaling to the server that the
+	// channel has plugin-managed semantics and that the server's default behaviors are unsafe
+	// without plugin involvement.
+	//
+	// The calling plugin's ID is implicit. Multiple plugins may co-guard the same channel; each
+	// claim is an independent row. Subsequent calls from the same plugin are idempotent; calls from
+	// a different plugin add a new claim.
+	//
+	// @tag Channel
+	// Minimum server version: 11.9
+	RegisterChannelGuard(channelID string) *model.AppError
+
+	// UnregisterChannelGuard releases this plugin's claim on the channel. Only the registering
+	// plugin can unregister its own claim; other plugins' claims on the same channel are
+	// unaffected.
+	//
+	// @tag Channel
+	// Minimum server version: 11.9
+	UnregisterChannelGuard(channelID string) *model.AppError
 
 	// SearchChannels returns the channels on a team matching the provided search term.
 	//
@@ -714,6 +758,20 @@ type API interface {
 	// Minimum server version: 5.6
 	GetPostThread(postId string) (*model.PostList, *model.AppError)
 
+	// GetThreadFollowers gets the IDs of the active users who follow the thread of a root post.
+	//
+	// @tag Post
+	// Minimum server version: 12.2
+	GetThreadFollowers(threadID string) ([]string, *model.AppError)
+
+	// SetThreadFollowing makes a user follow, or stop following, the thread of a root post, as
+	// the user's follow button on the thread does. It does not check that the user can read the
+	// post's channel: the plugin is responsible for that.
+	//
+	// @tag Post
+	// Minimum server version: 12.2
+	SetThreadFollowing(userID, threadID string, following bool) *model.AppError
+
 	// GetPost gets a post.
 	//
 	// @tag Post
@@ -759,6 +817,21 @@ type API interface {
 	// @tag Post
 	// Minimum server version: 5.2
 	UpdatePost(post *model.Post) (*model.Post, *model.AppError)
+
+	// UpdatePostWithOptions updates a post using the supplied options.
+	// UpdatePost is the same edit with SafeUpdate false, no file creator, and
+	// AllowMmBlocksActionsUpdate set only when the post carries a valid
+	// mm_blocks_actions value. This method uses the options as given.
+	// FileCreatorID selects newly added files: a file attaches when its
+	// creator is that id, or when it was uploaded with UploadFile (creator
+	// "nouser"). A file that cannot be attached is omitted and the rest of
+	// the edit is saved. Nil options match the zero value. The plugin
+	// authorizes the edit. Permissions, hooks, and the returned post match
+	// UpdatePost: no session is created.
+	//
+	// @tag Post
+	// Minimum server version: 12.1
+	UpdatePostWithOptions(post *model.Post, options *model.UpdatePostOptions) (*model.Post, *model.AppError)
 
 	// GetProfileImage gets user's profile image.
 	//
@@ -827,6 +900,40 @@ type API interface {
 	// @tag File
 	// Minimum server version: 5.8
 	GetFile(fileId string) ([]byte, *model.AppError)
+
+	// HasPermissionToFileAction evaluates the applicable policy for a session and file.
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny.
+	//
+	// @tag File
+	// Minimum server version: 11.7
+	HasPermissionToFileAction(sessionID, fileID, action string) bool
+
+	// HasPermissionToChannelAction evaluates the applicable attribute-based permission policy
+	// and its built-in enforcement rules for a session and channel.
+	//
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny; cached client-provided session attributes are included.
+	//
+	// Direct and group message channels are exempt for channel_read_access, channel_write_access,
+	// and channel_management_access (always allowed), whereas file and burn-on-read actions are
+	// still evaluated on direct and group channels. System admins (manage_system) are exempt for
+	// channel_management_access.
+	//
+	// Only standard message channels (open, private, direct, group) resolve; unknown or opaque
+	// backing channel IDs return false. Archived message channels (DeleteAt != 0) are still
+	// evaluated, so callers must check archive status and ordinary RBAC permissions
+	// (HasPermissionToChannel) separately. Fails closed on invalid, expired, idle-timed-out, or
+	// revoked sessions, deactivated users, unrecognized actions, evaluation errors, or RPC errors
+	// (including servers older than 12.3; plugins targeting older servers should check
+	// GetServerVersion).
+	//
+	// @tag Channel
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToChannelAction(sessionID, channelID, action string) bool
 
 	// GetFileLink gets the public link to a file by fileId.
 	//
@@ -967,11 +1074,28 @@ type API interface {
 	// Minimum server version: 5.6
 	KVDeleteAll() *model.AppError
 
-	// KVList lists all keys for a plugin.
+	// KVList lists all keys for a plugin, sorted by key.
+	// To list only the keys with a given prefix, use KVListWithOptions.
 	//
 	// @tag KeyValueStore
 	// Minimum server version: 5.6
 	KVList(page, perPage int) ([]string, *model.AppError)
+
+	// KVListWithOptions lists the keys for a plugin that match the given options, sorted by key.
+	// The database filters the keys before it applies page and perPage, so the pages contain
+	// only matching keys. A page with fewer than perPage keys is the last page.
+	//
+	// Options.Prefix returns only the keys that start with the prefix. All characters in the
+	// prefix match literally, including SQL wildcards such as % and _. An empty prefix returns
+	// all keys, as KVList does. Expired keys are not returned.
+	//
+	// On a server older than 12.2, the call returns an AppError with status code 501
+	// (Not Implemented). The pluginapi ListKeys method with WithPrefix uses KVListWithOptions,
+	// and on older servers it lists all keys and filters them in the plugin.
+	//
+	// @tag KeyValueStore
+	// Minimum server version: 12.2
+	KVListWithOptions(page, perPage int, options model.PluginKVListOptions) ([]string, *model.AppError)
 
 	// PublishWebSocketEvent sends an event to WebSocket connections.
 	// event is the type and will be prepended with "custom_<pluginid>_".
@@ -1079,7 +1203,12 @@ type API interface {
 	// Minimum server version: 5.10
 	PermanentDeleteBot(botUserId string) *model.AppError
 
-	// PluginHTTP allows inter-plugin requests to plugin APIs.
+	// PluginHTTP allows inter-plugin requests to plugin APIs. Deadlines and cancellation attached to
+	// request.Context() are propagated to updated destination plugins. If the context ends before
+	// response headers arrive, PluginHTTP returns nil and the caller can inspect request.Context().Err().
+	// If it ends after headers arrive, reads from the response body return the context error.
+	// Context propagation requires Mattermost server v12.0 or later.
+	// Calls to older servers retain legacy behavior and may not return promptly after cancellation.
 	//
 	// Minimum server version: 5.18
 	PluginHTTP(request *http.Request) *http.Response
@@ -1183,6 +1312,23 @@ type API interface {
 	//
 	// Minimum server version: 5.36
 	PublishPluginClusterEvent(ev model.PluginClusterEvent, opts model.PluginClusterEventSendOptions) error
+
+	// GetClusterNodeID returns the cluster ID of the node the plugin is running on, for use as
+	// PluginClusterEventSendOptions.TargetId by other nodes. It returns an empty string until
+	// the node has joined a High-Availability cluster, e.g. when clustering is disabled.
+	//
+	// @tag Cluster
+	// Minimum server version: 12.2
+	GetClusterNodeID() string
+
+	// GetClusterNodes returns the nodes connected to the High-Availability cluster, including
+	// the one the plugin is running on. Each Id can be used as
+	// PluginClusterEventSendOptions.TargetId. It returns an empty list until this node has
+	// joined a cluster. Each call may query the database, so avoid calling it on hot paths.
+	//
+	// @tag Cluster
+	// Minimum server version: 12.2
+	GetClusterNodes() ([]*model.ClusterInfo, error)
 
 	// RequestTrialLicense requests a trial license and installs it in the server
 	//
@@ -1299,6 +1445,15 @@ type API interface {
 	// @tag SharedChannels
 	// Minimum server version: 9.5
 	UpdateSharedChannelCursor(channelID, remoteID string, cusror model.GetPostsSinceForSyncCursor) error
+
+	// GetSharedChannelCursor returns the sync cursor for the specified channel and RemoteID (passed by
+	// the plugin when registering). The remote must belong to the calling plugin. This can be used to
+	// track the progress of a re-sync started by rewinding the cursor with UpdateSharedChannelCursor.
+	// Returns an error if the remote is not invited to the channel or its invite is not yet confirmed.
+	//
+	// @tag SharedChannels
+	// Minimum server version: 12.2
+	GetSharedChannelCursor(channelID, remoteID string) (model.GetPostsSinceForSyncCursor, error)
 
 	// SyncSharedChannel forces a shared channel to send any changed content to all remotes.
 	//
@@ -1534,6 +1689,67 @@ type API interface {
 	// Minimum server version: 11.0
 	CountPropertyFieldsForTarget(groupID, targetType, targetID string, includeDeleted bool) (int64, error)
 
+	// GetPropertyFieldOptions returns one page of a property field's options,
+	// ordered by creation time and continuing after the option the cursor names.
+	// Pass a zero cursor for the first page, then the create_at and id of the
+	// last option of the page just read. Both cursor parts or neither.
+	//
+	// The page includes the options the field inherits from the template it
+	// links to, flagged read_only, and for a field whose options form a
+	// hierarchy each option carries the names of the options directly above it.
+	// A page size is required, and at most 200 options are served at a time.
+	//
+	// A page holds the options this caller may see, which on a field whose
+	// options are access-controlled is fewer than the field has -- and on one
+	// whose options form a hierarchy the options above the caller's own are
+	// withheld along with their names, so those options carry no parents.
+	// Continue while the page's HasMore is true, passing its NextCursorCreateAt
+	// and NextCursorID back on the next call: the page length alone does not say
+	// whether the listing is over, and the cursor names the last option the page
+	// query examined rather than the last one it returned.
+	//
+	// @tag PropertyField
+	// Minimum server version: 11.10
+	GetPropertyFieldOptions(groupID, fieldID string, cursorCreateAt int64, cursorID string, perPage int) (*model.PropertyFieldOptionPage, error)
+
+	// CreatePropertyFieldOptions adds options to a property field, at most 200
+	// per call. Each option may name the options it sits under, by name, in
+	// parents; a name resolves against the field's existing options and the
+	// names in the same payload, so a hierarchy can be built in one call.
+	//
+	// Every option is created or none is: the first item that cannot be
+	// accepted fails the call, reporting its position and the reason. An
+	// option's identifier is assigned here, so supplying one is refused.
+	//
+	// @tag PropertyField
+	// Minimum server version: 11.10
+	CreatePropertyFieldOptions(groupID, fieldID string, options []*model.PropertyFieldOption) ([]*model.PropertyFieldOption, error)
+
+	// UpdatePropertyFieldOptions rewrites options a property field owns, at most
+	// 200 per call, each named by id. A part the payload leaves out is left as
+	// it was, so changing a name does not discard a colour or detach an option
+	// from the options above it; parents, when given, replaces that option's
+	// parent set rather than adding to it.
+	//
+	// Options the field inherits from a template cannot be changed through the
+	// field that inherits them. Every option is updated or none is.
+	//
+	// @tag PropertyField
+	// Minimum server version: 11.10
+	UpdatePropertyFieldOptions(groupID, fieldID string, options []*model.PropertyFieldOption) ([]*model.PropertyFieldOption, error)
+
+	// DeletePropertyFieldOptions removes options a property field owns, at most
+	// 200 per call, named by id. The set is judged as a whole, so a branch of a
+	// hierarchy can be removed in one call; an option left with something still
+	// below it is refused, because that option would become a root of its own.
+	//
+	// Values naming a removed option are left alone: a value naming an option
+	// that no longer exists is ignored wherever it is read.
+	//
+	// @tag PropertyField
+	// Minimum server version: 11.10
+	DeletePropertyFieldOptions(groupID, fieldID string, optionIDs []string) error
+
 	// CreatePropertyValue creates a new property value.
 	//
 	// @tag PropertyValue
@@ -1624,6 +1840,43 @@ type API interface {
 	// Minimum server version: 10.10
 	DeletePropertyValuesForField(groupID, fieldID string) error
 
+	// UpsertPropertyValuesWithOptions creates or updates multiple property
+	// values, declaring the scope the plugin is acting as. The scope is
+	// checked against each field's owners list when the field is owner-managed.
+	//
+	// @tag PropertyValue
+	// Minimum server version: 11.10
+	UpsertPropertyValuesWithOptions(values []*model.PropertyValue, options model.PropertyRequestOptions) ([]*model.PropertyValue, error)
+
+	// UpsertPropertyValueWithOptions creates or updates a single property
+	// value, declaring the scope the plugin is acting as.
+	//
+	// @tag PropertyValue
+	// Minimum server version: 11.10
+	UpsertPropertyValueWithOptions(value *model.PropertyValue, options model.PropertyRequestOptions) (*model.PropertyValue, error)
+
+	// DeletePropertyValueWithOptions deletes a property value, declaring the
+	// scope the plugin is acting as.
+	//
+	// @tag PropertyValue
+	// Minimum server version: 11.10
+	DeletePropertyValueWithOptions(groupID, valueID string, options model.PropertyRequestOptions) error
+
+	// DeletePropertyValuesForTargetWithOptions deletes all property values for
+	// a target, declaring the scope the plugin is acting as. This is the
+	// deprovisioning entrypoint: it needs no value objects, only the target.
+	//
+	// @tag PropertyValue
+	// Minimum server version: 11.10
+	DeletePropertyValuesForTargetWithOptions(groupID, targetType, targetID string, options model.PropertyRequestOptions) error
+
+	// DeletePropertyValuesForFieldWithOptions deletes all property values for a
+	// field, declaring the scope the plugin is acting as.
+	//
+	// @tag PropertyValue
+	// Minimum server version: 11.10
+	DeletePropertyValuesForFieldWithOptions(groupID, fieldID string, options model.PropertyRequestOptions) error
+
 	// LogAuditRec logs an audit record using the default audit logger.
 	//
 	// @tag Audit
@@ -1635,6 +1888,175 @@ type API interface {
 	// @tag Audit
 	// Minimum server version: 10.10
 	LogAuditRecWithLevel(rec *model.AuditRecord, level mlog.Level)
+
+	// EvaluateAccessControl evaluates whether userID may perform action on the
+	// plugin-owned resource (resourceType, resourceID). resourceType must be
+	// "<callingPluginID>:<type>". The reply follows the OpenID AuthZEN
+	// evaluation response: Decision plus an optional Context.
+	//
+	// AccessDecision.IsNoPolicy() reports that the server positively determined
+	// no policy governs the resource — resolved even when the access control
+	// engine is unavailable — so the caller can safely apply its own defaults
+	// instead of treating the allow as an explicit grant. Any returned error
+	// means the decision could not be computed and the plugin MUST fail closed
+	// (deny).
+	//
+	// @tag AccessControl
+	// Minimum server version: 11.10
+	EvaluateAccessControl(userID, resourceType, resourceID, action string) (*model.AccessDecision, *model.AppError)
+
+	// EvaluateAccessControlBatch evaluates whether userID may perform action on
+	// each of the plugin-owned resources (resourceType, resourceIDs[i]) and
+	// returns one decision per resource ID, keyed by ID. The user's subject is
+	// built once for the whole batch, so this is the method to use when
+	// filtering a list of resources for a single user. It is the plugin form of
+	// the access control engine's "evaluate candidates" step: any future
+	// plugin-facing resource or subject search must verify candidates with these
+	// same semantics (an omitted ID is a deny, IsNoPolicy() is a vacuous allow)
+	// rather than introduce a second set.
+	//
+	// Evaluation per resource is a cheap lookup once its policy is compiled; the
+	// first call for a cold policy is slower. The subject is built once but each
+	// resource is evaluated on its own, so a policy or attribute change during a
+	// call can give a mixed view across the resources.
+	//
+	// Each decision has the same semantics as EvaluateAccessControl, including
+	// IsNoPolicy(), and failures resolve the same way: when a resource could not
+	// be evaluated, the server checks whether a policy of resourceType exists
+	// for it and reports IsNoPolicy() only if none does. A resource ID that is
+	// missing from the returned map has a policy that could not be evaluated, or
+	// its existence could not be determined, and the plugin MUST treat it as a
+	// deny. The returned
+	// error covers failures that affect the whole batch (invalid arguments,
+	// more than 500 distinct resource IDs, or the store being unreachable while
+	// the access control engine is unavailable); the plugin MUST treat it as a
+	// deny for every resource.
+	//
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError)
+
+	// SaveAccessControlPolicy creates or updates a policy whose Type is
+	// "<callingPluginID>:<type>". Version is forced to v0.5 and Active to
+	// true. policy.ID must be the resource's stable 26-char ID.
+	//
+	// @tag AccessControl
+	// Minimum server version: 11.10
+	SaveAccessControlPolicy(actingUserID string, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError)
+
+	// GetAccessControlPolicy returns the policy stored under id. Returns a
+	// not-found error if no policy exists OR the stored policy's type is not
+	// owned by the calling plugin (fail closed, no existence leak).
+	//
+	// Since server version 12.3, when the access control engine is unavailable
+	// (not licensed, disabled, or not registered) the stored policy is still
+	// returned, read straight from the store, so a plugin can show its
+	// restrictions after a license lapse. In that case CPA attribute references
+	// in rule expressions are returned as stored (id-encoded, for example
+	// "user.id_<groupID>.id_<fieldID>", not "user.attributes.<name>"), so a
+	// policy editor must expect that form during a lapse. The policy is for
+	// display only and must not be passed back to SaveAccessControlPolicy;
+	// re-read it once the engine is available. Servers before 12.3 return a not-implemented error instead,
+	// which plugins can use to detect the older behavior.
+	//
+	// @tag AccessControl
+	// Minimum server version: 11.10
+	GetAccessControlPolicy(id string) (*model.AccessControlPolicy, *model.AppError)
+
+	// DeleteAccessControlPolicy deletes the policy stored under id after
+	// verifying the stored policy's type equals resourceType and is owned by
+	// the calling plugin. Type mismatches return a not-found error (fail closed).
+	//
+	// Since server version 12.3, when the access control engine is unavailable
+	// (not licensed, disabled, or not registered) the policy is deleted straight
+	// from the store, so a plugin can always clear a restriction; only the
+	// delete is available then, as SaveAccessControlPolicy still requires the
+	// engine. Servers before 12.3 return a not-implemented error instead, which
+	// plugins can use to detect the older behavior.
+	//
+	// @tag AccessControl
+	// Minimum server version: 11.10
+	DeleteAccessControlPolicy(actingUserID, resourceType, id string) *model.AppError
+
+	// CheckAccessControlExpression compiles and lints a CEL expression; an
+	// empty slice means the expression is valid.
+	//
+	// @tag AccessControl
+	// Minimum server version: 11.10
+	CheckAccessControlExpression(actingUserID, resourceType, expression string) ([]model.CELExpressionError, *model.AppError)
+
+	// CheckAccessControlExpressionForSearch runs CheckAccessControlExpression
+	// and additionally reports anything that would stop the expression from
+	// being translated to a user search (SQL), such as a session attribute or
+	// a function with no SQL equivalent. Plugins whose policies must also
+	// answer "which users match this rule" (for example to decide who receives
+	// a notification) should gate saves on this check; an empty slice means
+	// the expression is valid in both lanes.
+	//
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	CheckAccessControlExpressionForSearch(actingUserID, resourceType, expression string) ([]model.CELExpressionError, *model.AppError)
+
+	// QueryUsersForAccessControlExpression returns users matching the
+	// expression (test modal support for policy editors).
+	//
+	// @tag AccessControl
+	// Minimum server version: 11.10
+	QueryUsersForAccessControlExpression(actingUserID, resourceType, expression, term, cursorID string, limit int) (*model.AccessControlPolicyTestResponse, *model.AppError)
+
+	// GetAccessControlFieldsAutocomplete returns CPA fields for editor
+	// autocomplete, filtered by the acting user's attribute visibility.
+	//
+	// @tag AccessControl
+	// Minimum server version: 11.10
+	GetAccessControlFieldsAutocomplete(actingUserID, after string, limit int) ([]*model.PropertyField, *model.AppError)
+
+	// GetAccessControlVisualAST converts a CEL expression to the visual
+	// (table) AST.
+	//
+	// @tag AccessControl
+	// Minimum server version: 11.10
+	GetAccessControlVisualAST(actingUserID, resourceType, expression string) (*model.VisualExpression, *model.AppError)
+
+	// RegisterEntityType registers a type owned by the calling plugin. Its id
+	// is the plugin id, a colon, and the name. Registration is idempotent: the
+	// same name replaces the previous display name.
+	// Returns an error with id EntitiesDisabledError when entities are off.
+	//
+	// Minimum server version: 12.2
+	RegisterEntityType(t *model.EntityType) *model.AppError
+
+	// RegisterEntityMatcher registers a RE2 pattern for a built-in type or a
+	// type this plugin registered. Registration is idempotent for the same
+	// matcher name.
+	//
+	// Minimum server version: 12.2
+	RegisterEntityMatcher(m *model.EntityMatcher) *model.AppError
+
+	// UnregisterEntityMatcher removes one matcher this plugin registered, by name.
+	//
+	// Minimum server version: 12.2
+	UnregisterEntityMatcher(name string) *model.AppError
+
+	// RegisterEntityProvider registers this plugin as a source of cards or
+	// links for types it is allowed to provide. HasCard asks the server to
+	// call EntityLookup when a reader opens a value of that type. The request
+	// always names the caller. A post id means the server has already checked
+	// that the caller can read the post. No post id means the plugin decides,
+	// and only a value an unscoped matcher accepts is asked. A scoped matcher
+	// is not enough. A glossary term with no matching pattern is not asked.
+	// A shared card stored for a post must not
+	// depend on the caller. Use cache "user" or "none" when it does.
+	//
+	// Minimum server version: 12.2
+	RegisterEntityProvider(p *model.EntityProvider) *model.AppError
+
+	// RegisterEntityTerms replaces the exact tokens this plugin contributes
+	// to one type it owns, given by name. Each term is an autolink: the hover
+	// shows Title and URL. An empty list clears the type.
+	//
+	// Minimum server version: 12.2
+	RegisterEntityTerms(typeName string, terms []model.EntityTerm) *model.AppError
 }
 
 var handshake = plugin.HandshakeConfig{

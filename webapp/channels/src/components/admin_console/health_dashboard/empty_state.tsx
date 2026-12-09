@@ -1,0 +1,67 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import React from 'react';
+import {defineMessage, defineMessages, FormattedMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
+
+import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
+import SuccessIllustration from '@mattermost/compass-ui/illustrations/success';
+
+import type {HealthFindingTab} from 'mattermost-redux/utils/health_utils';
+
+const titles = defineMessages<HealthFindingTab>({
+    open: {id: 'admin.health_dashboard.all_clear.title', defaultMessage: 'All clear'},
+    critical: {id: 'admin.health_dashboard.empty_tab.critical', defaultMessage: 'No critical findings'},
+    warning: {id: 'admin.health_dashboard.empty_tab.warning', defaultMessage: 'No warning findings'},
+    info: {id: 'admin.health_dashboard.empty_tab.info', defaultMessage: 'No info findings'},
+    resolved: {id: 'admin.health_dashboard.empty_tab.resolved', defaultMessage: 'Nothing resolved in the last 7 days'},
+    unknown: {id: 'admin.health_dashboard.empty_tab.unknown', defaultMessage: 'Every check ran'},
+});
+
+const severityBody = defineMessage({id: 'admin.health_dashboard.empty_tab.severity_body', defaultMessage: 'Nothing at this severity is open.'});
+
+const bodies: Record<HealthFindingTab, MessageDescriptor> = {
+    open: defineMessage({id: 'admin.health_dashboard.all_clear.body', defaultMessage: 'Nothing is open and every check ran.'}),
+    critical: severityBody,
+    warning: severityBody,
+    info: severityBody,
+    resolved: defineMessage({id: 'admin.health_dashboard.empty_tab.resolved_body', defaultMessage: 'Findings that clear on their own are listed here for 7 days.'}),
+    unknown: defineMessage({id: 'admin.health_dashboard.empty_tab.unknown_body', defaultMessage: "Checks that can't run are listed here, never as healthy."}),
+};
+
+// Muted findings are still there, so a tab emptied by muting must not read as all clear.
+export const TabEmptyState = ({tab, muted}: {tab: HealthFindingTab; muted: number}) => {
+    if (muted > 0) {
+        return (
+            <EmptyState
+                className='HealthDashboard__empty'
+                title={
+                    <FormattedMessage
+                        id='admin.health_dashboard.empty_tab.muted_title'
+                        defaultMessage='{count, plural, one {# finding here is muted} other {# findings here are muted}}'
+                        values={{count: muted}}
+                    />
+                }
+                description={
+                    <FormattedMessage
+                        id='admin.health_dashboard.empty_tab.muted_body'
+                        defaultMessage='Muted findings are still checked but hidden from this list. Open Muted to review them.'
+                    />
+                }
+            />
+        );
+    }
+
+    return (
+        <EmptyState
+            className='HealthDashboard__empty'
+            illustration={{
+                'aria-label': '',
+                children: <SuccessIllustration/>,
+            }}
+            title={<FormattedMessage {...titles[tab]}/>}
+            description={<FormattedMessage {...bodies[tab]}/>}
+        />
+    );
+};

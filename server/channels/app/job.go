@@ -6,6 +6,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -39,13 +40,10 @@ func (a *App) getChannelIDFromJobData(jobData model.StringMap) string {
 func (a *App) GetJob(rctx request.CTX, id string) (*model.Job, *model.AppError) {
 	job, err := a.Srv().Store().Job().Get(rctx, id)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetJob", "app.job.get.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetJob", "app.job.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetJob", "app.job.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return job, nil
@@ -88,6 +86,21 @@ func (a *App) CreateJob(rctx request.CTX, job *model.Job) (*model.Job, *model.Ap
 	case model.JobTypeAccessControlSync:
 		// Route ABAC jobs to specialized deduplication handler
 		return a.CreateAccessControlSyncJob(rctx, job.Data)
+	case model.JobTypeAccessControlTeamSync:
+		// Route team ABAC jobs to specialized deduplication handler
+		return a.CreateAccessControlTeamSyncJob(rctx, job.Data)
+	case model.JobTypeHealthCheck:
+		// One run at a time: an active run is returned instead of a new one.
+		run, err := a.StartHealthCheckRun(rctx)
+		return run, model.AsAppError(err)
+	case model.JobTypeElasticsearchPostIndexing:
+		if _, ok := job.Data["index_files"]; !ok {
+			if job.Data == nil {
+				job.Data = model.StringMap{}
+			}
+			job.Data["index_files"] = strconv.FormatBool(*a.Config().ElasticsearchSettings.EnableFileIndexing)
+		}
+		return a.Srv().Jobs.CreateJob(rctx, job.Type, job.Data)
 	default:
 		return a.Srv().Jobs.CreateJob(rctx, job.Type, job.Data)
 	}
@@ -104,11 +117,11 @@ func (a *App) CreateAccessControlSyncJob(rctx request.CTX, jobData map[string]st
 	delete(jobData, "requester_is_admin")
 
 	if policyID != "" {
-		a.cancelExistingAccessControlSyncJobs(rctx, map[string]string{"policy_id": policyID}, "policy_id", policyID)
+		a.cancelExistingAccessControlSyncJobs(rctx, model.JobTypeAccessControlSync, map[string]string{"policy_id": policyID}, "policy_id", policyID)
 	}
 
 	if teamID != "" && policyID == "" {
-		a.cancelExistingAccessControlSyncJobs(rctx, map[string]string{"team_id": teamID}, "team_id", teamID)
+		a.cancelExistingAccessControlSyncJobs(rctx, model.JobTypeAccessControlSync, map[string]string{"team_id": teamID}, "team_id", teamID)
 	}
 
 	// For team-scoped syncs by non-admins, resolve which channels the
@@ -126,10 +139,30 @@ func (a *App) CreateAccessControlSyncJob(rctx request.CTX, jobData map[string]st
 	return a.Srv().Jobs.CreateJob(rctx, model.JobTypeAccessControlSync, jobData)
 }
 
-// cancelExistingAccessControlSyncJobs cancels pending/in-progress sync jobs
-// matching the given data filter for deduplication.
-func (a *App) cancelExistingAccessControlSyncJobs(rctx request.CTX, dataFilter map[string]string, logKey, logValue string) {
-	existingJobs, err := a.Srv().Store().Job().GetByTypeAndData(rctx, model.JobTypeAccessControlSync, dataFilter, true, model.JobStatusPending, model.JobStatusInProgress)
+// CreateAccessControlTeamSyncJob creates a team membership sync job, first
+// canceling any pending/in-progress sync for the same policy so two never run
+// concurrently. A team-type policy's ID equals its team ID, so deduplicating on
+// policy_id deduplicates per team. Without this, overlapping syncs on separate
+// HA nodes emit duplicate removal/addition DMs and audit records for one change.
+func (a *App) CreateAccessControlTeamSyncJob(rctx request.CTX, jobData map[string]string) (*model.Job, *model.AppError) {
+	policyID := jobData["policy_id"]
+
+	// Strip transient fields before persisting. Only channel syncs inject these,
+	// so this is defensive against a hand-crafted request body.
+	delete(jobData, "requester_id")
+	delete(jobData, "requester_is_admin")
+
+	if policyID != "" {
+		a.cancelExistingAccessControlSyncJobs(rctx, model.JobTypeAccessControlTeamSync, map[string]string{"policy_id": policyID}, "policy_id", policyID)
+	}
+
+	return a.Srv().Jobs.CreateJob(rctx, model.JobTypeAccessControlTeamSync, jobData)
+}
+
+// cancelExistingAccessControlSyncJobs cancels pending/in-progress sync jobs of
+// the given type matching the data filter, for deduplication.
+func (a *App) cancelExistingAccessControlSyncJobs(rctx request.CTX, jobType string, dataFilter map[string]string, logKey, logValue string) {
+	existingJobs, err := a.Srv().Store().Job().GetByTypeAndData(rctx, jobType, dataFilter, true, model.JobStatusPending, model.JobStatusInProgress)
 	if err != nil {
 		rctx.Logger().Warn("Failed to query existing sync jobs for deduplication", mlog.Err(err))
 		return
@@ -198,144 +231,4 @@ func (a *App) UpdateJobStatus(rctx request.CTX, job *model.Job, newStatus string
 	default:
 		return model.NewAppError("UpdateJobStatus", "app.job.update_status.app_error", nil, "", http.StatusInternalServerError)
 	}
-}
-
-func (a *App) SessionHasPermissionToCreateJob(session model.Session, job *model.Job) (bool, *model.Permission) {
-	switch job.Type {
-	case model.JobTypeDataRetention:
-		return a.SessionHasPermissionTo(session, model.PermissionCreateDataRetentionJob), model.PermissionCreateDataRetentionJob
-	case model.JobTypeMessageExport:
-		return a.SessionHasPermissionTo(session, model.PermissionCreateComplianceExportJob), model.PermissionCreateComplianceExportJob
-	case model.JobTypeElasticsearchPostIndexing:
-		return a.SessionHasPermissionTo(session, model.PermissionCreateElasticsearchPostIndexingJob), model.PermissionCreateElasticsearchPostIndexingJob
-	case model.JobTypeElasticsearchPostAggregation:
-		return a.SessionHasPermissionTo(session, model.PermissionCreateElasticsearchPostAggregationJob), model.PermissionCreateElasticsearchPostAggregationJob
-	case model.JobTypeLdapSync:
-		return a.SessionHasPermissionTo(session, model.PermissionCreateLdapSyncJob), model.PermissionCreateLdapSyncJob
-	case
-		model.JobTypeMigrations,
-		model.JobTypePlugins,
-		model.JobTypeProductNotices,
-		model.JobTypeExpiryNotify,
-		model.JobTypeActiveUsers,
-		model.JobTypeImportProcess,
-		model.JobTypeImportDelete,
-		model.JobTypeExportProcess,
-		model.JobTypeExportDelete,
-		model.JobTypeCloud,
-		model.JobTypeExtractContent:
-		return a.SessionHasPermissionTo(session, model.PermissionManageJobs), model.PermissionManageJobs
-	case model.JobTypeAccessControlSync:
-		// Allow system admins to create access control sync jobs
-		hasSystemPermission := a.SessionHasPermissionTo(session, model.PermissionManageSystem)
-		if hasSystemPermission {
-			return true, model.PermissionManageSystem
-		}
-
-		// For channel admins, check if they have permission for the specific channel/policy
-		channelID := a.getChannelIDFromJobData(job.Data)
-		if channelID != "" {
-			// Check specific channel permission
-			ctx := request.EmptyContext(a.Srv().Log())
-			hasChannelPermission, _ := a.HasPermissionToChannel(ctx, session.UserId, channelID, model.PermissionManageChannelAccessRules)
-			if hasChannelPermission {
-				return true, model.PermissionManageChannelAccessRules
-			}
-		}
-
-		// Check team admin permission. This is needed for jobs that are scoped to a team but don't specify a channel (i.e. team-level syncs).
-		teamID, hasTeamID := job.Data["team_id"]
-		if hasTeamID && teamID != "" && model.IsValidId(teamID) && job.Data["policy_id"] == "" {
-			if a.SessionHasPermissionToTeam(session, teamID, model.PermissionManageTeamAccessRules) {
-				return true, model.PermissionManageTeamAccessRules
-			}
-		}
-
-		// Check team admin permission for policy-scoped syncs (e.g. triggered after policy creation).
-		// Verify the team admin owns the policy via ValidateTeamAdminPolicyOwnership.
-		policyID, hasPolicyID := job.Data["policy_id"]
-		if hasPolicyID && policyID != "" && model.IsValidId(policyID) && hasTeamID && teamID != "" && model.IsValidId(teamID) {
-			if a.SessionHasPermissionToTeam(session, teamID, model.PermissionManageTeamAccessRules) {
-				ctx := request.EmptyContext(a.Srv().Log())
-				if owned, appErr := a.ValidateTeamAdminPolicyOwnership(ctx, teamID, policyID); appErr == nil && owned {
-					return true, model.PermissionManageTeamAccessRules
-				}
-			}
-		}
-
-		return false, model.PermissionManageSystem
-	}
-
-	return false, nil
-}
-
-func (a *App) SessionHasPermissionToManageJob(session model.Session, job *model.Job) (bool, *model.Permission) {
-	var permission *model.Permission
-
-	switch job.Type {
-	case model.JobTypeDataRetention:
-		permission = model.PermissionManageDataRetentionJob
-	case model.JobTypeMessageExport:
-		permission = model.PermissionManageComplianceExportJob
-	case model.JobTypeElasticsearchPostIndexing:
-		permission = model.PermissionManageElasticsearchPostIndexingJob
-	case model.JobTypeElasticsearchPostAggregation:
-		permission = model.PermissionManageElasticsearchPostAggregationJob
-	case model.JobTypeLdapSync:
-		permission = model.PermissionManageLdapSyncJob
-	case
-		model.JobTypeMigrations,
-		model.JobTypePlugins,
-		model.JobTypeProductNotices,
-		model.JobTypeExpiryNotify,
-		model.JobTypeActiveUsers,
-		model.JobTypeImportProcess,
-		model.JobTypeImportDelete,
-		model.JobTypeExportProcess,
-		model.JobTypeExportDelete,
-		model.JobTypeCloud,
-		model.JobTypeExtractContent:
-		permission = model.PermissionManageJobs
-	case model.JobTypeAccessControlSync:
-		permission = model.PermissionManageSystem
-	}
-
-	if permission == nil {
-		return false, nil
-	}
-
-	return a.SessionHasPermissionTo(session, permission), permission
-}
-
-func (a *App) SessionHasPermissionToReadJob(session model.Session, jobType string) (bool, *model.Permission) {
-	switch jobType {
-	case model.JobTypeDataRetention:
-		return a.SessionHasPermissionTo(session, model.PermissionReadDataRetentionJob), model.PermissionReadDataRetentionJob
-	case model.JobTypeMessageExport:
-		return a.SessionHasPermissionTo(session, model.PermissionReadComplianceExportJob), model.PermissionReadComplianceExportJob
-	case model.JobTypeElasticsearchPostIndexing:
-		return a.SessionHasPermissionTo(session, model.PermissionReadElasticsearchPostIndexingJob), model.PermissionReadElasticsearchPostIndexingJob
-	case model.JobTypeElasticsearchPostAggregation:
-		return a.SessionHasPermissionTo(session, model.PermissionReadElasticsearchPostAggregationJob), model.PermissionReadElasticsearchPostAggregationJob
-	case model.JobTypeLdapSync:
-		return a.SessionHasPermissionTo(session, model.PermissionReadLdapSyncJob), model.PermissionReadLdapSyncJob
-	case
-		model.JobTypeMigrations,
-		model.JobTypePlugins,
-		model.JobTypeProductNotices,
-		model.JobTypeExpiryNotify,
-		model.JobTypeActiveUsers,
-		model.JobTypeImportProcess,
-		model.JobTypeImportDelete,
-		model.JobTypeExportProcess,
-		model.JobTypeExportDelete,
-		model.JobTypeCloud,
-		model.JobTypeMobileSessionMetadata,
-		model.JobTypeExtractContent:
-		return a.SessionHasPermissionTo(session, model.PermissionReadJobs), model.PermissionReadJobs
-	case model.JobTypeAccessControlSync:
-		return a.SessionHasPermissionTo(session, model.PermissionManageSystem), model.PermissionManageSystem
-	}
-
-	return false, nil
 }

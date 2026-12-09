@@ -9,10 +9,10 @@
 
 // Group: @channels @bot_accounts
 
-import {Bot} from '@mattermost/types/bots';
-import {Channel} from '@mattermost/types/channels';
-import {Team} from '@mattermost/types/teams';
-import {UserProfile} from '@mattermost/types/users';
+import type {Bot} from '@mattermost/types/bots';
+import type {Channel} from '@mattermost/types/channels';
+import type {Team} from '@mattermost/types/teams';
+import type {UserProfile} from '@mattermost/types/users';
 
 import {createBotPatch} from '@/support/api/bots';
 import {generateRandomUser} from '@/support/api/user';
@@ -96,7 +96,7 @@ describe('Bots in lists', () => {
             });
 
             // * Verify no statuses on bots
-            cy.get('.more-modal__row--bot .status-wrapper .status').should('not.exist');
+            cy.get('.more-modal__row--bot .status-wrapper .user-status-badge').should('not.exist');
 
             // * Verify bot badges
             cy.get('.more-modal__row--bot .Tag').then(($tags) => {

@@ -80,9 +80,10 @@
         "EnableAPITeamDeletion": true,
         "EnableAPITriggerAdminNotifications": false,
         "EnableAPIUserDeletion": false,
-        "ExperimentalEnableHardenedMode": false,
+        "EnableHardenedMode": false,
         "ExperimentalStrictCSRFEnforcement": false,
         "EnableEmailInvitations": true,
+        "MaxEmailInvitationsPerUserPerHour": 20,
         "DisableBotsWhenOwnerIsDeactivated": true,
         "EnableBotAccountCreation": true,
         "EnableSVGs": true,
@@ -107,6 +108,7 @@
         "ManagedResourcePaths": "",
         "EnableCustomGroups": true,
         "AllowSyncedDrafts": true,
+        "DefaultMessageEditor": "markdown",
         "UniqueEmojiReactionLimitPerPost": 50,
         "RefreshPostStatsRunTime": "00:00",
         "MaximumPayloadSizeBytes": 100000,
@@ -144,13 +146,12 @@
     },
     "SqlSettings": {
         "DriverName": "postgres",
-        "DataSource": "postgres://mmuser:mostest@localhost/mattermost_test?sslmode=disable\u0026connect_timeout=10\u0026binary_parameters=yes",
+        "DataSource": "postgres://mmuser:mostest_password@localhost/mattermost_test?sslmode=disable\u0026connect_timeout=10\u0026binary_parameters=yes",
         "DataSourceReplicas": [],
         "DataSourceSearchReplicas": [],
         "ConnMaxLifetimeMilliseconds": 3600000,
         "ConnMaxIdleTimeMilliseconds": 300000,
         "Trace": false,
-        "AtRestEncryptKey": "",
         "QueryTimeout": 30,
         "AnalyticsQueryTimeout": 300,
         "DisableDatabaseSearch": false,
@@ -167,7 +168,7 @@
         "FileLevel": "DEBUG",
         "FileJson": true,
         "FileLocation": "",
-        "EnableWebhookDebugging": true,
+        "EnableWebhookDebugging": false,
         "EnableDiagnostics": false,
         "EnableSentry": false,
         "AdvancedLoggingJSON": {},
@@ -197,7 +198,7 @@
         "Directory": "./data/",
         "EnablePublicLink": false,
         "ExtractContent": true,
-        "ArchiveRecursion": false,
+        "ExtractContentTimeout": 10,
         "PublicLinkSalt": "",
         "InitialFont": "nunito-bold.ttf",
         "AmazonS3AccessKeyId": "",
@@ -256,10 +257,7 @@
         "EmailBatchingInterval": 30,
         "EnablePreviewModeBanner": true,
         "SkipServerCertificateVerification": false,
-        "EmailNotificationContentsType": "full",
-        "LoginButtonColor": "#0000",
-        "LoginButtonBorderColor": "#2389D7",
-        "LoginButtonTextColor": "#2389D7"
+        "EmailNotificationContentsType": "full"
     },
     "RateLimitSettings": {
         "Enable": false,
@@ -360,7 +358,7 @@
         "ConnectionSecurity": "",
         "BaseDN": "dc=mm,dc=test,dc=com",
         "BindUsername": "cn=admin,dc=mm,dc=test,dc=com",
-        "BindPassword": "mostest",
+        "BindPassword": "mostest_password",
         "UserFilter": "",
         "GroupFilter": "",
         "GuestFilter": "",
@@ -383,10 +381,7 @@
         "PrivateKeyFile": "",
         "QueryTimeout": 60,
         "MaxPageSize": 500,
-        "LoginFieldName": "",
-        "LoginButtonColor": "#0000",
-        "LoginButtonBorderColor": "#2389D7",
-        "LoginButtonTextColor": "#2389D7"
+        "LoginFieldName": ""
     },
     "ComplianceSettings": {
         "Enable": false,
@@ -430,10 +425,7 @@
         "NicknameAttribute": "",
         "LocaleAttribute": "",
         "PositionAttribute": "",
-        "LoginButtonText": "SAML",
-        "LoginButtonColor": "#34a28b",
-        "LoginButtonBorderColor": "#2389D7",
-        "LoginButtonTextColor": "#ffffff"
+        "LoginButtonText": "SAML"
     },
     "NativeAppSettings": {
         "AppCustomURLSchemes": [
@@ -530,7 +522,10 @@
             "EmailAddress": "",
             "SMTPServerTimeout": 1800,
             "CustomSMTPServerName": "",
-            "CustomSMTPPort": "25"
+            "CustomSMTPPort": "25",
+            "CustomHeaderName": "",
+            "CustomHeaderValue": "",
+            "SenderAddress": ""
         }
     },
     "JobSettings": {
@@ -564,7 +559,8 @@
         "RequirePluginSignature": false,
         "MarketplaceURL": "https://api.integrations.mattermost.com",
         "SignaturePublicKeyFiles": [],
-        "ChimeraOAuthProxyURL": ""
+        "ChimeraOAuthProxyURL": "",
+        "RestrictUnauthenticatedWebappPlugins": true
     },
     "DisplaySettings": {
         "CustomURLSchemes": [],
@@ -573,7 +569,6 @@
     "GuestAccountsSettings": {
         "Enable": true,
         "HideTags": false,
-        "AllowEmailAccounts": true,
         "EnforceMultifactorAuthentication": false,
         "RestrictCreationToDomains": ""
     },

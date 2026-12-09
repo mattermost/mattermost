@@ -1,13 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {SystemConsolePage} from '@mattermost/playwright-lib';
 import {
     enableAutotranslationConfig,
     disableAutotranslationConfig,
     hasAutotranslationLicense,
     expect,
     test,
-    SystemConsolePage,
 } from '@mattermost/playwright-lib';
 
 test(
@@ -23,6 +23,9 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
+
+        // The Edit Scheme link stays disabled until the permissions migration finishes
+        await pw.ensurePhase2MigrationCompleted();
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
         await systemConsolePage.goto();
@@ -50,6 +53,9 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
+
+        // The Edit Scheme link stays disabled until the permissions migration finishes
+        await pw.ensurePhase2MigrationCompleted();
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
         await systemConsolePage.goto();

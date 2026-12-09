@@ -27,11 +27,11 @@
     }
 
     .admin-console__warning-notice {
+        margin-bottom: 16px;
+
         h4 {
             margin-bottom: 0;
         }
-
-        margin-bottom: 16px;
     }
 
     .AccessControlPolicySettings__mixedChannelsNotice {
@@ -46,7 +46,18 @@
         margin-top: 4px;
     }
 
-    .EditPolicy__delete-masked-values-warning {
-        margin: 28px 28px 0;
+    // Warnings live in AdminPanel body (panel padding owns horizontal inset).
+    .EditPolicy__delete-masked-values-warning,
+    .EditPolicy__delete-linked-teams-warning {
+        margin: 0 0 16px;
+    }
+
+    .EditPolicy__delete-linked-teams-list {
+        padding-left: 20px;
+        margin: 8px 0 0;
+
+        li {
+            margin-bottom: 4px;
+        }
     }
 }

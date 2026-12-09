@@ -11,7 +11,7 @@ const config = {
                 chrome: 110,
                 firefox: 102,
                 edge: 110,
-                safari: '16.2',
+                safari: '16.4',
             },
             corejs: corejsVersion,
             useBuiltIns: 'usage',
@@ -35,6 +35,12 @@ const config = {
         ],
     ],
     sourceType: 'unambiguous',
+    env: {
+        test: {
+            // Lets Jest run ESM dependencies, such as nock's @mswjs/interceptors, that read import.meta.url.
+            plugins: ['babel-plugin-transform-import-meta'],
+        },
+    },
 };
 
 module.exports = config;

@@ -5,6 +5,13 @@ import React, {useCallback} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
+import {
+    TrashCanOutlineIcon,
+} from '@mattermost/compass-icons/components';
+import {Icon} from '@mattermost/compass-ui/components/icon';
+import {IconButton} from '@mattermost/compass-ui/components/icon-button';
+import {StatusBadge} from '@mattermost/compass-ui/components/status-badge';
+import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Group} from '@mattermost/types/groups';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -12,10 +19,10 @@ import {getStatusForUserId} from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {isSyncableSource} from 'mattermost-redux/utils/group_utils';
 
-import StatusIcon from 'components/status_icon';
 import Avatar from 'components/widgets/users/avatar';
 
 import {UserStatuses} from 'utils/constants';
+import {getStatusBadgeClassName, getStatusBadgeProps} from 'utils/status_badge';
 import * as Utils from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
@@ -29,7 +36,7 @@ export type Props = {
     actions: {
         removeUsersFromGroup: (groupId: string, userIds: string[]) => Promise<ActionResult>;
     };
-}
+};
 
 const ViewUserGroupListItem = (props: Props) => {
     const {formatMessage} = useIntl();
@@ -50,6 +57,7 @@ const ViewUserGroupListItem = (props: Props) => {
     }, [user.id, groupId, props.decrementMemberCount, props.actions.removeUsersFromGroup]);
 
     const status = useSelector((state: GlobalState) => getStatusForUserId(state, user?.id) || UserStatuses.OFFLINE);
+    const statusBadgeProps = getStatusBadgeProps(status, formatMessage, 'sm');
 
     return (
         <div
@@ -63,9 +71,12 @@ const ViewUserGroupListItem = (props: Props) => {
                     url={Utils.imageURLForUser(user?.id ?? '')}
                     className={'avatar-post-preview'}
                 />
-                <StatusIcon
-                    status={status}
-                />
+                {statusBadgeProps && (
+                    <StatusBadge
+                        className={getStatusBadgeClassName('sm')}
+                        {...statusBadgeProps}
+                    />
+                )}
             </span>
             <div className='group-member-name'>
                 {Utils.getFullName(user)}
@@ -75,20 +86,19 @@ const ViewUserGroupListItem = (props: Props) => {
             </div>
             {
                 (!isSyncableSource(group.source.toLowerCase()) && props.permissionToLeaveGroup) &&
-                <button
-                    type='button'
-                    className='remove-group-member btn btn-icon btn-xs'
-                    aria-label={formatMessage({
-                        id: 'view_user_group_list_item.removeUserFromGroup',
-                        defaultMessage: 'Remove {user} from group',
-                    }, {user: Utils.getFullName(user)})}
-                    onClick={removeUserFromGroup}
-                >
-                    <i
-                        aria-hidden='true'
-                        className='icon icon-trash-can-outline'
+                <WithTooltip title={formatMessage({id: 'view_user_group_list_item.removeUserFromGroup', defaultMessage: 'Remove {user} from group'}, {user: Utils.getFullName(user)})}>
+                    <IconButton
+                        size='small'
+                        destructive={true}
+                        className='remove-group-member'
+                        icon={<Icon glyph={<TrashCanOutlineIcon/>}/>}
+                        aria-label={formatMessage({
+                            id: 'view_user_group_list_item.removeUserFromGroup',
+                            defaultMessage: 'Remove {user} from group',
+                        }, {user: Utils.getFullName(user)})}
+                        onClick={removeUserFromGroup}
                     />
-                </button>
+                </WithTooltip>
             }
         </div>
     );

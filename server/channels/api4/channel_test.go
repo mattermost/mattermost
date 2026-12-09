@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -247,10 +248,9 @@ func TestCreateChannel(t *testing.T) {
 	t.Run("Guest users", func(t *testing.T) {
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
-		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.AllowEmailAccounts = true })
 
 		guestUser := th.CreateUser(t)
-		appErr := th.App.VerifyUserEmail(guestUser.Id, guestUser.Email)
+		appErr := th.App.VerifyUserEmail(th.Context, guestUser.Id, guestUser.Email)
 		require.Nil(t, appErr)
 
 		appErr = th.App.DemoteUserToGuest(th.Context, guestUser)
@@ -331,6 +331,585 @@ func TestCreateChannel(t *testing.T) {
 			CheckForbiddenStatus(t, resp)
 		})
 	})
+}
+
+func TestCreateChannelWithPropertyValues(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
+
+	// The attribute validation hook is registered against the access_control
+	// group only, and channel attributes need Enterprise Advanced.
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	memberLevel := model.PermissionLevelMember
+	sysadminLevel := model.PermissionLevelSysadmin
+
+	// Required attributes are system-wide, so one left behind by a subtest would
+	// have to be satisfied by every later one. Each field lives for one subtest.
+	// Fields are seeded through the property service: App.CreatePropertyField
+	// refuses one created already required while any active channel lacks a value.
+	createField := func(t *testing.T, fieldType model.PropertyFieldType, level model.PermissionLevel, attrs model.StringInterface) *model.PropertyField {
+		t.Helper()
+		field, fieldErr := th.App.Srv().PropertyService().CreatePropertyField(th.Context, &model.PropertyField{
+			Name:              "f_" + model.NewId(),
+			Type:              fieldType,
+			GroupID:           group.ID,
+			ObjectType:        "channel",
+			TargetType:        "system",
+			PermissionField:   &memberLevel,
+			PermissionValues:  &level,
+			PermissionOptions: &memberLevel,
+			Attrs:             attrs,
+		})
+		require.NoError(t, fieldErr)
+		t.Cleanup(func() {
+			require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
+		})
+		return field
+	}
+
+	newRequest := func(items ...model.PropertyValuePatchItem) (*model.ChannelCreateRequest, string) {
+		name := "attr-" + model.NewId()
+		return &model.ChannelCreateRequest{
+			Channel: model.Channel{
+				DisplayName: "Attributes",
+				Name:        name,
+				Type:        model.ChannelTypeOpen,
+				TeamId:      th.BasicTeam.Id,
+			},
+			PropertyValues: items,
+		}, name
+	}
+
+	valuesFor := func(t *testing.T, channelID string) []*model.PropertyValue {
+		t.Helper()
+		values, valuesErr := th.App.SearchPropertyValues(th.Context, group.ID, model.PropertyValueSearchOpts{
+			TargetType: model.PropertyValueTargetTypeChannel,
+			TargetIDs:  []string{channelID},
+			PerPage:    20,
+		})
+		require.Nil(t, valuesErr)
+		return values
+	}
+
+	requireNoSuchChannel := func(t *testing.T, name string) {
+		t.Helper()
+		_, chErr := th.App.GetChannelByName(th.Context, name, th.BasicTeam.Id, false)
+		require.NotNil(t, chErr, "the channel must not survive a failed attribute write")
+	}
+
+	th.LoginBasic(t)
+
+	t.Run("a required attribute with no value is refused, without naming it", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, model.StringInterface{
+			model.PropertyFieldAttrRequired: true,
+		})
+
+		req, name := newRequest()
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.channel.create_channel.missing_required_attributes.app_error")
+		require.NotContains(t, err.Error(), field.Name)
+		requireNoSuchChannel(t, name)
+	})
+
+	t.Run("a required attribute present only as an empty value is refused", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, model.StringInterface{
+			model.PropertyFieldAttrRequired: true,
+		})
+
+		req, name := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"   "`)})
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		requireNoSuchChannel(t, name)
+	})
+
+	t.Run("a required attribute with a value is stored with the channel", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, model.StringInterface{
+			model.PropertyFieldAttrRequired: true,
+		})
+
+		req, _ := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"SECRET"`)})
+		channel, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		values := valuesFor(t, channel.Id)
+		require.Len(t, values, 1)
+		require.Equal(t, field.ID, values[0].FieldID)
+		require.JSONEq(t, `"SECRET"`, string(values[0].Value))
+	})
+
+	t.Run("a required attribute the caller cannot set does not block creation", func(t *testing.T) {
+		// Otherwise one sysadmin-only required attribute makes channel creation
+		// impossible for everyone else, with a 400 they cannot act on.
+		// Such a field can no longer be made required, so it is seeded as one
+		// configured before that rule: created optional, then marked required
+		// straight in the store.
+		field := createField(t, model.PropertyFieldTypeText, sysadminLevel, nil)
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		_, storeErr := th.App.Srv().Store().PropertyField().Update(group.ID, []*model.PropertyField{field}, nil)
+		require.NoError(t, storeErr)
+
+		req, _ := newRequest()
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+	})
+
+	t.Run("the field lookup names the caller", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, nil)
+		untaggedCalls := observeUntaggedPropertyCalls(t, th)
+
+		req, _ := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"SECRET"`)})
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		require.Empty(t, untaggedCalls())
+	})
+
+	t.Run("a value for an unknown field is refused and creates nothing", func(t *testing.T) {
+		req, name := newRequest(model.PropertyValuePatchItem{FieldID: model.NewId(), Value: json.RawMessage(`"x"`)})
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.channel.create_channel.invalid_attribute.app_error")
+		requireNoSuchChannel(t, name)
+	})
+
+	t.Run("a value the hook rejects leaves no channel behind", func(t *testing.T) {
+		// A select field only accepts one of its own option IDs, and that check
+		// runs after the channel row is inserted — so this is the compensation path.
+		field := createField(t, model.PropertyFieldTypeSelect, memberLevel, model.StringInterface{
+			model.PropertyFieldAttributeOptions: []map[string]any{{"id": model.NewId(), "name": "Alpha"}},
+		})
+
+		req, name := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"not-an-option"`)})
+		_, _, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.Error(t, err)
+		requireNoSuchChannel(t, name)
+	})
+
+	t.Run("classification value is accepted even when ChannelAttributes is off", func(t *testing.T) {
+		// Classification predates channel attributes and ships behind
+		// ClassificationMarkings + Enterprise, not ChannelAttributes + Enterprise
+		// Advanced — so it must still work with the newer flag off.
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = false
+			cfg.FeatureFlags.ClassificationMarkings = true
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = true
+		})
+
+		optionID := model.NewId()
+		templateField, fieldErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:       "classification",
+			Type:       model.PropertyFieldTypeSelect,
+			GroupID:    group.ID,
+			ObjectType: "template",
+			TargetType: "system",
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []map[string]any{{"id": optionID, "name": "SECRET"}},
+			},
+		}, false, "")
+		require.Nil(t, fieldErr)
+		t.Cleanup(func() {
+			require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, templateField.ID, true, ""))
+		})
+
+		classificationField, fieldErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:             "classification",
+			Type:             model.PropertyFieldTypeSelect,
+			GroupID:          group.ID,
+			ObjectType:       "channel",
+			TargetType:       "system",
+			PermissionField:  &memberLevel,
+			PermissionValues: &memberLevel,
+			LinkedFieldID:    &templateField.ID,
+		}, false, "")
+		require.Nil(t, fieldErr)
+		t.Cleanup(func() {
+			require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, classificationField.ID, true, ""))
+		})
+
+		req, _ := newRequest(model.PropertyValuePatchItem{FieldID: classificationField.ID, Value: json.RawMessage(`"` + optionID + `"`)})
+		channel, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		values := valuesFor(t, channel.Id)
+		require.Len(t, values, 1)
+		require.Equal(t, classificationField.ID, values[0].FieldID)
+	})
+
+	t.Run("a required classification value is not enforced when ChannelAttributes is off", func(t *testing.T) {
+		// requiredAttributesEnforced folds the ChannelAttributes umbrella flag
+		// in, and classification gets no special treatment from it: it is
+		// enforced or not by the same single condition as every other field.
+		//
+		// The field itself is authored first, under default (enforced)
+		// conditions -- a channel field cannot be newly marked required once
+		// enforcement is already off, so this mirrors the real scenario the
+		// flag exists for: a field configured before, disabled after.
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ClassificationMarkings = true
+		})
+
+		optionID := model.NewId()
+		templateField, fieldErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:       "classification",
+			Type:       model.PropertyFieldTypeSelect,
+			GroupID:    group.ID,
+			ObjectType: "template",
+			TargetType: "system",
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []map[string]any{{"id": optionID, "name": "SECRET"}},
+			},
+		}, false, "")
+		require.Nil(t, fieldErr)
+		t.Cleanup(func() {
+			require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, templateField.ID, true, ""))
+		})
+
+		classificationField, classificationErr := th.App.Srv().PropertyService().CreatePropertyField(th.Context, &model.PropertyField{
+			Name:             "classification",
+			Type:             model.PropertyFieldTypeSelect,
+			GroupID:          group.ID,
+			ObjectType:       "channel",
+			TargetType:       "system",
+			PermissionField:  &memberLevel,
+			PermissionValues: &memberLevel,
+			LinkedFieldID:    &templateField.ID,
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttrRequired: true,
+			},
+		})
+		require.NoError(t, classificationErr)
+		t.Cleanup(func() {
+			require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, classificationField.ID, true, ""))
+		})
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = false
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = true
+		})
+
+		req, _ := newRequest()
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+	})
+
+	t.Run("a non-classification value is still refused when ChannelAttributes is off", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = false
+			cfg.FeatureFlags.ClassificationMarkings = true
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = true
+		})
+
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, nil)
+
+		req, name := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"x"`)})
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.channel.create_channel.attributes_feature_disabled.app_error")
+		requireNoSuchChannel(t, name)
+	})
+
+	t.Run("values are refused when the feature flag is off", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, nil)
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = false
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = true
+		})
+
+		req, name := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"x"`)})
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.channel.create_channel.attributes_feature_disabled.app_error")
+		requireNoSuchChannel(t, name)
+	})
+
+	t.Run("values are refused below Enterprise Advanced", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, nil)
+
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+		defer th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+		req, name := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"x"`)})
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.channel.create_channel.attributes_feature_disabled.app_error")
+		requireNoSuchChannel(t, name)
+	})
+
+	t.Run("a required attribute is not enforced when the feature flag is off", func(t *testing.T) {
+		// Creation has to stay byte-identical to its pre-feature behaviour, or
+		// turning the flag on becomes the only safe state for every integration.
+		createField(t, model.PropertyFieldTypeText, memberLevel, model.StringInterface{
+			model.PropertyFieldAttrRequired: true,
+		})
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = false
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = true
+		})
+
+		req, _ := newRequest()
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+	})
+
+	t.Run("a required attribute with no value is allowed when ChannelAttributesRequired is off", func(t *testing.T) {
+		createField(t, model.PropertyFieldTypeText, memberLevel, model.StringInterface{
+			model.PropertyFieldAttrRequired: true,
+		})
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributesRequired = false
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributesRequired = true
+		})
+
+		req, _ := newRequest()
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+	})
+
+	t.Run("a required classification value is not enforced either when ChannelAttributesRequired is off", func(t *testing.T) {
+		// The field is authored first with enforcement on — a channel field
+		// cannot be newly marked required once enforcement is off, so this
+		// mirrors the real scenario: configured before, enforcement disabled after.
+		optionID := model.NewId()
+		templateField, fieldErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:       "classification",
+			Type:       model.PropertyFieldTypeSelect,
+			GroupID:    group.ID,
+			ObjectType: "template",
+			TargetType: "system",
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []map[string]any{{"id": optionID, "name": "SECRET"}},
+			},
+		}, false, "")
+		require.Nil(t, fieldErr)
+		t.Cleanup(func() {
+			require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, templateField.ID, true, ""))
+		})
+
+		classificationField, classificationErr := th.App.Srv().PropertyService().CreatePropertyField(th.Context, &model.PropertyField{
+			Name:             "classification",
+			Type:             model.PropertyFieldTypeSelect,
+			GroupID:          group.ID,
+			ObjectType:       "channel",
+			TargetType:       "system",
+			PermissionField:  &memberLevel,
+			PermissionValues: &memberLevel,
+			LinkedFieldID:    &templateField.ID,
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttrRequired: true,
+			},
+		})
+		require.NoError(t, classificationErr)
+		t.Cleanup(func() {
+			require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, classificationField.ID, true, ""))
+		})
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributesRequired = false
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributesRequired = true
+		})
+
+		req, _ := newRequest()
+		_, resp, err := th.Client.CreateChannelWithPropertyValues(context.Background(), req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+	})
+}
+
+func TestConvertGroupMessageToChannel(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	memberLevel := model.PermissionLevelMember
+	adminLevel := model.PermissionLevelAdmin
+
+	// Seeded through the property service, which refuses a field created already
+	// required while an active channel lacks a value. One field lives for one subtest.
+	createRequiredField := func(t *testing.T) *model.PropertyField {
+		t.Helper()
+		field, err := th.App.Srv().PropertyService().CreatePropertyField(th.Context, &model.PropertyField{
+			Name:              "f_" + model.NewId(),
+			Type:              model.PropertyFieldTypeText,
+			GroupID:           group.ID,
+			ObjectType:        "channel",
+			TargetType:        "system",
+			PermissionField:   &memberLevel,
+			PermissionValues:  &adminLevel,
+			PermissionOptions: &memberLevel,
+			Attrs:             model.StringInterface{model.PropertyFieldAttrRequired: true},
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
+		})
+		return field
+	}
+
+	newGM := func(t *testing.T) *model.Channel {
+		t.Helper()
+		other := th.CreateUser(t)
+		th.LinkUserToTeam(t, other, th.BasicTeam)
+		gm, gmErr := th.App.CreateGroupChannel(th.Context, []string{th.BasicUser.Id, th.BasicUser2.Id, other.Id}, th.BasicUser.Id)
+		require.Nil(t, gmErr)
+		return gm
+	}
+
+	convert := func(client *model.Client4, gm *model.Channel, items ...model.PropertyValuePatchItem) (*model.Channel, error) {
+		id := model.NewId()
+		resp, err := client.DoAPIPostJSON(context.Background(), "/channels/"+gm.Id+"/convert_to_channel", &model.GroupMessageConversionRequestBody{
+			ChannelID:      gm.Id,
+			TeamID:         th.BasicTeam.Id,
+			Name:           "converted-" + id,
+			DisplayName:    "Converted " + id,
+			PropertyValues: items,
+		})
+		if err != nil {
+			return nil, err
+		}
+		defer resp.Body.Close()
+		var channel model.Channel
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&channel))
+		return &channel, nil
+	}
+
+	requireChannelType := func(t *testing.T, channelID string, channelType model.ChannelType) {
+		t.Helper()
+		channel, chErr := th.App.GetChannel(th.Context, channelID)
+		require.Nil(t, chErr)
+		require.Equal(t, channelType, channel.Type)
+	}
+
+	th.LoginBasic(t)
+
+	t.Run("converts a group message when no attribute is required", func(t *testing.T) {
+		gm := newGM(t)
+
+		channel, err := convert(th.Client, gm)
+		require.NoError(t, err)
+		require.Equal(t, model.ChannelTypePrivate, channel.Type)
+		requireChannelType(t, gm.Id, model.ChannelTypePrivate)
+	})
+
+	t.Run("a required attribute with no value is refused and the group message stays one", func(t *testing.T) {
+		field := createRequiredField(t)
+		gm := newGM(t)
+
+		_, err := convert(th.Client, gm)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.channel.create_channel.missing_required_attributes.app_error")
+		require.NotContains(t, err.Error(), field.Name)
+		requireChannelType(t, gm.Id, model.ChannelTypeGroup)
+	})
+
+	t.Run("sent values are stored with the converted channel", func(t *testing.T) {
+		field := createRequiredField(t)
+		gm := newGM(t)
+
+		channel, err := convert(th.Client, gm, model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)})
+		require.NoError(t, err)
+		require.Equal(t, model.ChannelTypePrivate, channel.Type)
+
+		values, valuesErr := th.App.SearchPropertyValues(th.Context, group.ID, model.PropertyValueSearchOpts{
+			TargetType: model.PropertyValueTargetTypeChannel,
+			TargetIDs:  []string{gm.Id},
+			PerPage:    20,
+		})
+		require.Nil(t, valuesErr)
+		require.Len(t, values, 1)
+		require.Equal(t, field.ID, values[0].FieldID)
+		require.JSONEq(t, `"ALPHA"`, string(values[0].Value))
+	})
+
+	t.Run("a value for an unknown attribute is refused and the group message stays one", func(t *testing.T) {
+		gm := newGM(t)
+
+		_, err := convert(th.Client, gm, model.PropertyValuePatchItem{FieldID: model.NewId(), Value: json.RawMessage(`"x"`)})
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.channel.create_channel.invalid_attribute.app_error")
+		requireChannelType(t, gm.Id, model.ChannelTypeGroup)
+	})
+
+	t.Run("values are refused when required attributes are off", func(t *testing.T) {
+		field := createRequiredField(t)
+		gm := newGM(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ChannelAttributesRequired = false })
+		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ChannelAttributesRequired = true })
+
+		_, err := convert(th.Client, gm, model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)})
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.channel.create_channel.attributes_feature_disabled.app_error")
+		requireChannelType(t, gm.Id, model.ChannelTypeGroup)
+
+		channel, err := convert(th.Client, gm)
+		require.NoError(t, err)
+		require.Equal(t, model.ChannelTypePrivate, channel.Type)
+	})
+}
+
+func TestCreateChannelRejectsSpaceType(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	for _, enableDocs := range []bool{false, true} {
+		t.Run(fmt.Sprintf("EnableDocs=%v", enableDocs), func(t *testing.T) {
+			th := SetupConfig(t, func(cfg *model.Config) {
+				cfg.FeatureFlags.EnableDocs = enableDocs
+			}).InitBasic(t)
+
+			space := &model.Channel{
+				DisplayName: "Space",
+				Name:        "space-" + model.NewId(),
+				Type:        model.ChannelTypeSpace,
+				TeamId:      th.BasicTeam.Id,
+			}
+			_, resp, err := th.Client.CreateChannel(context.Background(), space)
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+		})
+	}
 }
 
 func TestCreateChannelManagedCategory(t *testing.T) {
@@ -440,6 +1019,8 @@ func TestUpdateChannel(t *testing.T) {
 	require.Equal(t, channel.Purpose, newChannel.Purpose, "Update failed for Purpose")
 
 	// Test GroupConstrained flag
+	_, linkErr := th.App.UpsertGroupSyncable(model.NewGroupChannel(th.CreateGroup(t).Id, channel.Id, false))
+	require.Nil(t, linkErr)
 	channel.GroupConstrained = new(true)
 	rchannel, resp, err := client.UpdateChannel(context.Background(), channel)
 	require.NoError(t, err)
@@ -612,11 +1193,10 @@ func TestPatchChannelGroupConstrained(t *testing.T) {
 		// Test GroupConstrained flag
 		patch := &model.ChannelPatch{}
 		patch.GroupConstrained = new(true)
-		rchannel, resp, err := client.PatchChannel(context.Background(), th.BasicChannel.Id, patch)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
+		_, resp, err := client.PatchChannel(context.Background(), th.BasicChannel.Id, patch)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
 
-		require.Equal(t, *rchannel.GroupConstrained, *patch.GroupConstrained, "GroupConstrained flags do not match")
 		patch.GroupConstrained = nil
 
 		_, resp, err = client.PatchChannel(context.Background(), "junk", patch)
@@ -813,6 +1393,475 @@ func TestPatchChannelGroupConstrained(t *testing.T) {
 	})
 }
 
+func TestChannelGroupConstrainedMember(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	// Developer mode returns DetailedError, which names the permission that was denied.
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableDeveloper = true })
+
+	memberUser := th.CreateUser(t)
+	require.False(t, memberUser.IsGuest())
+	require.False(t, memberUser.IsSystemAdmin())
+	th.LinkUserToTeam(t, memberUser, th.BasicTeam)
+
+	memberClient := th.CreateClient()
+	_, _, err := memberClient.Login(context.Background(), memberUser.Email, memberUser.Password)
+	require.NoError(t, err)
+
+	teamAdminClient := th.CreateClient()
+	_, _, err = teamAdminClient.Login(context.Background(), th.TeamAdminUser.Email, th.TeamAdminUser.Password)
+	require.NoError(t, err)
+
+	const (
+		callPatch  = "patch"
+		callUpdate = "update"
+	)
+
+	const noGroupsErrorID = "api.channel.patch_update_channel.group_constrained_no_groups.app_error"
+
+	testCases := []struct {
+		name                string
+		channelType         model.ChannelType
+		call                string
+		asSystemAdmin       bool
+		asChannelAdmin      bool
+		asTeamAdmin         bool
+		archived            bool
+		linkGroup           bool
+		presetConstrained   bool
+		groupConstrained    *bool
+		displayNameOnly     bool
+		expectStatus        int
+		expectErrorID       string
+		expectPermission    *model.Permission
+		expectMemberRemoved bool
+	}{
+		{
+			name:             "open channel patch true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:              "open channel patch false",
+			channelType:       model.ChannelTypeOpen,
+			call:              callPatch,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "private channel patch true",
+			channelType:      model.ChannelTypePrivate,
+			call:             callPatch,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:              "private channel patch false",
+			channelType:       model.ChannelTypePrivate,
+			call:              callPatch,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "open channel update true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:              "open channel update false",
+			channelType:       model.ChannelTypeOpen,
+			call:              callUpdate,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "private channel update true",
+			channelType:      model.ChannelTypePrivate,
+			call:             callUpdate,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:              "private channel update false",
+			channelType:       model.ChannelTypePrivate,
+			call:              callUpdate,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManageChannelRoles,
+		},
+		{
+			name:            "open channel patch display name",
+			channelType:     model.ChannelTypeOpen,
+			call:            callPatch,
+			displayNameOnly: true,
+		},
+		{
+			name:            "open channel update display name",
+			channelType:     model.ChannelTypeOpen,
+			call:            callUpdate,
+			displayNameOnly: true,
+		},
+		{
+			name:             "system admin update open channel true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			asSystemAdmin:    true,
+			linkGroup:        true,
+			groupConstrained: new(true),
+		},
+		{
+			name:              "system admin update open channel false",
+			channelType:       model.ChannelTypeOpen,
+			call:              callUpdate,
+			asSystemAdmin:     true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+		},
+		{
+			name:             "system admin update private channel true",
+			channelType:      model.ChannelTypePrivate,
+			call:             callUpdate,
+			asSystemAdmin:    true,
+			linkGroup:        true,
+			groupConstrained: new(true),
+		},
+		{
+			name:              "system admin update private channel false",
+			channelType:       model.ChannelTypePrivate,
+			call:              callUpdate,
+			asSystemAdmin:     true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+		},
+		{
+			name:             "open channel patch unchanged false",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			groupConstrained: new(false),
+		},
+		{
+			name:             "open channel update unchanged false",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			groupConstrained: new(false),
+		},
+		{
+			name:             "open channel update unchanged false with display name",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			groupConstrained: new(false),
+			displayNameOnly:  true,
+		},
+		{
+			name:              "open channel update unchanged true with display name",
+			channelType:       model.ChannelTypeOpen,
+			call:              callUpdate,
+			presetConstrained: true,
+			groupConstrained:  new(true),
+			displayNameOnly:   true,
+		},
+		{
+			name:             "direct channel update true",
+			channelType:      model.ChannelTypeDirect,
+			call:             callUpdate,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "group channel update true",
+			channelType:      model.ChannelTypeGroup,
+			call:             callUpdate,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "archived open channel patch true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			archived:         true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "archived open channel update true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			archived:         true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusBadRequest,
+			expectErrorID:    "api.channel.update_channel.deleted.app_error",
+		},
+		{
+			name:                "open channel patch true by channel admin",
+			channelType:         model.ChannelTypeOpen,
+			call:                callPatch,
+			asChannelAdmin:      true,
+			linkGroup:           true,
+			groupConstrained:    new(true),
+			expectMemberRemoved: true,
+		},
+		{
+			name:              "open channel patch false by channel admin",
+			channelType:       model.ChannelTypeOpen,
+			call:              callPatch,
+			asChannelAdmin:    true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+		},
+		{
+			name:             "open channel update true by channel admin",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			asChannelAdmin:   true,
+			linkGroup:        true,
+			groupConstrained: new(true),
+		},
+		{
+			name:              "open channel update false by channel admin",
+			channelType:       model.ChannelTypeOpen,
+			call:              callUpdate,
+			asChannelAdmin:    true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+		},
+		{
+			name:              "open channel patch false by team admin",
+			channelType:       model.ChannelTypeOpen,
+			call:              callPatch,
+			asTeamAdmin:       true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManagePublicChannelProperties,
+		},
+		{
+			name:             "channel admin patch true without linked groups",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			asChannelAdmin:   true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusBadRequest,
+			expectErrorID:    noGroupsErrorID,
+		},
+		{
+			name:             "system admin patch true without linked groups",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			asSystemAdmin:    true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusBadRequest,
+			expectErrorID:    noGroupsErrorID,
+		},
+		{
+			name:             "system admin update true without linked groups",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			asSystemAdmin:    true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusBadRequest,
+			expectErrorID:    noGroupsErrorID,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var channel *model.Channel
+			switch tc.channelType {
+			case model.ChannelTypePrivate:
+				channel = th.CreatePrivateChannel(t)
+			case model.ChannelTypeDirect:
+				other := th.CreateUser(t)
+				var createErr error
+				channel, _, createErr = memberClient.CreateDirectChannel(context.Background(), memberUser.Id, other.Id)
+				require.NoError(t, createErr)
+			case model.ChannelTypeGroup:
+				other1 := th.CreateUser(t)
+				other2 := th.CreateUser(t)
+				var createErr error
+				channel, _, createErr = memberClient.CreateGroupChannel(context.Background(), []string{memberUser.Id, other1.Id, other2.Id})
+				require.NoError(t, createErr)
+			default:
+				channel = th.CreatePublicChannel(t)
+			}
+
+			if tc.channelType != model.ChannelTypeDirect && tc.channelType != model.ChannelTypeGroup {
+				added := th.AddUserToChannel(t, memberUser, channel)
+				require.Equal(t, channel.Id, added.ChannelId)
+				require.Equal(t, memberUser.Id, added.UserId)
+				require.False(t, added.SchemeAdmin)
+				require.False(t, added.SchemeGuest)
+				require.True(t, added.SchemeUser)
+			}
+
+			if tc.linkGroup || tc.presetConstrained {
+				// The group holds the channel admin but not memberUser, so enabling the
+				// constraint through PATCH removes only memberUser.
+				group := th.CreateGroup(t)
+				_, appErr := th.App.UpsertGroupMember(group.Id, th.BasicUser.Id)
+				require.Nil(t, appErr)
+				_, appErr = th.App.UpsertGroupSyncable(model.NewGroupChannel(group.Id, channel.Id, false))
+				require.Nil(t, appErr)
+			}
+
+			if tc.presetConstrained {
+				current, resp, getErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
+				require.NoError(t, getErr)
+				CheckOKStatus(t, resp)
+
+				body := current.DeepCopy()
+				body.GroupConstrained = new(true)
+				updated, resp, updateErr := th.SystemAdminClient.UpdateChannel(context.Background(), body)
+				require.NoError(t, updateErr)
+				CheckOKStatus(t, resp)
+				require.NotNil(t, updated.GroupConstrained)
+				require.True(t, *updated.GroupConstrained)
+			}
+
+			membership, resp, getErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, memberUser.Id, "")
+			require.NoError(t, getErr)
+			CheckOKStatus(t, resp)
+			require.Equal(t, memberUser.Id, membership.UserId)
+			require.False(t, membership.SchemeAdmin)
+			require.False(t, membership.SchemeGuest)
+			require.True(t, membership.SchemeUser)
+			require.False(t, memberUser.IsGuest())
+
+			if tc.archived {
+				deleteResp, deleteErr := th.SystemAdminClient.DeleteChannel(context.Background(), channel.Id)
+				require.NoError(t, deleteErr)
+				CheckOKStatus(t, deleteResp)
+			}
+
+			before, resp, getErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
+			require.NoError(t, getErr)
+			CheckOKStatus(t, resp)
+
+			client := memberClient
+			switch {
+			case tc.asSystemAdmin:
+				client = th.SystemAdminClient
+			case tc.asTeamAdmin:
+				client = teamAdminClient
+			case tc.asChannelAdmin:
+				client = th.Client
+				adminMember, adminResp, adminErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, th.BasicUser.Id, "")
+				require.NoError(t, adminErr)
+				CheckOKStatus(t, adminResp)
+				require.Equal(t, th.BasicUser.Id, adminMember.UserId)
+				require.True(t, adminMember.SchemeAdmin)
+				require.False(t, adminMember.SchemeGuest)
+			}
+
+			displayName := ""
+			if tc.displayNameOnly {
+				displayName = "Name " + model.NewId()
+			}
+
+			var updated *model.Channel
+			var callResp *model.Response
+			var callErr error
+			switch tc.call {
+			case callPatch:
+				patch := &model.ChannelPatch{}
+				if tc.displayNameOnly {
+					patch.DisplayName = &displayName
+				}
+				if tc.groupConstrained != nil {
+					patch.GroupConstrained = tc.groupConstrained
+				}
+				updated, callResp, callErr = client.PatchChannel(context.Background(), channel.Id, patch)
+			case callUpdate:
+				body := before.DeepCopy()
+				if tc.displayNameOnly {
+					body.DisplayName = displayName
+				}
+				if tc.groupConstrained != nil {
+					body.GroupConstrained = tc.groupConstrained
+				}
+				updated, callResp, callErr = client.UpdateChannel(context.Background(), body)
+			default:
+				require.FailNow(t, "unknown call "+tc.call)
+			}
+
+			if tc.expectStatus != 0 && tc.expectStatus != http.StatusOK {
+				// The call is rejected and the stored group_constrained value is unchanged.
+				require.Error(t, callErr)
+				checkHTTPStatus(t, callResp, tc.expectStatus)
+				if tc.expectErrorID != "" {
+					CheckErrorID(t, callErr, tc.expectErrorID)
+				}
+				if tc.expectPermission != nil {
+					CheckErrorID(t, callErr, "api.context.permissions.app_error")
+					var appErr *model.AppError
+					require.ErrorAs(t, callErr, &appErr)
+					assert.Contains(t, appErr.DetailedError, "permission="+tc.expectPermission.Id)
+				}
+
+				stored, storedResp, storedErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
+				require.NoError(t, storedErr)
+				CheckOKStatus(t, storedResp)
+				assert.Equal(t, before.GroupConstrained, stored.GroupConstrained)
+
+				stillMember, memberResp, memberErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, memberUser.Id, "")
+				require.NoError(t, memberErr)
+				CheckOKStatus(t, memberResp)
+				assert.Equal(t, memberUser.Id, stillMember.UserId)
+				return
+			}
+
+			// The call returns OK. A display name change is stored, and a submitted group_constrained value is stored.
+			require.NoError(t, callErr)
+			CheckOKStatus(t, callResp)
+
+			stored, storedResp, storedErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
+			require.NoError(t, storedErr)
+			CheckOKStatus(t, storedResp)
+
+			if tc.displayNameOnly {
+				assert.Equal(t, displayName, updated.DisplayName)
+				assert.Equal(t, displayName, stored.DisplayName)
+			}
+			if tc.groupConstrained != nil {
+				require.NotNil(t, updated.GroupConstrained)
+				assert.Equal(t, *tc.groupConstrained, *updated.GroupConstrained)
+				require.NotNil(t, stored.GroupConstrained)
+				assert.Equal(t, *tc.groupConstrained, *stored.GroupConstrained)
+			}
+
+			if tc.expectMemberRemoved {
+				require.Eventually(t, func() bool {
+					_, removedResp, removedErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, memberUser.Id, "")
+					return removedErr != nil && removedResp.StatusCode == http.StatusNotFound
+				}, 5*time.Second, 100*time.Millisecond, "member outside the linked group was not removed")
+
+				admin, adminResp, adminErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, th.BasicUser.Id, "")
+				require.NoError(t, adminErr)
+				CheckOKStatus(t, adminResp)
+				assert.Equal(t, th.BasicUser.Id, admin.UserId)
+			}
+		})
+	}
+}
+
 func TestPatchChannel(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -995,6 +2044,36 @@ func TestPatchChannel(t *testing.T) {
 		}
 		*directChannelPatch3.Purpose = "test purpose"
 		_, resp, err = client.PatchChannel(context.Background(), directChannel.Id, directChannelPatch3)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("Should block setting group_constrained on group and direct messages", func(t *testing.T) {
+		user1 := th.CreateUser(t)
+		user2 := th.CreateUser(t)
+		user3 := th.CreateUser(t)
+
+		_, err := client.Logout(context.Background())
+		require.NoError(t, err)
+		_, _, err = client.Login(context.Background(), user1.Email, user1.Password)
+		require.NoError(t, err)
+
+		groupChannel, _, err := client.CreateGroupChannel(context.Background(), []string{user1.Id, user2.Id, user3.Id})
+		require.NoError(t, err)
+
+		patch := &model.ChannelPatch{GroupConstrained: model.NewPointer(true)}
+		_, resp, err := client.PatchChannel(context.Background(), groupChannel.Id, patch)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		stats, _, err := client.GetChannelStats(context.Background(), groupChannel.Id, "", false)
+		require.NoError(t, err)
+		require.Equal(t, int64(3), stats.MemberCount)
+
+		directChannel, _, err := client.CreateDirectChannel(context.Background(), user1.Id, user2.Id)
+		require.NoError(t, err)
+
+		_, resp, err = client.PatchChannel(context.Background(), directChannel.Id, patch)
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 	})
@@ -1726,7 +2805,7 @@ func TestCanEditChannelBanner(t *testing.T) {
 		assert.Equal(t, http.StatusForbidden, webContext.Err.StatusCode)
 	})
 
-	t.Run("when license is not E20 or Enterprise", func(t *testing.T) {
+	t.Run("when license is not Enterprise", func(t *testing.T) {
 		license := model.NewTestLicenseSKU(model.LicenseShortSkuProfessional)
 		th.App.Srv().SetLicense(license)
 
@@ -2278,6 +3357,28 @@ func TestGetChannel(t *testing.T) {
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 	})
+
+	t.Run("Content reviewer should not be able to get a DM or GM channel", func(t *testing.T) {
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		appErr := setBasicCommonReviewerConfig(th)
+		require.Nil(t, appErr)
+
+		contentReviewClient := th.CreateClient()
+		_, _, err := contentReviewClient.Login(context.Background(), th.BasicUser.Email, th.BasicUser.Password)
+		require.NoError(t, err)
+
+		dmPost := createDmPost(t, th, contentReviewClient)
+		_, resp, err := contentReviewClient.GetChannelAsContentReviewer(context.Background(), dmPost.ChannelId, "", dmPost.Id)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.data_spillage.error.invalid_channel_type")
+
+		gmPost := createGmPost(t, th, contentReviewClient)
+		_, resp, err = contentReviewClient.GetChannelAsContentReviewer(context.Background(), gmPost.ChannelId, "", gmPost.Id)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.data_spillage.error.invalid_channel_type")
+	})
 }
 
 func TestGetDeletedChannelsForTeam(t *testing.T) {
@@ -2534,6 +3635,7 @@ func TestGetRecommendedChannelsForTeam(t *testing.T) {
 		// PermanentDeleteChannel during cleanup calls DeletePolicy on the ACS.
 		mockACS.On("DeletePolicy", mock.Anything, mock.AnythingOfType("string")).
 			Return((*model.AppError)(nil)).Maybe()
+		ungovernedChannelAccess(mockACS)
 
 		included, _, _ := th.SystemAdminClient.CreateChannel(context.Background(), &model.Channel{
 			TeamId:      th.BasicTeam.Id,
@@ -2683,7 +3785,6 @@ func TestGetPublicChannelsByIdsForTeam(t *testing.T) {
 	t.Run("guest users should not be able to get channels", func(t *testing.T) {
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
-		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.AllowEmailAccounts = true })
 
 		id := model.NewId()
 		guestPassword := model.NewTestPassword()
@@ -3270,8 +4371,16 @@ func TestSearchAllChannels(t *testing.T) {
 			[]string{openChannel.Id},
 		},
 		{
+			// The term has to contain a character model.NewId and
+			// model.NewRandomString cannot emit ('l' and 'v' are absent from
+			// their base32 alphabet). These cases assert an exact result count,
+			// so a term spelled only from that alphabet - "what" was one - is
+			// occasionally matched by a randomly generated Name or DisplayName
+			// belonging to another channel in the fixture.
 			"Name search",
-			&model.ChannelSearch{Term: "what"},
+			// Prefix of Name "whatever". Term "what" also matches InitBasic DisplayNames
+			// ("dn_"+NewId()); z-base32 includes w/h/a/t but not v.
+			&model.ChannelSearch{Term: "whatev"},
 			[]string{openChannel.Id},
 		},
 		{
@@ -3856,7 +4965,11 @@ func TestPermanentDeleteChannel(t *testing.T) {
 
 func TestUpdateChannelPrivacy(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := Setup(t).InitBasic(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 
 	defaultChannel, appErr := th.App.GetChannelByName(th.Context, model.DefaultChannelName, th.BasicTeam.Id, false)
 	require.Nil(t, appErr)
@@ -3947,11 +5060,174 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 		_, _, err = th.Client.UpdateChannelPrivacy(context.Background(), publicChannel.Id, model.ChannelTypePrivate)
 		require.NoError(t, err)
 	})
+
+	t.Run("Required channel attributes", func(t *testing.T) {
+		group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+
+		memberLevel := model.PermissionLevelMember
+		adminLevel := model.PermissionLevelAdmin
+
+		// Seeded through the property service, which refuses a field created
+		// already required while an active channel lacks a value.
+		createRequiredField := func(t *testing.T) *model.PropertyField {
+			t.Helper()
+			field, err := th.App.Srv().PropertyService().CreatePropertyField(th.Context, &model.PropertyField{
+				Name:              "f_" + model.NewId(),
+				Type:              model.PropertyFieldTypeText,
+				GroupID:           group.ID,
+				ObjectType:        "channel",
+				TargetType:        "system",
+				PermissionField:   &memberLevel,
+				PermissionValues:  &adminLevel,
+				PermissionOptions: &memberLevel,
+				Attrs:             model.StringInterface{model.PropertyFieldAttrRequired: true},
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() {
+				require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
+			})
+			return field
+		}
+
+		requireChannelType := func(t *testing.T, channelID string, channelType model.ChannelType) {
+			t.Helper()
+			channel, chErr := th.App.GetChannel(th.Context, channelID)
+			require.Nil(t, chErr)
+			require.Equal(t, channelType, channel.Type)
+		}
+
+		storedValues := func(t *testing.T, field *model.PropertyField, channelID string) []*model.PropertyValue {
+			t.Helper()
+			stored, err := th.App.Srv().Store().PropertyValue().SearchPropertyValues(th.Context, model.PropertyValueSearchOpts{
+				GroupID:    field.GroupID,
+				TargetType: model.PropertyValueTargetTypeChannel,
+				TargetIDs:  []string{channelID},
+				PerPage:    10,
+			})
+			require.NoError(t, err)
+			return stored
+		}
+
+		th.LoginBasic(t)
+
+		run := func(t *testing.T, client *model.Client4) {
+			t.Run("a channel with no required attribute becomes private as before", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+
+				updated, _, err := client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+				require.NoError(t, err)
+				require.Equal(t, model.ChannelTypePrivate, updated.Type)
+				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+			})
+
+			t.Run("a required attribute with no value is refused and the channel stays public", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+				field := createRequiredField(t)
+
+				_, resp, err := client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, err, "api.channel.create_channel.missing_required_attributes.app_error")
+				require.NotContains(t, err.Error(), field.Name)
+				requireChannelType(t, channel.Id, model.ChannelTypeOpen)
+				require.Empty(t, storedValues(t, field, channel.Id))
+			})
+
+			t.Run("sent values are stored and the channel becomes private", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+				field := createRequiredField(t)
+
+				updated, _, err := client.UpdateChannelPrivacyWithPropertyValues(context.Background(), channel.Id, model.ChannelTypePrivate,
+					[]model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)}})
+				require.NoError(t, err)
+				require.Equal(t, model.ChannelTypePrivate, updated.Type)
+				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+
+				stored := storedValues(t, field, channel.Id)
+				require.Len(t, stored, 1)
+				require.JSONEq(t, `"ALPHA"`, string(stored[0].Value))
+			})
+
+			t.Run("a channel that already has the value is not asked again", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+				field := createRequiredField(t)
+				_, err := th.App.Srv().Store().PropertyValue().Create(&model.PropertyValue{
+					GroupID:    field.GroupID,
+					FieldID:    field.ID,
+					TargetID:   channel.Id,
+					TargetType: model.PropertyValueTargetTypeChannel,
+					Value:      json.RawMessage(`"ALPHA"`),
+				})
+				require.NoError(t, err)
+
+				_, _, err = client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+				require.NoError(t, err)
+				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+			})
+
+			t.Run("an unknown field is refused and the channel stays public", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+				createRequiredField(t)
+
+				_, resp, err := client.UpdateChannelPrivacyWithPropertyValues(context.Background(), channel.Id, model.ChannelTypePrivate,
+					[]model.PropertyValuePatchItem{{FieldID: model.NewId(), Value: json.RawMessage(`"ALPHA"`)}})
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, err, "api.channel.create_channel.invalid_attribute.app_error")
+				requireChannelType(t, channel.Id, model.ChannelTypeOpen)
+			})
+
+			t.Run("values sent with a change to public are ignored", func(t *testing.T) {
+				channel := th.CreatePrivateChannel(t)
+				field := createRequiredField(t)
+
+				updated, _, err := client.UpdateChannelPrivacyWithPropertyValues(context.Background(), channel.Id, model.ChannelTypeOpen,
+					[]model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)}})
+				require.NoError(t, err)
+				require.Equal(t, model.ChannelTypeOpen, updated.Type)
+				require.Empty(t, storedValues(t, field, channel.Id))
+			})
+
+			t.Run("the old request body still works", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+
+				resp, err := client.DoAPIPut(context.Background(), "/channels/"+channel.Id+"/privacy", `{"privacy":"P"}`)
+				require.NoError(t, err)
+				defer resp.Body.Close()
+				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+			})
+		}
+
+		th.TestForSystemAdminAndLocal(t, run)
+
+		t.Run("with required attributes off, values are refused and nothing else changes", func(t *testing.T) {
+			channel := th.CreatePublicChannel(t)
+			field := createRequiredField(t)
+			th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ChannelAttributesRequired = false })
+			t.Cleanup(func() {
+				th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ChannelAttributesRequired = true })
+			})
+			_, resp, err := th.SystemAdminClient.UpdateChannelPrivacyWithPropertyValues(context.Background(), channel.Id, model.ChannelTypePrivate,
+				[]model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)}})
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "api.channel.create_channel.attributes_feature_disabled.app_error")
+			requireChannelType(t, channel.Id, model.ChannelTypeOpen)
+
+			_, _, err = th.SystemAdminClient.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+			require.NoError(t, err)
+			requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+		})
+	})
 }
 
 func TestRestoreChannel(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := Setup(t).InitBasic(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
 
 	publicChannel1 := th.CreatePublicChannel(t)
 	_, err := th.Client.DeleteChannel(context.Background(), publicChannel1.Id)
@@ -4014,6 +5290,149 @@ func TestRestoreChannel(t *testing.T) {
 		_, resp, err = client.RestoreChannel(context.Background(), privateChannel1.Id)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
+	})
+
+	t.Run("Required channel attributes", func(t *testing.T) {
+		// The role and permission changes above leave the helper without a license.
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+		group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+
+		memberLevel := model.PermissionLevelMember
+		adminLevel := model.PermissionLevelAdmin
+
+		createRequiredField := func(t *testing.T) *model.PropertyField {
+			t.Helper()
+			field, createErr := th.App.Srv().PropertyService().CreatePropertyField(th.Context, &model.PropertyField{
+				Name:              "f_" + model.NewId(),
+				Type:              model.PropertyFieldTypeText,
+				GroupID:           group.ID,
+				ObjectType:        "channel",
+				TargetType:        "system",
+				PermissionField:   &memberLevel,
+				PermissionValues:  &adminLevel,
+				PermissionOptions: &memberLevel,
+				Attrs:             model.StringInterface{model.PropertyFieldAttrRequired: true},
+			})
+			require.NoError(t, createErr)
+			t.Cleanup(func() {
+				require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
+			})
+			return field
+		}
+
+		archivedChannel := func(t *testing.T) *model.Channel {
+			t.Helper()
+			channel := th.CreatePublicChannel(t)
+			require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.BasicUser.Id))
+			return channel
+		}
+
+		requireArchived := func(t *testing.T, channelID string, archived bool) {
+			t.Helper()
+			channel, chErr := th.App.GetChannel(th.Context, channelID)
+			require.Nil(t, chErr)
+			require.Equal(t, archived, channel.DeleteAt != 0)
+		}
+
+		storedValues := func(t *testing.T, field *model.PropertyField, channelID string) []*model.PropertyValue {
+			t.Helper()
+			stored, searchErr := th.App.Srv().Store().PropertyValue().SearchPropertyValues(th.Context, model.PropertyValueSearchOpts{
+				GroupID:    field.GroupID,
+				TargetType: model.PropertyValueTargetTypeChannel,
+				TargetIDs:  []string{channelID},
+				PerPage:    10,
+			})
+			require.NoError(t, searchErr)
+			return stored
+		}
+
+		th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+			t.Run("a body is optional: none, an empty object and no values all restore", func(t *testing.T) {
+				withoutBody := archivedChannel(t)
+				_, _, restoreErr := client.RestoreChannel(context.Background(), withoutBody.Id)
+				require.NoError(t, restoreErr)
+				requireArchived(t, withoutBody.Id, false)
+
+				emptyObject := archivedChannel(t)
+				_, _, restoreErr = client.RestoreChannelWithPropertyValues(context.Background(), emptyObject.Id, nil)
+				require.NoError(t, restoreErr)
+				requireArchived(t, emptyObject.Id, false)
+			})
+
+			t.Run("a required attribute with no value is refused and the channel stays archived", func(t *testing.T) {
+				channel := archivedChannel(t)
+				field := createRequiredField(t)
+
+				_, resp, restoreErr := client.RestoreChannel(context.Background(), channel.Id)
+				require.Error(t, restoreErr)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, restoreErr, "api.channel.create_channel.missing_required_attributes.app_error")
+				require.NotContains(t, restoreErr.Error(), field.Name)
+				requireArchived(t, channel.Id, true)
+				require.Empty(t, storedValues(t, field, channel.Id))
+			})
+
+			t.Run("sent values are stored and the channel is restored", func(t *testing.T) {
+				channel := archivedChannel(t)
+				field := createRequiredField(t)
+
+				restored, _, restoreErr := client.RestoreChannelWithPropertyValues(context.Background(), channel.Id,
+					[]model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)}})
+				require.NoError(t, restoreErr)
+				require.Zero(t, restored.DeleteAt)
+				requireArchived(t, channel.Id, false)
+
+				stored := storedValues(t, field, channel.Id)
+				require.Len(t, stored, 1)
+				require.JSONEq(t, `"ALPHA"`, string(stored[0].Value))
+			})
+
+			t.Run("an unknown field is refused and the channel stays archived", func(t *testing.T) {
+				channel := archivedChannel(t)
+				createRequiredField(t)
+
+				_, resp, restoreErr := client.RestoreChannelWithPropertyValues(context.Background(), channel.Id,
+					[]model.PropertyValuePatchItem{{FieldID: model.NewId(), Value: json.RawMessage(`"ALPHA"`)}})
+				require.Error(t, restoreErr)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, restoreErr, "api.channel.create_channel.invalid_attribute.app_error")
+				requireArchived(t, channel.Id, true)
+			})
+
+			t.Run("a body that is not valid JSON is refused", func(t *testing.T) {
+				channel := archivedChannel(t)
+
+				resp, doErr := client.DoAPIPost(context.Background(), "/channels/"+channel.Id+"/restore", `{"property_values":`)
+				if resp != nil {
+					defer resp.Body.Close()
+				}
+				require.Error(t, doErr)
+				require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+				requireArchived(t, channel.Id, true)
+			})
+		})
+
+		t.Run("with required attributes off, values are refused and nothing else changes", func(t *testing.T) {
+			channel := archivedChannel(t)
+			field := createRequiredField(t)
+			th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ChannelAttributesRequired = false })
+			t.Cleanup(func() {
+				th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ChannelAttributesRequired = true })
+			})
+
+			_, resp, restoreErr := th.SystemAdminClient.RestoreChannelWithPropertyValues(context.Background(), channel.Id,
+				[]model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)}})
+			require.Error(t, restoreErr)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, restoreErr, "api.channel.create_channel.attributes_feature_disabled.app_error")
+			requireArchived(t, channel.Id, true)
+
+			_, _, restoreErr = th.SystemAdminClient.RestoreChannel(context.Background(), channel.Id)
+			require.NoError(t, restoreErr)
+			requireArchived(t, channel.Id, false)
+		})
 	})
 }
 
@@ -4891,6 +6310,95 @@ func TestGetPinnedPosts(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestGetPinnedPostsResultCount(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	channelWithPinnedPosts := func(t *testing.T, pinnedCount int) (*model.Channel, []*model.Post) {
+		channel := th.CreatePublicChannel(t)
+
+		createdAt := model.GetMillis()
+		posts := make([]*model.Post, 0, pinnedCount)
+		for i := range pinnedCount {
+			posts = append(posts, &model.Post{
+				UserId:    th.BasicUser.Id,
+				ChannelId: channel.Id,
+				Message:   fmt.Sprintf("pinned %d", i),
+				IsPinned:  true,
+				CreateAt:  createdAt + int64(i),
+			})
+		}
+
+		saved, _, nErr := th.App.Srv().Store().Post().SaveMultiple(th.Context, posts)
+		require.NoError(t, nErr)
+
+		return channel, saved
+	}
+
+	shortChannel, shortPosts := channelWithPinnedPosts(t, 5)
+	longChannel, longPosts := channelWithPinnedPosts(t, web.PerPageMaximum+50)
+
+	testCases := []struct {
+		description   string
+		client        *model.Client4
+		channel       *model.Channel
+		expectedCount int
+	}{
+		{
+			description:   "returns every pinned post when they fit in a page",
+			client:        client,
+			channel:       shortChannel,
+			expectedCount: 5,
+		},
+		{
+			description:   "returns at most a page of pinned posts",
+			client:        client,
+			channel:       longChannel,
+			expectedCount: web.PerPageMaximum,
+		},
+		{
+			description:   "returns at most a page of pinned posts to a system administrator",
+			client:        th.SystemAdminClient,
+			channel:       longChannel,
+			expectedCount: web.PerPageMaximum,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.description, func(t *testing.T) {
+			posts, _, err := testCase.client.GetPinnedPosts(context.Background(), testCase.channel.Id, "")
+			require.NoError(t, err)
+			assert.Len(t, posts.Order, testCase.expectedCount)
+		})
+	}
+
+	t.Run("keeps the most recently created pinned posts when the page is full", func(t *testing.T) {
+		posts, _, err := client.GetPinnedPosts(context.Background(), longChannel.Id, "")
+		require.NoError(t, err)
+		require.Len(t, posts.Order, web.PerPageMaximum)
+
+		oldestKept := longPosts[len(longPosts)-web.PerPageMaximum]
+		assert.Contains(t, posts.Posts, oldestKept.Id)
+		assert.NotContains(t, posts.Posts, longPosts[0].Id)
+		assert.Contains(t, posts.Posts, longPosts[len(longPosts)-1].Id)
+
+		assert.Equal(t, oldestKept.Id, posts.Order[0])
+		assert.Equal(t, longPosts[len(longPosts)-1].Id, posts.Order[len(posts.Order)-1])
+		for i := 1; i < len(posts.Order); i++ {
+			assert.LessOrEqual(t, posts.Posts[posts.Order[i-1]].CreateAt, posts.Posts[posts.Order[i]].CreateAt)
+		}
+	})
+
+	t.Run("keeps ascending order when every pinned post fits in a page", func(t *testing.T) {
+		posts, _, err := client.GetPinnedPosts(context.Background(), shortChannel.Id, "")
+		require.NoError(t, err)
+		require.Len(t, posts.Order, len(shortPosts))
+		assert.Equal(t, shortPosts[0].Id, posts.Order[0])
+		assert.Equal(t, shortPosts[len(shortPosts)-1].Id, posts.Order[len(posts.Order)-1])
+	})
+}
+
 func TestUpdateChannelRoles(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -4969,6 +6477,89 @@ func TestUpdateChannelRoles(t *testing.T) {
 	resp, err = client.UpdateChannelRoles(context.Background(), model.NewId(), th.BasicUser.Id, ChannelMember)
 	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
+}
+
+func TestUpdateChannelMemberRolesRejectsNonChannelScopedRoles(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	const channelAdmin = "channel_user channel_admin"
+	const channelMember = "channel_user"
+
+	channel := th.CreatePublicChannel(t)
+
+	_, appErr := th.App.AddUserToChannel(th.Context, th.BasicUser2, channel, false)
+	require.Nil(t, appErr)
+
+	invalidRoles := []struct {
+		name        string
+		roles       string
+		expectedErr string
+	}{
+		{name: "system manager with channel user", roles: channelMember + " " + model.SystemManagerRoleId},
+		{name: "system user manager with channel user", roles: channelMember + " " + model.SystemUserManagerRoleId},
+		{name: "system admin with channel admin", roles: channelAdmin + " " + model.SystemAdminRoleId},
+		{name: "team user with channel user", roles: channelMember + " " + model.TeamUserRoleId},
+		{name: "team admin with channel user", roles: channelMember + " " + model.TeamAdminRoleId},
+		{name: "team post all with channel user", roles: channelMember + " " + model.TeamPostAllRoleId},
+		{name: "system post all with channel user", roles: channelMember + " " + model.SystemPostAllRoleId},
+		{name: "system read only admin with channel user", roles: channelMember + " " + model.SystemReadOnlyAdminRoleId},
+		{name: "custom group user with channel user", roles: channelMember + " " + model.CustomGroupUserRoleId},
+		{name: "channel guest with channel admin", roles: model.ChannelGuestRoleId + " " + model.ChannelAdminRoleId, expectedErr: "api.channel.update_channel_member_roles.guest_and_admin.app_error"},
+	}
+
+	for _, tc := range invalidRoles {
+		t.Run("rejects "+tc.name, func(t *testing.T) {
+			memberBefore, _, err := client.GetChannelMember(context.Background(), channel.Id, th.BasicUser2.Id, "")
+			require.NoError(t, err)
+			rolesBefore := memberBefore.Roles
+
+			resp, err := client.UpdateChannelRoles(context.Background(), channel.Id, th.BasicUser2.Id, tc.roles)
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			if tc.expectedErr != "" {
+				CheckErrorID(t, err, tc.expectedErr)
+			}
+
+			memberAfter, _, err := client.GetChannelMember(context.Background(), channel.Id, th.BasicUser2.Id, "")
+			require.NoError(t, err)
+			require.Equal(t, rolesBefore, memberAfter.Roles)
+		})
+	}
+
+	validRoles := []struct {
+		name  string
+		roles string
+	}{
+		{name: "channel member", roles: channelMember},
+		{name: "channel admin", roles: channelAdmin},
+	}
+
+	for _, tc := range validRoles {
+		t.Run("accepts "+tc.name, func(t *testing.T) {
+			_, err := client.UpdateChannelRoles(context.Background(), channel.Id, th.BasicUser2.Id, tc.roles)
+			require.NoError(t, err)
+
+			member, _, err := client.GetChannelMember(context.Background(), channel.Id, th.BasicUser2.Id, "")
+			require.NoError(t, err)
+			require.Equal(t, tc.roles, member.Roles)
+		})
+	}
+
+	t.Run("rejects system manager assigned by system admin", func(t *testing.T) {
+		memberBefore, _, err := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, th.BasicUser2.Id, "")
+		require.NoError(t, err)
+		rolesBefore := memberBefore.Roles
+
+		resp, err := th.SystemAdminClient.UpdateChannelRoles(context.Background(), channel.Id, th.BasicUser2.Id, channelMember+" "+model.SystemManagerRoleId)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		memberAfter, _, err := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, th.BasicUser2.Id, "")
+		require.NoError(t, err)
+		require.Equal(t, rolesBefore, memberAfter.Roles)
+	})
 }
 
 func TestUpdateChannelMemberSchemeRoles(t *testing.T) {
@@ -5112,6 +6703,76 @@ func TestUpdateChannelMemberSchemeRoles(t *testing.T) {
 	resp, err = SystemAdminClient.UpdateChannelMemberSchemeRoles(context.Background(), th.BasicChannel.Id, th.SystemAdminUser.Id, s4)
 	require.Error(t, err)
 	CheckUnauthorizedStatus(t, resp)
+}
+
+func TestUpdateChannelMemberRolesNotifiesNewAdminOfMissingRequiredAttributes(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	bot, appErr := th.App.GetSystemBot(th.Context)
+	require.Nil(t, appErr)
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	viaRoles := th.CreatePublicChannel(t)
+	viaSchemeRoles := th.CreatePublicChannel(t)
+	th.AddUserToChannel(t, th.BasicUser2, viaRoles)
+	th.AddUserToChannel(t, th.BasicUser2, viaSchemeRoles)
+
+	// Seeded through the property service: App.CreatePropertyField refuses a field
+	// created already required while any active channel lacks a value.
+	sysadmin := model.PermissionLevelSysadmin
+	admin := model.PermissionLevelAdmin
+	field, err := th.App.Srv().PropertyService().CreatePropertyField(th.Context, &model.PropertyField{
+		Name:              "f_" + model.NewId(),
+		Type:              model.PropertyFieldTypeText,
+		GroupID:           group.ID,
+		ObjectType:        model.PropertyFieldObjectTypeChannel,
+		TargetType:        model.PropertyValueTargetTypeSystem,
+		PermissionField:   &sysadmin,
+		PermissionValues:  &admin,
+		PermissionOptions: &sysadmin,
+		Attrs: model.StringInterface{
+			model.PropertyFieldAttrDisplayName: "Program",
+			model.PropertyFieldAttrRequired:    true,
+		},
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
+	})
+
+	announcedChannels := func() []any {
+		dm, storeErr := th.App.Srv().Store().Channel().GetByName("", model.GetDMNameFromIds(bot.UserId, th.BasicUser2.Id), false)
+		if storeErr != nil {
+			return nil
+		}
+		posts, storeErr := th.App.Srv().Store().Post().GetPosts(th.Context, model.GetPostsOptions{ChannelId: dm.Id, PerPage: 50}, false, map[string]bool{})
+		require.NoError(t, storeErr)
+		var channelIDs []any
+		for _, post := range posts.Posts {
+			if post.GetProp("property_field_ids") != nil {
+				ids, _ := post.GetProp("channel_ids").([]any)
+				channelIDs = append(channelIDs, ids...)
+			}
+		}
+		return channelIDs
+	}
+
+	_, err = th.Client.UpdateChannelRoles(context.Background(), viaRoles.Id, th.BasicUser2.Id, model.ChannelUserRoleId+" "+model.ChannelAdminRoleId)
+	require.NoError(t, err)
+	_, err = th.Client.UpdateChannelMemberSchemeRoles(context.Background(), viaSchemeRoles.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
+	require.NoError(t, err)
+
+	// Each endpoint's promotion is announced once
+	require.Eventually(t, func() bool {
+		return len(announcedChannels()) == 2
+	}, 10*time.Second, 100*time.Millisecond)
+	assert.ElementsMatch(t, []any{viaRoles.Id, viaSchemeRoles.Id}, announcedChannels())
 }
 
 func TestUpdateChannelMemberAutotranslation(t *testing.T) {
@@ -6720,11 +8381,17 @@ func TestGetChannelModerations(t *testing.T) {
 		scheme := th.SetupTeamScheme(t)
 		scheme.DefaultChannelGuestRole = ""
 
+		// Restore the real store so helper cleanup (cache invalidation, license reload)
+		// doesn't run against the partial mock.
+		originalStore := th.App.Srv().Store()
+		t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
+
 		mockStore := mocks.Store{}
 
 		// Playbooks DB job requires a plugin mock
 		pluginStore := mocks.PluginStore{}
 		pluginStore.On("List", mock.Anything, mock.Anything, mock.Anything).Return([]string{}, nil)
+		pluginStore.On("ListWithOptions", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return([]string{}, nil)
 		mockStore.On("Plugin").Return(&pluginStore)
 
 		mockSchemeStore := mocks.SchemeStore{}
@@ -6736,6 +8403,7 @@ func TestGetChannelModerations(t *testing.T) {
 		mockStore.On("Post").Return(th.App.Srv().Store().Post())
 		mockStore.On("FileInfo").Return(th.App.Srv().Store().FileInfo())
 		mockStore.On("Webhook").Return(th.App.Srv().Store().Webhook())
+		mockStore.On("DeliveryTracking").Return(th.App.Srv().Store().DeliveryTracking())
 		mockStore.On("System").Return(th.App.Srv().Store().System())
 		mockStore.On("License").Return(th.App.Srv().Store().License())
 		mockStore.On("Role").Return(th.App.Srv().Store().Role())
@@ -6748,6 +8416,83 @@ func TestGetChannelModerations(t *testing.T) {
 
 		_, _, err := th.SystemAdminClient.GetChannelModerations(context.Background(), channel.Id, "")
 		require.NoError(t, err)
+	})
+}
+
+func TestPatchChannelDisableJoinLeaveMessages(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	t.Run("patch only disable_join_leave_messages succeeds", func(t *testing.T) {
+		disableJoinLeave := true
+		patch := &model.ChannelPatch{
+			DisableJoinLeaveMessages: &disableJoinLeave,
+		}
+
+		channel, resp, err := client.PatchChannel(context.Background(), th.BasicChannel.Id, patch)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.True(t, channel.DisableJoinLeaveMessages)
+	})
+
+	t.Run("patch can re-enable join/leave messages", func(t *testing.T) {
+		disableJoinLeave := false
+		patch := &model.ChannelPatch{
+			DisableJoinLeaveMessages: &disableJoinLeave,
+		}
+
+		channel, resp, err := client.PatchChannel(context.Background(), th.BasicChannel.Id, patch)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.False(t, channel.DisableJoinLeaveMessages)
+	})
+
+	t.Run("cannot patch on direct channel", func(t *testing.T) {
+		dm, appErr := th.App.GetOrCreateDirectChannel(th.Context, th.BasicUser.Id, th.BasicUser2.Id)
+		require.Nil(t, appErr)
+
+		disableJoinLeave := true
+		patch := &model.ChannelPatch{
+			DisableJoinLeaveMessages: &disableJoinLeave,
+		}
+
+		_, resp, err := client.PatchChannel(context.Background(), dm.Id, patch)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("cannot patch on group channel", func(t *testing.T) {
+		user3 := th.CreateUser(t)
+		gm, _, gmErr := th.SystemAdminClient.CreateGroupChannel(context.Background(), []string{th.BasicUser.Id, th.BasicUser2.Id, user3.Id})
+		require.NoError(t, gmErr)
+
+		disableJoinLeave := true
+		patch := &model.ChannelPatch{
+			DisableJoinLeaveMessages: &disableJoinLeave,
+		}
+
+		_, resp, err := client.PatchChannel(context.Background(), gm.Id, patch)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("non-member cannot patch", func(t *testing.T) {
+		// manage_public_channel_properties is in the default channel_user role,
+		// so any channel member can change this setting. Test with a non-member.
+		nonMember := th.CreateUser(t)
+		nonMemberClient := th.CreateClient()
+		_, _, loginErr := nonMemberClient.Login(context.Background(), nonMember.Email, nonMember.Password)
+		require.NoError(t, loginErr)
+
+		disableJoinLeave := true
+		patch := &model.ChannelPatch{
+			DisableJoinLeaveMessages: &disableJoinLeave,
+		}
+
+		_, resp, err := nonMemberClient.PatchChannel(context.Background(), th.BasicChannel.Id, patch)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
 	})
 }
 
@@ -6876,11 +8621,17 @@ func TestPatchChannelModerations(t *testing.T) {
 		scheme := th.SetupTeamScheme(t)
 		scheme.DefaultChannelGuestRole = ""
 
+		// Restore the real store so helper cleanup (cache invalidation, license reload)
+		// doesn't run against the partial mock.
+		originalStore := th.App.Srv().Store()
+		t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
+
 		mockStore := mocks.Store{}
 
 		// Playbooks DB job requires a plugin mock
 		pluginStore := mocks.PluginStore{}
 		pluginStore.On("List", mock.Anything, mock.Anything, mock.Anything).Return([]string{}, nil)
+		pluginStore.On("ListWithOptions", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return([]string{}, nil)
 		mockStore.On("Plugin").Return(&pluginStore)
 
 		mockSchemeStore := mocks.SchemeStore{}
@@ -6894,6 +8645,7 @@ func TestPatchChannelModerations(t *testing.T) {
 		mockStore.On("Post").Return(th.App.Srv().Store().Post())
 		mockStore.On("FileInfo").Return(th.App.Srv().Store().FileInfo())
 		mockStore.On("Webhook").Return(th.App.Srv().Store().Webhook())
+		mockStore.On("DeliveryTracking").Return(th.App.Srv().Store().DeliveryTracking())
 		mockStore.On("System").Return(th.App.Srv().Store().System())
 		mockStore.On("License").Return(th.App.Srv().Store().License())
 		mockStore.On("Role").Return(th.App.Srv().Store().Role())
@@ -7290,7 +9042,7 @@ func TestRootMentionsCount(t *testing.T) {
 	require.EqualValues(t, int64(1), channelMember.MentionCountRoot)
 
 	// validate that Team level counts are calculated
-	counts, appErr := th.App.GetTeamUnread(channel.TeamId, user.Id)
+	counts, appErr := th.App.GetTeamUnread(th.Context, channel.TeamId, user.Id)
 	require.Nil(t, appErr)
 	require.Equal(t, int64(1), counts.MentionCountRoot)
 	require.Equal(t, int64(2), counts.MentionCount)
@@ -7348,342 +9100,537 @@ func TestChannelMemberSanitization(t *testing.T) {
 	_, _, err := client.AddChannelMember(context.Background(), channel.Id, user2.Id)
 	require.NoError(t, err)
 
-	t.Run("getChannelMembers sanitizes LastViewedAt and LastUpdateAt for other users", func(t *testing.T) {
-		members, _, err := client.GetChannelMembers(context.Background(), channel.Id, 0, 60, "")
-		require.NoError(t, err)
+	// Give the current user a real, non-zero last_viewed_at: user2 posts a
+	// message so the channel is unread for the current user, who then views it.
+	// This keeps the current-user assertions realistic; the requester's own
+	// timestamps are never sanitized, so a genuine 0 would still be serialized.
+	user2Client := th.CreateClient()
+	_, _, err = user2Client.Login(context.Background(), user2.Email, user2.Password)
+	require.NoError(t, err)
+	_, _, err = user2Client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "unread message"})
+	require.NoError(t, err)
 
-		for _, member := range members {
-			if member.UserId == user.Id {
-				// Current user should see their own timestamps
-				assert.NotEqual(t, int64(-1), member.LastViewedAt, "Current user should see their LastViewedAt")
-				assert.NotEqual(t, int64(-1), member.LastUpdateAt, "Current user should see their LastUpdateAt")
-			} else {
-				// Other users' timestamps should be sanitized
-				assert.Equal(t, int64(-1), member.LastViewedAt, "Other users' LastViewedAt should be sanitized")
-				assert.Equal(t, int64(-1), member.LastUpdateAt, "Other users' LastUpdateAt should be sanitized")
-			}
+	_, _, err = client.ViewChannel(context.Background(), user.Id, &model.ChannelView{ChannelId: channel.Id})
+	require.NoError(t, err)
+
+	// decodeRawMembers reads the raw JSON body of a channel member response so the
+	// test can assert whether the timestamp fields are present or omitted, which a
+	// typed model.ChannelMember cannot distinguish from a zero value.
+	decodeRawMembers := func(resp *http.Response, err error) []map[string]json.RawMessage {
+		require.NoError(t, err)
+		defer resp.Body.Close()
+
+		var raw json.RawMessage
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&raw))
+
+		var members []map[string]json.RawMessage
+		if decodeErr := json.Unmarshal(raw, &members); decodeErr != nil {
+			var single map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(raw, &single))
+			members = []map[string]json.RawMessage{single}
 		}
-	})
+		return members
+	}
 
-	t.Run("getChannelMember sanitizes LastViewedAt and LastUpdateAt for other users", func(t *testing.T) {
-		// Get other user's membership data
-		member, _, err := client.GetChannelMember(context.Background(), channel.Id, user2.Id, "")
+	// decodeNDJSONMembers reads a newline-delimited JSON stream, as returned by
+	// getChannelMembersForUser when page=-1.
+	decodeNDJSONMembers := func(resp *http.Response, err error) []map[string]json.RawMessage {
 		require.NoError(t, err)
+		defer resp.Body.Close()
 
-		// Should be sanitized since it's not the current user
-		assert.Equal(t, int64(-1), member.LastViewedAt, "Other user's LastViewedAt should be sanitized")
-		assert.Equal(t, int64(-1), member.LastUpdateAt, "Other user's LastUpdateAt should be sanitized")
-
-		// Get current user's membership data
-		currentMember, _, err := client.GetChannelMember(context.Background(), channel.Id, user.Id, "")
-		require.NoError(t, err)
-
-		// Should not be sanitized since it's the current user
-		assert.NotEqual(t, int64(-1), currentMember.LastViewedAt, "Current user should see their LastViewedAt")
-		assert.NotEqual(t, int64(-1), currentMember.LastUpdateAt, "Current user should see their LastUpdateAt")
-	})
-
-	t.Run("getChannelMembersByIds sanitizes data appropriately", func(t *testing.T) {
-		userIds := []string{user.Id, user2.Id}
-		members, _, err := client.GetChannelMembersByIds(context.Background(), channel.Id, userIds)
-		require.NoError(t, err)
-		require.Len(t, members, 2)
-
-		for _, member := range members {
-			if member.UserId == user.Id {
-				// Current user should see their own timestamps
-				assert.NotEqual(t, int64(-1), member.LastViewedAt, "Current user should see their LastViewedAt")
-				assert.NotEqual(t, int64(-1), member.LastUpdateAt, "Current user should see their LastUpdateAt")
-			} else {
-				// Other users' timestamps should be sanitized
-				assert.Equal(t, int64(-1), member.LastViewedAt, "Other users' LastViewedAt should be sanitized")
-				assert.Equal(t, int64(-1), member.LastUpdateAt, "Other users' LastUpdateAt should be sanitized")
+		var members []map[string]json.RawMessage
+		decoder := json.NewDecoder(resp.Body)
+		for {
+			var member map[string]json.RawMessage
+			decodeErr := decoder.Decode(&member)
+			if decodeErr == io.EOF {
+				break
 			}
+			require.NoError(t, decodeErr)
+			members = append(members, member)
 		}
-	})
+		return members
+	}
 
-	t.Run("addChannelMember sanitizes returned member data", func(t *testing.T) {
-		newUser := th.CreateUser(t)
-		th.LinkUserToTeam(t, newUser, th.BasicTeam)
-
-		// Add new user and check returned member data
-		returnedMember, _, err := client.AddChannelMember(context.Background(), channel.Id, newUser.Id)
-		require.NoError(t, err)
-
-		// The returned member should be sanitized since it's not the current user
-		assert.Equal(t, int64(-1), returnedMember.LastViewedAt, "Returned member LastViewedAt should be sanitized")
-		assert.Equal(t, int64(-1), returnedMember.LastUpdateAt, "Returned member LastUpdateAt should be sanitized")
-		assert.Equal(t, newUser.Id, returnedMember.UserId, "UserId should be preserved")
-		assert.Equal(t, channel.Id, returnedMember.ChannelId, "ChannelId should be preserved")
-	})
-}
-
-func TestChannelEndpointsRejectBoards(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := setupBoardTest(t)
-	client := th.Client
-	ctx := context.Background()
-
-	boardChannel, _, err := client.CreateBoard(ctx, &model.Channel{
-		TeamId:      th.BasicTeam.Id,
-		DisplayName: "Test Board",
-		Name:        "board-" + model.NewId(),
-		Type:        model.ChannelTypeOpenBoard,
-	})
-	require.NoError(t, err)
-	require.NotNil(t, boardChannel)
-
-	// --- WRITE operations ---
-
-	t.Run("createChannel rejects board type", func(t *testing.T) {
-		_, resp, err := client.CreateChannel(ctx, &model.Channel{
-			DisplayName: "New Board",
-			Name:        "board-new-" + model.NewId(),
-			Type:        model.ChannelTypeOpenBoard,
-			TeamId:      th.BasicTeam.Id,
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("updateChannel not found for board", func(t *testing.T) {
-		_, resp, err := client.UpdateChannel(ctx, boardChannel)
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("patchChannel not found for board", func(t *testing.T) {
-		newName := "patched"
-		_, resp, err := client.PatchChannel(ctx, boardChannel.Id, &model.ChannelPatch{
-			DisplayName: &newName,
-		})
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("deleteChannel not found for board", func(t *testing.T) {
-		resp, err := client.DeleteChannel(ctx, boardChannel.Id)
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("updateChannelPrivacy not found for board", func(t *testing.T) {
-		_, resp, err := client.UpdateChannelPrivacy(ctx, boardChannel.Id, model.ChannelTypePrivate)
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("restoreChannel not found for board", func(t *testing.T) {
-		_, resp, err := client.RestoreChannel(ctx, boardChannel.Id)
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("moveChannel not found for board", func(t *testing.T) {
-		_, resp, err := th.SystemAdminClient.MoveChannel(ctx, boardChannel.Id, th.BasicTeam.Id, false)
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("addChannelMember not found for board", func(t *testing.T) {
-		_, resp, err := client.AddChannelMember(ctx, boardChannel.Id, th.BasicUser2.Id)
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("removeChannelMember not found for board", func(t *testing.T) {
-		resp, err := client.RemoveUserFromChannel(ctx, boardChannel.Id, th.BasicUser.Id)
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("updateChannelMemberRoles rejects board", func(t *testing.T) {
-		resp, err := client.UpdateChannelRoles(ctx, boardChannel.Id, th.BasicUser.Id, model.ChannelUserRoleId)
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("updateChannelScheme rejects board", func(t *testing.T) {
-		resp, err := th.SystemAdminClient.UpdateChannelScheme(ctx, boardChannel.Id, model.NewId())
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp) // license check fires before channel fetch
-	})
-
-	t.Run("updateChannelMemberNotifyProps rejects board", func(t *testing.T) {
-		resp, err := client.UpdateChannelNotifyProps(ctx, boardChannel.Id, th.BasicUser.Id, map[string]string{model.DesktopNotifyProp: model.UserNotifyAll})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("updateChannelMemberAutotranslation rejects board", func(t *testing.T) {
-		resp, err := client.UpdateChannelMemberAutotranslation(ctx, boardChannel.Id, th.BasicUser.Id, true)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp) // feature-availability check fires before channel fetch
-	})
-
-	t.Run("viewChannel rejects board", func(t *testing.T) {
-		_, resp, err := client.ViewChannel(ctx, th.BasicUser.Id, &model.ChannelView{ChannelId: boardChannel.Id})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	// --- READ operations: boards are invisible (404) via store-level filter ---
-
-	t.Run("getChannel not found for board", func(t *testing.T) {
-		_, resp, err := client.GetChannel(ctx, boardChannel.Id)
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("getChannelStats not found for board", func(t *testing.T) {
-		_, resp, err := client.GetChannelStats(ctx, boardChannel.Id, "", false)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-	})
-
-	t.Run("getChannelMembers not found for board", func(t *testing.T) {
-		_, resp, err := client.GetChannelMembers(ctx, boardChannel.Id, 0, 60, "")
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-	})
-
-	t.Run("getPinnedPosts not found for board", func(t *testing.T) {
-		_, resp, err := client.GetPinnedPosts(ctx, boardChannel.Id, "")
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-}
-
-func TestChannelEndpointsExcludeBoards(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := setupBoardTest(t)
-	client := th.Client
-
-	openBoard, _, err := th.Client.CreateBoard(context.Background(), &model.Channel{
-		TeamId:      th.BasicTeam.Id,
-		DisplayName: "Open Board",
-		Name:        "open-board-" + model.NewId(),
-		Type:        model.ChannelTypeOpenBoard,
-	})
-	require.NoError(t, err)
-	require.NotNil(t, openBoard)
-
-	privateBoard, _, err := th.Client.CreateBoard(context.Background(), &model.Channel{
-		TeamId:      th.BasicTeam.Id,
-		DisplayName: "Private Board",
-		Name:        "private-board-" + model.NewId(),
-		Type:        model.ChannelTypePrivateBoard,
-	})
-	require.NoError(t, err)
-	require.NotNil(t, privateBoard)
-
-	// Helper to check board IDs are not in a channel list
-	assertNoBoardsInList := func(t *testing.T, channels []*model.Channel) {
+	userIDOf := func(t *testing.T, member map[string]json.RawMessage) string {
 		t.Helper()
-		for _, ch := range channels {
-			assert.False(t, ch.IsBoard(), "board channel %s (type %s) should not appear in channel list", ch.Id, ch.Type)
+		var id string
+		require.NoError(t, json.Unmarshal(member["user_id"], &id))
+		return id
+	}
+
+	// assertTimestamps verifies that the current user's memberships expose valid
+	// timestamps while other users' timestamps are omitted entirely.
+	assertTimestamps := func(t *testing.T, members []map[string]json.RawMessage) {
+		t.Helper()
+		for _, member := range members {
+			rawLastViewedAt, hasLastViewedAt := member["last_viewed_at"]
+			rawLastUpdateAt, hasLastUpdateAt := member["last_update_at"]
+
+			if userIDOf(t, member) == user.Id {
+				require.True(t, hasLastViewedAt, "Current user should see their last_viewed_at")
+				require.True(t, hasLastUpdateAt, "Current user should see their last_update_at")
+
+				var lastViewedAt, lastUpdateAt int64
+				require.NoError(t, json.Unmarshal(rawLastViewedAt, &lastViewedAt))
+				require.NoError(t, json.Unmarshal(rawLastUpdateAt, &lastUpdateAt))
+				assert.GreaterOrEqual(t, lastViewedAt, int64(0), "Current user's last_viewed_at should be a valid timestamp, not the sentinel")
+				assert.GreaterOrEqual(t, lastUpdateAt, int64(0), "Current user's last_update_at should be a valid timestamp, not the sentinel")
+			} else {
+				assert.False(t, hasLastViewedAt, "Other users' last_viewed_at should be omitted, not returned as an invalid value")
+				assert.False(t, hasLastUpdateAt, "Other users' last_update_at should be omitted, not returned as an invalid value")
+			}
 		}
 	}
 
-	ctx := context.Background()
-
-	t.Run("getPublicChannelsForTeam excludes boards", func(t *testing.T) {
-		channels, _, err := client.GetPublicChannelsForTeam(ctx, th.BasicTeam.Id, 0, 100, "")
-		require.NoError(t, err)
-		assertNoBoardsInList(t, channels)
+	t.Run("getChannelMembers omits last_viewed_at and last_update_at for other users", func(t *testing.T) {
+		members := decodeRawMembers(client.DoAPIGet(context.Background(), "/channels/"+channel.Id+"/members?page=0&per_page=60", ""))
+		require.Len(t, members, 2)
+		assertTimestamps(t, members)
 	})
 
-	t.Run("getDeletedChannelsForTeam excludes boards", func(t *testing.T) {
-		// Soft-delete the open board so it appears in deleted list
-		nErr := th.App.Srv().Store().Channel().Delete(openBoard.Id, model.GetMillis())
+	t.Run("getChannelMember omits timestamps for other users but keeps them for the current user", func(t *testing.T) {
+		otherMembers := decodeRawMembers(client.DoAPIGet(context.Background(), "/channels/"+channel.Id+"/members/"+user2.Id, ""))
+		require.Len(t, otherMembers, 1)
+		_, hasLastViewedAt := otherMembers[0]["last_viewed_at"]
+		_, hasLastUpdateAt := otherMembers[0]["last_update_at"]
+		assert.False(t, hasLastViewedAt, "Other user's last_viewed_at should be omitted")
+		assert.False(t, hasLastUpdateAt, "Other user's last_update_at should be omitted")
+
+		currentMembers := decodeRawMembers(client.DoAPIGet(context.Background(), "/channels/"+channel.Id+"/members/"+user.Id, ""))
+		require.Len(t, currentMembers, 1)
+		assertTimestamps(t, currentMembers)
+	})
+
+	t.Run("getChannelMembersByIds omits timestamps for other users", func(t *testing.T) {
+		members := decodeRawMembers(client.DoAPIPostJSON(context.Background(), "/channels/"+channel.Id+"/members/ids", []string{user.Id, user2.Id}))
+		require.Len(t, members, 2)
+		assertTimestamps(t, members)
+	})
+
+	assertOtherUserMembersOmitted := func(t *testing.T, members []map[string]json.RawMessage, expectTeamData bool) {
+		t.Helper()
+		require.NotEmpty(t, members)
+		for _, member := range members {
+			assert.Equal(t, user2.Id, userIDOf(t, member))
+			assert.NotContains(t, member, "last_viewed_at", "Other user's last_viewed_at should be omitted")
+			assert.NotContains(t, member, "last_update_at", "Other user's last_update_at should be omitted")
+			if expectTeamData {
+				assert.Contains(t, member, "team_name", "Team data should still be present")
+			}
+		}
+	}
+
+	t.Run("getChannelMembersForUser (paginated) omits timestamps for other users", func(t *testing.T) {
+		// Querying another user's channel members requires the edit_other_users
+		// permission, so use the system admin client.
+		members := decodeRawMembers(th.SystemAdminClient.DoAPIGet(context.Background(), "/users/"+user2.Id+"/channel_members?page=0", ""))
+		assertOtherUserMembersOmitted(t, members, true)
+	})
+
+	t.Run("getChannelMembersForUser (NDJSON stream) omits timestamps for other users", func(t *testing.T) {
+		// page=-1 switches the endpoint to the newline-delimited streaming path,
+		// which sanitizes members through a separate code path.
+		members := decodeNDJSONMembers(th.SystemAdminClient.DoAPIGet(context.Background(), "/users/"+user2.Id+"/channel_members?page=-1", ""))
+		assertOtherUserMembersOmitted(t, members, true)
+	})
+
+	t.Run("getChannelMembersForTeamForUser omits timestamps for other users", func(t *testing.T) {
+		// Querying another user's memberships requires manage_system, so use the
+		// system admin client.
+		members := decodeRawMembers(th.SystemAdminClient.DoAPIGet(context.Background(), "/users/"+user2.Id+"/teams/"+th.BasicTeam.Id+"/channels/members", ""))
+		assertOtherUserMembersOmitted(t, members, false)
+	})
+
+	t.Run("addChannelMember omits timestamps in the returned member data", func(t *testing.T) {
+		newUser := th.CreateUser(t)
+		th.LinkUserToTeam(t, newUser, th.BasicTeam)
+
+		members := decodeRawMembers(client.DoAPIPostJSON(context.Background(), "/channels/"+channel.Id+"/members", map[string]string{"user_id": newUser.Id}))
+		require.Len(t, members, 1)
+
+		assert.NotContains(t, members[0], "last_viewed_at", "Returned member last_viewed_at should be omitted")
+		assert.NotContains(t, members[0], "last_update_at", "Returned member last_update_at should be omitted")
+		assert.Equal(t, newUser.Id, userIDOf(t, members[0]), "UserId should be preserved")
+
+		var channelID string
+		require.NoError(t, json.Unmarshal(members[0]["channel_id"], &channelID))
+		assert.Equal(t, channel.Id, channelID, "ChannelId should be preserved")
+	})
+}
+
+// createTestSpaceChannel creates a ChannelTypeSpace ("S") backing channel directly through the
+// store, since spaces have no dedicated REST creation endpoint in this slice.
+func createTestSpaceChannel(t *testing.T, th *TestHelper) *model.Channel {
+	t.Helper()
+	space := &model.Channel{
+		TeamId:      th.BasicTeam.Id,
+		DisplayName: "Space",
+		Name:        "space-" + model.NewId(),
+		Type:        model.ChannelTypeSpace,
+	}
+	space, err := th.App.Srv().Store().Channel().Save(th.Context, space, -1)
+	require.NoError(t, err)
+	return space
+}
+
+// addUserToSpaceChannel makes a user a member of a space backing channel. Membership is written
+// directly through the store, since this slice has no app/REST path for adding members to a
+// space, and the per-user authorization cache is invalidated so SessionHasPermissionToChannel
+// sees the new membership.
+func addUserToSpaceChannel(t *testing.T, th *TestHelper, space *model.Channel, userID string) {
+	t.Helper()
+	_, err := th.App.Srv().Store().Channel().SaveMember(th.Context, &model.ChannelMember{
+		ChannelId:   space.Id,
+		UserId:      userID,
+		NotifyProps: model.GetDefaultChannelNotifyProps(),
+		SchemeUser:  true,
+	})
+	require.NoError(t, err)
+	th.App.Srv().Store().Channel().InvalidateAllChannelMembersForUser(userID)
+}
+
+// TestChannelEndpointsExcludeSpaces covers the space ("S") backing-channel type: it 404s on every /channels endpoint and never leaks into any list, search,
+// or by-name surface, except where rejectSpaceChannelByID guards a member-mutation endpoint or
+// view-state marking no-ops through the store-level type filter.
+func TestChannelEndpointsExcludeSpaces(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+	ctx := context.Background()
+
+	space := createTestSpaceChannel(t, th)
+
+	// BasicUser is a member of the space backing channel (e.g. a page collaborator).
+	addUserToSpaceChannel(t, th, space, th.BasicUser.Id)
+
+	assertNoSpacesInList := func(t *testing.T, channels []*model.Channel) {
+		t.Helper()
+		for _, ch := range channels {
+			assert.NotEqual(t, model.ChannelTypeSpace, ch.Type, "space channel %s should not appear in channel list", ch.Id)
+		}
+	}
+
+	// --- Space backing channels never leak into list/search surfaces ---
+
+	t.Run("getPublicChannelsForTeam excludes spaces", func(t *testing.T) {
+		channels, _, err := client.GetPublicChannelsForTeam(ctx, th.BasicTeam.Id, 0, 100, "")
+		require.NoError(t, err)
+		assertNoSpacesInList(t, channels)
+	})
+
+	t.Run("getPrivateChannelsForTeam excludes spaces", func(t *testing.T) {
+		channels, _, err := th.SystemAdminClient.GetPrivateChannelsForTeam(ctx, th.BasicTeam.Id, 0, 100, "")
+		require.NoError(t, err)
+		assertNoSpacesInList(t, channels)
+	})
+
+	t.Run("getDeletedChannelsForTeam excludes spaces", func(t *testing.T) {
+		deletedSpace := createTestSpaceChannel(t, th)
+		nErr := th.App.Srv().Store().Channel().Delete(deletedSpace.Id, model.GetMillis())
 		require.NoError(t, nErr)
 
 		channels, _, err := th.SystemAdminClient.GetDeletedChannelsForTeam(ctx, th.BasicTeam.Id, 0, 100, "")
 		require.NoError(t, err)
-		assertNoBoardsInList(t, channels)
+		assertNoSpacesInList(t, channels)
 	})
 
-	t.Run("getPrivateChannelsForTeam excludes boards", func(t *testing.T) {
-		channels, _, err := th.SystemAdminClient.GetPrivateChannelsForTeam(ctx, th.BasicTeam.Id, 0, 100, "")
+	t.Run("searchChannels excludes spaces", func(t *testing.T) {
+		channels, _, err := client.SearchChannels(ctx, th.BasicTeam.Id, &model.ChannelSearch{Term: "space"})
 		require.NoError(t, err)
-		assertNoBoardsInList(t, channels)
+		assertNoSpacesInList(t, channels)
 	})
 
-	t.Run("searchChannelsForTeam excludes boards", func(t *testing.T) {
-		channels, _, err := client.SearchChannels(ctx, th.BasicTeam.Id, &model.ChannelSearch{Term: "board"})
+	t.Run("autocompleteChannelsForTeam excludes spaces", func(t *testing.T) {
+		channels, _, err := client.AutocompleteChannelsForTeam(ctx, th.BasicTeam.Id, "space")
 		require.NoError(t, err)
-		assertNoBoardsInList(t, channels)
+		assertNoSpacesInList(t, []*model.Channel(channels))
 	})
 
-	t.Run("autocompleteChannelsForTeam excludes boards", func(t *testing.T) {
-		channels, _, err := client.AutocompleteChannelsForTeam(ctx, th.BasicTeam.Id, "board")
-		require.NoError(t, err)
-		assertNoBoardsInList(t, []*model.Channel(channels))
-	})
-
-	t.Run("searchAllChannels excludes boards", func(t *testing.T) {
-		channels, _, err := th.SystemAdminClient.SearchAllChannels(ctx, &model.ChannelSearch{Term: "board"})
+	t.Run("searchAllChannels excludes spaces", func(t *testing.T) {
+		channels, _, err := th.SystemAdminClient.SearchAllChannels(ctx, &model.ChannelSearch{Term: "space"})
 		require.NoError(t, err)
 		for _, ch := range channels {
-			assert.False(t, ch.IsBoard(), "board channel %s (type %s) should not appear in searchAllChannels results", ch.Id, ch.Type)
+			assert.NotEqual(t, model.ChannelTypeSpace, ch.Type, "space channel %s should not appear in searchAllChannels results", ch.Id)
 		}
 	})
 
-	t.Run("getAllChannels excludes boards", func(t *testing.T) {
+	t.Run("getAllChannels excludes spaces", func(t *testing.T) {
 		channels, _, err := th.SystemAdminClient.GetAllChannels(ctx, 0, 100, "")
 		require.NoError(t, err)
 		for _, ch := range channels {
-			assert.False(t, ch.IsBoard(), "board channel %s (type %s) should not appear in getAllChannels results", ch.Id, ch.Type)
+			assert.NotEqual(t, model.ChannelTypeSpace, ch.Type, "space channel %s should not appear in getAllChannels results", ch.Id)
 		}
 	})
 
-	t.Run("getChannelsForTeamForUser excludes boards", func(t *testing.T) {
+	t.Run("getChannelsForTeamForUser excludes spaces", func(t *testing.T) {
 		channels, _, err := client.GetChannelsForTeamForUser(ctx, th.BasicTeam.Id, th.BasicUser.Id, false, "")
 		require.NoError(t, err)
-		assertNoBoardsInList(t, channels)
+		assertNoSpacesInList(t, channels)
 	})
 
-	t.Run("getChannelsForUser excludes boards", func(t *testing.T) {
+	t.Run("getChannelsForUser excludes spaces even for a member", func(t *testing.T) {
 		channels, _, err := client.GetChannelsForUserWithLastDeleteAt(ctx, th.BasicUser.Id, 0)
 		require.NoError(t, err)
-		assertNoBoardsInList(t, channels)
+		assertNoSpacesInList(t, channels)
 	})
 
-	t.Run("getChannelsMemberCount excludes boards", func(t *testing.T) {
-		counts, _, err := client.GetChannelsMemberCount(ctx, []string{th.BasicChannel.Id, openBoard.Id, privateBoard.Id})
+	t.Run("getChannelsMemberCount excludes spaces", func(t *testing.T) {
+		counts, _, err := client.GetChannelsMemberCount(ctx, []string{th.BasicChannel.Id, space.Id})
 		require.NoError(t, err)
 		_, hasRegular := counts[th.BasicChannel.Id]
 		assert.True(t, hasRegular, "regular channel should be in member count results")
-		_, hasOpenBoard := counts[openBoard.Id]
-		assert.False(t, hasOpenBoard, "open board should not be in member count results")
-		_, hasPrivateBoard := counts[privateBoard.Id]
-		assert.False(t, hasPrivateBoard, "private board should not be in member count results")
+		_, hasSpace := counts[space.Id]
+		assert.False(t, hasSpace, "space backing channel should not be in member count results")
 	})
 
-	t.Run("getChannelByName 404s for board", func(t *testing.T) {
-		_, resp, err := client.GetChannelByName(ctx, privateBoard.Name, th.BasicTeam.Id, "")
+	t.Run("getChannelByName 404s for space", func(t *testing.T) {
+		_, resp, err := client.GetChannelByName(ctx, space.Name, th.BasicTeam.Id, "")
 		require.Error(t, err)
 		CheckNotFoundStatus(t, resp)
 	})
 
-	t.Run("getChannelByNameIncludeDeleted 404s for board", func(t *testing.T) {
-		_, resp, err := client.GetChannelByNameIncludeDeleted(ctx, privateBoard.Name, th.BasicTeam.Id, "")
+	t.Run("getChannelByNameForTeamName 404s for space", func(t *testing.T) {
+		_, resp, err := client.GetChannelByNameForTeamName(ctx, space.Name, th.BasicTeam.Name, "")
 		require.Error(t, err)
 		CheckNotFoundStatus(t, resp)
 	})
 
-	t.Run("getChannelByNameForTeamName 404s for board", func(t *testing.T) {
-		_, resp, err := client.GetChannelByNameForTeamName(ctx, privateBoard.Name, th.BasicTeam.Name, "")
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("searchAllChannelsForUser excludes boards", func(t *testing.T) {
-		channels, _, err := client.SearchAllChannelsForUser(ctx, "board")
+	t.Run("searchAllChannelsForUser excludes spaces", func(t *testing.T) {
+		channels, _, err := client.SearchAllChannelsForUser(ctx, "space")
 		require.NoError(t, err)
 		for _, ch := range channels {
-			assert.False(t, ch.IsBoard(), "board channel %s (type %s) should not appear in searchAllChannelsForUser results", ch.Id, ch.Type)
+			assert.NotEqual(t, model.ChannelTypeSpace, ch.Type, "space channel %s should not appear in searchAllChannelsForUser results", ch.Id)
 		}
+	})
+
+	// --- A space backing channel is excluded from the generic getChannel and
+	// --- 404s for everyone; it resolves only through the dedicated space APIs. ---
+
+	t.Run("getChannel 404s a space for a member", func(t *testing.T) {
+		_, resp, err := client.GetChannel(ctx, space.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("getChannel 404s a space for system admin", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.GetChannel(ctx, space.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	// --- Generic destructive/conversion endpoints 404 (Get-resolving) or reject (member-mutation) spaces ---
+
+	t.Run("createChannel rejects a space", func(t *testing.T) {
+		_, resp, err := client.CreateChannel(ctx, &model.Channel{
+			TeamId:      th.BasicTeam.Id,
+			DisplayName: "Space",
+			Name:        "space-" + model.NewId(),
+			Type:        model.ChannelTypeSpace,
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("deleteChannel 404s a space", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.DeleteChannel(ctx, space.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("updateChannelPrivacy 404s a space", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.UpdateChannelPrivacy(ctx, space.Id, model.ChannelTypeOpen)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("restoreChannel 404s a space", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.RestoreChannel(ctx, space.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("updateChannelScheme rejects a space", func(t *testing.T) {
+		originalLicense := th.App.Srv().License()
+		th.App.Srv().SetLicense(model.NewTestLicense(""))
+		defer th.App.Srv().SetLicense(originalLicense)
+
+		err := th.App.SetPhase2PermissionsMigrationStatus(true)
+		require.NoError(t, err)
+
+		channelScheme, _, err := th.SystemAdminClient.CreateScheme(ctx, &model.Scheme{
+			DisplayName: "DisplayName",
+			Name:        model.NewId(),
+			Description: "Some description",
+			Scope:       model.SchemeScopeChannel,
+		})
+		require.NoError(t, err)
+
+		resp, err := th.SystemAdminClient.UpdateChannelScheme(ctx, space.Id, channelScheme.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	// --- Generic member/view-state mutation endpoints reject or no-op spaces (managed by the spaces feature) ---
+
+	t.Run("viewChannel silently no-ops a space", func(t *testing.T) {
+		// Spaces carry no chat read-state: GetChannelsWithUnreadsAndWithMentions filters
+		// them out, so viewing one succeeds without marking anything viewed — the same
+		// behavior as a nonexistent channel ID.
+		viewResp, resp, err := client.ViewChannel(ctx, th.BasicUser.Id, &model.ChannelView{ChannelId: space.Id})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.NotContains(t, viewResp.LastViewedAtTimes, space.Id)
+	})
+
+	t.Run("updateChannelMemberRoles rejects a space", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.UpdateChannelRoles(ctx, space.Id, th.BasicUser.Id, "channel_user")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("updateChannelMemberSchemeRoles rejects a space", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.UpdateChannelMemberSchemeRoles(ctx, space.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("updateChannelMemberNotifyProps rejects a space", func(t *testing.T) {
+		resp, err := client.UpdateChannelNotifyProps(ctx, space.Id, th.BasicUser.Id, map[string]string{model.MarkUnreadNotifyProp: model.ChannelMarkUnreadAll})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("updateChannelMemberAutotranslation rejects a space", func(t *testing.T) {
+		mockAutotranslation := &einterfacesmocks.AutoTranslationInterface{}
+		mockAutotranslation.On("IsFeatureAvailable").Return(true)
+		originalAutoTranslation := th.Server.AutoTranslation
+		th.Server.AutoTranslation = mockAutotranslation
+		defer func() {
+			th.Server.AutoTranslation = originalAutoTranslation
+		}()
+
+		resp, err := client.UpdateChannelMemberAutotranslation(ctx, space.Id, th.BasicUser.Id, true)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("addChannelMember 404s a space", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.AddChannelMember(ctx, space.Id, th.BasicUser2.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("setChannelMembers 404s a space", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.SetChannelMembers(ctx, space.Id, &model.SetChannelMembersRequest{Members: []string{th.BasicUser2.Id}}, 0, 0)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("moveChannel 404s a space", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.MoveChannel(ctx, space.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	// --- Generic read endpoints that resolve the channel via GetChannel return 403 for spaces,
+	// --- because GetChannel returns not-found for space channels, which SessionHasPermissionToChannel
+	// --- treats as no permission. No explicit space guard is needed here. ---
+
+	t.Run("getChannelStats rejects a space", func(t *testing.T) {
+		_, resp, err := client.GetChannelStats(ctx, space.Id, "", false)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("getChannelMembers rejects a space", func(t *testing.T) {
+		_, resp, err := client.GetChannelMembers(ctx, space.Id, 0, 100, "")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("getChannelMembersTimezones rejects a space", func(t *testing.T) {
+		_, resp, err := client.GetChannelMembersTimezones(ctx, space.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("getChannelMembersByIds rejects a space", func(t *testing.T) {
+		_, resp, err := client.GetChannelMembersByIds(ctx, space.Id, []string{th.BasicUser.Id})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("getChannelMember rejects a space", func(t *testing.T) {
+		_, resp, err := client.GetChannelMember(ctx, space.Id, th.BasicUser.Id, "")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("channelMemberCountsByGroup rejects a space", func(t *testing.T) {
+		originalLicense := th.App.Srv().License()
+		th.App.Srv().SetLicense(model.NewTestLicense())
+		defer th.App.Srv().SetLicense(originalLicense)
+
+		_, resp, err := client.GetChannelMemberCountsByGroup(ctx, space.Id, false, "")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("channelMembersMinusGroupMembers rejects a space", func(t *testing.T) {
+		_, _, resp, err := th.SystemAdminClient.ChannelMembersMinusGroupMembers(ctx, space.Id, []string{model.NewId()}, 0, 100, "")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("getChannelAccessControlAttributes rejects a space", func(t *testing.T) {
+		r, err := client.DoAPIGet(ctx, "/channels/"+space.Id+"/access_control/attributes", "")
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+	})
+
+	t.Run("convertGroupMessageToChannel rejects a space", func(t *testing.T) {
+		resp, err := client.DoAPIPost(ctx, "/channels/"+space.Id+"/convert_to_channel", "{}")
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	})
+
+	// --- rejectSpaceChannelByID passes through a not-found result (a nonexistent id is definitely
+	// --- not a space), so the endpoint's own not-found/permission handling surfaces normally ---
+
+	t.Run("updateChannelMemberRoles on a nonexistent channel behaves as before", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.UpdateChannelRoles(ctx, model.NewId(), th.BasicUser.Id, "channel_user")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+}
+
+// TestLocalChannelEndpoints404Spaces verifies the local (admin socket) channel endpoints 404 a
+// space, the same as /api/v4: space channels are excluded from the generic GetChannel these
+// handlers resolve through, so they never reach the mutation.
+func TestLocalChannelEndpoints404Spaces(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ctx := context.Background()
+
+	space := createTestSpaceChannel(t, th)
+
+	t.Run("local deleteChannel 404s a space", func(t *testing.T) {
+		resp, err := th.LocalClient.DeleteChannel(ctx, space.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("local restoreChannel 404s a space", func(t *testing.T) {
+		_, resp, err := th.LocalClient.RestoreChannel(ctx, space.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("local addChannelMember 404s a space", func(t *testing.T) {
+		_, resp, err := th.LocalClient.AddChannelMember(ctx, space.Id, th.BasicUser2.Id)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
 	})
 }
 
@@ -7860,7 +9807,12 @@ func TestSetChannelMembers(t *testing.T) {
 	t.Run("policy-enforced channel rejected", func(t *testing.T) {
 		channel := th.CreatePublicChannel(t)
 
-		// Create an access control policy to make the channel policy-enforced
+		// The gate rejects bulk membership edits only when the channel's
+		// policy actually governs membership. We declare the `membership`
+		// action here so PolicyActions[membership]=true is hydrated on
+		// subsequent reads — a non-membership action (e.g. `view`) would
+		// no longer trigger this path after the Phase 2 migration, which
+		// is intentional and covered by the permission-only test below.
 		policy := &model.AccessControlPolicy{
 			Type:    model.AccessControlPolicyTypeChannel,
 			ID:      channel.Id,
@@ -7868,13 +9820,17 @@ func TestSetChannelMembers(t *testing.T) {
 			Version: model.AccessControlPolicyVersionV0_2,
 			Rules: []model.AccessControlPolicyRule{
 				{
-					Actions:    []string{"view"},
+					Actions:    []string{model.AccessControlPolicyActionMembership},
 					Expression: "user.attributes.team == \"test\"",
 				},
 			},
 		}
 		_, storeErr := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, policy)
 		require.NoError(t, storeErr)
+		t.Cleanup(func() {
+			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, channel.Id)
+		})
+		th.App.Srv().Store().Channel().InvalidateChannel(channel.Id)
 
 		_, resp, err := th.SystemAdminClient.SetChannelMembers(ctx, channel.Id, &model.SetChannelMembersRequest{Members: []string{th.BasicUser.Id}}, 0, 0)
 		require.Error(t, err)
@@ -8160,6 +10116,54 @@ func TestSetChannelMembers(t *testing.T) {
 		member, _, err = th.SystemAdminClient.GetChannelMember(ctx, channel.Id, th.BasicUser.Id, "")
 		require.NoError(t, err)
 		assert.False(t, member.SchemeAdmin, "BasicUser should no longer be admin")
+	})
+
+	t.Run("permission-only policy does NOT reject bulk membership edits (bug fix)", func(t *testing.T) {
+		// The original `policy_enforced` rejection misfired for channels
+		// carrying only a permission policy (e.g. file upload
+		// restriction). After Phase 2 the gate reads
+		// PolicyActions[membership] specifically, so the endpoint must
+		// succeed for these channels.
+		channel := th.CreatePrivateChannel(t)
+		user2 := th.BasicUser2
+
+		_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+			ID:       channel.Id,
+			Type:     model.AccessControlPolicyTypeChannel,
+			Active:   true,
+			Revision: 1,
+			Version:  model.AccessControlPolicyVersionV0_2,
+			Imports:  []string{},
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{model.AccessControlPolicyActionUploadFileAttachment}, Expression: "true"},
+			},
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, channel.Id)
+		})
+		th.App.Srv().Store().Channel().InvalidateChannel(channel.Id)
+
+		// Sanity check: the channel reads as PolicyEnforced=true (any
+		// policy attached) but PolicyActions[membership]=false. Without
+		// this distinction the test below would still pass due to the
+		// rejection path simply being dead code, defeating the purpose
+		// of the regression test.
+		ch, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		require.True(t, ch.PolicyEnforced, "channel must report PolicyEnforced=true so we know the bug-prone path is reachable")
+		require.False(t, ch.HasMembershipPolicyAction(), "channel must NOT carry the membership action — that's the bug-fix invariant")
+
+		results, resp, err := th.SystemAdminClient.SetChannelMembers(ctx, channel.Id, &model.SetChannelMembersRequest{
+			Members: []string{th.BasicUser.Id, user2.Id},
+		}, 0, 0)
+		require.NoError(t, err)
+		require.NotNil(t, resp)
+		var allAdded []string
+		for _, r := range results {
+			allAdded = append(allAdded, r.Added...)
+		}
+		assert.Contains(t, allAdded, user2.Id, "user2 should have been added since the gate must not reject permission-only channels")
 	})
 }
 

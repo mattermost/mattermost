@@ -4,11 +4,12 @@
 package sqlstore
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -607,13 +608,13 @@ func (us SqlUserStore) GetMany(rctx request.CTX, ids []string) ([]*model.User, e
 	return users, nil
 }
 
-func (us SqlUserStore) Get(ctx context.Context, id string) (*model.User, error) {
+func (us SqlUserStore) Get(rctx request.CTX, id string) (*model.User, error) {
 	query := us.usersQuery.Where("Id = ?", id)
 	queryString, args, err := query.ToSql()
 	if err != nil {
 		return nil, errors.Wrap(err, "users_get_tosql")
 	}
-	row := us.SqlStore.DBXFromContext(ctx).QueryRow(queryString, args...)
+	row := us.SqlStore.DBXFromContext(rctx.Context()).QueryRow(queryString, args...)
 
 	var user model.User
 	var props, notifyProps, timezone []byte
@@ -959,7 +960,7 @@ func (us SqlUserStore) GetProfilesInChannelByAdmin(options *model.UserGetOptions
 	return users, nil
 }
 
-func (us SqlUserStore) GetAllProfilesInChannel(ctx context.Context, channelID string, allowFromCache bool) (map[string]*model.User, error) {
+func (us SqlUserStore) GetAllProfilesInChannel(rctx request.CTX, channelID string, allowFromCache bool) (map[string]*model.User, error) {
 	query := us.usersQuery.
 		Join("ChannelMembers cm ON ( cm.UserId = Users.Id )").
 		Where("cm.ChannelId = ?", channelID).
@@ -972,7 +973,7 @@ func (us SqlUserStore) GetAllProfilesInChannel(ctx context.Context, channelID st
 	}
 
 	users := []*model.User{}
-	rows, err := us.SqlStore.DBXFromContext(ctx).Query(queryString, args...)
+	rows, err := us.SqlStore.DBXFromContext(rctx.Context()).QueryContext(rctx.Context(), queryString, args...)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to find Users")
 	}
@@ -1116,6 +1117,8 @@ func (us SqlUserStore) GetRecentlyActiveUsersForTeam(teamId string, offset, limi
 		Column("s.LastActivityAt").
 		Join("TeamMembers tm ON (tm.UserId = Users.Id AND tm.TeamId = ?)", teamId).
 		Join("Status s ON (s.UserId = Users.Id)").
+		Where("Users.DeleteAt = 0").
+		Where("tm.DeleteAt = 0").
 		OrderBy("s.LastActivityAt DESC").
 		OrderBy("Users.Username ASC").
 		Offset(uint64(offset)).Limit(uint64(limit))
@@ -1587,17 +1590,20 @@ func (us SqlUserStore) GetUnreadCount(userId string, isCRTEnabled bool) (int64, 
 		mentionCountColumn = "cm.MentionCountRoot"
 	}
 
+	// Space backing channels are internal and carry no chat read-state.
+	typeClause, typeArgs := nonMessageBackingChannelTypesNotIn()
 	query := `
-		SELECT SUM(` + mentionCountColumn + `)
+		SELECT COALESCE(SUM(` + mentionCountColumn + `), 0)
 		FROM Channels c
 		INNER JOIN ChannelMembers cm
 			ON cm.ChannelId = c.Id
 			AND cm.UserId = ?
 			AND c.DeleteAt = 0
+		WHERE c.Type ` + typeClause + `
 	`
 
 	var count int64
-	err := us.GetReplica().Get(&count, query, userId)
+	err := us.GetReplica().Get(&count, query, append([]any{userId}, typeArgs...)...)
 	if err != nil {
 		return count, errors.Wrapf(err, "failed to count unread Channels for userId=%s", userId)
 	}
@@ -2110,8 +2116,8 @@ func (us SqlUserStore) GetUsersBatchForIndexing(startTime int64, startFileID str
 	for _, user := range userMap {
 		usersForIndexing = append(usersForIndexing, user)
 	}
-	sort.Slice(usersForIndexing, func(i, j int) bool {
-		return usersForIndexing[i].CreateAt < usersForIndexing[j].CreateAt
+	slices.SortFunc(usersForIndexing, func(a, b *model.UserForIndexing) int {
+		return cmp.Compare(a.CreateAt, b.CreateAt)
 	})
 
 	return usersForIndexing, nil
@@ -2190,14 +2196,14 @@ func applyViewRestrictionsFilter(query sq.SelectBuilder, restrictions *model.Vie
 	return resultQuery
 }
 
-func (us SqlUserStore) PromoteGuestToUser(userId string) (err error) {
+func (us SqlUserStore) PromoteGuestToUser(rctx request.CTX, userId string) (err error) {
 	transaction, err := us.GetMaster().Begin()
 	if err != nil {
 		return errors.Wrap(err, "begin_transaction")
 	}
 	defer finalizeTransactionX(transaction, &err)
 
-	user, err := us.Get(context.Background(), userId)
+	user, err := us.Get(rctx, userId)
 	if err != nil {
 		return err
 	}
@@ -2259,14 +2265,14 @@ func (us SqlUserStore) PromoteGuestToUser(userId string) (err error) {
 	return nil
 }
 
-func (us SqlUserStore) DemoteUserToGuest(userID string) (_ *model.User, err error) {
+func (us SqlUserStore) DemoteUserToGuest(rctx request.CTX, userID string) (_ *model.User, err error) {
 	transaction, err := us.GetMaster().Begin()
 	if err != nil {
 		return nil, errors.Wrap(err, "begin_transaction")
 	}
 	defer finalizeTransactionX(transaction, &err)
 
-	user, err := us.Get(context.Background(), userID)
+	user, err := us.Get(rctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -2434,7 +2440,7 @@ func (us SqlUserStore) GetUsersWithInvalidEmails(page int, perPage int, restrict
 }
 
 func (us SqlUserStore) RefreshPostStatsForUsers() error {
-	ctx, cancel := us.analyticsContext()
+	ctx, cancel := us.analyticsContext(context.Background())
 	defer cancel()
 
 	if _, err := us.GetMaster().ExecContext(ctx, "REFRESH MATERIALIZED VIEW poststats"); err != nil {
@@ -2505,6 +2511,7 @@ func (us SqlUserStore) GetUserReport(filter *model.UserReportOptions) ([]*model.
 		"COUNT(ps.Day) AS DaysActive",
 		"SUM(ps.NumPosts) AS TotalPosts",
 		"(SELECT COUNT(*) FROM ChannelMembers cm INNER JOIN Channels c ON c.Id = cm.ChannelId AND c.DeleteAt = 0 AND c.Type IN ('O','P') WHERE cm.UserId = Users.Id) AS ChannelCount",
+		"COALESCE((SELECT string_agg(t.DisplayName, ', ' ORDER BY t.DisplayName) FROM TeamMembers tm INNER JOIN Teams t ON t.Id = tm.TeamId AND t.DeleteAt = 0 WHERE tm.UserId = Users.Id AND tm.DeleteAt = 0), '') AS Teams",
 	)
 
 	sortDirection := "ASC"
@@ -2581,7 +2588,7 @@ func (us SqlUserStore) GetUserReport(filter *model.UserReportOptions) ([]*model.
 		}
 
 		parentQuery = us.getQueryBuilder().
-			Select(getUsersColumnsWithName("data", "LastStatusAt", "LastPostDate", "DaysActive", "TotalPosts", "ChannelCount")...).
+			Select(getUsersColumnsWithName("data", "LastStatusAt", "LastPostDate", "DaysActive", "TotalPosts", "ChannelCount", "Teams")...).
 			FromSelect(query, "data").
 			OrderBy(filter.SortColumn+" "+reverseSortDirection, "Id")
 	}

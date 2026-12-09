@@ -37,6 +37,22 @@ function jobsByTypeList(state: JobsByType = {}, action: MMReduxAction): JobsByTy
         }
         return nextState;
     }
+    case JobTypes.RECEIVED_JOB: {
+        const job = action.data as Job;
+        const typeList = state[job.type as JobType];
+        if (!typeList) {
+            // An empty history response never creates a type entry, so seed it from the event.
+            return {...state, [job.type as JobType]: [job]};
+        }
+        const idx = typeList.findIndex((j) => j.id === job.id);
+        if (idx === -1) {
+            // New job for a known type — prepend so the list stays newest-first
+            return {...state, [job.type as JobType]: [job, ...typeList]};
+        }
+        const nextList = [...typeList];
+        nextList[idx] = job;
+        return {...state, [job.type as JobType]: nextList};
+    }
     default:
         return state;
     }

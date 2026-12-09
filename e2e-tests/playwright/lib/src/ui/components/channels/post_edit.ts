@@ -3,7 +3,8 @@
 
 import path from 'node:path';
 
-import {Locator, expect} from '@playwright/test';
+import type {Locator} from '@playwright/test';
+import {expect} from '@playwright/test';
 
 import DeletePostConfirmationDialog from './delete_post_confirmation_dialog';
 import RestorePostConfirmationDialog from './restore_post_confirmation_dialog';
@@ -14,9 +15,12 @@ export default class ChannelsPostEdit {
     readonly container: Locator;
     readonly input;
 
-    readonly attachmentButton;
-    readonly emojiButton;
+    readonly plusButton;
+    readonly plusMenu;
+    readonly attachFilesItem;
     readonly sendMessageButton;
+    readonly suggestionList;
+    readonly suggestionOptions;
     readonly deleteConfirmationDialog;
     readonly restorePostConfirmationDialog;
 
@@ -25,9 +29,12 @@ export default class ChannelsPostEdit {
 
         this.input = container.getByTestId('edit_textbox');
 
-        this.attachmentButton = container.locator('#fileUploadButton');
-        this.emojiButton = container.getByLabel('select an emoji');
-        this.sendMessageButton = container.locator('.save');
+        this.plusButton = container.getByTestId('agent-composer-menu-button');
+        this.plusMenu = container.page().getByRole('menu', {name: 'Message options'});
+        this.attachFilesItem = this.plusMenu.getByRole('menuitem', {name: 'Attach files', exact: true});
+        this.sendMessageButton = container.getByRole('button', {name: 'Save'});
+        this.suggestionList = container.getByRole('listbox', {name: 'Suggestions'});
+        this.suggestionOptions = this.suggestionList.getByRole('option');
         this.deleteConfirmationDialog = new DeletePostConfirmationDialog(container.page().locator('#deletePostModal'));
         this.restorePostConfirmationDialog = new RestorePostConfirmationDialog(
             container.page().locator('#restorePostModal'),
@@ -55,20 +62,24 @@ export default class ChannelsPostEdit {
 
     async addFiles(files: string[]) {
         const filePaths = files.map((file) => path.join(assetPath, file));
-        this.container.page().once('filechooser', async (fileChooser) => {
-            await fileChooser.setFiles(filePaths);
-        });
-
-        await this.attachmentButton.click();
+        const fileChooserPromise = this.container.page().waitForEvent('filechooser');
+        if ((await this.plusButton.getAttribute('aria-expanded')) !== 'true') {
+            await expect(this.plusButton).toBeVisible();
+            await this.plusButton.click();
+        }
+        await expect(this.plusMenu).toBeVisible();
+        await this.attachFilesItem.click();
+        const fileChooser = await fileChooserPromise;
+        await fileChooser.setFiles(filePaths);
     }
 
     async removeFile(fileName: string) {
-        const files = await this.container.locator(`.file-preview`).all();
+        const files = await this.container.getByTestId('file-preview-item').all();
 
         for (let i = 0; i < files.length; i++) {
             const textContent = await files[i].textContent();
             if (textContent?.includes(fileName)) {
-                const removeButton = files[i].locator('.icon-close');
+                const removeButton = files[i].getByTestId('file-preview-remove');
                 await removeButton.click();
                 break;
             }

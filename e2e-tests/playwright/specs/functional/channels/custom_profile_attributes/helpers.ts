@@ -1,11 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Page} from '@playwright/test';
-import {Client4} from '@mattermost/client';
-import {UserPropertyField, UserPropertyFieldPatch, FieldType} from '@mattermost/types/properties';
+import type {Page} from '@playwright/test';
+import type {Client4} from '@mattermost/client';
+import type {FieldType} from '@mattermost/types/properties';
+import type {UserPropertyField, UserPropertyFieldPatch} from '@mattermost/types/properties_user';
 
-import {expect, ChannelsPage} from '@mattermost/playwright-lib';
+import type {ChannelsPage} from '@mattermost/playwright-lib';
+import {expect} from '@mattermost/playwright-lib';
 
 // Common test data constants
 export const TEST_PHONE = '555-123-4567';
@@ -43,19 +45,19 @@ export type CustomProfileAttribute = {
     name: string;
     value?: string;
     type: string;
-    options?: {name: string; color: string; sort_order?: number}[];
+    options?: Array<{name: string; color: string; sort_order?: number}>;
     attrs?: {
         value_type?: string;
         visibility?: string;
         managed?: string;
-        options?: {name: string; color: string}[];
+        options?: Array<{name: string; color: string}>;
         display_name?: string;
     };
 };
 
 /** Like Record<string, UserPropertyField> but tracks which field IDs this call created (vs reused). */
 export type CpaFieldsMap = Record<string, UserPropertyField> & {
-    __ownedIds: Set<string>;
+    ownedIds: Set<string>;
 };
 
 // Custom attribute definitions for user settings tests (with select/multiselect attributes)
@@ -179,7 +181,8 @@ export async function editTextAttribute(
  * @param {Page} page - The Playwright page object
  * @param {Object} fieldsMap - Map of field IDs to field objects
  * @param {string} attributeName - The name of the attribute to edit
- * @param {number} optionIndex - The index of the option to select
+ * @param {number} optionIndex - The index of the option to select, counted over all
+ *   options in definition order (the Combobox keeps the selected row in the list)
  */
 export async function editSelectAttribute(
     page: Page,
@@ -192,17 +195,17 @@ export async function editSelectAttribute(
     await page.locator(`#customAttribute_${fieldId}Edit`).scrollIntoViewIfNeeded();
     await page.locator(`#customAttribute_${fieldId}Edit`).click();
 
-    // Open the dropdown — the control div carries the field-scoped id
-    const selectControl = page.locator(`#customProfileAttribute_${fieldId}`);
-    await selectControl.scrollIntoViewIfNeeded();
-    await selectControl.click();
+    // The Combobox input carries the field-scoped id and takes focus when the section opens.
+    const input = page.locator(`#customProfileAttribute_${fieldId}`);
+    await expect(input).toBeFocused();
+    await input.scrollIntoViewIfNeeded();
+    await input.click();
 
-    // Pick the option by index inside this specific dropdown's open menu.
-    // Scoping to the react-select container avoids fragile global react-select-N-option-M IDs.
-    const selectContainer = page.locator(`#customProfileAttribute_${fieldId}`).locator('..');
-    const option = selectContainer.locator('.react-select__option').nth(optionIndex);
-    await option.waitFor({state: 'visible'});
-    await option.click();
+    // A closed menu stays mounted at opacity 0, so check aria-expanded rather than visibility.
+    // The menu is portaled out of the modal; its listbox id is derived from the input id.
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+    const listbox = page.locator(`#customProfileAttribute_${fieldId}-listbox`);
+    await listbox.getByRole('option').nth(optionIndex).click();
 
     await page.locator('button:has-text("Save")').click();
     // Wait for the Edit button to reappear — same reasoning as editTextAttribute.
@@ -214,7 +217,9 @@ export async function editSelectAttribute(
  * @param {Page} page - The Playwright page object
  * @param {Object} fieldsMap - Map of field IDs to field objects
  * @param {string} attributeName - The name of the attribute to edit
- * @param {Array<number>} optionIndices - The indices of the options to select
+ * @param {Array<number>} optionIndices - The indices of the options to select, counted over
+ *   all options in definition order. Selected rows stay in the list and clicking one
+ *   deselects it, so each index must point at a row that isn't already selected.
  */
 export async function editMultiselectAttribute(
     page: Page,
@@ -227,19 +232,18 @@ export async function editMultiselectAttribute(
     await page.locator(`#customAttribute_${fieldId}Edit`).scrollIntoViewIfNeeded();
     await page.locator(`#customAttribute_${fieldId}Edit`).click();
 
-    // The react-select container wraps the control; scope option lookups to it
-    // to avoid relying on fragile global react-select-N-option-M IDs.
-    const selectContainer = page.locator(`#customProfileAttribute_${fieldId}`).locator('..');
+    const input = page.locator(`#customProfileAttribute_${fieldId}`);
+    const listbox = page.locator(`#customProfileAttribute_${fieldId}-listbox`);
+    await expect(input).toBeFocused();
 
     for (const index of optionIndices) {
-        // Open the dropdown for each selection (it closes after each pick)
-        const selectControl = page.locator(`#customProfileAttribute_${fieldId}`);
-        await selectControl.scrollIntoViewIfNeeded();
-        await selectControl.click();
+        // The menu closes after each pick; clicking the input opens it if it isn't open yet.
+        await input.scrollIntoViewIfNeeded();
+        await input.click();
+        await expect(input).toHaveAttribute('aria-expanded', 'true');
 
-        // Wait for menu to appear and click the nth option
-        const option = selectContainer.locator('.react-select__option').nth(index);
-        await option.waitFor({state: 'visible'});
+        const option = listbox.getByRole('option').nth(index);
+        await expect(option).not.toHaveAttribute('aria-selected', 'true');
         await option.click();
     }
 
@@ -258,7 +262,7 @@ export async function verifyAttributesExistInSettings(page: Page, attributes: Cu
         // Wait for the attribute label to appear — custom profile attribute fields are
         // fetched asynchronously after the settings modal opens, so we need an explicit
         // wait before asserting visibility.
-        const label = page.locator(`.user-settings`).getByText(attribute.name, {exact: false});
+        const label = page.locator('.user-settings').getByText(attribute.name, {exact: false});
         await label.waitFor({state: 'visible', timeout: 15000});
         await label.scrollIntoViewIfNeeded();
     }
@@ -391,15 +395,21 @@ export async function setupCustomProfileAttributeFields(
 
     // Create fields sequentially, reusing any that already exist by name AND type.
     // If a same-name field exists with a different type, delete it first then recreate.
+    // Same for an admin-managed field when this spec wants an unmanaged one: managed:'admin'
+    // pins value writes to sysadmins, and patching `managed` away does not lift that pin. That
+    // replacement is left in place afterwards (not owned), as the suite expects e.g. Department.
     for (const field of attributeFields) {
         const existing = field.name ? existingByName[field.name] : undefined;
+        const unwantedAdminManaged =
+            (existing?.attrs as {managed?: string} | undefined)?.managed === 'admin' &&
+            (field.attrs as {managed?: string} | undefined)?.managed !== 'admin';
 
-        if (existing && existing.type === field.type) {
+        if (existing && existing.type === field.type && !unwantedAdminManaged) {
             // Name and type both match — safe to reuse without touching ownedIds.
             fieldsMap[existing.id] = existing;
-        } else if (existing && existing.type !== field.type) {
+        } else if (existing) {
             // Same name but wrong type (e.g. a previous spec created 'Location' as 'text'
-            // while this spec needs it as 'select'). Delete the stale field and recreate.
+            // while this spec needs it as 'select') or admin-managed. Delete the stale field and recreate.
             try {
                 await adminClient.deleteCustomProfileAttributeField(existing.id);
             } catch {
@@ -408,7 +418,9 @@ export async function setupCustomProfileAttributeFields(
             try {
                 const createdField = await adminClient.createCustomProfileAttributeField(field);
                 fieldsMap[createdField.id] = createdField;
-                ownedIds.add(createdField.id);
+                if (existing.type !== field.type) {
+                    ownedIds.add(createdField.id);
+                }
             } catch {
                 // Race: another worker recreated it first — borrow it (not owned).
                 try {
@@ -443,7 +455,7 @@ export async function setupCustomProfileAttributeFields(
     }
 
     // Non-enumerable so Object.keys/values/entries/JSON.stringify skip it.
-    Object.defineProperty(fieldsMap, '__ownedIds', {
+    Object.defineProperty(fieldsMap, 'ownedIds', {
         value: ownedIds,
         enumerable: false,
         configurable: true,
@@ -548,9 +560,9 @@ export async function deleteCustomProfileAttributes(
     adminClient: Client4,
     attributes: Record<string, UserPropertyField>,
 ): Promise<void> {
-    // Only delete owned fields; fall back to all keys for legacy callers without __ownedIds.
+    // Only delete owned fields; fall back to all keys for legacy callers without ownedIds.
     const ownedIds: Set<string> =
-        '__ownedIds' in attributes ? (attributes as CpaFieldsMap).__ownedIds : new Set(Object.keys(attributes));
+        'ownedIds' in attributes ? (attributes as CpaFieldsMap).ownedIds : new Set(Object.keys(attributes));
 
     for (const id of ownedIds) {
         try {

@@ -5,7 +5,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-     - "postgres-14-data:/var/lib/postgresql/data"
+     - "postgres-15-data:/var/lib/postgresql/data"
     extends:
         file: build/docker-compose.common.yml
         service: postgres
@@ -114,6 +114,13 @@ services:
     extends:
         file: build/docker-compose.common.yml
         service: otel-collector
+  ingress-sharedsecret:
+    container_name: mattermost-ingress-sharedsecret
+    ports:
+      - "8090:8090"
+    extends:
+        file: build/docker-compose.common.yml
+        service: ingress-sharedsecret
 
 networks:
   mm-test:
@@ -125,4 +132,4 @@ networks:
           ip_range: 192.168.254.0/24
 
 volumes:
-  postgres-14-data:
+  postgres-15-data:

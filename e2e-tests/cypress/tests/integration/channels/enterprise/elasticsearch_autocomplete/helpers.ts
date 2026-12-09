@@ -1,14 +1,14 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Channel} from '@mattermost/types/channels';
+import type {Channel} from '@mattermost/types/channels';
 
-import {SimpleUser} from '../../autocomplete/helpers';
+import type {SimpleUser} from '../../autocomplete/helpers';
 
 import * as TIMEOUTS from '@/fixtures/timeouts';
 import {getAdminAccount} from '@/support/env';
 import {newTestPassword} from '@/utils';
-import {ChainableT} from '@/types';
+import type {ChainableT} from '@/types';
 
 const admin = getAdminAccount();
 
@@ -89,7 +89,7 @@ export function enableElasticSearch() {
 
     // * Test the connection and verify that we are successful
     cy.contains('button', 'Test Connection').click();
-    cy.get('.alert-success').should('have.text', 'Test successful. Configuration saved.');
+    cy.contains('Test successful. Configuration saved.').should('be.visible');
 
     // # Index so we are up to date
     cy.contains('button', 'Index Now').click();

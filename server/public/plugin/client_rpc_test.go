@@ -8,9 +8,14 @@ import (
 	"encoding/gob"
 	"errors"
 	"fmt"
+	"net"
+	"net/http"
+	"net/rpc"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 // TestReceiveSharedChannelAttachmentSyncMsgReturns_GobRoundTrip pins the fix
@@ -42,5 +47,96 @@ func TestReceiveSharedChannelAttachmentSyncMsgReturns_GobRoundTrip(t *testing.T)
 		require.NoError(t, gob.NewDecoder(&buf).Decode(&decoded))
 		require.Error(t, decoded.B)
 		require.Equal(t, wrapped.Error(), decoded.B.Error())
+	})
+}
+
+// TestKVListWithOptionsRPCErrors pins the AppError status codes that
+// pluginapi's ListKeys relies on to decide whether to fall back to KVList.
+func TestKVListWithOptionsRPCErrors(t *testing.T) {
+	t.Run("server without the method returns StatusNotImplemented", func(t *testing.T) {
+		serverConnection, clientConnection := net.Pipe()
+		server := rpc.NewServer()
+		require.NoError(t, server.RegisterName("Plugin", &legacyRPCServer{}))
+		go server.ServeConn(serverConnection)
+
+		client := rpc.NewClient(clientConnection)
+		defer client.Close()
+
+		keys, appErr := (&apiRPCClient{client: client}).KVListWithOptions(0, 10, model.PluginKVListOptions{Prefix: "p_"})
+		require.Nil(t, keys)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusNotImplemented, appErr.StatusCode)
+	})
+
+	t.Run("other RPC failures return StatusInternalServerError", func(t *testing.T) {
+		_, clientConnection := net.Pipe()
+		client := rpc.NewClient(clientConnection)
+		require.NoError(t, client.Close())
+
+		keys, appErr := (&apiRPCClient{client: client}).KVListWithOptions(0, 10, model.PluginKVListOptions{Prefix: "p_"})
+		require.Nil(t, keys)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+	})
+}
+
+type channelActionRPCImpl struct {
+	API
+	allow        bool
+	gotSessionID string
+	gotChannelID string
+	gotAction    string
+}
+
+func (c *channelActionRPCImpl) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	c.gotSessionID = sessionID
+	c.gotChannelID = channelID
+	c.gotAction = action
+	return c.allow
+}
+
+func TestHasPermissionToChannelActionRPC(t *testing.T) {
+	t.Run("returns server decision and forwards arguments over RPC", func(t *testing.T) {
+		for _, allow := range []bool{true, false} {
+			serverConnection, clientConnection := net.Pipe()
+			impl := &channelActionRPCImpl{allow: allow}
+			server := rpc.NewServer()
+			require.NoError(t, server.RegisterName("Plugin", &apiRPCServer{impl: impl}))
+			go server.ServeConn(serverConnection)
+
+			client := rpc.NewClient(clientConnection)
+			defer client.Close()
+
+			sessionID := model.NewId()
+			channelID := model.NewId()
+			action := model.AccessControlPolicyActionUploadFileAttachment
+			got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(sessionID, channelID, action)
+			require.Equal(t, allow, got)
+			require.Equal(t, sessionID, impl.gotSessionID)
+			require.Equal(t, channelID, impl.gotChannelID)
+			require.Equal(t, action, impl.gotAction)
+		}
+	})
+
+	t.Run("fails closed when server does not implement method", func(t *testing.T) {
+		serverConnection, clientConnection := net.Pipe()
+		server := rpc.NewServer()
+		require.NoError(t, server.RegisterName("Plugin", &legacyRPCServer{}))
+		go server.ServeConn(serverConnection)
+
+		client := rpc.NewClient(clientConnection)
+		defer client.Close()
+
+		got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(model.NewId(), model.NewId(), model.AccessControlPolicyActionUploadFileAttachment)
+		require.False(t, got)
+	})
+
+	t.Run("fails closed on RPC transport error", func(t *testing.T) {
+		_, clientConnection := net.Pipe()
+		client := rpc.NewClient(clientConnection)
+		require.NoError(t, client.Close())
+
+		got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(model.NewId(), model.NewId(), model.AccessControlPolicyActionUploadFileAttachment)
+		require.False(t, got)
 	})
 }

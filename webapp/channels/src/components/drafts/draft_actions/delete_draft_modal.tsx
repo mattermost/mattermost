@@ -11,7 +11,7 @@ type Props = {
     displayName: string;
     onConfirm: () => void;
     onExited: () => void;
-}
+};
 
 function DeleteDraftModal({
     displayName,
@@ -44,7 +44,7 @@ function DeleteDraftModal({
     return (
         <GenericModal
             confirmButtonText={confirmButtonText}
-            confirmButtonVariant='destructive'
+            destructive={true}
             handleCancel={noop}
             handleConfirm={onConfirm}
             modalHeaderText={title}

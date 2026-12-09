@@ -2,50 +2,52 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch, useSelector} from 'react-redux';
+import {shallowEqual, useDispatch, useSelector} from 'react-redux';
 
+import {Switch} from '@mattermost/compass-ui/components/switch';
 import {GenericModal} from '@mattermost/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Board} from '@mattermost/types/boards';
 import type {ChannelType, Channel} from '@mattermost/types/channels';
 import type {ServerError} from '@mattermost/types/errors';
+import type {NewChannelFormResult, NewChannelFormState} from '@mattermost/types/plugins';
 
 import {setNewChannelWithBoardPreference} from 'mattermost-redux/actions/boards';
 import {createChannel} from 'mattermost-redux/actions/channels';
-import {Client4} from 'mattermost-redux/client';
 import Permissions from 'mattermost-redux/constants/permissions';
 import Preferences from 'mattermost-redux/constants/preferences';
 import {areManagedCategoriesEnabled, isChannelCategorySortingEnabled, makeGetSidebarCategoryNamesForTeam} from 'mattermost-redux/selectors/entities/channel_categories';
+import {isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
 import {get as getPreference} from 'mattermost-redux/selectors/entities/preferences';
-import {haveICurrentChannelPermission} from 'mattermost-redux/selectors/entities/roles';
+import {haveICurrentChannelPermission, haveICurrentTeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import {switchToChannel} from 'actions/views/channel';
 import {closeModal} from 'actions/views/modals';
 
 import {ColorSwatch, LevelOptionLabel} from 'components/admin_console/classification_markings/classification_markings_styled';
-import {
-    CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-    CLASSIFICATIONS_GROUP_NAME,
-} from 'components/admin_console/classification_markings/utils';
 import {classificationPresetDropdownStyles} from 'components/admin_console/classification_markings/utils/preset_dropdown_styles';
 import CategorySelector from 'components/category_selector/category_selector';
+import type {ChannelAttributeSelection} from 'components/channel_attributes/channel_attributes_form';
+import ChannelAttributesForm from 'components/channel_attributes/channel_attributes_form';
 import ChannelNameFormField from 'components/channel_name_form_field/channel_name_form_field';
 import {
     CHANNEL_BANNER_MAX_CHARACTER_LIMIT,
     CHANNEL_BANNER_MIN_CHARACTER_LIMIT,
 } from 'components/channel_settings_modal/channel_settings_configuration_tab';
 import useClassificationMarkings from 'components/common/hooks/useClassificationMarkings';
+import useRequiredChannelAttributesToAsk from 'components/common/hooks/useRequiredChannelAttributesToAsk';
 import DropdownInput from 'components/dropdown_input';
 import type {ValueType} from 'components/dropdown_input';
 import type {TextboxElement} from 'components/textbox';
-import Toggle from 'components/toggle';
 import AdvancedTextbox from 'components/widgets/advanced_textbox/advanced_textbox';
 import Input from 'components/widgets/inputs/input/input';
 import PublicPrivateSelector from 'components/widgets/public-private-selector/public-private-selector';
+import type {PluginOptionButtonProps} from 'components/widgets/public-private-selector/public-private-selector';
 
 import Pluggable from 'plugins/pluggable';
 import Constants, {ModalIdentifiers} from 'utils/constants';
@@ -68,6 +70,10 @@ export function getChannelTypeFromPermissions(canCreatePublicChannel: boolean, c
     return channelType as ChannelType;
 }
 
+function isBuiltInType(t: string): t is ChannelType {
+    return t === Constants.OPEN_CHANNEL || t === Constants.PRIVATE_CHANNEL;
+}
+
 const enum ServerErrorId {
     CHANNEL_URL_SIZE = 'model.channel.is_valid.1_or_more.app_error',
     CHANNEL_UPDATE_EXISTS = 'store.sql_channel.update.exists.app_error',
@@ -75,7 +81,24 @@ const enum ServerErrorId {
     CHANNEL_PURPOSE_SIZE = 'model.channel.is_valid.purpose.app_error',
 }
 
-const NewChannelModal = () => {
+export type Props = {
+
+    /**
+     * Offers only the channel types this plugin registered, without Public and Private Channel,
+     * so a plugin can open the modal for its own kind of channel (Boards' "Create new board").
+     */
+    channelTypePluginId?: string;
+
+    /** Wording for that kind of channel, in place of the channel wording. */
+    modalHeaderText?: string;
+    nameLabel?: string;
+    namePlaceholder?: string;
+    purposeLabel?: string;
+    purposeHelpText?: string;
+    categoryHelpText?: string;
+};
+
+const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, namePlaceholder, purposeLabel, purposeHelpText, categoryHelpText}: Props = {}) => {
     const intl = useIntl();
     const {formatMessage} = intl;
 
@@ -89,7 +112,42 @@ const NewChannelModal = () => {
     const showManagedCategorySelector = useSelector(areManagedCategoriesEnabled);
     const dispatch = useDispatch();
 
-    const [type, setType] = useState(getChannelTypeFromPermissions(canCreatePublicChannel, canCreatePrivateChannel));
+    const availableOptions = useSelector(
+        (state: GlobalState) => (state.plugins.components.ChannelTypeOption || []).filter((o) => {
+            const offered = channelTypePluginId ? o.pluginId === channelTypePluginId : o.showInNewChannelModal !== false;
+            if (!offered) {
+                return false;
+            }
+            try {
+                return o.isAvailable(state);
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.error(`ChannelTypeOption ${o.pluginId}:${o.id} isAvailable threw`, e);
+                return false;
+            }
+        }),
+        shallowEqual,
+    );
+
+    const [type, setType] = useState<string>(() => (channelTypePluginId ? availableOptions[0]?.id ?? '' : getChannelTypeFromPermissions(canCreatePublicChannel, canCreatePrivateChannel)));
+
+    // Discoverable Private Channels — only available when the FF is on AND the
+    // creator has the team-scope discoverability permission (the server
+    // applies the same check on createChannel with discoverable=true). The
+    // toggle is hidden entirely otherwise so a user without permission
+    // doesn't see a control they can't exercise.
+    const discoverableFeatureEnabled = useSelector(isDiscoverableChannelsEnabled);
+    const canCreateDiscoverableChannel = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_PRIVATE_CHANNEL_DISCOVERABILITY));
+    const showDiscoverableOption = discoverableFeatureEnabled && canCreateDiscoverableChannel && type === Constants.PRIVATE_CHANNEL;
+    const [discoverable, setDiscoverable] = useState(false);
+    const discoverableTitle = formatMessage({
+        id: 'channel_settings.discoverable.title',
+        defaultMessage: 'Discoverable (Users can request to join)',
+    });
+    const discoverableDescription = formatMessage({
+        id: 'channel_settings.discoverable.description',
+        defaultMessage: 'Non-members can see this channel in Browse Channels, the channel switcher, and shared permalinks. Message contents stay hidden until they join.',
+    });
     const [displayName, setDisplayName] = useState('');
     const [url, setURL] = useState('');
     const [purpose, setPurpose] = useState('');
@@ -102,7 +160,38 @@ const NewChannelModal = () => {
 
     const classification = useClassificationMarkings();
     const isSystemAdmin = useSelector(isCurrentUserSystemAdmin);
-    const canManageClassification = classification.available && isSystemAdmin;
+
+    const {fields: assignableAttributeFields, enabled: channelAttributesEnabled, loading: channelAttributesLoading} = useRequiredChannelAttributesToAsk({teamId: currentTeamId ?? ''});
+
+    // Superseded by the generic section while the flag is on, so classification has
+    // one control here rather than two.
+    const canManageClassification = classification.available && isSystemAdmin && !channelAttributesEnabled;
+    const [attributeValues, setAttributeValues] = useState<ChannelAttributeSelection>({});
+
+    const missingRequiredAttributes = useMemo(() => {
+        return assignableAttributeFields.filter((field) => {
+            if (!isPropertyFieldRequired(field)) {
+                return false;
+            }
+            const value = attributeValues[field.id];
+            if (Array.isArray(value)) {
+                return value.length === 0;
+            }
+            return !value;
+        });
+    }, [assignableAttributeFields, attributeValues]);
+
+    const handleAttributeChange = useCallback((fieldId: string, value: string | string[] | undefined) => {
+        setAttributeValues((current) => {
+            const next = {...current};
+            if (value === undefined) {
+                Reflect.deleteProperty(next, fieldId);
+            } else {
+                next[fieldId] = value;
+            }
+            return next;
+        });
+    }, []);
     const [classificationEnabled, setClassificationEnabled] = useState(false);
     const [selectedClassificationId, setSelectedClassificationId] = useState('');
     const [bannerText, setBannerText] = useState('');
@@ -146,6 +235,21 @@ const NewChannelModal = () => {
 
     const [canCreateFromPluggable, setCanCreateFromPluggable] = useState(true);
     const [actionFromPluggable, setActionFromPluggable] = useState<((currentTeamId: string, channelId: string) => Promise<Board>) | undefined>(undefined);
+    const [pluginCanCreate, setPluginCanCreate] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const activePluginOption = availableOptions.find((o) => o.id === type);
+
+    // The plugin's options can become available after the modal opens (its status loads late).
+    const firstOptionId = availableOptions[0]?.id;
+    useEffect(() => {
+        if (channelTypePluginId && !activePluginOption && firstOptionId) {
+            setType(firstOptionId);
+
+            // As on a type change: the gate belonged to the option that went away.
+            setPluginCanCreate(true);
+        }
+    }, [channelTypePluginId, activePluginOption, firstOptionId]);
 
     const handleURLChange = useCallback((newURL: string) => {
         setURL(newURL);
@@ -157,67 +261,122 @@ const NewChannelModal = () => {
             return;
         }
 
-        const channel: Channel = {
-            team_id: currentTeamId,
-            name: url,
-            display_name: displayName,
-            purpose,
-            header: '',
-            type,
-            create_at: 0,
-            creator_id: '',
-            delete_at: 0,
-            group_constrained: false,
-            id: '',
-            last_post_at: 0,
-            last_root_post_at: 0,
-            scheme_id: '',
-            update_at: 0,
-            default_category_name: defaultCategoryName,
-            managed_category_name: managedCategoryName,
-            ...(classificationEnabled && selectedClassificationId && bannerText ? {
-                banner_info: {
-                    enabled: true,
-                    text: bannerText,
-                    background_color: selectedClassificationLevel?.color || '',
-                },
-            } : {}),
-        };
+        if (isBuiltInType(type)) {
+            // Sent with the channel rather than written afterwards, so the server
+            // can refuse a channel that would not meet its own requirements.
+            const propertyValues = [
+                ...(classificationEnabled && selectedClassificationId && classification.channelField && bannerText ? [{
+                    field_id: classification.channelField.id,
+                    value: selectedClassificationId,
+                }] : []),
+                ...Object.entries(attributeValues).map(([fieldId, value]) => ({field_id: fieldId, value})),
+            ];
 
-        try {
-            const {data: newChannel, error} = await dispatch(createChannel(channel, ''));
-            if (error) {
-                onCreateChannelError(error);
+            const channel: Channel = {
+                team_id: currentTeamId,
+                name: url,
+                display_name: displayName,
+                purpose,
+                header: '',
+                type,
+                create_at: 0,
+                creator_id: '',
+                delete_at: 0,
+                group_constrained: false,
+                id: '',
+                last_post_at: 0,
+                last_root_post_at: 0,
+                scheme_id: '',
+                update_at: 0,
+                default_category_name: defaultCategoryName,
+                managed_category_name: managedCategoryName,
+
+                // Only send `discoverable: true` when the toggle is actually
+                // rendered (private + FF on + has permission) AND the user
+                // checked it. The server rejects discoverable=true on a public
+                // channel; we never include the field for OPEN_CHANNEL.
+                ...(showDiscoverableOption && discoverable ? {discoverable: true} : {}),
+                ...(classificationEnabled && selectedClassificationId && bannerText ? {
+
+                    // Leave banner_info disabled: the classification banner renders
+                    // off the property value, not banner_info.enabled.
+                    banner_info: {
+                        enabled: true,
+                        text: bannerText,
+                        background_color: selectedClassificationLevel?.color || '',
+                    },
+                } : {}),
+                ...(propertyValues.length > 0 ? {property_values: propertyValues} : {}),
+            };
+
+            try {
+                const {data: newChannel, error} = await dispatch(createChannel(channel, ''));
+                if (error) {
+                    onCreateChannelError(error);
+                    return;
+                }
+
+                handleOnModalCancel();
+
+                // If template selected, create a new board from this template
+                if (canCreateFromPluggable && createBoardFromChannelPlugin) {
+                    try {
+                        addBoardToChannel(newChannel!.id);
+                    } catch (e: any) {
+                        // eslint-disable-next-line no-console
+                        console.log(e.message);
+                    }
+                }
+                dispatch(switchToChannel(newChannel!));
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.error('NewChannelModal builtin creation failed', e);
+                onCreateChannelError({message: formatMessage({id: 'channel_modal.error.generic', defaultMessage: 'Something went wrong. Please try again.'})});
+            }
+        } else if (activePluginOption) {
+            const genericError = formatMessage({id: 'channel_modal.error.generic', defaultMessage: 'Something went wrong. Please try again.'});
+            setIsSubmitting(true);
+            let result: NewChannelFormResult | undefined;
+            try {
+                result = await activePluginOption.onCreate(formState);
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} onCreate threw`, e);
+                setServerError(genericError);
+            } finally {
+                setIsSubmitting(false);
+            }
+            if (!result || typeof result !== 'object') {
                 return;
             }
-
-            if (classificationEnabled && selectedClassificationId && classification.channelField && bannerText) {
-                try {
-                    await Client4.patchPropertyValues(
-                        CLASSIFICATIONS_GROUP_NAME,
-                        CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-                        newChannel!.id,
-                        [{field_id: classification.channelField.id, value: selectedClassificationId}],
-                    );
-                } catch {
-                    // Classification save failure should not block channel creation
-                }
+            if (result.status === 'created' && !result.channel) {
+                // eslint-disable-next-line no-console
+                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
+                setServerError(genericError);
+                return;
             }
-
-            handleOnModalCancel();
-
-            // If template selected, create a new board from this template
-            if (canCreateFromPluggable && createBoardFromChannelPlugin) {
-                try {
-                    addBoardToChannel(newChannel!.id);
-                } catch (e: any) {
-                    // eslint-disable-next-line no-console
-                    console.log(e.message);
-                }
+            if (result.status === 'error' && typeof result.message !== 'string') {
+                // eslint-disable-next-line no-console
+                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
+                setServerError(genericError);
+                return;
             }
-            dispatch(switchToChannel(newChannel!));
-        } catch (e) {
-            onCreateChannelError({message: formatMessage({id: 'channel_modal.error.generic', defaultMessage: 'Something went wrong. Please try again.'})});
+            switch (result.status) {
+            case 'created':
+                dispatch(switchToChannel(result.channel));
+                handleOnModalCancel();
+                break;
+            case 'deferred':
+                handleOnModalCancel();
+                break;
+            case 'error':
+                setServerError(result.message);
+                break;
+            default:
+                // eslint-disable-next-line no-console
+                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned unrecognized status`, result);
+                setServerError(genericError);
+            }
         }
     };
 
@@ -286,10 +445,14 @@ const NewChannelModal = () => {
         }
     };
 
-    const handleOnTypeChange = useCallback((channelType: ChannelType) => {
+    const handleOnTypeChange = useCallback((channelType: string) => {
+        if (isSubmitting) {
+            return;
+        }
         setType(channelType);
         setServerError('');
-    }, []);
+        setPluginCanCreate(true);
+    }, [isSubmitting]);
 
     const handleOnPurposeChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         e.preventDefault();
@@ -305,8 +468,41 @@ const NewChannelModal = () => {
         e.stopPropagation();
     };
 
+    const hasValidType = isBuiltInType(type) || Boolean(activePluginOption);
+    const pluginCreateGate = isBuiltInType(type) ? canCreateFromPluggable : pluginCanCreate;
     const classificationValid = !classificationEnabled || (Boolean(selectedClassificationId) && bannerText.trim().length > 0);
-    const canCreate = displayName && !urlError && type && !purposeError && !serverError && canCreateFromPluggable && !channelInputError && classificationValid;
+
+    // Enforced by the dialog, not the server: POST /channels cannot carry values, so
+    // a failed write still leaves a channel short of its own requirement.
+    const requiredAttributesFilled = !isBuiltInType(type) || missingRequiredAttributes.length === 0;
+
+    const hasCompleteForm = Boolean(displayName) && hasValidType && classificationValid && requiredAttributesFilled;
+    const hasNoErrors = !urlError && !purposeError && !serverError && !channelInputError;
+
+    // Attribute definitions gate submission: until they load the form is missing
+    // controls the user may still need to fill in.
+    const canSubmit = pluginCreateGate && !isSubmitting && !channelAttributesLoading;
+
+    const canCreate = hasCompleteForm && hasNoErrors && canSubmit;
+
+    const pluginOptions = useMemo<PluginOptionButtonProps[]>(() => availableOptions.map((o) => ({
+        id: o.id,
+        label: o.label,
+        description: o.description,
+        icon: o.icon,
+    })), [availableOptions]);
+
+    const formState = useMemo<NewChannelFormState>(() => ({
+        teamId: currentTeamId ?? '',
+        displayName,
+        url,
+        purpose,
+        type,
+        defaultCategoryName,
+        managedCategoryName,
+        classificationId: classificationEnabled ? selectedClassificationId : undefined,
+        bannerText: classificationEnabled ? bannerText : undefined,
+    }), [currentTeamId, displayName, url, purpose, type, defaultCategoryName, managedCategoryName, classificationEnabled, selectedClassificationId, bannerText]);
 
     const newBoardInfoIcon = (
         <WithTooltip
@@ -315,7 +511,7 @@ const NewChannelModal = () => {
                     <div className='title'>
                         <FormattedMessage
                             id={'channel_modal.create_board.tooltip_title'}
-                            defaultMessage={'Manage your task with a board'}
+                            defaultMessage={'Manage your tasks with a board'}
                         />
                     </div>
                     <div className='description'>
@@ -331,12 +527,18 @@ const NewChannelModal = () => {
         </WithTooltip>
     );
 
+    let confirmButtonText: React.ReactNode = activePluginOption?.createButtonText ?? formatMessage({id: 'channel_modal.createNew', defaultMessage: 'Create channel'});
+    if (isSubmitting) {
+        confirmButtonText = formatMessage({id: 'channel_modal.creating', defaultMessage: 'Creating...'});
+    }
+
     return (
         <GenericModal
             id='new-channel-modal'
             className='new-channel-modal'
-            modalHeaderText={formatMessage({id: 'channel_modal.modalTitle', defaultMessage: 'Create a new channel'})}
-            confirmButtonText={formatMessage({id: 'channel_modal.createNew', defaultMessage: 'Create channel'})}
+            modalHeaderText={modalHeaderText ?? formatMessage({id: 'channel_modal.modalTitle', defaultMessage: 'Create a new channel'})}
+            confirmButtonText={confirmButtonText}
+            isConfirmLoading={isSubmitting}
             cancelButtonText={formatMessage({id: 'channel_modal.cancel', defaultMessage: 'Cancel'})}
             errorText={serverError}
             isConfirmDisabled={!canCreate}
@@ -351,7 +553,8 @@ const NewChannelModal = () => {
                 <ChannelNameFormField
                     value={displayName}
                     name='new-channel-modal-name'
-                    placeholder={formatMessage({id: 'channel_modal.name.placeholder', defaultMessage: 'Enter a name for your new channel'})}
+                    label={nameLabel}
+                    placeholder={namePlaceholder ?? formatMessage({id: 'channel_modal.name.placeholder', defaultMessage: 'Enter a name for your new channel'})}
                     onDisplayNameChange={setDisplayName}
                     onURLChange={handleURLChange}
                     onErrorStateChange={setChannelInputError}
@@ -370,8 +573,29 @@ const NewChannelModal = () => {
                         description: formatMessage({id: 'channel_modal.type.private.description', defaultMessage: 'Only invited members'}),
                         disabled: !canCreatePrivateChannel,
                     }}
+                    pluginOptions={pluginOptions}
+                    hideBuiltInOptions={Boolean(channelTypePluginId)}
                     onChange={handleOnTypeChange}
                 />
+                {showDiscoverableOption && (
+                    <div
+                        className='new-channel-modal-discoverable'
+                        data-testid='new-channel-discoverable-section'
+                    >
+                        <Switch
+                            id='newChannelDiscoverableToggle'
+                            size='medium'
+                            checked={discoverable}
+                            onChange={() => setDiscoverable((v) => !v)}
+                            data-testid='newChannelDiscoverableToggle'
+                            tabIndex={0}
+                            semiBold={true}
+                            secondaryLabel={discoverableDescription}
+                        >
+                            {discoverableTitle}
+                        </Switch>
+                    </div>
+                )}
                 {showDefaultCategorySelector && (
                     <div className='new-channel-modal-managed-category'>
                         <CategorySelector
@@ -379,7 +603,7 @@ const NewChannelModal = () => {
                             onChange={setDefaultCategoryName}
                             getOptions={getSidebarCategoryNamesForTeam.current}
                             menuPortalTargetId='new-channel-modal'
-                            helpText={formatMessage({id: 'default_category.help_text', defaultMessage: 'Sets the default sidebar category for users when they join the channel.'})}
+                            helpText={categoryHelpText ?? formatMessage({id: 'default_category.help_text', defaultMessage: 'Sets the default sidebar category for users when they join the channel.'})}
                         />
                     </div>
                 )}
@@ -402,7 +626,7 @@ const NewChannelModal = () => {
                         value={purpose}
                         onChange={handleOnPurposeChange}
                         onKeyDown={handleOnPurposeKeyDown}
-                        label={formatMessage({id: 'channel_modal.purpose.label', defaultMessage: 'Channel Purpose'})}
+                        label={purposeLabel ?? formatMessage({id: 'channel_modal.purpose.label', defaultMessage: 'Channel Purpose'})}
                         placeholder={formatMessage({id: 'channel_modal.purpose.placeholder', defaultMessage: 'Enter a purpose for this channel (optional)'})}
                         maxLength={Constants.MAX_CHANNELPURPOSE_LENGTH}
                         autoComplete='off'
@@ -417,11 +641,11 @@ const NewChannelModal = () => {
                     ) : (
                         <div className='new-channel-modal-purpose-info'>
                             <span>
-                                {formatMessage({id: 'channel_modal.purpose.info', defaultMessage: 'This will be displayed when browsing for channels.'})}
+                                {purposeHelpText ?? formatMessage({id: 'channel_modal.purpose.info', defaultMessage: 'This will be displayed when browsing for channels.'})}
                             </span>
                         </div>
                     )}
-                    {createBoardFromChannelPlugin &&
+                    {createBoardFromChannelPlugin && isBuiltInType(type) &&
                         <Pluggable
                             pluggableName='CreateBoardFromTemplate'
                             setCanCreate={setCanCreateFromPluggable}
@@ -441,13 +665,14 @@ const NewChannelModal = () => {
                                     />
                                 </h4>
                             </div>
-                            <Toggle
+                            <Switch
                                 id='channelClassificationToggle'
-                                toggled={classificationEnabled}
-                                onToggle={() => setClassificationEnabled(!classificationEnabled)}
-                                toggleClassName='btn-toggle-primary'
-                                size='btn-md'
-                                ariaLabel={formatMessage({id: 'channel_modal.classification.toggle_label', defaultMessage: 'Channel classification'})}
+                                size='medium'
+                                checked={classificationEnabled}
+                                onChange={() => setClassificationEnabled(!classificationEnabled)}
+                                data-testid='channelClassificationToggle-button'
+                                tabIndex={0}
+                                aria-label={formatMessage({id: 'channel_modal.classification.toggle_label', defaultMessage: 'Channel classification'})}
                             />
                         </div>
                         <p className='new-channel-modal-classification__description'>
@@ -509,6 +734,20 @@ const NewChannelModal = () => {
                             </div>
                         )}
                     </div>
+                )}
+                {isBuiltInType(type) && (
+                    <ChannelAttributesForm
+                        fields={assignableAttributeFields}
+                        values={attributeValues}
+                        onChange={handleAttributeChange}
+                        disabled={isSubmitting}
+                    />
+                )}
+                {activePluginOption?.extraContent && (
+                    <activePluginOption.extraContent
+                        formState={formState}
+                        setCanCreate={setPluginCanCreate}
+                    />
                 )}
             </div>
         </GenericModal>

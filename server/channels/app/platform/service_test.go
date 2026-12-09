@@ -4,7 +4,8 @@
 package platform
 
 import (
-	"math/rand"
+	"cmp"
+	"math/rand/v2"
 	"net/http"
 	"os"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/markdown"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
@@ -41,10 +43,7 @@ func TestSetLicenseOnStart(t *testing.T) {
 
 	*cfg.ServiceSettings.LicenseFileLocation = f.Name()
 
-	driverName := os.Getenv("MM_SQLSETTINGS_DRIVERNAME")
-	if driverName == "" {
-		driverName = model.DatabaseDriverPostgres
-	}
+	driverName := cmp.Or(os.Getenv("MM_SQLSETTINGS_DRIVERNAME"), model.DatabaseDriverPostgres)
 	cfg.SqlSettings = *storetest.MakeSqlSettings(driverName)
 
 	configStore := config.NewTestMemoryStore()
@@ -54,6 +53,7 @@ func TestSetLicenseOnStart(t *testing.T) {
 	_, err = New(
 		ServiceConfig{},
 		ConfigStore(configStore),
+		DisableGlobalLogger(),
 	)
 	require.NoError(t, err)
 }
@@ -62,10 +62,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 	mainHelper.Parallel(t)
 	cfg := model.Config{}
 	cfg.SetDefaults()
-	driverName := os.Getenv("MM_SQLSETTINGS_DRIVERNAME")
-	if driverName == "" {
-		driverName = model.DatabaseDriverPostgres
-	}
+	driverName := cmp.Or(os.Getenv("MM_SQLSETTINGS_DRIVERNAME"), model.DatabaseDriverPostgres)
 	cfg.SqlSettings = *storetest.MakeSqlSettings(driverName)
 	cfg.SqlSettings.DataSourceReplicas = []string{*cfg.SqlSettings.DataSource}
 	cfg.SqlSettings.DataSourceSearchReplicas = []string{*cfg.SqlSettings.DataSource}
@@ -77,6 +74,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 		ps, err := New(
 			ServiceConfig{},
 			ConfigStore(configStore),
+			DisableGlobalLogger(),
 		)
 		require.NoError(t, err)
 		require.Same(t, ps.sqlStore.GetMaster(), ps.sqlStore.GetReplica())
@@ -90,6 +88,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 		ps, err := New(
 			ServiceConfig{},
 			ConfigStore(configStore),
+			DisableGlobalLogger(),
 			func(ps *PlatformService) error {
 				ps.licenseValue.Store(model.NewTestLicense())
 				return nil
@@ -107,6 +106,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 		ps, err := New(
 			ServiceConfig{},
 			ConfigStore(configStore),
+			DisableGlobalLogger(),
 		)
 		require.NoError(t, err)
 		require.Same(t, ps.sqlStore.GetMaster(), ps.sqlStore.GetSearchReplicaX())
@@ -120,6 +120,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 		ps, err := New(
 			ServiceConfig{},
 			ConfigStore(configStore),
+			DisableGlobalLogger(),
 			func(ps *PlatformService) error {
 				ps.licenseValue.Store(model.NewTestLicense())
 				return nil
@@ -204,13 +205,12 @@ func TestShutdown(t *testing.T) {
 	mainHelper.Parallel(t)
 	t.Run("should shutdown gracefully", func(t *testing.T) {
 		th := Setup(t)
-		rand.Seed(time.Now().UnixNano())
 
 		// we create plenty of go routines to make sure we wait for all of them
 		// to finish before shutting down
 		for range 1000 {
 			th.Service.Go(func() {
-				time.Sleep(time.Millisecond * time.Duration(rand.Intn(20)))
+				time.Sleep(time.Millisecond * time.Duration(rand.IntN(20)))
 			})
 		}
 
@@ -248,4 +248,16 @@ func TestDatabaseTypeAndMattermostVersion(t *testing.T) {
 	// It's hard to check whether the schema version is correct or not.
 	// So, we just check if it's greater than 1.
 	assert.GreaterOrEqual(t, schemaVersion, strconv.Itoa(1))
+}
+
+func TestNewSyncsMarkdownMaxLenWithMaxPostSize(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	// markdown.SetMaxPostRunes is package-global; parallel tests (including
+	// markdown's own tests) can overwrite it between Setup and this check.
+	require.Eventually(t, func() bool {
+		maxPostSize := th.Service.MaxPostSize()
+		return markdown.MaxLen() == 4*maxPostSize
+	}, 5*time.Second, 10*time.Millisecond)
 }

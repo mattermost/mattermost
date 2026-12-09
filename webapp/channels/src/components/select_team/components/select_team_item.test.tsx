@@ -18,56 +18,6 @@ describe('components/select_team/components/SelectTeamItem', () => {
         canJoinPrivateTeams: false,
     };
 
-    test('should match snapshot, on public joinable', () => {
-        const {container} = renderWithContext(<SelectTeamItem {...baseProps}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, on public not joinable', () => {
-        const props = {...baseProps, canJoinPublicTeams: false};
-        const {container} = renderWithContext(
-            <SelectTeamItem {...props}/>,
-        );
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, on private joinable', () => {
-        const props = {...baseProps, team: {...baseProps.team, allow_open_invite: false}, canJoinPrivateTeams: true};
-        const {container} = renderWithContext(
-            <SelectTeamItem {...props}/>,
-        );
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, on private not joinable', () => {
-        const props = {...baseProps, team: {...baseProps.team, allow_open_invite: false}};
-        const {container} = renderWithContext(
-            <SelectTeamItem {...props}/>,
-        );
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, on loading', () => {
-        const props = {...baseProps, loading: true};
-        const {container} = renderWithContext(
-            <SelectTeamItem {...props}/>,
-        );
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, with description', () => {
-        // Suppress console error for ref warning from WithTooltip component
-        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
-        const props = {...baseProps, team: {...baseProps.team, description: 'description'}};
-        const {container} = renderWithContext(
-            <SelectTeamItem {...props}/>,
-        );
-        expect(container).toMatchSnapshot();
-
-        consoleSpy.mockRestore();
-    });
-
     test('should call onTeamClick on click when joinable', async () => {
         const onTeamClick = jest.fn();
         const props = {...baseProps, onTeamClick};
@@ -87,5 +37,19 @@ describe('components/select_team/components/SelectTeamItem', () => {
         );
         await userEvent.click(screen.getByRole('link'));
         expect(onTeamClick).not.toHaveBeenCalled();
+    });
+
+    test('shows the Recommended chip with an accessible label when the team is recommended', () => {
+        const props = {...baseProps, team: {...baseProps.team, recommended: true} as Team};
+        renderWithContext(<SelectTeamItem {...props}/>);
+
+        expect(screen.getByText('Recommended')).toBeInTheDocument();
+        expect(screen.getByLabelText('Recommended based on your attributes')).toBeInTheDocument();
+    });
+
+    test('does not show the Recommended chip when the team is not recommended', () => {
+        renderWithContext(<SelectTeamItem {...baseProps}/>);
+
+        expect(screen.queryByText('Recommended')).not.toBeInTheDocument();
     });
 });

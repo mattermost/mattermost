@@ -9,7 +9,7 @@ import type {Command} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 
 import DeleteIntegrationLink from './delete_integration_link';
 
@@ -28,12 +28,12 @@ type Props = {
     /**
      * The function to call when Regenerate Token link is clicked
      */
-    onRegenToken: (command: Command) => void ;
+    onRegenToken: (command: Command) => void;
 
     /**
      * The function to call when Delete link is clicked
      */
-    onDelete: (command: Command) => void ;
+    onDelete: (command: Command) => void;
 
     /**
      * Set to filter command, comes from BackstageList
@@ -49,7 +49,7 @@ type Props = {
      * Set to show edit link
      */
     canChange: boolean;
-}
+};
 
 export function matchesFilter(command: Command, filter?: string) {
     if (!filter) {
@@ -169,12 +169,15 @@ export default class InstalledCommand extends React.PureComponent<Props> {
                                     token: <code>{commandToken}</code>,
                                 }}
                             />
-                            <CopyText
+                            <CopyButton
                                 label={defineMessage({
                                     id: 'integrations.copy_token',
                                     defaultMessage: 'Copy Token',
                                 })}
-                                value={commandToken}
+                                content={commandToken}
+                                className='ml-2'
+                                iconButtonProps={{size: 'x-small'}}
+                                testId='copyText'
                             />
                         </span>
                     </div>

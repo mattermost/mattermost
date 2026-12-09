@@ -29,6 +29,8 @@ type notificationType string
 type pushJWTClaims struct {
 	AckId    string `json:"ack_id"`
 	DeviceId string `json:"device_id"`
+	// set only for session wipe pushes; VerifyWipeSignature rejects signatures without it
+	UserId string `json:"user_id,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -92,15 +94,51 @@ func (a *App) sendPushNotificationSync(rctx request.CTX, post *model.Post, user 
 
 func (a *App) sendPushNotificationToAllSessions(rctx request.CTX, msg *model.PushNotification, userID string, skipSessionId string) *model.AppError {
 	rejectionReason := ""
-	a.ch.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
+
+	if msg == nil {
+		a.CountNotificationReason(model.NotificationStatusError, model.NotificationTypePush, model.NotificationReasonParseError, model.NotificationNoPlatform)
+		rctx.Logger().LogM(mlog.MlvlNotificationError, "Failed to parse push notification",
+			mlog.String("type", model.NotificationTypePush),
+			mlog.String("status", model.NotificationStatusError),
+			mlog.String("reason", model.NotificationReasonParseError),
+			mlog.String("user_id", userID),
+		)
+		return model.NewAppError(
+			"pushNotification",
+			"api.push_notifications.message.parse.app_error",
+			nil,
+			"",
+			http.StatusBadRequest,
+		)
+	}
+
+	originalTransportType := msg.Transport
+	originalMessage := msg.DeepCopy()
+	a.ch.RunMultiHook(func(hooks plugin.Hooks, manifest *model.Manifest) bool {
 		var replacementNotification *model.PushNotification
 		replacementNotification, rejectionReason = hooks.NotificationWillBePushed(msg, userID)
 		if rejectionReason != "" {
-			rctx.Logger().Info("Notification cancelled by plugin.", mlog.String("rejection reason", rejectionReason))
+			rctx.Logger().Info("Notification cancelled by plugin.",
+				mlog.String("rejection_reason", rejectionReason),
+				mlog.String("plugin_id", manifest.Id),
+				mlog.String("user_id", userID),
+				mlog.String("channel_id", msg.ChannelId))
 			return false
 		}
 		if replacementNotification != nil {
 			msg = replacementNotification
+
+			if msg.Transport != originalTransportType {
+				// Plugins that don't know about the updated model.PushNotification struct will incorrectly zero the Transport field,
+				// triggering a standard transport by mistake. For now, we disallow plugins touching the transport type.
+				rctx.Logger().Debug("Notification transport type changed by plugin, resetting original value", mlog.String("original_transport_type", originalTransportType), mlog.String("transport_type", msg.Transport))
+				msg.Transport = originalTransportType
+			}
+
+			rctx.Logger().Info("Notification modified by plugin.",
+				mlog.String("plugin_id", manifest.Id),
+				mlog.String("user_id", userID),
+				mlog.String("channel_id", msg.ChannelId))
 		}
 		return true
 	}, plugin.NotificationWillBePushedID)
@@ -131,22 +169,7 @@ func (a *App) sendPushNotificationToAllSessions(rctx request.CTX, msg *model.Pus
 		return appErr
 	}
 
-	if msg == nil {
-		a.CountNotificationReason(model.NotificationStatusError, model.NotificationTypePush, model.NotificationReasonParseError, model.NotificationNoPlatform)
-		rctx.Logger().LogM(mlog.MlvlNotificationError, "Failed to parse push notification",
-			mlog.String("type", model.NotificationTypePush),
-			mlog.String("status", model.NotificationStatusError),
-			mlog.String("reason", model.NotificationReasonParseError),
-			mlog.String("user_id", userID),
-		)
-		return model.NewAppError(
-			"pushNotification",
-			"api.push_notifications.message.parse.app_error",
-			nil,
-			"",
-			http.StatusBadRequest,
-		)
-	}
+	recordDelivery := true
 
 	for _, session := range sessions {
 		// Don't send notifications to this session if it's expired or we want to skip it
@@ -158,13 +181,42 @@ func (a *App) sendPushNotificationToAllSessions(rctx request.CTX, msg *model.Pus
 				mlog.String("reason", model.NotificationReasonSessionExpired),
 				mlog.String("user_id", session.UserId),
 				mlog.String("session_id", session.Id),
+				mlog.String("device_id", model.RedactDeviceId(session.DeviceId)),
 			)
 			continue
 		}
 
 		// We made a copy to avoid decoding and parsing all the time
 		tmpMessage := msg.DeepCopy()
-		tmpMessage.SetDeviceIdAndPlatform(session.DeviceId)
+
+		standardUsable := session.DeviceId != "" && session.Props[model.SessionPropLastRemovedDeviceId] != session.DeviceId
+		voIPUsable := session.VoIPDeviceId != "" && session.Props[model.SessionPropLastRemovedVoIPDeviceId] != session.VoIPDeviceId
+
+		var deviceId string
+		if tmpMessage.Transport == model.PushTransportVoIP {
+			switch {
+			case voIPUsable:
+				deviceId = session.VoIPDeviceId
+			case standardUsable:
+				// VoIP token not set or dead but standard is alive — downgrade so the
+				// caller still surfaces as a chat-style alert.
+				tmpMessage.Transport = model.PushTransportStandard
+				deviceId = session.DeviceId
+			default:
+				a.CountNotificationReason(model.NotificationStatusNotSent, model.NotificationTypePush, model.NotificationReasonSessionExpired, tmpMessage.Platform)
+				continue
+			}
+		} else {
+			if !standardUsable {
+				// No live standard token. Don't fall back to the VoIP token
+				// for non-call pushes — the user explicitly opted out of
+				// chat alerts (the "silence chat, keep ringing" case).
+				a.CountNotificationReason(model.NotificationStatusNotSent, model.NotificationTypePush, model.NotificationReasonSessionExpired, tmpMessage.Platform)
+				continue
+			}
+			deviceId = session.DeviceId
+		}
+		tmpMessage.SetDeviceIdAndPlatform(deviceId)
 		tmpMessage.AckId = model.NewId()
 		signature, err := jwt.NewWithClaims(jwt.SigningMethodES256, pushJWTClaims{
 			AckId:    tmpMessage.AckId,
@@ -172,12 +224,13 @@ func (a *App) sendPushNotificationToAllSessions(rctx request.CTX, msg *model.Pus
 		}).SignedString(a.AsymmetricSigningKey())
 		if err != nil {
 			rctx.Logger().LogM(mlog.MlvlNotificationError, "Notification error",
-				mlog.String("ackId", tmpMessage.AckId),
+				mlog.String("ack_id", tmpMessage.AckId),
 				mlog.String("type", tmpMessage.Type),
-				mlog.String("userId", session.UserId),
-				mlog.String("postId", tmpMessage.PostId),
-				mlog.String("channelId", tmpMessage.ChannelId),
-				mlog.String("deviceId", tmpMessage.DeviceId),
+				mlog.String("user_id", session.UserId),
+				mlog.String("post_id", tmpMessage.PostId),
+				mlog.String("channel_id", tmpMessage.ChannelId),
+				mlog.String("session_id", session.Id),
+				mlog.String("device_id", model.RedactDeviceId(tmpMessage.DeviceId)),
 				mlog.String("status", err.Error()),
 			)
 			continue
@@ -197,19 +250,30 @@ func (a *App) sendPushNotificationToAllSessions(rctx request.CTX, msg *model.Pus
 				mlog.String("reason", reason),
 				mlog.String("ack_id", tmpMessage.AckId),
 				mlog.String("push_type", tmpMessage.Type),
+				mlog.String("transport", string(tmpMessage.Transport)),
+				mlog.String("sub_type", string(tmpMessage.SubType)),
 				mlog.String("user_id", session.UserId),
-				mlog.String("device_id", tmpMessage.DeviceId),
+				mlog.String("session_id", session.Id),
+				mlog.String("device_id", model.RedactDeviceId(tmpMessage.DeviceId)),
 				mlog.Err(err),
 			)
 			continue
+		}
+
+		if recordDelivery {
+			a.RecordPushDelivery(rctx, userID, originalMessage)
+			recordDelivery = false
 		}
 
 		rctx.Logger().LogM(mlog.MlvlNotificationTrace, "Notification sent to push proxy",
 			mlog.String("type", model.NotificationTypePush),
 			mlog.String("ack_id", tmpMessage.AckId),
 			mlog.String("push_type", tmpMessage.Type),
+			mlog.String("transport", string(tmpMessage.Transport)),
+			mlog.String("sub_type", string(tmpMessage.SubType)),
 			mlog.String("user_id", session.UserId),
-			mlog.String("device_id", tmpMessage.DeviceId),
+			mlog.String("session_id", session.Id),
+			mlog.String("device_id", model.RedactDeviceId(tmpMessage.DeviceId)),
 			mlog.String("status", model.PushSendSuccess),
 		)
 
@@ -350,6 +414,10 @@ func (a *App) clearPushNotificationSync(rctx request.CTX, currentSessionId, user
 }
 
 func (a *App) clearPushNotification(currentSessionId, userID, channelID, rootID string) {
+	if !a.canSendPushNotifications() {
+		return
+	}
+
 	select {
 	case a.Srv().PushNotificationsHub.notificationsChan <- PushNotification{
 		notificationType: notificationTypeClear,
@@ -380,6 +448,10 @@ func (a *App) updateMobileAppBadgeSync(rctx request.CTX, userID string) *model.A
 }
 
 func (a *App) UpdateMobileAppBadge(userID string) {
+	if !a.canSendPushNotifications() {
+		return
+	}
+
 	select {
 	case a.Srv().PushNotificationsHub.notificationsChan <- PushNotification{
 		notificationType: notificationTypeUpdateBadge,
@@ -463,7 +535,7 @@ func (hub *PushNotificationsHub) start(rctx request.CTX) {
 
 func (hub *PushNotificationsHub) stop() {
 	// Drain the channel.
-	for i := 0; i < hub.buffer+1; i++ {
+	for range hub.buffer + 1 {
 		hub.notificationsChan <- PushNotification{
 			notificationType: notificationTypeDummy,
 		}
@@ -534,8 +606,17 @@ func (a *App) sendToPushProxy(rctx request.CTX, msg *model.PushNotification, ses
 
 	switch pushResponse[model.PushStatus] {
 	case model.PushStatusRemove:
+		// Record the removed token under the prop matching the transport so
+		// the voIPUsable check above skips this token on subsequent pushes
+		// without affecting the other channel.
+		removedProp := model.SessionPropLastRemovedDeviceId
+		removedValue := session.DeviceId
+		if msg.Transport == model.PushTransportVoIP {
+			removedProp = model.SessionPropLastRemovedVoIPDeviceId
+			removedValue = session.VoIPDeviceId
+		}
 		appErr := a.SetExtraSessionProps(session, map[string]string{
-			model.SessionPropLastRemovedDeviceId: session.DeviceId,
+			removedProp: removedValue,
 		})
 		if appErr != nil {
 			return fmt.Errorf("Failed to set extra session properties: %w", appErr)
@@ -672,6 +753,12 @@ func doesNotifyPropsAllowPushNotification(user *model.User, channelNotifyProps m
 		return model.NotificationReasonChannelMuted
 	}
 
+	// Use HasSilentNotification instead of IsNotificationSuppressed so push metrics get
+	// NotificationReasonSilent distinct from NotificationReasonSystemMessage.
+	if post.HasSilentNotification() && !post.HasForceNotification() {
+		return model.NotificationReasonSilent
+	}
+
 	if post.IsSystemMessage() {
 		return model.NotificationReasonSystemMessage
 	}
@@ -723,9 +810,29 @@ func (a *App) BuildPushNotificationMessage(rctx request.CTX, contentsConfig stri
 ) (*model.PushNotification, *model.AppError) {
 	var msg *model.PushNotification
 
+	// A push delivers the post's content without the recipient asking for it, and it
+	// goes to every device the recipient is signed in on. A read rule can depend on the
+	// session (device, network), and this runs without any of those sessions, so it
+	// cannot tell which devices the rule admits: evaluated here, a rule that tolerates a
+	// missing session attribute would hand the content to a denied device. So while
+	// read access is governed in the channel, every recipient gets the notification
+	// downgraded rather than suppressed: the device fetches by id, and that fetch
+	// evaluates its own session.
+	readGoverned := a.channelAccessGateApplies(user.Id, channel) &&
+		a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelReadAccess)
+	if readGoverned {
+		contentsConfig = model.IdLoadedNotification
+	}
+
 	notificationInterface := a.ch.Notification
 	if (notificationInterface == nil || notificationInterface.CheckLicense() != nil) && contentsConfig == model.IdLoadedNotification {
-		contentsConfig = model.GenericNotification
+		// Without the id-loaded path the message is built in full, so a governed channel
+		// needs the generic form that also withholds the channel name.
+		if readGoverned {
+			contentsConfig = model.GenericNoChannelNotification
+		} else {
+			contentsConfig = model.GenericNotification
+		}
 	}
 
 	if contentsConfig == model.IdLoadedNotification {
@@ -748,7 +855,7 @@ func (a *App) BuildPushNotificationMessage(rctx request.CTX, contentsConfig stri
 	return msg, nil
 }
 
-func (a *App) SendTestPushNotification(rctx request.CTX, deviceID string) string {
+func (a *App) SendTestPushNotification(rctx request.CTX, deviceId string) string {
 	if !a.canSendPushNotifications() {
 		return "false"
 	}
@@ -759,7 +866,7 @@ func (a *App) SendTestPushNotification(rctx request.CTX, deviceID string) string
 		ServerId: a.ServerId(),
 		Badge:    -1,
 	}
-	msg.SetDeviceIdAndPlatform(deviceID)
+	msg.SetDeviceIdAndPlatform(deviceId)
 
 	pushResponse, err := a.rawSendToPushProxy(msg)
 	if err != nil {
@@ -769,7 +876,7 @@ func (a *App) SendTestPushNotification(rctx request.CTX, deviceID string) string
 			mlog.String("push_type", msg.Type),
 			mlog.String("status", model.NotificationStatusError),
 			mlog.String("reason", model.NotificationReasonPushProxySendError),
-			mlog.String("device_id", msg.DeviceId),
+			mlog.String("device", model.RedactDeviceId(deviceId)),
 			mlog.Err(err),
 		)
 		return "unknown"
@@ -785,7 +892,7 @@ func (a *App) SendTestPushNotification(rctx request.CTX, deviceID string) string
 			mlog.String("push_type", msg.Type),
 			mlog.String("status", model.NotificationStatusError),
 			mlog.String("reason", model.NotificationReasonPushProxyError),
-			mlog.String("device_id", msg.DeviceId),
+			mlog.String("device", model.RedactDeviceId(deviceId)),
 			mlog.Err(errors.New(pushResponse[model.PushStatusErrorMsg])),
 		)
 		return "unknown"

@@ -6,11 +6,12 @@ package filestore
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"math"
-	"math/rand"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,15 +91,9 @@ func TestS3FileBackendTestSuiteWithEncryption(t *testing.T) {
 }
 
 func runBackendTest(t *testing.T, encrypt bool) {
-	s3Host := os.Getenv("CI_MINIO_HOST")
-	if s3Host == "" {
-		s3Host = "localhost"
-	}
+	s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
 
-	s3Port := os.Getenv("CI_MINIO_PORT")
-	if s3Port == "" {
-		s3Port = "9000"
-	}
+	s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 
 	s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
 
@@ -568,7 +563,7 @@ func (s *FileBackendTestSuite) TestFileSize() {
 	})
 
 	s.Run("valid file", func() {
-		data := make([]byte, rand.Intn(1024*1024)+1)
+		data := make([]byte, rand.IntN(1024*1024)+1)
 		path := "tests/" + randomString()
 
 		written, err := s.backend.WriteFile(bytes.NewReader(data), path)
@@ -654,15 +649,9 @@ func BenchmarkFileStore(b *testing.B) {
 	require.NoError(b, err)
 
 	// Setup S3 backend
-	s3Host := os.Getenv("CI_MINIO_HOST")
-	if s3Host == "" {
-		s3Host = "localhost"
-	}
+	s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
 
-	s3Port := os.Getenv("CI_MINIO_PORT")
-	if s3Port == "" {
-		s3Port = "9000"
-	}
+	s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 
 	s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
 
@@ -932,7 +921,7 @@ func TestNewExportFileBackendSettingsFromConfig(t *testing.T) {
 		actual := NewExportFileBackendSettingsFromConfig(&model.FileSettings{
 			ExportDriverName: new(driverLocal),
 			ExportDirectory:  new("directory"),
-		}, enableComplianceFeature, skipVerify)
+		}, enableComplianceFeature, skipVerify, "")
 
 		require.Equal(t, expected, actual)
 	})
@@ -976,7 +965,43 @@ func TestNewExportFileBackendSettingsFromConfig(t *testing.T) {
 			ExportAmazonS3PresignExpiresSeconds:      new(int64(60000)),
 			ExportAmazonS3UploadPartSizeBytes:        model.NewPointer(int64(model.FileSettingsDefaultS3ExportUploadPartSizeBytes)),
 			ExportAmazonS3StorageClass:               new(""),
-		}, enableComplianceFeature, skipVerify)
+		}, enableComplianceFeature, skipVerify, "")
+
+		require.Equal(t, expected, actual)
+	})
+
+	t.Run("azure filestore", func(t *testing.T) {
+		skipVerify := false
+		enableComplianceFeature := false
+
+		expected := FileBackendSettings{
+			DriverName:                          driverAzure,
+			AzureStorageAccount:                 "anaccount",
+			AzureAuthMode:                       model.AzureAuthModeSharedKey,
+			AzureAccessKey:                      "akey",
+			AzureContainer:                      "acontainer",
+			AzurePathPrefix:                     "prefix",
+			AzureCloud:                          model.AzureCloudCommercial,
+			AzureEndpoint:                       "",
+			AzureSSL:                            true,
+			AzureRequestTimeoutMilliseconds:     30000,
+			AzurePresignExpiresSeconds:          21600,
+			AllowedUntrustedInternalConnections: "10.0.0.0/8 internal.example.com",
+		}
+
+		actual := NewExportFileBackendSettingsFromConfig(&model.FileSettings{
+			ExportDriverName:                      new(driverAzure),
+			ExportAzureStorageAccount:             new("anaccount"),
+			ExportAzureAuthMode:                   new(model.AzureAuthModeSharedKey),
+			ExportAzureAccessKey:                  new("akey"),
+			ExportAzureContainer:                  new("acontainer"),
+			ExportAzurePathPrefix:                 new("prefix"),
+			ExportAzureCloud:                      new(model.AzureCloudCommercial),
+			ExportAzureEndpoint:                   new(""),
+			ExportAzureSSL:                        new(true),
+			ExportAzureRequestTimeoutMilliseconds: new(int64(30000)),
+			ExportAzurePresignExpiresSeconds:      new(int64(21600)),
+		}, enableComplianceFeature, skipVerify, "10.0.0.0/8 internal.example.com")
 
 		require.Equal(t, expected, actual)
 	})
@@ -1021,7 +1046,7 @@ func TestNewExportFileBackendSettingsFromConfig(t *testing.T) {
 			ExportAmazonS3PresignExpiresSeconds:      new(int64(60000)),
 			ExportAmazonS3UploadPartSizeBytes:        model.NewPointer(int64(model.FileSettingsDefaultS3ExportUploadPartSizeBytes)),
 			ExportAmazonS3StorageClass:               new(""),
-		}, enableComplianceFeature, skipVerify)
+		}, enableComplianceFeature, skipVerify, "")
 
 		require.Equal(t, expected, actual)
 	})

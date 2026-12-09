@@ -5,8 +5,12 @@ package i18n
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/mattermost/go-i18n/i18n/bundle"
@@ -157,6 +161,42 @@ func TestInitTranslationsWithDir(t *testing.T) {
 	})
 }
 
+func TestGetTranslationsAndLocaleFromRequest(t *testing.T) {
+	i18nDir, found := utils.FindDir("server/i18n")
+	require.True(t, found, "unable to find i18n dir")
+
+	previousLocales, previousDefault := locales, defaultClientLocale
+	locales = make(map[string]string)
+	defaultClientLocale = "en"
+	t.Cleanup(func() { locales, defaultClientLocale = previousLocales, previousDefault })
+
+	require.NoError(t, initTranslationsWithDir(i18nDir))
+
+	for acceptLanguage, expected := range map[string]string{
+		"":               "en",
+		"fr":             "fr",
+		"fr-CA,fr;q=0.9": "fr",
+		"pt-BR,pt;q=0.9": "pt-BR",
+		"sw":             "en",
+		"sw-KE":          "en",
+	} {
+		t.Run(acceptLanguage, func(t *testing.T) {
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.Header.Set("Accept-Language", acceptLanguage)
+
+			_, locale := GetTranslationsAndLocaleFromRequest(r)
+			assert.Equal(t, expected, locale)
+		})
+	}
+
+	t.Run("unavailable default locale", func(t *testing.T) {
+		defaultClientLocale = "sw"
+
+		_, locale := GetTranslationsAndLocaleFromRequest(httptest.NewRequest(http.MethodGet, "/", nil))
+		assert.Equal(t, "en", locale)
+	})
+}
+
 func TestGetTranslationFuncForDir(t *testing.T) {
 	i18nDir, found := utils.FindDir("server/i18n")
 	require.True(t, found, "unable to find i18n dir")
@@ -234,5 +274,63 @@ func TestGetTranslationFuncForDir(t *testing.T) {
 
 		require.Equal(t, "Décembre", translationFunc("fr")("December"))
 		require.Equal(t, "December", translationFunc("en")("December"))
+	})
+}
+
+// localeFilesIn returns the locale codes of the *.json catalogs in dir.
+func localeFilesIn(t *testing.T, dir string) []string {
+	t.Helper()
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+
+	var locales []string
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
+			continue
+		}
+		locales = append(locales, strings.TrimSuffix(entry.Name(), ".json"))
+	}
+
+	return locales
+}
+
+// webappLanguageValues returns the locale codes in the webapp's languages map.
+func webappLanguageValues(t *testing.T, path string) []string {
+	t.Helper()
+
+	contents, err := os.ReadFile(path)
+	require.NoError(t, err)
+
+	block := regexp.MustCompile(`(?s)export const languages = \{.*?\n\};`).Find(contents)
+	require.NotNil(t, block, "could not locate the languages map in %s", path)
+
+	var locales []string
+	for _, match := range regexp.MustCompile(`value: '([^']+)'`).FindAllSubmatch(block, -1) {
+		locales = append(locales, string(match[1]))
+	}
+
+	return locales
+}
+
+// supportedLocales is hand-maintained in three other places: the catalogs
+// shipped by the server, the catalogs shipped by the webapp, and the webapp's
+// own languages map. Nothing but this test keeps the four in step, and when
+// they drift the symptom is a language that is offered but cannot load, or a
+// catalog that is translated but never reachable.
+func TestSupportedLocalesAreInSync(t *testing.T) {
+	t.Run("server translation files", func(t *testing.T) {
+		assert.ElementsMatch(t, supportedLocales, localeFilesIn(t, "../../../i18n"),
+			"supportedLocales and server/i18n/*.json disagree")
+	})
+
+	t.Run("webapp translation files", func(t *testing.T) {
+		assert.ElementsMatch(t, supportedLocales, localeFilesIn(t, "../../../../webapp/channels/src/i18n"),
+			"supportedLocales and webapp/channels/src/i18n/*.json disagree")
+	})
+
+	t.Run("webapp languages map", func(t *testing.T) {
+		assert.ElementsMatch(t, supportedLocales, webappLanguageValues(t, "../../../../webapp/channels/src/i18n/i18n.ts"),
+			"supportedLocales and the webapp languages map disagree")
 	})
 }

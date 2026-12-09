@@ -17,6 +17,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
@@ -27,7 +28,7 @@ var (
 	mockTypeUser       = mock.AnythingOfType("*model.User")
 	mockTypeString     = mock.AnythingOfType("string")
 	mockTypeReqContext = mock.AnythingOfType("*request.Context")
-	mockTypeContext    = mock.MatchedBy(func(ctx context.Context) bool { return true })
+	mockTypeContext    = mock.MatchedBy(func(ctx request.CTX) bool { return true })
 )
 
 // stubRemoteClusterService is a no-op implementation of RemoteClusterServiceIFace for tests
@@ -54,7 +55,7 @@ func (s *stubRemoteClusterService) SendFile(ctx context.Context, us *model.Uploa
 func (s *stubRemoteClusterService) SendProfileImage(ctx context.Context, userID string, rc *model.RemoteCluster, provider remotecluster.ProfileImageProvider, f remotecluster.SendProfileImageResultFunc) error {
 	return nil
 }
-func (s *stubRemoteClusterService) AcceptInvitation(invite *model.RemoteClusterInvite, name string, displayName string, creatorId string, siteURL string, defaultTeamId string) (*model.RemoteCluster, error) {
+func (s *stubRemoteClusterService) AcceptInvitation(invite *model.RemoteClusterInvite, name string, displayName string, creatorId string, siteURL string, defaultTeamId string) (*model.RemoteCluster, *model.AppError) {
 	return nil, nil
 }
 func (s *stubRemoteClusterService) ReceiveIncomingMsg(rc *model.RemoteCluster, msg model.RemoteClusterMsg) remotecluster.Response {
@@ -63,19 +64,17 @@ func (s *stubRemoteClusterService) ReceiveIncomingMsg(rc *model.RemoteCluster, m
 func (s *stubRemoteClusterService) ReceiveInviteConfirmation(invite model.RemoteClusterInvite) (*model.RemoteCluster, error) {
 	return nil, nil
 }
-func (s *stubRemoteClusterService) PingNow(rc *model.RemoteCluster) {}
+func (s *stubRemoteClusterService) PingNow(rc *model.RemoteCluster)  {}
+func (s *stubRemoteClusterService) NotifySyncFailed(remoteId string) {}
 
 var _ remotecluster.RemoteClusterServiceIFace = (*stubRemoteClusterService)(nil)
 
 // setupMockServerWithConfig sets up the standard mocks that all tests need
 func setupMockServerWithConfig(mockServer *MockServerIface) {
-	// Mock Config for feature flag check - disable membership sync to avoid complex mocking
 	mockConfig := model.Config{}
 	mockConfig.SetDefaults()
-	mockConfig.FeatureFlags.EnableSharedChannelsMemberSync = false
 	mockServer.On("Config").Return(&mockConfig)
 
-	// Mock GetRemoteClusterService for feature flag check
 	mockServer.On("GetRemoteClusterService").Return(nil)
 }
 
@@ -525,4 +524,73 @@ func TestSendChannelInvite_ExistingSharedConnection(t *testing.T) {
 		require.NoError(t, err)
 		mockSharedChannelStore.AssertExpectations(t)
 	})
+}
+
+func TestSendChannelInvite_SyncCursorStartOnNewRemote(t *testing.T) {
+	channelID := model.NewId()
+	userID := model.NewId()
+	remoteID := model.NewId()
+	channel := &model.Channel{Id: channelID, Type: model.ChannelTypeDirect}
+	rc := &model.RemoteCluster{RemoteId: remoteID, Name: "test-remote", DisplayName: "Test Remote", PluginID: "com.example.plugin", LastPingAt: model.GetMillis()}
+
+	testCases := []struct {
+		name    string
+		options []InviteOption
+		// zero means the cursor is expected to start at the invite time
+		expectedCursor int64
+	}{
+		{
+			name:           "starts at the requested cursor when it is earlier than now",
+			options:        []InviteOption{WithSyncCursorStart(1000)},
+			expectedCursor: 1000,
+		},
+		{
+			name: "starts now without the option",
+		},
+		{
+			name:    "starts now when the requested cursor is not earlier than now",
+			options: []InviteOption{WithSyncCursorStart(model.GetMillis() + 60*60*1000)},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			mockServer := &MockServerIface{}
+			mockServer.On("Log").Return(mlog.CreateConsoleTestLogger(t))
+			mockServer.On("GetRemoteClusterService").Return(&stubRemoteClusterService{})
+			mockApp := &MockAppIface{}
+			mockApp.On("Publish", mock.Anything).Return()
+			mockApp.On("GetSystemBot", mockTypeContext).Return(nil, model.NewAppError("GetSystemBot", "test", nil, "", http.StatusInternalServerError))
+			scs := &Service{server: mockServer, app: mockApp, tasks: make(map[string]syncTask)}
+
+			var saved *model.SharedChannelRemote
+			mockSharedChannelStore := mocks.SharedChannelStore{}
+			mockSharedChannelStore.On("Get", channelID).Return(&model.SharedChannel{ChannelId: channelID}, nil)
+			mockSharedChannelStore.On("GetRemoteByIds", channelID, remoteID).Return(nil, store.NewErrNotFound("SharedChannelRemote", ""))
+			mockSharedChannelStore.On("SaveRemote", mock.MatchedBy(func(scr *model.SharedChannelRemote) bool {
+				saved = scr
+				return true
+			})).Return(nil, nil).Once()
+			mockStore := &mocks.Store{}
+			mockStore.On("SharedChannel").Return(&mockSharedChannelStore)
+			mockServer.On("GetStore").Return(mockStore)
+
+			before := model.GetMillis()
+			require.NoError(t, scs.SendChannelInvite(channel, userID, rc, tc.options...))
+			after := model.GetMillis()
+
+			require.NotNil(t, saved)
+			if tc.expectedCursor != 0 {
+				assert.Equal(t, tc.expectedCursor, saved.LastPostCreateAt)
+				assert.Equal(t, tc.expectedCursor, saved.LastPostUpdateAt)
+			} else {
+				assert.GreaterOrEqual(t, saved.LastPostCreateAt, before)
+				assert.LessOrEqual(t, saved.LastPostCreateAt, after)
+				assert.GreaterOrEqual(t, saved.LastPostUpdateAt, before)
+				assert.LessOrEqual(t, saved.LastPostUpdateAt, after)
+			}
+			assert.True(t, saved.IsInviteConfirmed)
+			mockSharedChannelStore.AssertExpectations(t)
+		})
+	}
 }

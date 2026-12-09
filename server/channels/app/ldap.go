@@ -45,7 +45,38 @@ func (a *App) TestLdap(rctx request.CTX) *model.AppError {
 		"ent.ldap.disabled.app_error", nil, "", http.StatusNotImplemented)
 }
 
+// A setting that was not submitted is considered unchanged.
+func ldapConnectionSettingChanged[T comparable](submitted *T, saved *T) bool {
+	return submitted != nil && *submitted != model.SafeDereference(saved)
+}
+
+func (a *App) checkLdapTestBindPassword(where string, settings model.LdapSettings) error {
+	savedSettings := a.Config().LdapSettings
+
+	if model.SafeDereference(savedSettings.BindPassword) == "" {
+		return nil
+	}
+
+	submittedPassword := model.SafeDereference(settings.BindPassword)
+	if submittedPassword != "" && submittedPassword != model.FakeSetting {
+		return nil
+	}
+
+	if ldapConnectionSettingChanged(settings.LdapServer, savedSettings.LdapServer) ||
+		ldapConnectionSettingChanged(settings.LdapPort, savedSettings.LdapPort) ||
+		ldapConnectionSettingChanged(settings.ConnectionSecurity, savedSettings.ConnectionSecurity) ||
+		ldapConnectionSettingChanged(settings.BindUsername, savedSettings.BindUsername) {
+		return model.NewAppError(where, "api.ldap.test.reenter_password", nil, "", http.StatusBadRequest)
+	}
+
+	return nil
+}
+
 func (a *App) TestLdapConnection(rctx request.CTX, settings model.LdapSettings) *model.AppError {
+	if err := a.checkLdapTestBindPassword("TestLdapConnection", settings); err != nil {
+		return model.AsAppError(err)
+	}
+
 	license := a.Srv().License()
 	ldapI := a.LdapDiagnostic()
 
@@ -60,6 +91,10 @@ func (a *App) TestLdapConnection(rctx request.CTX, settings model.LdapSettings) 
 }
 
 func (a *App) TestLdapDiagnostics(rctx request.CTX, testType model.LdapDiagnosticTestType, settings model.LdapSettings) ([]model.LdapDiagnosticResult, *model.AppError) {
+	if err := a.checkLdapTestBindPassword("TestLdapDiagnostics", settings); err != nil {
+		return nil, model.AsAppError(err)
+	}
+
 	license := a.Srv().License()
 	ldapI := a.LdapDiagnostic()
 
@@ -212,7 +247,7 @@ func (a *App) MigrateIdLDAP(rctx request.CTX, toAttribute string) *model.AppErro
 	return model.NewAppError("IdMigrateLDAP", "ent.ldap.disabled.app_error", nil, "", http.StatusNotImplemented)
 }
 
-func (a *App) writeLdapFile(filename string, fileData *multipart.FileHeader) *model.AppError {
+func (a *App) writeLdapFile(filename string, fileData *multipart.FileHeader) error {
 	file, err := fileData.Open()
 	if err != nil {
 		return model.NewAppError("AddLdapCertificate", "api.admin.add_certificate.open.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -234,7 +269,7 @@ func (a *App) writeLdapFile(filename string, fileData *multipart.FileHeader) *mo
 
 func (a *App) AddLdapPublicCertificate(fileData *multipart.FileHeader) *model.AppError {
 	if err := a.writeLdapFile(model.LdapPublicCertificateName, fileData); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	cfg := a.Config().Clone()
@@ -251,7 +286,7 @@ func (a *App) AddLdapPublicCertificate(fileData *multipart.FileHeader) *model.Ap
 
 func (a *App) AddLdapPrivateCertificate(fileData *multipart.FileHeader) *model.AppError {
 	if err := a.writeLdapFile(model.LdapPrivateKeyName, fileData); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	cfg := a.Config().Clone()
@@ -266,7 +301,7 @@ func (a *App) AddLdapPrivateCertificate(fileData *multipart.FileHeader) *model.A
 	return nil
 }
 
-func (a *App) removeLdapFile(filename string) *model.AppError {
+func (a *App) removeLdapFile(filename string) error {
 	if err := a.Srv().platform.RemoveConfigFile(filename); err != nil {
 		return model.NewAppError("RemoveLdapFile", "api.admin.remove_certificate.delete.app_error", map[string]any{"Filename": filename}, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -275,7 +310,7 @@ func (a *App) removeLdapFile(filename string) *model.AppError {
 
 func (a *App) RemoveLdapPublicCertificate() *model.AppError {
 	if err := a.removeLdapFile(*a.Config().LdapSettings.PublicCertificateFile); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	cfg := a.Config().Clone()
@@ -292,7 +327,7 @@ func (a *App) RemoveLdapPublicCertificate() *model.AppError {
 
 func (a *App) RemoveLdapPrivateCertificate() *model.AppError {
 	if err := a.removeLdapFile(*a.Config().LdapSettings.PrivateKeyFile); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	cfg := a.Config().Clone()

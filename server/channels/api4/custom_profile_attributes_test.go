@@ -7,12 +7,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,9 +29,7 @@ func celSafeName() string {
 
 func TestCreateCPAField(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-	})
+	th := Setup(t)
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		field := &model.PropertyField{Name: celSafeName(), Type: model.PropertyFieldTypeText}
@@ -62,6 +63,44 @@ func TestCreateCPAField(t *testing.T) {
 		require.Error(t, err)
 		require.Empty(t, createdField)
 	}, "an invalid field should be rejected")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		field := &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeText,
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Value:  model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelSysadmin},
+					Option: model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelSysadmin},
+					Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+				},
+			},
+		}
+
+		createdField, resp, err := client.CreateCPAField(context.Background(), field)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.patch.permissions_not_supported.app_error")
+		require.Empty(t, createdField)
+
+		fields, _, err := client.ListCPAFields(context.Background())
+		require.NoError(t, err)
+		for _, f := range fields {
+			require.NotEqual(t, field.Name, f.Name)
+		}
+	}, "a field carrying a permissions object should be rejected")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		field := &model.PropertyField{
+			Name:   celSafeName(),
+			Type:   model.PropertyFieldTypeText,
+			Bounds: model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}},
+		}
+
+		createdField, resp, err := client.CreateCPAField(context.Background(), field)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.bounds_not_supported.app_error")
+		require.Empty(t, createdField)
+	}, "a field carrying bounds should be rejected")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		webSocketClient := th.CreateConnectedWebSocketClient(t)
@@ -138,9 +177,7 @@ func TestCreateCPAField(t *testing.T) {
 
 func TestCPAFieldLimit(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	// Create 20 fields — the maximum allowed by FieldLimitHook.
@@ -184,9 +221,7 @@ func TestCPAFieldLimit(t *testing.T) {
 
 func TestListCPAFields(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-	})
+	th := Setup(t)
 
 	// License required for field creation (LicenseCheckHook)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
@@ -234,10 +269,65 @@ func TestListCPAFields(t *testing.T) {
 	})
 }
 
+// TestCPAFieldWithoutOwnersHasNoOwnersAttr guards the v2 read of an unowned
+// field. Clients take any attrs.owners entry to mean an integration owns the
+// values and lock the field for people, so the plugin wildcard every unowned
+// field converts to must not surface there.
+func TestCPAFieldWithoutOwnersHasNoOwnersAttr(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	createdField, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+		Name:  celSafeName(),
+		Type:  model.PropertyFieldTypeText,
+		Attrs: map[string]any{"sort_order": 0},
+	})
+	CheckCreatedStatus(t, resp)
+	require.NoError(t, err)
+	require.NotContains(t, createdField.Attrs, model.PropertyAttrsOwners)
+
+	findField := func(t *testing.T, fields []*model.PropertyField) *model.PropertyField {
+		t.Helper()
+		for _, field := range fields {
+			if field.ID == createdField.ID {
+				return field
+			}
+		}
+		require.FailNow(t, "created field not listed")
+		return nil
+	}
+
+	t.Run("the CPA endpoint", func(t *testing.T) {
+		fields, resp, err := th.Client.ListCPAFields(context.Background())
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		assert.NotContains(t, findField(t, fields).Attrs, model.PropertyAttrsOwners)
+	})
+
+	t.Run("the generic properties endpoint", func(t *testing.T) {
+		fields, resp, err := th.Client.GetPropertyFields(context.Background(), model.AccessControlPropertyGroupName, model.PropertyFieldObjectTypeUser, model.PropertyFieldSearch{
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			PerPage:    100,
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		assert.NotContains(t, findField(t, fields).Attrs, model.PropertyAttrsOwners)
+	})
+
+	t.Run("the user can still set their own value", func(t *testing.T) {
+		_, resp, err := th.Client.PatchCPAValues(context.Background(), map[string]json.RawMessage{
+			createdField.ID: json.RawMessage(`"Self Value"`),
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+	})
+}
+
 func TestPatchCPAField(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
+		cfg.FeatureFlags.PropertyFieldRank = true
 	})
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
@@ -526,13 +616,69 @@ func TestPatchCPAField(t *testing.T) {
 		require.True(t, ok, "value should still exist after a non-type-changing patch")
 		require.Equal(t, json.RawMessage(fmt.Sprintf(`"%s"`, optionID)), rawValue)
 	})
+
+	t.Run("options-only patch on a rank field preserves IDs and round-trips ranks", func(t *testing.T) {
+		// A rank field is in the options-only permission branch (alongside
+		// select/multiselect), so an attrs.options-only patch routes through the
+		// manage-options path. Verify the admin patch succeeds and each option's
+		// rank persists through the round-trip.
+		rankField := &model.PropertyField{
+			Name: "rank_field_" + model.NewId(),
+			Type: model.PropertyFieldTypeRank,
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"name": "Low", "rank": 1},
+					map[string]any{"name": "High", "rank": 2},
+				},
+			},
+		}
+		created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), rankField)
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+
+		createdCPA, err := model.NewCPAFieldFromPropertyField(created)
+		require.NoError(t, err)
+		require.Len(t, createdCPA.Attrs.Options, 2)
+		id1 := createdCPA.Attrs.Options[0].ID
+		id2 := createdCPA.Attrs.Options[1].ID
+		require.NotEmpty(t, id1)
+		require.NotEmpty(t, id2)
+		require.NotNil(t, createdCPA.Attrs.Options[0].Rank)
+		require.Equal(t, 1, *createdCPA.Attrs.Options[0].Rank)
+
+		// Options-only patch: re-rank existing options and add a new one.
+		patch := &model.PropertyFieldPatch{
+			Attrs: model.NewPointer(model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"id": id1, "name": "Low", "rank": 10},
+					map[string]any{"id": id2, "name": "High", "rank": 20},
+					map[string]any{"name": "Highest", "rank": 30},
+				},
+			}),
+		}
+		patched, resp, err := th.SystemAdminClient.PatchCPAField(context.Background(), created.ID, patch)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+
+		patchedCPA, err := model.NewCPAFieldFromPropertyField(patched)
+		require.NoError(t, err)
+		require.Len(t, patchedCPA.Attrs.Options, 3)
+
+		require.Equal(t, id1, patchedCPA.Attrs.Options[0].ID)
+		require.NotNil(t, patchedCPA.Attrs.Options[0].Rank)
+		require.Equal(t, 10, *patchedCPA.Attrs.Options[0].Rank)
+		require.Equal(t, id2, patchedCPA.Attrs.Options[1].ID)
+		require.NotNil(t, patchedCPA.Attrs.Options[1].Rank)
+		require.Equal(t, 20, *patchedCPA.Attrs.Options[1].Rank)
+		require.NotEmpty(t, patchedCPA.Attrs.Options[2].ID)
+		require.NotNil(t, patchedCPA.Attrs.Options[2].Rank)
+		require.Equal(t, 30, *patchedCPA.Attrs.Options[2].Rank)
+	})
 }
 
 func TestDeleteCPAField(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-	})
+	th := Setup(t)
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		// Create a field with a license so we can test the license check on delete.
@@ -617,9 +763,7 @@ func TestDeleteCPAField(t *testing.T) {
 func TestListCPAValues(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	// License required for field/value creation (LicenseCheckHook)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
@@ -714,9 +858,7 @@ func TestListCPAValues(t *testing.T) {
 func TestPatchCPAValues(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	// License required for field creation (LicenseCheckHook)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
@@ -893,7 +1035,7 @@ func TestPatchCPAValues(t *testing.T) {
 		_, resp, err = th.Client.PatchCPAValues(context.Background(), values)
 		CheckForbiddenStatus(t, resp)
 		require.Error(t, err)
-		CheckErrorID(t, err, "app.property.sync_lock.app_error")
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
 
 		// Test SAML field
 		values = map[string]json.RawMessage{
@@ -902,7 +1044,7 @@ func TestPatchCPAValues(t *testing.T) {
 		_, resp, err = th.Client.PatchCPAValues(context.Background(), values)
 		CheckForbiddenStatus(t, resp)
 		require.Error(t, err)
-		CheckErrorID(t, err, "app.property.sync_lock.app_error")
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
 
 		// Test multiple fields with one being LDAP synced
 		values = map[string]json.RawMessage{
@@ -912,7 +1054,7 @@ func TestPatchCPAValues(t *testing.T) {
 		_, resp, err = th.Client.PatchCPAValues(context.Background(), values)
 		CheckForbiddenStatus(t, resp)
 		require.Error(t, err)
-		CheckErrorID(t, err, "app.property.sync_lock.app_error")
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
 	})
 
 	t.Run("an invalid patch should be rejected", func(t *testing.T) {
@@ -1113,14 +1255,168 @@ func TestPatchCPAValues(t *testing.T) {
 			require.Error(t, err)
 		})
 	})
+
+	t.Run("a non-public field's value is withheld from the websocket event", func(t *testing.T) {
+		nonPublicField := &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeText,
+		}
+		createdNonPublicField, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), nonPublicField)
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+		require.NotNil(t, createdNonPublicField)
+
+		// A value.read of none makes the field non-public while its value.write
+		// keeps it writable by its owner. Only a store write can produce that
+		// combination: over the API a non-public field must be protected.
+		store := th.App.Srv().Store().PropertyField()
+		storedField, err := store.Get(request.TestContext(t), createdNonPublicField.GroupID, createdNonPublicField.ID)
+		require.NoError(t, err)
+		storedField.Permissions.Restrictions.Value.Read = model.PermissionLevelNone
+		_, err = store.Update(storedField.GroupID, []*model.PropertyField{storedField}, nil)
+		require.NoError(t, err)
+
+		webSocketClient := th.CreateConnectedWebSocketClient(t)
+
+		values := map[string]json.RawMessage{createdNonPublicField.ID: json.RawMessage(`"Non-Public Value"`)}
+		patchedValues, resp, err := th.Client.PatchCPAValues(context.Background(), values)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		var actualValue string
+		require.NoError(t, json.Unmarshal(patchedValues[createdNonPublicField.ID], &actualValue))
+		require.Equal(t, "Non-Public Value", actualValue)
+
+		var wsValues map[string]json.RawMessage
+		require.Eventually(t, func() bool {
+			select {
+			case event := <-webSocketClient.EventChannel:
+				if event.EventType() == model.WebsocketEventCPAValuesUpdated {
+					valuesData, err := json.Marshal(event.GetData()["values"])
+					require.NoError(t, err)
+					require.NoError(t, json.Unmarshal(valuesData, &wsValues))
+					return true
+				}
+			default:
+				return false
+			}
+			return false
+		}, 5*time.Second, 100*time.Millisecond)
+
+		require.Contains(t, wsValues, createdNonPublicField.ID)
+		require.JSONEq(t, model.PropertyValueWithheldJSON, string(wsValues[createdNonPublicField.ID]))
+	})
+
+	t.Run("a value not everyone may read is withheld from the websocket event", func(t *testing.T) {
+		store := th.App.Srv().Store().PropertyField()
+		storeUpdate := func(t *testing.T, field *model.PropertyField) {
+			t.Helper()
+			_, err := store.Update(field.GroupID, []*model.PropertyField{field}, nil)
+			require.NoError(t, err)
+		}
+
+		// A value.read narrower than everyone, with value.write still open to
+		// the value's owner: only a store write produces that combination.
+		sysadminField, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeText,
+		})
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+		storedSysadminField, err := store.Get(request.TestContext(t), sysadminField.GroupID, sysadminField.ID)
+		require.NoError(t, err)
+		storedSysadminField.Permissions.Restrictions.Value.Read = model.PermissionLevelSysadmin
+		storeUpdate(t, storedSysadminField)
+
+		// A field linked to a masked template: the linked field carries no
+		// masking of its own, so only the template says its values are masked.
+		rctx := request.TestContext(t)
+		template, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+			GroupID:    sysadminField.GroupID,
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeTemplate,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		}, false, "")
+		require.Nil(t, appErr)
+		linkedField, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+			GroupID:       sysadminField.GroupID,
+			Name:          celSafeName(),
+			Type:          model.PropertyFieldTypeText,
+			ObjectType:    model.PropertyFieldObjectTypeUser,
+			TargetType:    string(model.PropertyFieldTargetLevelSystem),
+			LinkedFieldID: &template.ID,
+		}, false, "")
+		require.Nil(t, appErr)
+		require.NotNil(t, linkedField.Permissions)
+		require.Nil(t, linkedField.Permissions.Masking)
+		linkedField.Permissions.Restrictions.Value.Read = model.PermissionLevelEveryone
+		linkedField.Permissions.Restrictions.Value.Write = model.PermissionLevelMember
+		storeUpdate(t, linkedField)
+		template.Permissions.Masking = &model.Masking{}
+		storeUpdate(t, template)
+
+		// A field linked to a template that masks nothing, with tiers of
+		// everyone: its value is broadcast as is.
+		openTemplate, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+			GroupID:    sysadminField.GroupID,
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeTemplate,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		}, false, "")
+		require.Nil(t, appErr)
+		openLinkedField, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+			GroupID:       sysadminField.GroupID,
+			Name:          celSafeName(),
+			Type:          model.PropertyFieldTypeText,
+			ObjectType:    model.PropertyFieldObjectTypeUser,
+			TargetType:    string(model.PropertyFieldTargetLevelSystem),
+			LinkedFieldID: &openTemplate.ID,
+		}, false, "")
+		require.Nil(t, appErr)
+		require.NotNil(t, openLinkedField.Permissions)
+		openLinkedField.Permissions.Restrictions.Value.Read = model.PermissionLevelEveryone
+		openLinkedField.Permissions.Restrictions.Option.Read = model.PermissionLevelEveryone
+		openLinkedField.Permissions.Restrictions.Value.Write = model.PermissionLevelMember
+		storeUpdate(t, openLinkedField)
+
+		webSocketClient := th.CreateConnectedWebSocketClient(t)
+
+		values := map[string]json.RawMessage{
+			sysadminField.ID:   json.RawMessage(`"Sysadmin Value"`),
+			linkedField.ID:     json.RawMessage(`"Linked Value"`),
+			openLinkedField.ID: json.RawMessage(`"Open Linked Value"`),
+		}
+		_, resp, err = th.Client.PatchCPAValues(context.Background(), values)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+
+		var wsValues map[string]json.RawMessage
+		require.Eventually(t, func() bool {
+			select {
+			case event := <-webSocketClient.EventChannel:
+				if event.EventType() == model.WebsocketEventCPAValuesUpdated {
+					valuesData, err := json.Marshal(event.GetData()["values"])
+					require.NoError(t, err)
+					require.NoError(t, json.Unmarshal(valuesData, &wsValues))
+					return true
+				}
+			default:
+				return false
+			}
+			return false
+		}, 5*time.Second, 100*time.Millisecond)
+
+		assert.JSONEq(t, model.PropertyValueWithheldJSON, string(wsValues[sysadminField.ID]), "a sysadmin value.read is withheld")
+		assert.JSONEq(t, model.PropertyValueWithheldJSON, string(wsValues[linkedField.ID]), "a linked field's template masking is withheld")
+		assert.JSONEq(t, `"Open Linked Value"`, string(wsValues[openLinkedField.ID]), "a linked field everyone may read is broadcast as is")
+	})
 }
 
 func TestPatchCPAValuesForUser(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	// License required for field creation (LicenseCheckHook)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
@@ -1300,7 +1596,7 @@ func TestPatchCPAValuesForUser(t *testing.T) {
 		_, resp, err = th.Client.PatchCPAValuesForUser(context.Background(), th.BasicUser.Id, values)
 		CheckForbiddenStatus(t, resp)
 		require.Error(t, err)
-		CheckErrorID(t, err, "app.property.sync_lock.app_error")
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
 
 		// Test SAML field
 		values = map[string]json.RawMessage{
@@ -1309,7 +1605,7 @@ func TestPatchCPAValuesForUser(t *testing.T) {
 		_, resp, err = th.Client.PatchCPAValuesForUser(context.Background(), th.BasicUser.Id, values)
 		CheckForbiddenStatus(t, resp)
 		require.Error(t, err)
-		CheckErrorID(t, err, "app.property.sync_lock.app_error")
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
 
 		// Test multiple fields with one being LDAP synced
 		values = map[string]json.RawMessage{
@@ -1319,7 +1615,7 @@ func TestPatchCPAValuesForUser(t *testing.T) {
 		_, resp, err = th.Client.PatchCPAValuesForUser(context.Background(), th.BasicUser.Id, values)
 		CheckForbiddenStatus(t, resp)
 		require.Error(t, err)
-		CheckErrorID(t, err, "app.property.sync_lock.app_error")
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
 	})
 
 	t.Run("an invalid patch should be rejected", func(t *testing.T) {
@@ -1513,14 +1809,372 @@ func TestPatchCPAValuesForUser(t *testing.T) {
 	})
 }
 
+func TestPatchCPAValuesForBotTarget(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	defaultPerms := th.SaveDefaultRolePermissions(t)
+	defer th.RestoreDefaultRolePermissions(t, defaultPerms)
+
+	field, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+		Name: celSafeName(),
+		Type: model.PropertyFieldTypeText,
+	})
+	CheckCreatedStatus(t, resp)
+	require.NoError(t, err)
+
+	newBot := func(t *testing.T, ownerID string) *model.Bot {
+		t.Helper()
+		bot, appErr := th.App.CreateBot(th.Context, &model.Bot{Username: GenerateTestUsername(), OwnerId: ownerID})
+		require.Nil(t, appErr)
+		return bot
+	}
+	withPerms := func(t *testing.T, perms ...*model.Permission) {
+		t.Helper()
+		th.RestoreDefaultRolePermissions(t, defaultPerms)
+		for _, p := range perms {
+			th.AddPermissionToRole(t, p.Id, model.SystemUserRoleId)
+		}
+	}
+	values := func(v string) map[string]json.RawMessage {
+		return map[string]json.RawMessage{field.ID: json.RawMessage(fmt.Sprintf("%q", v))}
+	}
+	requireStored := func(t *testing.T, botUserID, want string) {
+		t.Helper()
+		stored, resp, err := th.SystemAdminClient.ListCPAValues(context.Background(), botUserID)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		var got string
+		require.NoError(t, json.Unmarshal(stored[field.ID], &got))
+		require.Equal(t, want, got)
+	}
+	requireWritten := func(t *testing.T, botUserID, want string) {
+		t.Helper()
+		patched, resp, err := th.Client.PatchCPAValuesForUser(context.Background(), botUserID, values(want))
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		var got string
+		require.NoError(t, json.Unmarshal(patched[field.ID], &got))
+		require.Equal(t, want, got)
+		requireStored(t, botUserID, want)
+	}
+	requireDenied := func(t *testing.T, targetID string) {
+		t.Helper()
+		_, resp, err := th.Client.PatchCPAValuesForUser(context.Background(), targetID, values("denied"))
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.context.permissions.app_error")
+	}
+
+	t.Run("own bot with manage_bots", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser.Id)
+		withPerms(t, model.PermissionManageBots)
+		requireWritten(t, bot.UserId, "v1")
+	})
+
+	t.Run("own bot with read_bots only", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser.Id)
+		withPerms(t, model.PermissionReadBots)
+		requireDenied(t, bot.UserId)
+	})
+
+	t.Run("own bot without read_bots is 403 not 404", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser.Id)
+		withPerms(t)
+		requireDenied(t, bot.UserId)
+	})
+
+	t.Run("others' bot with manage_others_bots", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser2.Id)
+		withPerms(t, model.PermissionManageOthersBots)
+		requireWritten(t, bot.UserId, "others")
+	})
+
+	t.Run("others' bot with only manage_bots", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser2.Id)
+		withPerms(t, model.PermissionManageBots)
+		requireDenied(t, bot.UserId)
+	})
+
+	t.Run("others' bot with read_others_bots only", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser2.Id)
+		withPerms(t, model.PermissionReadOthersBots)
+		requireDenied(t, bot.UserId)
+	})
+
+	t.Run("others' bot without read_others_bots", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser2.Id)
+		withPerms(t)
+		requireDenied(t, bot.UserId)
+	})
+
+	t.Run("system admin bot owned by caller", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser.Id)
+		_, appErr := th.App.UpdateUserRoles(th.Context, bot.UserId, model.SystemUserRoleId+" "+model.SystemAdminRoleId, false)
+		require.Nil(t, appErr)
+		withPerms(t, model.PermissionManageBots)
+		requireDenied(t, bot.UserId)
+	})
+
+	t.Run("others' system admin bot with manage_others_bots", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser2.Id)
+		_, appErr := th.App.UpdateUserRoles(th.Context, bot.UserId, model.SystemUserRoleId+" "+model.SystemAdminRoleId, false)
+		require.Nil(t, appErr)
+		withPerms(t, model.PermissionManageOthersBots)
+		requireDenied(t, bot.UserId)
+	})
+
+	t.Run("edit_other_users writes a regular user", func(t *testing.T) {
+		withPerms(t, model.PermissionEditOtherUsers)
+		requireWritten(t, th.BasicUser2.Id, "edit-other")
+	})
+
+	t.Run("edit_other_users cannot write a system admin", func(t *testing.T) {
+		withPerms(t, model.PermissionEditOtherUsers)
+		requireDenied(t, th.SystemAdminUser.Id)
+	})
+
+	t.Run("plugin-owned bot with manage_bots", func(t *testing.T) {
+		bot := newBot(t, "com.mattermost.test")
+		withPerms(t, model.PermissionManageBots)
+		requireDenied(t, bot.UserId)
+	})
+
+	t.Run("plugin-owned bot with manage_others_bots", func(t *testing.T) {
+		bot := newBot(t, "com.mattermost.test")
+		withPerms(t, model.PermissionManageOthersBots)
+		requireWritten(t, bot.UserId, "plugin-bot")
+	})
+
+	t.Run("disabled bot", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser.Id)
+		_, appErr := th.App.UpdateBotActive(th.Context, bot.UserId, false)
+		require.Nil(t, appErr)
+		withPerms(t, model.PermissionManageBots)
+		requireWritten(t, bot.UserId, "disabled")
+	})
+
+	t.Run("non-bot target with bot permissions", func(t *testing.T) {
+		withPerms(t, model.PermissionManageBots, model.PermissionManageOthersBots)
+		requireDenied(t, th.BasicUser2.Id)
+	})
+
+	t.Run("nonexistent target", func(t *testing.T) {
+		withPerms(t, model.PermissionManageOthersBots)
+		requireDenied(t, model.NewId())
+	})
+
+	t.Run("system admin writes a bot target", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser2.Id)
+		withPerms(t)
+		patched, resp, err := th.SystemAdminClient.PatchCPAValuesForUser(context.Background(), bot.UserId, values("sysadmin"))
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		require.Equal(t, json.RawMessage(`"sysadmin"`), patched[field.ID])
+		requireStored(t, bot.UserId, "sysadmin")
+	})
+
+	t.Run("self route unaffected", func(t *testing.T) {
+		withPerms(t)
+		patched, resp, err := th.Client.PatchCPAValues(context.Background(), values("self"))
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		require.Equal(t, json.RawMessage(`"self"`), patched[field.ID])
+	})
+
+	t.Run("field locks", func(t *testing.T) {
+		bot := newBot(t, th.BasicUser.Id)
+		withPerms(t, model.PermissionManageBots)
+
+		cpaGroup, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+		memberLevel := model.PermissionLevelMember
+		protectedField, err := th.App.Srv().Store().PropertyField().Create(&model.PropertyField{
+			GroupID:           cpaGroup.ID,
+			Name:              celSafeName(),
+			Type:              model.PropertyFieldTypeText,
+			ObjectType:        model.PropertyFieldObjectTypeUser,
+			TargetType:        string(model.PropertyFieldTargetLevelSystem),
+			PermissionField:   &memberLevel,
+			PermissionValues:  &memberLevel,
+			PermissionOptions: &memberLevel,
+			Attrs: model.StringInterface{
+				model.PropertyAttrsProtected:      true,
+				model.PropertyAttrsSourcePluginID: "com.mattermost.test-plugin",
+			},
+		})
+		require.NoError(t, err)
+
+		createField := func(t *testing.T, attrs model.StringInterface) *model.PropertyField {
+			t.Helper()
+			created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+				Name:  celSafeName(),
+				Type:  model.PropertyFieldTypeText,
+				Attrs: attrs,
+			})
+			CheckCreatedStatus(t, resp)
+			require.NoError(t, err)
+			return created
+		}
+		syncedField := createField(t, model.StringInterface{model.CustomProfileAttributesPropertyAttrsLDAP: "ldap_attr"})
+		ownedField := createField(t, model.StringInterface{model.PropertyAttrsOwners: []model.PropertyOwner{{
+			ID:     "com.mattermost.scim",
+			Type:   model.PropertyOwnerTypePlugin,
+			Scopes: []string{"entra"},
+		}}})
+		adminField := createField(t, model.StringInterface{model.CustomProfileAttributesPropertyAttrsManaged: "admin"})
+
+		requireLocked := func(t *testing.T, fieldID, errorID string) {
+			t.Helper()
+			_, resp, err := th.Client.PatchCPAValuesForUser(context.Background(), bot.UserId, map[string]json.RawMessage{
+				fieldID: json.RawMessage(`"x"`),
+			})
+			CheckForbiddenStatus(t, resp)
+			CheckErrorID(t, err, errorID)
+		}
+
+		// Every lock is a value.write the field's permissions refuse the
+		// caller, which the API checks before the hook.
+		t.Run("protected", func(t *testing.T) {
+			requireLocked(t, protectedField.ID, "api.property_value.patch.no_values_permission.app_error")
+		})
+
+		t.Run("synced", func(t *testing.T) {
+			requireLocked(t, syncedField.ID, "api.property_value.patch.no_values_permission.app_error")
+		})
+
+		t.Run("owner-managed", func(t *testing.T) {
+			requireLocked(t, ownedField.ID, "api.property_value.patch.no_values_permission.app_error")
+		})
+
+		t.Run("admin-managed", func(t *testing.T) {
+			requireLocked(t, adminField.ID, "api.property_value.patch.no_values_permission.app_error")
+		})
+
+		t.Run("batch with one admin-managed field writes nothing", func(t *testing.T) {
+			_, resp, err := th.SystemAdminClient.PatchCPAValuesForUser(context.Background(), bot.UserId, values("before"))
+			CheckOKStatus(t, resp)
+			require.NoError(t, err)
+
+			_, resp, err = th.Client.PatchCPAValuesForUser(context.Background(), bot.UserId, map[string]json.RawMessage{
+				field.ID:      json.RawMessage(`"after"`),
+				adminField.ID: json.RawMessage(`"x"`),
+			})
+			CheckForbiddenStatus(t, resp)
+			CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+			requireStored(t, bot.UserId, "before")
+		})
+	})
+}
+
+// TestBotWritesOwnCPAValues covers a bot authenticated with its own token
+// writing its own values, as opposed to a bot manager writing on its behalf.
+func TestBotWritesOwnCPAValues(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableUserAccessTokens = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	createField := func(t *testing.T, attrs model.StringInterface) *model.PropertyField {
+		t.Helper()
+		created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+			Name:  celSafeName(),
+			Type:  model.PropertyFieldTypeText,
+			Attrs: attrs,
+		})
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+		return created
+	}
+	regularField := createField(t, nil)
+	adminField := createField(t, model.StringInterface{model.CustomProfileAttributesPropertyAttrsManaged: "admin"})
+
+	newBotClient := func(t *testing.T, roles string) (*model.Client4, string) {
+		t.Helper()
+		bot, appErr := th.App.CreateBot(th.Context, &model.Bot{Username: GenerateTestUsername(), OwnerId: th.BasicUser.Id})
+		require.Nil(t, appErr)
+		if roles != "" {
+			_, appErr = th.App.UpdateUserRoles(th.Context, bot.UserId, roles, false)
+			require.Nil(t, appErr)
+		}
+		token, appErr := th.App.CreateUserAccessToken(th.Context, &model.UserAccessToken{UserId: bot.UserId, Description: "bot token"})
+		require.Nil(t, appErr)
+		client := th.CreateClient()
+		client.SetToken(token.Token)
+		return client, bot.UserId
+	}
+	requireStored := func(t *testing.T, botUserID, fieldID, want string) {
+		t.Helper()
+		stored, resp, err := th.SystemAdminClient.ListCPAValues(context.Background(), botUserID)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		var got string
+		require.NoError(t, json.Unmarshal(stored[fieldID], &got))
+		require.Equal(t, want, got)
+	}
+
+	t.Run("member bot", func(t *testing.T) {
+		botClient, botUserID := newBotClient(t, "")
+
+		_, resp, err := th.SystemAdminClient.PatchCPAValuesForUser(context.Background(), botUserID, map[string]json.RawMessage{
+			adminField.ID: json.RawMessage(`"admin set"`),
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+
+		t.Run("can write a regular field", func(t *testing.T) {
+			_, resp, err := botClient.PatchCPAValues(context.Background(), map[string]json.RawMessage{
+				regularField.ID: json.RawMessage(`"bot set"`),
+			})
+			CheckOKStatus(t, resp)
+			require.NoError(t, err)
+			requireStored(t, botUserID, regularField.ID, "bot set")
+		})
+
+		t.Run("cannot write an admin-managed field via the self route", func(t *testing.T) {
+			_, resp, err := botClient.PatchCPAValues(context.Background(), map[string]json.RawMessage{
+				adminField.ID: json.RawMessage(`"bot set"`),
+			})
+			CheckForbiddenStatus(t, resp)
+			CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+			requireStored(t, botUserID, adminField.ID, "admin set")
+		})
+
+		t.Run("cannot write an admin-managed field via the user route", func(t *testing.T) {
+			_, resp, err := botClient.PatchCPAValuesForUser(context.Background(), botUserID, map[string]json.RawMessage{
+				adminField.ID: json.RawMessage(`"bot set"`),
+			})
+			CheckForbiddenStatus(t, resp)
+			CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+			requireStored(t, botUserID, adminField.ID, "admin set")
+		})
+
+		t.Run("cannot write an admin-managed field via the generic API", func(t *testing.T) {
+			_, resp, err := botClient.PatchPropertyValues(context.Background(), model.AccessControlPropertyGroupName, model.PropertyFieldObjectTypeUser, botUserID,
+				[]model.PropertyValuePatchItem{{FieldID: adminField.ID, Value: json.RawMessage(`"bot set"`)}})
+			CheckForbiddenStatus(t, resp)
+			CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+			requireStored(t, botUserID, adminField.ID, "admin set")
+		})
+	})
+
+	t.Run("system admin bot can write an admin-managed field", func(t *testing.T) {
+		botClient, botUserID := newBotClient(t, model.SystemUserRoleId+" "+model.SystemAdminRoleId)
+		_, resp, err := botClient.PatchCPAValues(context.Background(), map[string]json.RawMessage{
+			adminField.ID: json.RawMessage(`"bot set"`),
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		requireStored(t, botUserID, adminField.ID, "bot set")
+	})
+}
+
 // TestCPANonAdminWriteOwnValueViaGenericAPI confirms a non-admin user can set
 // their own value on a regular CPA field via the generic property API.
 func TestCPANonAdminWriteOwnValueViaGenericAPI(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	field := &model.PropertyField{
@@ -1579,10 +2233,7 @@ func TestCPANonAdminWriteOwnValueViaGenericAPI(t *testing.T) {
 // generic property API.
 func TestCPANonAdminBlockedFromAdminManagedViaGenericAPI(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	managedField := &model.PropertyField{
@@ -1635,6 +2286,26 @@ func TestCPANonAdminBlockedFromAdminManagedViaGenericAPI(t *testing.T) {
 		require.NoError(t, json.Unmarshal(upserted[0].Value, &actualValue))
 		require.Equal(t, "Admin Value", actualValue)
 	})
+
+	t.Run("bot manager writing their bot's admin-managed value is forbidden", func(t *testing.T) {
+		defaultPerms := th.SaveDefaultRolePermissions(t)
+		defer th.RestoreDefaultRolePermissions(t, defaultPerms)
+		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.SystemUserRoleId)
+
+		bot, appErr := th.App.CreateBot(th.Context, &model.Bot{Username: GenerateTestUsername(), OwnerId: th.BasicUser.Id})
+		require.Nil(t, appErr)
+
+		_, resp, err := th.Client.PatchPropertyValues(
+			context.Background(),
+			model.AccessControlPropertyGroupName,
+			model.PropertyFieldObjectTypeUser,
+			bot.UserId,
+			items,
+		)
+		CheckForbiddenStatus(t, resp)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+	})
 }
 
 // TestCPACrossAPIFieldRoundtrip verifies that a CPA field created via one
@@ -1644,10 +2315,7 @@ func TestCPANonAdminBlockedFromAdminManagedViaGenericAPI(t *testing.T) {
 // map level. Compare the explicit set of fields that should match instead.
 func TestCPACrossAPIFieldRoundtrip(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	t.Run("create via CPA API, read via generic API", func(t *testing.T) {
@@ -1756,17 +2424,14 @@ func TestCPACrossAPIFieldRoundtrip(t *testing.T) {
 	})
 }
 
-// TestCPABackwardCompatAfterRefactor spot-checks invariants that could have
-// drifted in the Phase 7 refactor of the CPA handlers into thin shims. Broad
-// behavioral equivalence is already covered by the existing CPA tests (they
-// still pass); these subtests target invariants that those tests don't
-// exercise directly.
+// TestCPABackwardCompatAfterRefactor pins CPA-handler invariants the rest of
+// the CPA tests do not: ListCPAFields returns fields in sort_order, create
+// responses fill typed CPAField attrs the caller omitted, and an LDAP-synced
+// write through the CPA path is still refused. The CPA handlers map onto the
+// generic properties API; these cases fail if that mapping drops those fields.
 func TestCPABackwardCompatAfterRefactor(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.CustomProfileAttributes = true
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	t.Run("ListCPAFields preserves sort_order ordering", func(t *testing.T) {
@@ -1852,6 +2517,557 @@ func TestCPABackwardCompatAfterRefactor(t *testing.T) {
 		)
 		CheckForbiddenStatus(t, resp)
 		require.Error(t, err)
-		CheckErrorID(t, err, "app.property.sync_lock.app_error")
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+	})
+}
+
+func TestOwnerManagedCPAFieldHumanValueWrites(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	field := &model.PropertyField{
+		Name: celSafeName(),
+		Type: model.PropertyFieldTypeText,
+		Attrs: model.StringInterface{
+			model.PropertyAttrsOwners: []model.PropertyOwner{
+				{ID: "com.mattermost.scim", Type: model.PropertyOwnerTypePlugin, Scopes: []string{"entra"}},
+			},
+		},
+	}
+
+	created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), field)
+	CheckCreatedStatus(t, resp)
+	require.NoError(t, err)
+	require.NotNil(t, created)
+	// Owner-managed conversion sets value.write to none (a grant restores
+	// write for a listed owner). Projected PermissionValues therefore reads
+	// none, not the create-path sysadmin pin; PermissionField stays sysadmin
+	// so dropping owners does not make the definition member-editable.
+	require.NotNil(t, created.PermissionValues)
+	assert.Equal(t, model.PermissionLevelNone, *created.PermissionValues)
+	require.NotNil(t, created.PermissionField)
+	assert.Equal(t, model.PermissionLevelSysadmin, *created.PermissionField)
+
+	t.Run("member cannot write values on an owner-managed field", func(t *testing.T) {
+		// value.write none denies the member at the API permission layer.
+		_, resp, err := th.Client.PatchCPAValues(context.Background(), map[string]json.RawMessage{
+			created.ID: json.RawMessage(`"member write"`),
+		})
+		CheckForbiddenStatus(t, resp)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+	})
+
+	t.Run("system admin cannot write own values on an owner-managed field", func(t *testing.T) {
+		// value.write is none on an owner-managed field, so the API permission
+		// layer refuses the sysadmin before the property-service hook runs.
+		_, resp, err := th.SystemAdminClient.PatchCPAValues(context.Background(), map[string]json.RawMessage{
+			created.ID: json.RawMessage(`"admin write"`),
+		})
+		CheckForbiddenStatus(t, resp)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+	})
+
+	t.Run("system admin cannot write values for another user on an owner-managed field", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.PatchCPAValuesForUser(context.Background(), th.BasicUser.Id, map[string]json.RawMessage{
+			created.ID: json.RawMessage(`"admin write for user"`),
+		})
+		CheckForbiddenStatus(t, resp)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.property_value.patch.no_values_permission.app_error")
+	})
+
+	// The machine-owner write path (a listed owner acting as a matching scope
+	// is allowed) is covered by the property-service tests in
+	// channels/app/properties, which can stub the plugin checker.
+}
+
+// findOwner returns the owner in owners with the given ID, or nil. A field's
+// owners now come from its permissions object's grants, not only from what
+// was explicitly submitted -- a public, unprotected field also carries a "*"
+// plugin grant for the ambient access every such field already had under the
+// legacy model (TestProjectLegacyPermissionsWildcardGrantBecomesOwner), so
+// asserting on one owner by ID is the stable check rather than the total
+// count.
+func findOwner(owners []model.PropertyOwner, id string) *model.PropertyOwner {
+	for i := range owners {
+		if owners[i].ID == id {
+			return &owners[i]
+		}
+	}
+	return nil
+}
+
+func TestSysadminManagesCPAFieldOwners(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	t.Run("system admin can create a field with owners and scopes", func(t *testing.T) {
+		field := &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeText,
+			Attrs: model.StringInterface{
+				model.PropertyAttrsOwners: []model.PropertyOwner{
+					{ID: "com.mattermost.scim", Type: model.PropertyOwnerTypePlugin, Scopes: []string{"entra"}},
+				},
+			},
+		}
+
+		created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), field)
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+		require.NotNil(t, created)
+
+		owners := model.GetPropertyFieldOwners(created)
+		scim := findOwner(owners, "com.mattermost.scim")
+		require.NotNil(t, scim)
+		assert.Equal(t, model.PropertyOwnerTypePlugin, scim.Type)
+		assert.Equal(t, []string{"entra"}, scim.Scopes)
+	})
+
+	t.Run("member cannot create a field with owners", func(t *testing.T) {
+		field := &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeText,
+			Attrs: model.StringInterface{
+				model.PropertyAttrsOwners: []model.PropertyOwner{
+					{ID: "com.mattermost.scim", Type: model.PropertyOwnerTypePlugin, Scopes: []string{"entra"}},
+				},
+			},
+		}
+
+		_, resp, err := th.Client.CreateCPAField(context.Background(), field)
+		CheckForbiddenStatus(t, resp)
+		require.Error(t, err)
+	})
+
+	t.Run("system admin can patch owners to add, change, and remove scopes", func(t *testing.T) {
+		field := &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeText,
+		}
+		created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), field)
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+
+		// Add owners
+		patched, resp, err := th.SystemAdminClient.PatchCPAField(context.Background(), created.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{
+				model.PropertyAttrsOwners: []model.PropertyOwner{
+					{ID: "com.mattermost.scim", Type: model.PropertyOwnerTypePlugin, Scopes: []string{"entra"}},
+				},
+			},
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		owners := model.GetPropertyFieldOwners(patched)
+		scim := findOwner(owners, "com.mattermost.scim")
+		require.NotNil(t, scim)
+		assert.Equal(t, []string{"entra"}, scim.Scopes)
+
+		// Change scopes
+		patched, resp, err = th.SystemAdminClient.PatchCPAField(context.Background(), created.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{
+				model.PropertyAttrsOwners: []model.PropertyOwner{
+					{ID: "com.mattermost.scim", Type: model.PropertyOwnerTypePlugin, Scopes: []string{"entra", "okta"}},
+				},
+			},
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		owners = model.GetPropertyFieldOwners(patched)
+		scim = findOwner(owners, "com.mattermost.scim")
+		require.NotNil(t, scim)
+		assert.ElementsMatch(t, []string{"entra", "okta"}, scim.Scopes)
+
+		// Remove owners
+		patched, resp, err = th.SystemAdminClient.PatchCPAField(context.Background(), created.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{
+				model.PropertyAttrsOwners: nil,
+			},
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		// A public, unprotected field with no explicit owner is ambiently
+		// writable by any plugin under the legacy model. That access is kept
+		// as a stored wildcard grant, but a v2 reader sees no owners, as it
+		// would for any field nobody owns; a "*" owner would lock the field
+		// for people.
+		assert.Empty(t, model.GetPropertyFieldOwners(patched), "the field must read as unowned")
+		stored, storeErr := th.App.Srv().Store().PropertyField().Get(th.Context, "", created.ID)
+		require.NoError(t, storeErr)
+		require.Len(t, stored.Permissions.Grants, 1)
+		assert.Equal(t, model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "*"}, stored.Permissions.Grants[0].Identity,
+			"the field's ambient plugin access must be kept")
+	})
+
+	t.Run("member cannot patch owners on a field", func(t *testing.T) {
+		field := &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeText,
+		}
+		created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), field)
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+
+		_, resp, err = th.Client.PatchCPAField(context.Background(), created.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{
+				model.PropertyAttrsOwners: []model.PropertyOwner{
+					{ID: "com.mattermost.scim", Type: model.PropertyOwnerTypePlugin, Scopes: []string{"entra"}},
+				},
+			},
+		})
+		CheckForbiddenStatus(t, resp)
+		require.Error(t, err)
+	})
+}
+
+func TestCPAValuesWebSocketEventsForGuests(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
+
+	textField, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+		Name: celSafeName(),
+		Type: model.PropertyFieldTypeText,
+	})
+	CheckCreatedStatus(t, resp)
+	require.NoError(t, err)
+
+	// The guest shares the basic team and channels with BasicUser, but no team
+	// or channel with otherUser.
+	guest, guestClient := th.CreateGuestAndClient(t)
+	otherUser := th.CreateUser(t)
+	guestWS := th.CreateConnectedWebSocketClientWithClient(t, guestClient)
+
+	patchValue := func(userID string) {
+		t.Helper()
+		_, resp, err := th.SystemAdminClient.PatchCPAValuesForUser(context.Background(), userID, map[string]json.RawMessage{
+			textField.ID: json.RawMessage(`"` + model.NewId() + `"`),
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+	}
+
+	// eventUserID returns the user a CPA or user property values event is about.
+	eventUserID := func(event *model.WebSocketEvent) string {
+		switch event.EventType() {
+		case model.WebsocketEventCPAValuesUpdated:
+			userID, _ := event.GetData()["user_id"].(string)
+			return userID
+		case model.WebsocketEventPropertyValuesUpdated:
+			if objectType, _ := event.GetData()["object_type"].(string); objectType == model.PropertyFieldObjectTypeUser {
+				targetID, _ := event.GetData()["target_id"].(string)
+				return targetID
+			}
+		}
+		return ""
+	}
+
+	t.Run("guest only receives value events for users it can see", func(t *testing.T) {
+		patchValue(otherUser.Id)
+		patchValue(th.BasicUser.Id)
+		patchValue(guest.Id)
+
+		// Events reach a connection in publish order, so once both events for
+		// the guest's own values arrive, any event for otherUser would have too.
+		received := map[string]map[string]bool{}
+		require.Eventually(t, func() bool {
+			for {
+				select {
+				case event := <-guestWS.EventChannel:
+					if userID := eventUserID(event); userID != "" {
+						if received[userID] == nil {
+							received[userID] = map[string]bool{}
+						}
+						received[userID][string(event.EventType())] = true
+					}
+				default:
+					return len(received[guest.Id]) == 2
+				}
+			}
+		}, 5*time.Second, 100*time.Millisecond)
+
+		assert.Empty(t, received[otherUser.Id], "guest must not receive value events for a user it cannot see")
+		assert.Len(t, received[th.BasicUser.Id], 2, "guest should receive both value events for a user it can see")
+	})
+
+	t.Run("guest receives field-wide value clears", func(t *testing.T) {
+		selectField, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeSelect,
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"name": "Option 1"},
+				},
+			},
+		})
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+
+		selectCPA, err := model.NewCPAFieldFromPropertyField(selectField)
+		require.NoError(t, err)
+		require.NotEmpty(t, selectCPA.Attrs.Options)
+		_, resp, err = th.SystemAdminClient.PatchCPAValuesForUser(context.Background(), th.BasicUser.Id, map[string]json.RawMessage{
+			selectField.ID: json.RawMessage(`"` + selectCPA.Attrs.Options[0].ID + `"`),
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+
+		// Changing the type clears every value of the field.
+		_, resp, err = th.SystemAdminClient.PatchCPAField(context.Background(), selectField.ID, &model.PropertyFieldPatch{
+			Type: model.NewPointer(model.PropertyFieldTypeText),
+		})
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+
+		require.Eventually(t, func() bool {
+			for {
+				select {
+				case event := <-guestWS.EventChannel:
+					if event.EventType() != model.WebsocketEventPropertyValuesUpdated {
+						continue
+					}
+					if fieldID, _ := event.GetData()["field_id"].(string); fieldID == selectField.ID {
+						return true
+					}
+				default:
+					return false
+				}
+			}
+		}, 5*time.Second, 100*time.Millisecond, "guest should receive the field-wide clear")
+	})
+
+	t.Run("guest stops receiving value events once it loses the shared channels", func(t *testing.T) {
+		for _, channel := range []*model.Channel{th.BasicChannel, th.BasicPrivateChannel} {
+			resp, err := th.SystemAdminClient.RemoveUserFromChannel(context.Background(), channel.Id, guest.Id)
+			CheckOKStatus(t, resp)
+			require.NoError(t, err)
+		}
+
+		patchValue(th.BasicUser.Id)
+		patchValue(guest.Id)
+
+		sawOwn := false
+		require.Eventually(t, func() bool {
+			for {
+				select {
+				case event := <-guestWS.EventChannel:
+					switch eventUserID(event) {
+					case th.BasicUser.Id:
+						require.Fail(t, "guest received a value event for a user it no longer shares a channel with")
+					case guest.Id:
+						sawOwn = true
+					}
+				default:
+					return sawOwn
+				}
+			}
+		}, 5*time.Second, 100*time.Millisecond)
+	})
+
+	t.Run("guest stops receiving value events once the target user leaves the shared channels", func(t *testing.T) {
+		otherGuest, otherGuestClient := th.CreateGuestAndClient(t)
+		otherGuestWS := th.CreateConnectedWebSocketClientWithClient(t, otherGuestClient)
+
+		// Each value change publishes two events; wait for both so none is left
+		// over to be mistaken for a post-revocation event.
+		patchValue(th.BasicUser.Id)
+		receivedBefore := map[model.WebsocketEventType]bool{}
+		require.Eventually(t, func() bool {
+			for {
+				select {
+				case event := <-otherGuestWS.EventChannel:
+					if eventUserID(event) == th.BasicUser.Id {
+						receivedBefore[event.EventType()] = true
+					}
+				default:
+					return len(receivedBefore) == 2
+				}
+			}
+		}, 5*time.Second, 100*time.Millisecond, "guest should receive both value events for a user sharing its channels")
+
+		for _, channel := range []*model.Channel{th.BasicChannel, th.BasicPrivateChannel} {
+			resp, err := th.SystemAdminClient.RemoveUserFromChannel(context.Background(), channel.Id, th.BasicUser.Id)
+			CheckOKStatus(t, resp)
+			require.NoError(t, err)
+		}
+
+		patchValue(th.BasicUser.Id)
+		patchValue(otherGuest.Id)
+
+		sawOwn := false
+		require.Eventually(t, func() bool {
+			for {
+				select {
+				case event := <-otherGuestWS.EventChannel:
+					switch eventUserID(event) {
+					case th.BasicUser.Id:
+						require.Fail(t, "guest received a value event for a user that left the shared channels")
+					case otherGuest.Id:
+						sawOwn = true
+					}
+				default:
+					return sawOwn
+				}
+			}
+		}, 5*time.Second, 100*time.Millisecond)
+	})
+}
+
+func TestUserValuesTargetAccessAudit(t *testing.T) {
+	logFile, err := os.CreateTemp("", "user_values_target_access_audit.log")
+	require.NoError(t, err)
+	defer os.Remove(logFile.Name())
+
+	license := model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise, "advanced_logging")
+	options := []app.Option{app.WithLicense(license)}
+	th := SetupWithServerOptionsAndConfig(t, options, func(cfg *model.Config) {
+		cfg.ExperimentalAuditSettings.FileEnabled = new(true)
+		cfg.ExperimentalAuditSettings.FileName = new(logFile.Name())
+	})
+	th.App.Srv().SetLicense(license)
+	th.LoginBasic(t)
+
+	defaultPerms := th.SaveDefaultRolePermissions(t)
+	defer th.RestoreDefaultRolePermissions(t, defaultPerms)
+	th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.SystemUserRoleId)
+
+	field, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{Name: celSafeName(), Type: model.PropertyFieldTypeText})
+	CheckCreatedStatus(t, resp)
+	require.NoError(t, err)
+	bot, appErr := th.App.CreateBot(th.Context, &model.Bot{Username: GenerateTestUsername(), OwnerId: th.BasicUser.Id})
+	require.Nil(t, appErr)
+	vals := map[string]json.RawMessage{field.ID: json.RawMessage(`"v"`)}
+	items := []model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"v"`)}}
+
+	readAudit := func(t *testing.T) string {
+		t.Helper()
+		require.NoError(t, th.Server.Audit.Flush())
+		require.NoError(t, logFile.Sync())
+		data, err := os.ReadFile(logFile.Name())
+		require.NoError(t, err)
+		return string(data)
+	}
+	resetAudit := func(t *testing.T) {
+		t.Helper()
+		require.NoError(t, th.Server.Audit.Flush())
+		require.NoError(t, logFile.Truncate(0))
+		_, err := logFile.Seek(0, 0)
+		require.NoError(t, err)
+	}
+	requirePath := func(t *testing.T, event, actorID, want string) {
+		t.Helper()
+		entry := FindAuditEntry(readAudit(t), event, actorID)
+		require.NotNil(t, entry, "no %s audit entry for %s", event, actorID)
+		assert.Equal(t, "success", entry.Status)
+		assert.Equal(t, want, entry.Parameters["target_access"])
+	}
+
+	t.Run("self", func(t *testing.T) {
+		resetAudit(t)
+		_, resp, err := th.Client.PatchCPAValues(context.Background(), vals)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		requirePath(t, model.AuditEventPatchCPAValues, th.BasicUser.Id, "self")
+	})
+
+	t.Run("edit_other_users", func(t *testing.T) {
+		resetAudit(t)
+		_, resp, err := th.SystemAdminClient.PatchCPAValuesForUser(context.Background(), th.BasicUser.Id, vals)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		requirePath(t, model.AuditEventPatchCPAValues, th.SystemAdminUser.Id, "edit_other_users")
+	})
+
+	t.Run("bot_manager via CPA route", func(t *testing.T) {
+		resetAudit(t)
+		_, resp, err := th.Client.PatchCPAValuesForUser(context.Background(), bot.UserId, vals)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		requirePath(t, model.AuditEventPatchCPAValues, th.BasicUser.Id, "bot_manager")
+	})
+
+	t.Run("bot_manager via generic route", func(t *testing.T) {
+		resetAudit(t)
+		_, resp, err := th.Client.PatchPropertyValues(context.Background(), model.AccessControlPropertyGroupName, model.PropertyFieldObjectTypeUser, bot.UserId, items)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		requirePath(t, model.AuditEventPatchPropertyValues, th.BasicUser.Id, "bot_manager")
+	})
+
+	t.Run("local", func(t *testing.T) {
+		resetAudit(t)
+		_, resp, err := th.LocalClient.PatchCPAValuesForUser(context.Background(), th.BasicUser.Id, vals)
+		CheckOKStatus(t, resp)
+		require.NoError(t, err)
+		requirePath(t, model.AuditEventPatchCPAValues, "", "local")
+	})
+
+	t.Run("denied write records no path", func(t *testing.T) {
+		resetAudit(t)
+		_, resp, err := th.Client.PatchCPAValuesForUser(context.Background(), th.BasicUser2.Id, vals)
+		CheckForbiddenStatus(t, resp)
+		require.Error(t, err)
+		entry := FindAuditEntry(readAudit(t), model.AuditEventPatchCPAValues, th.BasicUser.Id)
+		require.NotNil(t, entry)
+		assert.Equal(t, "fail", entry.Status)
+		assert.NotContains(t, entry.Parameters, "target_access")
+	})
+}
+
+func TestCPALinkedFieldBlocked(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	rctx := request.TestContext(t)
+	group, appErr := th.App.GetPropertyGroup(rctx, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	// Create a template + linked user field via the app layer, simulating a
+	// field that was migrated to Global Attributes.
+	tmpl, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+		GroupID:    group.ID,
+		Name:       celSafeName(),
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeTemplate,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+	}, false, "")
+	require.Nil(t, appErr)
+
+	linkedField, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+		GroupID:       group.ID,
+		Name:          celSafeName(),
+		Type:          model.PropertyFieldTypeText,
+		ObjectType:    model.PropertyFieldObjectTypeUser,
+		TargetType:    string(model.PropertyFieldTargetLevelSystem),
+		LinkedFieldID: &tmpl.ID,
+	}, false, "")
+	require.Nil(t, appErr)
+
+	t.Run("patch of a linked field is rejected", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.PatchCPAField(context.Background(), linkedField.ID, &model.PropertyFieldPatch{
+			Name: model.NewPointer(celSafeName()),
+		})
+		CheckBadRequestStatus(t, resp)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.custom_profile_attributes.linked_field.app_error")
+	})
+
+	t.Run("delete of a linked field is rejected", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.DeleteCPAField(context.Background(), linkedField.ID)
+		CheckBadRequestStatus(t, resp)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.custom_profile_attributes.linked_field.app_error")
 	})
 }

@@ -1,22 +1,22 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {type JSX} from 'react';
 import {Modal} from 'react-bootstrap';
 import {FormattedMessage} from 'react-intl';
 
-import {Button} from '@mattermost/shared/components/button';
+import {Button} from '@mattermost/compass-ui/components/button';
 
 type Props = {
     currentUserId: string;
     onExited: () => void;
     channelName?: string;
     remover?: string;
-}
+};
 
 type State = {
     show: boolean;
-}
+};
 
 export default class RemovedFromChannelModal extends React.PureComponent<Props, State> {
     constructor(props: Props) {

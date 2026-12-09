@@ -35,10 +35,9 @@ import type {GlobalState} from 'types/store';
 import './bookmark_create_modal.scss';
 
 import CreateModalNameInput from './create_modal_name_input';
-import {useCanUploadFiles} from './utils';
+import {MAX_BOOKMARK_TITLE_LENGTH, truncateBookmarkTitle, useCanUploadFiles} from './utils';
 
 const MAX_LINK_LENGTH = 1024;
-const MAX_TITLE_LENGTH = 64;
 
 type Props = {
     channelId: string;
@@ -123,7 +122,7 @@ function ChannelBookmarkCreateModal({
     const [pendingFile, setPendingFile] = useState<FilePreviewInfo | null>();
     const [fileError, setFileError] = useState('');
     const [fileId, setFileId] = useState(bookmark?.file_id);
-    const uploadRequestRef = useRef<XMLHttpRequest>();
+    const uploadRequestRef = useRef<XMLHttpRequest>(undefined);
     const fileInfo: FileInfo | undefined = useSelector((state: GlobalState) => (fileId && getFile(state, fileId)) || undefined);
 
     const maxFileSize = useSelector((state: GlobalState) => {
@@ -319,7 +318,7 @@ function ChannelBookmarkCreateModal({
                 image_url: icon,
                 link_url: validLink,
                 emoji,
-                display_name: displayNameValue,
+                display_name: truncateBookmarkTitle(displayNameValue),
                 type: 'link',
             });
 
@@ -334,7 +333,7 @@ function ChannelBookmarkCreateModal({
         } else if (fileInfo) {
             const {data: success} = await onConfirm({
                 file_id: fileInfo.id,
-                display_name: displayNameValue,
+                display_name: truncateBookmarkTitle(displayNameValue),
                 type: 'file',
                 emoji,
             });
@@ -468,14 +467,14 @@ function ChannelBookmarkCreateModal({
                         />
                     </FieldLabel>
                     <CreateModalNameInput
-                        maxLength={MAX_TITLE_LENGTH}
+                        maxLength={MAX_BOOKMARK_TITLE_LENGTH}
                         type={type}
                         imageUrl={icon}
                         fileInfo={pendingFile || fileInfo}
                         emoji={emoji}
                         setEmoji={setEmoji}
-                        displayName={displayName?.substring(0, MAX_TITLE_LENGTH)}
-                        placeholder={displayNameValue?.substring(0, MAX_TITLE_LENGTH)}
+                        displayName={displayName && truncateBookmarkTitle(displayName)}
+                        placeholder={truncateBookmarkTitle(displayNameValue)}
                         setDisplayName={setDisplayName}
                         onAddCustomEmojiClick={onHide}
                         showEmojiPicker={showEmojiPicker}
@@ -638,7 +637,7 @@ export const useBookmarkLinkValidation = (link: string, onValidated: (validatedL
     const [loading, setLoading] = useState<URL>();
     const [error, setError] = useState<ReactNode>();
     const [suppressed, setSuppressed] = useState(false);
-    const abort = useRef<AbortController>();
+    const abort = useRef<AbortController>(undefined);
 
     const start = useCallback((url: URL) => {
         setLoading(url);
@@ -679,7 +678,7 @@ export const useBookmarkLinkValidation = (link: string, onValidated: (validatedL
                     signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT)]),
                 });
                 onValidated(link);
-            } catch (err) {
+            } catch {
                 if (signal === abort.current?.signal) {
                     setError(continuableLinkErr(url, () => {
                         onValidated(link, true);

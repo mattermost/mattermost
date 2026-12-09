@@ -51,8 +51,8 @@ func TestGetPreferences(t *testing.T) {
 	prefs, _, err := client.GetPreferences(context.Background(), user1.Id)
 	require.NoError(t, err)
 
-	// 6 because we have 3 initial preferences tutorial_step, recommended_next_steps and system_notification are added when creating a new user
-	require.Equal(t, len(prefs), 6, "received the wrong number of preferences")
+	// 7 because tutorial_step, recommended_next_steps, system_notification and wysiwyg_editor are added when creating a new user
+	require.Equal(t, len(prefs), 7, "received the wrong number of preferences")
 
 	for _, preference := range prefs {
 		require.Equal(t, preference.UserId, th.BasicUser.Id, "user id does not match")
@@ -325,7 +325,7 @@ func TestUpdatePreferencesOverload(t *testing.T) {
 		preferences1 := model.Preferences{}
 		category := model.NewId()
 		// should error if too many preferences
-		for i := 0; i <= 100; i++ {
+		for range 101 {
 			preferences1 = append(preferences1, model.Preference{
 				UserId:   user1.Id,
 				Category: category,
@@ -707,7 +707,7 @@ func TestDeletePreferencesOverload(t *testing.T) {
 		category := model.NewId()
 		preferences1 := model.Preferences{}
 		// should error if too many preferences
-		for i := 0; i <= 100; i++ {
+		for range 101 {
 			preferences1 = append(preferences1, model.Preference{
 				UserId:   user1.Id,
 				Category: category,

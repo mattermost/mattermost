@@ -15,6 +15,8 @@ import {switchToChannel} from 'actions/views/channel';
 
 import ExternalLink from 'components/external_link';
 
+import {getSiteURL, mightTriggerExternalRequest} from 'utils/url';
+
 import type {GlobalState} from 'types/store';
 
 import RecapMenu from './recap_menu';
@@ -33,19 +35,20 @@ type ParsedItem = {
 // Helper function to parse permalink from text
 const parsePermalink = (text: string): ParsedItem => {
     // Match pattern: [PERMALINK:url]
-    const permalinkRegex = /\[PERMALINK:([^\]]+)\]/;
-    const match = text.match(permalinkRegex);
+    const permalinkRegex = /\[PERMALINK:([^\]]*)\]/g;
+    const siteURL = getSiteURL();
 
-    if (match) {
-        return {
-            text: text.replace(permalinkRegex, '').trim(),
-            permalink: match[1],
-        };
+    let permalink: string | null = null;
+    for (const match of text.matchAll(permalinkRegex)) {
+        const candidate = match[1].trim();
+        if (!mightTriggerExternalRequest(candidate, siteURL)) {
+            permalink = candidate;
+        }
     }
 
     return {
-        text,
-        permalink: null,
+        text: text.replace(permalinkRegex, '').trim(),
+        permalink,
     };
 };
 
@@ -113,9 +116,13 @@ const RecapChannelCard = ({channel}: Props) => {
     }
 
     return (
-        <div className={`recap-channel-card${isCollapsed ? ' collapsed' : ''}`}>
+        <div
+            className={`recap-channel-card${isCollapsed ? ' collapsed' : ''}`}
+            data-testid='recap-channel-card'
+        >
             <div
                 className='recap-channel-header'
+                data-testid='recap-channel-collapse-button'
                 role='button'
                 tabIndex={0}
                 onClick={(e) => e.target === e.currentTarget && setIsCollapsed(!isCollapsed)}
@@ -124,6 +131,7 @@ const RecapChannelCard = ({channel}: Props) => {
             >
                 <button
                     className='recap-channel-name-tag'
+                    data-testid='recap-channel-name-tag'
                     onClick={handleChannelClick}
                     disabled={!channelObject}
                 >
@@ -131,6 +139,7 @@ const RecapChannelCard = ({channel}: Props) => {
                 </button>
                 <div
                     className='recap-channel-header-actions'
+                    data-testid='recap-channel-header-actions'
                     onClick={(e) => e.stopPropagation()}
                 >
                     <RecapMenu

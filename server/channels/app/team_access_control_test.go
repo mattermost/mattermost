@@ -4,6 +4,7 @@
 package app
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -213,6 +214,90 @@ func TestValidateTeamAdminSelfInclusion(t *testing.T) {
 		appErr := th.App.ValidateTeamAdminSelfInclusion(th.Context, th.BasicUser.Id, "bad_expr")
 		require.NotNil(t, appErr)
 		assert.Equal(t, "app.team.access_policies.validation_error.app_error", appErr.Id)
+	})
+}
+
+func TestExpressionWithTeamContext(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	expression := "user.attributes.team == 'Engineering'"
+
+	t.Run("requester who does not match the expression gets empty results", func(t *testing.T) {
+		originalACS := th.App.Srv().ch.AccessControl
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+
+		rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id, Id: model.NewId()})
+
+		// Requester self-check returns no match → guard returns empty without
+		// ever querying the full user set.
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), expression, mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
+			return opts.SubjectID == th.BasicUser.Id
+		})).Return([]*model.User{}, int64(0), nil)
+
+		users, count, appErr := th.App.TestExpressionWithTeamContext(rctx, expression, model.SubjectSearchOptions{})
+		require.Nil(t, appErr)
+		require.Empty(t, users)
+		require.Zero(t, count)
+	})
+
+	t.Run("requester who matches sees the full result set", func(t *testing.T) {
+		originalACS := th.App.Srv().ch.AccessControl
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+
+		rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id, Id: model.NewId()})
+
+		// Self-check matches the requester.
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), expression, mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
+			return opts.SubjectID == th.BasicUser.Id
+		})).Return([]*model.User{th.BasicUser}, int64(1), nil)
+
+		// Full query (TestExpression) for the unrestricted set.
+		matched := []*model.User{th.BasicUser, th.BasicUser2}
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), expression, mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
+			return opts.SubjectID == ""
+		})).Return(matched, int64(2), nil)
+
+		users, count, appErr := th.App.TestExpressionWithTeamContext(rctx, expression, model.SubjectSearchOptions{})
+		require.Nil(t, appErr)
+		require.Len(t, users, 2)
+		require.Equal(t, int64(2), count)
+	})
+
+	t.Run("complex expression reaches the PDP unchanged", func(t *testing.T) {
+		originalACS := th.App.Srv().ch.AccessControl
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+
+		rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id, Id: model.NewId()})
+		complexExpr := `(user.attributes.location == "US" || user.attributes.location == "EU") && user.attributes.department == "Eng"`
+
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), complexExpr, mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
+			return opts.SubjectID == th.BasicUser.Id
+		})).Return([]*model.User{th.BasicUser}, int64(1), nil).Once()
+
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), complexExpr, mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
+			return opts.SubjectID == "" && opts.TeamID == th.BasicTeam.Id
+		})).Return([]*model.User{th.BasicUser2}, int64(1), nil).Once()
+
+		users, count, appErr := th.App.TestExpressionWithTeamContext(rctx, complexExpr, model.SubjectSearchOptions{TeamID: th.BasicTeam.Id})
+		require.Nil(t, appErr)
+		require.Len(t, users, 1)
+		require.Equal(t, th.BasicUser2.Id, users[0].Id)
+		require.Equal(t, int64(1), count)
 	})
 }
 
@@ -586,5 +671,515 @@ func TestReconcilePolicyTeamScope(t *testing.T) {
 		owned, appErr := th.App.ValidateTeamAdminPolicyOwnership(th.Context, th.BasicTeam.Id, policy.ID)
 		require.Nil(t, appErr)
 		assert.True(t, owned, "channelless policy with scope should pass ownership check")
+	})
+}
+
+// TestCreateOrUpdateAccessControlPolicy_TeamSelfInclusion verifies that
+// enforceAccessControlPolicyWriteGuards self-inclusion applies to team policy
+// saves. HTTP still uses ValidateTeamAdminSelfInclusion in the api4 handler.
+func TestCreateOrUpdateAccessControlPolicy_TeamSelfInclusion(t *testing.T) {
+	t.Run("team admin excluded by own expression is rejected before save", func(t *testing.T) {
+		// AttributeValueMasking defaults to true
+		th := SetupConfig(t, func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+			cfg.FeatureFlags.AttributeValueMasking = false // keep the masking path out of scope
+		}).InitBasic(t)
+
+		callerID := th.BasicUser.Id
+		rctx := th.Context.WithSession(&model.Session{
+			UserId: callerID,
+			Id:     model.NewId(),
+			Roles:  model.SystemUserRoleId, // not a system admin
+		})
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		originalACS := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), th.BasicTeam.Id).
+			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Once()
+		mockACS.On("ExpressionToVisualAST", mock.AnythingOfType("*request.Context"), "false").
+			Return(&model.VisualExpression{}, (*model.AppError)(nil)).Once()
+
+		// Guard calls QueryUsersForExpression with the caller as subject; return
+		// empty — caller does not satisfy the expression.
+		mockACS.On("QueryUsersForExpression",
+			mock.AnythingOfType("*request.Context"),
+			"false",
+			mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
+				return opts.SubjectID == callerID
+			}),
+		).Return([]*model.User{}, int64(0), nil).Once()
+
+		// SavePolicy must NOT be called — the guard rejects the request first.
+
+		teamPolicy := &model.AccessControlPolicy{
+			ID:   th.BasicTeam.Id,
+			Type: model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{"membership"}, Expression: "false"},
+			},
+		}
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(rctx, teamPolicy)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.pap.save_policy.self_exclusion", appErr.Id)
+		assert.Nil(t, result)
+	})
+
+	t.Run("team admin included by own expression passes the guard and saves", func(t *testing.T) {
+		th := SetupConfig(t, func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+			cfg.FeatureFlags.AttributeValueMasking = false
+		}).InitBasic(t)
+
+		rctx := th.Context.WithSession(&model.Session{
+			UserId: th.BasicUser.Id,
+			Id:     model.NewId(),
+			Roles:  model.SystemUserRoleId,
+		})
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		originalACS := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+
+		savedPolicy := &model.AccessControlPolicy{
+			ID:   th.BasicTeam.Id,
+			Type: model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{"membership"}, Expression: "true"},
+			},
+		}
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), th.BasicTeam.Id).
+			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Once()
+		// "true" skips checkSelfInclusion; SavePolicy is reached without a query.
+		mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.Anything).
+			Return(savedPolicy, (*model.AppError)(nil)).Once()
+
+		teamPolicy := &model.AccessControlPolicy{
+			ID:   th.BasicTeam.Id,
+			Type: model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{"membership"}, Expression: "true"},
+			},
+		}
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(rctx, teamPolicy)
+		require.Nil(t, appErr)
+		require.NotNil(t, result)
+	})
+
+	t.Run("team admin included by a non-true expression runs the shared guard and saves", func(t *testing.T) {
+		th := SetupConfig(t, func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+			cfg.FeatureFlags.AttributeValueMasking = false
+		}).InitBasic(t)
+
+		callerID := th.BasicUser.Id
+		rctx := th.Context.WithSession(&model.Session{
+			UserId: callerID,
+			Id:     model.NewId(),
+			Roles:  model.SystemUserRoleId, // not a system admin
+		})
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		originalACS := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+
+		expression := `user.attributes.dept == "eng"`
+		savedPolicy := &model.AccessControlPolicy{
+			ID:   th.BasicTeam.Id,
+			Type: model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{"membership"}, Expression: expression},
+			},
+		}
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), th.BasicTeam.Id).
+			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Once()
+		mockACS.On("ExpressionToVisualAST", mock.AnythingOfType("*request.Context"), expression).
+			Return(&model.VisualExpression{}, (*model.AppError)(nil)).Once()
+		// Non-"true" expression must go through checkSelfInclusion.
+		mockACS.On("QueryUsersForExpression",
+			mock.AnythingOfType("*request.Context"),
+			expression,
+			mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
+				return opts.SubjectID == callerID
+			}),
+		).Return([]*model.User{{Id: callerID}}, int64(1), nil).Once()
+		mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.Anything).
+			Return(savedPolicy, (*model.AppError)(nil)).Once()
+
+		teamPolicy := &model.AccessControlPolicy{
+			ID:   th.BasicTeam.Id,
+			Type: model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{"membership"}, Expression: expression},
+			},
+		}
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(rctx, teamPolicy)
+		require.Nil(t, appErr)
+		require.NotNil(t, result)
+	})
+
+	t.Run("system admin bypasses the team self-inclusion guard", func(t *testing.T) {
+		th := SetupConfig(t, func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+			cfg.FeatureFlags.AttributeValueMasking = false
+		}).InitBasic(t)
+
+		// System admin session — HasPermissionTo(PermissionManageSystem) returns true.
+		rctx := th.Context.WithSession(&model.Session{
+			UserId: th.SystemAdminUser.Id,
+			Id:     model.NewId(),
+			Roles:  model.SystemUserRoleId + " " + model.SystemAdminRoleId,
+		})
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		originalACS := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+
+		// QueryUsersForExpression must NOT be called — guard is skipped for system admins.
+
+		savedPolicy := &model.AccessControlPolicy{
+			ID:   th.BasicTeam.Id,
+			Type: model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{"membership"}, Expression: "false"},
+			},
+		}
+		mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.Anything).
+			Return(savedPolicy, (*model.AppError)(nil)).Once()
+
+		teamPolicy := &model.AccessControlPolicy{
+			ID:   th.BasicTeam.Id,
+			Type: model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{
+				// Expression that would exclude most users — system admin saves it anyway.
+				{Actions: []string{"membership"}, Expression: "false"},
+			},
+		}
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(rctx, teamPolicy)
+		require.Nil(t, appErr)
+		require.NotNil(t, result)
+	})
+}
+
+// TestCreateOrUpdateAccessControlPolicy_AdvancedMembershipRule verifies that
+// non-sysadmins can't write or replace a membership rule the table editor can't
+// represent, while resubmitting one unchanged still works.
+func TestCreateOrUpdateAccessControlPolicy_AdvancedMembershipRule(t *testing.T) {
+	const (
+		complexRule = `user.attributes.dept == "eng" || user.attributes.role == "lead"`
+		simpleRule  = `user.attributes.dept == "eng"`
+		otherSimple = `user.attributes.dept == "ops"`
+	)
+
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		cfg.FeatureFlags.AttributeValueMasking = false
+	}).InitBasic(t)
+
+	callerID := th.BasicUser.Id
+	adminCtx := th.Context.WithSession(&model.Session{
+		UserId: callerID,
+		Id:     model.NewId(),
+		Roles:  model.SystemUserRoleId,
+	})
+	sysadminCtx := th.Context.WithSession(&model.Session{
+		UserId: th.SystemAdminUser.Id,
+		Id:     model.NewId(),
+		Roles:  model.SystemUserRoleId + " " + model.SystemAdminRoleId,
+	})
+	privateChannel := th.CreatePrivateChannel(t, th.BasicTeam)
+
+	notFound := model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)
+	badRequest := model.NewAppError("ExpressionToVisualAST", "app.pap.expression_to_visual_ast.app_error", nil, "", http.StatusBadRequest)
+
+	setupMock := func(t *testing.T) *mocks.AccessControlServiceInterface {
+		t.Helper()
+		mockACS := &mocks.AccessControlServiceInterface{}
+		originalACS := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+		// Self-inclusion is not under test here.
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), mock.Anything, mock.Anything).
+			Return([]*model.User{{Id: callerID}}, int64(1), nil).Maybe()
+		return mockACS
+	}
+
+	policyWith := func(id string, typ string, expression string) *model.AccessControlPolicy {
+		return &model.AccessControlPolicy{
+			ID:   id,
+			Type: typ,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{"membership"}, Expression: expression},
+			},
+		}
+	}
+
+	ctxMatcher := mock.AnythingOfType("*request.Context")
+
+	t.Run("team admin writing a complex rule on a new policy is rejected", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).Return(nil, notFound).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, complexRule).Return(nil, badRequest).Once()
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule))
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.advanced_rule_requires_system_admin", appErr.Id)
+		assert.Nil(t, result)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin replacing a stored complex rule with a simple one is rejected", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).
+			Return(policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule), nil).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, simpleRule).Return(&model.VisualExpression{}, nil).Maybe()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, complexRule).Return(nil, badRequest).Once()
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule))
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.advanced_rule_requires_system_admin", appErr.Id)
+		assert.Nil(t, result)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin resubmitting the stored complex rule unchanged saves", func(t *testing.T) {
+		mockACS := setupMock(t)
+		stored := policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).Return(stored, nil).Once()
+		mockACS.On("SavePolicy", ctxMatcher, mock.Anything).Return(stored, nil).Once()
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule))
+		require.Nil(t, appErr)
+		require.NotNil(t, result)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin changing a simple rule to another simple one saves", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).
+			Return(policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule), nil).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, simpleRule).Return(&model.VisualExpression{}, nil).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, otherSimple).Return(&model.VisualExpression{}, nil).Once()
+		saved := policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, otherSimple)
+		mockACS.On("SavePolicy", ctxMatcher, mock.Anything).Return(saved, nil).Once()
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, otherSimple))
+		require.Nil(t, appErr)
+		require.NotNil(t, result)
+	})
+
+	t.Run("channel admin writing a complex rule on a channel policy is rejected", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, privateChannel.Id).Return(nil, notFound).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, complexRule).Return(nil, badRequest).Once()
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, policyWith(privateChannel.Id, model.AccessControlPolicyTypeChannel, complexRule))
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.advanced_rule_requires_system_admin", appErr.Id)
+		assert.Nil(t, result)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("system admin writing a complex rule skips the check and saves", func(t *testing.T) {
+		mockACS := setupMock(t)
+		saved := policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule)
+		mockACS.On("SavePolicy", ctxMatcher, mock.Anything).Return(saved, nil).Once()
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(sysadminCtx, policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule))
+		require.Nil(t, appErr)
+		require.NotNil(t, result)
+		mockACS.AssertNotCalled(t, "GetPolicy", mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
+	})
+
+	t.Run("a non-400 conversion error propagates", func(t *testing.T) {
+		mockACS := setupMock(t)
+		serverErr := model.NewAppError("ExpressionToVisualAST", "app.pap.expression_to_visual_ast.app_error", nil, "", http.StatusInternalServerError)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).Return(nil, notFound).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, simpleRule).Return(nil, serverErr).Once()
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule))
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+		assert.Equal(t, serverErr.Id, appErr.Id)
+		assert.Nil(t, result)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin adding a second complex membership rule is rejected", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).
+			Return(policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule), nil).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, simpleRule).Return(&model.VisualExpression{}, nil).Maybe()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, complexRule).Return(nil, badRequest).Once()
+
+		submitted := policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule)
+		submitted.Rules = append(submitted.Rules, model.AccessControlPolicyRule{Actions: []string{"membership"}, Expression: complexRule})
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, submitted)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.advanced_rule_requires_system_admin", appErr.Id)
+		assert.Nil(t, result)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin replacing a stored named complex membership rule is rejected", func(t *testing.T) {
+		mockACS := setupMock(t)
+		stored := policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule)
+		stored.Rules = append(stored.Rules, model.AccessControlPolicyRule{Name: "leads", Actions: []string{"membership"}, Expression: complexRule})
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).Return(stored, nil).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, complexRule).Return(nil, badRequest).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, mock.Anything).Return(&model.VisualExpression{}, nil).Maybe()
+
+		submitted := policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule)
+		submitted.Rules = append(submitted.Rules, model.AccessControlPolicyRule{Name: "leads", Actions: []string{"membership"}, Expression: otherSimple})
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, submitted)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.advanced_rule_requires_system_admin", appErr.Id)
+		assert.Nil(t, result)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin resubmitting stored membership rules in a different order saves", func(t *testing.T) {
+		mockACS := setupMock(t)
+		stored := policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule)
+		stored.Rules = append(stored.Rules, model.AccessControlPolicyRule{Actions: []string{"membership"}, Expression: complexRule})
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).Return(stored, nil).Once()
+		mockACS.On("SavePolicy", ctxMatcher, mock.Anything).Return(stored, nil).Once()
+
+		submitted := policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule)
+		submitted.Rules = append(submitted.Rules, model.AccessControlPolicyRule{Actions: []string{"membership"}, Expression: simpleRule})
+
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, submitted)
+		require.Nil(t, appErr)
+		require.NotNil(t, result)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
+	})
+}
+
+func TestDeleteAccessControlPolicy_AdvancedMembershipRule(t *testing.T) {
+	const (
+		complexRule = `user.attributes.dept == "eng" || user.attributes.role == "lead"`
+		simpleRule  = `user.attributes.dept == "eng"`
+	)
+
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		cfg.FeatureFlags.AttributeValueMasking = false
+	}).InitBasic(t)
+
+	adminCtx := th.Context.WithSession(&model.Session{
+		UserId: th.BasicUser.Id,
+		Id:     model.NewId(),
+		Roles:  model.SystemUserRoleId,
+	})
+	sysadminCtx := th.Context.WithSession(&model.Session{
+		UserId: th.SystemAdminUser.Id,
+		Id:     model.NewId(),
+		Roles:  model.SystemUserRoleId + " " + model.SystemAdminRoleId,
+	})
+	privateChannel := th.CreatePrivateChannel(t, th.BasicTeam)
+
+	badRequest := model.NewAppError("ExpressionToVisualAST", "app.pap.expression_to_visual_ast.app_error", nil, "", http.StatusBadRequest)
+	ctxMatcher := mock.AnythingOfType("*request.Context")
+
+	setupMock := func(t *testing.T) *mocks.AccessControlServiceInterface {
+		t.Helper()
+		mockACS := &mocks.AccessControlServiceInterface{}
+		originalACS := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() {
+			th.App.Srv().ch.AccessControl = originalACS
+			mockACS.AssertExpectations(t)
+		})
+		return mockACS
+	}
+
+	policyWith := func(id string, typ string, expression string) *model.AccessControlPolicy {
+		return &model.AccessControlPolicy{
+			ID:   id,
+			Type: typ,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{"membership"}, Expression: expression},
+			},
+		}
+	}
+
+	t.Run("team admin deleting a policy with a complex rule is rejected", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).
+			Return(policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule), nil).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, complexRule).Return(nil, badRequest).Once()
+
+		appErr := th.App.DeleteAccessControlPolicy(adminCtx, th.BasicTeam.Id)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.advanced_rule_requires_system_admin", appErr.Id)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("channel admin deleting a policy with a complex rule is rejected", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, privateChannel.Id).
+			Return(policyWith(privateChannel.Id, model.AccessControlPolicyTypeChannel, complexRule), nil).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, complexRule).Return(nil, badRequest).Once()
+
+		appErr := th.App.DeleteAccessControlPolicy(adminCtx, privateChannel.Id)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.advanced_rule_requires_system_admin", appErr.Id)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin deleting a policy with a simple rule succeeds", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).
+			Return(policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, simpleRule), nil).Once()
+		mockACS.On("ExpressionToVisualAST", ctxMatcher, simpleRule).Return(&model.VisualExpression{}, nil).Once()
+		mockACS.On("DeletePolicy", ctxMatcher, th.BasicTeam.Id).Return(nil).Once()
+
+		appErr := th.App.DeleteAccessControlPolicy(adminCtx, th.BasicTeam.Id)
+		require.Nil(t, appErr)
+	})
+
+	t.Run("system admin deleting a policy with a complex rule skips the check", func(t *testing.T) {
+		mockACS := setupMock(t)
+		mockACS.On("GetPolicy", ctxMatcher, th.BasicTeam.Id).
+			Return(policyWith(th.BasicTeam.Id, model.AccessControlPolicyTypeTeam, complexRule), nil).Once()
+		mockACS.On("DeletePolicy", ctxMatcher, th.BasicTeam.Id).Return(nil).Once()
+
+		appErr := th.App.DeleteAccessControlPolicy(sysadminCtx, th.BasicTeam.Id)
+		require.Nil(t, appErr)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
 	})
 }

@@ -238,7 +238,7 @@ func TestPatchRole(t *testing.T) {
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		// Cannot edit a system admin
-		adminRole, err := th.App.Srv().Store().Role().GetByName(context.Background(), "system_admin")
+		adminRole, err := th.App.Srv().Store().Role().GetByName(th.Context, "system_admin")
 		assert.NoError(t, err)
 		defer func() {
 			_, err = th.App.Srv().Store().Job().Delete(adminRole.Id)
@@ -250,7 +250,7 @@ func TestPatchRole(t *testing.T) {
 		CheckNotImplementedStatus(t, resp)
 
 		// Cannot give other roles read / write to system roles or manage roles because only system admin can do these actions
-		systemManager, err := th.App.Srv().Store().Role().GetByName(context.Background(), "system_manager")
+		systemManager, err := th.App.Srv().Store().Role().GetByName(th.Context, "system_manager")
 		assert.NoError(t, err)
 		defer func() {
 			_, err = th.App.Srv().Store().Job().Delete(systemManager.Id)
@@ -392,23 +392,23 @@ func TestPatchRole(t *testing.T) {
 		assert.ElementsMatch(t, expectedPermissions, received.Permissions)
 		assert.Equal(t, received.SchemeManaged, role.SchemeManaged)
 
-		t.Run("Check guest permissions editing without E20 license", func(t *testing.T) {
+		t.Run("Check guest permissions editing without guest accounts permissions feature", func(t *testing.T) {
 			license := model.NewTestLicense()
 			license.Features.GuestAccountsPermissions = new(false)
 			th.App.Srv().SetLicense(license)
 
-			guestRole, err := th.App.Srv().Store().Role().GetByName(context.Background(), "system_guest")
+			guestRole, err := th.App.Srv().Store().Role().GetByName(th.Context, "system_guest")
 			require.NoError(t, err)
 			received, resp, err = client.PatchRole(context.Background(), guestRole.Id, patch)
 			require.Error(t, err)
 			CheckNotImplementedStatus(t, resp)
 		})
 
-		t.Run("Check guest permissions editing with E20 license", func(t *testing.T) {
+		t.Run("Check guest permissions editing with guest accounts permissions feature", func(t *testing.T) {
 			license := model.NewTestLicense()
 			license.Features.GuestAccountsPermissions = new(true)
 			th.App.Srv().SetLicense(license)
-			guestRole, err := th.App.Srv().Store().Role().GetByName(context.Background(), "system_guest")
+			guestRole, err := th.App.Srv().Store().Role().GetByName(th.Context, "system_guest")
 			require.NoError(t, err)
 			_, _, err = client.PatchRole(context.Background(), guestRole.Id, patch)
 			require.NoError(t, err)

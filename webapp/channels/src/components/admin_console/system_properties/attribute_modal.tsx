@@ -1,10 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState} from 'react';
+import React, {useState, type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {GenericModal} from '@mattermost/components';
+import type {FieldType} from '@mattermost/types/properties';
+import {supportsExternalSync} from '@mattermost/types/properties';
 
 import QuickInput, {MaxLengthInput} from 'components/quick_input';
 
@@ -12,7 +15,9 @@ const MAX_LDAP_LENGTH = 64;
 
 type Props = {
     initialValue: string;
-    fieldType: string;
+
+    // The server field type, so phone, URL and email arrive as text.
+    fieldType: FieldType;
     onExited: () => void;
     onSave: (value: string) => Promise<void>;
     error: string | null;
@@ -36,7 +41,8 @@ const AttributeModal = ({
     const handleConfirm = () => onSave(value);
     const isConfirmDisabled = () => value.length > MAX_LDAP_LENGTH;
 
-    const showTypeWarning = fieldType !== 'text';
+    // Only a type an identity source cannot populate is converted on link.
+    const showTypeWarning = !supportsExternalSync({type: fieldType});
 
     return (
         <GenericModal
@@ -71,13 +77,15 @@ const AttributeModal = ({
                 {helpText}
             </span>
             {showTypeWarning && (
-                <div
-                    className='alert alert-warning'
-                    style={{marginTop: '12px'}}
-                >
-                    <FormattedMessage
-                        id='admin.customProfileAttribWarning'
-                        defaultMessage='(Warning) This attribute will be converted to a TEXT attribute, if the field is set to synchronize.'
+                <div style={{marginTop: '12px'}}>
+                    <SectionNotice
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='admin.customProfileAttribWarning'
+                                defaultMessage='(Warning) This attribute will be converted to a TEXT attribute, if the field is set to synchronize.'
+                            />
+                        }
                     />
                 </div>
             )}

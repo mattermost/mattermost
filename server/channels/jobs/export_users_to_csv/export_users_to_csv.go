@@ -18,6 +18,25 @@ const (
 	timeBetweenBatches = 1 * time.Second
 )
 
+// csvExportColumns defines the header row of the user CSV export. Its order must
+// match the values returned by model.UserReport.ToReport.
+var csvExportColumns = []string{
+	"Id",
+	"Username",
+	"Email",
+	"CreateAt",
+	"Name",
+	"Roles",
+	"LastLogin",
+	"LastStatusAt",
+	"LastPostDate",
+	"DaysActive",
+	"TotalPosts",
+	"ChannelCount",
+	"Teams",
+	"DeletedAt",
+}
+
 type ExportUsersToCSVAppIFace interface {
 	jobs.BatchReportWorkerAppIFace
 	GetUsersForReporting(filter *model.UserReportOptions) ([]*model.UserReport, *model.AppError)
@@ -31,21 +50,7 @@ func MakeWorker(jobServer *jobs.JobServer, store store.Store, app ExportUsersToC
 		app,
 		timeBetweenBatches,
 		"csv",
-		[]string{
-			"Id",
-			"Username",
-			"Email",
-			"CreateAt",
-			"Name",
-			"Roles",
-			"LastLogin",
-			"LastStatusAt",
-			"LastPostDate",
-			"DaysActive",
-			"TotalPosts",
-			"ChannelCount",
-			"DeletedAt",
-		},
+		csvExportColumns,
 		getData(app),
 	)
 }
@@ -79,19 +84,18 @@ func parseJobMetadata(data model.StringMap) (*model.UserReportOptions, error) {
 	}
 
 	options := model.UserReportOptions{
-		ReportingBaseOptions: model.ReportingBaseOptions{
-			SortColumn:      "Username",
-			PageSize:        100,
-			FromColumnValue: data["last_column_value"],
-			FromId:          data["last_user_id"],
-			StartAt:         startAt,
-			EndAt:           endAt,
-		},
-		HideInactive: hideInactive,
-		HideActive:   hideActive,
-		Role:         data["role"],
-		Team:         data["team"],
-		GuestFilter:  data["guest_filter"],
+		SortColumn:      "Username",
+		PageSize:        100,
+		FromColumnValue: data["last_column_value"],
+		FromId:          data["last_user_id"],
+		StartAt:         startAt,
+		EndAt:           endAt,
+		HideInactive:    hideInactive,
+		HideActive:      hideActive,
+		Role:            data["role"],
+		Team:            data["team"],
+		GuestFilter:     data["guest_filter"],
+		SearchTerm:      data["search_term"],
 	}
 
 	return &options, nil

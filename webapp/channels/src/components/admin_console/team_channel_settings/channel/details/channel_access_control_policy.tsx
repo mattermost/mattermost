@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState} from 'react';
+import React, {useState, type JSX} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
 import {Link} from 'react-router-dom';
 
@@ -87,6 +87,7 @@ export const ChannelAccessControl: React.FC<Props> = (props: Props): JSX.Element
                                         <i className='fa fa-external-link'/>
                                     </Link>
                                     <button
+                                        type='button'
                                         className='policy-remove-icon'
                                         aria-label={intl.formatMessage({
                                             id: 'admin.channel_settings.channel_detail.remove_policy.aria_label',
@@ -97,7 +98,6 @@ export const ChannelAccessControl: React.FC<Props> = (props: Props): JSX.Element
                                         }}
                                     >
                                         <i className='fa fa-trash'/>
-
                                     </button>
                                 </td>
                             </tr>
@@ -138,6 +138,7 @@ export const ChannelAccessControl: React.FC<Props> = (props: Props): JSX.Element
             title={defineMessage({id: 'admin.channel_settings.channel_detail.access_control_policy_title', defaultMessage: 'Membership policy'})}
             subtitle={defineMessage({id: 'admin.channel_settings.channel_detail.policy_following', defaultMessage: 'This channel is currently using the following membership policy.'})}
             buttonText={defineMessage({id: 'admin.channel_settings.channel_detail.remove_policy', defaultMessage: 'Remove all'})}
+            destructive={true}
             onButtonClick={() => {
                 actions.onPolicyRemoveAll();
             }}

@@ -4,7 +4,7 @@
 package sharedchannel
 
 import (
-	"context"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -61,7 +61,7 @@ func (scs *Service) processGlobalUserSync(rctx request.CTX, syncMsg *model.SyncM
 
 	// Process all users in the sync message
 	for _, user := range syncMsg.Users {
-		if userSaved, err := scs.upsertSyncUser(rctx, user, nil, rc); err != nil {
+		if userSaved, err := scs.upsertSyncUser(rctx, user, nil, rc, syncMsg.GuestRolesSynced); err != nil {
 			syncResp.UserErrors = append(syncResp.UserErrors, user.Id)
 		} else {
 			syncResp.UsersSyncd = append(syncResp.UsersSyncd, userSaved.Id)
@@ -92,15 +92,6 @@ func (scs *Service) ProcessSyncMessage(rctx request.CTX, syncMsg *model.SyncMsg,
 		ReactionErrors:        make([]string, 0),
 		AcknowledgementErrors: make([]string, 0),
 		MembershipErrors:      make([]string, 0),
-	}
-
-	// Check if feature flag is enabled for membership changes
-	membershipSyncEnabled := scs.server.Config().FeatureFlags.EnableSharedChannelsMemberSync
-	hasMembershipChanges := len(syncMsg.MembershipChanges) > 0
-
-	// If this message only contains membership changes and feature is disabled, skip it
-	if hasMembershipChanges && !membershipSyncEnabled && len(syncMsg.Users) == 0 && len(syncMsg.Posts) == 0 && len(syncMsg.Reactions) == 0 {
-		return syncResp, nil
 	}
 
 	scs.server.Log().Log(mlog.LvlSharedChannelServiceDebug, "Sync msg received",
@@ -150,7 +141,7 @@ func (scs *Service) ProcessSyncMessage(rctx request.CTX, syncMsg *model.SyncMsg,
 
 	// add/update users before posts
 	for _, user := range syncMsg.Users {
-		if userSaved, err := scs.upsertSyncUser(rctx, user, targetChannel, rc); err != nil {
+		if userSaved, err := scs.upsertSyncUser(rctx, user, targetChannel, rc, syncMsg.GuestRolesSynced); err != nil {
 			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceError, "Error upserting sync user",
 				mlog.String("remote", rc.Name),
 				mlog.String("channel_id", syncMsg.ChannelId),
@@ -170,16 +161,12 @@ func (scs *Service) ProcessSyncMessage(rctx request.CTX, syncMsg *model.SyncMsg,
 	}
 
 	for _, post := range syncMsg.Posts {
-		if post.Type == model.PostTypeCard {
-			continue
-		}
-
 		if syncMsg.ChannelId != post.ChannelId {
 			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "ChannelId mismatch",
 				mlog.String("remote", rc.Name),
-				mlog.String("sm.ChannelId", syncMsg.ChannelId),
-				mlog.String("sm.Post.ChannelId", post.ChannelId),
-				mlog.String("PostId", post.Id),
+				mlog.String("sm_channel_id", syncMsg.ChannelId),
+				mlog.String("sm_post_channel_id", post.ChannelId),
+				mlog.String("post_id", post.Id),
 			)
 			syncResp.PostErrors = append(syncResp.PostErrors, post.Id)
 			continue
@@ -190,8 +177,8 @@ func (scs *Service) ProcessSyncMessage(rctx request.CTX, syncMsg *model.SyncMsg,
 			team, err2 = scs.server.GetStore().Channel().GetTeamForChannel(syncMsg.ChannelId)
 			if err2 != nil {
 				scs.server.Log().LogM(mlog.MlvlSharedChannelServiceError, "Error getting Team for Channel",
-					mlog.String("ChannelId", post.ChannelId),
-					mlog.String("PostId", post.Id),
+					mlog.String("channel_id", post.ChannelId),
+					mlog.String("post_id", post.Id),
 					mlog.String("remote", rc.Name),
 					mlog.Err(err2),
 				)
@@ -282,7 +269,7 @@ func (scs *Service) ProcessSyncMessage(rctx request.CTX, syncMsg *model.SyncMsg,
 	}
 
 	// Process membership changes after users have been synced
-	if hasMembershipChanges && membershipSyncEnabled {
+	if len(syncMsg.MembershipChanges) > 0 {
 		if err := scs.onReceiveMembershipChanges(syncMsg, rc); err != nil {
 			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceError, "Error processing membership changes",
 				mlog.String("remote", rc.Name),
@@ -307,11 +294,11 @@ func (scs *Service) processSyncMessageForRemote(rctx request.CTX, syncMsg *model
 	return response.SetPayload(syncResp)
 }
 
-func (scs *Service) upsertSyncUser(rctx request.CTX, user *model.User, channel *model.Channel, rc *model.RemoteCluster) (*model.User, error) {
+func (scs *Service) upsertSyncUser(rctx request.CTX, user *model.User, channel *model.Channel, rc *model.RemoteCluster, canPromote bool) (*model.User, error) {
 	var err error
 
 	// Check if user already exists
-	euser, err := scs.server.GetStore().User().Get(context.Background(), user.Id)
+	euser, err := scs.server.GetStore().User().Get(rctx, user.Id)
 	if err != nil {
 		if _, ok := err.(errNotFound); !ok {
 			return nil, fmt.Errorf("error checking sync user: %w", err)
@@ -323,11 +310,10 @@ func (scs *Service) upsertSyncUser(rctx request.CTX, user *model.User, channel *
 		// new user.  Make sure the remoteID is correct and insert the record
 		// Preserve original remote ID before overwriting RemoteId
 		originalRemoteId := user.GetRemoteID()
+		prepareRemoteEmailForSync(user)
 		user.RemoteId = new(rc.RemoteId)
 		if user.Props == nil || user.Props[model.UserPropsKeyOriginalRemoteId] == "" {
-			if originalRemoteId == "" {
-				originalRemoteId = rc.RemoteId // If no original RemoteId, use current sync sender
-			}
+			originalRemoteId = cmp.Or(originalRemoteId, rc.RemoteId) // If no original RemoteId, use current sync sender
 			user.SetProp(model.UserPropsKeyOriginalRemoteId, originalRemoteId)
 		}
 		if userSaved, err = scs.insertSyncUser(rctx, user, channel, rc); err != nil {
@@ -344,9 +330,8 @@ func (scs *Service) upsertSyncUser(rctx request.CTX, user *model.User, channel *
 			)
 			return nil, fmt.Errorf("error updating user: %w", ErrRemoteIDMismatch)
 		}
-		// save the updated username and email in props
 		user.SetProp(model.UserPropsKeyRemoteUsername, user.Username)
-		user.SetProp(model.UserPropsKeyRemoteEmail, user.Email)
+		remoteEmail, hasRemoteEmail := prepareRemoteEmailForSync(user)
 
 		patch := &model.UserPatch{
 			Username:  &user.Username,
@@ -358,7 +343,16 @@ func (scs *Service) upsertSyncUser(rctx request.CTX, user *model.User, channel *
 			Locale:    &user.Locale,
 			Timezone:  user.Timezone,
 		}
+		// Never use a forwarded user's synthetic Email as the original email.
+		if user.GetRemoteID() == "" || hasRemoteEmail {
+			patch.Email = &remoteEmail
+		}
+
+		isGuest := user.IsGuest()
 		if userSaved, err = scs.updateSyncUser(rctx, patch, euser, channel, rc); err != nil {
+			return nil, err
+		}
+		if userSaved, err = scs.updateSyncUserGuestRole(rctx, userSaved, isGuest, canPromote); err != nil {
 			return nil, err
 		}
 	}
@@ -371,7 +365,7 @@ func (scs *Service) upsertSyncUser(rctx request.CTX, user *model.User, channel *
 	// added and exit quickly.  Not needed for DMs where teamId is empty.
 	if channel != nil && channel.TeamId != "" {
 		// add user to team
-		if err := scs.app.AddUserToTeamByTeamId(request.EmptyContext(scs.server.Log()), channel.TeamId, userSaved); err != nil {
+		if err := scs.app.AddUserToTeamByTeamId(rctx, channel.TeamId, userSaved); err != nil {
 			return nil, fmt.Errorf("error adding sync user to Team: %w", err)
 		}
 		// add user to channel
@@ -388,12 +382,15 @@ func (scs *Service) insertSyncUser(rctx request.CTX, user *model.User, _ *model.
 	var userSaved *model.User
 	var suffix string
 
-	// ensure the new user is created with system_user role and random password.
+	// ensure the new user is created with system_user or system_guest role and random password.
 	user = sanitizeUserForSync(user)
+	if user.IsGuest() && user.DeleteAt == 0 && !scs.guestAccountsEnabled() {
+		user.DeleteAt = model.GetMillis()
+	}
 
-	// save the original username and email in props
+	// RemoteEmail was selected before the incoming RemoteId was rewritten.
+	// Preserve it instead of replacing it with a synthetic email.
 	user.SetProp(model.UserPropsKeyRemoteUsername, user.Username)
-	user.SetProp(model.UserPropsKeyRemoteEmail, user.Email)
 
 	// Apply a suffix to the username until it is unique. Collisions will be quite
 	// rare since we are joining a username that is unique at a remote site with a unique
@@ -485,6 +482,45 @@ func (scs *Service) updateSyncUser(rctx request.CTX, patch *model.UserPatch, use
 	return nil, fmt.Errorf("error updating sync user %s: %w", user.Id, err)
 }
 
+// User().Update does not change roles, so guest status is synced here.
+func (scs *Service) updateSyncUserGuestRole(rctx request.CTX, user *model.User, isGuest, canPromote bool) (*model.User, error) {
+	if user.IsBot {
+		return user, nil
+	}
+
+	if user.IsGuest() != isGuest && (isGuest || canPromote) {
+		var appErr *model.AppError
+		if isGuest {
+			appErr = scs.app.DemoteUserToGuest(rctx, user)
+		} else {
+			appErr = scs.app.PromoteGuestToUser(rctx, user, "")
+		}
+		if appErr != nil {
+			return nil, fmt.Errorf("error updating guest role for sync user %s: %w", user.Id, appErr)
+		}
+
+		updated, err := scs.server.GetStore().User().Get(rctx, user.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error fetching sync user %s after guest role update: %w", user.Id, err)
+		}
+		user = updated
+	}
+
+	// Outside the role-change branch so a retry finishes a deactivation that failed after the demote.
+	if user.IsGuest() && user.DeleteAt == 0 && !scs.guestAccountsEnabled() {
+		deactivated, appErr := scs.app.UpdateActive(rctx, user, false)
+		if appErr != nil {
+			return nil, fmt.Errorf("error deactivating sync guest %s: %w", user.Id, appErr)
+		}
+		user = deactivated
+	}
+	return user, nil
+}
+
+func (scs *Service) guestAccountsEnabled() bool {
+	return *scs.server.Config().GuestAccountsSettings.Enable
+}
+
 func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channel, rc *model.RemoteCluster, mentionTransforms map[string]string) (*model.Post, error) {
 	var appErr *model.AppError
 
@@ -503,10 +539,15 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 		return nil, fmt.Errorf("post sync failed: %w", ErrChannelIDMismatch)
 	}
 
+	// Rewrite once, before the edit check: the stored message was rewritten on create, and rewriting is not idempotent.
+	if rpost == nil || post.DeleteAt == 0 {
+		scs.transformMentionsOnReceive(rctx, post, targetChannel, rc, mentionTransforms)
+	}
+
 	if rpost == nil {
 		// post doesn't exist; check that user belongs to remote and create post.
 		// user is not checked for edit/delete because admins can perform those actions
-		user, err := scs.server.GetStore().User().Get(context.TODO(), post.UserId)
+		user, err := scs.server.GetStore().User().Get(rctx, post.UserId)
 		if err != nil {
 			return nil, fmt.Errorf("error fetching user for post sync: %w", err)
 		}
@@ -514,9 +555,28 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 			return nil, fmt.Errorf("post sync failed: %w", ErrRemoteIDMismatch)
 		}
 
-		scs.transformMentionsOnReceive(rctx, post, targetChannel, rc, mentionTransforms)
+		// Post attribute values don't sync between servers yet: a remote's values name its own
+		// fields, and who may set them across servers isn't defined. Drop them so the post is
+		// created as if none were sent, until property sync covers post attributes.
+		if values := post.Metadata.GetPropertyValues(); len(values) > 0 {
+			scs.server.Log().Log(mlog.LvlSharedChannelServiceDebug, "Dropping property values from sync post",
+				mlog.String("post_id", post.Id),
+				mlog.String("remote_id", rc.RemoteId),
+				mlog.Int("value_count", len(values)),
+			)
+			post.Metadata.PropertyValues = nil
+		}
 
-		rpost, _, appErr = scs.app.CreatePost(rctx, post, targetChannel, model.CreatePostFlags{TriggerWebhooks: true, SetOnline: true})
+		// The post is federated (RemoteId set) and its author is verified above
+		// to belong to the remote, which already enforced mm_blocks_actions
+		// authority. Preserve the prop through the create-time strip, mirroring
+		// how SanitizeProps preserves integration/notification props for
+		// federated posts.
+		rpost, _, appErr = scs.app.CreatePost(rctx, post, targetChannel, model.CreatePostFlags{
+			TriggerWebhooks:      true,
+			SetOnline:            true,
+			AllowMmBlocksActions: post.GetProp(model.PostPropsMmBlocksActions) != nil,
+		})
 		if appErr == nil {
 			scs.server.Log().Log(mlog.LvlSharedChannelServiceDebug, "Created sync post",
 				mlog.String("post_id", post.Id),
@@ -524,6 +584,10 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 			)
 		}
 	} else if post.DeleteAt > 0 {
+		// make sure the post being deleted is owned by the remote
+		if rpost.GetRemoteID() != rc.RemoteId {
+			return nil, fmt.Errorf("post sync failed: %w", ErrRemoteIDMismatch)
+		}
 		// delete post
 		rpost, appErr = scs.app.DeletePost(rctx, post.Id, post.UserId)
 		if appErr == nil {
@@ -532,45 +596,58 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 				mlog.String("channel_id", post.ChannelId),
 			)
 		}
-	} else if post.EditAt > rpost.EditAt || post.Message != rpost.Message || post.UpdateAt > rpost.UpdateAt || post.Metadata != nil {
-		scs.transformMentionsOnReceive(rctx, post, targetChannel, rc, mentionTransforms)
+	} else {
+		contentChanged := post.EditAt > rpost.EditAt || post.Message != rpost.Message || post.UpdateAt > rpost.UpdateAt
+		if !contentChanged && post.Metadata == nil {
+			scs.server.Log().Log(mlog.LvlSharedChannelServiceDebug, "Update to sync post ignored",
+				mlog.String("post_id", post.Id),
+				mlog.String("channel_id", post.ChannelId),
+			)
+			return rpost, nil
+		}
+
+		// make sure the post being edited is owned by the remote
+		if rpost.GetRemoteID() != rc.RemoteId {
+			return nil, fmt.Errorf("post sync failed: %w", ErrRemoteIDMismatch)
+		}
+
 		var priority *model.PostPriority
 		var acknowledgements []*model.PostAcknowledgement
-
 		if post.Metadata != nil {
-			// Save the received priority
-			if post.Metadata.Priority != nil {
-				priority = post.Metadata.Priority
-			}
+			priority = post.Metadata.Priority
+			acknowledgements = post.Metadata.Acknowledgements
+		}
 
-			// Save the received acknowledgements
-			if post.Metadata.Acknowledgements != nil {
-				acknowledgements = post.Metadata.Acknowledgements
+		// The sender re-sends each post on every sync, so only a content change
+		// updates the post; an update bumps UpdateAt and echoes the post back.
+		if contentChanged {
+			// Post attribute values don't sync between servers yet, as on create: UpdatePost
+			// takes the incoming metadata as is, so the remote's values would otherwise go out
+			// in `post_edited` without being saved.
+			if post.Metadata != nil {
+				post.Metadata.PropertyValues = nil
+			}
+			// The post is federated and remote-owned (verified above); the origin
+			// cluster already enforced both mm_blocks_actions and integration-prop
+			// authority, so allow the synced values through the UpdatePost freeze —
+			// button edits made upstream propagate, and the remote's display-identity
+			// values are honored instead of restoring stale local ones from the prior post.
+			rpost, _, appErr = scs.app.UpdatePost(rctx, post, &model.UpdatePostOptions{
+				AllowMmBlocksActionsUpdate: true,
+				AllowIdentityPropsUpdate:   true,
+			})
+			if appErr != nil {
+				return nil, errors.New(appErr.Error())
 			}
 		}
 
-		// First update the basic post
-		rpost, _, appErr = scs.app.UpdatePost(rctx, post, nil)
-		if appErr != nil {
-			rerr := errors.New(appErr.Error())
-			return nil, rerr
-		}
-
-		// Handle priority metadata separately if needed
 		if priority != nil {
 			rpost = scs.syncRemotePriorityMetadata(rctx, post, priority, rpost)
 		}
 
-		// Handle acknowledgements metadata separately if needed
 		if acknowledgements != nil {
 			rpost = scs.syncRemoteAcknowledgementsMetadata(rctx, post, acknowledgements, rpost)
 		}
-	} else {
-		// nothing to update
-		scs.server.Log().Log(mlog.LvlSharedChannelServiceDebug, "Update to sync post ignored",
-			mlog.String("post_id", post.Id),
-			mlog.String("channel_id", post.ChannelId),
-		)
 	}
 
 	var rerr error
@@ -626,16 +703,20 @@ func (scs *Service) syncRemotePriorityMetadata(rctx request.CTX, post *model.Pos
 // syncRemoteAcknowledgementsMetadata handles syncing acknowledgements metadata from a remote post.
 // It replaces all existing acknowledgements with the ones from the remote post.
 func (scs *Service) syncRemoteAcknowledgementsMetadata(rctx request.CTX, post *model.Post, acknowledgements []*model.PostAcknowledgement, rpost *model.Post) *model.Post {
-	// When syncing from remote, we completely replace the existing acknowledgements
-	// with the ones received from the remote, regardless of update type
-
-	// Get existing acknowledgements and delete them using batch operation
 	existingAcks, appErrGet := scs.app.GetAcknowledgementsForPost(post.Id)
 	if appErrGet != nil {
 		scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Error getting existing acknowledgements for remote sync",
 			mlog.String("post_id", post.Id),
 			mlog.Err(appErrGet),
 		)
+	} else if sameAcknowledgedUsers(existingAcks, acknowledgements) {
+		// The replace below writes new rows with a new AcknowledgedAt and no RemoteId,
+		// which the next sync sends back as local changes. Skip it when nothing changed.
+		if rpost.Metadata == nil {
+			rpost.Metadata = &model.PostMetadata{}
+		}
+		rpost.Metadata.Acknowledgements = existingAcks
+		return rpost
 	} else if len(existingAcks) > 0 {
 		// Use batch delete for better performance
 		if nErr := scs.server.GetStore().PostAcknowledgement().BatchDelete(existingAcks); nErr != nil {
@@ -679,6 +760,26 @@ func (scs *Service) syncRemoteAcknowledgementsMetadata(rctx request.CTX, post *m
 	return rpost
 }
 
+// sameAcknowledgedUsers reports whether the received active acknowledgements
+// belong to the same set of users as the existing ones.
+func sameAcknowledgedUsers(existing, received []*model.PostAcknowledgement) bool {
+	receivedUsers := make(map[string]struct{}, len(received))
+	for _, ack := range received {
+		if ack.AcknowledgedAt != 0 {
+			receivedUsers[ack.UserId] = struct{}{}
+		}
+	}
+	if len(receivedUsers) != len(existing) {
+		return false
+	}
+	for _, ack := range existing {
+		if _, ok := receivedUsers[ack.UserId]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
 func (scs *Service) upsertSyncReaction(reaction *model.Reaction, targetChannel *model.Channel, rc *model.RemoteCluster) (*model.Reaction, error) {
 	savedReaction := reaction
 	var appErr *model.AppError
@@ -694,27 +795,33 @@ func (scs *Service) upsertSyncReaction(reaction *model.Reaction, targetChannel *
 		return nil, fmt.Errorf("reaction sync failed: %w", ErrChannelIDMismatch)
 	}
 
+	// GetSingle only matches rows owned by this remote, including soft-deleted ones, so a remote
+	// can never delete a reaction it does not own.
 	existingReaction, err := scs.server.GetStore().Reaction().GetSingle(reaction.UserId, reaction.PostId, rc.RemoteId, reaction.EmojiName)
 	if err != nil && !isNotFoundError(err) {
 		return nil, fmt.Errorf("error fetching reaction for sync: %w", err)
 	}
+	isActive := existingReaction != nil && existingReaction.DeleteAt == 0
 
-	if existingReaction == nil {
-		// reaction does not exist; check that user belongs to remote and create reaction
-		// this is not done for delete since deletion can be done by admins on the remote
-		user, err := scs.server.GetStore().User().Get(context.TODO(), reaction.UserId)
+	// The sender sends each reaction's current state and may re-send it.
+	// Keeping the remote's ID on deleted rows stops the removal echoing back.
+	reaction.RemoteId = new(rc.RemoteId)
+
+	if reaction.DeleteAt == 0 {
+		if isActive {
+			return existingReaction, nil
+		}
+		user, err := scs.server.GetStore().User().Get(rctx, reaction.UserId)
 		if err != nil {
 			return nil, fmt.Errorf("error fetching user for reaction sync: %w", err)
 		}
 		if user.GetRemoteID() != rc.RemoteId {
 			return nil, fmt.Errorf("reaction sync failed: %w", ErrRemoteIDMismatch)
 		}
-		reaction.RemoteId = new(rc.RemoteId)
 		savedReaction, appErr = scs.app.SaveReactionForPost(request.EmptyContext(scs.server.Log()), reaction)
 	} else {
-		// make sure the reaction being deleted is owned by the remote
-		if existingReaction.GetRemoteID() != rc.RemoteId {
-			return nil, fmt.Errorf("reaction sync failed: %w", ErrRemoteIDMismatch)
+		if !isActive {
+			return reaction, nil
 		}
 		appErr = scs.app.DeleteReactionForPost(request.EmptyContext(scs.server.Log()), reaction)
 	}
@@ -741,15 +848,30 @@ func (scs *Service) upsertSyncAcknowledgement(acknowledgement *model.PostAcknowl
 		return nil, fmt.Errorf("acknowledgement sync failed: %w", ErrChannelIDMismatch)
 	}
 
+	// GetSingle also returns withdrawn rows, which have AcknowledgedAt == 0.
 	existingAcknowledgement, err := scs.server.GetStore().PostAcknowledgement().GetSingle(acknowledgement.UserId, acknowledgement.PostId, rc.RemoteId)
 	if err != nil && !isNotFoundError(err) {
 		return nil, fmt.Errorf("error fetching acknowledgement for sync: %w", err)
 	}
+	isActive := existingAcknowledgement != nil && existingAcknowledgement.AcknowledgedAt != 0
 
-	if existingAcknowledgement == nil {
-		// acknowledgement does not exist; check that user belongs to remote and create acknowledgement
+	// The sender sends each acknowledgement's current state and may re-send it.
+	if acknowledgement.AcknowledgedAt != 0 {
+		if isActive {
+			return existingAcknowledgement, nil
+		}
+		if existingAcknowledgement == nil {
+			activeAcknowledgement, err := scs.activeAcknowledgementFromOtherOrigin(acknowledgement.UserId, acknowledgement.PostId)
+			if err != nil {
+				return nil, err
+			}
+			if activeAcknowledgement != nil {
+				return activeAcknowledgement, nil
+			}
+		}
+		// check that user belongs to remote before creating or re-activating the acknowledgement;
 		// this is not done for delete since deletion can be done by admins on the remote
-		user, err := scs.server.GetStore().User().Get(context.TODO(), acknowledgement.UserId)
+		user, err := scs.server.GetStore().User().Get(rctx, acknowledgement.UserId)
 		if err != nil {
 			return nil, fmt.Errorf("error fetching user for acknowledgement sync: %w", err)
 		}
@@ -760,14 +882,14 @@ func (scs *Service) upsertSyncAcknowledgement(acknowledgement *model.PostAcknowl
 		acknowledgement.ChannelId = targetChannel.Id
 		savedAcknowledgement, appErr = scs.app.SaveAcknowledgementForPostWithModel(request.EmptyContext(scs.server.Log()), acknowledgement)
 	} else {
+		if !isActive {
+			return acknowledgement, nil
+		}
 		// make sure the acknowledgement being deleted is owned by the remote
 		if existingAcknowledgement.GetRemoteID() != rc.RemoteId {
 			return nil, fmt.Errorf("acknowledgement sync failed: %w", ErrRemoteIDMismatch)
 		}
-		if acknowledgement.AcknowledgedAt == 0 {
-			// Delete the acknowledgement
-			appErr = scs.app.DeleteAcknowledgementForPostWithModel(request.EmptyContext(scs.server.Log()), acknowledgement)
-		}
+		appErr = scs.app.DeleteAcknowledgementForPostWithModel(request.EmptyContext(scs.server.Log()), acknowledgement)
 	}
 
 	var retErr error
@@ -777,8 +899,26 @@ func (scs *Service) upsertSyncAcknowledgement(acknowledgement *model.PostAcknowl
 	return savedAcknowledgement, retErr
 }
 
+// activeAcknowledgementFromOtherOrigin returns the user's active acknowledgement of the post when
+// it comes from a different origin (local or another remote), or nil when there is none.
+// PostAcknowledgements holds one row per (PostId, UserId) and its upsert keeps the existing RemoteId,
+// so saving over such a row would never make it match the sending remote: every sync would save it
+// again and bump Posts.UpdateAt, which starts another sync.
+func (scs *Service) activeAcknowledgementFromOtherOrigin(userID, postID string) (*model.PostAcknowledgement, error) {
+	acknowledgements, appErr := scs.app.GetAcknowledgementsForPost(postID)
+	if appErr != nil {
+		return nil, fmt.Errorf("error fetching acknowledgements for sync: %w", appErr)
+	}
+	for _, ack := range acknowledgements {
+		if ack.UserId == userID && ack.AcknowledgedAt != 0 {
+			return ack, nil
+		}
+	}
+	return nil, nil
+}
+
 func (scs *Service) upsertSyncUserStatus(rctx request.CTX, status *model.Status, rc *model.RemoteCluster) error {
-	user, err := scs.server.GetStore().User().Get(rctx.Context(), status.UserId)
+	user, err := scs.server.GetStore().User().Get(rctx, status.UserId)
 	if err != nil {
 		return fmt.Errorf("error getting user when syncing status: %w", err)
 	}
@@ -809,7 +949,7 @@ func (scs *Service) transformMentionsOnReceive(rctx request.CTX, post *model.Pos
 		var newMention string
 
 		// Get the user to determine transformation type
-		if user, err := scs.server.GetStore().User().Get(context.Background(), userID); err == nil && user != nil {
+		if user, err := scs.server.GetStore().User().Get(rctx, userID); err == nil && user != nil {
 			// User exists in receiver's database
 			if strings.Contains(mention, ":") {
 				// Colon mention (e.g., "@admin:remote1") - always use the user's actual username

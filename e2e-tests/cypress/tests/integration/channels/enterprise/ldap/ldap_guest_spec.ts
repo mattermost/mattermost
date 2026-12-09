@@ -9,14 +9,14 @@
 
 // Group: @channels @enterprise @ldap
 
-import {UserProfile} from '@mattermost/types/users';
+import type {UserProfile} from '@mattermost/types/users';
 
 import ldapUsers from '@/fixtures/ldap_users.json';
 import * as TIMEOUTS from '@/fixtures/timeouts';
 import {getAdminAccount} from '@/support/env';
 import {getRandomId} from '@/utils';
 
-// assumes that E20 license is uploaded
+// assumes that an Enterprise license is uploaded
 // for setup with AWS: Follow the instructions mentioned in the mattermost/platform-private/config/ldap-test-setup.txt file
 describe('LDAP guest', () => {
     let testSettings: {siteName: string; siteUrl: string; teamName: string; user: null | Record<string, unknown>};
@@ -200,7 +200,7 @@ describe('LDAP guest', () => {
                     cy.get('.admin-console__header', {timeout: TIMEOUTS.ONE_MIN}).should('be.visible').and('have.text', 'Team Configuration');
 
                     // # Turn on sync group members
-                    cy.findByTestId('syncGroupSwitch').scrollIntoView().click();
+                    cy.findByTestId('syncGroupSwitch-button').scrollIntoView().click({force: true});
 
                     // # Add board group to team
                     cy.get('#addGroupsToTeamToggle').scrollIntoView().click();
@@ -271,12 +271,12 @@ function demoteUserToGuest(user: Record<string, unknown>) {
     });
 }
 
-function removeUserFromAllTeams(user: { id: string }) {
+function removeUserFromAllTeams(user: {id: string}) {
     // # Get all teams of a user
     cy.apiGetTeamsForUser(user.id).then((teams) => {
         // # Remove user from all the teams
         if (teams.length > 0) {
-            teams.forEach((team: { id: string }) => {
+            teams.forEach((team: {id: string}) => {
                 cy.apiDeleteUserFromTeam(team.id, user.id);
             });
         }

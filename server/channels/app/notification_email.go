@@ -21,6 +21,13 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
+func (a *App) emailNotificationContentsType() string {
+	if license := a.Srv().License(); license != nil && *license.Features.EmailNotificationContents {
+		return *a.Config().EmailSettings.EmailNotificationContentsType
+	}
+	return model.EmailNotificationContentsFull
+}
+
 func (a *App) buildEmailNotification(
 	rctx request.CTX,
 	notification *PostNotification,
@@ -49,9 +56,9 @@ func (a *App) buildEmailNotification(
 	senderName := notification.GetSenderName(nameFormat,
 		*a.Config().ServiceSettings.EnablePostUsernameOverride)
 
-	emailNotificationContentsType := model.EmailNotificationContentsFull
-	if license := a.Srv().License(); license != nil && *license.Features.EmailNotificationContents {
-		emailNotificationContentsType = *a.Config().EmailSettings.EmailNotificationContentsType
+	emailNotificationContentsType := a.emailNotificationContentsType()
+	if a.channelReadAccessWithholdsEmailContents(rctx, channel) {
+		emailNotificationContentsType = model.EmailNotificationContentsGeneric
 	}
 
 	var subject string
@@ -181,11 +188,17 @@ func (a *App) sendNotificationEmail(rctx request.CTX, notification *PostNotifica
 			rctx.Logger().Info("Email notification cancelled by plugin.",
 				mlog.String("rejection_reason", rejectionReason),
 				mlog.String("plugin_id", manifest.Id),
-				mlog.String("plugin_name", manifest.Name))
+				mlog.String("user_id", user.Id),
+				mlog.String("channel_id", channel.Id))
 			return false
 		}
 		if replacementContent != nil {
 			emailNotification.EmailNotificationContent = *replacementContent
+
+			rctx.Logger().Info("Email notification modified by plugin.",
+				mlog.String("plugin_id", manifest.Id),
+				mlog.String("user_id", user.Id),
+				mlog.String("channel_id", channel.Id))
 		}
 		return true
 	}, plugin.EmailNotificationWillBeSentID)
@@ -215,7 +228,8 @@ func (a *App) sendNotificationEmail(rctx request.CTX, notification *PostNotifica
 		}
 
 		if sendBatched {
-			if err := a.Srv().EmailService.AddNotificationEmailToBatch(user, post, team); err == nil {
+			withholdContents := a.channelReadAccessWithholdsEmailContents(rctx, channel)
+			if err := a.Srv().EmailService.AddNotificationEmailToBatch(user, post, team, withholdContents); err == nil {
 				return emailNotification, nil
 			}
 		}
@@ -254,9 +268,16 @@ func (a *App) sendNotificationEmail(rctx request.CTX, notification *PostNotifica
 		references = referencesVal
 	}
 
+	recordPostDelivery := emailNotification.MessageHTML != ""
+
 	a.Srv().Go(func() {
 		if nErr := a.Srv().EmailService.SendMailWithEmbeddedFiles(user.Email, html.UnescapeString(emailNotification.Subject), bodyText, embeddedFiles, messageID, inReplyTo, references, "Notification"); nErr != nil {
 			rctx.Logger().Error("Error while sending the email", mlog.String("user_email", user.Email), mlog.Err(nErr))
+			return
+		}
+
+		if recordPostDelivery {
+			a.RecordPostDelivery(rctx, user.Id, post, model.DeliveryMechanismEmail)
 		}
 	})
 

@@ -6,7 +6,8 @@ import {defineMessages, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {RefreshIcon} from '@mattermost/compass-icons/components';
-import {Button} from '@mattermost/shared/components/button';
+import {Button} from '@mattermost/compass-ui/components/button';
+import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {Team} from '@mattermost/types/teams';
 
 import {Permissions} from 'mattermost-redux/constants';
@@ -29,7 +30,7 @@ const translations = defineMessages({
 
 type Props = {
     regenerateTeamInviteId: (teamId: string) => Promise<ActionResult>;
-}
+};
 
 const InviteSectionInput = ({regenerateTeamInviteId}: Props) => {
     const team = useSelector((state: GlobalState) => getCurrentTeam(state));
@@ -74,8 +75,8 @@ const InviteSectionInput = ({regenerateTeamInviteId}: Props) => {
                 id='regenerateButton'
                 emphasis='tertiary'
                 onClick={handleRegenerateInviteId}
+                leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
             >
-                <RefreshIcon/>
                 {formatMessage({id: 'general_tab.regenerate', defaultMessage: 'Regenerate'})}
             </Button>
         </div>

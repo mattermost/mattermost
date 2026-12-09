@@ -5,7 +5,7 @@ import {connect} from 'react-redux';
 import type {Dispatch} from 'redux';
 import {bindActionCreators} from 'redux';
 
-import type {Channel} from '@mattermost/types/channels';
+import type {Channel, ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
 
 import {convertGroupMessageToPrivateChannel} from 'mattermost-redux/actions/channels';
 import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
@@ -24,7 +24,7 @@ import ConvertGmToChannelModal from './convert_gm_to_channel_modal';
 
 type OwnProps = {
     channel: Channel;
-}
+};
 function makeMapStateToProps() {
     const getProfilesInChannel = makeGetProfilesInChannel();
 
@@ -43,9 +43,9 @@ function makeMapStateToProps() {
 
 export type Actions = {
     closeModal: (modalID: string) => void;
-    convertGroupMessageToPrivateChannel: (channelID: string, teamID: string, displayName: string, name: string) => Promise<ActionResult>;
+    convertGroupMessageToPrivateChannel: (channelID: string, teamID: string, displayName: string, name: string, propertyValues?: ChannelPropertyValuePatchItems) => Promise<ActionResult>;
     moveChannelsInSidebar: (categoryId: string, targetIndex: number, draggableChannelId: string, setManualSorting?: boolean) => void;
-}
+};
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {

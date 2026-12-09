@@ -26,7 +26,7 @@ type Props = {
     imageUrl?: string;
     fileInfo?: FileInfo | FilePreviewInfo;
     size?: 16 | 24;
-}
+};
 
 const BookmarkIcon = ({
     type,
@@ -35,7 +35,10 @@ const BookmarkIcon = ({
     fileInfo,
     size = 16,
 }: Props) => {
-    let icon = type === 'link' ? <BookOutlineIcon size={size}/> : <FileGenericOutlineIcon size={size}/>;
+    let icon = <BookOutlineIcon size={size}/>;
+    if (type === 'file') {
+        icon = <FileGenericOutlineIcon size={size}/>;
+    }
     const emojiName = emoji && trimmedEmojiName(emoji);
     const hasImageProxy = useSelector((state: GlobalState) => getConfig(state).HasImageProxy === 'true');
 
@@ -63,8 +66,21 @@ const BookmarkIcon = ({
         );
     }
 
+    let iconKind = `${type}-fallback`;
+    if (emojiName) {
+        iconKind = 'emoji';
+    } else if (imageUrl) {
+        iconKind = 'favicon';
+    } else if (fileInfo) {
+        iconKind = 'file-thumbnail';
+    }
+
     return (
-        <Icon $size={size}>
+        <Icon
+            $size={size}
+            data-testid='bookmark-icon'
+            data-icon-kind={iconKind}
+        >
             {icon}
         </Icon>
     );

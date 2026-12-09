@@ -5,6 +5,7 @@ package metrics
 
 import (
 	"database/sql"
+	"maps"
 	"math"
 	"net/url"
 	"os"
@@ -74,8 +75,9 @@ type MetricsInterfaceImpl struct {
 	HTTPErrorsCounter   prometheus.Counter
 	HTTPWebsocketsGauge *prometheus.GaugeVec
 
-	ClusterRequestsDuration prometheus.Histogram
-	ClusterRequestsCounter  prometheus.Counter
+	ClusterRequestsDuration       prometheus.Histogram
+	ClusterRequestsCounter        prometheus.Counter
+	ClusterReliableFallbackLength *prometheus.HistogramVec
 
 	ClusterHealthGauge prometheus.GaugeFunc
 
@@ -153,6 +155,7 @@ type MetricsInterfaceImpl struct {
 	WebSocketBroadcastBufferGauge                *prometheus.GaugeVec
 	WebSocketBroadcastBufferUsersRegisteredGauge *prometheus.GaugeVec
 	WebSocketReconnectCounter                    *prometheus.CounterVec
+	WebSocketReconnectFailureCounter             *prometheus.CounterVec
 
 	SearchEngineStatusGauge    prometheus.GaugeFunc
 	SearchPostSearchesCounter  prometheus.Counter
@@ -195,6 +198,7 @@ type MetricsInterfaceImpl struct {
 	SharedChannelsSyncSendStepHistogram       *prometheus.HistogramVec
 
 	ServerStartTime prometheus.Gauge
+	ServerInfo      prometheus.Gauge
 
 	JobsActive *prometheus.GaugeVec
 
@@ -258,6 +262,15 @@ func init() {
 	platform.RegisterMetricsInterface(func(ps *platform.PlatformService, driver, dataSource string) einterfaces.MetricsInterface {
 		return New(ps, driver, dataSource)
 	})
+}
+
+// mergeLabels returns a new label set combining base with extra. Values in extra
+// take precedence when a key is present in both.
+func mergeLabels(base, extra map[string]string) prometheus.Labels {
+	merged := prometheus.Labels{}
+	maps.Copy(merged, base)
+	maps.Copy(merged, extra)
+	return merged
 }
 
 // New creates a new MetricsInterface. The driver and datasource parameters are added during
@@ -533,19 +546,44 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		model.ClusterEventInvalidateCacheForChannelsMemberCount,
 		model.ClusterEventInvalidateCacheForLastPosts,
 		model.ClusterEventInvalidateCacheForLastPostTime,
-		model.ClusterEventInvalidateCacheForPostsUsage,
 		model.ClusterEventInvalidateCacheForTeams,
 		model.ClusterEventInvalidateCacheForContentFlagging,
+		model.ClusterEventInvalidateCacheForSessionAttributes,
+		model.ClusterEventUpdateSessionAttributes,
+		model.ClusterEventInvalidateCacheForPropertyFields,
+		model.ClusterEventInvalidateCacheForAccessControlPolicyEtag,
+		model.ClusterEventInvalidateCacheForUserPropertyValuesEpoch,
+		model.ClusterEventInvalidateCacheForUserAttributes,
+		model.ClusterEventInvalidateCacheForChannelMemberRoles,
 		model.ClusterEventClearSessionCacheForAllUsers,
 		model.ClusterEventInstallPlugin,
 		model.ClusterEventRemovePlugin,
 		model.ClusterEventPluginEvent,
 		model.ClusterEventInvalidateCacheForTermsOfService,
 		model.ClusterEventBusyStateChanged,
+		model.ClusterEventReloadSaml,
+		model.ClusterEventSharedChannelSyncTask,
 	} {
 		m.ClusterEventMap[event] = m.ClusterEventTypeCounters.With(prometheus.Labels{"name": string(event)})
 	}
 	m.ClusterEventMap[model.ClusterEvent("other")] = m.ClusterEventTypeCounters.With(prometheus.Labels{"name": "other"})
+
+	m.ClusterReliableFallbackLength = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemCluster,
+			Name:        "reliable_fallback_tcp",
+			Help:        "The total length in bytes of the SendBestEffort calls (UDP) that had to fallback to SendReliable (TCP) because of the message length.",
+			ConstLabels: additionalLabels,
+			// The data here will start at maxUDPDataLen = (1<<16 - 1) - 8 - 20 - 35 = 65472,
+			// so we start the first bucket at 32KiB, which will always be zero, and add 8
+			// steps exponentially until 4MiB:
+			// 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304
+			Buckets: prometheus.ExponentialBuckets(32768, 2, 8),
+		},
+		[]string{"event"},
+	)
+	m.Registry.MustRegister(m.ClusterReliableFallbackLength)
 
 	// Login Subsystem
 
@@ -740,9 +778,21 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 			Help:        "Total number of websocket reconnect attempts",
 			ConstLabels: additionalLabels,
 		},
-		[]string{"type", "disconnect_err_code"},
+		[]string{"type", "disconnect_err_code", "origin_client"},
 	)
 	m.Registry.MustRegister(m.WebSocketReconnectCounter)
+
+	m.WebSocketReconnectFailureCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemWebsocket,
+			Name:        "reconnect_failures_total",
+			Help:        "Total number of websocket reconnects that could not resume the previous connection",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"reason", "is_remote", "disconnect_err_code", "origin_client"},
+	)
+	m.Registry.MustRegister(m.WebSocketReconnectFailureCounter)
 
 	// Search Subsystem
 
@@ -1138,6 +1188,21 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 	})
 	m.ServerStartTime.SetToCurrentTime()
 	m.Registry.MustRegister(m.ServerStartTime)
+
+	m.ServerInfo = prometheus.NewGauge(prometheus.GaugeOpts{
+		Namespace: MetricsNamespace,
+		Subsystem: MetricsSubsystemSystem,
+		Name:      "server_info",
+		Help:      "The server version and build information. Always 1; read the labels.",
+		ConstLabels: mergeLabels(additionalLabels, map[string]string{
+			"version":               model.CurrentVersion,
+			"build_number":          model.BuildNumber,
+			"build_hash":            model.BuildHash,
+			"build_hash_enterprise": model.BuildHashEnterprise,
+		}),
+	})
+	m.ServerInfo.Set(1)
+	m.Registry.MustRegister(m.ServerInfo)
 
 	m.JobsActive = prometheus.NewGaugeVec(
 		prometheus.GaugeOpts{
@@ -1862,6 +1927,10 @@ func (mi *MetricsInterfaceImpl) IncrementClusterRequest() {
 	mi.ClusterRequestsCounter.Inc()
 }
 
+func (mi *MetricsInterfaceImpl) ObserveClusterReliableFallbackLength(event model.ClusterEvent, length int) {
+	mi.ClusterReliableFallbackLength.With(prometheus.Labels{"event": string(event)}).Observe(float64(length))
+}
+
 func (mi *MetricsInterfaceImpl) ObserveClusterRequestDuration(elapsed float64) {
 	mi.ClusterRequestsDuration.Observe(elapsed)
 }
@@ -1941,13 +2010,31 @@ func (mi *MetricsInterfaceImpl) IncrementWebsocketEvent(eventType model.Websocke
 	mi.WebsocketEventCounters.With(prometheus.Labels{"type": string(eventType)}).Inc()
 }
 
-func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectEventWithDisconnectErrCode(eventType string, disconnectErrCode string) {
-	if disconnectErrCode == "" {
-		disconnectErrCode = "unknown"
+func normalizeDisconnectErrCode(disconnectErrCode string) string {
+	code, err := strconv.Atoi(disconnectErrCode)
+	if err != nil || strconv.Itoa(code) != disconnectErrCode {
+		return "unknown"
 	}
+	if (code < 1000 || code > 1016) && code != 4000 && code != 4001 {
+		return "unknown"
+	}
+	return disconnectErrCode
+}
+
+func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectEvent(eventType, disconnectErrCode, originClient string) {
 	mi.WebSocketReconnectCounter.With(prometheus.Labels{
 		"type":                eventType,
-		"disconnect_err_code": disconnectErrCode,
+		"disconnect_err_code": normalizeDisconnectErrCode(disconnectErrCode),
+		"origin_client":       originClient,
+	}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectFailure(reason string, isRemote bool, disconnectErrCode, originClient string) {
+	mi.WebSocketReconnectFailureCounter.With(prometheus.Labels{
+		"reason":              reason,
+		"is_remote":           strconv.FormatBool(isRemote),
+		"disconnect_err_code": normalizeDisconnectErrCode(disconnectErrCode),
+		"origin_client":       originClient,
 	}).Inc()
 }
 
@@ -2119,9 +2206,9 @@ func (mi *MetricsInterfaceImpl) SetReplicaLagTime(node string, value float64) {
 
 func normalizeNotificationPlatform(platform string) string {
 	switch platform {
-	case "apple_rn-v2", "apple_rnbeta-v2", "ios":
+	case "apple_rn-v2", "apple_rnbeta-v2", "apple_oxide-v2", "ios":
 		return "ios"
-	case "android_rn-v2", "android":
+	case "android_rn-v2", "android_oxide-v2", "android":
 		return "android"
 	case model.NotificationNoPlatform:
 		return model.NotificationNoPlatform

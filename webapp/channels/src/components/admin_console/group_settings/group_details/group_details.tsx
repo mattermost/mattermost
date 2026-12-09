@@ -1,11 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {type JSX} from 'react';
 import type {WrappedComponentProps} from 'react-intl';
 import {FormattedMessage, defineMessage, injectIntl} from 'react-intl';
 
-import {Button} from '@mattermost/shared/components/button';
+import {ChevronDownIcon} from '@mattermost/compass-icons/components';
+import {Button} from '@mattermost/compass-ui/components/button';
+import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {ChannelWithTeamData} from '@mattermost/types/channels';
 import {
     SyncableType,
@@ -47,29 +49,29 @@ export type Props = {
         getMembers: (
             id: string,
             page?: number,
-            perPage?: number
+            perPage?: number,
         ) => Promise<ActionResult>;
         getGroupStats: (id: string) => Promise<ActionResult>;
         getGroupSyncables: (
             id: string,
-            syncableType: SyncableType
+            syncableType: SyncableType,
         ) => Promise<ActionResult>;
         link: (
             id: string,
             syncableID: string,
             syncableType: SyncableType,
-            patch: SyncablePatch
+            patch: SyncablePatch,
         ) => Promise<ActionResult>;
         unlink: (
             id: string,
             syncableID: string,
-            syncableType: SyncableType
+            syncableType: SyncableType,
         ) => Promise<ActionResult>;
         patchGroupSyncable: (
             id: string,
             syncableID: string,
             syncableType: SyncableType,
-            patch: Partial<SyncablePatch>
+            patch: Partial<SyncablePatch>,
         ) => Promise<ActionResult>;
         patchGroup: (id: string, patch: GroupPatch) => Promise<ActionResult>;
         setNavigationBlocked: (blocked: boolean) => {
@@ -312,7 +314,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
 
     onChangeRoles = (id: string, type: string, schemeAdmin: boolean) => {
         const {
-            rolesToChange = {},
+            rolesToChange: prevRolesToChange = {},
             groupTeams = [],
             groupChannels = [],
         } = this.state;
@@ -321,7 +323,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
         let stateKey;
 
         const key = `${id}/${type}`;
-        rolesToChange[key] = schemeAdmin;
+        const rolesToChange = {...prevRolesToChange, [key]: schemeAdmin};
 
         if (
             this.syncableTypeFromEntryType(type) === SyncableType.Team
@@ -335,12 +337,14 @@ export class GroupDetails extends React.PureComponent<Props, State> {
             stateKey = 'groupChannels';
         }
 
+        // Items in listToUpdate may originate from the (deep-frozen) Redux store,
+        // so produce a new object instead of mutating scheme_admin in place.
         const updatedItems = listToUpdate.map((item) => {
             if (getId(item) === id) {
-                item.scheme_admin = schemeAdmin;
+                return {...item, scheme_admin: schemeAdmin};
             }
             return item;
-        }); // clone list of objects
+        });
 
         this.setState({
             saveNeeded: true,
@@ -696,12 +700,12 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                                             type='button'
                                             id='add_team_or_channel'
                                             emphasis='primary'
+                                            trailingIcon={<Icon glyph={<ChevronDownIcon/>}/>}
                                         >
                                             <FormattedMessage
                                                 id='admin.group_settings.group_details.add_team_or_channel'
                                                 defaultMessage='Add Team or Channel'
                                             />
-                                            <i className={'fa fa-caret-down'}/>
                                         </Button>
                                         <Menu
                                             ariaLabel={this.props.intl.formatMessage({

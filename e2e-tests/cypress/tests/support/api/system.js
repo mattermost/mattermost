@@ -27,7 +27,7 @@ function hasLicenseForFeature(license, key) {
 }
 
 Cypress.Commands.add('apiGetClientLicense', () => {
-    return cy.request('/api/v4/license/client?format=old').then((response) => {
+    return cy.request('/api/v4/license/client').then((response) => {
         expect(response.status).to.equal(200);
 
         const license = response.body;
@@ -308,19 +308,10 @@ Cypress.Commands.add('shouldHaveClusterEnabled', () => {
     });
 });
 
-Cypress.Commands.add('shouldRunWithSubpath', () => {
-    return cy.apiGetConfig().then(({config}) => {
-        const isSubpath = Boolean(config.ServiceSettings.SiteURL.replace(/^https?:\/\//, '').split('/')[1]);
-        expect(isSubpath, isSubpath ? '' : 'Should run on server running with subpath only').to.equal(true);
-    });
-});
-
 Cypress.Commands.add('shouldHaveFeatureFlag', (key, expectedValue) => {
     return cy.apiGetConfig().then(({config}) => {
         const actualValue = config.FeatureFlags[key];
-        const message = actualValue === expectedValue ?
-            `Matches feature flag - "${key}: ${expectedValue}"` :
-            `Expected feature flag "${key}" to be "${expectedValue}", but was "${actualValue}"`;
+        const message = actualValue === expectedValue ? `Matches feature flag - "${key}: ${expectedValue}"` : `Expected feature flag "${key}" to be "${expectedValue}", but was "${actualValue}"`;
         expect(actualValue, message).to.equal(expectedValue);
     });
 });

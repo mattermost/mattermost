@@ -7,6 +7,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/rand"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"reflect"
 	"strconv"
@@ -17,6 +18,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 )
 
@@ -133,6 +135,66 @@ func (ch *Channels) ensurePostActionCookieSecret() error {
 	return nil
 }
 
+// ensureSamlRelayStateSigningKey ensures that the key for signing SAML RelayState exists
+// and future calls to SamlRelayStateSigningKey will always return a valid key, same on all
+// servers in the cluster
+func (ch *Channels) ensureSamlRelayStateSigningKey() error {
+	if ch.samlRelayStateSigningKey != nil {
+		return nil
+	}
+
+	var secret *model.SystemSamlRelayStateSigningKey
+
+	value, err := ch.srv.Store().System().GetByName(model.SystemSamlRelayStateSigningKeyKey)
+	if err == nil {
+		if err := json.Unmarshal([]byte(value.Value), &secret); err != nil {
+			return err
+		}
+	}
+
+	// If we don't already have a key, try to generate one.
+	if secret == nil {
+		newSecret := &model.SystemSamlRelayStateSigningKey{
+			Secret: make([]byte, 32),
+		}
+		_, err := rand.Reader.Read(newSecret.Secret)
+		if err != nil {
+			return err
+		}
+
+		system := &model.System{
+			Name: model.SystemSamlRelayStateSigningKeyKey,
+		}
+		v, err := json.Marshal(newSecret)
+		if err != nil {
+			return err
+		}
+		system.Value = string(v)
+		// If we were able to save the key, use it, otherwise log the error.
+		if err = ch.srv.Store().System().Save(system); err != nil {
+			mlog.Warn("Failed to save SamlRelayStateSigningKey", mlog.Err(err))
+		} else {
+			secret = newSecret
+		}
+	}
+
+	// If we weren't able to save a new key above, another server must have beat us to it. Get the
+	// key from the database, and if that fails, error out.
+	if secret == nil {
+		value, err := ch.srv.Store().System().GetByName(model.SystemSamlRelayStateSigningKeyKey)
+		if err != nil {
+			return err
+		}
+
+		if err := json.Unmarshal([]byte(value.Value), &secret); err != nil {
+			return err
+		}
+	}
+
+	ch.samlRelayStateSigningKey = secret.Secret
+	return nil
+}
+
 func (s *Server) ensureInstallationDate() error {
 	_, appErr := s.platform.GetSystemInstallDate()
 	if appErr == nil {
@@ -157,8 +219,8 @@ func (s *Server) ensureInstallationDate() error {
 }
 
 func (s *Server) ensureFirstServerRunTimestamp() error {
-	_, appErr := s.getFirstServerRunTimestamp()
-	if appErr == nil {
+	_, err := s.getFirstServerRunTimestamp()
+	if err == nil {
 		return nil
 	}
 
@@ -186,6 +248,14 @@ func (ch *Channels) PostActionCookieSecret() []byte {
 
 func (a *App) PostActionCookieSecret() []byte {
 	return a.ch.PostActionCookieSecret()
+}
+
+func (ch *Channels) SamlRelayStateSigningKey() []byte {
+	return ch.samlRelayStateSigningKey
+}
+
+func (a *App) SamlRelayStateSigningKey() []byte {
+	return a.ch.SamlRelayStateSigningKey()
 }
 
 func (a *App) GetCookieDomain() string {
@@ -222,15 +292,22 @@ func (a *App) GetSanitizedConfig() *model.Config {
 
 // SanitizedConfig sanitizes a given configuration for a system admin without any secrets.
 func (a *App) SanitizedConfig(cfg *model.Config) {
+	a.ConfigSanitizer()(cfg)
+}
+
+// ConfigSanitizer returns a function that sanitizes a configuration as SanitizedConfig does.
+// It reads the plugin manifests only once, for sanitizing many configurations.
+func (a *App) ConfigSanitizer() func(*model.Config) {
 	manifests, err := a.getPluginManifests()
 	if err != nil {
 		// GetPluginManifests might error, e.g. when plugins are disabled.
 		// Sanitize all plugin settings in this case.
-		cfg.Sanitize(nil, nil)
-		return
+		manifests = nil
 	}
 
-	cfg.Sanitize(manifests, nil)
+	return func(cfg *model.Config) {
+		cfg.Sanitize(manifests, nil)
+	}
 }
 
 // GetEnvironmentConfig returns a map of configuration keys whose values have been overridden by an environment variable.
@@ -242,6 +319,37 @@ func (a *App) GetEnvironmentConfig(filter func(reflect.StructField) bool) map[st
 // SaveConfig replaces the active configuration, optionally notifying cluster peers.
 func (a *App) SaveConfig(newCfg *model.Config, sendConfigChangeClusterMessage bool) (*model.Config, *model.Config, *model.AppError) {
 	return a.Srv().platform.SaveConfig(newCfg, sendConfigChangeClusterMessage)
+}
+
+// GetConfigHistory returns the saved configurations, newest first, skipping the first offset,
+// each with the configuration it saved, loaded as GetHistoricalConfig loads it.
+func (a *App) GetConfigHistory(offset, limit int) ([]*config.HistoryEntry, error) {
+	history, err := a.Srv().platform.GetConfigHistory(offset, limit)
+	if err != nil {
+		return nil, configHistoryAppError("GetConfigHistory", err)
+	}
+	return history, nil
+}
+
+// GetHistoricalConfig returns the saved configuration with the given id, unsanitized, with the
+// environment overrides the server would apply if it were active.
+func (a *App) GetHistoricalConfig(id string) (*model.Config, error) {
+	cfg, err := a.Srv().platform.GetHistoricalConfig(id)
+	if err != nil {
+		return nil, configHistoryAppError("GetHistoricalConfig", err)
+	}
+	return cfg, nil
+}
+
+func configHistoryAppError(where string, err error) error {
+	switch {
+	case errors.Is(err, config.ErrHistoryNotSupported):
+		return model.NewAppError(where, "app.config.history.not_supported.app_error", nil, "", http.StatusNotImplemented)
+	case errors.Is(err, config.ErrHistoricalConfigNotFound):
+		return model.NewAppError(where, "app.config.history.not_found.app_error", nil, "", http.StatusNotFound)
+	default:
+		return model.NewAppError(where, "app.config.history.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
 }
 
 func (a *App) HandleMessageExportConfig(cfg *model.Config, appCfg *model.Config) {
@@ -261,10 +369,13 @@ func (a *App) HandleMessageExportConfig(cfg *model.Config, appCfg *model.Config)
 }
 
 func (s *Server) MailServiceConfig() *mail.SMTPConfig {
-	emailSettings := s.platform.Config().EmailSettings
-	hostname := utils.GetHostnameFromSiteURL(*s.platform.Config().ServiceSettings.SiteURL)
+	config := s.platform.Config()
+	return mailServiceConfigFrom(config.EmailSettings, *config.ServiceSettings.SiteURL)
+}
+
+func mailServiceConfigFrom(emailSettings model.EmailSettings, siteURL string) *mail.SMTPConfig {
 	cfg := mail.SMTPConfig{
-		Hostname:                          hostname,
+		Hostname:                          utils.GetHostnameFromSiteURL(siteURL),
 		ConnectionSecurity:                *emailSettings.ConnectionSecurity,
 		SkipServerCertificateVerification: *emailSettings.SkipServerCertificateVerification,
 		ServerName:                        *emailSettings.SMTPServer,

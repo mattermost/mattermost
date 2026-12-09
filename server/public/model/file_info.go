@@ -51,6 +51,8 @@ type GetFileInfosOptions struct {
 	SortBy string `json:"sort_by"`
 	// SortDescending changes the sort direction to descending order when true.
 	SortDescending bool `json:"sort_descending"`
+	// OnlyEmptyContent limits results to files that have no extracted content stored.
+	OnlyEmptyContent bool `json:"only_empty_content"`
 }
 
 type FileInfo struct {
@@ -78,7 +80,8 @@ type FileInfo struct {
 	MiniPreview     *[]byte `json:"mini_preview" xml:"-"` // pointer to distinguish NULL (no preview) from empty data
 	Content         string  `json:"-" xml:"-"`
 	RemoteId        *string `json:"remote_id" xml:"RemoteId"`
-	Archived        bool    `json:"archived" xml:"Archived"`
+	// Deprecated: the server no longer archives files, so this is always false.
+	Archived bool `json:"archived" xml:"Archived"`
 }
 
 func (fi *FileInfo) Auditable() map[string]any {
@@ -242,6 +245,7 @@ func GetEtagForFileInfos(infos []*FileInfo) string {
 	return Etag(infos[0].PostId, maxUpdateAt)
 }
 
+// Deprecated: the server no longer archives files.
 func (fi *FileInfo) MakeContentInaccessible() {
 	if fi == nil {
 		return

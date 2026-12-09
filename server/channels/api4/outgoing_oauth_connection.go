@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -78,9 +79,7 @@ type listOutgoingOAuthConnectionsQuery struct {
 // SetDefaults sets the default values for the query.
 func (q *listOutgoingOAuthConnectionsQuery) SetDefaults() {
 	// Set default values
-	if q.Limit == 0 {
-		q.Limit = 10
-	}
+	q.Limit = cmp.Or(q.Limit, 10)
 }
 
 // IsValid validates the query.
@@ -378,22 +377,7 @@ func validateOutgoingOAuthConnectionCredentials(c *Context, w http.ResponseWrite
 		return
 	}
 
-	if inputConnection.Id != "" && inputConnection.ClientSecret == "" {
-		var err *model.AppError
-		var storedConnection *model.OutgoingOAuthConnection
-		storedConnection, err = service.GetConnection(c.AppContext, inputConnection.Id)
-		if err != nil {
-			c.Err = model.NewAppError(whereOutgoingOAuthConnection, "api.context.outgoing_oauth_connection.validate_connection_credentials.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-			w.WriteHeader(c.Err.StatusCode)
-			return
-		}
-
-		inputConnection.ClientSecret = storedConnection.ClientSecret
-	}
-
 	model.AddEventParameterAuditableToAuditRec(auditRec, "outgoing_oauth_connection", inputConnection)
-
-	resultStatusCode := http.StatusOK
 
 	// Try to retrieve a token with the provided credentials
 	// do not store the token, just check if the credentials are valid and the request can be made
@@ -401,14 +385,12 @@ func validateOutgoingOAuthConnectionCredentials(c *Context, w http.ResponseWrite
 	if err != nil {
 		c.Err = model.NewAppError(whereOutgoingOAuthConnection, "api.context.outgoing_oauth_connection.validate_connection_credentials.app_error", nil, "", err.StatusCode).Wrap(err)
 		c.Logger.Error("Failed to retrieve token while validating outgoing oauth connection", logr.Err(err))
-		resultStatusCode = err.StatusCode
-	} else {
-		ReturnStatusOK(w)
+		return
 	}
 
 	auditRec.Success()
 	auditRec.AddEventResultState(inputConnection)
 	auditRec.AddEventObjectType("outgoing_oauth_connection")
 
-	w.WriteHeader(resultStatusCode)
+	ReturnStatusOK(w)
 }

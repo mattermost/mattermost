@@ -15,6 +15,7 @@ import {
     BookOutlineIcon,
     DownloadOutlineIcon,
 } from '@mattermost/compass-icons/components';
+import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {ChannelBookmark, ChannelBookmarkPatch} from '@mattermost/types/channel_bookmarks';
 
 import {getFile} from 'mattermost-redux/selectors/entities/files';
@@ -28,19 +29,22 @@ import GetPublicModal from 'components/get_public_link_modal';
 import * as Menu from 'components/menu';
 
 import {ModalIdentifiers} from 'utils/constants';
-import {getSiteURL, shouldOpenInNewTab} from 'utils/url';
-import {copyToClipboard} from 'utils/utils';
+import {getSiteURL} from 'utils/url';
 
 import type {GlobalState} from 'types/store';
 
 import BookmarkDeleteModal from './bookmark_delete_modal';
 import ChannelBookmarksCreateModal from './channel_bookmarks_create_modal';
-import {useCanGetPublicLink, useChannelBookmarkPermission} from './utils';
+import {bookmarkHasLinkUrl, copyBookmarkLink, shouldOpenBookmarkInNewTab, useCanGetPublicLink, useChannelBookmarkPermission} from './utils';
+
+const BookmarkBarDotMenuTrigger = Menu.createMenuIconButtonTrigger({size: 'x-small', padding: 'compact'});
+const BookmarkOverflowDotMenuTrigger = Menu.createMenuIconButtonTrigger({size: 'small', padding: 'compact'});
 
 type Props = {
     bookmark: ChannelBookmark;
     open: () => void;
     buttonClassName?: string;
+    isInOverflowMenu?: boolean;
     onBeforeAction?: () => void;
     onMenuKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>, closeMenu?: () => void) => void;
 };
@@ -48,6 +52,7 @@ const BookmarkItemDotMenu = ({
     bookmark,
     open,
     buttonClassName,
+    isInOverflowMenu = false,
     onBeforeAction,
     onMenuKeyDown,
 }: Props) => {
@@ -56,7 +61,7 @@ const BookmarkItemDotMenu = ({
     const fileInfo = useSelector((state: GlobalState) => (bookmark?.file_id && getFile(state, bookmark.file_id)) || undefined);
 
     const siteURL = getSiteURL();
-    const openInNewTab = bookmark.type === 'link' && bookmark.link_url && shouldOpenInNewTab(bookmark.link_url, siteURL);
+    const openInNewTab = shouldOpenBookmarkInNewTab(bookmark, siteURL);
 
     let openIcon;
     if (bookmark.type === 'file') {
@@ -75,6 +80,7 @@ const BookmarkItemDotMenu = ({
     const copyFileLabel = formatMessage({id: 'channel_bookmarks.copyFilePublicLink', defaultMessage: 'Get a public link'});
     const downloadLabel = formatMessage({id: 'channel_bookmarks.download', defaultMessage: 'Download'});
     const deleteLabel = formatMessage({id: 'channel_bookmarks.delete', defaultMessage: 'Delete'});
+    const menuLabel = formatMessage({id: 'channel_bookmarks.editBookmarkLabel', defaultMessage: 'Bookmark menu'});
 
     const handleEdit = useCallback(() => {
         onBeforeAction?.();
@@ -91,12 +97,8 @@ const BookmarkItemDotMenu = ({
 
     const copyLink = useCallback(() => {
         onBeforeAction?.();
-        if (bookmark.type === 'link' && bookmark.link_url) {
-            copyToClipboard(bookmark.link_url);
-        } else if (bookmark.type === 'file' && bookmark.file_id) {
-            copyToClipboard(getFileDownloadUrl(bookmark.file_id));
-        }
-    }, [bookmark.type, bookmark.link_url, bookmark.file_id, onBeforeAction]);
+        copyBookmarkLink(bookmark);
+    }, [bookmark, onBeforeAction]);
 
     const handleDelete = useCallback(() => {
         onBeforeAction?.();
@@ -137,9 +139,13 @@ const BookmarkItemDotMenu = ({
             transformOrigin={{vertical: 'top', horizontal: 'right'}}
             menuButton={{
                 id: `channelBookmarksDotMenuButton-${bookmark.id}`,
+                as: isInOverflowMenu ? BookmarkOverflowDotMenuTrigger : BookmarkBarDotMenuTrigger,
                 class: `channelBookmarksDotMenuButton ${buttonClassName ?? ''}`,
-                children: <DotsHorizontalIcon size={18}/>,
-                'aria-label': formatMessage({id: 'channel_bookmarks.editBookmarkLabel', defaultMessage: 'Bookmark menu'}),
+                children: <Icon glyph={<DotsHorizontalIcon/>}/>,
+                'aria-label': menuLabel,
+            }}
+            menuButtonTooltip={{
+                text: menuLabel,
             }}
             menu={{
                 id: 'channelBookmarksDotMenuDropdown',
@@ -164,7 +170,7 @@ const BookmarkItemDotMenu = ({
                     aria-label={editLabel}
                 />
             )}
-            {bookmark.type === 'link' && (
+            {bookmarkHasLinkUrl(bookmark) && (
                 <Menu.Item
                     key='channelBookmarksLinkCopy'
                     id='channelBookmarksLinkCopy'

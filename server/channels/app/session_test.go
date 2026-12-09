@@ -4,6 +4,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 func TestGetSessionIdleTimeoutInMinutes(t *testing.T) {
@@ -43,9 +47,10 @@ func TestGetSessionIdleTimeoutInMinutes(t *testing.T) {
 
 	rsession, err = th.App.GetSession(session.Token)
 	require.NotNil(t, err)
-	assert.Equal(t, "api.context.invalid_token.error", err.Id)
-	assert.Equal(t, "idle timeout", err.DetailedError)
+	assert.Equal(t, "api.context.invalid_session.error", err.Id)
+	assert.Equal(t, "idle timeout, session_id="+session.Id, err.DetailedError)
 	assert.Nil(t, rsession)
+	assertErrorTextOmitsSubmittedValue(t, err, session.Token)
 
 	// Test oauth session, should not timeout
 	session = &model.Session{
@@ -94,6 +99,126 @@ func TestGetSessionIdleTimeoutInMinutes(t *testing.T) {
 
 	_, err = th.App.GetSession(session.Token)
 	assert.Nil(t, err)
+}
+
+// assertErrorTextOmitsSubmittedValue checks that the returned error text does not include the submitted value.
+func assertErrorTextOmitsSubmittedValue(t *testing.T, appErr *model.AppError, submitted string) {
+	t.Helper()
+	require.NotNil(t, appErr)
+	require.NotEmpty(t, submitted)
+	assert.NotContains(t, appErr.Error(), submitted)
+	assert.NotContains(t, appErr.SystemMessage(i18n.TDefault), submitted)
+}
+
+// userLookupStore returns an error from Get for one user id. Other calls pass through.
+type userLookupStore struct {
+	store.UserStore
+	userID string
+	err    error
+}
+
+func (s *userLookupStore) Get(rctx request.CTX, id string) (*model.User, error) {
+	if id == s.userID {
+		return nil, s.err
+	}
+	return s.UserStore.Get(rctx, id)
+}
+
+// userLookupOuterStore swaps User() for userLookupStore. Other stores pass through.
+type userLookupOuterStore struct {
+	store.Store
+	users *userLookupStore
+}
+
+func (s *userLookupOuterStore) User() store.UserStore {
+	return s.users
+}
+
+func createPersonalAccessToken(t *testing.T, th *TestHelper, userID string) *model.UserAccessToken {
+	t.Helper()
+	token, appErr := th.App.CreateUserAccessToken(th.Context, &model.UserAccessToken{
+		UserId:      userID,
+		Description: "personal access token",
+	})
+	require.Nil(t, appErr)
+	require.NotEmpty(t, token.Token)
+	return token
+}
+
+func TestGetSessionErrorText(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+
+	t.Run("unknown token", func(t *testing.T) {
+		submitted := model.NewId()
+		session, appErr := th.App.GetSession(submitted)
+		require.Nil(t, session)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+		assertErrorTextOmitsSubmittedValue(t, appErr, submitted)
+	})
+
+	t.Run("stored value differs from submitted value", func(t *testing.T) {
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+		require.Nil(t, appErr)
+
+		got, appErr := th.App.GetSession(session.Id)
+		require.Nil(t, got)
+		require.NotNil(t, appErr)
+		require.Equal(t, "session token is different from the one in DB, session_id="+session.Id, appErr.DetailedError)
+	})
+
+	t.Run("inactive access token", func(t *testing.T) {
+		token := createPersonalAccessToken(t, th, th.BasicUser.Id)
+		require.Nil(t, th.App.DisableUserAccessToken(th.Context, token))
+
+		session, appErr := th.App.GetSession(token.Token)
+		require.Nil(t, session)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+		assertErrorTextOmitsSubmittedValue(t, appErr, token.Token)
+		assert.Contains(t, appErr.Error(), "token_id="+token.Id)
+		assert.Contains(t, appErr.Error(), "user_id="+th.BasicUser.Id)
+	})
+
+	t.Run("expired session", func(t *testing.T) {
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+		require.Nil(t, appErr)
+		require.NoError(t, th.App.Srv().Store().Session().UpdateExpiresAt(session.Id, 1))
+		th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
+
+		got, appErr := th.App.GetSession(session.Token)
+		require.Nil(t, got)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+		assertErrorTextOmitsSubmittedValue(t, appErr, session.Token)
+		assert.Contains(t, appErr.Error(), "session_id="+session.Id)
+	})
+
+	t.Run("user lookup failure", func(t *testing.T) {
+		user := th.CreateUser(t)
+		token := createPersonalAccessToken(t, th, user.Id)
+
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(&userLookupOuterStore{
+			Store: original,
+			users: &userLookupStore{
+				UserStore: original.User(),
+				userID:    user.Id,
+				err:       errors.New("lookup failed"),
+			},
+		})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		session, appErr := th.App.GetSession(token.Token)
+		require.Nil(t, session)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+		assertErrorTextOmitsSubmittedValue(t, appErr, token.Token)
+		assert.Contains(t, appErr.Error(), "token_id="+token.Id)
+		assert.Contains(t, appErr.Error(), "user_id="+user.Id)
+	})
 }
 
 func TestUpdateSessionOnPromoteDemote(t *testing.T) {
@@ -349,19 +474,23 @@ func TestGetCloudSession(t *testing.T) {
 	t.Run("Empty environment variable should return error", func(t *testing.T) {
 		// t.Setenv prevents t.Parallel — env var has no config equivalent
 		t.Setenv("MM_CLOUD_API_KEY", "")
-		session, err := th.App.GetCloudSession("mytoken")
+		submitted := model.NewId()
+		session, err := th.App.GetCloudSession(submitted)
 		require.Nil(t, session)
 		require.NotNil(t, err)
-		require.Equal(t, "api.context.invalid_token.error", err.Id)
+		require.Equal(t, "api.context.invalid_session.error", err.Id)
+		assertErrorTextOmitsSubmittedValue(t, err, submitted)
 	})
 
 	t.Run("Mismatched env variable and token should return error", func(t *testing.T) {
 		// t.Setenv prevents t.Parallel — env var has no config equivalent
 		t.Setenv("MM_CLOUD_API_KEY", "mytoken")
-		session, err := th.App.GetCloudSession("myincorrecttoken")
+		submitted := model.NewId()
+		session, err := th.App.GetCloudSession(submitted)
 		require.Nil(t, session)
 		require.NotNil(t, err)
-		require.Equal(t, "api.context.invalid_token.error", err.Id)
+		require.Equal(t, "api.context.invalid_session.error", err.Id)
+		assertErrorTextOmitsSubmittedValue(t, err, submitted)
 	})
 }
 
@@ -390,15 +519,21 @@ func TestGetRemoteClusterSession(t *testing.T) {
 	})
 
 	t.Run("Invalid remote token should return error", func(t *testing.T) {
-		session, err := th.App.GetRemoteClusterSession(model.NewId(), remoteID)
+		submitted := model.NewId()
+		session, err := th.App.GetRemoteClusterSession(submitted, remoteID)
 		require.NotNil(t, err)
 		require.Nil(t, session)
+		assertErrorTextOmitsSubmittedValue(t, err, submitted)
+		assert.Contains(t, err.Error(), "remote_id="+remoteID)
 	})
 
 	t.Run("Invalid remote id should return error", func(t *testing.T) {
-		session, err := th.App.GetRemoteClusterSession(token, model.NewId())
+		unknownRemoteID := model.NewId()
+		session, err := th.App.GetRemoteClusterSession(token, unknownRemoteID)
 		require.NotNil(t, err)
 		require.Nil(t, session)
+		assertErrorTextOmitsSubmittedValue(t, err, token)
+		assert.NotContains(t, err.Error(), unknownRemoteID)
 	})
 }
 
@@ -412,7 +547,7 @@ func TestSessionsLimit(t *testing.T) {
 	r := &http.Request{}
 	w := httptest.NewRecorder()
 	for range maxSessionsLimit {
-		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, "", false, false, false)
+		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{})
 		require.Nil(t, err)
 		sessions = append(sessions, session)
 		time.Sleep(1 * time.Millisecond)
@@ -429,7 +564,7 @@ func TestSessionsLimit(t *testing.T) {
 
 	// Now add 10 more.
 	for range 10 {
-		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, "", false, false, false)
+		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{})
 		require.Nil(t, err, "should not have an error creating user sessions")
 
 		// Remove oldest, append newest.
@@ -455,7 +590,7 @@ func TestSetExtraSessionProps(t *testing.T) {
 
 	r := &http.Request{}
 	w := httptest.NewRecorder()
-	session, _ := th.App.DoLogin(th.Context, w, r, th.BasicUser, "", false, false, false)
+	session, _ := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{})
 
 	resetSession := func(session *model.Session) {
 		session.AddProp("testProp", "")
@@ -496,5 +631,336 @@ func TestSetExtraSessionProps(t *testing.T) {
 		assert.Equal(t, session, storeSession)
 		assert.Equal(t, "true", updatedSession.Props["testProp"])
 		assert.Equal(t, "true", storeSession.Props["testProp"])
+	})
+}
+
+func setupPushServer(t *testing.T, th *TestHelper) *testPushNotificationHandler {
+	t.Helper()
+	handler := &testPushNotificationHandler{t: t, behavior: "simple"}
+	pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+	t.Cleanup(pushServer.Close)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.EmailSettings.SendPushNotifications = true
+		*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+		*cfg.MobileEphemeralModeSettings.Enable = true
+	})
+	return handler
+}
+
+func TestSendMobileWipeSignal(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	t.Run("do not send push when MobileEphemeralMode is disabled", func(t *testing.T) {
+		handler := &testPushNotificationHandler{t: t, behavior: "simple"}
+		pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+		defer pushServer.Close()
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SendPushNotifications = true
+			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+			*cfg.MobileEphemeralModeSettings.Enable = false
+		})
+
+		session := &model.Session{UserId: th.BasicUser.Id, DeviceId: "android:testdevice", ExpiresAt: model.GetMillis() + 100000}
+		th.App.sendMobileWipeSignal(th.Context, session)
+		require.Equal(t, 0, handler.numReqs())
+	})
+
+	t.Run("do not send push when push notifications are disabled", func(t *testing.T) {
+		handler := &testPushNotificationHandler{t: t, behavior: "simple"}
+		pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+		defer pushServer.Close()
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SendPushNotifications = false
+			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+			*cfg.MobileEphemeralModeSettings.Enable = true
+		})
+
+		session := &model.Session{UserId: th.BasicUser.Id, DeviceId: "android:testdevice", ExpiresAt: model.GetMillis() + 100000}
+		th.App.sendMobileWipeSignal(th.Context, session)
+		require.Equal(t, 0, handler.numReqs())
+	})
+
+	t.Run("do not send push for sessions without a device ID", func(t *testing.T) {
+		handler := setupPushServer(t, th)
+
+		// plain desktop session
+		session := &model.Session{UserId: th.BasicUser.Id, ExpiresAt: model.GetMillis() + 100000}
+		th.App.sendMobileWipeSignal(th.Context, session)
+
+		// mobile-web session: isMobile prop set but no push token
+		mobileWebSession := &model.Session{UserId: th.BasicUser.Id, ExpiresAt: model.GetMillis() + 100000}
+		mobileWebSession.AddProp(model.UserAuthServiceIsMobile, "true")
+		th.App.sendMobileWipeSignal(th.Context, mobileWebSession)
+
+		require.Equal(t, 0, handler.numReqs())
+	})
+
+	t.Run("do not send push when device was already removed by the push proxy", func(t *testing.T) {
+		handler := setupPushServer(t, th)
+
+		session := &model.Session{UserId: th.BasicUser.Id, DeviceId: "android:testdevice", ExpiresAt: model.GetMillis() + 100000}
+		session.AddProp(model.SessionPropLastRemovedDeviceId, "android:testdevice")
+		th.App.sendMobileWipeSignal(th.Context, session)
+
+		require.Equal(t, 0, handler.numReqs())
+	})
+
+	t.Run("send silent wipe push for mobile sessions", func(t *testing.T) {
+		handler := setupPushServer(t, th)
+
+		activeSession := &model.Session{UserId: th.BasicUser.Id, DeviceId: "android:testdevice", ExpiresAt: model.GetMillis() + 100000}
+		th.App.sendMobileWipeSignal(th.Context, activeSession)
+
+		expiredSession := &model.Session{UserId: th.BasicUser.Id, DeviceId: "android:testdevice", ExpiresAt: model.GetMillis() - 100000}
+		th.App.sendMobileWipeSignal(th.Context, expiredSession)
+
+		require.Equal(t, 2, handler.numReqs())
+		n := handler.notifications()[0]
+		require.Equal(t, model.PushTypeSession, n.Type)
+		require.Equal(t, 1, n.ContentAvailable)
+		require.Equal(t, model.PushSoundNone, n.Sound)
+		require.Empty(t, n.Message)
+	})
+
+	// The client echoes this signature back to the session wipe audit endpoint, which has no
+	// session to authenticate against by then.
+	t.Run("wipe push is signed for the revoked session's user and device", func(t *testing.T) {
+		handler := setupPushServer(t, th)
+
+		session := &model.Session{UserId: th.BasicUser.Id, DeviceId: "android:testdevice", ExpiresAt: model.GetMillis() + 100000}
+		th.App.sendMobileWipeSignal(th.Context, session)
+
+		require.Equal(t, 1, handler.numReqs())
+		claims, err := th.App.VerifyWipeSignature(handler.notifications()[0].Signature)
+		require.NoError(t, err)
+		require.Equal(t, th.BasicUser.Id, claims.UserId)
+		require.Equal(t, "testdevice", claims.DeviceId)
+	})
+
+	t.Run("continues to remaining sessions when proxy returns PushStatusRemove", func(t *testing.T) {
+		handler := &testPushNotificationHandler{t: t} // alternates: req 1 → REMOVE, req 2 → OK
+		pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+		t.Cleanup(pushServer.Close)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SendPushNotifications = true
+			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+			*cfg.MobileEphemeralModeSettings.Enable = true
+		})
+
+		session1 := &model.Session{UserId: th.BasicUser.Id, DeviceId: "android:device1", ExpiresAt: model.GetMillis() + 100000}
+		session2 := &model.Session{UserId: th.BasicUser.Id, DeviceId: "apple:device2", ExpiresAt: model.GetMillis() + 100000}
+		th.App.sendMobileWipeSignal(th.Context, session1, session2)
+
+		require.Equal(t, 2, handler.numReqs())
+	})
+
+	t.Run("continues to remaining sessions when proxy returns PushStatusFail", func(t *testing.T) {
+		handler := &testPushNotificationHandler{t: t, behavior: "fail"}
+		pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+		t.Cleanup(pushServer.Close)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SendPushNotifications = true
+			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+			*cfg.MobileEphemeralModeSettings.Enable = true
+		})
+
+		session1 := &model.Session{UserId: th.BasicUser.Id, DeviceId: "android:device1", ExpiresAt: model.GetMillis() + 100000}
+		session2 := &model.Session{UserId: th.BasicUser.Id, DeviceId: "apple:device2", ExpiresAt: model.GetMillis() + 100000}
+		th.App.sendMobileWipeSignal(th.Context, session1, session2)
+
+		require.Equal(t, 2, handler.numReqs())
+	})
+}
+
+func TestRevokeAllSessionsSendsWipeSignal(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	handler := setupPushServer(t, th)
+
+	// active mobile session — should receive a wipe push
+	_, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		DeviceId:  "android:testdevice",
+		ExpiresAt: model.GetMillis() + 100000,
+	})
+	require.Nil(t, appErr)
+
+	// expired mobile session — must also receive a wipe push to clear stale local data
+	_, appErr = th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		DeviceId:  "apple:expireddevice",
+		ExpiresAt: model.GetMillis() - 100000,
+	})
+	require.Nil(t, appErr)
+
+	// desktop session — no push expected
+	_, appErr = th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		ExpiresAt: model.GetMillis() + 100000,
+	})
+	require.Nil(t, appErr)
+
+	appErr = th.App.RevokeAllSessions(th.Context, th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	require.Eventually(t, func() bool { return handler.numReqs() == 2 }, 5*time.Second, 100*time.Millisecond)
+}
+
+func TestRevokeSessionsFromAllUsersSendsWipeSignal(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	handler := setupPushServer(t, th)
+
+	_, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		DeviceId:  "apple:device1",
+		ExpiresAt: model.GetMillis() + 100000,
+	})
+	require.Nil(t, appErr)
+
+	_, appErr = th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser2.Id,
+		DeviceId:  "android:device2",
+		ExpiresAt: model.GetMillis() + 100000,
+	})
+	require.Nil(t, appErr)
+
+	// expired mobile session — must also receive a wipe push to clear stale local data
+	_, appErr = th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		DeviceId:  "android:expireddevice",
+		ExpiresAt: model.GetMillis() - 100000,
+	})
+	require.Nil(t, appErr)
+
+	appErr = th.App.RevokeSessionsFromAllUsers(th.Context)
+	require.Nil(t, appErr)
+
+	require.Eventually(t, func() bool { return handler.numReqs() == 3 }, 5*time.Second, 100*time.Millisecond)
+}
+
+func TestRevokeSessionsFromAllUsersNoWipeWhenMobileEphemeralModeDisabled(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	handler := &testPushNotificationHandler{t: t, behavior: "simple"}
+	pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+	t.Cleanup(pushServer.Close)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.EmailSettings.SendPushNotifications = true
+		*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+		*cfg.MobileEphemeralModeSettings.Enable = false
+	})
+
+	_, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		DeviceId:  "apple:device1",
+		ExpiresAt: model.GetMillis() + 100000,
+	})
+	require.Nil(t, appErr)
+
+	appErr = th.App.RevokeSessionsFromAllUsers(th.Context)
+	require.Nil(t, appErr)
+
+	require.Never(t, func() bool { return handler.numReqs() > 0 }, time.Second, 100*time.Millisecond)
+}
+
+func TestRevokeSessionSendsWipeSignal(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	handler := setupPushServer(t, th)
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		DeviceId:  "apple:device1",
+		ExpiresAt: model.GetMillis() + 100000,
+	})
+	require.Nil(t, appErr)
+
+	appErr = th.App.RevokeSession(th.Context, session)
+	require.Nil(t, appErr)
+
+	require.Eventually(t, func() bool { return handler.numReqs() == 1 }, 5*time.Second, 100*time.Millisecond)
+}
+
+// A token presented for authentication must not survive into the error GetSession
+// returns: every caller that reports a session failure renders that error into the
+// server log. MM-70121.
+func TestGetSessionErrorDoesNotContainToken(t *testing.T) {
+	// t.Setenv below prevents mainHelper.Parallel — env var has no config equivalent
+	th := Setup(t)
+
+	// Renders the translation params rather than the en.json template, so the token
+	// is caught even when the current template has nowhere to interpolate it.
+	echoParams := func(id string, args ...any) string {
+		return fmt.Sprintf("%s %v", id, args)
+	}
+
+	// wantDetail pins each case to the failure path it is named after.
+	assertRedacted := func(t *testing.T, token string, err *model.AppError, wantDetail string) {
+		t.Helper()
+		require.NotNil(t, err)
+		require.Contains(t, err.Error(), wantDetail)
+		assert.NotContains(t, err.Error(), token)
+		assert.NotContains(t, err.SystemMessage(i18n.T), token)
+		assert.NotContains(t, err.SystemMessage(echoParams), token)
+	}
+
+	t.Run("unrecognized token", func(t *testing.T) {
+		token := model.NewId()
+
+		_, err := th.App.GetSession(token)
+		assertRedacted(t, token, err, `resource "UserAccessToken" not found, id: token`)
+	})
+
+	t.Run("expired session", func(t *testing.T) {
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:    model.NewId(),
+			ExpiresAt: model.GetMillis() - 1000,
+		})
+		require.Nil(t, appErr)
+
+		_, err := th.App.GetSession(session.Token)
+		assertRedacted(t, session.Token, err, "session is either nil or expired")
+	})
+
+	t.Run("idle timeout", func(t *testing.T) {
+		th.App.Srv().SetLicense(model.NewTestLicense("compliance"))
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.SessionIdleTimeoutInMinutes = 5
+			*cfg.ServiceSettings.ExtendSessionLengthWithActivity = false
+		})
+
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: model.NewId()})
+		require.Nil(t, appErr)
+		require.NoError(t, th.App.Srv().Store().Session().UpdateLastActivityAt(session.Id, session.LastActivityAt-(1000*60*6)))
+		th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
+
+		_, err := th.App.GetSession(session.Token)
+		assertRedacted(t, session.Token, err, "idle timeout")
+	})
+
+	t.Run("cloud API key mismatch", func(t *testing.T) {
+		t.Setenv("MM_CLOUD_API_KEY", model.NewId())
+		token := model.NewId()
+
+		_, err := th.App.GetCloudSession(token)
+		assertRedacted(t, token, err, "The provided token is invalid")
+	})
+
+	t.Run("remote cluster secret mismatch", func(t *testing.T) {
+		rc, appErr := th.App.AddRemoteCluster(&model.RemoteCluster{
+			RemoteId:  model.NewId(),
+			Name:      "test_redaction",
+			SiteURL:   "https://test.example.com",
+			Token:     model.NewId(),
+			CreatorId: model.NewId(),
+		})
+		require.Nil(t, appErr)
+		token := model.NewId()
+
+		_, err := th.App.GetRemoteClusterSession(token, rc.RemoteId)
+		assertRedacted(t, token, err, "The provided token is invalid")
 	})
 }

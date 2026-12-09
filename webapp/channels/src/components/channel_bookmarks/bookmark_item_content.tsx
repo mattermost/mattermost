@@ -28,6 +28,7 @@ import type {GlobalState} from 'types/store';
 import BookmarkItemDotMenu from './bookmark_dot_menu';
 import BookmarkIcon from './bookmark_icon';
 import {useTextOverflow} from './hooks';
+import {bookmarkHasLinkUrl, shouldOpenBookmarkInNewTab} from './utils';
 
 /**
  * Hook that provides link data and handlers for a bookmark.
@@ -71,16 +72,18 @@ export const useBookmarkLink = (
                 },
             }));
             onNavigate?.();
-        } else if (bookmark.type === 'link' && bookmark.link_url) {
+        } else if (bookmarkHasLinkUrl(bookmark)) {
             const siteURL = getSiteURL();
-            const url = bookmark.link_url;
+            const url = bookmark.link_url!;
             const prefixed = url[0] === '!';
-            const openInNewTab = shouldOpenInNewTab(url, siteURL);
+            const openInNewTab = shouldOpenBookmarkInNewTab(bookmark, siteURL);
 
             if (prefixed || openInNewTab) {
                 window.open(prefixed ? url.substring(1) : url, '_blank', 'noopener,noreferrer');
             } else if (url.startsWith(siteURL)) {
                 history.push(url.slice(siteURL.length));
+            } else if (url.startsWith('/')) {
+                history.push(url);
             } else {
                 window.location.href = url;
             }
@@ -122,7 +125,7 @@ export const useBookmarkLink = (
     let onClick: ((e: React.MouseEvent<HTMLElement>) => void) | undefined;
     let isFile = false;
 
-    if (bookmark.type === 'link' && bookmark.link_url) {
+    if (bookmarkHasLinkUrl(bookmark)) {
         href = disableLinks ? '#' : bookmark.link_url;
         onClick = onNavigate ? handleLinkClick : undefined;
     } else if (bookmark.type === 'file' && bookmark.file_id) {
@@ -224,20 +227,38 @@ const Chip = styled.div<{$disableInteractions: boolean}>`
         }
     }
 
+    /* Opaque backing so the label doesn't show through the dot menu button's translucent states. */
+    &::before,
     button {
         position: absolute;
         right: 6px;
-        top: 3px;
+        top: 2px;
         opacity: 0;
         pointer-events: none;
+    }
+
+    &::before {
+        content: '';
+        width: 20px;
+        height: 20px;
+        border-radius: var(--radius-s);
+        background: color-mix(in srgb, var(--center-channel-bg), var(--center-channel-color) 8%);
+    }
+
+    button:focus-visible {
+        outline-offset: 0;
     }
 
     ${({$disableInteractions}) => !$disableInteractions && css`
         &:hover,
         &:focus-within,
         &:has([aria-expanded="true"]) {
+            &::before,
             button {
                 opacity: 1;
+            }
+
+            button {
                 pointer-events: auto;
             }
         }
@@ -334,6 +355,19 @@ export const DynamicLink = forwardRef<HTMLAnchorElement, DynamicLinkProps>(({
             >
                 {children}
             </ExternalLink>
+        );
+    }
+
+    if (href.startsWith('/') && !isFile) {
+        return (
+            <Link
+                {...otherProps}
+                to={href}
+                ref={ref}
+                draggable={false}
+            >
+                {children}
+            </Link>
         );
     }
 

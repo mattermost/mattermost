@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 import type {ClientConfig, FeatureFlags, ClientLicense} from '@mattermost/types/config';
-import type {UserPropertyField} from '@mattermost/types/properties';
+import {POST_ATTRIBUTES_PROPERTY_GROUP_NAME} from '@mattermost/types/properties_post';
+import type {UserPropertyField} from '@mattermost/types/properties_user';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {General} from 'mattermost-redux/constants';
@@ -22,12 +23,100 @@ export function getFeatureFlagValue(state: GlobalState, key: keyof FeatureFlags)
     return getConfig(state)?.[`FeatureFlag${key}` as keyof Partial<ClientConfig>];
 }
 
-export function isCustomProfileAttributesEnabled(state: GlobalState): boolean {
-    return getConfig(state).FeatureFlagCustomProfileAttributes === 'true';
+// Mirrors the server's model.MinimumEnterpriseAdvancedLicense and
+// utils/license_utils isMinimumEnterpriseAdvancedLicense: the SKU must be
+// Enterprise Advanced or Entry, which shares its tier.
+function hasMinimumEnterpriseAdvancedLicense(state: GlobalState): boolean {
+    const sku = getLicense(state)?.SkuShortName;
+    return sku === General.SKUEnterpriseAdvanced || sku === General.SKUEntry;
+}
+
+export function isPostAttributesEnabled(state: GlobalState): boolean {
+    return getConfig(state).FeatureFlagPostAttributes === 'true' && hasMinimumEnterpriseAdvancedLicense(state);
+}
+
+export function isProductRailEnabled(state: GlobalState): boolean {
+    return getConfig(state).FeatureFlagProductRail === 'true';
+}
+
+export function isPostDeliveryTrackingEnabled(state: GlobalState): boolean {
+    return getConfig(state).FeatureFlagPostDeliveryTracking === 'true';
+}
+
+export function getPostPropertyGroups(state: GlobalState): string | undefined {
+    return isPostAttributesEnabled(state) ? POST_ATTRIBUTES_PROPERTY_GROUP_NAME : undefined;
+}
+
+// Discoverable Private Channels is gated by the FeatureFlagDiscoverableChannels
+// server flag. When the flag is off the toggle UI, request endpoints, and
+// admin queue routes are all hidden — old clients see today's behavior.
+export function isDiscoverableChannelsEnabled(state: GlobalState): boolean {
+    return getConfig(state).FeatureFlagDiscoverableChannels === 'true';
+}
+
+export function isChannelAttributesEnabled(state: GlobalState): boolean {
+    return getConfig(state).FeatureFlagChannelAttributes === 'true';
+}
+
+/**
+ * Whether required-attribute enforcement is active: hard-blocking channel
+ * creation without a value, and hiding required attribute inputs from the
+ * create-channel modal. Classification gets one courtesy exception to the
+ * latter — see new_channel_modal.tsx — but is not otherwise special-cased.
+ *
+ * Both the `ChannelAttributes` umbrella and the `ChannelAttributesRequired`
+ * sub-flag must be true. Mirrors the server-side
+ * `FeatureFlags.IsChannelAttributesRequiredEnabled()` helper.
+ */
+export function isChannelAttributesRequiredEnabled(state: GlobalState): boolean {
+    return isChannelAttributesEnabled(state) &&
+        getConfig(state).FeatureFlagChannelAttributesRequired === 'true';
 }
 
 export function isPermissionPoliciesEnabled(state: GlobalState): boolean {
     return getConfig(state).FeatureFlagPermissionPolicies === 'true';
+}
+
+/**
+ * Whether channel-scope policies may carry permission-rule actions
+ * (file upload/download) — i.e. whether the Channel Settings →
+ * Permissions Policy tab should be exposed.
+ *
+ * The sub-flag `ChannelPermissionPolicies` AND the umbrella
+ * `PermissionPolicies` must BOTH be on. Mirrors the server-side
+ * `FeatureFlags.IsChannelPermissionPoliciesEnabled()` helper so the
+ * dependency direction is consistent across the wire. Centralizing
+ * the check here means every consumer (settings tab, save buttons,
+ * etc.) automatically picks up future changes to the dependency.
+ */
+export function isChannelPermissionPoliciesEnabled(state: GlobalState): boolean {
+    return isPermissionPoliciesEnabled(state) &&
+        getConfig(state).FeatureFlagChannelPermissionPolicies === 'true';
+}
+
+/**
+ * Whether the "Simulate access" preview UX should be exposed
+ * (System Console policy editor + Channel Settings tab).
+ *
+ * The sub-flag `PolicySimulation` AND the umbrella
+ * `PermissionPolicies` must BOTH be on. Mirrors the server-side
+ * `FeatureFlags.IsPolicySimulationEnabled()` helper. The backing
+ * `/cel/simulate_users` endpoint returns 501 when this is off, so
+ * hiding the entry points here also prevents users from seeing an
+ * "Evaluating…" button that can never resolve.
+ */
+export function isPolicySimulationEnabled(state: GlobalState): boolean {
+    return isPermissionPoliciesEnabled(state) &&
+        getConfig(state).FeatureFlagPolicySimulation === 'true';
+}
+
+/**
+ * Whether policies may use the channel permission actions
+ * (channel_read_access). The server rejects saving a policy that uses one
+ * while this is off, so the policy editors don't offer them.
+ */
+export function isChannelPermissionActionsEnabled(state: GlobalState): boolean {
+    return getConfig(state).FeatureFlagChannelPermissionActions === 'true';
 }
 
 export type PasswordConfig = {

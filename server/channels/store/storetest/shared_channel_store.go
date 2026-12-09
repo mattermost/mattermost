@@ -31,8 +31,10 @@ func TestSharedChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("GetSharedChannelRemotes", func(t *testing.T) { testGetSharedChannelRemotes(t, rctx, ss) })
 	t.Run("GetRemotesStatus", func(t *testing.T) { testGetRemotesStatus(t, rctx, ss) })
 	t.Run("HasRemote", func(t *testing.T) { testHasRemote(t, rctx, ss) })
+	t.Run("GetRemoteChannelIds", func(t *testing.T) { testGetRemoteChannelIds(t, rctx, ss) })
 	t.Run("GetRemoteForUser", func(t *testing.T) { testGetRemoteForUser(t, rctx, ss) })
 	t.Run("UpdateSharedChannelRemoteNextSyncAt", func(t *testing.T) { testUpdateSharedChannelRemoteCursor(t, rctx, ss) })
+	t.Run("UpdateSharedChannelRemoteCursorIfUnchanged", func(t *testing.T) { testUpdateSharedChannelRemoteCursorIfUnchanged(t, rctx, ss) })
 	t.Run("UpdateGlobalUserSyncCursor", func(t *testing.T) { testUpdateGlobalUserSyncCursor(t, rctx, ss) })
 	t.Run("DeleteSharedChannelRemote", func(t *testing.T) { testDeleteSharedChannelRemote(t, rctx, ss) })
 
@@ -182,6 +184,48 @@ func testHasSharedChannel(t *testing.T, rctx request.CTX, ss store.Store) {
 		exists, err := ss.SharedChannel().HasChannel(model.NewId())
 		require.NoError(t, err)
 		assert.False(t, exists)
+	})
+}
+
+// testGetRemoteChannelIds covers SharedChannelStore.GetRemoteChannelIds,
+// added for MM-70717's shared/remote channel exclusion (D7).
+func testGetRemoteChannelIds(t *testing.T, rctx request.CTX, ss store.Store) {
+	homeChannel, err := createTestChannel(ss, rctx, "home_"+model.NewId())
+	require.NoError(t, err)
+	_, err = ss.SharedChannel().Save(&model.SharedChannel{
+		ChannelId: homeChannel.Id,
+		TeamId:    homeChannel.TeamId,
+		CreatorId: model.NewId(),
+		ShareName: "home_share_" + model.NewId(),
+		Home:      true,
+	})
+	require.NoError(t, err)
+
+	remoteChannel, err := createTestChannel(ss, rctx, "remote_"+model.NewId())
+	require.NoError(t, err)
+	_, err = ss.SharedChannel().Save(&model.SharedChannel{
+		ChannelId: remoteChannel.Id,
+		TeamId:    remoteChannel.TeamId,
+		CreatorId: model.NewId(),
+		ShareName: "remote_share_" + model.NewId(),
+		Home:      false,
+		RemoteId:  model.NewId(),
+	})
+	require.NoError(t, err)
+
+	unsharedChannel, err := createTestChannel(ss, rctx, "unshared_"+model.NewId())
+	require.NoError(t, err)
+
+	t.Run("returns only the remote (non-home) channel", func(t *testing.T) {
+		ids, err := ss.SharedChannel().GetRemoteChannelIds([]string{homeChannel.Id, remoteChannel.Id, unsharedChannel.Id})
+		require.NoError(t, err)
+		assert.ElementsMatch(t, []string{remoteChannel.Id}, ids)
+	})
+
+	t.Run("empty input returns no error", func(t *testing.T) {
+		ids, err := ss.SharedChannel().GetRemoteChannelIds([]string{})
+		require.NoError(t, err)
+		assert.Empty(t, ids)
 	})
 }
 
@@ -579,6 +623,65 @@ func testGetSharedChannelRemoteByIds(t *testing.T, rctx request.CTX, ss store.St
 		require.Nil(t, r)
 	})
 
+	t.Run("Get existing shared channel remote by ids from master", func(t *testing.T) {
+		r, err := ss.SharedChannel().GetRemoteByIdsFromMaster(remoteSaved.ChannelId, remoteSaved.RemoteId)
+		require.NoError(t, err)
+		require.Equal(t, remoteSaved.Id, r.Id)
+		require.Equal(t, remoteSaved.ChannelId, r.ChannelId)
+		require.Equal(t, remoteSaved.RemoteId, r.RemoteId)
+	})
+
+	t.Run("Get non-existent shared channel remote by ids from master", func(t *testing.T) {
+		r, err := ss.SharedChannel().GetRemoteByIdsFromMaster(model.NewId(), model.NewId())
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+		require.Nil(t, r)
+	})
+
+	t.Run("Get shared channel remote by ids from master for permanently deleted channel", func(t *testing.T) {
+		deletedChannel, err := createTestChannel(ss, rctx, "test_remote_get_by_ids_deleted")
+		require.NoError(t, err)
+		orphan, err := ss.SharedChannel().SaveRemote(&model.SharedChannelRemote{
+			ChannelId: deletedChannel.Id,
+			CreatorId: model.NewId(),
+			RemoteId:  model.NewId(),
+		})
+		require.NoError(t, err)
+		require.NoError(t, ss.Channel().PermanentDelete(rctx, deletedChannel.Id))
+
+		r, err := ss.SharedChannel().GetRemoteByIds(orphan.ChannelId, orphan.RemoteId)
+		require.NoError(t, err)
+		require.Equal(t, orphan.Id, r.Id)
+
+		r, err = ss.SharedChannel().GetRemoteByIdsFromMaster(orphan.ChannelId, orphan.RemoteId)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+		require.Nil(t, r)
+	})
+
+	t.Run("Get shared channel remote by ids from master for non-message channel type", func(t *testing.T) {
+		spaceChannel, err := createTestChannel(ss, rctx, "test_remote_get_by_ids_space")
+		require.NoError(t, err)
+		spaceRemote, err := ss.SharedChannel().SaveRemote(&model.SharedChannelRemote{
+			ChannelId: spaceChannel.Id,
+			CreatorId: model.NewId(),
+			RemoteId:  model.NewId(),
+		})
+		require.NoError(t, err)
+		spaceChannel.Type = model.ChannelTypeSpace
+		_, err = ss.Channel().Update(rctx, spaceChannel)
+		require.NoError(t, err)
+
+		r, err := ss.SharedChannel().GetRemoteByIds(spaceRemote.ChannelId, spaceRemote.RemoteId)
+		require.NoError(t, err)
+		require.Equal(t, spaceRemote.Id, r.Id)
+
+		r, err = ss.SharedChannel().GetRemoteByIdsFromMaster(spaceRemote.ChannelId, spaceRemote.RemoteId)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+		require.Nil(t, r)
+	})
+
 	t.Run("Get deleted shared channel remote by ids", func(t *testing.T) {
 		deleted, err := ss.SharedChannel().DeleteRemote(remoteSaved.Id)
 		require.NoError(t, err)
@@ -815,6 +918,37 @@ func testGetRemotesStatus(t *testing.T, rctx request.CTX, ss store.Store) {
 	_, err = ss.SharedChannel().SaveRemote(scr2)
 	require.NoError(t, err)
 
+	// Advance the sync cursors so the reported LastSyncAt reflects real activity.
+	// scr1's members sync is newer than its post sync, so LastSyncAt must track the
+	// members cursor. scr2's post-create cursor is the newest of all three cursors,
+	// so LastSyncAt must track it. The post-create cursor advances independently of
+	// the post-update cursor (see GetPostsSinceForSync), so it can be the most recent
+	// sync activity and must be one of the GREATEST operands.
+	now := model.GetMillis()
+	scr1PostSyncAt := now - 5000
+	scr1MembersSyncAt := now - 1000
+	scr2PostCreateAt := now - 500
+	scr2PostUpdateAt := now - 3000
+	scr2MembersSyncAt := now - 7000
+
+	err = ss.SharedChannel().UpdateRemoteCursor(scr1.Id, model.GetPostsSinceForSyncCursor{
+		LastPostUpdateAt: scr1PostSyncAt,
+		LastPostUpdateID: model.NewId(),
+	})
+	require.NoError(t, err)
+	err = ss.SharedChannel().UpdateRemoteMembershipCursor(scr1.Id, scr1MembersSyncAt)
+	require.NoError(t, err)
+
+	err = ss.SharedChannel().UpdateRemoteCursor(scr2.Id, model.GetPostsSinceForSyncCursor{
+		LastPostCreateAt: scr2PostCreateAt,
+		LastPostCreateID: model.NewId(),
+		LastPostUpdateAt: scr2PostUpdateAt,
+		LastPostUpdateID: model.NewId(),
+	})
+	require.NoError(t, err)
+	err = ss.SharedChannel().UpdateRemoteMembershipCursor(scr2.Id, scr2MembersSyncAt)
+	require.NoError(t, err)
+
 	t.Run("Get remotes status for channel", func(t *testing.T) {
 		statuses, err := ss.SharedChannel().GetRemotesStatus(channel.Id)
 		require.NoError(t, err)
@@ -833,6 +967,8 @@ func testGetRemotesStatus(t *testing.T, rctx request.CTX, ss store.Store) {
 		assert.Equal(t, rc1.DisplayName, s1.DisplayName)
 		assert.Equal(t, rc1.SiteURL, s1.SiteURL)
 		assert.True(t, s1.IsInviteAccepted)
+		// LastSyncAt is the greater of the post and members cursors.
+		assert.Equal(t, scr1MembersSyncAt, s1.LastSyncAt)
 
 		s2 := statusMap[rc2.RemoteId]
 		require.NotNil(t, s2)
@@ -841,6 +977,34 @@ func testGetRemotesStatus(t *testing.T, rctx request.CTX, ss store.Store) {
 		assert.Equal(t, rc2.DisplayName, s2.DisplayName)
 		assert.Equal(t, rc2.SiteURL, s2.SiteURL)
 		assert.False(t, s2.IsInviteAccepted)
+		// The post-create cursor is the newest cursor, so LastSyncAt tracks it. If the
+		// post-create cursor were excluded from GREATEST, this would report the older
+		// post-update cursor instead.
+		assert.Equal(t, scr2PostCreateAt, s2.LastSyncAt)
+	})
+
+	t.Run("Reports zero last sync when the remote has never synced", func(t *testing.T) {
+		unsyncedChannel, err := createTestChannel(ss, rctx, "test_remotes_status_unsynced")
+		require.NoError(t, err)
+
+		_, scErr := shareChannel(ss, unsyncedChannel, true, "")
+		require.NoError(t, scErr)
+
+		scrUnsynced := &model.SharedChannelRemote{
+			Id:                model.NewId(),
+			ChannelId:         unsyncedChannel.Id,
+			RemoteId:          rc1.RemoteId,
+			CreatorId:         rc1.CreatorId,
+			IsInviteAccepted:  true,
+			IsInviteConfirmed: true,
+		}
+		_, err = ss.SharedChannel().SaveRemote(scrUnsynced)
+		require.NoError(t, err)
+
+		statuses, err := ss.SharedChannel().GetRemotesStatus(unsyncedChannel.Id)
+		require.NoError(t, err)
+		require.Len(t, statuses, 1)
+		assert.Zero(t, statuses[0].LastSyncAt)
 	})
 
 	t.Run("Get remotes status for channel with no remotes", func(t *testing.T) {
@@ -1086,6 +1250,135 @@ func testUpdateSharedChannelRemoteCursor(t *testing.T, rctx request.CTX, ss stor
 	})
 }
 
+func testUpdateSharedChannelRemoteCursorIfUnchanged(t *testing.T, rctx request.CTX, ss store.Store) {
+	channel, err := createTestChannel(ss, rctx, "test_remote_update_cursor_if_unchanged")
+	require.NoError(t, err)
+
+	remoteSaved, err := ss.SharedChannel().SaveRemote(&model.SharedChannelRemote{
+		ChannelId: channel.Id,
+		CreatorId: model.NewId(),
+		RemoteId:  model.NewId(),
+	})
+	require.NoError(t, err)
+
+	start := model.GetPostsSinceForSyncCursor{
+		LastPostCreateAt: 1000,
+		LastPostCreateID: model.NewId(),
+		LastPostUpdateAt: 2000,
+		LastPostUpdateID: model.NewId(),
+	}
+
+	getCursor := func(t *testing.T) model.GetPostsSinceForSyncCursor {
+		t.Helper()
+		r, err := ss.SharedChannel().GetRemote(remoteSaved.Id)
+		require.NoError(t, err)
+		return model.GetPostsSinceForSyncCursor{
+			LastPostCreateAt: r.LastPostCreateAt,
+			LastPostCreateID: r.LastPostCreateID,
+			LastPostUpdateAt: r.LastPostUpdateAt,
+			LastPostUpdateID: r.LastPostUpdateID,
+		}
+	}
+
+	getUpdateAt := func(t *testing.T) int64 {
+		t.Helper()
+		r, err := ss.SharedChannel().GetRemote(remoteSaved.Id)
+		require.NoError(t, err)
+		return r.UpdateAt
+	}
+
+	reset := func(t *testing.T) int64 {
+		t.Helper()
+		require.NoError(t, ss.SharedChannel().UpdateRemoteCursor(remoteSaved.Id, start))
+		require.Equal(t, start, getCursor(t))
+		return getUpdateAt(t)
+	}
+
+	next := model.GetPostsSinceForSyncCursor{
+		LastPostCreateAt: 3000,
+		LastPostCreateID: model.NewId(),
+		LastPostUpdateAt: 4000,
+		LastPostUpdateID: model.NewId(),
+	}
+
+	t.Run("updates when the row was not written since it was read", func(t *testing.T) {
+		updateAt := reset(t)
+
+		updated, err := ss.SharedChannel().UpdateRemoteCursorIfUnchanged(remoteSaved.Id, updateAt, next)
+		require.NoError(t, err)
+		require.True(t, updated)
+		require.Equal(t, next, getCursor(t))
+		require.Greater(t, getUpdateAt(t), updateAt)
+	})
+
+	t.Run("keeps a cursor changed since it was read", func(t *testing.T) {
+		updateAt := reset(t)
+		rewind := model.GetPostsSinceForSyncCursor{
+			LastPostCreateAt: 1,
+			LastPostUpdateAt: 1,
+		}
+		require.NoError(t, ss.SharedChannel().UpdateRemoteCursor(remoteSaved.Id, rewind))
+
+		updated, err := ss.SharedChannel().UpdateRemoteCursorIfUnchanged(remoteSaved.Id, updateAt, next)
+		require.NoError(t, err)
+		require.False(t, updated)
+		require.Equal(t, rewind, getCursor(t))
+	})
+
+	t.Run("keeps a rewind to the cursor that was read", func(t *testing.T) {
+		updateAt := reset(t)
+		require.NoError(t, ss.SharedChannel().UpdateRemoteCursor(remoteSaved.Id, start))
+
+		updated, err := ss.SharedChannel().UpdateRemoteCursorIfUnchanged(remoteSaved.Id, updateAt, next)
+		require.NoError(t, err)
+		require.False(t, updated)
+		require.Equal(t, start, getCursor(t))
+	})
+
+	t.Run("every cursor write changes UpdateAt", func(t *testing.T) {
+		updateAt := reset(t)
+		for range 5 {
+			require.NoError(t, ss.SharedChannel().UpdateRemoteCursor(remoteSaved.Id, start))
+			got := getUpdateAt(t)
+			require.Greater(t, got, updateAt)
+			updateAt = got
+		}
+	})
+
+	t.Run("only the provided half of the cursor is written", func(t *testing.T) {
+		updateAt := reset(t)
+		updateOnly := model.GetPostsSinceForSyncCursor{
+			LastPostUpdateAt: 4000,
+			LastPostUpdateID: model.NewId(),
+		}
+
+		updated, err := ss.SharedChannel().UpdateRemoteCursorIfUnchanged(remoteSaved.Id, updateAt, updateOnly)
+		require.NoError(t, err)
+		require.True(t, updated)
+
+		got := getCursor(t)
+		require.Equal(t, start.LastPostCreateAt, got.LastPostCreateAt)
+		require.Equal(t, start.LastPostCreateID, got.LastPostCreateID)
+		require.Equal(t, updateOnly.LastPostUpdateAt, got.LastPostUpdateAt)
+		require.Equal(t, updateOnly.LastPostUpdateID, got.LastPostUpdateID)
+	})
+
+	t.Run("non-existent shared channel remote", func(t *testing.T) {
+		updated, err := ss.SharedChannel().UpdateRemoteCursorIfUnchanged(model.NewId(), 0, start)
+		require.NoError(t, err)
+		require.False(t, updated)
+	})
+
+	t.Run("empty next cursor", func(t *testing.T) {
+		updateAt := reset(t)
+		updated, err := ss.SharedChannel().UpdateRemoteCursorIfUnchanged(remoteSaved.Id, updateAt, model.GetPostsSinceForSyncCursor{})
+		require.Error(t, err)
+		require.False(t, updated)
+		require.Equal(t, start, getCursor(t))
+		require.Equal(t, updateAt, getUpdateAt(t))
+	})
+}
+
 func testUpdateGlobalUserSyncCursor(t *testing.T, rctx request.CTX, ss store.Store) {
 	// Create a remote cluster first
 	rc := &model.RemoteCluster{
@@ -1297,11 +1590,22 @@ func testGetSingleSharedChannelUser(t *testing.T, rctx request.CTX, ss store.Sto
 }
 
 func testGetSharedChannelUser(t *testing.T, rctx request.CTX, ss store.Store) {
+	// GetUsersForUser only returns rows whose remote cluster still exists and
+	// is not deleted, so point the rows at a live remote.
+	liveRemote := &model.RemoteCluster{
+		RemoteId:  model.NewId(),
+		SiteURL:   "http://example.com",
+		CreatorId: model.NewId(),
+		Name:      "live-remote",
+	}
+	_, err := ss.RemoteCluster().Save(liveRemote)
+	require.NoError(t, err, "couldn't save remote cluster", err)
+
 	userId := model.NewId()
 	for range 10 {
 		scUser := &model.SharedChannelUser{
 			UserId:    userId,
-			RemoteId:  model.NewId(),
+			RemoteId:  liveRemote.RemoteId,
 			ChannelId: model.NewId(),
 		}
 		_, err := ss.SharedChannel().SaveUser(scUser)
@@ -1320,6 +1624,53 @@ func testGetSharedChannelUser(t *testing.T, rctx request.CTX, ss store.Store) {
 		scus, err := ss.SharedChannel().GetUsersForUser(model.NewId())
 		require.NoError(t, err, "should not error when not found")
 		require.Empty(t, scus, "should be empty")
+	})
+
+	t.Run("Excludes rows for deleted or missing remote clusters", func(t *testing.T) {
+		deletedRemote := &model.RemoteCluster{
+			RemoteId:  model.NewId(),
+			SiteURL:   "http://example.com",
+			CreatorId: model.NewId(),
+			Name:      "deleted-remote",
+		}
+		_, err := ss.RemoteCluster().Save(deletedRemote)
+		require.NoError(t, err)
+
+		mixedUserId := model.NewId()
+		// Two rows for the live remote: these should be returned.
+		for range 2 {
+			_, err = ss.SharedChannel().SaveUser(&model.SharedChannelUser{
+				UserId:    mixedUserId,
+				RemoteId:  liveRemote.RemoteId,
+				ChannelId: model.NewId(),
+			})
+			require.NoError(t, err)
+		}
+		// One row for a soft-deleted remote: should be excluded.
+		_, err = ss.SharedChannel().SaveUser(&model.SharedChannelUser{
+			UserId:    mixedUserId,
+			RemoteId:  deletedRemote.RemoteId,
+			ChannelId: model.NewId(),
+		})
+		require.NoError(t, err)
+		// One row for a remote that never existed: should be excluded.
+		_, err = ss.SharedChannel().SaveUser(&model.SharedChannelUser{
+			UserId:    mixedUserId,
+			RemoteId:  model.NewId(),
+			ChannelId: model.NewId(),
+		})
+		require.NoError(t, err)
+
+		deleted, err := ss.RemoteCluster().Delete(deletedRemote.RemoteId)
+		require.NoError(t, err)
+		require.True(t, deleted)
+
+		scus, err := ss.SharedChannel().GetUsersForUser(mixedUserId)
+		require.NoError(t, err)
+		require.Len(t, scus, 2, "should only return rows pointing at the live remote")
+		for _, scu := range scus {
+			require.Equal(t, liveRemote.RemoteId, scu.RemoteId)
+		}
 	})
 }
 

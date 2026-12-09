@@ -24,13 +24,13 @@ export type Props = {
     actions?: {
         deleteScheme: (id: string) => Promise<ActionResult>;
     };
-}
+};
 
 type State = {
     showConfirmModal: boolean;
     deleting: boolean;
     serverError?: string;
-}
+};
 
 export default class PermissionsSchemeSummary extends React.PureComponent<Props & RouteComponentProps, State> {
     constructor(props: Props & RouteComponentProps) {
@@ -75,6 +75,7 @@ export default class PermissionsSchemeSummary extends React.PureComponent<Props 
 
         const confirmButton = (
             <LoadingWrapper
+                legacy={true}
                 loading={this.state.deleting}
                 text={defineMessage({id: 'admin.permissions.permissionsSchemeSummary.deleting', defaultMessage: 'Deleting...'})}
             >

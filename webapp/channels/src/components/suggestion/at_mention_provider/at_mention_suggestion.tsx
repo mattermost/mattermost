@@ -3,9 +3,10 @@
 
 import classNames from 'classnames';
 import React from 'react';
-import type {ReactNode} from 'react';
-import {FormattedMessage} from 'react-intl';
+import type {JSX, ReactNode} from 'react';
+import {FormattedMessage, useIntl} from 'react-intl';
 
+import {StatusBadge} from '@mattermost/compass-ui/components/status-badge';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {isGuest} from 'mattermost-redux/utils/user_utils';
@@ -13,13 +14,14 @@ import {isGuest} from 'mattermost-redux/utils/user_utils';
 import usePrefixedIds, {joinIds} from 'components/common/hooks/usePrefixedIds';
 import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
 import SharedUserIndicator from 'components/shared_user_indicator';
-import StatusIcon from 'components/status_icon';
 import AgentTag from 'components/widgets/tag/agent_tag';
 import BotTag from 'components/widgets/tag/bot_tag';
 import GuestTag from 'components/widgets/tag/guest_tag';
+import ImportedInactiveTag from 'components/widgets/tag/imported_inactive_tag';
 import Tag from 'components/widgets/tag/tag';
 import Avatar from 'components/widgets/users/avatar';
 
+import {getStatusBadgeClassName, getStatusBadgeProps} from 'utils/status_badge';
 import * as Utils from 'utils/utils';
 
 import {SuggestionContainer} from '../suggestion';
@@ -43,6 +45,7 @@ function isGroup(o: unknown): o is Group {
 
 const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item>>((props, ref) => {
     const {id, item} = props;
+    const {formatMessage} = useIntl();
 
     const ids = usePrefixedIds(id, {
         atMention: null,
@@ -53,6 +56,7 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
         sharedIcon: null,
         guestTag: null,
         groupMembers: null,
+        importedInactiveTag: null,
     });
 
     let itemname: string;
@@ -131,6 +135,8 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
             description = <span>{`${Utils.getFullName(item)} ${item.nickname ? `(${item.nickname})` : ''}`.trim()}</span>;
         }
 
+        const statusBadgeProps = getStatusBadgeProps(item && !item.is_bot ? item.status : undefined, formatMessage, 'sm');
+
         icon = (
             <span className='status-wrapper style--none'>
                 <span className='profile-icon'>
@@ -141,10 +147,14 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
                         alt=''
                     />
                 </span>
-                <StatusIcon
-                    id={ids.status}
-                    status={item && item.status}
-                />
+                {statusBadgeProps && (
+                    <span id={ids.status}>
+                        <StatusBadge
+                            className={getStatusBadgeClassName('sm')}
+                            {...statusBadgeProps}
+                        />
+                    </span>
+                )}
             </span>
         );
 
@@ -205,13 +215,14 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
             {...props}
             className={classNames({'suggestion-list__item--default-agent': item.isDefaultAgent})}
             aria-labelledby={ids.atMention}
-            aria-describedby={joinIds(ids.description, ids.youElement, ids.status, ids.botTag, ids.sharedIcon, ids.guestTag, ids.groupMembers)}
+            aria-describedby={joinIds(ids.description, ids.youElement, ids.status, ids.botTag, ids.sharedIcon, ids.guestTag, ids.groupMembers, ids.importedInactiveTag)}
             data-testid={`mentionSuggestion_${itemname}`}
         >
             {icon}
             <span className='suggestion-list__ellipsis'>
                 <span
                     id={ids.atMention}
+                    data-testid='suggestion-list__main'
                     className='suggestion-list__main'
                 >
                     {'@' + itemname}
@@ -222,6 +233,7 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
                 {customStatus}
                 {sharedIcon}
                 {isGuest(item.roles) && <GuestTag/>}
+                {item.props?.importedInactive === 'true' && <span id={ids.importedInactiveTag}><ImportedInactiveTag/></span>}
             </span>
             {countBadge}
         </SuggestionContainer>

@@ -6,11 +6,14 @@ package api4
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -49,6 +52,19 @@ func TestCreateJob(t *testing.T) {
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 	})
+}
+
+func TestCreateAccessTokenJobs(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	for _, jobType := range []string{model.JobTypeCleanupExpiredAccessTokens, model.JobTypeNotifyExpiringAccessTokens} {
+		t.Run(jobType, func(t *testing.T) {
+			_, resp, err := th.SystemAdminClient.CreateJob(context.Background(), &model.Job{Type: jobType})
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+		})
+	}
 }
 
 func TestGetJob(t *testing.T) {
@@ -169,6 +185,12 @@ func TestGetJobs(t *testing.T) {
 		require.Len(t, received, 1, "received wrong number of jobs")
 		require.Equal(t, jobs[3].Id, received[0].Id, "should've received the ldap sync job")
 	})
+
+	t.Run("Return 400 for invalid status", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.GetJobs(context.Background(), "", "not_a_valid_status", 0, 60)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
 }
 
 func TestGetJobsByType(t *testing.T) {
@@ -238,6 +260,12 @@ func TestGetJobsByType(t *testing.T) {
 	CheckForbiddenStatus(t, resp)
 
 	_, _, err = th.SystemManagerClient.GetJobsByType(context.Background(), model.JobTypeElasticsearchPostIndexing, 0, 60)
+	require.NoError(t, err)
+
+	_, _, err = th.SystemAdminClient.GetJobsByType(context.Background(), model.JobTypePostPersistentNotifications, 0, 60)
+	require.NoError(t, err)
+
+	_, _, err = th.SystemAdminClient.GetJobsByType(context.Background(), model.JobTypeDeleteExpiredPosts, 0, 60)
 	require.NoError(t, err)
 }
 
@@ -555,6 +583,116 @@ func TestGetJobsByType_TeamAdminAccessControlSync(t *testing.T) {
 	})
 }
 
+func TestGetJobsByType_TeamAdminAccessControlTeamSync(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.AddPermissionToRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+
+	otherTeamID := model.NewId()
+	parentPolicyID := model.NewId()
+
+	// A team-type policy's ID is its team ID, so policy_id is the team scope here.
+	ownTeamJob := &model.Job{
+		Id:       model.NewId(),
+		Type:     model.JobTypeAccessControlTeamSync,
+		Status:   model.JobStatusSuccess,
+		CreateAt: model.GetMillis(),
+		Data:     map[string]string{"policy_id": th.BasicTeam.Id},
+	}
+	otherTeamJob := &model.Job{
+		Id:       model.NewId(),
+		Type:     model.JobTypeAccessControlTeamSync,
+		Status:   model.JobStatusSuccess,
+		CreateAt: model.GetMillis(),
+		Data:     map[string]string{"policy_id": otherTeamID},
+	}
+	channelSyncJob := &model.Job{
+		Id:       model.NewId(),
+		Type:     model.JobTypeAccessControlSync,
+		Status:   model.JobStatusSuccess,
+		CreateAt: model.GetMillis(),
+		Data:     map[string]string{"policy_id": parentPolicyID},
+	}
+
+	for _, job := range []*model.Job{ownTeamJob, otherTeamJob, channelSyncJob} {
+		_, err := th.App.Srv().Store().Job().Save(job)
+		require.NoError(t, err)
+		defer func(id string) {
+			_, _ = th.App.Srv().Store().Job().Delete(id)
+		}(job.Id)
+	}
+
+	getJobs := func(t *testing.T, client *model.Client4, jobType, extraQuery string) *http.Response {
+		t.Helper()
+		resp, _ := client.DoAPIGet(context.Background(), "/jobs/type/"+jobType+"?page=0&per_page=60"+extraQuery, "")
+		require.NotNil(t, resp)
+		return resp
+	}
+
+	t.Run("team admin reads team sync jobs for their own team", func(t *testing.T) {
+		th.LoginTeamAdmin(t)
+		defer th.LoginBasic(t)
+
+		resp := getJobs(t, th.Client, model.JobTypeAccessControlTeamSync, "&policy_id="+th.BasicTeam.Id)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+
+		var received []*model.Job
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&received))
+		require.Len(t, received, 1)
+		require.Equal(t, ownTeamJob.Id, received[0].Id)
+	})
+
+	t.Run("team admin cannot read another team's team sync jobs", func(t *testing.T) {
+		th.LoginTeamAdmin(t)
+		defer th.LoginBasic(t)
+
+		resp := getJobs(t, th.Client, model.JobTypeAccessControlTeamSync, "&policy_id="+otherTeamID)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	})
+
+	t.Run("team admin still cannot enumerate channel sync jobs by policy_id", func(t *testing.T) {
+		th.LoginTeamAdmin(t)
+		defer th.LoginBasic(t)
+
+		resp := getJobs(t, th.Client, model.JobTypeAccessControlSync, "&policy_id="+parentPolicyID)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	})
+
+	t.Run("team admin cannot read team sync jobs without a policy_id", func(t *testing.T) {
+		th.LoginTeamAdmin(t)
+		defer th.LoginBasic(t)
+
+		resp := getJobs(t, th.Client, model.JobTypeAccessControlTeamSync, "")
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	})
+
+	t.Run("team admin cannot pair an unvetted team_id with their own policy_id", func(t *testing.T) {
+		th.LoginTeamAdmin(t)
+		defer th.LoginBasic(t)
+
+		resp := getJobs(t, th.Client, model.JobTypeAccessControlTeamSync,
+			"&policy_id="+th.BasicTeam.Id+"&team_id="+otherTeamID)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	})
+
+	t.Run("system admin reads team sync jobs by policy_id", func(t *testing.T) {
+		resp := getJobs(t, th.SystemAdminClient, model.JobTypeAccessControlTeamSync, "&policy_id="+otherTeamID)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+
+		var received []*model.Job
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&received))
+		require.Len(t, received, 1)
+		require.Equal(t, otherTeamJob.Id, received[0].Id)
+	})
+}
+
 func TestDownloadJob(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -622,8 +760,8 @@ func TestDownloadJob(t *testing.T) {
 	CheckBadRequestStatus(t, resp)
 
 	job.Data["is_downloadable"] = "true"
-	updateStatus, err := th.App.Srv().Store().Job().UpdateOptimistically(job, model.JobStatusSuccess)
-	require.True(t, updateStatus)
+	updatedJob, err := th.App.Srv().Store().Job().UpdateOptimistically(job, model.JobStatusSuccess)
+	require.NotNil(t, updatedJob)
 	require.NoError(t, err)
 
 	_, resp, err = th.SystemAdminClient.DownloadJob(context.Background(), job.Id)
@@ -737,6 +875,103 @@ func TestCancelJob(t *testing.T) {
 	resp, err = th.SystemAdminClient.CancelJob(context.Background(), model.NewId())
 	require.Error(t, err)
 	CheckNotFoundStatus(t, resp)
+}
+
+func TestInternalJobTypes(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	th.LoginSystemManager(t)
+
+	saveJob := func(t *testing.T, jobType string) *model.Job {
+		t.Helper()
+		job, err := th.App.Srv().Store().Job().Save(&model.Job{
+			Id:       model.NewId(),
+			Type:     jobType,
+			Status:   model.JobStatusPending,
+			CreateAt: model.GetMillis(),
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_, err := th.App.Srv().Store().Job().Delete(job.Id)
+			require.NoError(t, err)
+		})
+		return job
+	}
+
+	containsJob := func(jobs []*model.Job, id string) bool {
+		return slices.ContainsFunc(jobs, func(j *model.Job) bool { return j.Id == id })
+	}
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		job := saveJob(t, model.JobTypeRecap)
+
+		received, _, err := client.GetJob(context.Background(), job.Id)
+		require.NoError(t, err)
+		assert.Equal(t, job.Id, received.Id)
+
+		received2, _, err := client.GetJobs(context.Background(), model.JobTypeRecap, "", 0, 200)
+		require.NoError(t, err)
+		assert.True(t, containsJob(received2, job.Id), "job should be listed when filtering by its type")
+
+		received2, _, err = client.GetJobs(context.Background(), "", "", 0, 200)
+		require.NoError(t, err)
+		assert.False(t, containsJob(received2, job.Id), "job should not be listed without a type filter")
+
+		resp, err := client.UpdateJobStatus(context.Background(), job.Id, model.JobStatusCanceled, true)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		resp, err = client.CancelJob(context.Background(), job.Id)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		_, resp, err = client.CreateJob(context.Background(), &model.Job{Type: model.JobTypeRecap})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("system manager", func(t *testing.T) {
+		job := saveJob(t, model.JobTypeRecap)
+
+		_, resp, err := th.SystemManagerClient.GetJob(context.Background(), job.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = th.SystemManagerClient.GetJobs(context.Background(), model.JobTypeRecap, "", 0, 200)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		received, _, err := th.SystemManagerClient.GetJobs(context.Background(), "", "", 0, 200)
+		require.NoError(t, err)
+		assert.False(t, containsJob(received, job.Id), "job should not be listed without a type filter")
+
+		resp, err = th.SystemManagerClient.CancelJob(context.Background(), job.Id)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+}
+
+func TestUpdateHealthCheckJobStatus(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	job, err := th.App.Srv().Store().Job().Save(&model.Job{
+		Id:       model.NewId(),
+		Type:     model.JobTypeHealthCheck,
+		Status:   model.JobStatusPending,
+		CreateAt: model.GetMillis(),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, err := th.App.Srv().Store().Job().Delete(job.Id)
+		require.NoError(t, err)
+	})
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		resp, err := client.UpdateJobStatus(context.Background(), job.Id, model.JobStatusCanceled, true)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
 }
 
 func TestUpdateJobStatus(t *testing.T) {

@@ -379,6 +379,7 @@ func TestGetClientConfig(t *testing.T) {
 				AccessControlSettings: model.AccessControlSettings{
 					EnableAttributeBasedAccessControl: new(true),
 					EnableUserManagedAttributes:       new(true),
+					EnableChannelPolicyIndicators:     new(true),
 				},
 			},
 			"",
@@ -386,6 +387,7 @@ func TestGetClientConfig(t *testing.T) {
 			map[string]string{
 				"EnableAttributeBasedAccessControl": "true",
 				"EnableUserManagedAttributes":       "true",
+				"EnableChannelPolicyIndicators":     "true",
 			},
 			nil,
 		},
@@ -395,6 +397,7 @@ func TestGetClientConfig(t *testing.T) {
 				AccessControlSettings: model.AccessControlSettings{
 					EnableAttributeBasedAccessControl: new(false),
 					EnableUserManagedAttributes:       new(false),
+					EnableChannelPolicyIndicators:     new(false),
 				},
 			},
 			"",
@@ -402,6 +405,7 @@ func TestGetClientConfig(t *testing.T) {
 			map[string]string{
 				"EnableAttributeBasedAccessControl": "false",
 				"EnableUserManagedAttributes":       "false",
+				"EnableChannelPolicyIndicators":     "false",
 			},
 			nil,
 		},
@@ -413,6 +417,7 @@ func TestGetClientConfig(t *testing.T) {
 			map[string]string{
 				"EnableAttributeBasedAccessControl": "false",
 				"EnableUserManagedAttributes":       "false",
+				"EnableChannelPolicyIndicators":     "true",
 			},
 			nil,
 		},
@@ -728,6 +733,69 @@ func TestGetClientConfig(t *testing.T) {
 			map[string]string{},
 			[]string{"MobileEphemeralModeEnabled", "MobileEphemeralModeDisconnectionTimeoutSeconds", "MobileEphemeralModeOfflinePersistenceTimerHours", "MobileEphemeralModeAutoCacheCleanupDays"},
 		},
+		{
+			"audit logging - AuditLoggingActive is not derived from config",
+			&model.Config{
+				AccessControlSettings: model.AccessControlSettings{
+					EnableAccessControlAuditLogging: new(true),
+				},
+				ExperimentalAuditSettings: model.ExperimentalAuditSettings{
+					FileEnabled: new(true),
+					FileName:    new("audit.log"),
+				},
+			},
+			"",
+			&model.License{
+				Features: &model.Features{
+					AdvancedLogging: model.NewPointer(true),
+				},
+				SkuShortName: model.LicenseShortSkuEnterprise,
+			},
+			map[string]string{
+				"EnableAccessControlAuditLogging": "true",
+			},
+			[]string{"AuditLoggingActive"},
+		},
+		{
+			"notification metrics enabled follows the metrics setting",
+			&model.Config{
+				MetricsSettings: model.MetricsSettings{
+					Enable:                    new(true),
+					EnableNotificationMetrics: new(true),
+				},
+			},
+			"",
+			&model.License{
+				Features: &model.Features{
+					Cluster: new(true),
+				},
+			},
+			map[string]string{
+				"EnableMetrics":             "true",
+				"EnableNotificationMetrics": "true",
+			},
+			nil,
+		},
+		{
+			"notification metrics disabled follows the metrics setting",
+			&model.Config{
+				MetricsSettings: model.MetricsSettings{
+					Enable:                    new(true),
+					EnableNotificationMetrics: new(false),
+				},
+			},
+			"",
+			&model.License{
+				Features: &model.Features{
+					Cluster: new(true),
+				},
+			},
+			map[string]string{
+				"EnableMetrics":             "true",
+				"EnableNotificationMetrics": "false",
+			},
+			nil,
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -754,14 +822,35 @@ func TestGetClientConfig(t *testing.T) {
 	}
 }
 
+func TestGenerateClientConfigLockProfileFieldsForEmailUsers(t *testing.T) {
+	for name, testCase := range map[string]struct {
+		license  *model.License
+		expected string
+	}{
+		"unlicensed":   {expected: model.TeamSettingsLockProfileFieldsNone},
+		"professional": {license: model.NewTestLicenseSKU(model.LicenseShortSkuProfessional), expected: model.TeamSettingsLockProfileFieldsNone},
+		"enterprise":   {license: model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise), expected: model.TeamSettingsLockProfileFieldsAll},
+	} {
+		t.Run(name, func(t *testing.T) {
+			config := &model.Config{}
+			config.SetDefaults()
+			config.TeamSettings.LockProfileFieldsForEmailUsers = model.NewPointer(model.TeamSettingsLockProfileFieldsAll)
+
+			clientConfig := GenerateClientConfig(config, "", testCase.license)
+			assert.Equal(t, testCase.expected, clientConfig["LockProfileFieldsForEmailUsers"])
+		})
+	}
+}
+
 func TestGetLimitedClientConfig(t *testing.T) {
 	t.Parallel()
 	testCases := []struct {
-		description    string
-		config         *model.Config
-		telemetryID    string
-		license        *model.License
-		expectedFields map[string]string
+		description      string
+		config           *model.Config
+		telemetryID      string
+		license          *model.License
+		expectedFields   map[string]string
+		unexpectedFields []string
 	}{
 		{
 			"unlicensed",
@@ -784,9 +873,19 @@ func TestGetLimitedClientConfig(t *testing.T) {
 			map[string]string{
 				"DiagnosticId":                     "",
 				"EnforceMultifactorAuthentication": "false",
-				"WebsocketURL":                     "ws://mattermost.example.com:8065",
-				"WebsocketPort":                    "80",
-				"WebsocketSecurePort":              "443",
+				"EnableGuestAccounts":              "false",
+			},
+			[]string{
+				"WebsocketURL",
+				"WebsocketPort",
+				"WebsocketSecurePort",
+				"BuildDate",
+				"BuildHashEnterprise",
+				"EnableFile",
+				"FileLevel",
+				"IsFipsEnabled",
+				"SupportEmail",
+				"HideGuestTags",
 			},
 		},
 		{
@@ -809,18 +908,25 @@ func TestGetLimitedClientConfig(t *testing.T) {
 				"PasswordRequireNumber":    "true",
 				"PasswordRequireSymbol":    "false",
 			},
+			nil,
 		},
 		{
 			"Feature Flags",
 			&model.Config{
 				FeatureFlags: &model.FeatureFlags{
-					TestFeature: "myvalue",
+					TestFeature:       "myvalue",
+					PostAttributes:    true,
+					SessionAttributes: true,
 				},
 			},
 			"",
 			nil,
 			map[string]string{
-				"FeatureFlagTestFeature": "myvalue",
+				"FeatureFlagSessionAttributes": "true",
+			},
+			[]string{
+				"FeatureFlagTestFeature",
+				"FeatureFlagPostAttributes",
 			},
 		},
 		{
@@ -838,6 +944,7 @@ func TestGetLimitedClientConfig(t *testing.T) {
 			map[string]string{
 				"ExperimentalEnableWatermark": "true",
 			},
+			nil,
 		},
 	}
 
@@ -856,6 +963,9 @@ func TestGetLimitedClientConfig(t *testing.T) {
 				if assert.True(t, ok, fmt.Sprintf("config does not contain %v", expectedField)) {
 					assert.Equal(t, expectedValue, actualValue)
 				}
+			}
+			for _, unexpectedField := range testCase.unexpectedFields {
+				assert.NotContains(t, configMap, unexpectedField)
 			}
 		})
 	}
