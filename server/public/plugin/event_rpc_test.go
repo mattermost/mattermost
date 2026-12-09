@@ -4,6 +4,7 @@
 package plugin
 
 import (
+	"errors"
 	"net"
 	"net/http"
 	"net/rpc"
@@ -34,6 +35,7 @@ type eventAPI struct {
 	executeCause model.EventCause
 	executeResp  *model.ActionResponse
 	catalog      *model.EventCatalog
+	catalogOpts  *model.EventCatalogOptions
 	err          error
 	executeErr   error
 }
@@ -59,12 +61,15 @@ func (a *eventAPI) SetSubscriptions(subs []model.EventSubscription, opts model.S
 	return a.err
 }
 
-func (a *eventAPI) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) error {
+func (a *eventAPI) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error) {
 	a.emitName = name
 	a.emitPayload = payload
 	a.emitCause = cause
 	a.emitOpts = opts
-	return a.err
+	if a.err != nil {
+		return nil, a.err
+	}
+	return &model.EmitResult{}, nil
 }
 
 func (a *eventAPI) ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error) {
@@ -73,7 +78,8 @@ func (a *eventAPI) ExecuteAction(req *model.ActionRequest, cause model.EventCaus
 	return a.executeResp, a.executeErr
 }
 
-func (a *eventAPI) ListEventContributions() (*model.EventCatalog, error) {
+func (a *eventAPI) ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error) {
+	a.catalogOpts = opts
 	return a.catalog, a.err
 }
 
@@ -115,7 +121,7 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 			Label:              "Item created",
 			Description:        "An item was created",
 			Version:            2,
-			Fields:             []model.EventField{{Key: "item_id", Label: "Item", Type: model.EventTypeText, Description: "The item"}},
+			Fields:             []model.EventField{{Key: "item_id", Label: "Item", Type: model.EventTypeText, Format: model.EventFieldFormatID, Description: "The item"}},
 			Visibility:         model.EventVisibilityAllowlist,
 			AllowedSubscribers: []string{"com.example.subscriber"},
 		}
@@ -126,6 +132,7 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 			Type:           "create_item",
 			Group:          "items",
 			Label:          "Create item",
+			Version:        2,
 			Fields:         []model.EventField{{Key: "body", Type: model.EventTypeTextarea}},
 			Results:        []model.EventField{{Key: "item_id"}},
 			Emits:          []string{"item_created"},
@@ -149,13 +156,16 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 		impl := &eventAPI{}
 		client := newEventAPIClient(t, impl)
 
-		require.NoError(t, client.EmitEvent("item_created", allEventValues(), "cause", &model.EmitOptions{OriginUserID: "user1"}))
+		result, err := client.EmitEvent("item_created", allEventValues(), "cause", &model.EmitOptions{OriginUserID: "user1"})
+		require.NoError(t, err)
+		assert.Equal(t, &model.EmitResult{}, result)
 		assert.Equal(t, "item_created", impl.emitName)
 		assert.Equal(t, allEventValues(), impl.emitPayload)
 		assert.Equal(t, model.EventCause("cause"), impl.emitCause)
 		assert.Equal(t, &model.EmitOptions{OriginUserID: "user1"}, impl.emitOpts)
 
-		require.NoError(t, client.EmitEvent("item_created", nil, "", nil))
+		_, err = client.EmitEvent("item_created", nil, "", nil)
+		require.NoError(t, err)
 		assert.Nil(t, impl.emitOpts)
 	})
 
@@ -186,8 +196,9 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 		}}
 		client := newEventAPIClient(t, impl)
 
-		catalog, err := client.ListEventContributions()
+		catalog, err := client.ListEventContributions(&model.EventCatalogOptions{})
 		require.NoError(t, err)
+		assert.Equal(t, &model.EventCatalogOptions{}, impl.catalogOpts)
 		assert.Equal(t, impl.catalog.Hash, catalog.Hash)
 		assert.Equal(t, impl.catalog.Groups, catalog.Groups)
 		assert.Equal(t, impl.catalog.Events, catalog.Events)
@@ -199,14 +210,15 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 		impl := &eventAPI{err: model.ErrEventPayloadInvalid.Wrapf("field %q", "x")}
 		client := newEventAPIClient(t, impl)
 
-		err := client.EmitEvent("item_created", nil, "", nil)
+		result, err := client.EmitEvent("item_created", nil, "", nil)
 		require.ErrorIs(t, err, model.ErrEventPayloadInvalid)
+		assert.Nil(t, result)
 		assert.Equal(t, `event payload is invalid: field "x"`, err.Error())
 
 		require.ErrorIs(t, client.RegisterEvent(model.EventDescriptor{}), model.ErrEventPayloadInvalid)
 
 		impl.err = model.ErrEventBusDisabled
-		_, err = client.ListEventContributions()
+		_, err = client.ListEventContributions(nil)
 		require.ErrorIs(t, err, model.ErrEventBusDisabled)
 	})
 
@@ -224,18 +236,20 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 
 type eventHooks struct {
 	delivery *model.EventDelivery
+	eventErr error
 	call     *model.ActionCall
 	result   *model.ActionResult
-	appErr   *model.AppError
+	callErr  error
 }
 
-func (h *eventHooks) OnEvent(c *Context, delivery *model.EventDelivery) {
+func (h *eventHooks) OnEvent(c *Context, delivery *model.EventDelivery) error {
 	h.delivery = delivery
+	return h.eventErr
 }
 
-func (h *eventHooks) OnActionCall(c *Context, call *model.ActionCall) (*model.ActionResult, *model.AppError) {
+func (h *eventHooks) OnActionCall(c *Context, call *model.ActionCall) (*model.ActionResult, error) {
 	h.call = call
-	return h.result, h.appErr
+	return h.result, h.callErr
 }
 
 func newEventHooksClient(t *testing.T, impl *eventHooks) *hooksRPCClient {
@@ -271,8 +285,19 @@ func TestEventBusHooksRPCRoundTrip(t *testing.T) {
 			Cause:           "token",
 			EmittedAt:       1234,
 		}
-		require.NoError(t, hooks.OnEventWithRPCErr(&Context{}, delivery))
+		hookErr, err := hooks.OnEventWithRPCErr(&Context{}, delivery)
+		require.NoError(t, err)
+		require.NoError(t, hookErr)
 		assert.Equal(t, delivery, impl.delivery)
+	})
+
+	t.Run("OnEvent error", func(t *testing.T) {
+		impl := &eventHooks{eventErr: errors.New("try again")}
+		hooks := newEventHooksClient(t, impl)
+
+		hookErr, err := hooks.OnEventWithRPCErr(&Context{}, &model.EventDelivery{ID: "d"})
+		require.NoError(t, err)
+		require.EqualError(t, hookErr, "try again")
 	})
 
 	t.Run("OnActionCall", func(t *testing.T) {
@@ -287,22 +312,32 @@ func TestEventBusHooksRPCRoundTrip(t *testing.T) {
 			Cause:          "call-token",
 			Attributes:     map[string]string{"k": "v"},
 		}
-		result, appErr, err := hooks.OnActionCallWithRPCErr(&Context{}, call)
+		result, hookErr, err := hooks.OnActionCallWithRPCErr(&Context{}, call)
 		require.NoError(t, err)
-		require.Nil(t, appErr)
+		require.NoError(t, hookErr)
 		assert.Equal(t, call, impl.call)
 		assert.Equal(t, impl.result, result)
 	})
 
 	t.Run("OnActionCall AppError", func(t *testing.T) {
-		impl := &eventHooks{appErr: model.NewAppError("createItem", "plugin.items.invalid", nil, "details", http.StatusBadRequest)}
+		impl := &eventHooks{callErr: model.NewAppError("createItem", "plugin.items.invalid", nil, "details", http.StatusBadRequest)}
 		hooks := newEventHooksClient(t, impl)
 
-		result, appErr, err := hooks.OnActionCallWithRPCErr(&Context{}, &model.ActionCall{Action: "create_item"})
+		result, hookErr, err := hooks.OnActionCallWithRPCErr(&Context{}, &model.ActionCall{Action: "create_item"})
 		require.NoError(t, err)
 		assert.Nil(t, result)
-		require.NotNil(t, appErr)
+		var appErr *model.AppError
+		require.ErrorAs(t, hookErr, &appErr)
 		assert.Equal(t, "plugin.items.invalid", appErr.Id)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("OnActionCall plain error", func(t *testing.T) {
+		impl := &eventHooks{callErr: errors.New("item store unavailable")}
+		hooks := newEventHooksClient(t, impl)
+
+		_, hookErr, err := hooks.OnActionCallWithRPCErr(&Context{}, &model.ActionCall{Action: "create_item"})
+		require.NoError(t, err)
+		require.EqualError(t, hookErr, "item store unavailable")
 	})
 }

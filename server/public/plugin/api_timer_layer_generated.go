@@ -1987,11 +1987,11 @@ func (api *apiTimerLayer) SetSubscriptions(subs []model.EventSubscription, opts 
 	return _returnsA
 }
 
-func (api *apiTimerLayer) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) error {
+func (api *apiTimerLayer) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error) {
 	startTime := timePkg.Now()
-	_returnsA := api.apiImpl.EmitEvent(name, payload, cause, opts)
-	api.recordTime(startTime, "EmitEvent", _returnsA == nil)
-	return _returnsA
+	_returnsA, _returnsB := api.apiImpl.EmitEvent(name, payload, cause, opts)
+	api.recordTime(startTime, "EmitEvent", _returnsB == nil)
+	return _returnsA, _returnsB
 }
 
 func (api *apiTimerLayer) ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error) {
@@ -2001,9 +2001,9 @@ func (api *apiTimerLayer) ExecuteAction(req *model.ActionRequest, cause model.Ev
 	return _returnsA, _returnsB
 }
 
-func (api *apiTimerLayer) ListEventContributions() (*model.EventCatalog, error) {
+func (api *apiTimerLayer) ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error) {
 	startTime := timePkg.Now()
-	_returnsA, _returnsB := api.apiImpl.ListEventContributions()
+	_returnsA, _returnsB := api.apiImpl.ListEventContributions(opts)
 	api.recordTime(startTime, "ListEventContributions", _returnsB == nil)
 	return _returnsA, _returnsB
 }

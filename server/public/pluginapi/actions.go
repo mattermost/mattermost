@@ -11,11 +11,13 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/pluginapi/actions"
+	"github.com/mattermost/mattermost/server/public/pluginapi/events"
 )
 
 // ActionService registers actions together with their handlers and dispatches calls to them.
 type ActionService struct {
-	api plugin.API
+	api     plugin.API
+	support *eventBusSupport
 
 	mu       sync.RWMutex
 	handlers map[string]actions.Handler
@@ -29,6 +31,9 @@ func (a *ActionService) Register(descriptor model.ActionDescriptor, handler acti
 	if handler == nil {
 		return errors.New("an action handler is required")
 	}
+	if err := a.support.check(a.api); err != nil {
+		return err
+	}
 	if err := a.api.RegisterAction(descriptor); err != nil {
 		return err
 	}
@@ -41,16 +46,31 @@ func (a *ActionService) Register(descriptor model.ActionDescriptor, handler acti
 	return nil
 }
 
+// ExecuteRoot calls another plugin's action as the start of a new chain and returns its declared
+// results. Use it only for calls that originate outside the bus: a slash command, HTTP handler,
+// timer or native plugin hook. The server rate-limits it together with EmitRoot.
+//
+// Inside an OnEvent handler, use ctx.ExecuteAction instead. It continues the current chain so
+// the server can enforce loop limits, whereas ExecuteRoot would restart them.
+//
+// Minimum server version: 12.3
+func (a *ActionService) ExecuteRoot(req *model.ActionRequest) (actions.Fields, error) {
+	if err := a.support.check(a.api); err != nil {
+		return nil, err
+	}
+	return events.ExecuteAction(a.api, req, "")
+}
+
 // ServeActionCall dispatches a call to the handler registered for call.Action. Call it from the
 // plugin's OnActionCall hook:
 //
-//	func (p *Plugin) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, *model.AppError) {
+//	func (p *Plugin) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, error) {
 //		return p.client.Actions.ServeActionCall(c, call)
 //	}
 //
-// An unknown action returns a 404 error. A *model.AppError from a handler is returned as is, and
-// any other handler error becomes a 500.
-func (a *ActionService) ServeActionCall(_ *plugin.Context, call *model.ActionCall) (*model.ActionResult, *model.AppError) {
+// An unknown action returns a 404 error. Handler errors are returned as is; return a
+// *model.AppError to control the ID and status code the caller sees.
+func (a *ActionService) ServeActionCall(_ *plugin.Context, call *model.ActionCall) (*model.ActionResult, error) {
 	a.mu.RLock()
 	handler := a.handlers[call.Action]
 	a.mu.RUnlock()
@@ -66,16 +86,7 @@ func (a *ActionService) ServeActionCall(_ *plugin.Context, call *model.ActionCal
 
 	out, err := handler(actions.NewContext(a.api, call), actions.Fields(call.Fields))
 	if err != nil {
-		if appErr, ok := errors.AsType[*model.AppError](err); ok {
-			return nil, appErr
-		}
-		return nil, &model.AppError{
-			Where:         "ServeActionCall",
-			Id:            "pluginapi.actions.handler_failed",
-			Message:       "action " + call.Action + " failed",
-			DetailedError: err.Error(),
-			StatusCode:    http.StatusInternalServerError,
-		}
+		return nil, err
 	}
 	return &model.ActionResult{Fields: out}, nil
 }

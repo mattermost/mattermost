@@ -36,7 +36,9 @@ type fakeHooks struct {
 	inactiveUsers map[string]bool
 	deliveries    map[string][]*model.EventDelivery
 	calls         map[string][]*model.ActionCall
-	audits        []string
+	// ungranted lists plugins without the right to act on behalf of a user; others have it.
+	ungranted map[string]bool
+	audits    []string
 
 	// onEvent, if set, runs before the delivery is recorded. It may block.
 	onEvent      func(pluginID string, d *model.EventDelivery) error
@@ -55,6 +57,7 @@ func newFakeHooks() *fakeHooks {
 		inactiveUsers: map[string]bool{},
 		deliveries:    map[string][]*model.EventDelivery{},
 		calls:         map[string][]*model.ActionCall{},
+		ungranted:     map[string]bool{},
 	}
 }
 
@@ -132,6 +135,12 @@ func (f *fakeHooks) UserIsActive(userID string) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return !f.inactiveUsers[userID]
+}
+
+func (f *fakeHooks) CanActOnBehalf(pluginID string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.ungranted[pluginID]
 }
 
 func (f *fakeHooks) AuditActOnBehalf(pluginID, event, userID, traceID string) {

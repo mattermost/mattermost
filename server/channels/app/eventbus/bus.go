@@ -30,11 +30,16 @@ type HookInvoker interface {
 	IsStarting(pluginID string) bool
 	Implements(pluginID string, hookID int) bool
 	OnEvent(pluginID string, d *model.EventDelivery) error
-	// OnActionCall returns the target's *model.AppError as is; any other error is a transport failure.
+	// OnActionCall returns the target's *model.AppError as is; any other error is a failure of the
+	// target or of the transport.
 	OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error)
 	BotUserID(pluginID string) (string, error)
 	UserIsActive(userID string) bool
-	// AuditActOnBehalf records that the plugin started a trace on behalf of userID.
+	// CanActOnBehalf reports whether an admin granted the plugin the right to start chains on
+	// behalf of a user.
+	CanActOnBehalf(pluginID string) bool
+	// AuditActOnBehalf records that the plugin started a trace on behalf of userID, by emitting
+	// event or by calling the action named as target/action.
 	AuditActOnBehalf(pluginID, event, userID, traceID string)
 }
 
@@ -67,6 +72,9 @@ type Options struct {
 	// means a random key, valid on this node only.
 	CauseKey func() []byte
 	Limits   Limits
+	// Settings returns the limits an admin can change while the server runs. Nil means the
+	// defaults.
+	Settings func() Settings
 	Metrics  Metrics
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
@@ -79,12 +87,14 @@ type Bus struct {
 	queueSize int
 	causes    causeCodec
 	limits    Limits
+	settings  func() Settings
 	metrics   Metrics
 	now       func() time.Time
 
-	traces      *expiringCounter
-	calls       *expiringCounter
-	rootLimiter *rootLimiter
+	traces       *expiringCounter
+	calls        *expiringCounter
+	rootLimiter  *rootLimiter
+	stuckActions *stuckCounter
 
 	registry    *registry
 	subs        *subscriptionSet
@@ -110,6 +120,10 @@ func New(opts Options) (*Bus, error) {
 		opts.Metrics = noopMetrics{}
 	}
 	limits := opts.Limits.withDefaults()
+	settings := opts.Settings
+	if settings == nil {
+		settings = func() Settings { return Settings{} }
+	}
 	causes, err := newHMACCauseCodec(opts.CauseKey, opts.Now)
 	if err != nil {
 		return nil, err
@@ -122,15 +136,17 @@ func New(opts Options) (*Bus, error) {
 		queueSize: opts.QueueSize,
 		causes:    causes,
 		limits:    limits,
+		settings:  func() Settings { return settings().withDefaults() },
 		metrics:   opts.Metrics,
 		now:       opts.Now,
 
-		traces:      newExpiringCounter(opts.Now),
-		calls:       newExpiringCounter(opts.Now),
-		rootLimiter: newRootLimiter(opts.Now, limits.RootRate, limits.RootBurst),
-		registry:    newRegistry(),
-		subs:        newSubscriptionSet(),
-		transport:   newMemoryTransport(),
+		traces:       newExpiringCounter(opts.Now),
+		calls:        newExpiringCounter(opts.Now),
+		rootLimiter:  newRootLimiter(opts.Now),
+		stuckActions: newStuckCounter(),
+		registry:     newRegistry(),
+		subs:         newSubscriptionSet(),
+		transport:    newMemoryTransport(),
 	}
 
 	unsubscribe, err := b.transport.Subscribe(localConsumer, b.dispatch)
@@ -162,9 +178,19 @@ func (b *Bus) checkActive(pluginID string) (func() bool, error) {
 	return isActive, nil
 }
 
+func checkPublisher(pluginID string) error {
+	if pluginID == model.EventCorePublisherID {
+		return model.ErrEventDescriptorInvalid.Wrapf("publisher ID %q is reserved", pluginID)
+	}
+	return nil
+}
+
 func (b *Bus) RegisterGroup(pluginID string, group model.EventGroup) error {
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
+	}
+	if err := checkPublisher(pluginID); err != nil {
+		return err
 	}
 	isActive, err := b.checkActive(pluginID)
 	if err != nil {
@@ -177,6 +203,9 @@ func (b *Bus) RegisterEvent(pluginID string, event model.EventDescriptor) error 
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
 	}
+	if err := checkPublisher(pluginID); err != nil {
+		return err
+	}
 	isActive, err := b.checkActive(pluginID)
 	if err != nil {
 		return err
@@ -187,6 +216,9 @@ func (b *Bus) RegisterEvent(pluginID string, event model.EventDescriptor) error 
 func (b *Bus) RegisterAction(pluginID string, action model.ActionDescriptor) error {
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
+	}
+	if err := checkPublisher(pluginID); err != nil {
+		return err
 	}
 	isActive, err := b.checkActive(pluginID)
 	if err != nil {
@@ -238,6 +270,7 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		TraceID:            claims.TraceID,
 		Hop:                claims.Hop,
 		OriginUserID:       claims.OriginUserID,
+		OriginUserSetBy:    claims.OriginBy,
 		Path:               claims.Path,
 		EmittedAt:          model.GetMillis(),
 	}

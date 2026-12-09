@@ -41,10 +41,11 @@ type Client struct {
 // This client must only be created once per plugin to
 // prevent reacquiring of resources.
 func NewClient(api plugin.API, driver plugin.Driver) *Client {
+	eventBus := &eventBusSupport{}
 	return &Client{
 		api: api,
 
-		Actions:       &ActionService{api: api},
+		Actions:       &ActionService{api: api, support: eventBus},
 		Audit:         AuditService{api: api},
 		Bot:           BotService{api: api},
 		Channel:       ChannelService{api: api},
@@ -53,7 +54,7 @@ func NewClient(api plugin.API, driver plugin.Driver) *Client {
 		SlashCommand:  SlashCommandService{api: api},
 		OAuth:         OAuthService{api: api},
 		Emoji:         EmojiService{api: api},
-		Events:        &EventService{api: api},
+		Events:        &EventService{api: api, support: eventBus},
 		File:          FileService{api: api},
 		Frontend:      FrontendService{api: api},
 		Group:         GroupService{api: api},

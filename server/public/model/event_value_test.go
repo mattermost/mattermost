@@ -86,15 +86,6 @@ func TestEventValueValidate(t *testing.T) {
 	}
 }
 
-func TestEventKeySets(t *testing.T) {
-	assert.True(t, IsEventBlockedKey("Summary"), "blocked keys are case-insensitive")
-	assert.True(t, IsEventReservedKey("ChannelId"), "reserved keys are case-insensitive")
-	assert.True(t, IsEventIdentityKey("channel_id"))
-	assert.False(t, IsEventBlockedKey("item_id"))
-	assert.False(t, IsEventReservedKey("item_id"))
-	assert.False(t, IsEventIdentityKey("count"))
-}
-
 func TestValidateEventFields(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -106,11 +97,12 @@ func TestValidateEventFields(t *testing.T) {
 		{name: "key with uppercase", fields: []EventField{{Key: "ItemId"}}, wantErr: "must match"},
 		{name: "key too long", fields: []EventField{{Key: strings.Repeat("a", 65)}}, wantErr: "must match"},
 		{name: "duplicate key", fields: []EventField{{Key: "a"}, {Key: "a", Type: EventTypeInt}}, wantErr: "declared twice"},
-		{name: "blocked key", fields: []EventField{{Key: "message"}}, wantErr: "free-form text"},
-		{name: "reserved key", fields: []EventField{{Key: "userid"}}, wantErr: "reserved"},
+		{name: "any key name", fields: []EventField{{Key: "message"}, {Key: "userid"}}},
 		{name: "textarea", fields: []EventField{{Key: "body", Type: EventTypeTextarea}}, wantErr: "do not allow"},
 		{name: "unknown type", fields: []EventField{{Key: "when", Type: "date"}}, wantErr: "do not allow"},
-		{name: "identity key not text", fields: []EventField{{Key: "post_id", Type: EventTypeInt}}, wantErr: "must be text"},
+		{name: "id format on text", fields: []EventField{{Key: "post", Format: EventFieldFormatID}}},
+		{name: "id format on a non-text type", fields: []EventField{{Key: "post", Type: EventTypeInt, Format: EventFieldFormatID}}, wantErr: "requires type text"},
+		{name: "unknown format", fields: []EventField{{Key: "post", Format: "email"}}, wantErr: "unknown format"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -135,6 +127,32 @@ func TestValidateActionFields(t *testing.T) {
 	require.ErrorContains(t, ValidateActionFields([]EventField{{Key: " "}}), "required")
 	require.ErrorContains(t, ValidateActionFields([]EventField{{Key: "a"}, {Key: "a"}}), "declared twice")
 	require.ErrorContains(t, ValidateActionFields([]EventField{{Key: "a", Type: "date"}}), "unknown type")
+	require.ErrorContains(t, ValidateActionFields([]EventField{{Key: "a", Format: "email"}}), "unknown format")
+	require.ErrorContains(t, ValidateActionFields([]EventField{{Key: "a", Type: EventTypeTextarea, Format: EventFieldFormatID}}), "requires type text")
+}
+
+func TestIDFormatValues(t *testing.T) {
+	fields := []EventField{{Key: "post", Type: EventTypeText, Format: EventFieldFormatID}}
+
+	_, err := ValidateEventPayload(fields, map[string]EventValue{"post": EventTextValue(NewId())})
+	require.NoError(t, err)
+	_, err = ValidateEventPayload(fields, map[string]EventValue{"post": EventTextValue("not-an-id")})
+	require.ErrorContains(t, err, "must be an ID")
+	_, err = ValidateActionInputs(fields, map[string]EventValue{"post": EventTextValue("not-an-id")})
+	require.ErrorContains(t, err, "must be an ID")
+}
+
+func TestValidateActionAttributes(t *testing.T) {
+	require.NoError(t, ValidateActionAttributes(nil))
+	require.NoError(t, ValidateActionAttributes(map[string]string{"run_as": strings.Repeat("x", ActionAttributeValueMaxBytes)}))
+
+	tooMany := map[string]string{}
+	for i := range ActionAttributesMaxKeys + 1 {
+		tooMany[fmt.Sprintf("k%d", i)] = "v"
+	}
+	require.ErrorContains(t, ValidateActionAttributes(tooMany), "exceed the limit")
+	require.ErrorContains(t, ValidateActionAttributes(map[string]string{"Run-As": "x"}), "must match")
+	require.ErrorContains(t, ValidateActionAttributes(map[string]string{"run_as": strings.Repeat("x", ActionAttributeValueMaxBytes+1)}), "exceeds")
 }
 
 func TestValidateEventPayload(t *testing.T) {

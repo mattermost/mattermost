@@ -28,8 +28,11 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 	if !b.hooks.Implements(pluginID, plugin.OnEventID) {
 		return model.ErrSubscriberHookMissing
 	}
-	if opts.QueueSize < 0 || opts.Workers < 0 {
-		return model.ErrEventSubscriptionInvalid.Wrapf("queue size and workers must not be negative")
+	if opts.QueueSize < 0 || opts.QueueSize > model.SubscriptionQueueSizeMax {
+		return model.ErrEventSubscriptionInvalid.Wrapf("queue size must be between 0 and %d", model.SubscriptionQueueSizeMax)
+	}
+	if opts.Workers < 0 || opts.Workers > model.SubscriptionWorkersMax {
+		return model.ErrEventSubscriptionInvalid.Wrapf("workers must be between 0 and %d", model.SubscriptionWorkersMax)
 	}
 	if err := model.ValidateEventSubscriptions(subs); err != nil {
 		return err
@@ -44,9 +47,10 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 		normalized = append(normalized, n)
 	}
 
+	settings := b.settings()
 	qopts := queueOptions{
-		size:    b.clampOption(opts.QueueSize, b.queueSize, b.limits.MaxQueueSize),
-		workers: b.clampOption(opts.Workers, 1, b.limits.MaxWorkers),
+		size:    b.clampOption(opts.QueueSize, b.queueSize, settings.MaxQueueSize),
+		workers: b.clampOption(opts.Workers, 1, settings.MaxWorkers),
 	}
 	if !b.subs.set(pluginID, normalized, qopts, isActive, func(prevDone <-chan struct{}) *queue {
 		return newQueue(pluginID, qopts, b.limits, prevDone, b.deliver)
@@ -330,6 +334,7 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			Hop:          env.Hop,
 			PluginID:     m.pluginID,
 			OriginUserID: env.OriginUserID,
+			OriginBy:     env.OriginUserSetBy,
 			ExpiresAt:    b.now().Add(b.limits.TokenTTL).UnixMilli(),
 			Path:         env.Path,
 		})
@@ -354,6 +359,7 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			OriginUserID:    env.OriginUserID,
 			Cause:           cause,
 			EmittedAt:       env.EmittedAt,
+			OriginUserSetBy: env.OriginUserSetBy,
 		}
 		reason := m.queue.tryEnqueue(&queuedDelivery{delivery: d, matched: m.matched, size: env.Size})
 		if reason != "" {

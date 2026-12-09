@@ -23,7 +23,7 @@ func TestCauseCodec(t *testing.T) {
 	}
 	codec := newCodec("key")
 	claims := causeClaims{
-		Kind: causeKindDelivery, ID: "id", TraceID: "trace", Hop: 3, PluginID: subscriberID, OriginUserID: "user",
+		Kind: causeKindDelivery, ID: "id", TraceID: "trace", Hop: 3, PluginID: subscriberID, OriginUserID: "user", OriginBy: publisherID,
 		ExpiresAt: clock.Now().Add(time.Hour).UnixMilli(), Path: []string{"a/b", "c>d/e"},
 	}
 
@@ -33,6 +33,20 @@ func TestCauseCodec(t *testing.T) {
 		got, err := codec.parse(cause)
 		require.NoError(t, err)
 		assert.Equal(t, claims, got)
+	})
+
+	t.Run("tokens name their version and key", func(t *testing.T) {
+		cause, err := codec.mint(claims)
+		require.NoError(t, err)
+		parts := strings.Split(string(cause), ".")
+		require.Len(t, parts, 4)
+		assert.Equal(t, "v1", parts[0])
+		assert.Equal(t, keyID([]byte("key")), parts[1])
+		assert.NotEqual(t, keyID([]byte("other")), parts[1])
+
+		parts[0] = "v2"
+		_, err = codec.parse(model.EventCause(strings.Join(parts, ".")))
+		require.ErrorIs(t, err, model.ErrEventCauseInvalid, "an unknown version is refused")
 	})
 
 	t.Run("a token signed on another node with the same key verifies", func(t *testing.T) {
@@ -47,6 +61,7 @@ func TestCauseCodec(t *testing.T) {
 		require.NoError(t, err)
 		_, err = codec.parse(cause)
 		require.ErrorIs(t, err, model.ErrEventCauseInvalid)
+		assert.Contains(t, err.Error(), "another key")
 	})
 
 	t.Run("a tampered token is refused", func(t *testing.T) {
@@ -56,9 +71,10 @@ func TestCauseCodec(t *testing.T) {
 		require.NoError(t, err)
 		cause, err := codec.mint(claims)
 		require.NoError(t, err)
-		payload, _, _ := strings.Cut(string(forged), ".")
-		_, sig, _ := strings.Cut(string(cause), ".")
-		_, err = codec.parse(model.EventCause(payload + "." + sig))
+		forgedParts := strings.Split(string(forged), ".")
+		parts := strings.Split(string(cause), ".")
+		forgedParts[3] = parts[3]
+		_, err = codec.parse(model.EventCause(strings.Join(forgedParts, ".")))
 		require.ErrorIs(t, err, model.ErrEventCauseInvalid)
 	})
 
@@ -73,7 +89,7 @@ func TestCauseCodec(t *testing.T) {
 	})
 
 	t.Run("garbage is refused", func(t *testing.T) {
-		for _, garbage := range []model.EventCause{"garbage", ".", "a.b", "e30.e30"} {
+		for _, garbage := range []model.EventCause{"garbage", ".", "a.b", "e30.e30", "v1...", "v1." + model.EventCause(keyID([]byte("key"))) + ".e30.e30"} {
 			_, err := codec.parse(garbage)
 			require.ErrorIs(t, err, model.ErrEventCauseInvalid, string(garbage))
 		}
@@ -82,8 +98,8 @@ func TestCauseCodec(t *testing.T) {
 	t.Run("nothing is minted or verified without a key", func(t *testing.T) {
 		keyless := newCodec("")
 		_, err := keyless.mint(claims)
-		require.ErrorIs(t, err, model.ErrEventBusDisabled)
+		require.ErrorIs(t, err, model.ErrEventCauseKeyUnavailable)
 		_, err = keyless.parse("x.y")
-		require.ErrorIs(t, err, model.ErrEventBusDisabled)
+		require.ErrorIs(t, err, model.ErrEventCauseKeyUnavailable)
 	})
 }

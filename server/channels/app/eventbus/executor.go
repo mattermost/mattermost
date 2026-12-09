@@ -7,14 +7,17 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
 // ExecuteAction validates the request against the target's action descriptor, calls the target's
 // OnActionCall hook, and returns only the declared results. An AppError from the target is
-// returned unchanged.
+// returned unchanged. A call that doesn't return within the action's timeout fails with
+// ErrActionTimeout.
 func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error) {
 	if !b.isEnabled() {
 		return nil, model.ErrEventBusDisabled
@@ -33,7 +36,7 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 	if _, err = b.callableAction(callerID, req); err != nil {
 		return nil, err
 	}
-	actingUserID, err := b.resolveActingUser(callerID, req, inherited)
+	actingUserID, actingAs, err := b.resolveActingUser(callerID, req, &inherited)
 	if err != nil {
 		return nil, err
 	}
@@ -47,6 +50,12 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 	if err != nil {
 		return nil, model.ErrActionFieldsInvalid.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
 	}
+	if err := model.ValidateActionAttributes(req.Attributes); err != nil {
+		return nil, model.ErrActionFieldsInvalid.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
+	}
+	if stuck := b.stuckActions.count(req.PluginID); stuck >= b.limits.MaxStuckActionCalls {
+		return nil, b.refuse("target_stuck", model.ErrActionTimeout.Wrapf("%s has %d calls past their timeout", req.PluginID, stuck))
+	}
 
 	callCause, err := b.causes.mint(causeClaims{
 		Kind:         causeKindCall,
@@ -55,6 +64,7 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		Hop:          inherited.Hop,
 		PluginID:     req.PluginID,
 		OriginUserID: inherited.OriginUserID,
+		OriginBy:     inherited.OriginBy,
 		ExpiresAt:    inherited.ExpiresAt,
 		Path:         inherited.Path,
 	})
@@ -63,14 +73,17 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 	}
 
 	call := &model.ActionCall{
-		Action:         action.Type,
-		Fields:         fields,
-		CallerPluginID: callerID,
-		ActingUserID:   actingUserID,
-		Cause:          callCause,
-		TraceID:        inherited.TraceID,
-		Hop:            inherited.Hop,
-		Attributes:     maps.Clone(req.Attributes),
+		Action:          action.Type,
+		Fields:          fields,
+		CallerPluginID:  callerID,
+		ActingUserID:    actingUserID,
+		Cause:           callCause,
+		TraceID:         inherited.TraceID,
+		Hop:             inherited.Hop,
+		Attributes:      maps.Clone(req.Attributes),
+		ActingAs:        actingAs,
+		OriginUserID:    inherited.OriginUserID,
+		OriginUserSetBy: inherited.OriginBy,
 	}
 	encoded, err := json.Marshal(call)
 	if err != nil {
@@ -80,12 +93,13 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		return nil, model.ErrActionFieldsInvalid.Wrapf("encoded request exceeds %d bytes", model.ActionMaxBytes)
 	}
 
-	result, err := b.hooks.OnActionCall(req.PluginID, call)
+	if inherited.Kind == causeKindRoot && inherited.OriginUserID != "" {
+		b.hooks.AuditActOnBehalf(callerID, req.PluginID+"/"+req.Action, inherited.OriginUserID, inherited.TraceID)
+	}
+
+	result, err := b.callOnActionCall(req.PluginID, call, b.actionTimeout(action))
 	if err != nil {
-		if appErr, ok := errors.AsType[*model.AppError](err); ok {
-			return nil, appErr
-		}
-		return nil, model.ErrActionCallFailed.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
+		return nil, err
 	}
 
 	var returned map[string]model.EventValue
@@ -123,27 +137,81 @@ func (b *Bus) callableAction(callerID string, req *model.ActionRequest) (model.A
 }
 
 // resolveActingUser returns the user the target sees. That is the caller's bot, unless the
-// request names the chain's origin user. The user must exist and be active.
-func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claims causeClaims) (string, error) {
+// request names the chain's origin user. A call that starts a chain may instead name any user if
+// the caller has the admin grant; that user becomes the chain's origin in claims. The user must
+// exist and be active.
+func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claims *causeClaims) (string, model.ActingUserKind, error) {
 	botUserID, err := b.hooks.BotUserID(callerID)
 	if err != nil {
-		return "", model.ErrActingUserRequired.Wrapf("%s: %v", callerID, err)
+		return "", "", model.ErrActingUserRequired.Wrapf("%s: %v", callerID, err)
 	}
 
 	actingUserID := req.ActingUserID
+	actingAs := model.ActingAsOriginUser
 	switch {
 	case actingUserID == "" || actingUserID == botUserID:
 		actingUserID = botUserID
+		actingAs = model.ActingAsBot
 	case actingUserID == claims.OriginUserID:
+	case claims.Kind == causeKindRoot:
+		if err := b.admitOriginUser(callerID, actingUserID); err != nil {
+			return "", "", err
+		}
+		claims.OriginUserID = actingUserID
+		claims.OriginBy = callerID
 	default:
-		return "", model.ErrActingUserNotAllowed.Wrapf("%s may not act as %s", callerID, actingUserID)
+		return "", "", model.ErrActingUserNotAllowed.Wrapf("%s may not act as %s", callerID, actingUserID)
 	}
 
 	if actingUserID == "" {
-		return "", model.ErrActingUserRequired.Wrapf("%s has no bot", callerID)
+		return "", "", model.ErrActingUserRequired.Wrapf("%s has no bot", callerID)
 	}
 	if !b.hooks.UserIsActive(actingUserID) {
-		return "", model.ErrActingUserInvalid.Wrapf("%s", actingUserID)
+		return "", "", model.ErrActingUserInvalid.Wrapf("%s", actingUserID)
 	}
-	return actingUserID, nil
+	return actingUserID, actingAs, nil
+}
+
+func (b *Bus) actionTimeout(action model.ActionDescriptor) time.Duration {
+	if action.TimeoutSeconds > 0 {
+		return time.Duration(action.TimeoutSeconds) * time.Second
+	}
+	return b.limits.ActionTimeout
+}
+
+// callOnActionCall calls the target and waits up to timeout. Plugin RPC calls can't be cancelled,
+// so after the timeout the call keeps running and counts as stuck for the target until it returns.
+// The target's AppError is returned as is; any other error becomes ErrActionCallFailed.
+func (b *Bus) callOnActionCall(targetID string, call *model.ActionCall, timeout time.Duration) (*model.ActionResult, error) {
+	type reply struct {
+		result *model.ActionResult
+		err    error
+	}
+	replies := make(chan reply, 1)
+	go func() {
+		result, err := b.hooks.OnActionCall(targetID, call)
+		replies <- reply{result, err}
+	}()
+
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case r := <-replies:
+		if r.err == nil {
+			return r.result, nil
+		}
+		if appErr, ok := errors.AsType[*model.AppError](r.err); ok {
+			return nil, appErr
+		}
+		return nil, model.ErrActionCallFailed.Wrapf("%s/%s: %v", targetID, call.Action, r.err)
+	case <-timer.C:
+		b.stuckActions.add(targetID, 1)
+		go func() {
+			if r := <-replies; r.err != nil {
+				b.logger.Debug("Timed-out OnActionCall call returned an error", mlog.String("target", targetID), mlog.Err(r.err))
+			}
+			b.stuckActions.add(targetID, -1)
+		}()
+		return nil, model.ErrActionTimeout.Wrapf("%s/%s did not return within %s", targetID, call.Action, timeout)
+	}
 }

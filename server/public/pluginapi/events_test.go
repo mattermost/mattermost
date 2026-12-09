@@ -23,6 +23,7 @@ import (
 func newEventTestClient(t *testing.T) (*pluginapi.Client, *plugintest.API) {
 	api := &plugintest.API{}
 	t.Cleanup(func() { api.AssertExpectations(t) })
+	api.On("ListEventContributions", (*model.EventCatalogOptions)(nil)).Return(&model.EventCatalog{}, nil).Maybe()
 	return pluginapi.NewClient(api, &plugintest.Driver{}), api
 }
 
@@ -54,40 +55,94 @@ func TestFieldsTypedAccess(t *testing.T) {
 func TestEventsEmitRootSendsNoCause(t *testing.T) {
 	client, api := newEventTestClient(t)
 	opts := &model.EmitOptions{OriginUserID: "u1"}
-	api.On("EmitEvent", "created", map[string]model.EventValue{"id": events.Text("1")}, model.EventCause(""), opts).Return(nil)
+	api.On("EmitEvent", "created", map[string]model.EventValue{"id": events.Text("1")}, model.EventCause(""), opts).Return(&model.EmitResult{}, nil)
 
-	require.NoError(t, client.Events.EmitRoot("created", events.Fields{"id": events.Text("1")}, opts))
+	_, err := client.Events.EmitRoot("created", events.Fields{"id": events.Text("1")}, opts)
+	require.NoError(t, err)
+}
+
+func TestActionsExecuteRootSendsNoCause(t *testing.T) {
+	client, api := newEventTestClient(t)
+	req := &model.ActionRequest{PluginID: "other", Action: "do"}
+	api.On("ExecuteAction", req, model.EventCause("")).
+		Return(&model.ActionResponse{Fields: map[string]model.EventValue{"out": events.Text("x")}}, nil)
+
+	out, err := client.Actions.ExecuteRoot(req)
+	require.NoError(t, err)
+	assert.Equal(t, "x", out.Text("out"))
+}
+
+func TestEventBusUnsupportedServer(t *testing.T) {
+	api := &plugintest.API{}
+	t.Cleanup(func() { api.AssertExpectations(t) })
+	// A server without the event bus answers the new RPC methods with zero values.
+	api.On("ListEventContributions", (*model.EventCatalogOptions)(nil)).Return(nil, nil).Once()
+	client := pluginapi.NewClient(api, &plugintest.Driver{})
+
+	require.ErrorIs(t, client.Events.Register(model.EventDescriptor{Name: "created"}), pluginapi.ErrEventBusUnsupported)
+	require.ErrorIs(t, client.Events.RegisterGroup(model.EventGroup{Name: "items"}), pluginapi.ErrEventBusUnsupported)
+	require.ErrorIs(t, client.Events.SetSubscriptions(nil, model.SubscriptionOptions{}), pluginapi.ErrEventBusUnsupported)
+	_, err := client.Events.Catalog()
+	require.ErrorIs(t, err, pluginapi.ErrEventBusUnsupported)
+	_, err = client.Events.EmitRoot("created", nil, nil)
+	require.ErrorIs(t, err, pluginapi.ErrEventBusUnsupported)
+	_, err = client.Actions.ExecuteRoot(&model.ActionRequest{PluginID: "other", Action: "do"})
+	require.ErrorIs(t, err, pluginapi.ErrEventBusUnsupported)
+	require.ErrorIs(t, client.Actions.Register(model.ActionDescriptor{Type: "do"}, func(*actions.Context, actions.Fields) (actions.Fields, error) {
+		return nil, nil
+	}), pluginapi.ErrEventBusUnsupported)
 }
 
 func TestServeEvent(t *testing.T) {
 	t.Run("forwards the delivery cause when emitting and executing", func(t *testing.T) {
 		client, api := newEventTestClient(t)
-		d := &model.EventDelivery{ID: "d1", TraceID: "trace", Hop: 2, OriginUserID: "u1", Cause: "delivery-cause"}
-		api.On("EmitEvent", "reaction", mock.Anything, model.EventCause("delivery-cause"), (*model.EmitOptions)(nil)).Return(nil)
+		d := &model.EventDelivery{ID: "d1", TraceID: "trace", Hop: 2, OriginUserID: "u1", OriginUserSetBy: "starter", Cause: "delivery-cause"}
+		api.On("EmitEvent", "reaction", mock.Anything, model.EventCause("delivery-cause"), (*model.EmitOptions)(nil)).Return(&model.EmitResult{}, nil)
 		req := &model.ActionRequest{PluginID: "other", Action: "do"}
 		api.On("ExecuteAction", req, model.EventCause("delivery-cause")).
 			Return(&model.ActionResponse{Fields: map[string]model.EventValue{"out": events.Text("x")}}, nil)
 
 		var served bool
-		client.Events.Handle(func(ctx *events.Context, got *model.EventDelivery) {
+		client.Events.Handle(func(ctx *events.Context, got *model.EventDelivery) error {
 			served = true
 			assert.Same(t, d, got)
 			assert.Same(t, d, ctx.Delivery)
 			assert.Equal(t, "trace", ctx.TraceID)
 			assert.Equal(t, 2, ctx.Hop)
 			assert.Equal(t, "u1", ctx.OriginUserID)
-			require.NoError(t, ctx.Emit("reaction", events.Fields{"id": events.Text("1")}))
+			assert.Equal(t, "starter", ctx.OriginUserSetBy)
+			_, err := ctx.Emit("reaction", events.Fields{"id": events.Text("1")})
+			require.NoError(t, err)
 			out, err := ctx.ExecuteAction(req)
 			require.NoError(t, err)
 			assert.Equal(t, "x", out.Text("out"))
+			return nil
 		})
-		client.Events.ServeEvent(&plugin.Context{}, d)
+		require.NoError(t, client.Events.ServeEvent(&plugin.Context{}, d))
 		assert.True(t, served)
+	})
+
+	t.Run("a handler error is returned", func(t *testing.T) {
+		client, _ := newEventTestClient(t)
+		failed := errors.New("failed")
+		client.Events.Handle(func(*events.Context, *model.EventDelivery) error { return failed })
+		require.ErrorIs(t, client.Events.ServeEvent(&plugin.Context{}, &model.EventDelivery{}), failed)
+	})
+
+	t.Run("an action call without a response is unsupported", func(t *testing.T) {
+		client, api := newEventTestClient(t)
+		api.On("ExecuteAction", mock.Anything, model.EventCause("delivery-cause")).Return(nil, nil)
+		client.Events.Handle(func(ctx *events.Context, _ *model.EventDelivery) error {
+			_, err := ctx.ExecuteAction(&model.ActionRequest{PluginID: "other", Action: "do"})
+			return err
+		})
+		err := client.Events.ServeEvent(&plugin.Context{}, &model.EventDelivery{Cause: "delivery-cause"})
+		require.ErrorIs(t, err, events.ErrUnsupported)
 	})
 
 	t.Run("a delivery without a handler is dropped", func(t *testing.T) {
 		client, _ := newEventTestClient(t)
-		client.Events.ServeEvent(&plugin.Context{}, &model.EventDelivery{})
+		require.NoError(t, client.Events.ServeEvent(&plugin.Context{}, &model.EventDelivery{}))
 	})
 }
 
@@ -98,7 +153,7 @@ func TestActionsRegisterAndServe(t *testing.T) {
 		client, api := newEventTestClient(t)
 		api.On("RegisterAction", descriptor).Return(nil)
 		api.On("EmitEvent", "page_created", map[string]model.EventValue{"page_id": events.Text("p1")},
-			model.EventCause("call-cause"), (*model.EmitOptions)(nil)).Return(nil)
+			model.EventCause("call-cause"), (*model.EmitOptions)(nil)).Return(&model.EmitResult{}, nil)
 
 		require.NoError(t, client.Actions.Register(descriptor, func(ctx *actions.Context, in actions.Fields) (actions.Fields, error) {
 			assert.Equal(t, "create_page", ctx.Action)
@@ -107,34 +162,42 @@ func TestActionsRegisterAndServe(t *testing.T) {
 			assert.Equal(t, map[string]string{"run_as": "x"}, ctx.Attributes)
 			assert.Equal(t, "trace", ctx.TraceID)
 			assert.Equal(t, 1, ctx.Hop)
-			require.NoError(t, ctx.Emit("page_created", actions.Fields{"page_id": actions.Text("p1")}))
+			assert.Equal(t, model.ActingAsOriginUser, ctx.ActingAs)
+			assert.Equal(t, "origin", ctx.OriginUserID)
+			assert.Equal(t, "starter", ctx.OriginUserSetBy)
+			_, err := ctx.Emit("page_created", actions.Fields{"page_id": actions.Text("p1")})
+			require.NoError(t, err)
 			return actions.Fields{"page_id": actions.Text("p1"), "title": actions.Text(in.Text("title"))}, nil
 		}))
 
-		result, appErr := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{
-			Action:         "create_page",
-			Fields:         map[string]model.EventValue{"title": events.Text("Hello")},
-			CallerPluginID: "caller",
-			ActingUserID:   "acting",
-			Cause:          "call-cause",
-			TraceID:        "trace",
-			Hop:            1,
-			Attributes:     map[string]string{"run_as": "x"},
+		result, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{
+			Action:          "create_page",
+			Fields:          map[string]model.EventValue{"title": events.Text("Hello")},
+			CallerPluginID:  "caller",
+			ActingUserID:    "acting",
+			Cause:           "call-cause",
+			TraceID:         "trace",
+			Hop:             1,
+			Attributes:      map[string]string{"run_as": "x"},
+			ActingAs:        model.ActingAsOriginUser,
+			OriginUserID:    "origin",
+			OriginUserSetBy: "starter",
 		})
-		require.Nil(t, appErr)
+		require.NoError(t, err)
 		assert.Equal(t, map[string]model.EventValue{"page_id": events.Text("p1"), "title": events.Text("Hello")}, result.Fields)
 	})
 
 	t.Run("an unknown action is a 404", func(t *testing.T) {
 		client, _ := newEventTestClient(t)
-		result, appErr := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "missing"})
+		result, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "missing"})
 		assert.Nil(t, result)
-		require.NotNil(t, appErr)
+		appErr, ok := errors.AsType[*model.AppError](err)
+		require.True(t, ok)
 		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
 		assert.Contains(t, appErr.Message, "missing")
 	})
 
-	t.Run("handler errors are mapped", func(t *testing.T) {
+	t.Run("handler errors are returned as is", func(t *testing.T) {
 		client, api := newEventTestClient(t)
 		api.On("RegisterAction", mock.Anything).Return(nil)
 		conflict := &model.AppError{Id: "conflict", StatusCode: http.StatusConflict}
@@ -145,12 +208,10 @@ func TestActionsRegisterAndServe(t *testing.T) {
 			return nil, errors.New("boom")
 		}))
 
-		_, appErr := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "conflict"})
-		assert.Same(t, conflict, appErr)
-		_, appErr = client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "boom"})
-		require.NotNil(t, appErr)
-		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
-		assert.Equal(t, "boom", appErr.DetailedError)
+		_, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "conflict"})
+		assert.Same(t, conflict, err)
+		_, err = client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "boom"})
+		assert.EqualError(t, err, "boom")
 	})
 
 	t.Run("a failed registration does not store the handler", func(t *testing.T) {
@@ -159,8 +220,9 @@ func TestActionsRegisterAndServe(t *testing.T) {
 		require.Error(t, client.Actions.Register(descriptor, func(*actions.Context, actions.Fields) (actions.Fields, error) {
 			return nil, nil
 		}))
-		_, appErr := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "create_page"})
-		require.NotNil(t, appErr)
+		_, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "create_page"})
+		appErr, ok := errors.AsType[*model.AppError](err)
+		require.True(t, ok)
 		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
 	})
 }

@@ -18455,6 +18455,26 @@
     "description": "Config validation error shown to system admins for the setting limiting how many recipients a persistent notification post can have."
   },
   {
+    "id": "model.config.is_valid.plugin_event_bus_max_queue_size.app_error",
+    "translation": "Invalid maximum event queue size for plugins. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins for the setting capping how many plugin event bus deliveries a plugin may have pending. {{.Max}} is a number."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_max_workers.app_error",
+    "translation": "Invalid maximum number of event workers for plugins. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins for the setting capping how many plugin event bus deliveries a plugin may handle at once. {{.Max}} is a number."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_root_burst.app_error",
+    "translation": "Invalid burst of new event chains for plugins. Must be a positive number.",
+    "description": "Config validation error shown to system admins for the setting limiting how many plugin event bus chains a plugin may start at once."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_root_rate.app_error",
+    "translation": "Invalid rate of new event chains for plugins. Must be a positive number.",
+    "description": "Config validation error shown to system admins for the setting limiting how many plugin event bus chains a plugin may start per second."
+  },
+  {
     "id": "model.config.is_valid.port.app_error",
     "translation": "{{.Setting}} must be a valid port.",
     "description": "Configuration validation error for a port number outside the valid range. {{.Setting}} is the config setting name, e.g. EmailSettings.SMTPPort or LdapSettings.LdapPort; it is not translated."

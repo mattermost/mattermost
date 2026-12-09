@@ -21,7 +21,7 @@ type examplePlugin struct {
 }
 
 // OnActionCall hands calls to the handlers registered with Actions.Register.
-func (p *examplePlugin) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, *model.AppError) {
+func (p *examplePlugin) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, error) {
 	return p.client.Actions.ServeActionCall(c, call)
 }
 
@@ -39,7 +39,7 @@ func ExampleActionService_Register() {
 		if err != nil {
 			return nil, err
 		}
-		_ = ctx.Emit("page_created", actions.Fields{"page_id": actions.Text(pageID)})
+		_, _ = ctx.Emit("page_created", actions.Fields{"page_id": actions.Text(pageID)})
 		return actions.Fields{"page_id": actions.Text(pageID)}, nil
 	})
 }

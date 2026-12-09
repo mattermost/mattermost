@@ -13,7 +13,9 @@ import (
 const MaxEventSubscriptions = 256
 
 // EventBusError is an error from the plugin event bus. Its ID is stable across the plugin RPC
-// boundary, so errors.Is matches a sentinel even when Message carries details.
+// boundary, so errors.Is matches a sentinel even when Message carries details. New sentinels
+// may be added, and a failure may move to a more specific one; treat an error you don't
+// recognize as a failure.
 type EventBusError struct {
 	ID      string
 	Message string
@@ -47,10 +49,12 @@ var (
 	ErrActionFieldsInvalid       = &EventBusError{ID: "event_bus.action_fields_invalid", Message: "action fields are invalid"}
 	ErrActionResultInvalid       = &EventBusError{ID: "event_bus.action_result_invalid", Message: "action result is invalid"}
 	ErrActionCallFailed          = &EventBusError{ID: "event_bus.action_call_failed", Message: "action call failed"}
+	ErrActionTimeout             = &EventBusError{ID: "event_bus.action_timeout", Message: "action call timed out"}
 	ErrActingUserRequired        = &EventBusError{ID: "event_bus.acting_user_required", Message: "an acting user is required"}
 	ErrActingUserInvalid         = &EventBusError{ID: "event_bus.acting_user_invalid", Message: "acting user does not exist or is inactive"}
 	ErrEventCauseInvalid         = &EventBusError{ID: "event_bus.cause_invalid", Message: "event cause is invalid"}
 	ErrEventCauseExpired         = &EventBusError{ID: "event_bus.cause_expired", Message: "event cause has expired"}
+	ErrEventCauseKeyUnavailable  = &EventBusError{ID: "event_bus.cause_key_unavailable", Message: "the key that signs event causes is not loaded yet"}
 	ErrActionCauseRequired       = &EventBusError{ID: "event_bus.action_cause_required", Message: "an action call requires the delivery cause of the event being handled"}
 	ErrActionCallTokenNotAllowed = &EventBusError{ID: "event_bus.action_call_token_not_allowed", Message: "an action call cannot use the cause of another action call"}
 	ErrEventDepthExceeded        = &EventBusError{ID: "event_bus.depth_exceeded", Message: "event chain is too deep"}
@@ -79,6 +83,9 @@ func (g *EventGroup) IsValid() error {
 	return nil
 }
 
+// EventCorePublisherID is reserved for events the server publishes. No plugin may register under it.
+const EventCorePublisherID = "mattermost"
+
 type EventVisibility string
 
 const (
@@ -93,7 +100,8 @@ type EventDescriptor struct {
 	Group       string `json:"group,omitempty"`
 	Label       string `json:"label"`
 	Description string `json:"description,omitempty"`
-	// Version starts at 1. Only additive changes are allowed within a version.
+	// Version starts at 1 and counts additive revisions. A breaking schema change needs a new
+	// event name. Consumers must ignore fields and value types they don't recognize.
 	Version            int             `json:"version"`
 	Fields             []EventField    `json:"fields"`
 	Visibility         EventVisibility `json:"visibility"`
@@ -151,11 +159,15 @@ type ActionDescriptor struct {
 	Description string       `json:"description,omitempty"`
 	Fields      []EventField `json:"fields"`
 	Results     []EventField `json:"results"`
+	// Version counts additive revisions, as EventDescriptor.Version does. A breaking change
+	// needs a new action type. Zero means 1.
+	Version int `json:"version"`
 	// Emits lists the event names the action can emit. It is informational.
 	Emits []string `json:"emits,omitempty"`
 	// AllowedCallers restricts which plugins may call the action. Empty means any plugin.
 	AllowedCallers []string `json:"allowed_callers,omitempty"`
-	// TimeoutSeconds is validated but not enforced yet.
+	// TimeoutSeconds is the most the server will wait for OnActionCall; the server may cap it
+	// lower. Zero means the server default.
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
 }
 
@@ -164,7 +176,7 @@ func (d *ActionDescriptor) IsCallerAllowed(callerID string) bool {
 	return len(d.AllowedCallers) == 0 || slices.Contains(d.AllowedCallers, callerID)
 }
 
-// Validate checks the descriptor and normalizes its field types.
+// Validate checks the descriptor and normalizes its version and field types.
 func (d *ActionDescriptor) Validate() error {
 	if !IsValidEventName(d.Type) {
 		return ErrEventDescriptorInvalid.Wrapf("action type %q must match [a-z0-9_]{1,64}", d.Type)
@@ -175,8 +187,14 @@ func (d *ActionDescriptor) Validate() error {
 	if strings.TrimSpace(d.Label) == "" {
 		return ErrEventDescriptorInvalid.Wrapf("action %q requires a label", d.Type)
 	}
-	if d.TimeoutSeconds < 0 {
-		return ErrEventDescriptorInvalid.Wrapf("action %q timeout must not be negative", d.Type)
+	switch {
+	case d.Version == 0:
+		d.Version = 1
+	case d.Version < 0:
+		return ErrEventDescriptorInvalid.Wrapf("action %q version must be at least 1", d.Type)
+	}
+	if d.TimeoutSeconds < 0 || d.TimeoutSeconds > ActionTimeoutMaxSeconds {
+		return ErrEventDescriptorInvalid.Wrapf("action %q timeout must be between 0 and %d seconds", d.Type, ActionTimeoutMaxSeconds)
 	}
 	for _, name := range d.Emits {
 		if !IsValidEventName(name) {
@@ -299,27 +317,39 @@ func ValidateEventSubscriptions(subs []EventSubscription) error {
 	return nil
 }
 
-// SubscriptionOptions are validated but not applied yet: every subscriber gets one worker and
-// the server's default queue size.
+// SubscriptionOptions are hints. The server may cap or ignore them, and zero means the server
+// default. Today the server caps them at maximums an admin sets.
 type SubscriptionOptions struct {
+	// QueueSize is the most deliveries the subscriber wants pending, at most SubscriptionQueueSizeMax.
 	QueueSize int `json:"queue_size,omitempty"`
-	Workers   int `json:"workers,omitempty"`
+	// Workers is the most deliveries the subscriber wants handled at once, at most SubscriptionWorkersMax.
+	Workers int `json:"workers,omitempty"`
 }
+
+const (
+	SubscriptionQueueSizeMax = 10000
+	SubscriptionWorkersMax   = 8
+)
 
 // EventCause is an opaque token the server hands to plugins with each delivery and action
 // call. Plugins pass it back when they emit or call in response, and never inspect it.
 type EventCause string
 
 type EmitOptions struct {
-	// OriginUserID is the user whose action started the chain. It must be an active user. It
+	// OriginUserID is the user whose action started the chain. It must be an active user, and
+	// only plugins an admin listed in PluginSettings.EventBusActOnBehalfPluginIds may set it. It
 	// applies only to emits that start a chain; an emit that continues one keeps the chain's
 	// origin. Starting a chain on behalf of a user is audited.
 	OriginUserID string `json:"origin_user_id,omitempty"`
 }
 
+// EmitResult is what EmitEvent returns. It is empty for now; fields such as the trace ID or
+// delivery counts may be added later.
+type EmitResult struct{}
+
 // EventDelivery is what a subscriber receives in OnEvent.
 type EventDelivery struct {
-	// ID is EnvelopeID + ":" + subscriber, stable across redelivery, so subscribers can dedupe on it.
+	// ID is opaque and stable across redelivery. Use it only to dedupe.
 	ID              string                `json:"id"`
 	EnvelopeID      string                `json:"envelope_id"`
 	Event           string                `json:"event"`
@@ -332,6 +362,8 @@ type EventDelivery struct {
 	OriginUserID    string                `json:"origin_user_id,omitempty"`
 	Cause           EventCause            `json:"cause"`
 	EmittedAt       int64                 `json:"emitted_at"`
+	// OriginUserSetBy is the plugin that started the chain on behalf of OriginUserID.
+	OriginUserSetBy string `json:"origin_user_set_by,omitempty"`
 }
 
 // ActionRequest is a call to another plugin's action.
@@ -340,13 +372,27 @@ type ActionRequest struct {
 	Action   string                `json:"action"`
 	Fields   map[string]EventValue `json:"fields"`
 	// ActingUserID is the requested acting user: empty or the caller's bot, or the chain's origin
-	// user. Any other user is refused.
-	ActingUserID string            `json:"acting_user_id,omitempty"`
-	Attributes   map[string]string `json:"attributes,omitempty"`
+	// user. A call that starts a new chain may name any active user instead, if an admin listed
+	// the caller in PluginSettings.EventBusActOnBehalfPluginIds; that user becomes the chain's
+	// origin and the call is audited. Any other user is refused.
+	ActingUserID string `json:"acting_user_id,omitempty"`
+	// Attributes are unvalidated claims from the caller, passed to the target as is. Targets must
+	// not rely on them for identity or authorization. See ValidateActionAttributes for limits.
+	Attributes map[string]string `json:"attributes,omitempty"`
 }
 
+// ActingUserKind says who ActionCall.ActingUserID is.
+type ActingUserKind string
+
+const (
+	// ActingAsBot means the acting user is the caller's bot.
+	ActingAsBot ActingUserKind = "bot"
+	// ActingAsOriginUser means the acting user is the user the chain was started on behalf of.
+	ActingAsOriginUser ActingUserKind = "origin_user"
+)
+
 // ActionCall is what the target plugin receives in OnActionCall. The server sets
-// CallerPluginID, ActingUserID and Cause.
+// CallerPluginID, ActingUserID, ActingAs, the origin fields and Cause.
 type ActionCall struct {
 	Action         string                `json:"action"`
 	Fields         map[string]EventValue `json:"fields"`
@@ -354,9 +400,16 @@ type ActionCall struct {
 	ActingUserID   string                `json:"acting_user_id"`
 	Cause          EventCause            `json:"cause"`
 	// TraceID and Hop identify the chain the call belongs to, for logging.
-	TraceID    string            `json:"trace_id"`
-	Hop        int               `json:"hop"`
+	TraceID string `json:"trace_id"`
+	Hop     int    `json:"hop"`
+	// Attributes are the caller's unvalidated claims; don't use them for identity or authorization.
 	Attributes map[string]string `json:"attributes,omitempty"`
+	// ActingAs says whether ActingUserID is the caller's bot or the chain's origin user.
+	ActingAs ActingUserKind `json:"acting_as"`
+	// OriginUserID is the user the chain was started on behalf of, and OriginUserSetBy the
+	// plugin that started it. Both are empty when the chain has no origin user.
+	OriginUserID    string `json:"origin_user_id,omitempty"`
+	OriginUserSetBy string `json:"origin_user_set_by,omitempty"`
 }
 
 type ActionResult struct {
@@ -366,6 +419,10 @@ type ActionResult struct {
 type ActionResponse struct {
 	Fields map[string]EventValue `json:"fields"`
 }
+
+// EventCatalogOptions narrows ListEventContributions. It is empty for now; filters such as a
+// publisher or group may be added later. Nil means no options.
+type EventCatalogOptions struct{}
 
 // EventCatalog is every group, event and action registered on a node. Hash lets callers
 // detect drift between nodes.

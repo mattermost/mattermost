@@ -34,6 +34,11 @@ type Context struct {
 	Attributes     map[string]string
 	TraceID        string
 	Hop            int
+	// ActingAs says whether ActingUserID is the caller's bot or the chain's origin user.
+	ActingAs model.ActingUserKind
+	// OriginUserID is the user the chain was started on behalf of, by OriginUserSetBy.
+	OriginUserID    string
+	OriginUserSetBy string
 
 	call    *model.ActionCall
 	backend events.Backend
@@ -42,19 +47,22 @@ type Context struct {
 // NewContext returns the context for handling call.
 func NewContext(backend events.Backend, call *model.ActionCall) *Context {
 	return &Context{
-		Action:         call.Action,
-		ActingUserID:   call.ActingUserID,
-		CallerPluginID: call.CallerPluginID,
-		Attributes:     call.Attributes,
-		TraceID:        call.TraceID,
-		Hop:            call.Hop,
-		call:           call,
-		backend:        backend,
+		Action:          call.Action,
+		ActingUserID:    call.ActingUserID,
+		CallerPluginID:  call.CallerPluginID,
+		Attributes:      call.Attributes,
+		TraceID:         call.TraceID,
+		Hop:             call.Hop,
+		ActingAs:        call.ActingAs,
+		OriginUserID:    call.OriginUserID,
+		OriginUserSetBy: call.OriginUserSetBy,
+		call:            call,
+		backend:         backend,
 	}
 }
 
 // Emit emits an event this plugin registered as a continuation of the current call. Use it
 // instead of EventService.EmitRoot whenever the event is a result of the action.
-func (c *Context) Emit(name string, payload Fields) error {
+func (c *Context) Emit(name string, payload Fields) (*model.EmitResult, error) {
 	return c.backend.EmitEvent(name, payload, c.call.Cause, nil)
 }

@@ -6,9 +6,11 @@ package eventbus
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,7 +23,12 @@ const callerBotID = "callerbotuserid"
 
 func newActionBus(t *testing.T) *testBus {
 	t.Helper()
-	tb := newTestBus(t, 0)
+	return newActionBusWith(t, nil)
+}
+
+func newActionBusWith(t *testing.T, configure func(*Options)) *testBus {
+	t.Helper()
+	tb := newTestBusWith(t, configure)
 	action := createItemAction()
 	action.Fields = append(action.Fields, model.EventField{Key: "body", Type: model.EventTypeTextarea})
 	action.Results = append(action.Results, model.EventField{Key: "count", Type: model.EventTypeInt})
@@ -66,6 +73,7 @@ func TestExecuteAction(t *testing.T) {
 			Fields:         map[string]model.EventValue{"title": model.EventTextValue("Hello")},
 			CallerPluginID: subscriberID,
 			ActingUserID:   callerBotID,
+			ActingAs:       model.ActingAsBot,
 			Cause:          calls[0].Cause,
 			TraceID:        calls[0].TraceID,
 			Attributes:     map[string]string{"run_as": "author"},
@@ -175,10 +183,31 @@ func TestExecuteAction(t *testing.T) {
 			wantErr: model.ErrActionFieldsInvalid,
 		},
 		{
-			name: "encoded request over 1 MiB",
+			name: "attribute value over the cap",
 			req: func() *model.ActionRequest {
 				r := createItemRequest()
-				r.Attributes = map[string]string{"big": strings.Repeat("x", model.ActionMaxBytes)}
+				r.Attributes = map[string]string{"big": strings.Repeat("x", model.ActionAttributeValueMaxBytes+1)}
+				return r
+			},
+			wantErr: model.ErrActionFieldsInvalid,
+		},
+		{
+			name: "too many attributes",
+			req: func() *model.ActionRequest {
+				r := createItemRequest()
+				r.Attributes = map[string]string{}
+				for i := range model.ActionAttributesMaxKeys + 1 {
+					r.Attributes[fmt.Sprintf("k%d", i)] = "v"
+				}
+				return r
+			},
+			wantErr: model.ErrActionFieldsInvalid,
+		},
+		{
+			name: "invalid attribute key",
+			req: func() *model.ActionRequest {
+				r := createItemRequest()
+				r.Attributes = map[string]string{"Run-As": "author"}
 				return r
 			},
 			wantErr: model.ErrActionFieldsInvalid,
@@ -334,5 +363,69 @@ func TestExecuteAction(t *testing.T) {
 		require.ErrorAs(t, err, &got)
 		assert.Equal(t, "plugin.items.create.duplicate", got.Id)
 		assert.Equal(t, http.StatusConflict, got.StatusCode)
+	})
+}
+
+func TestActionTimeout(t *testing.T) {
+	newBus := func(t *testing.T) (*testBus, chan struct{}) {
+		tb := newActionBusWith(t, func(o *Options) {
+			o.Limits = Limits{ActionTimeout: 20 * time.Millisecond, MaxStuckActionCalls: 1}
+		})
+		release := make(chan struct{})
+		t.Cleanup(func() {
+			select {
+			case <-release:
+			default:
+				close(release)
+			}
+		})
+		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
+			<-release
+			return &model.ActionResult{}, nil
+		}
+		return tb, release
+	}
+	execute := func(tb *testBus) error {
+		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), tb.deliveryCause(t, subscriberID, 0, ""))
+		return err
+	}
+
+	t.Run("a call past its timeout fails and the target is refused until it returns", func(t *testing.T) {
+		tb, release := newBus(t)
+		err := execute(tb)
+		require.ErrorIs(t, err, model.ErrActionTimeout)
+		assert.Contains(t, err.Error(), publisherID+"/create_item")
+
+		require.ErrorIs(t, execute(tb), model.ErrActionTimeout)
+		assert.Len(t, tb.hooks.actionCalls(publisherID), 1, "a stuck target gets no more calls")
+		assert.Equal(t, 1, tb.metrics.count("refusal:target_stuck"))
+
+		close(release)
+		require.Eventually(t, func() bool { return tb.stuckActions.count(publisherID) == 0 }, 5*time.Second, 5*time.Millisecond)
+		require.NoError(t, execute(tb))
+	})
+
+	t.Run("a stuck target does not block calls to other targets", func(t *testing.T) {
+		tb, _ := newBus(t)
+		require.ErrorIs(t, execute(tb), model.ErrActionTimeout)
+
+		require.NoError(t, tb.RegisterAction(publisher2ID, createItemAction()))
+		req := createItemRequest()
+		req.PluginID = publisher2ID
+		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) { return nil, nil }
+		_, err := tb.ExecuteAction(subscriberID, req, tb.deliveryCause(t, subscriberID, 0, ""))
+		require.NoError(t, err)
+	})
+
+	t.Run("the action's own timeout replaces the default", func(t *testing.T) {
+		tb, _ := newBus(t)
+		action := createItemAction()
+		action.TimeoutSeconds = 5
+		require.NoError(t, tb.RegisterAction(publisherID, action))
+		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
+			time.Sleep(100 * time.Millisecond)
+			return nil, nil
+		}
+		require.NoError(t, execute(tb))
 	})
 }

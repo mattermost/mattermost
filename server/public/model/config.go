@@ -276,6 +276,9 @@ const (
 	PluginSettingsOldMarketplaceURL         = "https://marketplace.integrations.mattermost.com"
 	PluginSettingsDefaultHookTimeoutSeconds = 30
 
+	PluginSettingsDefaultEventBusRootRate  = 10
+	PluginSettingsDefaultEventBusRootBurst = 50
+
 	ComplianceExportDirectoryFormat                = "compliance-export-2006-01-02-15h04m"
 	ComplianceExportPath                           = "export"
 	ComplianceExportPathCLI                        = "cli"
@@ -3760,6 +3763,16 @@ type PluginSettings struct {
 	// RestrictUnauthenticatedWebappPlugins limits the webapp plugins exposed to clients without a
 	// session to those whose manifest sets webapp.pre_auth.
 	RestrictUnauthenticatedWebappPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
+	// EventBusActOnBehalfPluginIds lists the plugins allowed to start event bus chains on behalf of
+	// a user, whose identity the chain's action calls may then use.
+	EventBusActOnBehalfPluginIds []string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
+	// EventBusMaxQueueSize and EventBusMaxWorkers cap what a plugin may request for its event queue.
+	EventBusMaxQueueSize *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	EventBusMaxWorkers   *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	// EventBusRootRate and EventBusRootBurst limit how many new chains per second each plugin may
+	// start, by emitting or calling an action without a cause.
+	EventBusRootRate  *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	EventBusRootBurst *int `access:"plugins,write_restrictable,cloud_restrictable"`
 }
 
 func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
@@ -3848,6 +3861,46 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	if s.RestrictUnauthenticatedWebappPlugins == nil {
 		s.RestrictUnauthenticatedWebappPlugins = new(true)
 	}
+
+	if s.EventBusActOnBehalfPluginIds == nil {
+		s.EventBusActOnBehalfPluginIds = []string{}
+	}
+
+	if s.EventBusMaxQueueSize == nil {
+		s.EventBusMaxQueueSize = new(SubscriptionQueueSizeMax)
+	}
+
+	if s.EventBusMaxWorkers == nil {
+		s.EventBusMaxWorkers = new(SubscriptionWorkersMax)
+	}
+
+	if s.EventBusRootRate == nil {
+		s.EventBusRootRate = new(PluginSettingsDefaultEventBusRootRate)
+	}
+
+	if s.EventBusRootBurst == nil {
+		s.EventBusRootBurst = new(PluginSettingsDefaultEventBusRootBurst)
+	}
+}
+
+func (s *PluginSettings) isValid() *AppError {
+	if *s.EventBusMaxQueueSize < 1 || *s.EventBusMaxQueueSize > SubscriptionQueueSizeMax {
+		return NewAppError("Config.IsValid", "model.config.is_valid.plugin_event_bus_max_queue_size.app_error", map[string]any{"Max": SubscriptionQueueSizeMax}, "", http.StatusBadRequest)
+	}
+
+	if *s.EventBusMaxWorkers < 1 || *s.EventBusMaxWorkers > SubscriptionWorkersMax {
+		return NewAppError("Config.IsValid", "model.config.is_valid.plugin_event_bus_max_workers.app_error", map[string]any{"Max": SubscriptionWorkersMax}, "", http.StatusBadRequest)
+	}
+
+	if *s.EventBusRootRate < 1 {
+		return NewAppError("Config.IsValid", "model.config.is_valid.plugin_event_bus_root_rate.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if *s.EventBusRootBurst < 1 {
+		return NewAppError("Config.IsValid", "model.config.is_valid.plugin_event_bus_root_burst.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	return nil
 }
 
 // Sanitize cleans up the plugin settings by removing any sensitive information.
@@ -4560,6 +4613,10 @@ func (o *Config) IsValid() *AppError {
 	}
 
 	if appErr := o.MetricsSettings.isValid(); appErr != nil {
+		return appErr
+	}
+
+	if appErr := o.PluginSettings.isValid(); appErr != nil {
 		return appErr
 	}
 

@@ -24,11 +24,12 @@ type eventEnvelope struct {
 	// Size is the encoded payload size, used to cap queue bytes.
 	Size int
 	// Path lists the links of the chain up to and including this emit.
-	Path         []string
-	TraceID      string
-	Hop          int
-	OriginUserID string
-	EmittedAt    int64
+	Path            []string
+	TraceID         string
+	Hop             int
+	OriginUserID    string
+	OriginUserSetBy string
+	EmittedAt       int64
 }
 
 func (e *eventEnvelope) fullName() string {

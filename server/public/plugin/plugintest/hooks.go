@@ -529,7 +529,7 @@ func (_m *Hooks) NotificationWillBePushed(pushNotification *model.PushNotificati
 }
 
 // OnActionCall provides a mock function with given fields: c, call
-func (_m *Hooks) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, *model.AppError) {
+func (_m *Hooks) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, error) {
 	ret := _m.Called(c, call)
 
 	if len(ret) == 0 {
@@ -537,8 +537,8 @@ func (_m *Hooks) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model
 	}
 
 	var r0 *model.ActionResult
-	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(*plugin.Context, *model.ActionCall) (*model.ActionResult, *model.AppError)); ok {
+	var r1 error
+	if rf, ok := ret.Get(0).(func(*plugin.Context, *model.ActionCall) (*model.ActionResult, error)); ok {
 		return rf(c, call)
 	}
 	if rf, ok := ret.Get(0).(func(*plugin.Context, *model.ActionCall) *model.ActionResult); ok {
@@ -549,12 +549,10 @@ func (_m *Hooks) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(*plugin.Context, *model.ActionCall) *model.AppError); ok {
+	if rf, ok := ret.Get(1).(func(*plugin.Context, *model.ActionCall) error); ok {
 		r1 = rf(c, call)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*model.AppError)
-		}
+		r1 = ret.Error(1)
 	}
 
 	return r0, r1
@@ -620,8 +618,21 @@ func (_m *Hooks) OnDeactivate() error {
 }
 
 // OnEvent provides a mock function with given fields: c, delivery
-func (_m *Hooks) OnEvent(c *plugin.Context, delivery *model.EventDelivery) {
-	_m.Called(c, delivery)
+func (_m *Hooks) OnEvent(c *plugin.Context, delivery *model.EventDelivery) error {
+	ret := _m.Called(c, delivery)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OnEvent")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(*plugin.Context, *model.EventDelivery) error); ok {
+		r0 = rf(c, delivery)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
 }
 
 // OnInstall provides a mock function with given fields: c, event

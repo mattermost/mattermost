@@ -144,7 +144,7 @@ func TestActionCallLimitPerDeliveryToken(t *testing.T) {
 	require.NoError(t, err, "another delivery token has its own calls")
 }
 
-func TestExecuteActionRequiresADeliveryCause(t *testing.T) {
+func TestExecuteActionCauses(t *testing.T) {
 	tb := newActionBus(t)
 	delivery := tb.deliveryCause(t, subscriberID, 0, "")
 
@@ -159,7 +159,6 @@ func TestExecuteActionRequiresADeliveryCause(t *testing.T) {
 		cause   model.EventCause
 		wantErr error
 	}{
-		{"empty cause", "", model.ErrActionCauseRequired},
 		{"call token", callCause, model.ErrActionCallTokenNotAllowed},
 		{"token of another plugin", tb.deliveryCause(t, otherID, 0, ""), model.ErrEventCauseInvalid},
 		{"garbage", "garbage", model.ErrEventCauseInvalid},
@@ -211,6 +210,116 @@ func TestRootEmitsAreRateLimitedPerPublisher(t *testing.T) {
 	require.NoError(t, tb.Emit(publisherID, "event_0", itemPayload("x"), "", nil), "tokens refill over time")
 }
 
+func TestRootRateFollowsSettings(t *testing.T) {
+	var burst atomic.Int32
+	burst.Store(2)
+	tb := newTestBusWith(t, func(o *Options) {
+		o.Settings = func() Settings { return Settings{RootRate: 1, RootBurst: int(burst.Load())} }
+	})
+	require.NoError(t, tb.RegisterEvent(publisherID, itemEvent("item_created", "")))
+	emit := func() error { return tb.Emit(publisherID, "item_created", itemPayload("x"), "", nil) }
+
+	require.NoError(t, emit())
+	require.NoError(t, emit())
+	err := emit()
+	require.ErrorIs(t, err, model.ErrEventRootRateLimited)
+	assert.Contains(t, err.Error(), "at most 1 traces per second")
+
+	burst.Store(4)
+	tb.clock.advance(10 * time.Second)
+	for range 4 {
+		require.NoError(t, emit(), "a higher burst applies at once")
+	}
+	require.ErrorIs(t, emit(), model.ErrEventRootRateLimited)
+}
+
+func TestRootActionCalls(t *testing.T) {
+	const originID = "originuseridoriginuserid12"
+	rootCall := func(tb *testBus, acting string) (*model.ActionCall, error) {
+		req := createItemRequest()
+		req.ActingUserID = acting
+		if _, err := tb.ExecuteAction(subscriberID, req, ""); err != nil {
+			return nil, err
+		}
+		calls := tb.hooks.actionCalls(publisherID)
+		return calls[len(calls)-1], nil
+	}
+
+	t.Run("an empty cause starts a new trace", func(t *testing.T) {
+		tb := newActionBus(t)
+		first, err := rootCall(tb, "")
+		require.NoError(t, err)
+		second, err := rootCall(tb, "")
+		require.NoError(t, err)
+
+		assert.NotEmpty(t, first.TraceID)
+		assert.NotEqual(t, first.TraceID, second.TraceID)
+		assert.Zero(t, first.Hop)
+		assert.Equal(t, model.ActingAsBot, first.ActingAs)
+		assert.Empty(t, first.OriginUserID)
+		claims, err := tb.causes.parse(first.Cause)
+		require.NoError(t, err)
+		assert.Equal(t, causeKindCall, claims.Kind)
+		assert.Equal(t, []string{subscriberID + ">" + publisherID + "/create_item"}, claims.Path)
+		assert.Empty(t, tb.hooks.audits)
+	})
+
+	t.Run("root calls share the rate limit of root emits", func(t *testing.T) {
+		tb := newActionBusWith(t, func(o *Options) {
+			o.Settings = func() Settings { return Settings{RootRate: 1, RootBurst: 2} }
+		})
+		require.NoError(t, tb.RegisterEvent(subscriberID, itemEvent("ping", "")))
+		require.NoError(t, tb.Emit(subscriberID, "ping", itemPayload("x"), "", nil))
+		_, err := rootCall(tb, "")
+		require.NoError(t, err)
+
+		_, err = rootCall(tb, "")
+		require.ErrorIs(t, err, model.ErrEventRootRateLimited)
+		require.ErrorIs(t, tb.Emit(subscriberID, "ping", itemPayload("x"), "", nil), model.ErrEventRootRateLimited)
+		assert.Equal(t, 2, tb.metrics.count("refusal:root_rate"))
+
+		_, err = tb.ExecuteAction(subscriberID, createItemRequest(), tb.deliveryCause(t, subscriberID, 0, ""))
+		require.NoError(t, err, "calls that continue a chain are not rate limited")
+	})
+
+	t.Run("a granted caller may start the chain on behalf of a user", func(t *testing.T) {
+		tb := newActionBus(t)
+		call, err := rootCall(tb, originID)
+		require.NoError(t, err)
+		assert.Equal(t, originID, call.ActingUserID)
+		assert.Equal(t, model.ActingAsOriginUser, call.ActingAs)
+		assert.Equal(t, originID, call.OriginUserID)
+		assert.Equal(t, subscriberID, call.OriginUserSetBy)
+		assert.Equal(t, []string{subscriberID + "/" + publisherID + "/create_item as " + originID + " in " + call.TraceID}, tb.hooks.audits)
+
+		claims, err := tb.causes.parse(call.Cause)
+		require.NoError(t, err)
+		assert.Equal(t, originID, claims.OriginUserID, "the target's emits keep the origin")
+		assert.Equal(t, subscriberID, claims.OriginBy)
+	})
+
+	t.Run("a caller without the grant may not", func(t *testing.T) {
+		tb := newActionBus(t)
+		tb.hooks.ungranted[subscriberID] = true
+		_, err := rootCall(tb, originID)
+		require.ErrorIs(t, err, model.ErrActingUserNotAllowed)
+		assert.Equal(t, 1, tb.metrics.count("refusal:origin_user"))
+		assert.Empty(t, tb.hooks.actionCalls(publisherID))
+		assert.Empty(t, tb.hooks.audits)
+
+		_, err = rootCall(tb, callerBotID)
+		require.NoError(t, err, "its own bot needs no grant")
+	})
+
+	t.Run("the user must be active", func(t *testing.T) {
+		tb := newActionBus(t)
+		tb.hooks.inactiveUsers[originID] = true
+		_, err := rootCall(tb, originID)
+		require.ErrorIs(t, err, model.ErrActingUserInvalid)
+		assert.Empty(t, tb.hooks.audits)
+	})
+}
+
 func TestCausesVerifyAcrossNodes(t *testing.T) {
 	key := func() []byte { return []byte("shared") }
 	nodeA := newTestBusWith(t, func(o *Options) { o.CauseKey = key })
@@ -251,6 +360,8 @@ func TestActingUserRules(t *testing.T) {
 		tb := newActionBus(t)
 		require.NoError(t, call(tb, originID))
 		assert.Equal(t, originID, acting(tb))
+		assert.Equal(t, model.ActingAsOriginUser, tb.hooks.actionCalls(publisherID)[0].ActingAs)
+		assert.Equal(t, originID, tb.hooks.actionCalls(publisherID)[0].OriginUserID)
 	})
 
 	t.Run("any other user is refused", func(t *testing.T) {
@@ -334,7 +445,16 @@ func TestRootOriginUser(t *testing.T) {
 		require.NoError(t, emit(tb, originID, ""))
 		d := waitForDeliveries(t, tb.hooks, subscriberID, 1)[0]
 		assert.Equal(t, originID, d.OriginUserID)
+		assert.Equal(t, publisherID, d.OriginUserSetBy)
 		assert.Equal(t, []string{publisherID + "/item_created as " + originID + " in " + d.TraceID}, tb.hooks.audits)
+	})
+
+	t.Run("only a plugin with the admin grant may name one", func(t *testing.T) {
+		tb := setup(t)
+		tb.hooks.ungranted[publisherID] = true
+		require.ErrorIs(t, emit(tb, originID, ""), model.ErrActingUserNotAllowed)
+		assert.Empty(t, tb.hooks.audits)
+		assert.Equal(t, 1, tb.metrics.count("refusal:origin_user"))
 	})
 
 	t.Run("the origin user must be active", func(t *testing.T) {
@@ -447,15 +567,15 @@ func TestSubscriberWorkers(t *testing.T) {
 
 	t.Run("options are clamped to the admin maximums", func(t *testing.T) {
 		tb := newTestBusWith(t, func(o *Options) {
-			o.Limits = Limits{MaxWorkers: 3, MaxQueueSize: 50}
+			o.Settings = func() Settings { return Settings{MaxWorkers: 3, MaxQueueSize: 50} }
 		})
 		tb.registerItemEvents(t)
 		subs := []model.EventSubscription{{ID: "s", Event: "*"}}
-		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: 10, QueueSize: 500}))
+		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: 8, QueueSize: 500}))
 		assert.Equal(t, queueOptions{size: 50, workers: 3}, tb.subs.subscribers[subscriberID].opts)
 
 		first := tb.subs.subscribers[subscriberID].queue
-		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: 10, QueueSize: 500}))
+		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: 8, QueueSize: 500}))
 		assert.Same(t, first, tb.subs.subscribers[subscriberID].queue, "unchanged options keep the queue")
 
 		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: 2}))

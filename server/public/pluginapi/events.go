@@ -11,14 +11,36 @@ import (
 	"github.com/mattermost/mattermost/server/public/pluginapi/events"
 )
 
-// EventHandler handles a delivery received through OnEvent.
-type EventHandler func(ctx *events.Context, d *model.EventDelivery)
+// ErrEventBusUnsupported is returned by the event and action helpers when the server the
+// plugin runs on has no plugin event bus.
+var ErrEventBusUnsupported = events.ErrUnsupported
+
+// eventBusSupport detects a server without the event bus API. Such a server answers the new RPC
+// methods with zero values, so registrations would silently look successful.
+type eventBusSupport struct {
+	once sync.Once
+	err  error
+}
+
+func (s *eventBusSupport) check(api plugin.API) error {
+	s.once.Do(func() {
+		if catalog, err := api.ListEventContributions(nil); err == nil && catalog == nil {
+			s.err = ErrEventBusUnsupported
+		}
+	})
+	return s.err
+}
+
+// EventHandler handles a delivery received through OnEvent. A returned error is reported as a
+// failed delivery.
+type EventHandler func(ctx *events.Context, d *model.EventDelivery) error
 
 // EventService exposes the plugin event bus: registering and subscribing to events, and
 // emitting events that start a chain. Events that continue a chain are emitted through the
 // Emit method of the context passed to an event or action handler.
 type EventService struct {
-	api plugin.API
+	api     plugin.API
+	support *eventBusSupport
 
 	mu      sync.RWMutex
 	handler EventHandler
@@ -28,6 +50,9 @@ type EventService struct {
 //
 // Minimum server version: 12.3
 func (e *EventService) RegisterGroup(group model.EventGroup) error {
+	if err := e.support.check(e.api); err != nil {
+		return err
+	}
 	return e.api.RegisterEventGroup(group)
 }
 
@@ -35,6 +60,9 @@ func (e *EventService) RegisterGroup(group model.EventGroup) error {
 //
 // Minimum server version: 12.3
 func (e *EventService) Register(event model.EventDescriptor) error {
+	if err := e.support.check(e.api); err != nil {
+		return err
+	}
 	return e.api.RegisterEvent(event)
 }
 
@@ -43,6 +71,9 @@ func (e *EventService) Register(event model.EventDescriptor) error {
 //
 // Minimum server version: 12.3
 func (e *EventService) SetSubscriptions(subs []model.EventSubscription, opts model.SubscriptionOptions) error {
+	if err := e.support.check(e.api); err != nil {
+		return err
+	}
 	return e.api.SetSubscriptions(subs, opts)
 }
 
@@ -50,7 +81,10 @@ func (e *EventService) SetSubscriptions(subs []model.EventSubscription, opts mod
 //
 // Minimum server version: 12.3
 func (e *EventService) Catalog() (*model.EventCatalog, error) {
-	return e.api.ListEventContributions()
+	if err := e.support.check(e.api); err != nil {
+		return nil, err
+	}
+	return e.api.ListEventContributions(nil)
 }
 
 // EmitRoot emits an event that starts a new chain. Use it only for events that originate
@@ -60,11 +94,11 @@ func (e *EventService) Catalog() (*model.EventCatalog, error) {
 // Inside an OnEvent or action handler, use ctx.Emit instead. It continues the current chain so
 // the server can enforce loop limits, whereas EmitRoot would restart them.
 //
-// To call an action from outside the bus, emit a root event the plugin subscribes to with
-// IncludeOwn, and call the action from that delivery with ctx.ExecuteAction.
-//
 // Minimum server version: 12.3
-func (e *EventService) EmitRoot(name string, payload events.Fields, opts *model.EmitOptions) error {
+func (e *EventService) EmitRoot(name string, payload events.Fields, opts *model.EmitOptions) (*model.EmitResult, error) {
+	if err := e.support.check(e.api); err != nil {
+		return nil, err
+	}
 	return e.api.EmitEvent(name, payload, "", opts)
 }
 
@@ -77,17 +111,17 @@ func (e *EventService) Handle(handler EventHandler) {
 
 // ServeEvent runs the handler for a delivery. Call it from the plugin's OnEvent hook:
 //
-//	func (p *Plugin) OnEvent(c *plugin.Context, d *model.EventDelivery) {
-//		p.client.Events.ServeEvent(c, d)
+//	func (p *Plugin) OnEvent(c *plugin.Context, d *model.EventDelivery) error {
+//		return p.client.Events.ServeEvent(c, d)
 //	}
 //
 // Deliveries may repeat, so dedupe on d.ID. Deliveries are dropped when no handler is set.
-func (e *EventService) ServeEvent(_ *plugin.Context, d *model.EventDelivery) {
+func (e *EventService) ServeEvent(_ *plugin.Context, d *model.EventDelivery) error {
 	e.mu.RLock()
 	handler := e.handler
 	e.mu.RUnlock()
 	if handler == nil {
-		return
+		return nil
 	}
-	handler(events.NewContext(e.api, d), d)
+	return handler(events.NewContext(e.api, d), d)
 }

@@ -21,6 +21,12 @@ const (
 	ActionTextMaxRunes = 1024
 	// ActionMaxBytes caps the JSON encoded action request or result.
 	ActionMaxBytes = 1 << 20
+	// ActionTimeoutMaxSeconds caps ActionDescriptor.TimeoutSeconds.
+	ActionTimeoutMaxSeconds = 300
+	// ActionAttributesMaxKeys caps the number of attributes on an action request.
+	ActionAttributesMaxKeys = 16
+	// ActionAttributeValueMaxBytes caps each attribute value on an action request.
+	ActionAttributeValueMaxBytes = 1024
 )
 
 var eventNamePattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
@@ -30,8 +36,8 @@ func IsValidEventName(name string) bool {
 	return eventNamePattern.MatchString(name)
 }
 
-// EventValueType is the closed set of types an event or action field may declare.
-// An empty value means text.
+// EventValueType is the set of types an event or action field may declare. An empty value
+// means text. More types may be added; consumers must ignore types they don't recognize.
 type EventValueType string
 
 const (
@@ -156,48 +162,34 @@ func (v *EventValue) Validate(declared EventValueType, textMaxRunes int, allowTe
 	return nil
 }
 
+// EventFieldFormat constrains a text value beyond its type. More formats may be added.
+type EventFieldFormat string
+
+// EventFieldFormatID requires a Mattermost ID, as checked by IsValidId.
+const EventFieldFormatID EventFieldFormat = "id"
+
 // EventField is one key an event payload, action input or action result declares.
 type EventField struct {
-	Key         string         `json:"key"`
-	Label       string         `json:"label"`
-	Type        EventValueType `json:"type,omitempty"`
-	Description string         `json:"description,omitempty"`
+	Key   string         `json:"key"`
+	Label string         `json:"label"`
+	Type  EventValueType `json:"type,omitempty"`
+	// Format constrains a text value. Unknown formats are rejected at registration.
+	Format      EventFieldFormat `json:"format,omitempty"`
+	Description string           `json:"description,omitempty"`
 }
 
-// Free-form text keys are blocked in event payloads so that message content can't leak to
-// every subscriber.
-var eventBlockedTextKeys = map[string]struct{}{
-	"summary": {}, "details": {}, "message": {}, "title": {}, "text": {},
-	"description": {}, "retrospective": {}, "task": {}, "username": {}, "email": {},
-	"old_value": {}, "new_value": {}, "old_value_display": {}, "new_value_display": {},
-}
-
-var eventReservedKeys = map[string]struct{}{
-	"pluginid": {}, "event": {}, "steps": {}, "vars": {}, "secrets": {},
-	"channelid": {}, "teamid": {}, "userid": {},
-}
-
-var eventIdentityKeys = map[string]struct{}{
-	"user_id": {}, "team_id": {}, "channel_id": {}, "run_id": {}, "playbook_id": {},
-	"page_id": {}, "post_id": {}, "item_id": {}, "comment_id": {}, "parent_id": {},
-}
-
-// IsEventBlockedKey reports whether key is free-form text that events can't carry.
-func IsEventBlockedKey(key string) bool {
-	_, ok := eventBlockedTextKeys[strings.ToLower(key)]
-	return ok
-}
-
-// IsEventReservedKey reports whether key is reserved for the automation runtime.
-func IsEventReservedKey(key string) bool {
-	_, ok := eventReservedKeys[strings.ToLower(key)]
-	return ok
-}
-
-// IsEventIdentityKey reports whether key names an entity ID, which events must declare as text.
-func IsEventIdentityKey(key string) bool {
-	_, ok := eventIdentityKeys[strings.ToLower(key)]
-	return ok
+func validateFieldFormat(field EventField) error {
+	switch field.Format {
+	case "":
+		return nil
+	case EventFieldFormatID:
+		if field.Type != EventTypeText {
+			return fmt.Errorf("field %q has format %q, which requires type text", field.Key, field.Format)
+		}
+		return nil
+	default:
+		return fmt.Errorf("field %q has unknown format %q", field.Key, field.Format)
+	}
 }
 
 // ValidateEventFields checks the fields an event declares and normalizes their types.
@@ -209,17 +201,11 @@ func ValidateEventFields(fields []EventField) error {
 			return err
 		}
 		field.Type = field.Type.Normalize()
-		if IsEventBlockedKey(field.Key) {
-			return fmt.Errorf("field %q is free-form text and is not allowed in events", field.Key)
-		}
-		if IsEventReservedKey(field.Key) {
-			return fmt.Errorf("field %q is reserved", field.Key)
-		}
 		if !field.Type.IsKnown() || field.Type == EventTypeTextarea {
 			return fmt.Errorf("field %q has type %q, which events do not allow", field.Key, field.Type)
 		}
-		if IsEventIdentityKey(field.Key) && field.Type != EventTypeText {
-			return fmt.Errorf("field %q must be text", field.Key)
+		if err := validateFieldFormat(*field); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -237,6 +223,9 @@ func ValidateActionFields(fields []EventField) error {
 		field.Type = field.Type.Normalize()
 		if !field.Type.IsKnown() {
 			return fmt.Errorf("field %q has unknown type %q", field.Key, field.Type)
+		}
+		if err := validateFieldFormat(*field); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -295,22 +284,43 @@ func FilterActionResults(fields []EventField, results map[string]EventValue) (ma
 	return out, nil
 }
 
+// ValidateActionAttributes checks the attributes of an action request: at most
+// ActionAttributesMaxKeys keys matching [a-z0-9_]{1,64}, each value at most
+// ActionAttributeValueMaxBytes.
+func ValidateActionAttributes(attributes map[string]string) error {
+	if len(attributes) > ActionAttributesMaxKeys {
+		return fmt.Errorf("%d attributes exceed the limit of %d", len(attributes), ActionAttributesMaxKeys)
+	}
+	for key, value := range attributes {
+		if !IsValidEventName(key) {
+			return fmt.Errorf("attribute key %q must match [a-z0-9_]{1,64}", key)
+		}
+		if len(value) > ActionAttributeValueMaxBytes {
+			return fmt.Errorf("attribute %q exceeds %d bytes", key, ActionAttributeValueMaxBytes)
+		}
+	}
+	return nil
+}
+
 func checkValues(fields []EventField, values map[string]EventValue, textMaxRunes int, allowTextarea, dropUndeclared bool) (map[string]EventValue, error) {
-	declared := make(map[string]EventValueType, len(fields))
+	declared := make(map[string]EventField, len(fields))
 	for _, field := range fields {
-		declared[field.Key] = field.Type
+		declared[field.Key] = field
 	}
 	out := make(map[string]EventValue, len(values))
 	for key, value := range values {
-		fieldType, ok := declared[key]
+		field, ok := declared[key]
 		if !ok {
 			if dropUndeclared {
 				continue
 			}
 			return nil, fmt.Errorf("field %q is not declared", key)
 		}
-		if err := value.Validate(fieldType, textMaxRunes, allowTextarea); err != nil {
+		if err := value.Validate(field.Type, textMaxRunes, allowTextarea); err != nil {
 			return nil, fmt.Errorf("field %q: %w", key, err)
+		}
+		if field.Format == EventFieldFormatID && !IsValidId(value.Text) {
+			return nil, fmt.Errorf("field %q must be an ID", key)
 		}
 		out[key] = value
 	}

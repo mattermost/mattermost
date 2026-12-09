@@ -2023,6 +2023,13 @@ type API interface {
 	// RegisterEventGroup registers a palette group for the calling plugin's events and actions.
 	// Registering a group with the same name again replaces it.
 	//
+	// Registering returns model.ErrEventBusDisabled while the event bus is off. The server calls
+	// OnConfigurationChange when it is turned on, so register from there as well as from
+	// OnActivate to pick it up without a restart. The same applies to RegisterEvent,
+	// RegisterAction and SetSubscriptions.
+	//
+	// Experimental: may change before GA.
+	//
 	// @tag EventBus
 	// Minimum server version: 12.3
 	RegisterEventGroup(group model.EventGroup) error
@@ -2031,12 +2038,16 @@ type API interface {
 	// the plugin must register that group first. Registering an event with the same name again
 	// replaces it.
 	//
+	// Experimental: may change before GA.
+	//
 	// @tag EventBus
 	// Minimum server version: 12.3
 	RegisterEvent(event model.EventDescriptor) error
 
 	// RegisterAction registers an action other plugins can call. The calling plugin must
 	// implement the OnActionCall hook. Registering an action with the same type again replaces it.
+	//
+	// Experimental: may change before GA.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3
@@ -2045,6 +2056,8 @@ type API interface {
 	// SetSubscriptions replaces the calling plugin's event subscriptions. The plugin must
 	// implement the OnEvent hook. Deliveries already queued for removed subscriptions are dropped.
 	//
+	// Experimental: may change before GA.
+	//
 	// @tag EventBus
 	// Minimum server version: 12.3
 	SetSubscriptions(subs []model.EventSubscription, opts model.SubscriptionOptions) error
@@ -2052,29 +2065,38 @@ type API interface {
 	// EmitEvent emits an event the calling plugin registered. It returns once the event is
 	// queued for subscribers, without waiting for them. Pass the cause from the delivery or
 	// action call that led to this emit, or an empty cause to start a new chain. A new chain may
-	// name an active origin user in opts; each such chain is audited. The server issues causes and binds each to one plugin; an invalid cause is refused. Plugins should
-	// normally use the pluginapi event helpers, which forward the cause automatically.
+	// name an active origin user in opts; each such chain is audited. The server issues causes
+	// and binds each to one plugin; an invalid cause is refused. Plugins should normally use the
+	// pluginapi event helpers, which forward the cause automatically.
+	//
+	// Experimental: may change before GA.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3
-	EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) error
+	EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error)
 
 	// ExecuteAction calls an action another plugin registered and returns its declared results.
-	// The cause must be the delivery cause of the event being handled; an empty cause or the
-	// cause of an action call is refused. Each delivery cause allows a limited number of calls.
-	// The acting user the target sees is the caller's bot, unless ActingUserID names the chain's
-	// origin user.
+	// Pass the cause from the delivery that led to this call, or an empty cause for a call that
+	// starts a new chain; the cause of an action call is refused. Each delivery cause allows a
+	// limited number of calls, and new chains share the EmitEvent root rate limit. The acting
+	// user the target sees is the caller's bot, unless ActingUserID names the chain's origin
+	// user. A call that runs past its timeout returns model.ErrActionTimeout.
+	//
+	// Experimental: may change before GA.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3
 	ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error)
 
-	// ListEventContributions returns every group registered on this node, with the events the
+	// ListEventContributions returns the groups registered on this node, with the events the
 	// calling plugin may subscribe to and the actions it may call. A plugin always sees its own.
+	// Pass nil options.
+	//
+	// Experimental: may change before GA.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3
-	ListEventContributions() (*model.EventCatalog, error)
+	ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error)
 }
 
 var handshake = plugin.HandshakeConfig{

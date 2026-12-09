@@ -8,6 +8,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 const (
@@ -15,14 +17,19 @@ const (
 	DefaultTraceEmitBudget = 256
 	DefaultTokenCallLimit  = 1000
 	DefaultTokenTTL        = 7 * 24 * time.Hour
-	DefaultRootRate        = 10.0
-	DefaultRootBurst       = 50
+	DefaultRootRate        = model.PluginSettingsDefaultEventBusRootRate
+	DefaultRootBurst       = model.PluginSettingsDefaultEventBusRootBurst
 
-	DefaultMaxQueueSize    = 1000
-	DefaultMaxWorkers      = 8
+	DefaultMaxQueueSize    = model.SubscriptionQueueSizeMax
+	DefaultMaxWorkers      = model.SubscriptionWorkersMax
 	DefaultMaxQueueBytes   = 16 << 20
 	DefaultDeliveryTimeout = 30 * time.Second
 	DefaultMaxStuckCalls   = 2
+
+	// DefaultActionTimeout is shorter than DefaultDeliveryTimeout, so a caller that waits on a
+	// hung action from OnEvent still returns before its own delivery times out.
+	DefaultActionTimeout       = 20 * time.Second
+	DefaultMaxStuckActionCalls = 4
 
 	// maxTrackedKeys caps the keys each counter remembers. When every key is live, the least
 	// charged are forgotten first, so a key that spent its limit is the last to start over.
@@ -38,13 +45,7 @@ type Limits struct {
 	// TokenCallLimit is the number of action calls one delivery token may make.
 	TokenCallLimit int
 	TokenTTL       time.Duration
-	// RootRate and RootBurst limit how fast one publisher may start traces, across all its events.
-	RootRate  float64
-	RootBurst int
 
-	// MaxQueueSize and MaxWorkers cap what a subscriber may request in its SubscriptionOptions.
-	MaxQueueSize int
-	MaxWorkers   int
 	// MaxQueueBytes caps the encoded payload bytes pending in one subscriber's queue.
 	MaxQueueBytes int64
 	// DeliveryTimeout is how long a worker waits for OnEvent before moving on.
@@ -52,6 +53,40 @@ type Limits struct {
 	// MaxStuckCalls is how many OnEvent calls per worker may be past their timeout before the
 	// subscriber's workers stop taking deliveries.
 	MaxStuckCalls int
+	// ActionTimeout is how long ExecuteAction waits for OnActionCall when the action doesn't set
+	// its own timeout.
+	ActionTimeout time.Duration
+	// MaxStuckActionCalls is how many OnActionCall calls to one target may be past their timeout
+	// before further calls to it are refused.
+	MaxStuckActionCalls int
+}
+
+// Settings are the limits an admin can change while the server runs. A zero field takes its
+// default.
+type Settings struct {
+	// MaxQueueSize and MaxWorkers cap what a subscriber may request in its SubscriptionOptions.
+	MaxQueueSize int
+	MaxWorkers   int
+	// RootRate and RootBurst limit how fast one plugin may start traces, by emitting or calling
+	// an action without a cause.
+	RootRate  float64
+	RootBurst int
+}
+
+func (s Settings) withDefaults() Settings {
+	if s.MaxQueueSize <= 0 {
+		s.MaxQueueSize = DefaultMaxQueueSize
+	}
+	if s.MaxWorkers <= 0 {
+		s.MaxWorkers = DefaultMaxWorkers
+	}
+	if s.RootRate <= 0 {
+		s.RootRate = DefaultRootRate
+	}
+	if s.RootBurst <= 0 {
+		s.RootBurst = DefaultRootBurst
+	}
+	return s
 }
 
 func (l Limits) withDefaults() Limits {
@@ -67,18 +102,6 @@ func (l Limits) withDefaults() Limits {
 	if l.TokenTTL <= 0 {
 		l.TokenTTL = DefaultTokenTTL
 	}
-	if l.RootRate <= 0 {
-		l.RootRate = DefaultRootRate
-	}
-	if l.RootBurst <= 0 {
-		l.RootBurst = DefaultRootBurst
-	}
-	if l.MaxQueueSize <= 0 {
-		l.MaxQueueSize = DefaultMaxQueueSize
-	}
-	if l.MaxWorkers <= 0 {
-		l.MaxWorkers = DefaultMaxWorkers
-	}
 	if l.MaxQueueBytes <= 0 {
 		l.MaxQueueBytes = DefaultMaxQueueBytes
 	}
@@ -87,6 +110,12 @@ func (l Limits) withDefaults() Limits {
 	}
 	if l.MaxStuckCalls <= 0 {
 		l.MaxStuckCalls = DefaultMaxStuckCalls
+	}
+	if l.ActionTimeout <= 0 {
+		l.ActionTimeout = DefaultActionTimeout
+	}
+	if l.MaxStuckActionCalls <= 0 {
+		l.MaxStuckActionCalls = DefaultMaxStuckActionCalls
 	}
 	return l
 }
@@ -178,30 +207,29 @@ type bucket struct {
 	last   time.Time
 }
 
-// rootLimiter is a token bucket per publisher.
+// rootLimiter is a token bucket per plugin. The rate and burst are passed on each call, so a
+// change to the settings applies at once.
 type rootLimiter struct {
 	mu      sync.Mutex
 	now     func() time.Time
-	rate    float64
-	burst   float64
 	buckets map[string]*bucket
 }
 
-func newRootLimiter(now func() time.Time, rate float64, burst int) *rootLimiter {
-	return &rootLimiter{now: now, rate: rate, burst: float64(burst), buckets: map[string]*bucket{}}
+func newRootLimiter(now func() time.Time) *rootLimiter {
+	return &rootLimiter{now: now, buckets: map[string]*bucket{}}
 }
 
-func (l *rootLimiter) allow(publisher string) bool {
+func (l *rootLimiter) allow(publisher string, rate float64, burst int) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	now := l.now()
 	b := l.buckets[publisher]
 	if b == nil {
-		b = &bucket{tokens: l.burst, last: now}
+		b = &bucket{tokens: float64(burst), last: now}
 		l.buckets[publisher] = b
 	}
-	b.tokens = min(l.burst, b.tokens+now.Sub(b.last).Seconds()*l.rate)
+	b.tokens = min(float64(burst), b.tokens+now.Sub(b.last).Seconds()*rate)
 	b.last = now
 	if b.tokens < 1 {
 		return false
@@ -214,4 +242,30 @@ func (l *rootLimiter) drop(publisher string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	delete(l.buckets, publisher)
+}
+
+// stuckCounter counts calls per plugin that are past their timeout and have not returned.
+type stuckCounter struct {
+	mu     sync.Mutex
+	counts map[string]int
+}
+
+func newStuckCounter() *stuckCounter {
+	return &stuckCounter{counts: map[string]int{}}
+}
+
+func (c *stuckCounter) add(pluginID string, delta int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if n := c.counts[pluginID] + delta; n > 0 {
+		c.counts[pluginID] = n
+	} else {
+		delete(c.counts, pluginID)
+	}
+}
+
+func (c *stuckCounter) count(pluginID string) int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.counts[pluginID]
 }

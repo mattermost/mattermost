@@ -6,6 +6,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -29,6 +30,15 @@ func newEventBus(ch *Channels, configure ...func(*eventbus.Options)) (*eventbus.
 				return *key
 			}
 			return nil
+		},
+		Settings: func() eventbus.Settings {
+			settings := ch.cfgSvc.Config().PluginSettings
+			return eventbus.Settings{
+				MaxQueueSize: model.SafeDereference(settings.EventBusMaxQueueSize),
+				MaxWorkers:   model.SafeDereference(settings.EventBusMaxWorkers),
+				RootRate:     float64(model.SafeDereference(settings.EventBusRootRate)),
+				RootBurst:    model.SafeDereference(settings.EventBusRootBurst),
+			}
 		},
 		Metrics: &eventBusMetrics{metrics: ch.srv.GetMetrics},
 	}
@@ -63,7 +73,11 @@ func (h *eventBusHooks) OnEvent(pluginID string, d *model.EventDelivery) error {
 	if err != nil {
 		return err
 	}
-	return hooks.OnEventWithRPCErr(&plugin.Context{}, d)
+	hookErr, err := hooks.OnEventWithRPCErr(&plugin.Context{}, d)
+	if err != nil {
+		return err
+	}
+	return hookErr
 }
 
 func (h *eventBusHooks) OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error) {
@@ -76,12 +90,12 @@ func (h *eventBusHooks) OnActionCall(pluginID string, call *model.ActionCall) (*
 	if !h.Implements(pluginID, plugin.OnActionCallID) {
 		return nil, fmt.Errorf("plugin %s does not implement OnActionCall", pluginID)
 	}
-	result, appErr, err := hooks.OnActionCallWithRPCErr(&plugin.Context{}, call)
+	result, hookErr, err := hooks.OnActionCallWithRPCErr(&plugin.Context{}, call)
 	if err != nil {
 		return nil, err
 	}
-	if appErr != nil {
-		return nil, appErr
+	if hookErr != nil {
+		return nil, hookErr
 	}
 	return result, nil
 }
@@ -119,6 +133,10 @@ func (h *eventBusHooks) BotUserID(pluginID string) (string, error) {
 func (h *eventBusHooks) UserIsActive(userID string) bool {
 	user, err := h.ch.srv.Store().User().Get(request.EmptyContext(h.ch.srv.Log()), userID)
 	return err == nil && user.DeleteAt == 0
+}
+
+func (h *eventBusHooks) CanActOnBehalf(pluginID string) bool {
+	return slices.Contains(h.ch.cfgSvc.Config().PluginSettings.EventBusActOnBehalfPluginIds, pluginID)
 }
 
 func (h *eventBusHooks) AuditActOnBehalf(pluginID, event, userID, traceID string) {
@@ -189,8 +207,11 @@ func (api *PluginAPI) SetSubscriptions(subs []model.EventSubscription, opts mode
 	return api.eventBus().SetSubscriptions(api.id, subs, opts)
 }
 
-func (api *PluginAPI) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) error {
-	return api.eventBus().Emit(api.id, name, payload, cause, opts)
+func (api *PluginAPI) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error) {
+	if err := api.eventBus().Emit(api.id, name, payload, cause, opts); err != nil {
+		return nil, err
+	}
+	return &model.EmitResult{}, nil
 }
 
 func (api *PluginAPI) ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error) {
@@ -201,6 +222,6 @@ func (api *PluginAPI) ExecuteAction(req *model.ActionRequest, cause model.EventC
 	return resp, nil
 }
 
-func (api *PluginAPI) ListEventContributions() (*model.EventCatalog, error) {
+func (api *PluginAPI) ListEventContributions(_ *model.EventCatalogOptions) (*model.EventCatalog, error) {
 	return api.eventBus().Catalog(api.id)
 }
