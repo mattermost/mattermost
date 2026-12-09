@@ -7787,10 +7787,6 @@
     "translation": "Nepavyksta išsiųsti pranešimo administratoriui."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm_final",
-    "translation": "Roboto paskyros @{{.BotUsername}} asmeninis prieigos raktas „{{.Description}}“ nustos galioti per 24 valandas. Atverkite **Integracijos > Robotų paskyros** ir sugeneruokite jį iš naujo, kol jis dar veikia."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.dm_final",
     "translation": "Jūsų asmeninis prieigos raktas „{{.Description}}“ nustos galioti per 24 valandas. Atverkite **Profilis > Saugumas** ir sugeneruokite jį iš naujo, kol jis dar veikia."
   },

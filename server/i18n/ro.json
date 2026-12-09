@@ -3500,22 +3500,6 @@
     "translation": "Mesajul de export al mesajului ExportFormat trebuie să fie unul dintre 'actiance', 'csv' sau 'globalrelay'."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
-    "translation": "Job de export mesaj ExportFormat este setat la 'globalrelay', dar lipsesc GlobalRelaySettings."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Mesajul de export GlobalRelaySettings.CustomerType trebuie să fie setat la unul dintre 'A9' sau 'A10'."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
-    "translation": "Mesajul de export de mesaje GlobalRelaySettings.EmailAddress trebuie setat la o adresă de e-mail validă."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "Mesajul de export al mesajului GlobalRelaySettings.SmtpPassword trebuie setat."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
     "translation": "Mesajul de export de mesaje GlobalRelaySettings.SmtpUsername trebuie setat."
   },
@@ -16634,10 +16618,6 @@
   {
     "id": "health.rule.cluster_not_licensed.message",
     "translation": "`ClusterSettings.Enable` este true, dar licența actuală nu include disponibilitatea ridicată, așa că serverul nu o pornește și fiecare nod rulează independent."
-  },
-  {
-    "id": "health.rule.cluster_not_licensed.remediation",
-    "translation": "Setați `ClusterSettings.Enable` la `false`, de exemplu cu `mmctl config set ClusterSettings.Enable false`, și rulați Mattermost pe un singur nod al aplicației. Cu această licență, Consola de sistem nu afișează pagina Valabilitate mare (disponibilitate ridicată). Pentru a rula totuși cu disponibilitate ridicată, treceți la o licență care o include."
   },
   {
     "id": "health.rule.cluster_not_licensed.title",
