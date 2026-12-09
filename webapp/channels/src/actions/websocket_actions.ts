@@ -1587,10 +1587,15 @@ function refetchPropertyFieldsWithJitter(groupName: string, field: PropertyField
             // A field's target_type is a plain string, which can't narrow to
             // one of the scope union's literal arms, hence the cast; the scope
             // is spread straight into the query, so both keys are sent.
+            // The cached bucket also holds fields of other targets (system
+            // fields beside a team-targeted one), which a one-target result
+            // would evict, so it merges; deletions arrive as their own events.
+            // A mount fetch of the same scope still in flight is superseded by
+            // this one and loses its replace until the next mount.
             doDispatch(fetchPropertyFields(groupName, field.object_type, {
                 targetType: field.target_type,
                 targetId: field.target_id,
-            } as PropertyFieldsScope));
+            } as PropertyFieldsScope, {replaceScope: false}));
         }, delay);
     };
 }
