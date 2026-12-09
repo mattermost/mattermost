@@ -66,7 +66,18 @@ export default class FilenameOverlay extends React.PureComponent<Props> {
         const trimmedFilename = trimFilename(fileName);
 
         let filenameOverlay;
-        if (compactDisplay) {
+        if (compactDisplay && !handleImageClick) {
+            filenameOverlay = (
+                <WithTooltip
+                    title={fileName}
+                >
+                    <span className='post-image__name'>
+                        <AttachmentIcon className='icon'/>
+                        <span className='post-image__filename'>{trimmedFilename}</span>
+                    </span>
+                </WithTooltip>
+            );
+        } else if (compactDisplay) {
             filenameOverlay = (
                 <WithTooltip
                     title={fileName}

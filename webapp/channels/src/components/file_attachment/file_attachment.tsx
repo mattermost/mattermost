@@ -324,7 +324,7 @@ export default function FileAttachment(props: Props) {
                 fileInfo={fileInfo}
                 compactDisplay={compactDisplay}
                 canDownload={props.canDownloadFiles}
-                handleImageClick={onAttachmentClick}
+                handleImageClick={props.disablePreview ? undefined : onAttachmentClick}
                 iconClass={'post-image__download'}
                 overrideGenerateFileDownloadUrl={props.overrideGenerateFileDownloadUrl}
             >
