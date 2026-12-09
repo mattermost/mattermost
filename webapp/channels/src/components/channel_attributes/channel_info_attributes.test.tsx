@@ -1063,6 +1063,37 @@ describe('ChannelInfoAttributes', () => {
                 expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
             });
 
+            test('still explains a refusal that comes back after a save of a different attribute went through', async () => {
+                let rejectFirstPatch: (err: unknown) => void = () => {};
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockImplementationOnce(() => new Promise((_resolve, reject) => {
+                        rejectFirstPatch = reject;
+                    })).
+                    mockResolvedValueOnce([]);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                const program = field('program', {options: [{id: 'opt_a', name: 'PROGRAM_A'}, {id: 'opt_b', name: 'PROGRAM_B'}]});
+                renderWithContext(
+                    <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                    mergeObjects(
+                        makeState([rankField({}), program], [value('level', 'opt_high'), value('program', 'opt_a')]),
+                        {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha', name: 'alpha', delete_at: 0}}}}},
+                    ),
+                );
+
+                await lower();
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'PROGRAM_B'}));
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: 'opt_b'}]));
+
+                await act(async () => {
+                    rejectFirstPatch(refusal);
+                });
+
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+            });
+
             test('another refusal keeps the error in the row', async () => {
                 jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue({server_error_id: 'app.property_value.bounds_violated.app_error'});
                 const readSpy = jest.spyOn(Client4, 'getPropertyBoundsBreaches');
