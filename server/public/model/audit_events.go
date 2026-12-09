@@ -344,7 +344,6 @@ const (
 	AuditEventGetPostsByIds                      = "getPostsByIds"                      // get posts by ids
 	AuditEventGetThreadForUser                   = "getThreadForUser"                   // get thread for user
 	AuditEventLocalDeletePost                    = "localDeletePost"                    // delete post locally
-	AuditEventMoveThread                         = "moveThread"                         // move thread and replies to different channel
 	AuditEventNotificationAck                    = "notificationAck"                    // notification ack
 	AuditEventPatchPost                          = "patchPost"                          // update post meta properties
 	AuditEventRestorePostVersion                 = "restorePostVersion"                 // restore post to previous version
