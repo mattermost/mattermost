@@ -363,6 +363,36 @@ describe('a translation run', () => {
         }
     });
 
+    test('planning again drops the answers whose glossary terms changed', () => {
+        const replan = () => repo.run('plan_translations.mjs', workdir, '--base', base);
+        const answers = path.join(workdir, 'translations', 'ru', 'all.json');
+        const add = (rel, entry) => repo.write(rel, json({...JSON.parse(repo.read(rel)), 'save changes': entry}));
+        const glossary = (target) => {
+            repo.git('checkout', '-q', '--', 'i18n/glossary');
+            add('i18n/glossary/en.json', {definition: 'The button that stores a form.', partOfSpeech: 'verb', doNotTranslate: false});
+            add('i18n/glossary/ru.json', {target});
+        };
+        glossary('Сохранить изменения');
+        try {
+            assert.equal(replan().status, 0);
+            payload('ru', ruPayload);
+            glossary('Применить изменения');
+            const r = replan();
+            assert.equal(r.status, 0, r.stderr);
+            assert.match(r.stdout, /kept 5 answer\(s\) from the last plan, and dropped 1 whose worklist item changed/);
+            const kept = JSON.parse(fs.readFileSync(answers, 'utf8'));
+            assert.equal(kept.webapp['app.new'], undefined);
+            assert.equal(kept.webapp['app.reword'], ruPayload.webapp['app.reword']);
+            const todo = JSON.parse(fs.readFileSync(path.join(workdir, 'remaining', 'ru', '01.json'), 'utf8'));
+            assert.deepEqual(Object.keys(todo.webapp), ['app.new']);
+            assert.equal(todo.webapp['app.new'].terms[0].target, 'Применить изменения');
+        } finally {
+            repo.git('checkout', '-q', '--', 'i18n/glossary');
+            assert.equal(replan().status, 0);
+            payload('ru', ruPayload);
+        }
+    });
+
     test('planning again survives a malformed answer file, and keeps the rest', () => {
         const replan = () => repo.run('plan_translations.mjs', workdir, '--base', base);
         payload('ru', {...ruPayload, notes: null});
