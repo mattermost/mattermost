@@ -46,6 +46,7 @@ interface State extends BaseState {
 
 type Props = BaseProps & {
     config: AdminConfig;
+    isCurrentUserSystemAdmin?: boolean;
 };
 
 export const messages = defineMessages({
@@ -245,6 +246,8 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
     }
 
     renderSettings = () => {
+        const connectionDisabled = this.props.isDisabled || !this.props.isCurrentUserSystemAdmin || !this.state.enableIndexing;
+
         return (
             <SettingsGroup>
                 <BooleanSetting
@@ -288,7 +291,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.backend}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Backend')}
                 />
@@ -314,7 +317,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.connectionUrl}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ConnectionURL')}
                 />
@@ -334,7 +337,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.ca}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.CA')}
                 />
@@ -354,7 +357,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.clientCert}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ClientCert')}
                 />
@@ -374,7 +377,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.clientKey}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ClientKey')}
                 />
@@ -383,7 +386,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     label={<FormattedMessage {...messages.skipTLSVerificationTitle}/>}
                     helpText={<FormattedMessage {...messages.skipTLSVerificationDescription}/>}
                     value={this.state.skipTLSVerification}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.SkipTLSVerification')}
                 />
@@ -393,7 +396,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     placeholder={defineMessage({id: 'admin.elasticsearch.usernameExample', defaultMessage: 'E.g.: "elastic"'})}
                     helpText={<FormattedMessage {...messages.usernameDescription}/>}
                     value={this.state.username}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Username')}
                 />
@@ -403,7 +406,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     placeholder={defineMessage({id: 'admin.elasticsearch.password', defaultMessage: 'E.g.: "yourpassword"'})}
                     helpText={<FormattedMessage {...messages.passwordDescription}/>}
                     value={this.state.password}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Password')}
                 />
@@ -412,7 +415,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     label={<FormattedMessage {...messages.sniffTitle}/>}
                     helpText={<FormattedMessage {...messages.sniffDescription}/>}
                     value={this.state.sniff}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Sniff')}
                 />
