@@ -42,6 +42,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(container).toMatchSnapshot();
@@ -71,6 +72,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(container).toMatchSnapshot();
@@ -100,6 +102,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(container).toMatchSnapshot();
@@ -129,6 +132,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(screen.getByText('Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.')).toBeInTheDocument();
@@ -158,6 +162,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(screen.queryByText('Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.')).not.toBeInTheDocument();
@@ -187,6 +192,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
 
