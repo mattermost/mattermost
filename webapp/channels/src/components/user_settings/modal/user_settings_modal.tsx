@@ -156,7 +156,9 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
 
         // Cancel any ongoing notification sound, if any (from DesktopNotificationSettings)
         stopTryNotificationRing();
-        this.setState({show: false});
+
+        // Discard the active editor as soon as the close is confirmed, before the modal fades out.
+        this.setState({show: false, active_section: ''});
     };
 
     // called after the dialog is fully hidden and faded out
@@ -358,6 +360,7 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
                 id='accountSettingsModal'
                 className='a11y__modal settings-modal UserSettingsModal'
                 show={this.state.show}
+                preventClose={true}
                 onHide={this.handleHide}
                 onExited={this.handleHidden}
                 ariaLabel={modalTitle}
