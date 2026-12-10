@@ -498,7 +498,15 @@ export function Menu(props: Props) {
         }
 
         const isNativeTrigger = MenuButtonComponent === 'button' || MenuButtonComponent === 'div';
-        const customTriggerProps = isNativeTrigger ? undefined : {count: props.menuButton.count, unreadBadge: props.menuButton.unreadBadge};
+        let customTriggerProps: Pick<MenuButtonComponentProps, 'count' | 'unreadBadge'> | undefined;
+        if (!isNativeTrigger) {
+            customTriggerProps = {count: props.menuButton.count};
+
+            // Custom triggers may spread unknown props onto the DOM, so only pass the badge when it is used.
+            if (props.menuButton.unreadBadge !== undefined) {
+                customTriggerProps.unreadBadge = props.menuButton.unreadBadge;
+            }
+        }
 
         const triggerElement = (
             <MenuButtonComponent
