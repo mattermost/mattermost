@@ -669,5 +669,25 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             expect(await screen.findByText('conversion refused')).toBeInTheDocument();
             expect(deleteChannel).not.toHaveBeenCalled();
         });
+
+        test('does not repeat an applied privacy change when retrying a failed archive', async () => {
+            const deleteChannel = jest.fn().
+                mockResolvedValueOnce({error: {message: 'archive failed'}}).
+                mockResolvedValueOnce({data: true});
+            const {updateChannelPrivacy} = renderDetails(testChannel, {deleteChannel});
+
+            await userEvent.click(screen.getByRole('button', {name: 'Private'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+            expect(await screen.findByText('archive failed')).toBeInTheDocument();
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+
+            await waitFor(() => expect(deleteChannel).toHaveBeenCalledTimes(2));
+            expect(updateChannelPrivacy).toHaveBeenCalledTimes(1);
+        });
     });
 });
