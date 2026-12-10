@@ -18,6 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jonboulle/clockwork"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/httpservice"
@@ -69,7 +70,10 @@ type PlatformService struct {
 	limitedClientConfig  atomic.Value
 	auditLoggingActive   atomic.Pointer[func() bool]
 
-	multiAuthPolicy atomic.Bool
+	multiAuthPolicy       atomic.Bool
+	sessionEndChecker     atomic.Pointer[func(*model.Session) string]
+	sessionPolicyClock    atomic.Pointer[clockwork.Clock]
+	sessionPolicyInterval atomic.Int64
 
 	isFirstUserAccountLock sync.Mutex
 	isFirstUserAccount     atomic.Bool

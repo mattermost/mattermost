@@ -47,6 +47,7 @@ func (ps *PlatformService) CreateSessionWithinLimit(rctx request.CTX, session *m
 		ps.ClearUserSessionCache(session.UserId)
 		for _, s := range ended {
 			ps.invalidateSessionAttributes(s.Id)
+			ps.CloseWebConnsForSession(s.UserId, s.Id)
 		}
 	}
 
@@ -259,6 +260,9 @@ func (ps *PlatformService) RevokeSession(rctx request.CTX, session *model.Sessio
 
 	ps.ClearUserSessionCache(session.UserId)
 	ps.invalidateSessionAttributes(session.Id)
+	if ps.MultiAuthPolicyEnabled() {
+		ps.CloseWebConnsForSession(session.UserId, session.Id)
+	}
 
 	return nil
 }

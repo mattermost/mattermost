@@ -473,10 +473,6 @@ func (a *App) SetExtraSessionProps(session *model.Session, newProps map[string]s
 // A new ExpiresAt is only written if enough time has elapsed since last update.
 // Returns true only if the session was extended.
 func (a *App) ExtendSessionExpiryIfNeeded(rctx request.CTX, session *model.Session) bool {
-	if session == nil || session.IsExpired() || isEmergencyAccessSession(session) {
-		return false
-	}
-
 	if session == nil || session.IsExpired() || session.IsScoped() || isEmergencyAccessSession(session) {
 		return false
 	}
