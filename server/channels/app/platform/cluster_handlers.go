@@ -17,6 +17,7 @@ func (ps *PlatformService) RegisterClusterHandlers() {
 	ps.clusterIFace.RegisterClusterMessageHandler(model.ClusterEventUpdateStatus, ps.ClusterUpdateStatusHandler)
 	ps.clusterIFace.RegisterClusterMessageHandler(model.ClusterEventInvalidateAllCaches, ps.ClusterInvalidateAllCachesHandler)
 	ps.clusterIFace.RegisterClusterMessageHandler(model.ClusterEventInvalidateWebConnCacheForUser, ps.clusterInvalidateWebConnSessionCacheForUserHandler)
+	ps.clusterIFace.RegisterClusterMessageHandler(model.ClusterEventCloseWebConns, ps.clusterCloseWebConnsHandler)
 	ps.clusterIFace.RegisterClusterMessageHandler(model.ClusterEventBusyStateChanged, ps.clusterBusyStateChgHandler)
 	ps.clusterIFace.RegisterClusterMessageHandler(model.ClusterEventUpdateSessionAttributes, ps.ClusterUpdateSessionAttributesHandler)
 	ps.clusterIFace.RegisterClusterMessageHandler(model.ClusterEventClearSessionCacheForUser, ps.clusterClearSessionCacheForUserHandler)
@@ -185,4 +186,13 @@ func (ps *PlatformService) InvalidateAllCaches() *model.AppError {
 	}
 
 	return nil
+}
+
+func (ps *PlatformService) clusterCloseWebConnsHandler(msg *model.ClusterMessage) {
+	var req closeWebConnsMsg
+	if err := json.Unmarshal(msg.Data, &req); err != nil {
+		ps.logger.Warn("Failed to decode closeWebConnsMsg from cluster", mlog.Err(err))
+		return
+	}
+	ps.closeWebConnsLocal(req)
 }

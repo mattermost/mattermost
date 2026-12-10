@@ -162,6 +162,7 @@ func (a *App) UpdateSessionPolicy(rctx request.CTX, policy *model.SessionPolicy)
 		return nil, model.NewAppError(where, "app.session_policy.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	a.sessionPoliciesChanged(rctx)
+	a.Srv().Platform().RevalidateWebConnsForSessionPolicy(updated.Id)
 	return sessionpolicy.WithConfigValues(updated, a.Config(), a.Srv().platform.GetEnvironmentOverrides()), nil
 }
 
@@ -186,6 +187,7 @@ func (a *App) DeleteSessionPolicy(rctx request.CTX, id string) error {
 		return model.NewAppError(where, "app.session_policy.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	a.sessionPoliciesChanged(rctx)
+	a.Srv().Platform().RevalidateWebConnsForSessionPolicy(id)
 	return nil
 }
 

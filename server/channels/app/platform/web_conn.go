@@ -164,6 +164,7 @@ type WebConn struct {
 
 	sendClosed           atomic.Bool
 	authChallengeHandled atomic.Bool
+	closeCode            atomic.Int32
 
 	// reuseCount indicates how many times this connection has been reused.
 	// This is used to differentiate between a fresh connection and
@@ -173,6 +174,7 @@ type WebConn struct {
 	reuseCount   int
 	sessionToken atomic.Value
 	session      atomic.Pointer[webConnSession]
+	sessionMeta  atomic.Pointer[webConnSessionMeta]
 	connectionID atomic.Value
 
 	// The client type behind the connection (i.e. web, desktop or mobile)
@@ -478,6 +480,12 @@ func (wc *WebConn) GetSession() *model.Session {
 	return nil
 }
 
+type webConnSessionMeta struct {
+	sessionID       string
+	sessionPolicyID string
+	signedInAt      int64
+}
+
 // SetSession sets the session of the connection.
 func (wc *WebConn) SetSession(s *model.Session) {
 	if s == nil {
@@ -492,11 +500,46 @@ func (wc *WebConn) SetSession(s *model.Session) {
 		logger = wc.Platform.logger
 	}
 
+	signedInAt := s.SignedInAt
+	if signedInAt == 0 {
+		signedInAt = s.CreateAt
+	}
+	wc.sessionMeta.Store(&webConnSessionMeta{
+		sessionID:       s.Id,
+		sessionPolicyID: s.SessionPolicyId,
+		signedInAt:      signedInAt,
+	})
+
 	wc.session.Store(&webConnSession{
 		session: s,
 		roles:   s.GetUserRoles(),
 		rctx:    request.EmptyContext(logger).WithSession(s),
 	})
+}
+
+func (wc *WebConn) SessionID() string {
+	if m := wc.sessionMeta.Load(); m != nil {
+		return m.sessionID
+	}
+	return ""
+}
+
+func (wc *WebConn) SessionPolicyID() string {
+	if m := wc.sessionMeta.Load(); m != nil {
+		return m.sessionPolicyID
+	}
+	return ""
+}
+
+func (wc *WebConn) SignedInAt() int64 {
+	if m := wc.sessionMeta.Load(); m != nil {
+		return m.signedInAt
+	}
+	return 0
+}
+
+func (wc *WebConn) SetCloseCode(code int) {
+	wc.closeCode.Store(int32(code))
 }
 
 // getSessionRoles returns the role names of the connection's session, parsed once at SetSession time.
@@ -714,7 +757,11 @@ func (wc *WebConn) writePump() {
 		select {
 		case msg, ok := <-wc.send:
 			if !ok {
-				if err := wc.writeMessageBuf(websocket.CloseMessage, []byte{}); err != nil {
+				var closePayload []byte
+				if code := wc.closeCode.Load(); code != 0 {
+					closePayload = websocket.FormatCloseMessage(int(code), "session_expired")
+				}
+				if err := wc.writeMessageBuf(websocket.CloseMessage, closePayload); err != nil {
 					wc.logSocketErr("websocket.send", err)
 				}
 				return

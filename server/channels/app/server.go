@@ -623,6 +623,9 @@ func NewServer(options ...Option) (*Server, error) {
 	if authenticationPolicyInterface != nil {
 		s.AuthenticationPolicy = authenticationPolicyInterface(app)
 	}
+	s.platform.SetSessionEndChecker(func(session *model.Session) string {
+		return New(ServerConnector(s.Channels())).sessionEndReason(session)
+	})
 	if err = s.setupMultiAuthPolicySettings(); err != nil {
 		return nil, err
 	}

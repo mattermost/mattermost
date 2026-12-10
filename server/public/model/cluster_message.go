@@ -23,6 +23,7 @@ const (
 	ClusterEventInvalidateCacheForChannelGuestCount         ClusterEvent = "inv_channel_guest_count"
 	ClusterEventInvalidateCacheForUser                      ClusterEvent = "inv_user"
 	ClusterEventInvalidateWebConnCacheForUser               ClusterEvent = "inv_user_teams"
+	ClusterEventCloseWebConns                               ClusterEvent = "close_web_conns"
 	ClusterEventClearSessionCacheForUser                    ClusterEvent = "clear_session_user"
 	ClusterEventInvalidateCacheForRoles                     ClusterEvent = "inv_roles"
 	ClusterEventInvalidateCacheForRolePermissions           ClusterEvent = "inv_role_permissions"

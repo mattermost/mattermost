@@ -5,6 +5,7 @@ package platform
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"hash/maphash"
 	"iter"
@@ -17,6 +18,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jonboulle/clockwork"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -26,6 +29,7 @@ import (
 const (
 	broadcastQueueSize         = 4096
 	inactiveConnReaperInterval = 5 * time.Minute
+	sessionPolicyCheckInterval = 1 * time.Minute
 )
 
 type SuiteIFace interface {
@@ -97,6 +101,13 @@ type webConnHasUserMessage struct {
 	result chan bool
 }
 
+type closeWebConnsMsg struct {
+	SessionID       string `json:"session_id,omitempty"`
+	UserID          string `json:"user_id,omitempty"`
+	SessionPolicyID string `json:"session_policy_id,omitempty"`
+	CheckOnly       bool   `json:"check_only,omitempty"`
+}
+
 var hubSemaphoreCount = runtime.NumCPU() * 4
 
 // Hub is the central place to manage all websocket connections in the server.
@@ -123,6 +134,7 @@ type Hub struct {
 	checkConn          chan *webConnCheckMessage
 	connCount          chan *webConnCountMessage
 	hasUser            chan *webConnHasUserMessage
+	closeConns         chan closeWebConnsMsg
 	broadcastHooks     map[string]BroadcastHook
 
 	// Hub-specific semaphore for limiting concurrent goroutines
@@ -153,6 +165,7 @@ func newWebHub(ps *PlatformService) *Hub {
 		checkConn:          make(chan *webConnCheckMessage),
 		connCount:          make(chan *webConnCountMessage),
 		hasUser:            make(chan *webConnHasUserMessage),
+		closeConns:         make(chan closeWebConnsMsg, 128),
 		hubSemaphore:       make(chan struct{}, hubSemaphoreCount),
 	}
 }
@@ -706,6 +719,9 @@ func (h *Hub) Start() {
 		ticker := time.NewTicker(inactiveConnReaperInterval)
 		defer ticker.Stop()
 
+		policyTicker := h.platform.sessionPolicyClockOrReal().NewTicker(h.platform.sessionPolicyCheckPeriod())
+		defer policyTicker.Stop()
+
 		connIndex := newHubConnectionIndex(inactiveConnReaperInterval, h.platform.hubChannelIteration)
 
 		for {
@@ -742,6 +758,49 @@ func (h *Hub) Start() {
 				req.result <- connIndex.HasUser(req.userID)
 			case <-ticker.C:
 				connIndex.RemoveInactiveConnections()
+			case <-policyTicker.Chan():
+				if h.platform.MultiAuthPolicyEnabled() {
+					var toClose []*WebConn
+					for conn := range connIndex.All() {
+						if sess := conn.GetSession(); sess != nil && h.platform.checkSessionEnd(sess) != "" {
+							toClose = append(toClose, conn)
+						}
+					}
+					for _, conn := range toClose {
+						closeConnSessionExpired(connIndex, conn)
+					}
+				}
+			case req := <-h.closeConns:
+				var toClose []*WebConn
+				shouldClose := func(conn *WebConn) bool {
+					if req.SessionID != "" && conn.SessionID() != req.SessionID {
+						return false
+					}
+					if req.SessionPolicyID != "" && conn.SessionPolicyID() != req.SessionPolicyID {
+						return false
+					}
+					if req.CheckOnly {
+						sess := conn.GetSession()
+						return sess != nil && h.platform.checkSessionEnd(sess) != ""
+					}
+					return true
+				}
+				if req.UserID != "" {
+					for conn := range connIndex.ForUser(req.UserID) {
+						if shouldClose(conn) {
+							toClose = append(toClose, conn)
+						}
+					}
+				} else {
+					for conn := range connIndex.All() {
+						if shouldClose(conn) {
+							toClose = append(toClose, conn)
+						}
+					}
+				}
+				for _, conn := range toClose {
+					closeConnSessionExpired(connIndex, conn)
+				}
 			case webConnReg := <-h.register:
 				if webConnReg.conn.sendClosed.Load() {
 					continue
@@ -988,6 +1047,117 @@ func closeAndRemoveConn(connIndex *hubConnectionIndex, conn *WebConn) {
 	}
 	close(conn.send)
 	connIndex.Remove(conn)
+}
+
+func closeConnSessionExpired(connIndex *hubConnectionIndex, conn *WebConn) {
+	conn.SetCloseCode(model.WebSocketCloseSessionExpired)
+	closeAndRemoveConn(connIndex, conn)
+}
+
+func (ps *PlatformService) SetSessionEndChecker(fn func(*model.Session) string) {
+	if fn == nil {
+		ps.sessionEndChecker.Store(nil)
+		return
+	}
+	ps.sessionEndChecker.Store(&fn)
+}
+
+func (ps *PlatformService) checkSessionEnd(session *model.Session) string {
+	fn := ps.sessionEndChecker.Load()
+	if fn == nil || *fn == nil {
+		return ""
+	}
+	return (*fn)(session)
+}
+
+func (ps *PlatformService) SetSessionPolicyClock(clock clockwork.Clock, interval time.Duration) {
+	if clock == nil {
+		ps.sessionPolicyClock.Store(nil)
+	} else {
+		ps.sessionPolicyClock.Store(&clock)
+	}
+	ps.sessionPolicyInterval.Store(int64(interval))
+}
+
+func (ps *PlatformService) sessionPolicyClockOrReal() clockwork.Clock {
+	if c := ps.sessionPolicyClock.Load(); c != nil && *c != nil {
+		return *c
+	}
+	return clockwork.NewRealClock()
+}
+
+func (ps *PlatformService) sessionPolicyCheckPeriod() time.Duration {
+	if d := time.Duration(ps.sessionPolicyInterval.Load()); d > 0 {
+		return d
+	}
+	return sessionPolicyCheckInterval
+}
+
+func (ps *PlatformService) closeWebConnsLocal(req closeWebConnsMsg) {
+	if req.UserID != "" {
+		if hub := ps.GetHubForUserId(req.UserID); hub != nil {
+			select {
+			case hub.closeConns <- req:
+			case <-hub.stop:
+			}
+		}
+		return
+	}
+	for _, hub := range ps.hubs {
+		if hub == nil {
+			continue
+		}
+		select {
+		case hub.closeConns <- req:
+		case <-hub.stop:
+		}
+	}
+}
+
+func (ps *PlatformService) broadcastCloseWebConns(req closeWebConnsMsg) {
+	ps.closeWebConnsLocal(req)
+	if ps.clusterIFace == nil {
+		return
+	}
+	data, err := json.Marshal(req)
+	if err != nil {
+		ps.Log().Error("Failed to marshal closeWebConnsMsg", mlog.Err(err))
+		return
+	}
+	ps.clusterIFace.SendClusterMessage(&model.ClusterMessage{
+		Event:            model.ClusterEventCloseWebConns,
+		SendType:         model.ClusterSendBestEffort,
+		WaitForAllToSend: false,
+		Data:             data,
+	})
+}
+
+func (ps *PlatformService) CloseWebConnsForSession(userID, sessionID string) {
+	if sessionID == "" {
+		return
+	}
+	ps.broadcastCloseWebConns(closeWebConnsMsg{UserID: userID, SessionID: sessionID})
+}
+
+func (ps *PlatformService) CloseWebConnsForUser(userID string) {
+	if userID == "" {
+		return
+	}
+	ps.broadcastCloseWebConns(closeWebConnsMsg{UserID: userID})
+}
+
+func (ps *PlatformService) CloseWebConnsForSessionPolicy(sessionPolicyID string) {
+	if sessionPolicyID == "" {
+		return
+	}
+	ps.broadcastCloseWebConns(closeWebConnsMsg{SessionPolicyID: sessionPolicyID})
+}
+
+func (ps *PlatformService) RevalidateWebConnsForSessionPolicy(sessionPolicyID string) {
+	if sessionPolicyID == "" {
+		return
+	}
+	ps.broadcastCloseWebConns(closeWebConnsMsg{SessionPolicyID: sessionPolicyID, CheckOnly: true})
 }
 
 // hubConnectionIndex provides fast addition, removal, and iteration of web connections.

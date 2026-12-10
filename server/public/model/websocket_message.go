@@ -13,6 +13,10 @@ import (
 
 type WebsocketEventType string
 
+// WebSocketCloseSessionExpired is a non-reconnecting close code sent when a
+// connection's session has ended so clients stop retrying and show sign-in.
+const WebSocketCloseSessionExpired = 4001
+
 const (
 	WebsocketEventTyping                              WebsocketEventType = "typing"
 	WebsocketEventPosted                              WebsocketEventType = "posted"
