@@ -1,7 +1,8 @@
 .PasskeyEnrollmentPage {
     display: flex;
     flex: 1;
-    align-items: center;
+    align-items: flex-start;
+    padding-top: 80px;
 }
 
 .PasskeyEnrollmentPage__content {
@@ -24,8 +25,18 @@
     width: 100%;
 }
 
+// Pushes the buttons after Skip to the right edge; a lone Skip (an error that ends the page) stays centered.
+// Stacked below 700px, the full-width buttons leave the margin no room to act.
+.PasskeyEnrollmentPage__skip:not(:last-child) {
+    margin-right: auto;
+}
+
 // Same breakpoint as ColumnLayout; the mobile app opens this page in a phone browser.
 @media screen and (max-width: 699px) {
+    .PasskeyEnrollmentPage {
+        padding-top: 40px;
+    }
+
     .PasskeyEnrollmentPage__actions {
         flex-direction: column;
 
