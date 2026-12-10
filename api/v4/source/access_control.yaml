@@ -979,12 +979,8 @@
         - access control
       summary: Get delegated admin actions for the current user
       description: |
-        Returns the registered admin actions the current session user is
-        permitted to exercise, along with the subset of each action's
-        permissions they hold. Role grants are combined with permission
-        policies when attribute-based access control is active. Results are for
-        rendering System Console visibility only; protected endpoints
-        re-evaluate on each request.
+        Returns the registered admin actions and permissions the current user is
+        permitted to use for System Console visibility.
 
         __Minimum server version__: 12.3
 
