@@ -31,8 +31,12 @@ export function byChannelId(state: ChannelBookmarksState['byChannelId'] = {}, ac
     case ChannelBookmarkTypes.RECEIVED_BOOKMARKS_SINCE: {
         const channelId: Channel['id'] = action.data.channelId;
         const bookmarks: ChannelBookmark[] = action.data.bookmarks;
+        const removedIds: Array<ChannelBookmark['id']> = action.data.removedIds;
 
-        const channelNextState = action.data.replace ? {} : {...state[channelId]};
+        const channelNextState = {...state[channelId]};
+        for (const id of removedIds) {
+            Reflect.deleteProperty(channelNextState, id);
+        }
         for (const bookmark of bookmarks) {
             if (bookmark.delete_at) {
                 Reflect.deleteProperty(channelNextState, bookmark.id);

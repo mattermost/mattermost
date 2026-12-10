@@ -111,13 +111,16 @@ export function fetchChannelBookmarks(channelId: string): ActionFuncAsync<Channe
         try {
             bookmarks = await Client4.getChannelBookmarks(channelId, syncedAt ? syncedAt + 1 : undefined);
 
-            // Without a sync point the response is the full list, so it replaces the cache,
-            // unless the cache changed while the request was in flight.
-            const replace = !syncedAt && getChannelBookmarks(getState(), channelId) === cachedBookmarks;
+            // Without a sync point the response is the full list, so cached bookmarks it leaves out are removed,
+            // unless they were added or changed while the request was in flight.
+            const currentBookmarks = getChannelBookmarks(getState(), channelId);
+            const receivedIds = new Set(bookmarks.map((bookmark) => bookmark.id));
+            const removedIds = syncedAt ? [] : Object.keys(currentBookmarks).
+                filter((id) => !receivedIds.has(id) && currentBookmarks[id] === cachedBookmarks[id]);
 
             dispatch({
                 type: ChannelBookmarkTypes.RECEIVED_BOOKMARKS_SINCE,
-                data: {channelId, bookmarks, replace},
+                data: {channelId, bookmarks, removedIds},
             });
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);

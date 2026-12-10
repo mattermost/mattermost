@@ -76,7 +76,7 @@ describe('Actions.ChannelBookmarks', () => {
             expect(getSyncedAt(store)).toBe(syncedAt);
         });
 
-        test('keeps a bookmark received while the first fetch is in flight', async () => {
+        test('removes missing bookmarks but keeps one received while the first fetch is in flight', async () => {
             const store = createStore();
             const created = {...kept, id: 'created', create_at: 4, update_at: 4};
             nock(Client4.getBaseRoute()).
@@ -88,7 +88,7 @@ describe('Actions.ChannelBookmarks', () => {
 
             await store.dispatch(fetchChannelBookmarks('channel1'));
 
-            expect(getChannelBookmarks(store.getState(), 'channel1')[created.id]).toEqual(created);
+            expect(getChannelBookmarks(store.getState(), 'channel1')).toEqual({[kept.id]: kept, [created.id]: created});
         });
 
         test('requests changes since the last fetch and removes deleted bookmarks', async () => {
