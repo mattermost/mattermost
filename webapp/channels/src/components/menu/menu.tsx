@@ -54,6 +54,7 @@ export type MenuButtonComponentProps = ButtonHTMLAttributes<HTMLButtonElement> &
      * native button/div triggers.
      */
     count?: number;
+    unreadBadge?: boolean;
 };
 
 type MenuButtonProps = {
@@ -74,6 +75,12 @@ type MenuButtonProps = {
      * Not applied to native button/div triggers.
      */
     count?: number;
+
+    /**
+     * Unread dot shown by Compass IconButton triggers (`menuButton.as`).
+     * Not applied to native button/div triggers.
+     */
+    unreadBadge?: boolean;
 
     /**
      * Opt-in passthrough for callers that need to inspect or adjust the
@@ -491,7 +498,7 @@ export function Menu(props: Props) {
         }
 
         const isNativeTrigger = MenuButtonComponent === 'button' || MenuButtonComponent === 'div';
-        const customTriggerProps = isNativeTrigger ? undefined : {count: props.menuButton.count};
+        const customTriggerProps = isNativeTrigger ? undefined : {count: props.menuButton.count, unreadBadge: props.menuButton.unreadBadge};
 
         const triggerElement = (
             <MenuButtonComponent
