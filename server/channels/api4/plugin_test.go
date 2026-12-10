@@ -1977,8 +1977,8 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 
 		manifest, resp, err := client.InstallMarketplacePlugin(context.Background(), &model.InstallMarketplacePluginRequest{Id: "testplugin2"})
 		require.Error(t, err)
-		CheckInternalErrorStatus(t, resp)
-		CheckErrorID(t, err, "app.plugin.install_marketplace_plugin.app_error")
+		CheckRequestEntityTooLargeStatus(t, resp)
+		CheckErrorID(t, err, "api.plugin.install.file_too_large.app_error")
 		require.Nil(t, manifest)
 		assert.EqualValues(t, 1, downloads.Load(), "an oversized bundle must be rejected without retrying the download")
 	}, "oversized plugin bundle")

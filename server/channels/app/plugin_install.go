@@ -75,6 +75,7 @@ package app
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -350,6 +351,9 @@ func (ch *Channels) InstallMarketplacePlugin(request *model.InstallMarketplacePl
 				logger.Debug("Found upgraded plugin from remote marketplace", mlog.String("version", plugin.Manifest.Version), mlog.String("download_url", plugin.DownloadURL))
 
 				downloadedPluginFile, cleanup, err := ch.srv.downloadFromURL(plugin.DownloadURL, MaxPluginBundleSize(ch.cfgSvc.Config()))
+				if errors.Is(err, ErrDownloadTooLarge) {
+					return nil, model.NewAppError("InstallMarketplacePlugin", "api.plugin.install.file_too_large.app_error", nil, "", http.StatusRequestEntityTooLarge).Wrap(err)
+				}
 				if err != nil {
 					return nil, model.NewAppError("InstallMarketplacePlugin", "app.plugin.install_marketplace_plugin.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 				}
