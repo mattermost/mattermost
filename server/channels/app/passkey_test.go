@@ -1320,6 +1320,16 @@ func TestPasskeyRegistrationWithTicket(t *testing.T) {
 		require.Empty(t, stored(t, user.Id))
 	})
 
+	t.Run("a finish refused because the issuing session was revoked still names that session", func(t *testing.T) {
+		_, session, ticket := fresh(t)
+		opts := begin(t, ticket)
+		require.Nil(t, th.App.RevokeSession(th.Context, session))
+
+		pk, sessionID, appErr := th.App.FinishPasskeyRegistrationWithTicket(th.Context, opts.CeremonyId, "a", chromeOnMac, respond(t, newAuthenticator(t), opts))
+		requireFails(t, pk, appErr, http.StatusBadRequest, ticketInvalid)
+		require.Equal(t, session.Id, sessionID)
+	})
+
 	t.Run("an expired issuing session is refused at begin and at finish", func(t *testing.T) {
 		user, session, ticket := fresh(t)
 		opts := begin(t, ticket)
