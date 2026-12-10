@@ -2312,18 +2312,18 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		testSelectKey = "TestSelectSetting"
 	)
 
-	testDefs := []SystemSettingDefinition{
-		{Key: testBoolKey, ValueType: SystemSettingValueTypeBool},
-		{Key: testStringKey, ValueType: SystemSettingValueTypeString},
-		{Key: testNumberKey, ValueType: SystemSettingValueTypeNumber},
-		{Key: testSelectKey, ValueType: SystemSettingValueTypeSelect, AllowedOptions: []string{"opt_a", "opt_b"}},
+	testDefs := map[string]SystemSettingDefinition{
+		testBoolKey:   newSystemSettingDefinition(func(c *Config) *bool { return c.NativeAppSettings.MobileEnableBiometrics }),
+		testStringKey: newSystemSettingDefinition(func(c *Config) *string { return c.TeamSettings.SiteName }),
+		testNumberKey: newSystemSettingDefinition(func(c *Config) *int64 { return c.TeamSettings.UserStatusAwayTimeout }),
+		testSelectKey: newSystemSettingDefinition(func(c *Config) *string { return c.TeamSettings.TeammateNameDisplay }),
 	}
-	for _, def := range testDefs {
-		systemSettingDefinitions[def.Key] = def
+	for key, def := range testDefs {
+		systemSettingDefinitions[key] = def
 	}
 	t.Cleanup(func() {
-		for _, def := range testDefs {
-			delete(systemSettingDefinitions, def.Key)
+		for key := range testDefs {
+			delete(systemSettingDefinitions, key)
 		}
 	})
 
@@ -2350,46 +2350,52 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		}
 	}
 
-	t.Run("LookupSystemSettingDefinition and ValidateValue cover all value types", func(t *testing.T) {
-		def, ok := LookupSystemSettingDefinition(testSelectKey)
+	t.Run("LookupSystemSettingDefinition and ValidateValue enforce Config types and IsValid rules", func(t *testing.T) {
+		boolDef, ok := LookupSystemSettingDefinition(testBoolKey)
 		require.True(t, ok)
-		require.Equal(t, []string{"opt_a", "opt_b"}, def.AllowedOptions)
+		require.NoError(t, boolDef.ValidateValue(true))
+		require.NoError(t, boolDef.ValidateValue(false))
+		require.Error(t, boolDef.ValidateValue("true"))
+		require.Error(t, boolDef.ValidateValue(1))
+		require.Error(t, boolDef.ValidateValue(nil))
+		require.Error(t, boolDef.ValidateValue((*bool)(nil)))
 
-		boolDef := SystemSettingDefinition{ValueType: SystemSettingValueTypeBool}
-		require.True(t, boolDef.ValidateValue(true))
-		require.True(t, boolDef.ValidateValue(false))
-		require.False(t, boolDef.ValidateValue("true"))
-		require.False(t, boolDef.ValidateValue(1))
-		require.False(t, boolDef.ValidateValue(nil))
+		numDef, ok := LookupSystemSettingDefinition(testNumberKey)
+		require.True(t, ok)
+		require.NoError(t, numDef.ValidateValue(42))
+		require.NoError(t, numDef.ValidateValue(int64(300)))
+		require.NoError(t, numDef.ValidateValue(uint32(7)))
+		require.NoError(t, numDef.ValidateValue(uint64(math.MaxInt64)))
+		require.NoError(t, numDef.ValidateValue(float64(100)))
+		require.NoError(t, numDef.ValidateValue(json.Number("42")))
+		// Config.IsValid rejects UserStatusAwayTimeout <= 0.
+		require.Error(t, numDef.ValidateValue(0))
+		require.Error(t, numDef.ValidateValue(-10))
+		require.Error(t, numDef.ValidateValue(uint64(math.MaxInt64)+1))
+		require.Error(t, numDef.ValidateValue(3.14))
+		require.Error(t, numDef.ValidateValue(math.NaN()))
+		require.Error(t, numDef.ValidateValue(math.Inf(1)))
+		require.Error(t, numDef.ValidateValue(float64(1<<63)))
+		require.Error(t, numDef.ValidateValue(json.Number("3.14")))
+		require.Error(t, numDef.ValidateValue("42"))
+		require.Error(t, numDef.ValidateValue(true))
 
-		numDef := SystemSettingDefinition{ValueType: SystemSettingValueTypeNumber}
-		require.True(t, numDef.ValidateValue(42))
-		require.True(t, numDef.ValidateValue(int64(-10)))
-		require.True(t, numDef.ValidateValue(uint32(7)))
-		require.True(t, numDef.ValidateValue(uint64(math.MaxInt64)))
-		require.True(t, numDef.ValidateValue(float64(100)))
-		require.True(t, numDef.ValidateValue(json.Number("-42")))
-		require.False(t, numDef.ValidateValue(uint64(math.MaxInt64)+1))
-		require.False(t, numDef.ValidateValue(3.14))
-		require.False(t, numDef.ValidateValue(math.NaN()))
-		require.False(t, numDef.ValidateValue(math.Inf(1)))
-		require.False(t, numDef.ValidateValue(float64(1<<63)))
-		require.False(t, numDef.ValidateValue(json.Number("3.14")))
-		require.False(t, numDef.ValidateValue("42"))
-		require.False(t, numDef.ValidateValue(true))
+		selectDef, ok := LookupSystemSettingDefinition(testSelectKey)
+		require.True(t, ok)
+		require.NoError(t, selectDef.ValidateValue(ShowUsername))
+		require.NoError(t, selectDef.ValidateValue(ShowFullName))
+		require.Error(t, selectDef.ValidateValue("invalid_display_mode"))
+		require.Error(t, selectDef.ValidateValue(1))
 
-		selectDef := SystemSettingDefinition{ValueType: SystemSettingValueTypeSelect, AllowedOptions: []string{"a", "b"}}
-		require.True(t, selectDef.ValidateValue("a"))
-		require.False(t, selectDef.ValidateValue("c"))
-		require.False(t, selectDef.ValidateValue(1))
+		strDef, ok := LookupSystemSettingDefinition(testStringKey)
+		require.True(t, ok)
+		require.NoError(t, strDef.ValidateValue("Finance Workspace"))
+		require.NoError(t, strDef.ValidateValue(""))
+		require.Error(t, strDef.ValidateValue(strings.Repeat("a", SitenameMaxLength+1)))
+		require.Error(t, strDef.ValidateValue(true))
+		require.Error(t, strDef.ValidateValue(42))
 
-		strDef := SystemSettingDefinition{ValueType: SystemSettingValueTypeString}
-		require.True(t, strDef.ValidateValue("anything"))
-		require.True(t, strDef.ValidateValue(""))
-		require.False(t, strDef.ValidateValue(true))
-		require.False(t, strDef.ValidateValue(42))
-
-		require.False(t, SystemSettingDefinition{ValueType: "unknown"}.ValidateValue("anything"))
+		require.Error(t, (SystemSettingDefinition{}).ValidateValue("anything"))
 	})
 
 	t.Run("valid multi-setting single rule and multi-rule policies round-trip JSON", func(t *testing.T) {
@@ -2406,7 +2412,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			testBoolKey:   false,
 			testStringKey: "custom",
 			testNumberKey: 100,
-			testSelectKey: "opt_b",
+			testSelectKey: ShowFullName,
 		})
 		require.Nil(t, singleRulePolicy.IsValid())
 
@@ -2420,7 +2426,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			testBoolKey:   false,
 			testStringKey: "custom",
 			testNumberKey: float64(100),
-			testSelectKey: "opt_b",
+			testSelectKey: ShowFullName,
 		}, decoded.Rules[0].Values())
 
 		// Multiple rules sharing the same expression across distinct settings
@@ -2429,7 +2435,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			newRule(expr, map[string]any{testBoolKey: false}, testBoolKey),
 			newRule(expr, map[string]any{testStringKey: "custom"}, testStringKey),
 			newRule(expr, map[string]any{testNumberKey: 100}, testNumberKey),
-			newRule(expr, map[string]any{testSelectKey: "opt_b"}, testSelectKey),
+			newRule(expr, map[string]any{testSelectKey: ShowFullName}, testSelectKey),
 		}
 		require.Nil(t, multiRulePolicy.IsValid())
 	})
@@ -2572,7 +2578,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
 		}
 
-		for _, badNum := range []any{"42", 3.14, true, nil} {
+		for _, badNum := range []any{"42", 3.14, 0, -5, true, nil} {
 			p = validPolicy()
 			p.Rules[0].Actions = []string{testNumberKey}
 			p.Rules[0].SetValues(map[string]any{testNumberKey: badNum})

@@ -837,8 +837,11 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 			for _, key := range rule.Actions {
 				def, _ := LookupSystemSettingDefinition(key)
 				val, hasVal := values[key]
-				if !hasVal || !def.ValidateValue(val) {
-					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_value.app_error", map[string]any{"Key": key}, fmt.Sprintf("invalid value for system setting %s", key), 400)
+				if !hasVal {
+					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_value.app_error", map[string]any{"Key": key}, fmt.Sprintf("missing value for system setting %s", key), 400)
+				}
+				if err := def.ValidateValue(val); err != nil {
+					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_value.app_error", map[string]any{"Key": key}, err.Error(), 400)
 				}
 			}
 			if len(values) != len(rule.Actions) {

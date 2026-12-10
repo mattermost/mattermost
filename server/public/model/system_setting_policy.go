@@ -4,60 +4,49 @@
 package model
 
 import (
+	"bytes"
 	"encoding/json"
-	"math"
-	"slices"
-	"strconv"
+	"errors"
 )
 
-type SystemSettingValueType string
-
-const (
-	SystemSettingValueTypeBool   SystemSettingValueType = "bool"
-	SystemSettingValueTypeString SystemSettingValueType = "string"
-	SystemSettingValueTypeNumber SystemSettingValueType = "number"
-	SystemSettingValueTypeSelect SystemSettingValueType = "select"
-)
-
-// SystemSettingDefinition describes a ClientConfig key that system_setting policies can override.
+// SystemSettingDefinition binds a ClientConfig key to its backing Config field.
 type SystemSettingDefinition struct {
-	Key            string                 `json:"key"`
-	ValueType      SystemSettingValueType `json:"value_type"`
-	AllowedOptions []string               `json:"allowed_options,omitempty"`
+	apply func(cfg *Config, raw json.RawMessage) error
 }
 
-func (d SystemSettingDefinition) ValidateValue(val any) bool {
-	switch d.ValueType {
-	case SystemSettingValueTypeBool:
-		_, ok := val.(bool)
-		return ok
-	case SystemSettingValueTypeNumber:
-		switch n := val.(type) {
-		case int, int8, int16, int32, int64, uint, uint8, uint16, uint32:
-			return true
-		case uint64:
-			return n <= math.MaxInt64
-		case float64:
-			if math.IsNaN(n) || math.IsInf(n, 0) || math.Trunc(n) != n {
-				return false
+func newSystemSettingDefinition[T any](field func(cfg *Config) *T) SystemSettingDefinition {
+	return SystemSettingDefinition{
+		apply: func(cfg *Config, raw json.RawMessage) error {
+			var v T
+			if err := json.Unmarshal(raw, &v); err != nil {
+				return err
 			}
-			const maxFloatInt64 = float64(1 << 63)
-			return n >= -maxFloatInt64 && n < maxFloatInt64
-		case json.Number:
-			_, err := strconv.ParseInt(string(n), 10, 64)
-			return err == nil
-		default:
-			return false
-		}
-	case SystemSettingValueTypeSelect:
-		s, ok := val.(string)
-		return ok && slices.Contains(d.AllowedOptions, s)
-	case SystemSettingValueTypeString:
-		_, ok := val.(string)
-		return ok
-	default:
-		return false
+			*field(cfg) = v
+			return nil
+		},
 	}
+}
+
+func (d SystemSettingDefinition) ValidateValue(val any) error {
+	if d.apply == nil || val == nil {
+		return errors.New("invalid system setting value")
+	}
+	raw, err := json.Marshal(val)
+	if err != nil {
+		return err
+	}
+	if bytes.Equal(raw, []byte("null")) {
+		return errors.New("system setting value cannot be null")
+	}
+	var cfg Config
+	cfg.SetDefaults()
+	if err := d.apply(&cfg, raw); err != nil {
+		return err
+	}
+	if appErr := cfg.IsValid(); appErr != nil {
+		return appErr
+	}
+	return nil
 }
 
 var systemSettingDefinitions = map[string]SystemSettingDefinition{}
