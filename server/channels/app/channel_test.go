@@ -4587,3 +4587,27 @@ func TestUpdateChannelPreservesHiddenFromChannelList(t *testing.T) {
 		require.False(t, stored.HiddenFromChannelList)
 	})
 }
+
+func TestPatchChannelDoesNotAddHiddenChannelToSidebar(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.TeamSettings.EnableChannelCategorySorting = true
+	})
+
+	hidden := createHiddenChannel(t, th)
+	th.AddUserToChannel(t, th.BasicUser, hidden)
+
+	patch := &model.ChannelPatch{DefaultCategoryName: model.NewPointer("Hidden Pages")}
+	hidden, appErr := th.App.PatchChannel(th.Context, hidden, patch, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	_, appErr = th.App.PatchChannel(th.Context, hidden, &model.ChannelPatch{Header: model.NewPointer("updated header")}, th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	categories, appErr := th.App.GetSidebarCategoriesForTeamForUser(th.Context, th.BasicUser.Id, th.BasicTeam.Id)
+	require.Nil(t, appErr)
+	for _, category := range categories.Categories {
+		assert.NotEqual(t, "Hidden Pages", category.DisplayName, "patching a hidden channel must not create its default category")
+		assert.NotContains(t, category.Channels, hidden.Id, "patching a hidden channel must not add it to the sidebar")
+	}
+}

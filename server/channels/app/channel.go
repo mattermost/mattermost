@@ -5127,6 +5127,10 @@ func (a *App) GetRecommendedPublicChannelsForUser(rctx request.CTX, userID, team
 }
 
 func (a *App) addChannelToDefaultCategory(rctx request.CTX, userID string, channel *model.Channel) {
+	if channel.HiddenFromChannelList {
+		return
+	}
+
 	// Add channel to default category if specified
 	if channel.DefaultCategoryName != "" && *a.Config().TeamSettings.EnableChannelCategorySorting {
 		// Get user's categories for this team
