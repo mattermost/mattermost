@@ -22,7 +22,8 @@
     }
 
     .channel-switcher.modal-dialog.GenericModal {
-        margin-top: max(24px, 15vh);
+        // Reduce the inset only when needed to fit the minimum modal height.
+        margin-top: max(0px, min(max(24px, 15vh), calc(50vh - 112.5px)));
     }
 
     .channel-switcher {
@@ -38,8 +39,8 @@
 
     .channel-switcher__suggestion-box {
         position: relative;
-        min-height: min(362px, calc(70vh - 113px));
-        max-height: min(664px, calc(70vh - 113px));
+        min-height: clamp(104px, calc(70vh - 113px), 362px);
+        max-height: clamp(112px, calc(70vh - 113px), 664px);
         padding: 0;
 
         .input-wrapper {
@@ -134,6 +135,12 @@
 
         .suggestion-list__icon {
             height: auto;
+        }
+    }
+
+    @media screen and (max-height: 367px) {
+        .channel-switcher__suggestion-box .suggestion-list__divider:first-child {
+            display: none;
         }
     }
 }

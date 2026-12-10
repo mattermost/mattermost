@@ -65,6 +65,14 @@ describe('components/QuickSwitchModal', () => {
 
             expect(getQuickSwitchSuggestionListMaxHeight()).toBe(165);
         });
+
+        it('keeps a usable minimum list height on very short viewports', () => {
+            for (const height of [240, 265, 275]) {
+                setViewportHeight(height);
+
+                expect(getQuickSwitchSuggestionListMaxHeight()).toBe(40);
+            }
+        });
     });
 
     describe('handleSubmit', () => {

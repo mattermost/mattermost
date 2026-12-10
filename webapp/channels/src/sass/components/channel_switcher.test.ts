@@ -20,14 +20,14 @@ describe('channel switcher styles', () => {
     test('anchors the modal with a consistent top inset', () => {
         const rule = cssRule(compileChannelSwitcher(), '.modal .channel-switcher.modal-dialog.GenericModal');
 
-        expect(rule).toContain('margin-top: max(24px, 15vh)');
+        expect(rule).toContain('margin-top: max(0px, min(max(24px, 15vh)');
     });
 
     test('keeps the suggestion box within a viewport-clamped height range', () => {
         const rule = cssRule(compileChannelSwitcher(), '.modal .channel-switcher__suggestion-box');
 
-        expect(rule).toContain('min-height: min(362px');
-        expect(rule).toContain('max-height: min(664px');
+        expect(rule).toContain('min-height: clamp(104px');
+        expect(rule).toContain('max-height: clamp(112px');
     });
 
     test('keeps suggestion list content in the modal layout flow with rounded bottom corners', () => {
@@ -35,5 +35,13 @@ describe('channel switcher styles', () => {
 
         expect(rule).toContain('position: relative');
         expect(rule).toContain('border-radius: 0 0 11px 11px');
+    });
+
+    test('uses the first result row instead of a section label on very short viewports', () => {
+        const css = compileChannelSwitcher();
+
+        expect(css).toContain('@media screen and (max-height: 367px)');
+        expect(css).toContain('.modal .channel-switcher__suggestion-box .suggestion-list__divider:first-child');
+        expect(css).toContain('display: none');
     });
 });

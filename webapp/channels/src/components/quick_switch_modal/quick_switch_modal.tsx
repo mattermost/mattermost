@@ -29,13 +29,14 @@ import type {RhsState} from 'types/store/rhs';
 
 const CHANNEL_MODE = 'channel';
 const QUICK_SWITCH_SUGGESTION_LIST_MAX_HEIGHT = Constants.SUGGESTION_LIST_MAXHEIGHT + 300;
+const QUICK_SWITCH_SUGGESTION_LIST_MIN_HEIGHT = 40;
 const QUICK_SWITCH_MODAL_HEADER_INPUT_HEIGHT = 185;
 const QUICK_SWITCH_MODAL_MAX_VIEWPORT_RATIO = 0.7;
 
 export function getQuickSwitchSuggestionListMaxHeight(): number {
     const viewportMaxHeight = Math.floor((window.innerHeight * QUICK_SWITCH_MODAL_MAX_VIEWPORT_RATIO) - QUICK_SWITCH_MODAL_HEADER_INPUT_HEIGHT);
 
-    return Math.max(0, Math.min(QUICK_SWITCH_SUGGESTION_LIST_MAX_HEIGHT, viewportMaxHeight));
+    return Math.min(QUICK_SWITCH_SUGGESTION_LIST_MAX_HEIGHT, Math.max(QUICK_SWITCH_SUGGESTION_LIST_MIN_HEIGHT, viewportMaxHeight));
 }
 
 function QuickSwitchSuggestionList(props: React.ComponentProps<typeof SuggestionList>) {
