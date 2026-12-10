@@ -149,7 +149,7 @@ describe('components/channel_layout/ChannelIdentifierRouter', () => {
         expect(baseProps.actions.onChannelByIdentifierEnter).toHaveBeenCalledTimes(1);
     });
 
-    test('should reschedule permalink cleanup with the new url when postid changes', () => {
+    test('should not replace the url when postid changes within the channel', () => {
         const makeProps = (postid: string) => ({
             ...baseProps,
             match: {
@@ -169,7 +169,30 @@ describe('components/channel_layout/ChannelIdentifierRouter', () => {
         rerender(<ChannelIdentifierRouter {...makeProps('efgh')}/>);
 
         jest.runAllTimers();
-        expect(getHistory().replace).toHaveBeenCalledTimes(1);
-        expect(getHistory().replace).toHaveBeenLastCalledWith('/team/channel/identifier');
+        expect(getHistory().replace).not.toHaveBeenCalled();
+        expect(baseProps.actions.onChannelByIdentifierEnter).toHaveBeenCalledTimes(1);
+    });
+
+    test('should not replace the url when postid is added within the channel', () => {
+        const permalinkProps = {
+            ...baseProps,
+            match: {
+                isExact: false,
+                params: {
+                    identifier: 'identifier',
+                    team: 'team',
+                    path: '/path',
+                    postid: 'abcd',
+                },
+                path: '/team/channel/identifier/abcd',
+                url: '/team/channel/identifier/abcd',
+            },
+        };
+
+        const {rerender} = render(<ChannelIdentifierRouter {...baseProps}/>);
+        rerender(<ChannelIdentifierRouter {...permalinkProps}/>);
+
+        jest.runAllTimers();
+        expect(getHistory().replace).not.toHaveBeenCalled();
     });
 });
