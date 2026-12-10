@@ -13,6 +13,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/sessionpolicy"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 // effectiveSessionPolicies gives, by ID, the limits that apply under each
@@ -266,4 +267,58 @@ func (a *App) checkAccessTokensAllowed(rctx request.CTX, user *model.User, statu
 		return "", nil, model.NewAppError("checkAccessTokensAllowed", "app.user_access_token.session_policy.app_error", nil, "session_policy_id="+policy.Id, status)
 	}
 	return authPolicyID, policy, nil
+}
+
+// createSignInSession creates a sign-in session, enforcing the session
+// policy's concurrent session limit when one is set. Emergency access sessions
+// are never counted or refused.
+func (a *App) createSignInSession(rctx request.CTX, r *http.Request, user *model.User, opts model.LoginOptions, admission *signInAdmission, session *model.Session) (*model.Session, error) {
+	if !a.MultiAuthPolicyEnabled() || admission.emergency || admission.sessionPolicy == nil || admission.sessionPolicy.ConcurrentSessionLimit() <= 0 {
+		created, appErr := a.CreateSession(rctx, session)
+		if appErr != nil {
+			appErr.StatusCode = http.StatusInternalServerError
+			return nil, appErr
+		}
+		return created, nil
+	}
+
+	if user != nil && user.IsRemote() {
+		return nil, model.NewAppError("login", "api.user.login.remote_users.login.error", nil, "", http.StatusUnauthorized)
+	}
+
+	limit := admission.sessionPolicy.ConcurrentSessionLimit()
+	refuse := admission.sessionPolicy.RefusesNewSignInAtLimit()
+	created, ended, err := a.ch.srv.platform.CreateSessionWithinLimit(rctx, session, limit, refuse)
+	if err != nil {
+		if isStoreErr[*store.ErrLimitExceeded](err) {
+			limitErr := model.NewAppError("createSignInSession", "api.user.login.session_limit_reached.app_error", nil, "session_policy_id="+admission.sessionPolicy.Id, http.StatusForbidden)
+			a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, admission.verdict, limitErr)
+			return nil, limitErr
+		}
+		if isStoreErr[*store.ErrInvalidInput](err) {
+			return nil, model.NewAppError("CreateSession", "app.session.save.existing.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
+		return nil, model.NewAppError("CreateSession", "app.session.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	for _, evicted := range ended {
+		a.Srv().Go(func() {
+			a.sendMobileWipeSignal(rctx, evicted)
+		})
+		evictEvent := model.SignInEvent{
+			EventType:  model.SignInEventTypeSessionEvicted,
+			Result:     model.SignInResultSuccess,
+			Reason:     "session_limit_reached",
+			UserId:     user.Id,
+			SessionId:  evicted.Id,
+			ProviderId: evicted.ProviderId,
+			MfaMethod:  evicted.MfaMethod,
+		}
+		if admission.verdict != nil {
+			evictEvent.PolicyId = admission.verdict.PolicyId
+		}
+		a.RecordSignInEvent(rctx, r, opts.IsMobile, evictEvent)
+	}
+
+	return created, nil
 }

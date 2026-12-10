@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -493,4 +494,129 @@ func TestRecordSessionActivity(t *testing.T) {
 	th.App.Srv().platform.SetMultiAuthPolicyEnabled(false)
 	defer th.App.Srv().platform.SetMultiAuthPolicyEnabled(true)
 	assert.Nil(t, ps.RecordSessionActivity(session))
+}
+
+func TestConcurrentSessionLimits(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	checker := setupAuthenticationPolicies(t, th)
+	policies, err := th.App.Srv().Store().AuthenticationPolicy().GetAll()
+	require.NoError(t, err)
+	var defaultPolicy, emergencyPolicy *model.AuthenticationPolicy
+	for _, p := range policies {
+		switch p.BuiltIn {
+		case model.AuthenticationPolicyBuiltInDefault:
+			defaultPolicy = p
+		case model.AuthenticationPolicyBuiltInEmergencyAccess:
+			emergencyPolicy = p
+		}
+	}
+	require.NotNil(t, defaultPolicy)
+	require.NotNil(t, emergencyPolicy)
+
+	evictPolicy := saveSessionPolicy(t, th, &model.SessionPolicy{
+		Id:                    model.NewId(),
+		Name:                  "Two sessions evict",
+		MaxConcurrentSessions: new(2),
+		WhenLimitReached:      model.SessionPolicyWhenLimitEndLRU,
+	})
+	refusePolicy := saveSessionPolicy(t, th, &model.SessionPolicy{
+		Id:                    model.NewId(),
+		Name:                  "Two sessions refuse",
+		MaxConcurrentSessions: new(2),
+		WhenLimitReached:      model.SessionPolicyWhenLimitRefuseNew,
+	})
+
+	loginAs := func(user *model.User, policyID, sessionPolicyID string, emergency bool) (*model.Session, *model.AppError) {
+		checker.decide(decidedBy(policyID, func(o *model.AuthenticationPolicyOutcome) { o.SessionPolicyId = sessionPolicyID }), nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/v4/users/login", nil)
+		return th.App.DoLogin(th.Context, httptest.NewRecorder(), req, user, model.LoginOptions{
+			SignIn:          PasswordSignInRecord(user, false),
+			EmergencyAccess: emergency,
+		})
+	}
+
+	t.Run("end_lru evicts oldest and logs eviction", func(t *testing.T) {
+		user := th.CreateUser(t)
+		s1, appErr := loginAs(user, defaultPolicy.Id, evictPolicy.Id, false)
+		require.Nil(t, appErr)
+		require.NoError(t, th.App.Srv().Store().Session().UpdateLastActivityAt(s1.Id, model.GetMillis()-5000))
+
+		s2, appErr := loginAs(user, defaultPolicy.Id, evictPolicy.Id, false)
+		require.Nil(t, appErr)
+		require.NoError(t, th.App.Srv().Store().Session().UpdateLastActivityAt(s2.Id, model.GetMillis()-1000))
+
+		s3, appErr := loginAs(user, defaultPolicy.Id, evictPolicy.Id, false)
+		require.Nil(t, appErr)
+		require.NotEmpty(t, s3.Id)
+
+		assert.Nil(t, liveSession(t, th, s1.Id), "oldest session was evicted")
+		assert.NotNil(t, liveSession(t, th, s2.Id))
+		assert.NotNil(t, liveSession(t, th, s3.Id))
+
+		events, err := th.App.Srv().Store().SignInEvent().Search(&model.SignInEventFilter{
+			UserId:    user.Id,
+			EventType: model.SignInEventTypeSessionEvicted,
+		})
+		require.NoError(t, err)
+		require.Len(t, events, 1)
+		assert.Equal(t, s1.Id, events[0].SessionId)
+		assert.Equal(t, "session_limit_reached", events[0].Reason)
+	})
+
+	t.Run("refuse_new refuses at limit and logs refusal; emergency access bypasses limit", func(t *testing.T) {
+		user := th.CreateUser(t)
+		_, appErr := loginAs(user, defaultPolicy.Id, refusePolicy.Id, false)
+		require.Nil(t, appErr)
+		_, appErr = loginAs(user, defaultPolicy.Id, refusePolicy.Id, false)
+		require.Nil(t, appErr)
+
+		_, appErr = loginAs(user, defaultPolicy.Id, refusePolicy.Id, false)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "api.user.login.session_limit_reached.app_error", appErr.Id)
+
+		events, err := th.App.Srv().Store().SignInEvent().Search(&model.SignInEventFilter{
+			UserId: user.Id,
+			Result: model.SignInResultRefused,
+		})
+		require.NoError(t, err)
+		require.NotEmpty(t, events)
+		assert.Equal(t, "api.user.login.session_limit_reached.app_error", events[0].Reason)
+
+		emergSess, appErr := loginAs(user, emergencyPolicy.Id, "", true)
+		require.Nil(t, appErr, "emergency access is never refused by the concurrent session limit")
+		assert.NotEmpty(t, emergSess.Id)
+	})
+
+	t.Run("concurrent sign-ins are serialized", func(t *testing.T) {
+		user := th.CreateUser(t)
+		checker.decide(decidedBy(defaultPolicy.Id, func(o *model.AuthenticationPolicyOutcome) { o.SessionPolicyId = refusePolicy.Id }), nil)
+
+		const attempts = 6
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		admitted, refused := 0, 0
+		for range attempts {
+			wg.Go(func() {
+				<-start
+				req := httptest.NewRequest(http.MethodPost, "/api/v4/users/login", nil)
+				_, appErr := th.App.DoLogin(th.Context, httptest.NewRecorder(), req, user, model.LoginOptions{
+					SignIn: PasswordSignInRecord(user, false),
+				})
+				mu.Lock()
+				defer mu.Unlock()
+				if appErr == nil {
+					admitted++
+				} else if assert.Equal(t, "api.user.login.session_limit_reached.app_error", appErr.Id) {
+					refused++
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+
+		assert.Equal(t, 2, admitted)
+		assert.Equal(t, attempts-2, refused)
+	})
 }

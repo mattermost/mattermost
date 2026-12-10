@@ -35,6 +35,28 @@ func (ps *PlatformService) CreateSession(rctx request.CTX, session *model.Sessio
 	return session, nil
 }
 
+func (ps *PlatformService) CreateSessionWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (*model.Session, []*model.Session, error) {
+	session.Token = ""
+
+	session, ended, err := ps.Store.Session().SaveWithinLimit(rctx, session, limit, refuseAtLimit)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if len(ended) > 0 {
+		ps.ClearUserSessionCache(session.UserId)
+		for _, s := range ended {
+			ps.invalidateSessionAttributes(s.Id)
+		}
+	}
+
+	if err := ps.AddSessionToCache(session); err != nil {
+		ps.Logger().Error("Failed to add session to cache", mlog.Err(err))
+	}
+
+	return session, ended, nil
+}
+
 func (ps *PlatformService) GetSessionContext(rctx request.CTX, token string) (*model.Session, error) {
 	return ps.Store.Session().Get(rctx, token)
 }
