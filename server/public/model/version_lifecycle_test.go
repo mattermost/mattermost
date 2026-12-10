@@ -5,6 +5,7 @@ package model
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -90,11 +91,36 @@ func TestProjectReleaseLifecycles(t *testing.T) {
 		}, table...), projected)
 	})
 
+	t.Run("projects every ninth release after an ESR as an ESR", func(t *testing.T) {
+		withESR := append(slices.Clone(table), ReleaseLifecycle{MajorMinor: "11.7", EOLDate: eolDate(2027, time.May, 15), ESR: true})
+		lines := []string{"13.1.0", "13.0.0", "12.11.0", "12.10.0", "12.9.0", "12.8.0", "12.7.0", "12.6.0", "12.5.0", "12.4.0",
+			"12.3.0", "12.2.0", "12.1.0", "12.0.0", "11.11.0", "11.10.0", "11.9.0", "11.8.0", "11.7.0"}
+		projected := projectReleaseLifecycles(withESR, lines)
+
+		esrs := map[string]time.Time{}
+		for _, l := range projected {
+			if l.ESR {
+				esrs[l.MajorMinor] = l.EOLDate
+			}
+		}
+		assert.Equal(t, map[string]time.Time{
+			"13.1": eolDate(2028, time.November, 15),
+			"12.4": eolDate(2028, time.February, 15),
+			"11.7": eolDate(2027, time.May, 15),
+		}, esrs)
+		assert.Equal(t, ReleaseLifecycle{MajorMinor: "12.5", EOLDate: eolDate(2027, time.June, 15)}, projected[8])
+	})
+
+	t.Run("projects 12.4 as the next ESR", func(t *testing.T) {
+		projected := projectReleaseLifecycles(releaseLifecycles, append([]string{"12.4.0"}, versions...))
+		assert.Contains(t, projected, ReleaseLifecycle{MajorMinor: "12.4", EOLDate: eolDate(2028, time.February, 15), ESR: true})
+	})
+
 	t.Run("a version added without an entry is covered", func(t *testing.T) {
-		newest, _, _ := SplitVersion(releaseLifecycles[0].MajorMinor)
-		next := fmt.Sprintf("%d.0.0", newest+1)
-		projected := projectReleaseLifecycles(releaseLifecycles, append([]string{next}, versions...))
-		assert.Equal(t, fmt.Sprintf("%d.0", newest+1), projected[0].MajorMinor)
-		assert.False(t, projected[0].ESR)
+		major, minor, _ := SplitVersion(releaseLifecycles[0].MajorMinor)
+		next := fmt.Sprintf("%d.%d", major, minor+1)
+		projected := projectReleaseLifecycles(releaseLifecycles, append([]string{next + ".0"}, versions...))
+		assert.Equal(t, next, projected[0].MajorMinor)
+		assert.False(t, projected[0].EOLDate.IsZero())
 	})
 }
