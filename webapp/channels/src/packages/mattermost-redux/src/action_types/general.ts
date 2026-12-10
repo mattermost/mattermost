@@ -5,6 +5,7 @@ import keyMirror from 'mattermost-redux/utils/key_mirror';
 
 export default keyMirror({
     RECEIVED_SERVER_VERSION: null,
+    SYSTEM_DARK_MODE_CHANGED: null,
 
     CLIENT_CONFIG_RECEIVED: null,
     CLIENT_CONFIG_RESET: null,

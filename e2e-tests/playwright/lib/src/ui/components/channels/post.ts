@@ -120,7 +120,7 @@ export default class ChannelsPost {
             }
 
             id = await this.container.getAttribute('id');
-            postId = (id ?? '').substring('post_'.length);
+            postId = (id ?? '').replace(/^(?:rhsPost_|post_)/, '');
 
             if (postId && !SUFFIXED_POST_ID_RE.test(postId)) {
                 return postId;
