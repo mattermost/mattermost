@@ -2763,7 +2763,7 @@ const AdminDefinition: AdminDefinitionType = {
                             key: 'ThemeSettings.AllowedThemes',
                             multiple: true,
                             label: defineMessage({id: 'admin.customization.allowedThemesTitle', defaultMessage: 'Allowed Themes:'}),
-                            help_text: defineMessage({id: 'admin.customization.allowedThemesDesc', defaultMessage: 'Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Leave this field blank to allow all themes.'}),
+                            help_text: defineMessage({id: 'admin.customization.allowedThemesDesc', defaultMessage: 'Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Include at least one light theme (`denim`, `sapphire`, `quartz`) and one dark theme (`indigo`, `onyx`) so users who sync their theme with their operating system can choose both. Leave this field blank to allow all themes.'}),
                             help_text_markdown: true,
                             placeholder: defineMessage({id: 'admin.customization.allowedThemesPlaceholder', defaultMessage: 'E.g.: "denim,onyx"'}),
                             isHidden: it.any(

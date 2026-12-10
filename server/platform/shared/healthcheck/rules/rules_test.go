@@ -70,6 +70,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		// database
 		"DB_HA_FAILOVER_STORM_RISK",
 		"DB_POSTGRES_UNSUPPORTED",
+		"DB_MYSQL_UNSUPPORTED",
 		"DB_POOL_SATURATED",
 		"DB_POSTS_DEAD_TUPLES",
 		"DB_REPLICA_UNUSED",

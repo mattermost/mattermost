@@ -6,7 +6,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).AddChannelsToRete
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AddDirectChannels
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AddLdapPrivateCertificate
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AddLdapPublicCertificate
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).AddPublicKey
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AddRemoteCluster
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AddSamlIdpCertificate
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AddSamlPrivateCertificate
@@ -151,8 +150,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).DecryptRemoteClus
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAccessControlPolicy
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAcknowledgementForPost
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAcknowledgementForPostWithModel
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAllExpiredPluginKeys
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteAllKeysForPlugin
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteBrandImage
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteChannelBookmark
@@ -180,7 +177,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeletePropertyFie
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeletePropertyValue
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeletePropertyValuesForField
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeletePropertyValuesForTarget
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeletePublicKey
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteReactionForPost
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteRecap
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteRemoteCluster
@@ -445,7 +441,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPropertyValue
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPropertyValues
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPublicChannelsByIdsForTeam
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPublicChannelsForTeam
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPublicKey
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetReactionsForPost
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetRecap
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetRecapLimitStatus
@@ -1206,8 +1201,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getChannelMemb
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getChannelMemberLastViewedAt
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getDirectChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getFileInfo
-github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getPluginKey
-github.com/mattermost/mattermost/server/v8/channels/app.(*Server).getPublicKey
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).listDirectory
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).listExportDirectory
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).mergeChannelHigherScopedPermissions

@@ -9,7 +9,7 @@ import {FormattedMessage} from 'react-intl';
 import type {FileInfo} from '@mattermost/types/files';
 import type {Post} from '@mattermost/types/posts';
 
-import {getFileDownloadUrl, getFilePreviewUrl, getFileUrl} from 'mattermost-redux/utils/file_utils';
+import {getFileDownloadUrl, getFilePreviewUrl, getFileUrl, isEmptyImage} from 'mattermost-redux/utils/file_utils';
 
 import AudioVideoPreview from 'components/audio_video_preview';
 import CodePreview, {canToggleMarkdownPreview, hasSupportedLanguage} from 'components/code_preview';
@@ -84,6 +84,7 @@ type State = {
     scale: Record<number, number>;
     translate: Record<number, Translate>;
     isDragging: boolean;
+    failedImages: Record<string, boolean>;
 
     // Reported by CodePreview for one file, so it is only read while that file is the one shown
     content: {fileId: string; text: string} | null;
@@ -138,6 +139,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                 return acc;
             }, {}),
             isDragging: false,
+            failedImages: {},
             content: null,
         };
     }
@@ -151,6 +153,10 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
             return `f:${fileInfo.id}`;
         }
         return `l:${fileInfo.link ?? fileInfo.extension ?? ''}`;
+    }
+
+    static isUnviewableImage(fileInfo: FileInfo | LinkInfo, failedImages: Record<string, boolean>): boolean {
+        return isFileInfo(fileInfo) && (isEmptyImage(fileInfo) || Boolean(failedImages[FilePreviewModal.getFileIdentity(fileInfo)]));
     }
 
     static getDefaultScaleForFile(fileInfo: FileInfo | LinkInfo): number {
@@ -249,8 +255,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
             const fileType = Utils.getFileType(extension || '');
             updatedState.showZoomControls = (
                 extension === FileTypes.PDF ||
-                fileType === FileTypes.IMAGE ||
-                fileType === FileTypes.SVG
+                ((fileType === FileTypes.IMAGE || fileType === FileTypes.SVG) && !FilePreviewModal.isUnviewableImage(currentFile, state.failedImages))
             );
         } else {
             updatedState.showZoomControls = false;
@@ -302,7 +307,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
 
     private getFileTypeFromFileInfo = (fileInfo: FileInfo | LinkInfo): typeof FileTypes[keyof typeof FileTypes] => {
         if (isFileInfo(fileInfo)) {
-            return Utils.getFileType(fileInfo.extension);
+            return FilePreviewModal.isUnviewableImage(fileInfo, this.state.failedImages) ? FileTypes.OTHER : Utils.getFileType(fileInfo.extension);
         }
 
         if (isLinkInfo(fileInfo)) {
@@ -359,6 +364,11 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
             };
             return newState;
         });
+    };
+
+    handleImageError = (fileInfo: FileInfo | LinkInfo) => {
+        const identity = FilePreviewModal.getFileIdentity(fileInfo);
+        this.setState((prevState) => ({failedImages: {...prevState.failedImages, [identity]: true}}));
     };
 
     handleImageProgress = (index: number, completedPercentage: number) => {
@@ -597,6 +607,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                         translate={currentTranslate}
                         onWheel={this.handleImageWheel}
                         onMouseDown={this.handleImageMouseDown}
+                        onError={() => this.handleImageError(fileInfo)}
                         isZoomed={currentScale !== defaultScale}
                         isDragging={this.state.isDragging}
                     />

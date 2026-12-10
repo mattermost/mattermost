@@ -534,5 +534,9 @@
   "message options": {
     "target": "Nachrichtenoptionen",
     "note": "Compound like Anrufoptionen (call options). Not Nachrichten-Aktionen, the actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "zurückziehen",
+    "note": "Button 'Zurückziehen', 'Zugriffs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
   }
 }

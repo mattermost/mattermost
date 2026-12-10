@@ -565,6 +565,11 @@
     "description": "API validation error when creating a channel; 'team_id' is a literal JSON field name and must not be translated."
   },
   {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Unable to set the scheme on the channel because the supplied scheme is not a channel scheme.",
+    "description": "API error when creating a channel with a scheme that is not a channel scheme."
+  },
+  {
     "id": "api.channel.create_default_channels.off_topic",
     "translation": "Off-Topic",
     "description": "Display name of the 'Off-Topic' channel automatically created in every new team."
@@ -3835,8 +3840,8 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Uploaded plugin size exceeds limit. This limit can be changed in the System Console via File Storage > Maximum File Size",
-    "description": "API error shown to a system admin when an uploaded plugin bundle exceeds the maximum file size; 'File Storage > Maximum File Size' is a System Console navigation path."
+    "translation": "Uploaded plugin is too large. Plugin uploads are limited to 1 GB, or to Maximum File Size when that is set higher.",
+    "description": "API error shown to a system admin when an uploaded plugin bundle exceeds the plugin upload size limit, which is 1 GB or the System Console 'Maximum File Size' setting, whichever is larger."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -9368,13 +9373,18 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "SSO user import data is missing required fields (username or email).",
-    "description": "Bulk import error when a single sign-on (SSO) user record in the import file lacks the data needed to create the account ahead of the main import."
+    "translation": "SSO user import data is missing required fields (username, email, auth_service or auth_data).",
+    "description": "Bulk import error when a single sign-on (SSO) user record in the import file lacks the data needed to create the account ahead of the main import. username, email, auth_service and auth_data are field names in the import file; keep them in English."
   },
   {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "The {{.Service}} auth provider is not configured on this server: {{.Detail}}",
-    "description": "Bulk import pre-check error when the export contains users of a sign-in method that is not set up on this server. {{.Service}} is the internal auth service ID (e.g. ldap, saml, gitlab, google, office365, openid); {{.Detail}} is an untranslated English explanation."
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "The export contains {{.Provider}} users, but {{.Provider}} sign-in is not enabled on this server.",
+    "description": "Bulk import pre-check error when the export contains users who sign in with a method that is turned off on this server. {{.Provider}} is the sign-in method's product name (AD/LDAP, SAML, GitLab, Google, Office 365 or OpenID Connect); keep it untranslated."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "The export contains AD/LDAP users, but the AD/LDAP ID Attribute is not set on this server, so they cannot be matched to their directory accounts.",
+    "description": "Bulk import pre-check error when the export contains AD/LDAP users and AD/LDAP is enabled, but its ID Attribute setting is empty. 'ID Attribute' is a setting name in System Console > Authentication > AD/LDAP; match its translated label."
   },
   {
     "id": "app.import.preflight.team_member_limit_exceeded.error",
@@ -9887,6 +9897,11 @@
     "description": "Bulk-import validation error when a user entry's profile image path is invalid; {{.Path}} is the offending path."
   },
   {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Invalid {{.Field}} for User: the value must be a theme object in JSON.",
+    "description": "Bulk-import validation error when a user's theme preference is not a valid JSON theme object; {{.Field}} is the untranslated import field name, such as light_theme."
+  },
+  {
     "id": "app.import.validate_user_import_data.last_name_length.error",
     "translation": "User Last Name is too long.",
     "description": "Bulk-import validation error when a user entry's last name exceeds the length limit."
@@ -9955,6 +9970,11 @@
     "id": "app.import.validate_user_import_data.roles_invalid.error",
     "translation": "User roles are not valid.",
     "description": "Bulk-import validation error when a user entry lists invalid system roles."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Invalid sync_theme_with_os setting for User: the value must be \"true\" or \"false\".",
+    "description": "Bulk-import validation error when a user's sync_theme_with_os preference is neither true nor false; the field name and values should stay untranslated."
   },
   {
     "id": "app.import.validate_user_import_data.system_guest_missing_channel_guest_roles.error",
@@ -12375,6 +12395,11 @@
     "id": "app.role.send_updated_role_event.unknown_scope",
     "translation": "An error occurred while broadcasting the role update: unknown scheme scope.",
     "description": "API error when broadcasting a role update fails because the permissions scheme's scope (team or channel) is unrecognized; 'scheme' is the permissions-scheme feature term."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Allowed Themes must include at least one of denim, sapphire, quartz, indigo, or onyx. Leave it blank to allow all themes.",
+    "description": "Error shown to an administrator saving an Allowed Themes list with no recognized theme. The lowercase theme keys are configuration values and must not be translated."
   },
   {
     "id": "app.save_config.app_error",
@@ -15360,6 +15385,21 @@
     "description": "Health dashboard finding title when the database connection limit may be too low for the number of users. 'MaxOpenConns' is a setting name and should not be translated."
   },
   {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "This server runs on MySQL. Mattermost v11 and later run only on PostgreSQL, so this server can't be upgraded to v11 or later until its data is migrated to PostgreSQL.",
+    "description": "Health dashboard finding detail when a Support Packet shows the server runs on MySQL. 'MySQL' and 'PostgreSQL' are product names and should not be translated."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migrate the database to PostgreSQL before upgrading. The migration takes planned downtime, so schedule it soon: this server's version no longer receives security fixes.",
+    "description": "Health dashboard fix-it step when a Support Packet shows the server runs on MySQL. 'PostgreSQL' is a product name and should not be translated."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Database runs on MySQL, which Mattermost no longer supports",
+    "description": "Health dashboard finding title when a Support Packet shows the server runs on MySQL, which Mattermost v11 and later do not support. 'MySQL' is a product name and should not be translated."
+  },
+  {
     "id": "health.rule.db_no_read_replica.message",
     "translation": "`SqlSettings.DataSourceReplicas` is empty. With {{.users}} users, all reads hit the primary. Read replicas are recommended for larger deployments.",
     "description": "Health dashboard finding detail when no database read replica is configured on a large deployment; {{.users}} is the number of registered users. 'SqlSettings.DataSourceReplicas' is a setting name and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
@@ -17146,8 +17186,8 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest or System Admin role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role."
+    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",

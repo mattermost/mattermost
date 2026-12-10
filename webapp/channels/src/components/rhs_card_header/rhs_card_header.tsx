@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, injectIntl, type IntlShape} from 'react-intl';
+import {FormattedMessage, type IntlShape} from 'react-intl';
 
 import {
     ArrowBackIosIcon,
@@ -19,6 +19,7 @@ import KeyboardShortcutSequence, {
 } from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 
 import {RHSStates} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 import type {RhsState} from 'types/store/rhs';
 

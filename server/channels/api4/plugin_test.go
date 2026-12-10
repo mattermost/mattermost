@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -33,6 +34,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
+	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
 
 func TestPlugin(t *testing.T) {
@@ -130,23 +132,6 @@ func TestPlugin(t *testing.T) {
 		_, resp, err = client.UploadPlugin(context.Background(), bytes.NewReader([]byte("badfile")))
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
-
-		plugin_sz := int64(111 * 1024 * 1024)
-		fd, err := os.Create(filepath.Join(path, "big_testplugin.tar.gz"))
-		require.NoError(t, err)
-		_, err = fd.Seek(plugin_sz-1, 0)
-		require.NoError(t, err)
-		_, err = fd.Write([]byte{0})
-		require.NoError(t, err)
-		err = fd.Close()
-		require.NoError(t, err)
-		bigData, err := os.ReadFile(filepath.Join(path, "big_testplugin.tar.gz"))
-		require.NoError(t, err)
-		_, resp, err = client.UploadPlugin(context.Background(), bytes.NewReader(bigData))
-		require.Error(t, err)
-		CheckRequestEntityTooLargeStatus(t, resp)
-		err = os.Remove(filepath.Join(path, "big_testplugin.tar.gz"))
-		require.NoError(t, err)
 
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.PluginSettings.Enable = false })
 		_, resp, err = client.UploadPlugin(context.Background(), bytes.NewReader(tarData))
@@ -446,6 +431,70 @@ func TestUploadPluginConflictDetails(t *testing.T) {
 	assert.Equal(t, manifest.Version, appErr.Props[model.PluginInstallConflictPropExistingVersion])
 	assert.Equal(t, manifest.Version, appErr.Props[model.PluginInstallConflictPropUploadedVersion])
 	assert.Equal(t, model.PluginInstallConflictVersionDirectionSame, appErr.Props[model.PluginInstallConflictPropVersionDirection])
+}
+
+func TestUploadPluginSizeLimit(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	path, _ := fileutils.FindDir("tests")
+	tarData, err := os.ReadFile(filepath.Join(path, "testplugin.tar.gz"))
+	require.NoError(t, err)
+
+	// Both caps a plugin upload could fall back to sit below the bundle size.
+	smallLimit := int64(1024)
+	require.Greater(t, int64(len(tarData)), smallLimit+bytes.MinRead)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.EnableUploads = true
+		*cfg.FileSettings.MaxFileSize = smallLimit
+		*cfg.ServiceSettings.MaximumPayloadSizeBytes = smallLimit
+	})
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		manifest, _, err := client.UploadPluginForced(context.Background(), bytes.NewReader(tarData))
+		require.NoError(t, err)
+		defer os.RemoveAll("plugins/testplugin")
+		assert.Equal(t, "testplugin", manifest.Id)
+
+		_, err = client.RemovePlugin(context.Background(), manifest.Id)
+		require.NoError(t, err)
+	}, "plugin larger than MaxFileSize uploads")
+
+	t.Run("post attachment larger than MaxFileSize is rejected", func(t *testing.T) {
+		_, resp, err := th.Client.UploadFile(context.Background(), tarData, th.BasicChannel.Id, "testplugin.tar.gz")
+		require.Error(t, err)
+		CheckRequestEntityTooLargeStatus(t, resp)
+	})
+
+	t.Run("plugin over the request body cap is rejected", func(t *testing.T) {
+		body := &bytes.Buffer{}
+		writer := multipart.NewWriter(body)
+		part, err := writer.CreateFormFile("plugin", "testplugin.tar.gz")
+		require.NoError(t, err)
+		_, err = part.Write(tarData)
+		require.NoError(t, err)
+		require.NoError(t, writer.Close())
+
+		handler := &web.Handler{
+			Srv:         th.Server,
+			HandleFunc:  uploadPlugin,
+			HandlerName: web.GetHandlerName(uploadPlugin),
+			IsLocal:     true,
+			BodyLimit:   web.BodyLimitDefault,
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v4/plugins", body)
+		req.RemoteAddr = "@"
+		req.Header.Set("Content-Type", writer.FormDataContentType())
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
+		var appErr model.AppError
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &appErr))
+		assert.Equal(t, "api.plugin.upload.file_too_large.app_error", appErr.Id)
+	})
 }
 
 func TestUploadPluginRemovesMultipartTempFiles(t *testing.T) {
@@ -1801,8 +1850,8 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		require.Nil(t, appErr)
 		require.False(t, exists)
 
-		appErr = th.App.DeletePublicKey("pub_key")
-		require.Nil(t, appErr)
+		err = th.App.DeletePublicKey("pub_key")
+		require.NoError(t, err)
 	}, "verify, install and remove plugin")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
@@ -1842,8 +1891,8 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		require.Nil(t, appErr)
 		require.False(t, exists)
 
-		appErr = th.App.DeletePublicKey("pub_key")
-		require.Nil(t, appErr)
+		err = th.App.DeletePublicKey("pub_key")
+		require.NoError(t, err)
 	}, "ignore version in Marketplace request")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {

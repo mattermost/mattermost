@@ -4,7 +4,8 @@
 import React from 'react';
 
 import {Preferences} from 'mattermost-redux/constants';
-import type {Theme, ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
+import {filterThemeKeysForScheme} from 'mattermost-redux/selectors/entities/preferences';
+import type {Theme, ThemeKey, ThemeScheme} from 'mattermost-redux/selectors/entities/preferences';
 import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
 import {toTitleCase} from 'utils/utils';
@@ -12,68 +13,60 @@ import {toTitleCase} from 'utils/utils';
 import ThemeThumbnail from '../theme_thumbnail';
 
 type Props = {
+    idPrefix?: string;
+    labelledBy?: string;
     theme: Theme;
     updateTheme: (theme: Theme) => void;
-    allowedThemes: string[];
+    allowedThemes: ThemeKey[];
+    scheme?: ThemeScheme;
 };
 
-const PremadeThemeChooser = ({theme, updateTheme, allowedThemes = []}: Props) => {
-    const premadeThemes = [];
-    const hasAllowedThemes = allowedThemes.length > 0;
-
-    for (const k in Preferences.THEMES) {
-        if (Object.hasOwn(Preferences.THEMES, k)) {
-            if (hasAllowedThemes && !allowedThemes.includes(k)) {
-                continue;
-            }
-
-            const premadeTheme: Theme = Object.assign({}, Preferences.THEMES[k as ThemeKey]);
-
-            let activeClass = '';
-            if (premadeTheme.type === theme.type) {
-                activeClass = 'active';
-            }
-
-            premadeThemes.push(
-                <div
-                    className='col-xs-6 col-sm-3 premade-themes'
-                    key={'premade-theme-key' + k}
+const PremadeThemeChooser = ({idPrefix = '', labelledBy, theme, updateTheme, allowedThemes, scheme}: Props) => {
+    const visibleThemes = scheme ? filterThemeKeysForScheme(allowedThemes, scheme) : allowedThemes;
+    const premadeThemes = visibleThemes.map((k) => {
+        const premadeTheme = Preferences.THEMES[k];
+        const activeClass = premadeTheme.type === theme.type ? 'active' : '';
+        return (
+            <div
+                className='premade-themes'
+                key={'premade-theme-key' + k}
+            >
+                <button
+                    id={`${idPrefix}premadeTheme${premadeTheme.type?.replace(' ', '')}`}
+                    className={`premadeThemeButton ${activeClass}`}
+                    aria-label={premadeTheme.type}
+                    aria-pressed={premadeTheme.type === theme.type}
+                    onClick={() => updateTheme(premadeTheme)}
                 >
-                    <button
-                        id={`premadeTheme${premadeTheme.type?.replace(' ', '')}`}
-                        className={`premadeThemeButton ${activeClass}`}
-                        onClick={() => updateTheme(premadeTheme)}
-                    >
-                        <label>
-                            <ThemeThumbnail
-                                themeKey={k}
-                                themeName={premadeTheme.type}
-                                sidebarBg={premadeTheme.sidebarBg}
-                                sidebarText={changeOpacity(premadeTheme.sidebarText, 0.48)}
-                                sidebarUnreadText={premadeTheme.sidebarUnreadText}
-                                onlineIndicator={premadeTheme.onlineIndicator}
-                                awayIndicator={premadeTheme.awayIndicator}
-                                dndIndicator={premadeTheme.dndIndicator}
-                                centerChannelColor={changeOpacity(premadeTheme.centerChannelColor, 0.16)}
-                                centerChannelBg={premadeTheme.centerChannelBg}
-                                newMessageSeparator={premadeTheme.newMessageSeparator}
-                                buttonBg={premadeTheme.buttonBg}
-                            />
-                            <div className='theme-label'>{toTitleCase(premadeTheme.type || '')}</div>
-                        </label>
-                    </button>
-                </div>,
-            );
-        }
-    }
+                    <label>
+                        <ThemeThumbnail
+                            themeKey={idPrefix + k}
+                            themeName={premadeTheme.type}
+                            sidebarBg={premadeTheme.sidebarBg}
+                            sidebarText={changeOpacity(premadeTheme.sidebarText, 0.48)}
+                            sidebarUnreadText={premadeTheme.sidebarUnreadText}
+                            onlineIndicator={premadeTheme.onlineIndicator}
+                            awayIndicator={premadeTheme.awayIndicator}
+                            dndIndicator={premadeTheme.dndIndicator}
+                            centerChannelColor={changeOpacity(premadeTheme.centerChannelColor, 0.16)}
+                            centerChannelBg={premadeTheme.centerChannelBg}
+                            newMessageSeparator={premadeTheme.newMessageSeparator}
+                            buttonBg={premadeTheme.buttonBg}
+                        />
+                        <div className='theme-label'>{toTitleCase(premadeTheme.type || '')}</div>
+                    </label>
+                </button>
+            </div>
+        );
+    });
 
     return (
         <div
-            id='premadeThemesSection'
+            id={`${idPrefix}premadeThemesSection`}
             className='row appearance-section'
-            aria-labelledby='standardThemes'
+            aria-labelledby={labelledBy}
         >
-            <div className='clearfix'>
+            <div className='premade-themes-grid'>
                 {premadeThemes}
             </div>
         </div>
