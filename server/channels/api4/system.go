@@ -101,7 +101,7 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddMeta("include_logs", supportPacketOptions.IncludeLogs)
 	auditRec.AddMeta("plugin_packets", supportPacketOptions.PluginPackets)
 
-	// Checking to see if the server has a e10 or e20 license (this feature is only permitted for servers with licenses)
+	// This feature is only permitted for servers with a license
 	if c.App.Channels().License() == nil {
 		c.Err = model.NewAppError("Api4.generateSupportPacket", "api.no_license", nil, "", http.StatusForbidden)
 		return

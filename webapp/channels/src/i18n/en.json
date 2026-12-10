@@ -3816,7 +3816,7 @@
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
   "admin.customization.allowedThemesDesc": {
-    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Leave this field blank to allow all themes.",
+    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Include at least one light theme (`denim`, `sapphire`, `quartz`) and one dark theme (`indigo`, `onyx`) so users who sync their theme with their operating system can choose both. Leave this field blank to allow all themes.",
     "description": "Help text under the 'Allowed Themes' field in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog, and the backticked theme names (denim, sapphire, quartz, indigo, onyx) are literal config values that must not be translated."
   },
   "admin.customization.allowedThemesPlaceholder": {
@@ -19659,10 +19659,6 @@
     "defaultMessage": "An access token could not be created. Create one from this bot's Create New Token option, or ask a System Admin if you don't have permission.",
     "description": "Line in the warning banner shown after a bot is created, when its default access token could not be created; \"Create New Token\" is the name of the option on the bot's entry in the Bot Accounts list."
   },
-  "bots.disabled": {
-    "defaultMessage": "Disabled",
-    "description": "Section heading separating disabled bots from active ones in the Bot Accounts list; 'Disabled' describes the bots below it."
-  },
   "bots.emptySearch": {
     "defaultMessage": "No bot accounts match <b>{searchTerm}</b>",
     "description": "Empty-state message in the Bot Accounts list when a search returns nothing; {searchTerm} is the user's search text, shown bold."
@@ -19707,6 +19703,14 @@
     "defaultMessage": "Bot Accounts",
     "description": "Link text inserted into the Bot Accounts page help sentence as {botAccounts}; links to documentation about bot accounts."
   },
+  "bots.manage.count": {
+    "defaultMessage": "{total, plural, one {# bot account} other {# bot accounts}}",
+    "description": "Summary line above the Bot Accounts list with no search applied; {total} is the number of all bot accounts."
+  },
+  "bots.manage.count_filtered": {
+    "defaultMessage": "{matching, number} of {total, plural, one {# bot account} other {# bot accounts}}",
+    "description": "Summary line above the Bot Accounts list while a search is applied; {matching} is the number of bots that match the search and {total} is the number of all bot accounts."
+  },
   "bots.manage.created.text": {
     "defaultMessage": "Your bot account <strong>{botname}</strong> has been created successfully. Please use the following access token to connect to the bot (see <link>documentation</link> for further details).",
     "description": "Confirmation text after a bot account is created; {botname} is the bot's name (bold via <strong>) and <link> wraps a documentation link."
@@ -19714,6 +19718,10 @@
   "bots.manage.description": {
     "defaultMessage": "Use bot accounts to integrate with Mattermost through plugins or the API",
     "description": "Short description under the Bot Accounts tile on the team Integrations landing page."
+  },
+  "bots.manage.disabled_count": {
+    "defaultMessage": "Disabled ({count, number})",
+    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots shown, after any search."
   },
   "bots.manage.edit": {
     "defaultMessage": "Edit",
@@ -19742,6 +19750,10 @@
   "bots.manage.empty": {
     "defaultMessage": "No bot accounts found",
     "description": "Empty-state message on the Bot Accounts page when no bots exist."
+  },
+  "bots.manage.enabled_count": {
+    "defaultMessage": "Enabled ({count, number})",
+    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots shown, after any search."
   },
   "bots.manage.header": {
     "defaultMessage": "Bot Accounts",
@@ -34915,21 +34927,49 @@
     "defaultMessage": "Apply new theme to all my teams",
     "description": "Checkbox label in the Theme setting; applies the chosen color theme to all of the user's teams instead of only the current one."
   },
+  "user.settings.display.theme.chooseScheme": {
+    "defaultMessage": "Choose a {scheme, select, dark {dark} other {light}} theme",
+    "description": "Heading for an OS theme picker. Scheme is dark for the picker used in dark mode, light otherwise."
+  },
   "user.settings.display.theme.customTheme": {
-    "defaultMessage": "Custom Theme",
+    "defaultMessage": "Custom theme",
     "description": "Radio option in the Theme setting that reveals custom color controls."
   },
-  "user.settings.display.theme.describe": {
-    "defaultMessage": "Open to manage your theme",
-    "description": "Collapsed-state summary of the Theme setting row; clicking opens theme management."
+  "user.settings.display.theme.customThemeName": {
+    "defaultMessage": "Custom Theme",
+    "description": "Stands in for a preset name in the collapsed Display settings row when a custom theme is in use."
+  },
+  "user.settings.display.theme.describeSync": {
+    "defaultMessage": "Sync with OS: {light} (light), {dark} (dark)",
+    "description": "Summary in the collapsed Display settings row when the theme follows the operating system. The values are theme names."
   },
   "user.settings.display.theme.otherThemes": {
     "defaultMessage": "See other themes",
     "description": "Link in the Theme setting to a page listing additional community themes."
   },
   "user.settings.display.theme.premadeThemes": {
-    "defaultMessage": "Premade Themes",
+    "defaultMessage": "Premade themes",
     "description": "Radio option in the Theme setting that shows the built-in preset themes."
+  },
+  "user.settings.display.theme.saveFailed": {
+    "defaultMessage": "Could not save your theme settings. Try again.",
+    "description": "Error shown in Display settings when saving theme preferences fails."
+  },
+  "user.settings.display.theme.selectionNoLongerAllowed": {
+    "defaultMessage": "Your organization no longer allows your selected {scheme, select, dark {dark theme} other {light theme}}. Choose another theme to save.",
+    "description": "Warning in an OS theme picker when an admin policy change disallows the unsaved selection. Scheme identifies the light or dark picker."
+  },
+  "user.settings.display.theme.syncWithOS": {
+    "defaultMessage": "Sync with OS appearance",
+    "description": "Checkbox label in Display settings for following the operating system appearance across all teams."
+  },
+  "user.settings.display.theme.syncWithOSDescription": {
+    "defaultMessage": "Automatically switch between light and dark themes when your operating system does. Your operating system is currently set to {mode, select, dark {dark} other {light}}.",
+    "description": "Help text under the sync checkbox in Display settings. Mode is the current operating system color scheme."
+  },
+  "user.settings.display.theme.syncWithOSHelp": {
+    "defaultMessage": "Automatically switch between light and dark themes when your operating system does.",
+    "description": "Help text in desktop Display settings when the operating system appearance is not known."
   },
   "user.settings.display.theme.title": {
     "defaultMessage": "Theme",

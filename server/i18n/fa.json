@@ -740,20 +740,8 @@
     "translation": "حداقل طول رمزعبور باید کل عددی بزرگتر یا مساوی با {{.MinLength}} و کمتر یا مساوی با {{.MaxLength}} باشد."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
-    "translation": "پیام صادرات GlobalRelaySettings. نام کاربری SmtpU باید تنظیم شود."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
     "translation": "پیام صادرات GlobalRelaySettings.SmtpPassword باید تنظیم شود."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
-    "translation": "پیام صادرات GlobalRelaySettings. EmailAddress باید روی یک آدرس ایمیل معتبر تنظیم شود."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "صادرات پیام GlobalRelaySettings.CustomerType باید روی یکی از 'A9' یا 'A10' تنظیم شود."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",

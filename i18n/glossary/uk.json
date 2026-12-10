@@ -537,5 +537,9 @@
   "message options": {
     "target": "параметри повідомлення",
     "note": "Follows the catalog's \"Параметри …\" for menus named \"… options\" (\"Параметри пошуку\", \"Параметри каналу\"). Not \"Дії з повідомленнями\", which is Message actions, nor \"налаштування повідомлення\", which the post menu uses."
+  },
+  "revoke": {
+    "target": "відкликати",
+    "note": "Button 'Відкликати'. Not 'Відміна' (Cancel)."
   }
 }
