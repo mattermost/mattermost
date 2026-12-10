@@ -1234,6 +1234,64 @@ func testAccessControlPolicyStoreSearch(t *testing.T, rctx request.CTX, ss store
 		require.ElementsMatch(t, []string{off.ID}, search(model.NewPointer(false)))
 		require.ElementsMatch(t, ids, search(nil), "an unset filter must not narrow the results")
 	})
+
+	t.Run("exclude types filters results and total count", func(t *testing.T) {
+		save := func(policy *model.AccessControlPolicy) *model.AccessControlPolicy {
+			t.Helper()
+			saved, err := ss.AccessControlPolicy().Save(rctx, policy)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = ss.AccessControlPolicy().Delete(rctx, saved.ID) })
+			return saved
+		}
+
+		parent := save(&model.AccessControlPolicy{
+			ID:       model.NewId(),
+			Name:     "ExcludeTypes Parent " + model.NewId(),
+			Type:     model.AccessControlPolicyTypeParent,
+			Revision: 1,
+			Version:  model.AccessControlPolicyVersionV0_3,
+			Rules:    []model.AccessControlPolicyRule{{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"}},
+		})
+		perm := save(&model.AccessControlPolicy{
+			ID:       model.NewId(),
+			Name:     "ExcludeTypes Perm " + model.NewId(),
+			Type:     model.AccessControlPolicyTypePermission,
+			Revision: 1,
+			Version:  model.AccessControlPolicyVersionV0_3,
+			Roles:    []string{model.SystemUserRoleId},
+			Rules:    []model.AccessControlPolicyRule{{Actions: []string{model.AccessControlPolicyActionUploadFileAttachment}, Expression: "true"}},
+		})
+		plugin := save(&model.AccessControlPolicy{
+			ID:       model.NewId(),
+			Name:     "ExcludeTypes Plugin " + model.NewId(),
+			Type:     testPluginPolicyType,
+			Revision: 1,
+			Version:  model.AccessControlPolicyVersionV0_5,
+			Rules:    []model.AccessControlPolicyRule{{Actions: []string{testPluginPolicyAction}, Expression: "true"}},
+		})
+
+		scopedIDs := []string{parent.ID, perm.ID, plugin.ID}
+
+		results, total, err := ss.AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+			IDs:          scopedIDs,
+			ExcludeTypes: []string{testPluginPolicyType},
+			Limit:        10,
+		})
+		require.NoError(t, err)
+		require.EqualValues(t, 2, total)
+		require.ElementsMatch(t, []string{parent.ID, perm.ID}, []string{results[0].ID, results[1].ID})
+
+		results, total, err = ss.AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+			IDs:             scopedIDs,
+			IncludeChildren: true,
+			ExcludeTypes:    []string{model.AccessControlPolicyTypePermission, testPluginPolicyType},
+			Limit:           10,
+		})
+		require.NoError(t, err)
+		require.EqualValues(t, 1, total)
+		require.Len(t, results, 1)
+		require.Equal(t, parent.ID, results[0].ID)
+	})
 }
 
 func testAccessControlPolicyStoreSearchByActions(t *testing.T, rctx request.CTX, ss store.Store) {
