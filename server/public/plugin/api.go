@@ -2034,6 +2034,14 @@ type API interface {
 	// @tag User
 	// Minimum server version: 12.2
 	CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError)
+	// GetAccessControlCapabilities reports which plugin policy engine
+	// capabilities are available on this server: whether structural policies
+	// (user.id) can be evaluated, and whether attribute
+	// conditions (user.attributes.*) are available.
+	//
+	// @tag AccessControl
+	// Minimum server version: 12.4
+	GetAccessControlCapabilities() *model.PluginAccessControlCapabilities
 
 	// RegisterEntityType registers a type owned by the calling plugin. Its id
 	// is the plugin id, a colon, and the name. Registration is idempotent: the

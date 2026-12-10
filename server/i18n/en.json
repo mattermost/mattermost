@@ -6908,6 +6908,11 @@
     "description": "API error (400) returned to a plugin when a batch access control evaluation asks for decisions on more distinct resource IDs than the server allows in one call. {{.Max}} is the maximum number of resource IDs."
   },
   {
+    "id": "app.access_control.plugin.engine_unavailable.app_error",
+    "translation": "The plugin access control engine is not available.",
+    "description": "API error (501) returned to a plugin when the enterprise plugin policy engine is not initialized. This can happen when the enterprise binary is absent or the engine failed to initialize."
+  },
+  {
     "id": "app.access_control.plugin.evaluation_unavailable.app_error",
     "translation": "Access control could not be evaluated for this resource.",
     "description": "API error (503) returned to a plugin when the Access Control / Policy Enforcement Point is not available to decide whether the requested resource may be accessed. The underlying reason is carried in the untranslated error detail."
@@ -10706,6 +10711,11 @@
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Could not update active status of access control policies.",
     "description": "API error when enabling or disabling attribute-based access control policies fails; admin-facing."
+  },
+  {
+    "id": "app.pap.visual_ast.app_error",
+    "translation": "Could not generate visual AST from expression.",
+    "description": "API error (400) returned to a plugin when a policy expression cannot be converted into the visual rule-editor representation; AST means abstract syntax tree."
   },
   {
     "id": "app.pdp.access_evaluation.app_error",
