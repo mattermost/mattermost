@@ -1246,9 +1246,9 @@ def go_restated(text: str) -> bool:
     return bool({"go", "golang"} & set(words)) and all(word in _GO_FILLER for word in words)
 
 
-def split_restated_notes(notes: list[dict], derived: list[dict]) -> tuple[list[dict], list[dict]]:
+def split_restated_notes(notes: list[dict], derived: list[dict], go_known: bool = False) -> tuple[list[dict], list[dict]]:
     """Split ``notes`` into those to write and those that only restate a migration already listed,
-    or the Go version."""
+    or the Go version when ``go_known``: read from the input or the release branch, not the previous entry."""
     migrations = [note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")]
     kept, restated = [], []
     for note in notes:
@@ -1258,7 +1258,7 @@ def split_restated_notes(notes: list[dict], derived: list[dict]) -> tuple[list[d
         name = migration_restated(note["text"], migrations)
         if name:
             restated.append({**note, "migration": name})
-        elif go_restated(note["text"]):
+        elif go_known and go_restated(note["text"]):
             restated.append({**note, "go": True})
         else:
             kept.append(note)
@@ -3240,7 +3240,18 @@ def main():
             note["context"] = ((note.get("context") or "") + "\n" if note.get("context") else "") + (
                 f"Listed automatically in their own sections, so do not write bullets for: {automatic}.")
 
-    all_notes, restated = split_restated_notes(all_notes, derived)
+    go_version = os.environ.get("GO_VERSION", "").strip()
+    go_source = "the go_version input" if go_version else None
+    if not go_version and head_ref:
+        # The release branch's build image is what the release is built with; reusing the
+        # previous entry's version is wrong in every release that bumps Go.
+        go_version = changelog_release.go_version_from_buildenv(
+            changelog_release.git_show(head_ref, changelog_release.BUILDENV_DOCKERFILE)
+        ) or ""
+        if go_version:
+            go_source = f"{head_ref}:{changelog_release.BUILDENV_DOCKERFILE}"
+            print(f"ℹ️  Go version read from {go_source}: {go_version}")
+    all_notes, restated = split_restated_notes(all_notes, derived, go_known=bool(go_source))
     listed = {note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")}
     for note in all_notes:
         added = [name for name in pr_details.get(note["source"], {}).get("migrations", []) if name in listed]
@@ -3271,17 +3282,6 @@ def main():
         # A scheduled run happens weeks before release day, so its date would be wrong.
         scheduled = os.environ.get("EVENT_NAME") == "schedule"
         release_date = RELEASE_DATE_PLACEHOLDER if scheduled else date.today().strftime("%Y-%m-%d")
-    go_version = os.environ.get("GO_VERSION", "").strip()
-    go_source = "the go_version input" if go_version else None
-    if not go_version and head_ref:
-        # The release branch's build image is what the release is built with; reusing the
-        # previous entry's version is wrong in every release that bumps Go.
-        go_version = changelog_release.go_version_from_buildenv(
-            changelog_release.git_show(head_ref, changelog_release.BUILDENV_DOCKERFILE)
-        ) or ""
-        if go_version:
-            go_source = f"{head_ref}:{changelog_release.BUILDENV_DOCKERFILE}"
-            print(f"ℹ️  Go version read from {go_source}: {go_version}")
 
     # The entry's Go Version section is written once, on create; a later Go bump on the
     # release branch is applied to it here.
