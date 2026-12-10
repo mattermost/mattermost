@@ -1323,7 +1323,8 @@ type PropertyFieldStore interface {
 	// permutation of the live listing described by opts, returning
 	// store.ErrGlobalAttributeListingChanged (HTTP 409) on a mismatch caused by
 	// a concurrent create or delete. Plugin-owned rows are included; listing
-	// order is not a field-definition edit.
+	// order is not a field-definition edit. App/API callers must go through
+	// PropertyService.SetGlobalAttributeSortOrders, not this store method.
 	SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error
 	GetLiveLinkedFieldsByObjectTypes(groupID string, fieldIDs, objectTypes []string) ([]*model.PropertyField, error)
 	GetLiveUserFieldsByNames(groupID string, names []string) ([]*model.PropertyField, error)

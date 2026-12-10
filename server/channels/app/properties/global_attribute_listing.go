@@ -32,6 +32,19 @@ type GlobalAttributeListingPolicy struct {
 	ClassificationReachable bool
 }
 
+// SetGlobalAttributeSortOrders writes attrs.sort_order for the Attribute
+// Management listing. App and API callers must use this instead of the store:
+// listing order is a sort_order-only write, exempt from field.write so
+// plugin-owned (field.write: none) rows can still be reordered. Create densify
+// of missing peer sort_order values runs inside PropertyService create (store
+// Create under the service), with the same exemption.
+func (ps *PropertyService) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error {
+	if err := ps.fieldStore.SetGlobalAttributeSortOrders(groupID, orderedIDs, opts); err != nil {
+		return fmt.Errorf("SetGlobalAttributeSortOrders: %w", err)
+	}
+	return nil
+}
+
 // SearchGlobalAttributeListing returns the Global Attributes listing for the
 // access_control group: every row matching the search, each composed with the
 // values the table derives from its linked fields. The rows are not paged, which

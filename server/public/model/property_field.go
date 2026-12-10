@@ -999,16 +999,10 @@ func PropertyFieldSuppliesOptions(attrs StringInterface) bool {
 	return propertyFieldOptionCount(attrs) > 0
 }
 
-// PropertyFieldChangeIsOptionsOnly reports whether updated differs from existing
-// in nothing but its option list. An option change is gated on option.write and
-// every other change on field.write, so the enforcement hook needs the same
-// distinction the api4 patch handler draws from the patch body (see
-// isOptionsOnlyPatch) -- the hook only ever sees the merged field, so it has to
-// derive the answer by comparing.
-//
-// Ambiguity resolves to false, which is the stricter answer: a caller that lands
-// here is then held to field.write.
-func PropertyFieldChangeIsOptionsOnly(existing, updated *PropertyField) bool {
+// propertyFieldChangeIsSingleAttrOnly reports whether updated differs from
+// existing in nothing but the named attr key. Used for option.write vs
+// field.write (options) and for the listing sort_order exemption.
+func propertyFieldChangeIsSingleAttrOnly(existing, updated *PropertyField, attrKey string) bool {
 	if existing == nil || updated == nil {
 		return false
 	}
@@ -1025,7 +1019,7 @@ func PropertyFieldChangeIsOptionsOnly(existing, updated *PropertyField) bool {
 		return false
 	}
 	// A permissions-bearing change decides who may read or write the definition
-	// itself, so it is never an option-only change however the rest compares.
+	// itself, so it is never a single-attr change however the rest compares.
 	// Compared as the patch handler compares them, so the two agree on an echo.
 	if !PermissionsEqual(existing.Permissions, updated.Permissions) {
 		return false
@@ -1044,21 +1038,44 @@ func PropertyFieldChangeIsOptionsOnly(existing, updated *PropertyField) bool {
 		return false
 	}
 
-	// Every attr except the option list has to match. Compared key by key rather
-	// than whole-map so that a differing option list does not mask a differing
-	// sibling key.
-	optionsDiffer := false
+	// Every attr except attrKey has to match. Compared key by key rather than
+	// whole-map so that a differing allowed key does not mask a differing sibling.
+	attrDiffer := false
 	for key := range attrKeyUnion(existing.Attrs, updated.Attrs) {
 		if reflect.DeepEqual(existing.Attrs[key], updated.Attrs[key]) {
 			continue
 		}
-		if key != PropertyFieldAttributeOptions {
+		if key != attrKey {
 			return false
 		}
-		optionsDiffer = true
+		attrDiffer = true
 	}
 
-	return optionsDiffer
+	return attrDiffer
+}
+
+// PropertyFieldChangeIsOptionsOnly reports whether updated differs from existing
+// in nothing but its option list. An option change is gated on option.write and
+// every other change on field.write, so the enforcement hook needs the same
+// distinction the api4 patch handler draws from the patch body (see
+// isOptionsOnlyPatch) -- the hook only ever sees the merged field, so it has to
+// derive the answer by comparing.
+//
+// Ambiguity resolves to false, which is the stricter answer: a caller that lands
+// here is then held to field.write.
+func PropertyFieldChangeIsOptionsOnly(existing, updated *PropertyField) bool {
+	return propertyFieldChangeIsSingleAttrOnly(existing, updated, PropertyFieldAttributeOptions)
+}
+
+// PropertyFieldChangeIsSortOrderOnly reports whether updated differs from
+// existing in nothing but attrs.sort_order. Listing reorder and create densify
+// write sort_order on rows a field.write check would refuse (plugin-owned
+// field.write: none); the enforcement hook exempts the same mutation so a
+// sort_order-only UpdatePropertyField cannot disagree with those paths.
+//
+// Ambiguity resolves to false: anything besides sort_order stays on field.write.
+func PropertyFieldChangeIsSortOrderOnly(existing, updated *PropertyField) bool {
+	return propertyFieldChangeIsSingleAttrOnly(existing, updated, PropertyFieldAttrSortOrder)
 }
 
 func attrKeyUnion(a, b StringInterface) map[string]struct{} {

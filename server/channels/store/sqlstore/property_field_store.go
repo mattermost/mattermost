@@ -58,9 +58,8 @@ func (s *SqlPropertyFieldStore) Create(field *model.PropertyField) (*model.Prope
 	}
 	defer finalizeTransactionX(transaction, &err)
 
-	// Attribute Management listing rows densify and append sort_order here so a
-	// failed create cannot leave a rewritten order, and concurrent reorders see
-	// the current locked listing rather than a stale client snapshot.
+	// Densify/append listing sort_order inside the create txn so a failed create
+	// rolls it back. App/API must create via PropertyService (field.write-exempt).
 	if err = s.assignListingSortOrderOnCreate(transaction, field); err != nil {
 		return nil, errors.Wrap(err, "property_field_create_listing_sort_order")
 	}

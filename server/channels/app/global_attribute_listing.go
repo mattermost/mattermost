@@ -63,8 +63,9 @@ func (a *App) SearchGlobalAttributeListing(rctx request.CTX, search model.Global
 
 // ReorderGlobalAttributes saves the unfiltered Attribute Management listing
 // order. order must be a permutation of the rows a system admin would see
-// from an empty search. sort_order is written on every one of those fields,
-// including plugin-owned rows the per-field patch API would refuse.
+// from an empty search. Writes go through PropertyService so sort_order stays
+// a service-owned listing op (exempt from field.write) rather than a naked
+// store update.
 func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.GlobalAttributeListing, error) {
 	if !model.MinimumEnterpriseLicense(a.License()) {
 		return nil, mapPropertyServiceError("ReorderGlobalAttributes", properties.ErrLicenseRequired)
@@ -92,7 +93,7 @@ func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.
 		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_group.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	if err := a.Srv().Store().PropertyField().SetGlobalAttributeSortOrders(group.ID, order, listingOpts); err != nil {
+	if err := a.Srv().propertyService.SetGlobalAttributeSortOrders(group.ID, order, listingOpts); err != nil {
 		if errors.Is(err, store.ErrGlobalAttributeListingChanged) {
 			return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.listing_changed.app_error", nil, "", http.StatusConflict)
 		}

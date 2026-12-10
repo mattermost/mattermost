@@ -4908,6 +4908,40 @@ func TestIsOptionsOnlyPatch(t *testing.T) {
 	})
 }
 
+func TestIsSortOrderOnlyPatch(t *testing.T) {
+	t.Run("attrs with only sort_order is sort_order-only", func(t *testing.T) {
+		patch := &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{model.PropertyFieldAttrSortOrder: float64(2)},
+		}
+		require.True(t, isSortOrderOnlyPatch(patch, false, true))
+	})
+
+	t.Run("unchanged sort_order echo is not sort_order-only", func(t *testing.T) {
+		patch := &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{model.PropertyFieldAttrSortOrder: float64(1)},
+		}
+		require.False(t, isSortOrderOnlyPatch(patch, false, false))
+	})
+
+	t.Run("sort_order plus a sibling attr is not sort_order-only", func(t *testing.T) {
+		patch := &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{
+				model.PropertyFieldAttrSortOrder: float64(2),
+				"visibility":                     "hidden",
+			},
+		}
+		require.False(t, isSortOrderOnlyPatch(patch, false, true))
+	})
+
+	t.Run("name change with sort_order is not sort_order-only", func(t *testing.T) {
+		patch := &model.PropertyFieldPatch{
+			Name:  new("renamed"),
+			Attrs: &model.StringInterface{model.PropertyFieldAttrSortOrder: float64(2)},
+		}
+		require.False(t, isSortOrderOnlyPatch(patch, false, true))
+	})
+}
+
 func TestGetPropertyValues(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -9174,6 +9208,74 @@ func TestOptionsOnlyPatchAgreesWithFieldComparison(t *testing.T) {
 			require.Equal(t,
 				handlerSays,
 				model.PropertyFieldChangeIsOptionsOnly(existing, patched),
+				"the api4 patch check and the hook's field comparison must agree")
+			require.Equal(t, tc.want, handlerSays)
+		})
+	}
+}
+
+// Same agreement as TestOptionsOnlyPatchAgreesWithFieldComparison for the
+// sort_order-only field.write exemption.
+func TestSortOrderOnlyPatchAgreesWithFieldComparison(t *testing.T) {
+	stored := func() *model.PropertyField {
+		return &model.PropertyField{
+			ID:         "fieldid",
+			GroupID:    "groupid",
+			Name:       "Programs",
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: "user",
+			TargetType: "system",
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttrSortOrder: float64(1),
+				"visibility":                     "always",
+			},
+			Permissions: &model.Permissions{Restrictions: &model.Restrictions{
+				Field: model.WriteOnly{Write: model.PermissionLevelNone},
+			}},
+		}
+	}
+
+	testCases := []struct {
+		name  string
+		patch *model.PropertyFieldPatch
+		want  bool
+	}{
+		{"sort_order alone", &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{model.PropertyFieldAttrSortOrder: float64(2)},
+		}, true},
+		{"sort_order plus a sibling attr", &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{model.PropertyFieldAttrSortOrder: float64(2), "visibility": "hidden"},
+		}, false},
+		{"sort_order plus a name", &model.PropertyFieldPatch{
+			Name:  model.NewPointer("Renamed"),
+			Attrs: &model.StringInterface{model.PropertyFieldAttrSortOrder: float64(2)},
+		}, false},
+		{"unchanged sort_order echo", &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{model.PropertyFieldAttrSortOrder: float64(1)},
+		}, false},
+		{"a name alone", &model.PropertyFieldPatch{
+			Name: model.NewPointer("Renamed"),
+		}, false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			existing := stored()
+			patched := stored()
+
+			sortOrderChanged := false
+			if tc.patch.Attrs != nil {
+				if newSortOrder, ok := (*tc.patch.Attrs)[model.PropertyFieldAttrSortOrder]; ok {
+					sortOrderChanged = !reflect.DeepEqual(existing.Attrs[model.PropertyFieldAttrSortOrder], newSortOrder)
+				}
+			}
+
+			patched.Patch(tc.patch, true)
+
+			handlerSays := isSortOrderOnlyPatch(tc.patch, false, sortOrderChanged)
+			require.Equal(t,
+				handlerSays,
+				model.PropertyFieldChangeIsSortOrderOnly(existing, patched),
 				"the api4 patch check and the hook's field comparison must agree")
 			require.Equal(t, tc.want, handlerSays)
 		})
