@@ -14809,6 +14809,10 @@
     "translation": "Denne verdien er ikke tillatt for dette feltet."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Denne verdien kan bare angis når objektet opprettes."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Denne verdien ble endret mens endringen din ble lagret. Last den inn på nytt og prøv igjen."
   },

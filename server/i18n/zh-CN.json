@@ -14798,6 +14798,10 @@
     "translation": "此字段不允许使用此值。"
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "此值只能在创建对象时设置。"
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "保存您的更改时，此值已被他人更改。请重新加载后重试。"
   },

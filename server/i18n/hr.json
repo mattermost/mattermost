@@ -14820,6 +14820,10 @@
     "translation": "Ova vrijednost nije dopuštena za ovo polje."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Ova se vrijednost može postaviti samo pri stvaranju objekta."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Ova je vrijednost promijenjena dok se tvoja promjena spremala. Ponovo je učitaj i pokušaj ponovo."
   },

@@ -14831,6 +14831,10 @@
     "translation": "Tato hodnota není pro toto pole povolena."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Tuto hodnotu lze nastavit pouze při vytvoření objektu."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Tato hodnota se změnila během ukládání vaší změny. Načtěte ji znovu a zkuste to znovu."
   },

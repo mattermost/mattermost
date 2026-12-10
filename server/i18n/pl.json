@@ -14831,6 +14831,10 @@
     "translation": "Ta wartość jest niedozwolona dla tego pola."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Tę wartość można ustawić tylko podczas tworzenia obiektu."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Ta wartość została zmieniona podczas zapisywania Twojej zmiany. Wczytaj ją ponownie i spróbuj jeszcze raz."
   },
