@@ -64,6 +64,19 @@ func TestCreateOAuthUser(t *testing.T) {
 		assert.True(t, userCreated)
 
 		require.Equal(t, glUser.Username, user.Username, "usernames didn't match")
+		checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, "true")
+
+		// A user from before this default has no flag. An SSO login must not seed it.
+		prefs := th.App.Srv().Store().Preference()
+		require.NoError(t, prefs.Delete(user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS))
+		_, userCreated, err = th.App.CreateOAuthUser(th.Context, model.UserAuthServiceGitlab, bytes.NewReader(js), "", "", nil)
+		require.Nil(t, err)
+		require.False(t, userCreated)
+		settings, nErr := prefs.GetCategory(user.Id, model.PreferenceCategoryDisplaySettings)
+		require.NoError(t, nErr)
+		for _, setting := range settings {
+			require.NotEqual(t, model.PreferenceNameSyncThemeWithOS, setting.Name)
+		}
 
 		appErr := th.App.PermanentDeleteUser(th.Context, user)
 		require.Nil(t, appErr)
@@ -3433,6 +3446,7 @@ func TestCreateUserWithInitialPreferences(t *testing.T) {
 		th.Server.platform.SetConfigReadOnlyFF(false)
 		defer th.Server.platform.SetConfigReadOnlyFF(true)
 		testUser := th.CreateGuest(t)
+		checkPreference(t, th.App, testUser.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, "true")
 		defer func() {
 			appErr := th.App.PermanentDeleteUser(th.Context, testUser)
 			require.Nil(t, appErr)

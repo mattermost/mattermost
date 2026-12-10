@@ -29,7 +29,8 @@ jest.mock('components/user_settings/modal', () => () => null);
 jest.mock('react-router-dom', () => jest.requireActual('react-router-dom'));
 
 jest.mock('utils/utils', () => ({
-    applyTheme: jest.fn(),
+    applyThemeStyles: jest.fn(),
+    updateDesktopTheme: jest.fn(),
     makeIsEligibleForClick: jest.fn(),
 }));
 
@@ -108,6 +109,8 @@ describe('components/Root', () => {
             value: jest.fn().mockImplementation((query) => ({
                 matches: false,
                 media: query,
+                addEventListener: jest.fn(),
+                removeEventListener: jest.fn(),
             })),
         });
     });

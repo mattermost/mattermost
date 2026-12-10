@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React from 'react';
-import {FormattedMessage, defineMessage, injectIntl} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {CSSTransition} from 'react-transition-group';
 
@@ -13,6 +13,7 @@ import type {SystemEmoji} from '@mattermost/types/emojis';
 
 import imgTrans from 'images/img_trans.gif';
 import * as Emoji from 'utils/emoji';
+import {injectIntl} from 'utils/inject_intl';
 
 interface SkinTone {
     emoji: SystemEmoji;

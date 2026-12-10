@@ -535,5 +535,8 @@
   "message options": {
     "target": "options du message",
     "note": "Feminine plural; as a label \"Options du message\". No precedent; built like \"priorité du message\" (message priority) with the catalog's \"options\". Keep distinct from the \"Actions\" menu on a posted message."
+  },
+  "revoke": {
+    "target": "révoquer"
   }
 }

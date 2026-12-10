@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"path"
+	"runtime"
 	"strings"
 	"sync"
 
@@ -76,7 +77,9 @@ func (a *App) checkUserPassword(user *model.User, password string) error {
 	}
 
 	// Compare the password using the hasher that generated it
-	err = hasher.CompareHashAndPassword(phc, password)
+	passwordCheckSlots.run(func() {
+		err = hasher.CompareHashAndPassword(phc, password)
+	})
 	if err != nil && errors.Is(err, hashers.ErrMismatchedHashAndPassword) {
 		return model.NewAppError("checkUserPassword", "api.user.check_user_password.invalid.app_error", nil, "user_id="+user.Id, http.StatusUnauthorized).Wrap(err)
 	} else if err != nil {
@@ -142,18 +145,32 @@ func getDecoyPasswordHash() (phcparser.PHC, error) {
 	return phc, nil
 }
 
+type passwordCheckLimiter chan struct{}
+
+// run waits for a free slot, then runs fn.
+func (l passwordCheckLimiter) run(fn func()) {
+	l <- struct{}{}
+	defer func() { <-l }()
+
+	fn()
+}
+
+var passwordCheckSlots = make(passwordCheckLimiter, max(2, runtime.NumCPU()/2))
+
 // checkDecoyPassword compares password against a decoy hash so that login
 // attempts that fail without checking a stored password hash (unknown accounts,
 // accounts without a usable password) cost as much as wrong-password attempts.
 // The result is meaningless and discarded.
 func checkDecoyPassword(logger mlog.LoggerIFace, password string) {
-	phc, err := getDecoyPasswordHash()
-	if err != nil {
-		logger.Warn("Failed to generate decoy password hash", mlog.Err(err))
-		return
-	}
+	passwordCheckSlots.run(func() {
+		phc, err := getDecoyPasswordHash()
+		if err != nil {
+			logger.Warn("Failed to generate decoy password hash", mlog.Err(err))
+			return
+		}
 
-	_ = hashers.GetLatestHasher().CompareHashAndPassword(phc, password)
+		_ = hashers.GetLatestHasher().CompareHashAndPassword(phc, password)
+	})
 }
 
 func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string) *model.AppError {
