@@ -16,6 +16,7 @@ import BrowserStore from 'stores/browser_store';
 
 import {makeAsyncComponent, makeAsyncPluggableComponent} from 'components/async_load';
 import ChunkLoadErrorBoundary from 'components/chunk_load_error_boundary';
+import ChunkLoadErrorScreen from 'components/chunk_load_error_boundary/chunk_load_error_screen';
 import GlobalClassificationBanner from 'components/global_classification_banner';
 import GlobalHeader from 'components/global_header';
 import {HFRoute} from 'components/header_footer_route/header_footer_route';
@@ -310,7 +311,7 @@ export default class Root extends React.PureComponent<Props, State> {
 
         return (
             <RootProvider>
-                <ChunkLoadErrorBoundary>
+                <ChunkLoadErrorBoundary fallback={<ChunkLoadErrorScreen/>}>
                     <MobileViewWatcher/>
                     <LuxonController/>
                     <PerformanceReporterController/>

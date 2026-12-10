@@ -8,3 +8,17 @@
     background: var(--center-channel-bg);
     grid-area: 1 / 1 / -1 / -1;
 }
+
+.ChunkLoadErrorBoundary__plain {
+    font-family: sans-serif;
+    text-align: center;
+
+    h1 {
+        font-size: 24px;
+    }
+
+    button {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+}

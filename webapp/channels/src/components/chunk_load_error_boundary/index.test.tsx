@@ -14,6 +14,9 @@ import {reloadPage} from 'utils/browser_utils';
 import {claimAutoReload} from 'utils/chunk_load';
 import type {ChunkLoadError} from 'utils/chunk_load';
 
+import ChunkLoadErrorScreen from './chunk_load_error_screen';
+import PlainChunkLoadErrorScreen from './plain_chunk_load_error_screen';
+
 import ChunkLoadErrorBoundary from '.';
 
 jest.mock('utils/browser_utils', () => ({
@@ -113,7 +116,7 @@ describe('ChunkLoadErrorBoundary', () => {
 
         return renderWithContext(
             <OuterBoundary>
-                <ChunkLoadErrorBoundary>
+                <ChunkLoadErrorBoundary fallback={<ChunkLoadErrorScreen/>}>
                     <AsyncComponent/>
                 </ChunkLoadErrorBoundary>
             </OuterBoundary>,
@@ -151,6 +154,44 @@ describe('ChunkLoadErrorBoundary', () => {
 
         await userEvent.setup({advanceTimers: jest.advanceTimersByTime}).click(screen.getByRole('button', {name: 'Reload'}));
         expect(reloadPage).toHaveBeenCalledTimes(1);
+    });
+
+    test('shows the plain screen it is given, which needs no translations', async () => {
+        mockServerVersion(PAGE_VERSION_ID);
+        captureLoggedMessages();
+        const AsyncComponent = makeAsyncComponent<object>('AsyncComponent', () => Promise.reject(makeChunkLoadError()));
+
+        renderWithContext(
+            <ChunkLoadErrorBoundary fallback={<PlainChunkLoadErrorScreen/>}>
+                <AsyncComponent/>
+            </ChunkLoadErrorBoundary>,
+        );
+        await advanceTimers(1000);
+
+        expect(await screen.findByRole('heading', {name: errorTitle})).toBeVisible();
+        await userEvent.setup({advanceTimers: jest.advanceTimersByTime}).click(screen.getByRole('button', {name: 'Reload'}));
+        expect(reloadPage).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not reload automatically when it unmounts before the server version is known', async () => {
+        let resolvePing: () => void = () => {};
+        jest.spyOn(Client4, 'ping').mockReturnValue(new Promise((resolve) => {
+            resolvePing = () => resolve({status: 'OK'} as Awaited<ReturnType<typeof Client4.ping>>);
+        }));
+        const messages = captureLoggedMessages();
+
+        const {unmount} = renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
+        await advanceTimers(1000);
+        expect(await screen.findByRole('heading', {name: errorTitle})).toBeVisible();
+
+        unmount();
+        Client4.serverVersion = '12.3.0.1001.0123456789abcdef.true';
+        await act(async () => resolvePing());
+        await advanceTimers(60000);
+
+        expect(reloadPage).not.toHaveBeenCalled();
+        expect(messages).toEqual([]);
+        expect(claimAutoReload()).toBe(true);
     });
 
     test('lets other errors through to the next error boundary', async () => {

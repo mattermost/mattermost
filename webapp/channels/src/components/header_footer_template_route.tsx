@@ -6,8 +6,10 @@ import type {ComponentType} from 'react';
 import {Route} from 'react-router-dom';
 import type {RouteProps} from 'react-router-dom';
 
-const HeaderFooterTemplate = React.lazy(() => import('components/header_footer_template/header_footer_template'));
-const LoggedIn = React.lazy(() => import('components/logged_in'));
+import {lazyWithRetry} from 'utils/chunk_load';
+
+const HeaderFooterTemplate = lazyWithRetry(() => import('components/header_footer_template/header_footer_template'));
+const LoggedIn = lazyWithRetry(() => import('components/logged_in'));
 
 interface Props extends RouteProps {
     component: ComponentType<any>;

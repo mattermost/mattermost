@@ -8,6 +8,8 @@ import {Router} from 'react-router-dom';
 import store from 'stores/redux_store';
 
 import {makeAsyncComponent} from 'components/async_load';
+import ChunkLoadErrorBoundary from 'components/chunk_load_error_boundary';
+import PlainChunkLoadErrorScreen from 'components/chunk_load_error_boundary/plain_chunk_load_error_screen';
 
 import {getHistory} from 'utils/browser_history';
 
@@ -17,7 +19,9 @@ const App = () => {
     return (
         <Provider store={store}>
             <Router history={getHistory()}>
-                <Root/>
+                <ChunkLoadErrorBoundary fallback={<PlainChunkLoadErrorScreen/>}>
+                    <Root/>
+                </ChunkLoadErrorBoundary>
             </Router>
         </Provider>
     );

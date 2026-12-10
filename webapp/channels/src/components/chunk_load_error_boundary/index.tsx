@@ -2,9 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
-
-import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 
 import {Client4} from 'mattermost-redux/client';
 
@@ -25,6 +22,9 @@ import './chunk_load_error_boundary.scss';
 
 type Props = {
     children: React.ReactNode;
+
+    // Shown in place of children after a chunk fails to download
+    fallback: React.ReactNode;
 };
 
 type State = {
@@ -34,6 +34,7 @@ type State = {
 export default class ChunkLoadErrorBoundary extends React.PureComponent<Props, State> {
     private readonly pageVersion = getVersionAndBuild(Client4.getServerVersion());
     private reloadTimeout?: number;
+    private unmounted = false;
 
     state: State = {};
 
@@ -48,6 +49,7 @@ export default class ChunkLoadErrorBoundary extends React.PureComponent<Props, S
     }
 
     componentWillUnmount() {
+        this.unmounted = true;
         window.clearTimeout(this.reloadTimeout);
     }
 
@@ -56,6 +58,10 @@ export default class ChunkLoadErrorBoundary extends React.PureComponent<Props, S
 
         // The browser can't see why a download failed, so only a server upgrade since this page loaded justifies reloading on its own.
         const serverVersion = await fetchServerVersionAndBuild();
+        if (this.unmounted) {
+            return;
+        }
+
         const autoReload = Boolean(this.pageVersion && serverVersion && serverVersion !== this.pageVersion) && claimAutoReload();
 
         reportChunkLoadError(error, autoReload);
@@ -81,30 +87,7 @@ export default class ChunkLoadErrorBoundary extends React.PureComponent<Props, S
                 className='ChunkLoadErrorBoundary'
                 role='alert'
             >
-                <EmptyState
-                    titleLevel={1}
-                    title={
-                        <FormattedMessage
-                            id='chunk_load_error.title'
-                            defaultMessage="The app couldn't finish loading"
-                        />
-                    }
-                    description={
-                        <FormattedMessage
-                            id='chunk_load_error.description'
-                            defaultMessage='Part of the app failed to download. Reload the page to try again.'
-                        />
-                    }
-                    action={{
-                        children: (
-                            <FormattedMessage
-                                id='chunk_load_error.reload'
-                                defaultMessage='Reload'
-                            />
-                        ),
-                        onClick: reloadPage,
-                    }}
-                />
+                {this.props.fallback}
             </div>
         );
     }

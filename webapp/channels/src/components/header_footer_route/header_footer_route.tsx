@@ -6,12 +6,14 @@ import {Route} from 'react-router-dom';
 
 import AnnouncementBar from 'components/announcement_bar';
 
+import {lazyWithRetry} from 'utils/chunk_load';
+
 import type {HeaderProps} from './header';
 
 import './header_footer_route.scss';
 
-const Header = React.lazy(() => import('./header'));
-const Footer = React.lazy(() => import('./footer'));
+const Header = lazyWithRetry(() => import('./header'));
+const Footer = lazyWithRetry(() => import('./footer'));
 
 export type CustomizeHeaderType = (props: HeaderProps) => void;
 

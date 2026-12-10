@@ -1,6 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {lazy} from 'react';
+import type React from 'react';
+
 import {LogLevel} from '@mattermost/types/client4';
 
 import {Client4} from 'mattermost-redux/client';
@@ -44,6 +47,11 @@ export async function retryChunkLoad<T>(load: () => Promise<T>): Promise<T> {
         }
         throw error;
     }
+}
+
+// Drop-in replacement for React.lazy that retries a failed chunk download once.
+export function lazyWithRetry<T extends React.ComponentType<any>>(load: () => Promise<{default: T}>) {
+    return lazy(() => retryChunkLoad(load));
 }
 
 // X-Version-Id is "<version>.<build number>.<client config hash>.<licensed>". The last two parts change with config and license.
