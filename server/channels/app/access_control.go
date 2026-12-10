@@ -2943,24 +2943,6 @@ func (a *App) BuildAccessControlSubject(rctx request.CTX, userID string, roles s
 	subject.IsBot = user.IsBot
 	subject.CreateAt = user.CreateAt
 
-	groups, err := a.Srv().Store().Group().GetByUser(userID, model.GroupSearchOpts{})
-	if err != nil {
-		rctx.Logger().Warn("Failed to load groups for ABAC subject; building without groups",
-			mlog.String("user_id", userID),
-			mlog.Err(err),
-		)
-	} else {
-		groupIDs := make([]string, 0, len(groups))
-		for _, g := range groups {
-			if g.DeleteAt == 0 {
-				groupIDs = append(groupIDs, g.Id)
-			}
-		}
-		if len(groupIDs) > 0 {
-			subject.Groups = groupIDs
-		}
-	}
-
 	subject.Role = roles
 	subject.SetScopedRole(model.AccessControlSubjectScopeSystem, ResolveSystemRole(roles))
 	if channelID != "" {

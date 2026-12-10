@@ -12,8 +12,8 @@ import (
 // surface. Enterprise Edition binaries implement it on the same Service that
 // implements AccessControlServiceInterface. The plugin access control layer
 // uses it when the enterprise binary is present, regardless of license or
-// ABAC configuration — structural rules (user.id, user.groups, true/false,
-// boolean ops) work on all tiers; attribute conditions (user.attributes.*)
+// ABAC configuration — structural rules (user.id, true/false, boolean
+// ops) work on all tiers; attribute conditions (user.attributes.*)
 // require Enterprise Advanced + ABAC and fail closed otherwise.
 type PluginAccessControlEngineInterface interface {
 	// PluginReady reports whether the plugin policy engine can serve

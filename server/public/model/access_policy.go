@@ -1101,8 +1101,8 @@ func (p *AccessControlPolicy) Auditable() map[string]any {
 type PluginAccessControlCapabilities struct {
 	// PoliciesAvailable is true when the enterprise plugin policy engine
 	// is initialized and can evaluate structural rules (user.id,
-	// user.groups, true/false, boolean ops) on any Enterprise Edition
-	// binary — licensed or unlicensed.
+	// true/false, boolean ops) on any Enterprise Edition binary —
+	// licensed or unlicensed.
 	PoliciesAvailable bool `json:"policies_available"`
 	// ConditionsAvailable is true when attribute conditions
 	// (user.attributes.*) can be used in plugin policy rules. Requires

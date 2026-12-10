@@ -44,7 +44,7 @@ func (a *App) pluginAccessControlScopeCheck(where, pluginID, resourceType string
 // pluginAccessControlAvailable reports whether the enterprise plugin policy
 // engine is registered and ready to serve plugin policies. When the
 // PluginAccessControlAllTiers flag is on, structural rules (user.id,
-// user.groups) work on any Enterprise Edition binary regardless of license;
+// true/false, boolean ops) work on any Enterprise Edition binary regardless of license;
 // attribute conditions still require EA + ABAC. When the flag is off, the
 // full ABAC availability check applies (backward compatible).
 func (a *App) pluginAccessControlAvailable(rctx request.CTX) bool {
