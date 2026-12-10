@@ -417,7 +417,7 @@
         "ChimeraOAuthProxyURL": "",
         "RestrictUnauthenticatedWebappPlugins": true,
         "EventBusActOnBehalfPluginIds": [],
-        "EventBusMaxQueueSize": 10000,
+        "EventBusMaxQueueSize": 1000,
         "EventBusMaxWorkers": 8,
         "EventBusRootRate": 10,
         "EventBusRootBurst": 50

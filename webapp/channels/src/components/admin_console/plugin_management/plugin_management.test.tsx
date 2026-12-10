@@ -577,4 +577,137 @@ describe('components/PluginManagement', () => {
             expect(screen.queryByRole('link', {name: 'View logs'})).not.toBeInTheDocument();
         });
     });
+
+    describe('plugin event bus settings', () => {
+        const eventBusConfig = {
+            ...defaultProps.config,
+            FeatureFlags: {PluginEventBus: true},
+            PluginSettings: {
+                ...defaultProps.config.PluginSettings,
+                EventBusActOnBehalfPluginIds: ['plugin_0'],
+                EventBusMaxQueueSize: 1000,
+                EventBusMaxWorkers: 8,
+                EventBusRootRate: 10,
+                EventBusRootBurst: 50,
+            },
+        };
+
+        const renderEventBus = (config: Record<string, unknown> = eventBusConfig) => {
+            const patchConfig = jest.fn().mockResolvedValue({data: config});
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    config={config}
+                    patchConfig={patchConfig}
+                />,
+            );
+            return {patchConfig};
+        };
+
+        test('shows the configured values when the feature flag is on', () => {
+            renderEventBus();
+
+            expect(screen.getByText('Plugin Event Configuration')).toBeInTheDocument();
+            expect(screen.getByRole('spinbutton', {name: 'Max queue size'})).toHaveValue(1000);
+            expect(screen.getByRole('spinbutton', {name: 'Max workers'})).toHaveValue(8);
+            expect(screen.getByRole('spinbutton', {name: 'Root rate'})).toHaveValue(10);
+            expect(screen.getByRole('spinbutton', {name: 'Root burst'})).toHaveValue(50);
+            expect(screen.getByRole('toolbar', {name: 'Act on behalf of users'})).toHaveTextContent('Plugin 0');
+        });
+
+        test.each([
+            ['the feature flag is off', {...eventBusConfig, FeatureFlags: {PluginEventBus: false}}],
+            ['plugins are disabled', {...eventBusConfig, PluginSettings: {...eventBusConfig.PluginSettings, Enable: false}}],
+            ['system admins are restricted', {...eventBusConfig, ExperimentalSettings: {RestrictSystemAdmin: true}}],
+        ])('is hidden when %s', (_, config) => {
+            renderEventBus(config);
+
+            expect(screen.queryByText('Plugin Event Configuration')).not.toBeInTheDocument();
+        });
+
+        test('saves edited values', async () => {
+            const {patchConfig} = renderEventBus();
+
+            const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
+            await userEvent.clear(workers);
+            await userEvent.type(workers, '4');
+            await userEvent.type(screen.getByRole('combobox', {name: 'Act on behalf of users'}), 'com.mattermost.weave{Enter}');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => expect(patchConfig).toHaveBeenCalled());
+            expect(patchConfig.mock.calls[0][0].PluginSettings).toMatchObject({
+                EventBusActOnBehalfPluginIds: ['plugin_0', 'com.mattermost.weave'],
+                EventBusMaxQueueSize: 1000,
+                EventBusMaxWorkers: 4,
+                EventBusRootRate: 10,
+                EventBusRootBurst: 50,
+            });
+        });
+
+        test('blocks saving an out-of-range value', async () => {
+            const {patchConfig} = renderEventBus();
+
+            const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
+            await userEvent.clear(workers);
+            await userEvent.type(workers, '9');
+
+            expect(screen.getByText('Enter a whole number from 1 to 8.')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
+            expect(patchConfig).not.toHaveBeenCalled();
+        });
+
+        test('leaves the event bus settings untouched when the feature flag is off', async () => {
+            const config = {...eventBusConfig, FeatureFlags: {PluginEventBus: false}};
+            const {patchConfig} = renderEventBus(config);
+
+            await userEvent.type(screen.getByRole('textbox', {name: /Marketplace URL/}), '/v2');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => expect(patchConfig).toHaveBeenCalled());
+            expect(patchConfig.mock.calls[0][0].PluginSettings).toMatchObject({
+                MarketplaceURL: 'marketplace.example.com/v2',
+                EventBusActOnBehalfPluginIds: ['plugin_0'],
+                EventBusMaxWorkers: 8,
+            });
+        });
+    });
+
+    describe('admin panel structure', () => {
+        test('hides Plugin Settings, Plugin Marketplace, and upload dropzone when RestrictSystemAdmin is true', async () => {
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    config={{
+                        ...defaultProps.config,
+                        ExperimentalSettings: {
+                            RestrictSystemAdmin: true,
+                        },
+                    }}
+                />,
+            );
+
+            expect(screen.queryByRole('heading', {name: 'Plugin Settings'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {name: 'Plugin Marketplace'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /Click or drop plugin bundle to upload/})).not.toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'Installed Plugins'})).toBeInTheDocument();
+            expect(await screen.findByTestId('plugin_0')).toBeInTheDocument();
+        });
+
+        test('renders LoadingScreen inside Installed Plugins while plugins are loading', () => {
+            const pending = new Promise(() => {});
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    actions={{
+                        ...defaultProps.actions,
+                        getPlugins: jest.fn().mockReturnValue(pending),
+                        getPluginStatuses: jest.fn().mockReturnValue(pending),
+                    }}
+                />,
+            );
+
+            const installedPanel = document.getElementById('InstalledPlugins')!;
+            expect(within(installedPanel).getByText('Loading')).toBeInTheDocument();
+        });
+    });
 });

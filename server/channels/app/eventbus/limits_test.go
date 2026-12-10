@@ -582,6 +582,21 @@ func TestSubscriberWorkers(t *testing.T) {
 		assert.NotSame(t, first, tb.subs.subscribers[subscriberID].queue, "new options replace the queue")
 		assert.Equal(t, queueOptions{size: 50, workers: 2}, tb.subs.subscribers[subscriberID].opts)
 	})
+
+	t.Run("a larger queue needs the admin to raise the default maximum", func(t *testing.T) {
+		var settings Settings
+		tb := newTestBusWith(t, func(o *Options) {
+			o.Settings = func() Settings { return settings }
+		})
+		tb.registerItemEvents(t)
+		subs := []model.EventSubscription{{ID: "s", Event: "*"}}
+		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{QueueSize: 5000}))
+		assert.Equal(t, DefaultMaxQueueSize, tb.subs.subscribers[subscriberID].opts.size)
+
+		settings.MaxQueueSize = model.SubscriptionQueueSizeMax
+		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{QueueSize: 5000}))
+		assert.Equal(t, 5000, tb.subs.subscribers[subscriberID].opts.size)
+	})
 }
 
 func TestMetricsCountEmitsAndDeliveries(t *testing.T) {
