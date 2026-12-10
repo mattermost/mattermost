@@ -1,7 +1,8 @@
 .PasskeyEnrollmentPage {
     display: flex;
     flex: 1;
-    align-items: center;
+    align-items: flex-start;
+    padding-top: 80px;
 }
 
 .PasskeyEnrollmentPage__content {
@@ -26,6 +27,10 @@
 
 // Same breakpoint as ColumnLayout; the mobile app opens this page in a phone browser.
 @media screen and (max-width: 699px) {
+    .PasskeyEnrollmentPage {
+        padding-top: 40px;
+    }
+
     .PasskeyEnrollmentPage__actions {
         flex-direction: column;
 
