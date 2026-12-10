@@ -45,6 +45,9 @@ New setting options were added to ``config.json``. Below is a list of the additi
    - Under ``CloudSettings`` in ``config.json``, added ``PreviewLandingPath`` configuration setting for the path a cloud preview visitor lands on after the CWS login.
  - Removed ``FileSettings.ArchiveRecursion`` configuration setting. See the [Search for messages](https://docs.mattermost.com/end-user-guide/collaborate/search-for-messages) documentation for details.
 
+#### Compatibility
+ - Updated the Go runtime from 1.27.3 to 1.27.4.
+
 #### Important Upgrade Notes
  - The **Enable Testing Commands** setting and the ``/test`` slash command sub-commands (other than ``help``) now require system admin permissions.
  - The client configuration returned by ``GET /api/v4/config/client`` to users who aren't logged in no longer includes settings that are only needed after login. The following settings are now returned only to logged-in users:
@@ -267,6 +270,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-calls-that-fol
  - Fixed an issue where the Elasticsearch/OpenSearch bulk indexing job was marked as failed when a bulk response was lost or timed out although the documents were indexed. Added a minimum of 120 seconds for the bulk request timeout.
  - Fixed an issue where clear and badge push notifications were sent to the push notification server when push notifications were disabled, and where an empty push notification server URL logged an error for every push.
  - Fixed database queries, notably from plugins, failing persistently with "pq: there is already a query being processed on this connection" after a database proxy or pooler dropped a connection.
+ - Fixed an issue where posts made in a shared channel while a plugin remote was offline for more than five minutes were not synced to it until the next post in that channel.
 
 ### API Changes
  - Added ``POST /api/v4/properties/groups/access_control/attributes/search`` (``searchGlobalAttributeListing``) API endpoint. The Global Attributes page now loads with a single request.
