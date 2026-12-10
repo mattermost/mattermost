@@ -873,6 +873,9 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 		}
 	}
 
+	// HiddenFromChannelList can only be set when the channel is created.
+	channel.HiddenFromChannelList = oldChannel.HiddenFromChannelList
+
 	_, err := a.Srv().Store().Channel().Update(rctx, channel)
 	if err != nil {
 		var appErr *model.AppError
