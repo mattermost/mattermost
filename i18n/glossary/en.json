@@ -515,13 +515,16 @@
     ]
   },
   "mute": {
-    "definition": "To silence notifications from a channel while remaining a member; distinct from muting a microphone in Calls, and from muting a Site health finding, which hides it from the dashboard and follows that dashboard's own Mute button.",
+    "definition": "To silence notifications from a channel while remaining a member; distinct from muting a microphone in Calls. Muting a Site health finding is a third sense: it hides the finding from the dashboard's open list for every admin, and follows the dashboard's own Mute button, which some locales word differently (see the note).",
     "partOfSpeech": "verb",
     "doNotTranslate": false,
     "aliases": [
       "Mute",
       "muted",
-      "unmute"
+      "unmute",
+      "muting",
+      "unmuted",
+      "unmuting"
     ]
   },
   "follow": {
@@ -875,12 +878,14 @@
     ]
   },
   "personal access token": {
-    "definition": "A user-generated credential for authenticating API requests without a password.",
+    "definition": "A user-generated credential for authenticating API requests without a password. Permission names call it a user access token.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
       "Personal Access Token",
-      "personal access tokens"
+      "personal access tokens",
+      "user access token",
+      "user access tokens"
     ]
   },
   "announcement banner": {
@@ -1180,6 +1185,14 @@
     "doNotTranslate": false,
     "aliases": [
       "Message options"
+    ]
+  },
+  "Support Packet": {
+    "definition": "The downloadable file of configuration, logs and diagnostics a System Admin generates (Download Support Packet in the System Console, or mmctl) to send to Mattermost Support; the Site health dashboard can evaluate one.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Support Packets"
     ]
   },
   "revoke": {

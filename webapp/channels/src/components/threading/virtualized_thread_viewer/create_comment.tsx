@@ -27,6 +27,12 @@ type Props = {
     placeholder?: string;
     agentMode?: boolean;
     onStop?: () => void;
+
+    /** When false, hides the reply composer. Defaults to true. */
+    canReply?: boolean;
+
+    /** Text shown in place of the composer when canReply is false. Omitting it hides the area entirely. */
+    replyDisabledPlaceholder?: string;
 };
 
 const CreateComment = forwardRef<HTMLDivElement, Props>(({
@@ -36,6 +42,8 @@ const CreateComment = forwardRef<HTMLDivElement, Props>(({
     placeholder,
     agentMode,
     onStop,
+    canReply = true,
+    replyDisabledPlaceholder,
 }: Props, ref) => {
     const getChannel = useMemo(makeGetChannel, []);
     const rootPost = useSelector((state: GlobalState) => getPost(state, threadId));
@@ -47,6 +55,17 @@ const CreateComment = forwardRef<HTMLDivElement, Props>(({
         return getChannel(state, rootPost.channel_id);
     });
     const overrideName = useChannelIconOverrideName(channel ?? undefined);
+
+    if (!canReply) {
+        if (replyDisabledPlaceholder) {
+            return (
+                <div className='post-create-message'>
+                    {replyDisabledPlaceholder}
+                </div>
+            );
+        }
+        return null;
+    }
 
     if (!channel || threadIsLimited) {
         return null;
