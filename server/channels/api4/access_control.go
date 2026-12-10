@@ -741,6 +741,10 @@ func simulatePolicyForUsers(c *Context, w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	// Other users only feed context.other_user, which only permission policies
+	// may use, and only system admins manage those. Without this, a team or
+	// channel admin could load any user's attributes into a simulation and
+	// probe them through its results.
 	if len(params.OtherUsers) > 0 && !hasSystemPermission {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
