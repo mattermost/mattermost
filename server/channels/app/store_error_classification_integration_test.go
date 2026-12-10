@@ -87,19 +87,22 @@ func TestAuditPluginKeyStoreErrorClassification(t *testing.T) {
 
 		pluginMock.On("Get", "plugin", "key").Return(nil, notFound).Once()
 		pluginMock.On("Get", "plugin", hashed).Return(nil, notFound).Once()
-		value, appErr := th.App.Srv().getPluginKey("plugin", "key")
-		assert.Nil(t, appErr)
+		value, err := th.App.Srv().getPluginKey("plugin", "key")
+		require.NoError(t, err)
 		assert.Nil(t, value)
 
 		pluginMock.On("Get", "plugin", "key").Return(nil, plain).Once()
-		_, appErr = th.App.Srv().getPluginKey("plugin", "key")
-		require.NotNil(t, appErr)
+		_, err = th.App.Srv().getPluginKey("plugin", "key")
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.plugin_store.get.app_error", appErr.Id)
 
 		pluginMock.On("Get", "plugin", "key").Return(nil, notFound).Once()
 		pluginMock.On("Get", "plugin", hashed).Return(nil, plain).Once()
-		_, appErr = th.App.Srv().getPluginKey("plugin", "key")
-		require.NotNil(t, appErr)
+		_, err = th.App.Srv().getPluginKey("plugin", "key")
+		require.Error(t, err)
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.plugin_store.get.app_error", appErr.Id)
 	})
 }

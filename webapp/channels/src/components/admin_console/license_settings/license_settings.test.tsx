@@ -27,7 +27,7 @@ describe('components/admin_console/license_settings/LicenseSettings', () => {
             IssuedAt: '1517714643650',
             StartsAt: '1517714643650',
             ExpiresAt: '1620335443650',
-            SkuShortName: LicenseSkus.E20,
+            SkuShortName: LicenseSkus.Enterprise,
             Name: 'LicenseName',
             Company: 'Mattermost Inc.',
             Users: '100',

@@ -545,5 +545,13 @@
   "message options": {
     "target": "opcje wiadomości",
     "note": "Opcje follows the catalog (Opcje, opcje formatowania). Plural; inflect only opcje, e.g. genitive opcji wiadomości. Not akcje wiadomości, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "pakiet wsparcia",
+    "note": "Not 'pakiet pomocy technicznej'."
+  },
+  "revoke": {
+    "target": "odwołać",
+    "note": "Button 'Odwołaj'. Not 'Anuluj' (Cancel)."
   }
 }

@@ -15759,10 +15759,6 @@
     "translation": "Rejestrowanie w pliku na poziomie debug lub trace"
   },
   {
-    "id": "health.rule.log_file_off.message",
-    "translation": "`LogSettings.EnableFile` ma wartość `false`, więc serwer nie zapisuje pliku dziennika. Pakiety pomocy technicznej (Support Packet) nie zawierają wtedy dzienników serwera, nawet jeśli zewnętrzny kolektor przechwytuje `stdout` lub `journald`, a rozwiązywanie problemów z pomocą techniczną Mattermost trwa dłużej."
-  },
-  {
     "id": "health.rule.log_file_off.remediation",
     "translation": "Ustaw `LogSettings.EnableFile` na `true`. Działa to równolegle z rejestrowaniem w konsoli, więc istniejący kolektor dzienników nadal będzie działać."
   },
@@ -16277,10 +16273,6 @@
   {
     "id": "health.rule.version.unknown.latest_disabled",
     "translation": "Nie sprawdzono najnowszego wydania: ustawienie „Sprawdzaj aktualizacje bezpieczeństwa i wydań” jest wyłączone, więc serwer go nie pobiera."
-  },
-  {
-    "id": "health.rule.version.unknown.line",
-    "translation": "Tej wersji nie ma w tabeli wydań tej kompilacji. Aby ocenić pakiet pomocy technicznej (Support Packet) z nowszego serwera, użyj nowszej wersji `mmctl`."
   },
   {
     "id": "health.rule.version.unknown.version",

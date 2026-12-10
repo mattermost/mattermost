@@ -439,5 +439,11 @@
   },
   "message options": {
     "target": "message options"
+  },
+  "Support Packet": {
+    "target": "Support Packet"
+  },
+  "revoke": {
+    "target": "revoke"
   }
 }

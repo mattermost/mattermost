@@ -15769,10 +15769,6 @@
     "translation": "Mattermost ei tallenna suorituskykymittareita, kuten tietokantayhteyksiä, pyyntöjen viivettä ja palvelimen kuormitusta. Ilman niitä ei ole historiaa, josta katsoa taaksepäin, kun käyttäjät raportoivat hitaudesta, eikä mitään, mitä jakaa Mattermostin tuelle."
   },
   {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Ota Suorituskyvyn valvonta (Performance Monitoring) käyttöön järjestelmäkonsolissa ja tarkista, että Metrics-lisäosa on käytössä kohdassa Lisäosat > Lisäosien hallinta. Lisäosa säilyttää 15 päivän mittarit palvelimella, eikä Prometheusta tarvita. Jos käytät Prometheusta, osoita se mittarien kuuntelijaan (oletuksena portti `8067`)."
-  },
-  {
     "id": "health.rule.metrics_off.title",
     "translation": "Suorituskyvyn valvonta ei ole käytössä"
   },

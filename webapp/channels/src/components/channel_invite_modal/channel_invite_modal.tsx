@@ -5,8 +5,7 @@ import './channel_invite_modal.scss';
 
 import isEqual from 'lodash/isEqual';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import type {IntlShape} from 'react-intl';
-import {injectIntl, FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {ButtonSize} from '@mattermost/compass-ui/components/button';
@@ -59,7 +58,6 @@ export type Props = {
     profilesInCurrentChannel: UserProfile[];
     profilesNotInCurrentTeam: UserProfile[];
     profilesFromRecentDMs: UserProfile[];
-    intl: IntlShape;
     membersInTeam?: RelationOneToOne<UserProfile, TeamMembership>;
     userStatuses: RelationOneToOne<UserProfile, string>;
     onExited: () => void;
@@ -98,6 +96,7 @@ const isUser = (option: UserProfileValue | GroupValue): option is UserProfileVal
 };
 
 const ChannelInviteModalComponent = (props: Props) => {
+    const intl = useIntl();
     const [selectedUsers, setSelectedUsers] = useState<UserProfileValue[]>([]);
     const [usersNotInTeam, setUsersNotInTeam] = useState<UserProfileValue[]>([]);
     const [guestsNotInTeam, setGuestsNotInTeam] = useState<UserProfileValue[]>([]);
@@ -595,7 +594,7 @@ const ChannelInviteModalComponent = (props: Props) => {
 
             const userMapping: Record<string, string> = {};
             for (let i = 0; i < ProfilesInGroup.length; i++) {
-                userMapping[ProfilesInGroup[i]] = props.intl.formatMessage(messages.alreadyMember[channelKind]);
+                userMapping[ProfilesInGroup[i]] = intl.formatMessage(messages.alreadyMember[channelKind]);
             }
             const displayName = displayUsername(option, props.teammateNameDisplaySetting);
             const isRecommended = isPolicyRecommendedPublic && recommendedUserIds.has(option.id);
@@ -626,11 +625,11 @@ const ChannelInviteModalComponent = (props: Props) => {
                                 {isRecommended && (
                                     <AlertTag
                                         className='channel-invite__recommended-tag'
-                                        text={props.intl.formatMessage({
+                                        text={intl.formatMessage({
                                             id: 'channel_invite.recommended_tag',
                                             defaultMessage: 'Recommended',
                                         })}
-                                        tooltipTitle={props.intl.formatMessage(messages.recommendedTagTooltip[channelKind])}
+                                        tooltipTitle={intl.formatMessage(messages.recommendedTagTooltip[channelKind])}
                                     />
                                 )}
                                 <span
@@ -644,7 +643,7 @@ const ChannelInviteModalComponent = (props: Props) => {
                     <div className='more-modal__actions'>
                         <button
                             className='more-modal__actions--round'
-                            aria-label={props.intl.formatMessage({id: 'accessibility.add_user_to_invite', defaultMessage: 'Add user to invite'})}
+                            aria-label={intl.formatMessage({id: 'accessibility.add_user_to_invite', defaultMessage: 'Add user to invite'})}
                         >
                             <i
                                 className='icon icon-plus'
@@ -666,7 +665,7 @@ const ChannelInviteModalComponent = (props: Props) => {
                 selectedItemRef={selectedItemRef}
             />
         );
-    }, [props.profilesInCurrentChannel, props.teammateNameDisplaySetting, props.userStatuses, props.intl, isPolicyRecommendedPublic, recommendedUserIds, channelKind]);
+    }, [props.profilesInCurrentChannel, props.teammateNameDisplaySetting, props.userStatuses, intl, isPolicyRecommendedPublic, recommendedUserIds, channelKind]);
 
     // Initial data loading - only run when channel changes or component mounts
     useEffect(() => {
@@ -814,7 +813,7 @@ const ChannelInviteModalComponent = (props: Props) => {
             key='addUsersToChannelKey'
             options={groupAndUserOptions}
             optionRenderer={renderOption}
-            intl={props.intl}
+            intl={intl}
             selectedItemRef={selectedItemRef}
             values={selectedUsers}
             ariaLabelRenderer={renderAriaLabel}
@@ -1015,4 +1014,4 @@ const messages = {
     },
 } satisfies Record<string, KindMessages>;
 
-export default injectIntl(ChannelInviteModalComponent);
+export default ChannelInviteModalComponent;
