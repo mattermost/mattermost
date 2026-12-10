@@ -1000,8 +1000,7 @@ func PropertyFieldSuppliesOptions(attrs StringInterface) bool {
 }
 
 // propertyFieldChangeIsSingleAttrOnly reports whether updated differs from
-// existing in nothing but the named attr key. Used for option.write vs
-// field.write (options) and for the listing sort_order exemption.
+// existing in nothing but the named attr key (used for option.write vs field.write).
 func propertyFieldChangeIsSingleAttrOnly(existing, updated *PropertyField, attrKey string) bool {
 	if existing == nil || updated == nil {
 		return false
@@ -1065,17 +1064,6 @@ func propertyFieldChangeIsSingleAttrOnly(existing, updated *PropertyField, attrK
 // here is then held to field.write.
 func PropertyFieldChangeIsOptionsOnly(existing, updated *PropertyField) bool {
 	return propertyFieldChangeIsSingleAttrOnly(existing, updated, PropertyFieldAttributeOptions)
-}
-
-// PropertyFieldChangeIsSortOrderOnly reports whether updated differs from
-// existing in nothing but attrs.sort_order. Listing reorder and create densify
-// write sort_order on rows a field.write check would refuse (plugin-owned
-// field.write: none); the enforcement hook exempts the same mutation so a
-// sort_order-only UpdatePropertyField cannot disagree with those paths.
-//
-// Ambiguity resolves to false: anything besides sort_order stays on field.write.
-func PropertyFieldChangeIsSortOrderOnly(existing, updated *PropertyField) bool {
-	return propertyFieldChangeIsSingleAttrOnly(existing, updated, PropertyFieldAttrSortOrder)
 }
 
 func attrKeyUnion(a, b StringInterface) map[string]struct{} {

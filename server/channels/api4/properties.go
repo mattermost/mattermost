@@ -802,35 +802,25 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	// option.write only when the submitted option list actually differs from
 	// what is stored, not merely because it is the only attr present.
 	optionsChanged := false
-	sortOrderChanged := false
 	if patch.Attrs != nil {
 		if newOptions, ok := (*patch.Attrs)[model.PropertyFieldAttributeOptions]; ok {
 			optionsChanged = !reflect.DeepEqual(existingField.Attrs[model.PropertyFieldAttributeOptions], newOptions)
 		}
-		if newSortOrder, ok := (*patch.Attrs)[model.PropertyFieldAttrSortOrder]; ok {
-			sortOrderChanged = !reflect.DeepEqual(existingField.Attrs[model.PropertyFieldAttrSortOrder], newSortOrder)
-		}
 	}
 
 	// Permission branching (session-bound): options-only patches use a
-	// narrower permission than full edits. sort_order-only patches match the
-	// listing reorder gate (ManageSystem) and the hook's field.write exemption.
+	// narrower permission than full edits. Listing reorder of plugin-owned
+	// rows goes through PropertyService.SetGlobalAttributeSortOrders, not
+	// this patch path — sort_order here still requires field.write.
 	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged || boundsChanged, optionsChanged)
 	if isOptionsOnly && !existingField.Type.SupportsOptions() {
 		isOptionsOnly = false
 	}
-	isSortOrderOnly := isSortOrderOnlyPatch(patch, permissionsChanged || boundsChanged, sortOrderChanged)
-	// basis_action distinguishes the paths through this handler, since
+	// basis_action distinguishes the two paths through this handler, since
 	// otherwise they log near-identical meta.
 	patchAction := model.PropertyActionFieldWrite
 	var basis app.PropertyPermissionBasis
-	if isSortOrderOnly {
-		if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
-			c.SetPermissionError(model.PermissionManageSystem)
-			return
-		}
-		basis = app.PropertyPermissionBasis{Allowed: true}
-	} else if isOptionsOnly {
+	if isOptionsOnly {
 		patchAction = model.PropertyActionOptionWrite
 		basis = c.App.SessionPropertyFieldOptionsBasis(rctx, *c.AppContext.Session(), existingField)
 		if !basis.Allowed {
@@ -1489,20 +1479,12 @@ func applyPermissionsPatch(existingField *model.PropertyField, patch *model.Prop
 	return permissionsPatch.ApplyTo(existingField.Permissions)
 }
 
-// isOptionsOnlyPatch / isSortOrderOnlyPatch classify patches by effect: the
-// named attr must actually differ from storage. Presence alone would disagree
-// with the enforcement hook (PropertyFieldChangeIsOptionsOnly /
-// PropertyFieldChangeIsSortOrderOnly), which only sees the merged field.
+// isOptionsOnlyPatch classifies patches by effect: the options attr must
+// actually differ from storage. Presence alone would disagree with the
+// enforcement hook (PropertyFieldChangeIsOptionsOnly), which only sees the
+// merged field.
 func isOptionsOnlyPatch(patch *model.PropertyFieldPatch, permissionsChanged, optionsChanged bool) bool {
-	return isSingleAttrOnlyPatch(patch, permissionsChanged, model.PropertyFieldAttributeOptions, optionsChanged)
-}
-
-func isSortOrderOnlyPatch(patch *model.PropertyFieldPatch, permissionsChanged, sortOrderChanged bool) bool {
-	return isSingleAttrOnlyPatch(patch, permissionsChanged, model.PropertyFieldAttrSortOrder, sortOrderChanged)
-}
-
-func isSingleAttrOnlyPatch(patch *model.PropertyFieldPatch, permissionsChanged bool, attrKey string, attrChanged bool) bool {
-	// PermissionValues must never ride a weaker attr-only gate.
+	// PermissionValues must never ride the weaker options-only gate.
 	if patch.Name != nil || patch.Type != nil || patch.TargetID != nil || patch.TargetType != nil || patch.LinkedFieldID != nil || patch.PermissionValues != nil || permissionsChanged {
 		return false
 	}
@@ -1516,6 +1498,6 @@ func isSingleAttrOnlyPatch(patch *model.PropertyFieldPatch, permissionsChanged b
 		return false
 	}
 
-	_, hasKey := attrs[attrKey]
-	return len(attrs) == 1 && hasKey && attrChanged
+	_, hasOptions := attrs[model.PropertyFieldAttributeOptions]
+	return len(attrs) == 1 && hasOptions && optionsChanged
 }

@@ -33,11 +33,10 @@ type GlobalAttributeListingPolicy struct {
 }
 
 // SetGlobalAttributeSortOrders writes attrs.sort_order for the Attribute
-// Management listing. App and API callers must use this instead of the store:
-// listing order is a sort_order-only write, exempt from field.write so
-// plugin-owned (field.write: none) rows can still be reordered. Create densify
-// of missing peer sort_order values runs inside PropertyService create (store
-// Create under the service), with the same exemption.
+// Management listing. App/API must use this instead of the store. This listing
+// op (and create densify under PropertyService create) may update plugin-owned
+// field.write: none rows; UpdatePropertyField does not get that exemption, so
+// a plugin cannot reorder rows it does not own via a sort_order-only patch.
 func (ps *PropertyService) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error {
 	if err := ps.fieldStore.SetGlobalAttributeSortOrders(groupID, orderedIDs, opts); err != nil {
 		return fmt.Errorf("SetGlobalAttributeSortOrders: %w", err)

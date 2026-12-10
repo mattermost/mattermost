@@ -1422,14 +1422,6 @@ func (h *AccessControlHook) enforceFieldUpdateAccess(rctx request.CTX, existing,
 		return h.enforceOptionWriteAccess(rctx, existing, callerID)
 	}
 
-	// Listing order is attrs.sort_order only. PropertyService.SetGlobalAttributeSortOrders
-	// and create densify write it on plugin-owned (field.write: none) rows; a
-	// sort_order-only UpdatePropertyField must get the same exemption so the
-	// two paths cannot disagree.
-	if model.PropertyFieldChangeIsSortOrderOnly(existing, updated) {
-		return nil
-	}
-
 	if existing.Permissions != nil {
 		if isMachineCaller(h.pluginChecker, callerID) {
 			if h.permissionsGrantAllows(existing, callerID, "", model.PropertyActionFieldWrite) {
