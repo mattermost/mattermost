@@ -613,6 +613,78 @@ func TestSessionHasPermissionToManageUserOrBot(t *testing.T) {
 	})
 }
 
+func TestSessionHasPermissionToUserCredentials(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	systemManagerUser := th.CreateUser(t)
+	systemManagerUser, appErr := th.App.UpdateUserRoles(th.Context, systemManagerUser.Id, model.SystemUserRoleId+" "+model.SystemManagerRoleId, false)
+	require.Nil(t, appErr)
+
+	userManagerUser := th.CreateUser(t)
+	userManagerUser, appErr = th.App.UpdateUserRoles(th.Context, userManagerUser.Id, model.SystemUserRoleId+" "+model.SystemUserManagerRoleId, false)
+	require.Nil(t, appErr)
+
+	readOnlyAdminUser := th.CreateUser(t)
+	readOnlyAdminUser, appErr = th.App.UpdateUserRoles(th.Context, readOnlyAdminUser.Id, model.SystemUserRoleId+" "+model.SystemReadOnlyAdminRoleId, false)
+	require.Nil(t, appErr)
+
+	t.Run("nil or empty user is denied", func(t *testing.T) {
+		session := model.Session{
+			UserId: th.BasicUser.Id,
+			Roles:  model.SystemUserRoleId,
+		}
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, nil))
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, &model.User{}))
+	})
+
+	t.Run("unrestricted session is allowed", func(t *testing.T) {
+		session := model.Session{
+			Local: true,
+		}
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.SystemAdminUser))
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, systemManagerUser))
+	})
+
+	t.Run("manage_system session is allowed for all users", func(t *testing.T) {
+		session := model.Session{
+			UserId: th.SystemAdminUser.Id,
+			Roles:  model.SystemUserRoleId + " " + model.SystemAdminRoleId,
+		}
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.SystemAdminUser))
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, systemManagerUser))
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.BasicUser))
+	})
+
+	t.Run("user can access own credentials", func(t *testing.T) {
+		session := model.Session{
+			UserId: systemManagerUser.Id,
+			Roles:  systemManagerUser.Roles,
+		}
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, systemManagerUser))
+	})
+
+	t.Run("user manager can access equal or lower privileged users, not higher privileged roles", func(t *testing.T) {
+		session := model.Session{
+			UserId: userManagerUser.Id,
+			Roles:  userManagerUser.Roles,
+		}
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.BasicUser))
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, userManagerUser))
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, systemManagerUser))
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, readOnlyAdminUser))
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.SystemAdminUser))
+	})
+
+	t.Run("caller lacking base system_user role cannot access system_user credentials", func(t *testing.T) {
+		session := model.Session{
+			UserId: userManagerUser.Id,
+			Roles:  model.SystemUserManagerRoleId,
+		}
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.BasicUser))
+	})
+}
+
 func TestHasPermissionToCategory(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
