@@ -14,16 +14,21 @@ on:
 permissions:
   contents: read
 
-# Translations used to arrive exclusively through Weblate, so this workflow's
-# only job failed any PR that touched a non-English file unless it came from the
-# weblate account. Translations are now authored in-repo, by a person or by a
-# translation run (i18n/scripts/), so the change is reported instead of
-# rejected, and below, actually checked.
+# Only a translation run, from a translations/* branch of this repository,
+# changes the non-English catalogs: an edit anywhere else conflicts with the next
+# run, which rewrites them. I18N_TRANSLATION_RUN tells the checks which kind of
+# pull request this is, and they decide what to hold it to: a run gets every
+# check; anything else fails if it changes a non-English catalog, and is checked
+# only on en.json, since a change to the English may leave the translations
+# behind until the next run. A fork can name its branch translations/* too, so
+# only a same-repository branch counts.
 #
 # Missing keys are reported as warnings rather than errors: the catalogs are tens
-# of thousands of entries short of parity, and a hard gate is only fair once a
-# contributor adding a string has a documented way to produce the other 21
-# locales. Everything else here is a hard failure.
+# of thousands of entries short of parity, and the next translation run fills
+# them. Everything else here is a hard failure.
+env:
+  I18N_TRANSLATION_RUN: ${{ startsWith(github.head_ref, 'translations/') && github.event.pull_request.head.repo.full_name == github.repository }}
+
 jobs:
   buildenv:
     name: Build Environment
@@ -55,30 +60,6 @@ jobs:
         with:
           build-server-tag: ${{ steps.calculate.outputs.BUILD_SERVER_TAG }}
 
-  check-files:
-    name: Report non-English translation file changes
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Get changed files
-        id: changed-files
-        uses: tj-actions/changed-files@22103cc46bda19c2b464ffe86db46df6922fd323 # v47.0.5
-        with:
-          files: |
-            server/i18n/*.json
-            webapp/channels/src/i18n/*.json
-            !server/i18n/en.json
-            !webapp/channels/src/i18n/en.json
-
-      - name: Check changed files
-        if: steps.changed-files.outputs.any_changed == 'true'
-        run: |
-          echo "::notice title=Non-English i18n files changed::This PR changes non-English translation files. The check-changes job holds every translation it adds or changes to the rules in i18n/AGENTS.md."
-
   verify:
     name: Verify translations
     needs: buildenv
@@ -101,7 +82,7 @@ jobs:
         uses: ./.github/actions/run-in-buildenv
         with:
           build-server-tag: ${{ needs.buildenv.outputs.build-server-tag }}
-          run: make i18n-verify-all
+          run: make i18n-verify-all I18N_TRANSLATION_RUN=${{ env.I18N_TRANSLATION_RUN }}
 
   check-changes:
     name: Check translation changes

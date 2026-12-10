@@ -52,8 +52,12 @@ describe('Status dropdown menu', () => {
     });
 
     it('MM-T2927_3 Icons are visible in dark mode', () => {
-        // #Change to dark mode
+        // # Use the manual dark palette regardless of OS appearance
+        cy.getCookie('MMUSERID').then(({value: userId}) => {
+            cy.apiSaveUserPreference([{user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'}]);
+        });
         cy.apiSaveThemePreference(JSON.stringify(theme.dark));
+        cy.get(':root').should('have.css', '--center-channel-bg', theme.dark.centerChannelBg);
 
         // * Verify that all statuses get set correctly
         stepThroughStatuses(statusTestCases);

@@ -63,9 +63,7 @@ func TestGetUsersForReporting(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionSysconsoleReadUserManagementUsers.Id, model.SystemUserRoleId)
 
 		options := &model.UserReportOptions{
-			ReportingBaseOptions: model.ReportingBaseOptions{
-				PageSize: 10,
-			},
+			PageSize: 10,
 		}
 
 		userReports, resp, err := client.GetUsersForReporting(context.Background(), options)
@@ -111,9 +109,7 @@ func TestGetUsersForReporting(t *testing.T) {
 		require.Nil(t, appErr)
 
 		options := &model.UserReportOptions{
-			ReportingBaseOptions: model.ReportingBaseOptions{
-				PageSize: 100,
-			},
+			PageSize:    100,
 			GuestFilter: model.GuestFilterSingleChannel,
 		}
 
@@ -139,9 +135,7 @@ func TestGetUsersForReporting(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionSysconsoleReadUserManagementUsers.Id, model.SystemUserRoleId)
 
 		options := &model.UserReportOptions{
-			ReportingBaseOptions: model.ReportingBaseOptions{
-				PageSize: 50,
-			},
+			PageSize:    50,
 			GuestFilter: "invalid_value",
 		}
 

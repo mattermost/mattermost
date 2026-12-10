@@ -146,13 +146,13 @@ holds the locale's whole plan in the same shape, for reference:
     "address": {"form": "formal", "use": ["вы", "вас", "вам", "ваш"], "avoid": ["ты", "..."]}
   },
   "webapp": {
-    "<key>": {"kind": "new", "english": "...", "description": "...", "terms": [...], "siblings": {...}}
+    "<key>": {"kind": "new", "english": "...", "description": "...", "terms": [...], "siblings": {...}, "labels": {...}}
   },
   "server": {...}
 }
 ```
 
-A field with nothing in it is left out: `terms` and `siblings` on an item, a
+A field with nothing in it is left out: `terms`, `siblings` and `labels` on an item, a
 surface with no items, and `address` for a locale `style.json` has no entry for.
 
 Each item has a `kind`:
@@ -187,6 +187,17 @@ than a message thread, use the word the sense needs, and say so in a
 `glossary` note. `siblings` gives
 translations of the nearest keys under the same prefix. Use them to match what
 the product already says.
+
+`labels` is for a string that points the user through the UI, as in "Settings >
+Display > Rich text editing". For each step it gives the locale's translations
+of the webapp labels with that English, such as `user.settings.modal.display`
+for "Display". The path only works if each step reads as the label the user
+sees, so use one of them, inflected if the sentence needs it, rather than
+translating the step afresh. Where a step's English is several labels, pick
+the one the description or the rest of the path points to. If the label itself
+is wrong, such as a verb where the tab names a noun, write the path with the
+right word, acknowledge the `ui-path` finding, and report the label in a
+`catalog` note.
 
 The answers go in `translations/<locale>/`, one file per slice, named by the
 slice, so several translators can work on one locale side by side. Each file
@@ -277,6 +288,7 @@ them per locale. For any other PR, they are CI warnings.
 | `english-words` | In a language not written in Latin script, the translation keeps lowercase words from the English. Names, quoted values and identifiers don't count. |
 | `do-not-translate` | The English uses a `doNotTranslate` name that the translation leaves out. |
 | `address` | The translation uses a pronoun `style.json` lists under `avoid` for its locale: `Sie` in German, `ты` in Russian. |
+| `ui-path` | A step of a path through the UI, "Settings > Display", uses none of the locale's labels for it, even inflected. Either the path or the label is wrong: the worklist's `labels` gives them. |
 | `rtl-arrow` | A horizontal arrow in a right-to-left locale. `→` is not mirrored, so an arrow meaning "next" points backwards. Prefer wording that does not depend on the glyph. |
 
 CI also runs both checkers over the whole of every catalog. Their own headers
@@ -326,6 +338,10 @@ stay until someone changes those strings.
 
 ## Do not
 
+- Change a non-English catalog or `baseline.json` anywhere but a translation
+  run's `translations/*` branch, even to remove keys `en.json` dropped or to
+  fix a translation an English change broke. CI fails any other branch that
+  does; the next run does both.
 - Hand-edit `webapp/channels/src/i18n/imports.ts`. Run
   `npm run gen-lang-imports` from `webapp/`.
 - Add non-locale files to `server/i18n/` or `webapp/channels/src/i18n/`. Both

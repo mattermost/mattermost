@@ -8,10 +8,9 @@ import type {Locale} from 'date-fns';
 import isNil from 'lodash/isNil';
 import moment from 'moment';
 import React from 'react';
-import type {LinkHTMLAttributes} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 
-import {isFirefox, isSafari} from '@mattermost/shared/utils/user_agent';
+import {isSafari} from '@mattermost/shared/utils/user_agent';
 import type {Channel} from '@mattermost/types/channels';
 import type {Address} from '@mattermost/types/cloud';
 import type {FileInfo} from '@mattermost/types/files';
@@ -29,7 +28,6 @@ import {
 import {getPost as getPostAction} from 'mattermost-redux/actions/posts';
 import {getTeamByName as getTeamByNameAction} from 'mattermost-redux/actions/teams';
 import {Client4} from 'mattermost-redux/client';
-import {Preferences} from 'mattermost-redux/constants';
 import {
     getChannel,
     getChannelsNameMapInTeam,
@@ -357,9 +355,17 @@ export function toRgbValues(hexStr: string): string {
     return rgbaStr;
 }
 
-export function applyTheme(theme: Theme) {
-    DesktopApp.updateTheme({...theme, isUsingSystemTheme: false});
+export function applyTheme(theme: Theme, isUsingSystemTheme = false) {
+    updateDesktopTheme(theme, isUsingSystemTheme);
+    applyThemeStyles(theme);
+}
 
+export function updateDesktopTheme(theme: Theme, isUsingSystemTheme: boolean) {
+    DesktopApp.updateTheme({...theme, isUsingSystemTheme});
+}
+
+// A local preview must not change the Desktop app's native appearance.
+export function applyThemeStyles(theme: Theme) {
     if (theme.centerChannelColor) {
         changeCss('.app__body .markdown__table tbody tr:nth-child(2n)', 'background:' + changeOpacity(theme.centerChannelColor, 0.07));
         changeCss('.app__body .channel-header__info .header-dropdown__icon', 'color:' + changeOpacity(theme.centerChannelColor, 0.75));
@@ -556,10 +562,6 @@ export function applyTheme(theme: Theme) {
     });
 }
 
-export function resetTheme() {
-    applyTheme(Preferences.THEMES.denim);
-}
-
 function changeCss(className: string, classValue: string) {
     let styleEl: HTMLStyleElement = document.querySelector('style[data-class="' + className + '"]')!;
     if (!styleEl) {
@@ -595,39 +597,56 @@ function changeCss(className: string, classValue: string) {
     }
 }
 
+let currentCodeTheme: {link: HTMLLinkElement; name: string} | undefined;
+
 function updateCodeTheme(codeTheme: string) {
-    let cssPath = '';
-    Constants.THEME_ELEMENTS.forEach((element) => {
-        if (element.id === 'codeTheme') {
-            element.themes?.forEach((theme) => {
-                if (codeTheme === theme.id) {
-                    cssPath = theme.cssURL!;
-                }
-            });
+    const link = document.querySelector<HTMLLinkElement>('link.code_theme');
+    if (!link || (currentCodeTheme?.link === link && currentCodeTheme.name === codeTheme)) {
+        return;
+    }
+
+    const cssPath = Constants.THEME_ELEMENTS.find((element) => element.id === 'codeTheme')?.themes?.find((theme) => theme.id === codeTheme)?.cssURL;
+    if (!cssPath) {
+        return;
+    }
+
+    const request = {link, name: codeTheme};
+    currentCodeTheme = request;
+    changeCss('code.hljs', 'visibility: hidden');
+
+    const recover = () => {
+        if (currentCodeTheme === request) {
+            currentCodeTheme = undefined; // Allow another attempt at the same theme.
+            changeCss('code.hljs', 'visibility: visible');
         }
-    });
+    };
 
-    const link: HTMLLinkElement = document.querySelector('link.code_theme')!;
-    if (link && cssPath !== (link.attributes as LinkHTMLAttributes<HTMLLinkElement>).href) {
-        changeCss('code.hljs', 'visibility: hidden');
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', cssPath, true);
+    xhr.onerror = recover;
+    xhr.onload = () => {
+        if (currentCodeTheme !== request) {
+            return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+            recover();
+            return;
+        }
 
-        const xmlHTTP = new XMLHttpRequest();
-
-        xmlHTTP.open('GET', cssPath, true);
-        xmlHTTP.onload = function onLoad() {
-            link.href = cssPath;
-
-            if (isFirefox()) {
-                link.addEventListener('load', () => {
-                    changeCss('code.hljs', 'visibility: visible');
-                }, {once: true});
-            } else {
+        // Each attempt owns its link events as well as its XHR. A late load or error from
+        // the first A in an A → B → A switch must not complete the second A.
+        const stylesheet = link.cloneNode(false) as HTMLLinkElement;
+        request.link = stylesheet;
+        stylesheet.onerror = recover;
+        stylesheet.onload = () => {
+            if (currentCodeTheme === request) {
                 changeCss('code.hljs', 'visibility: visible');
             }
         };
-
-        xmlHTTP.send();
-    }
+        stylesheet.href = cssPath;
+        link.replaceWith(stylesheet);
+    };
+    xhr.send();
 }
 
 export function placeCaretAtEnd(el: HTMLInputElement | HTMLTextAreaElement) {

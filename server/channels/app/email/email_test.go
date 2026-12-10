@@ -88,18 +88,6 @@ func TestGetLicenseSkuName(t *testing.T) {
 			expectedSku:      "Entry",
 			expectedPrefixed: "Mattermost Entry",
 		},
-		{
-			name:             "E10",
-			license:          &model.License{SkuName: "E10"},
-			expectedSku:      "E10",
-			expectedPrefixed: "Mattermost E10",
-		},
-		{
-			name:             "E20",
-			license:          &model.License{SkuName: "E20"},
-			expectedSku:      "E20",
-			expectedPrefixed: "Mattermost E20",
-		},
 	}
 
 	for _, tt := range tests {

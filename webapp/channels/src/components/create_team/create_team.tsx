@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl, type IntlShape} from 'react-intl';
+import {type IntlShape} from 'react-intl';
 import {Route, Switch, Redirect} from 'react-router-dom';
 import type {RouteComponentProps} from 'react-router-dom';
 
@@ -13,6 +13,8 @@ import AnnouncementBar from 'components/announcement_bar';
 import BackButton from 'components/common/back_button';
 import SiteNameAndDescription from 'components/common/site_name_and_description';
 import CreateTeamForm from 'components/create_team/components/create_team_form';
+
+import {injectIntl} from 'utils/inject_intl';
 
 export type Props = {
 
