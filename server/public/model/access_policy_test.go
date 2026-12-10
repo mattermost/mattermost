@@ -5,6 +5,7 @@ package model
 
 import (
 	"encoding/json"
+	"math"
 	"strings"
 	"testing"
 
@@ -2233,7 +2234,7 @@ func TestAccessControlPolicyRuleValues(t *testing.T) {
 	t.Run("nil rule reports nil values", func(t *testing.T) {
 		var rule *AccessControlPolicyRule
 		require.Nil(t, rule.Values())
-		rule.SetValues(map[string]string{"MobileEnableBiometrics": "true"})
+		rule.SetValues(map[string]any{"MobileEnableBiometrics": true})
 	})
 
 	t.Run("absent or empty metadata reports nil values", func(t *testing.T) {
@@ -2247,16 +2248,18 @@ func TestAccessControlPolicyRuleValues(t *testing.T) {
 	t.Run("setting values then clearing leaves no residue", func(t *testing.T) {
 		rule := &AccessControlPolicyRule{Actions: []string{"MobileEnableBiometrics"}}
 
-		rule.SetValues(map[string]string{"MobileEnableBiometrics": "true"})
-		require.Equal(t, map[string]string{"MobileEnableBiometrics": "true"}, rule.Values())
-		require.Equal(t, map[string]any{
-			AccessControlRuleMetadataValues: map[string]any{"MobileEnableBiometrics": "true"},
-		}, rule.Metadata)
+		input := map[string]any{"MobileEnableBiometrics": true}
+		rule.SetValues(input)
+		// Mutating caller input or returned map must not mutate stored metadata.
+		input["MobileEnableBiometrics"] = false
+		require.Equal(t, map[string]any{"MobileEnableBiometrics": true}, rule.Values())
 
-		// Mutating returned map must not mutate stored metadata.
 		got := rule.Values()
-		got["MobileEnableBiometrics"] = "false"
-		require.Equal(t, map[string]string{"MobileEnableBiometrics": "true"}, rule.Values())
+		got["MobileEnableBiometrics"] = false
+		require.Equal(t, map[string]any{"MobileEnableBiometrics": true}, rule.Values())
+		require.Equal(t, map[string]any{
+			AccessControlRuleMetadataValues: map[string]any{"MobileEnableBiometrics": true},
+		}, rule.Metadata)
 
 		rule.SetValues(nil)
 		require.Nil(t, rule.Values())
@@ -2266,27 +2269,22 @@ func TestAccessControlPolicyRuleValues(t *testing.T) {
 	t.Run("clearing values preserves other metadata keys", func(t *testing.T) {
 		rule := &AccessControlPolicyRule{
 			Metadata: map[string]any{
-				AccessControlRuleMetadataValues: map[string]any{"MobileEnableBiometrics": "true"},
+				AccessControlRuleMetadataValues: map[string]any{"MobileEnableBiometrics": true},
 				"future_key":                    "v",
 			},
 		}
-		rule.SetValues(map[string]string{})
+		rule.SetValues(map[string]any{})
 		require.Equal(t, map[string]any{"future_key": "v"}, rule.Metadata)
 	})
 
-	t.Run("accepts map[string]string and rejects malformed values", func(t *testing.T) {
-		rule := &AccessControlPolicyRule{
-			Metadata: map[string]any{
-				AccessControlRuleMetadataValues: map[string]string{"MobileEnableBiometrics": "false"},
-			},
-		}
-		require.Equal(t, map[string]string{"MobileEnableBiometrics": "false"}, rule.Values())
-
+	t.Run("non-map[string]any metadata values report nil", func(t *testing.T) {
+		rule := &AccessControlPolicyRule{}
 		for _, malformed := range []any{
+			nil,
 			"true",
 			true,
 			[]string{"true"},
-			map[string]any{"MobileEnableBiometrics": true},
+			map[string]string{"MobileEnableBiometrics": "true"},
 		} {
 			rule.Metadata = map[string]any{AccessControlRuleMetadataValues: malformed}
 			require.Nil(t, rule.Values())
@@ -2329,7 +2327,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		}
 	})
 
-	newRule := func(expr string, values map[string]string, actions ...string) AccessControlPolicyRule {
+	newRule := func(expr string, values map[string]any, actions ...string) AccessControlPolicyRule {
 		r := AccessControlPolicyRule{
 			Actions:    actions,
 			Expression: expr,
@@ -2347,7 +2345,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			Version:  AccessControlPolicyVersionV0_3,
 			Roles:    []string{SystemUserRoleId},
 			Rules: []AccessControlPolicyRule{
-				newRule(`user.attributes.Department == "Finance"`, map[string]string{testBoolKey: "true"}, testBoolKey),
+				newRule(`user.attributes.Department == "Finance"`, map[string]any{testBoolKey: true}, testBoolKey),
 			},
 		}
 	}
@@ -2357,20 +2355,39 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		require.True(t, ok)
 		require.Equal(t, []string{"opt_a", "opt_b"}, def.AllowedOptions)
 
-		require.True(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeBool}.ValidateValue("true"))
-		require.True(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeBool}.ValidateValue("false"))
-		require.False(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeBool}.ValidateValue("TRUE"))
+		boolDef := SystemSettingDefinition{ValueType: SystemSettingValueTypeBool}
+		require.True(t, boolDef.ValidateValue(true))
+		require.True(t, boolDef.ValidateValue(false))
+		require.False(t, boolDef.ValidateValue("true"))
+		require.False(t, boolDef.ValidateValue(1))
+		require.False(t, boolDef.ValidateValue(nil))
 
-		require.True(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeNumber}.ValidateValue("42"))
-		require.True(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeNumber}.ValidateValue("-10"))
-		require.False(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeNumber}.ValidateValue("abc"))
-		require.False(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeNumber}.ValidateValue("3.14"))
+		numDef := SystemSettingDefinition{ValueType: SystemSettingValueTypeNumber}
+		require.True(t, numDef.ValidateValue(42))
+		require.True(t, numDef.ValidateValue(int64(-10)))
+		require.True(t, numDef.ValidateValue(uint32(7)))
+		require.True(t, numDef.ValidateValue(uint64(math.MaxInt64)))
+		require.True(t, numDef.ValidateValue(float64(100)))
+		require.True(t, numDef.ValidateValue(json.Number("-42")))
+		require.False(t, numDef.ValidateValue(uint64(math.MaxInt64)+1))
+		require.False(t, numDef.ValidateValue(3.14))
+		require.False(t, numDef.ValidateValue(math.NaN()))
+		require.False(t, numDef.ValidateValue(math.Inf(1)))
+		require.False(t, numDef.ValidateValue(float64(1<<63)))
+		require.False(t, numDef.ValidateValue(json.Number("3.14")))
+		require.False(t, numDef.ValidateValue("42"))
+		require.False(t, numDef.ValidateValue(true))
 
-		require.True(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeSelect, AllowedOptions: []string{"a", "b"}}.ValidateValue("a"))
-		require.False(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeSelect, AllowedOptions: []string{"a", "b"}}.ValidateValue("c"))
+		selectDef := SystemSettingDefinition{ValueType: SystemSettingValueTypeSelect, AllowedOptions: []string{"a", "b"}}
+		require.True(t, selectDef.ValidateValue("a"))
+		require.False(t, selectDef.ValidateValue("c"))
+		require.False(t, selectDef.ValidateValue(1))
 
-		require.True(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeString}.ValidateValue("anything"))
-		require.True(t, SystemSettingDefinition{ValueType: SystemSettingValueTypeString}.ValidateValue(""))
+		strDef := SystemSettingDefinition{ValueType: SystemSettingValueTypeString}
+		require.True(t, strDef.ValidateValue("anything"))
+		require.True(t, strDef.ValidateValue(""))
+		require.False(t, strDef.ValidateValue(true))
+		require.False(t, strDef.ValidateValue(42))
 
 		require.False(t, SystemSettingDefinition{ValueType: "unknown"}.ValidateValue("anything"))
 	})
@@ -2385,10 +2402,10 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			Actions:    []string{testBoolKey, testStringKey, testNumberKey, testSelectKey},
 			Expression: expr,
 		}}
-		singleRulePolicy.Rules[0].SetValues(map[string]string{
-			testBoolKey:   "false",
+		singleRulePolicy.Rules[0].SetValues(map[string]any{
+			testBoolKey:   false,
 			testStringKey: "custom",
-			testNumberKey: "100",
+			testNumberKey: 100,
 			testSelectKey: "opt_b",
 		})
 		require.Nil(t, singleRulePolicy.IsValid())
@@ -2398,15 +2415,21 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		var decoded AccessControlPolicy
 		require.NoError(t, json.Unmarshal(raw, &decoded))
 		require.Nil(t, decoded.IsValid())
-		require.Equal(t, singleRulePolicy.Rules[0].Values(), decoded.Rules[0].Values())
+		// JSON unmarshals numbers into float64 inside map[string]any.
+		require.Equal(t, map[string]any{
+			testBoolKey:   false,
+			testStringKey: "custom",
+			testNumberKey: float64(100),
+			testSelectKey: "opt_b",
+		}, decoded.Rules[0].Values())
 
 		// Multiple rules sharing the same expression across distinct settings
 		multiRulePolicy := validPolicy()
 		multiRulePolicy.Rules = []AccessControlPolicyRule{
-			newRule(expr, map[string]string{testBoolKey: "false"}, testBoolKey),
-			newRule(expr, map[string]string{testStringKey: "custom"}, testStringKey),
-			newRule(expr, map[string]string{testNumberKey: "100"}, testNumberKey),
-			newRule(expr, map[string]string{testSelectKey: "opt_b"}, testSelectKey),
+			newRule(expr, map[string]any{testBoolKey: false}, testBoolKey),
+			newRule(expr, map[string]any{testStringKey: "custom"}, testStringKey),
+			newRule(expr, map[string]any{testNumberKey: 100}, testNumberKey),
+			newRule(expr, map[string]any{testSelectKey: "opt_b"}, testSelectKey),
 		}
 		require.Nil(t, multiRulePolicy.IsValid())
 	})
@@ -2514,7 +2537,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 	t.Run("rejects unknown setting key", func(t *testing.T) {
 		p := validPolicy()
 		p.Rules[0].Actions = []string{"SiteURL"}
-		p.Rules[0].SetValues(map[string]string{"SiteURL": "https://example.com"})
+		p.Rules[0].SetValues(map[string]any{"SiteURL": "https://example.com"})
 		err := p.IsValid()
 		require.NotNil(t, err)
 		require.Equal(t, "model.access_policy.is_valid.system_setting_key.app_error", err.Id)
@@ -2528,7 +2551,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		require.Equal(t, "model.access_policy.is_valid.system_setting_duplicate_key.app_error", err.Id)
 
 		p = validPolicy()
-		p.Rules = append(p.Rules, newRule(p.Rules[0].Expression, map[string]string{testBoolKey: "false"}, testBoolKey))
+		p.Rules = append(p.Rules, newRule(p.Rules[0].Expression, map[string]any{testBoolKey: false}, testBoolKey))
 		err = p.IsValid()
 		require.NotNil(t, err)
 		require.Equal(t, "model.access_policy.is_valid.system_setting_duplicate_key.app_error", err.Id)
@@ -2541,46 +2564,50 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		require.NotNil(t, err)
 		require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
 
-		for _, badVal := range []string{"", "yes", "1", "TRUE"} {
+		for _, badVal := range []any{nil, "true", "false", 1, 0} {
 			p = validPolicy()
-			p.Rules[0].SetValues(map[string]string{testBoolKey: badVal})
+			p.Rules[0].SetValues(map[string]any{testBoolKey: badVal})
 			err = p.IsValid()
-			require.NotNil(t, err, "expected error for value %q", badVal)
+			require.NotNil(t, err, "expected error for value %#v", badVal)
+			require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
+		}
+
+		for _, badNum := range []any{"42", 3.14, true, nil} {
+			p = validPolicy()
+			p.Rules[0].Actions = []string{testNumberKey}
+			p.Rules[0].SetValues(map[string]any{testNumberKey: badNum})
+			err = p.IsValid()
+			require.NotNil(t, err, "expected error for number value %#v", badNum)
 			require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
 		}
 
 		p = validPolicy()
-		p.Rules[0].Actions = []string{testNumberKey}
-		p.Rules[0].SetValues(map[string]string{testNumberKey: "not-an-int"})
-		err = p.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
-
-		p = validPolicy()
 		p.Rules[0].Actions = []string{testSelectKey}
-		p.Rules[0].SetValues(map[string]string{testSelectKey: "opt_c"})
+		p.Rules[0].SetValues(map[string]any{testSelectKey: "opt_c"})
 		err = p.IsValid()
 		require.NotNil(t, err)
 		require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
 
 		// Extra key in metadata.values that is not in rule.Actions
 		p = validPolicy()
-		p.Rules[0].SetValues(map[string]string{
-			testBoolKey:   "true",
+		p.Rules[0].SetValues(map[string]any{
+			testBoolKey:   true,
 			testStringKey: "unexpected",
 		})
 		err = p.IsValid()
 		require.NotNil(t, err)
 		require.Equal(t, "model.access_policy.is_valid.rule_metadata_values_mismatch.app_error", err.Id)
 
-		// Non-string entry in metadata.values
-		p = validPolicy()
-		p.Rules[0].Metadata = map[string]any{
-			AccessControlRuleMetadataValues: map[string]any{testBoolKey: true},
+		// Non-object metadata.values
+		for _, badContainer := range []any{nil, "true", []any{true}, map[string]string{testBoolKey: "true"}} {
+			p = validPolicy()
+			p.Rules[0].Metadata = map[string]any{
+				AccessControlRuleMetadataValues: badContainer,
+			}
+			err = p.IsValid()
+			require.NotNil(t, err)
+			require.Equal(t, "model.access_policy.is_valid.rule_metadata_values_type.app_error", err.Id)
 		}
-		err = p.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.access_policy.is_valid.rule_metadata_values_type.app_error", err.Id)
 	})
 
 	t.Run("rejects rule role, oversized rule name, empty expression, and invalid metadata", func(t *testing.T) {
@@ -2611,7 +2638,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 
 	t.Run("enforces shared expression across multiple rules", func(t *testing.T) {
 		p := validPolicy()
-		p.Rules = append(p.Rules, newRule(`user.attributes.Department == "Engineering"`, map[string]string{testStringKey: "allowed"}, testStringKey))
+		p.Rules = append(p.Rules, newRule(`user.attributes.Department == "Engineering"`, map[string]any{testStringKey: "allowed"}, testStringKey))
 		err := p.IsValid()
 		require.NotNil(t, err)
 		require.Equal(t, "model.access_policy.is_valid.system_setting_expression_mismatch.app_error", err.Id)
@@ -2619,7 +2646,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 
 	t.Run("rejects metadata values on non-system_setting policies across v0.1 through v0.5", func(t *testing.T) {
 		withValues := func(r AccessControlPolicyRule) AccessControlPolicyRule {
-			r.SetValues(map[string]string{testBoolKey: "true"})
+			r.SetValues(map[string]any{testBoolKey: true})
 			return r
 		}
 

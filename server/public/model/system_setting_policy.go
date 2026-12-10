@@ -4,6 +4,8 @@
 package model
 
 import (
+	"encoding/json"
+	"math"
 	"slices"
 	"strconv"
 )
@@ -24,17 +26,35 @@ type SystemSettingDefinition struct {
 	AllowedOptions []string               `json:"allowed_options,omitempty"`
 }
 
-func (d SystemSettingDefinition) ValidateValue(val string) bool {
+func (d SystemSettingDefinition) ValidateValue(val any) bool {
 	switch d.ValueType {
 	case SystemSettingValueTypeBool:
-		return val == "true" || val == "false"
+		_, ok := val.(bool)
+		return ok
 	case SystemSettingValueTypeNumber:
-		_, err := strconv.ParseInt(val, 10, 64)
-		return err == nil
+		switch n := val.(type) {
+		case int, int8, int16, int32, int64, uint, uint8, uint16, uint32:
+			return true
+		case uint64:
+			return n <= math.MaxInt64
+		case float64:
+			if math.IsNaN(n) || math.IsInf(n, 0) || math.Trunc(n) != n {
+				return false
+			}
+			const maxFloatInt64 = float64(1 << 63)
+			return n >= -maxFloatInt64 && n < maxFloatInt64
+		case json.Number:
+			_, err := strconv.ParseInt(string(n), 10, 64)
+			return err == nil
+		default:
+			return false
+		}
 	case SystemSettingValueTypeSelect:
-		return slices.Contains(d.AllowedOptions, val)
+		s, ok := val.(string)
+		return ok && slices.Contains(d.AllowedOptions, s)
 	case SystemSettingValueTypeString:
-		return true
+		_, ok := val.(string)
+		return ok
 	default:
 		return false
 	}

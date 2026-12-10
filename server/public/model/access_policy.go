@@ -75,7 +75,7 @@ const (
 	AccessControlAutoAddAlways = "always"
 
 	// AccessControlRuleMetadataValues maps each ClientConfig key in a
-	// system_setting rule's Actions to its serialized override value.
+	// system_setting rule's Actions to its typed override value.
 	AccessControlRuleMetadataValues = "values"
 )
 
@@ -373,43 +373,22 @@ func (r *AccessControlPolicyRule) IsMetadataCarrier() bool {
 	return r != nil && strings.TrimSpace(r.Expression) == "" && r.IsMembershipRule()
 }
 
-func parseRuleMetadataValues(raw any) (map[string]string, bool) {
-	switch typed := raw.(type) {
-	case map[string]string:
-		out := make(map[string]string, len(typed))
-		maps.Copy(out, typed)
-		return out, true
-	case map[string]any:
-		out := make(map[string]string, len(typed))
-		for k, v := range typed {
-			s, ok := v.(string)
-			if !ok {
-				return nil, false
-			}
-			out[k] = s
-		}
-		return out, true
-	default:
-		return nil, false
-	}
-}
-
-// Values returns a copy of the setting-key-to-value map stored in Metadata, or
-// nil when unset or malformed.
-func (r *AccessControlPolicyRule) Values() map[string]string {
+// Values returns a shallow copy of the setting-key-to-value map stored in
+// Metadata, or nil when unset or malformed.
+func (r *AccessControlPolicyRule) Values() map[string]any {
 	if r == nil {
 		return nil
 	}
-	values, ok := parseRuleMetadataValues(r.Metadata[AccessControlRuleMetadataValues])
-	if !ok || len(values) == 0 {
+	typed, ok := r.Metadata[AccessControlRuleMetadataValues].(map[string]any)
+	if !ok || len(typed) == 0 {
 		return nil
 	}
-	return values
+	return maps.Clone(typed)
 }
 
 // SetValues records the setting-key-to-value map in Metadata. An empty map
 // deletes the key and drops an emptied Metadata bag to keep stored JSON canonical.
-func (r *AccessControlPolicyRule) SetValues(values map[string]string) {
+func (r *AccessControlPolicyRule) SetValues(values map[string]any) {
 	if r == nil {
 		return
 	}
@@ -420,14 +399,10 @@ func (r *AccessControlPolicyRule) SetValues(values map[string]string) {
 		}
 		return
 	}
-	stored := make(map[string]any, len(values))
-	for k, v := range values {
-		stored[k] = v
-	}
 	if r.Metadata == nil {
 		r.Metadata = make(map[string]any, 1)
 	}
-	r.Metadata[AccessControlRuleMetadataValues] = stored
+	r.Metadata[AccessControlRuleMetadataValues] = maps.Clone(values)
 }
 
 // validateMetadata enforces the metadata contract: only known keys, correctly
@@ -454,8 +429,8 @@ func (r *AccessControlPolicyRule) validateMetadata(policyType string) *AppError 
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_metadata_auto_add.app_error", nil, "auto_add is only valid on the policy's membership rule", 400)
 			}
 		case AccessControlRuleMetadataValues:
-			if _, ok := parseRuleMetadataValues(value); !ok {
-				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_metadata_values_type.app_error", nil, "values must be a map of setting keys to string values", 400)
+			if _, ok := value.(map[string]any); !ok {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_metadata_values_type.app_error", nil, "values must be a map of setting keys to values", 400)
 			}
 			if policyType != AccessControlPolicyTypeSystemSetting {
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_metadata_values.app_error", nil, "values is only valid on system_setting policy rules", 400)

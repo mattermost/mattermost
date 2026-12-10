@@ -16996,8 +16996,8 @@
   },
   {
     "id": "model.access_policy.is_valid.rule_metadata_values_type.app_error",
-    "translation": "Rule metadata values must map setting keys to text values.",
-    "description": "API validation error shown to system admins saving an attribute-based access control policy whose rule metadata values field is not a map of string setting keys to string values."
+    "translation": "Rule metadata values must be an object mapping setting keys to values.",
+    "description": "API validation error shown to system admins saving an attribute-based access control policy whose rule metadata values field is not a JSON object mapping setting keys to configuration values."
   },
   {
     "id": "model.access_policy.is_valid.rule_name.app_error",
@@ -17067,7 +17067,7 @@
   {
     "id": "model.access_policy.is_valid.system_setting_value.app_error",
     "translation": "Invalid value for system setting {{.Key}}.",
-    "description": "API validation error shown to system admins saving a system setting policy whose rule value does not match the expected format for {{.Key}} (for example, 'true' or 'false' for boolean settings)."
+    "description": "API validation error shown to system admins saving a system setting policy whose rule value does not match the expected type or allowed options for {{.Key}} (for example, a boolean for boolean settings)."
   },
   {
     "id": "model.access_policy.is_valid.type.app_error",

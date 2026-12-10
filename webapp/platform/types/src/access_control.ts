@@ -74,7 +74,7 @@ export function autoAddModeForToggle(enabled: boolean): AccessControlAutoAddMode
  */
 export type AccessControlPolicyRuleMetadata = {
     auto_add?: AccessControlAutoAddMode | '';
-    values?: Record<string, string>;
+    values?: Record<string, boolean | number | string>;
 };
 
 export type AccessControlPolicyRule = {
