@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"path"
+	"runtime"
 	"strings"
 	"sync"
 
@@ -142,18 +143,37 @@ func getDecoyPasswordHash() (phcparser.PHC, error) {
 	return phc, nil
 }
 
+type decoyPasswordLimiter chan struct{}
+
+// tryRun runs fn only if a slot is free.
+func (l decoyPasswordLimiter) tryRun(fn func()) bool {
+	select {
+	case l <- struct{}{}:
+	default:
+		return false
+	}
+	defer func() { <-l }()
+
+	fn()
+	return true
+}
+
+var decoyPasswordSlots = make(decoyPasswordLimiter, max(2, runtime.NumCPU()/4))
+
 // checkDecoyPassword compares password against a decoy hash so that login
 // attempts that fail without checking a stored password hash (unknown accounts,
 // accounts without a usable password) cost as much as wrong-password attempts.
 // The result is meaningless and discarded.
 func checkDecoyPassword(logger mlog.LoggerIFace, password string) {
-	phc, err := getDecoyPasswordHash()
-	if err != nil {
-		logger.Warn("Failed to generate decoy password hash", mlog.Err(err))
-		return
-	}
+	decoyPasswordSlots.tryRun(func() {
+		phc, err := getDecoyPasswordHash()
+		if err != nil {
+			logger.Warn("Failed to generate decoy password hash", mlog.Err(err))
+			return
+		}
 
-	_ = hashers.GetLatestHasher().CompareHashAndPassword(phc, password)
+		_ = hashers.GetLatestHasher().CompareHashAndPassword(phc, password)
+	})
 }
 
 func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string) *model.AppError {
