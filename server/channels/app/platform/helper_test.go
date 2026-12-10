@@ -234,6 +234,11 @@ func setupTestHelper(dbStore store.Store, dbSettings *model.SqlSettings, enterpr
 
 	tb.Cleanup(func() {
 		th.Shutdown(tb)
+
+		// The testing package keeps a parallel test's cleanups, and whatever they
+		// capture, reachable until every test in the package finishes. Drop the
+		// shut-down service so it doesn't stay in memory for the rest of the run.
+		*th = TestHelper{}
 	})
 
 	return th

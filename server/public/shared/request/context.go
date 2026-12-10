@@ -16,6 +16,7 @@ import (
 type Context struct {
 	t              i18n.TranslateFunc
 	session        model.Session
+	subject        *model.Subject
 	requestId      string
 	ipAddress      string
 	xForwardedFor  string
@@ -77,6 +78,10 @@ func (c *Context) Session() *model.Session {
 	return &c.session
 }
 
+func (c *Context) Subject() *model.Subject {
+	return c.subject.Clone()
+}
+
 func (c *Context) RequestId() string {
 	return c.requestId
 }
@@ -133,6 +138,15 @@ func (c *Context) WithSession(s *model.Session) CTX {
 	} else {
 		rctx.session = *s
 	}
+	return rctx
+}
+
+func (c *Context) WithSubject(s *model.Subject) CTX {
+	if c.subject != nil {
+		return c
+	}
+	rctx := c.clone()
+	rctx.subject = s.Clone()
 	return rctx
 }
 
@@ -204,6 +218,7 @@ type CTX interface {
 	T(string, ...any) string
 	GetT() i18n.TranslateFunc
 	Session() *model.Session
+	Subject() *model.Subject
 	RequestId() string
 	IPAddress() string
 	XForwardedFor() string
@@ -215,6 +230,7 @@ type CTX interface {
 	Context() context.Context
 	WithT(i18n.TranslateFunc) CTX
 	WithSession(s *model.Session) CTX
+	WithSubject(s *model.Subject) CTX
 	WithRequestId(string) CTX
 	WithIPAddress(string) CTX
 	WithXForwardedFor(string) CTX

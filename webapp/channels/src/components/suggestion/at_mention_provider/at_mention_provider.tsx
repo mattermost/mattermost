@@ -78,6 +78,7 @@ export default class AtMentionProvider extends Provider {
     public data: AutocompleteData | null;
     public lastCompletedWord: string;
     public lastPrefixWithNoResults: string;
+    private loadingIndicatorTimeout?: NodeJS.Timeout;
     public triggerCharacter: string = '@';
     public getProfilesInChannel: (state: GlobalState, channelId: string, filters?: Filters | undefined) => UserProfile[];
     public addLastViewAtToProfiles: (state: GlobalState, profiles: UserProfile[]) => UserProfileWithLastViewAt[];
@@ -414,12 +415,6 @@ export default class AtMentionProvider extends Provider {
 
     // updateMatches invokes the resultCallback with the metadata for rendering at mentions
     updateMatches(resultCallback: ResultsCallback<unknown>, groups: Array<ProviderResultsGroup<UserProfile | Group | SpecialMention | Loading>>, matchedPretext: string) {
-        if (groups.length === 0) {
-            this.lastPrefixWithNoResults = this.latestPrefix;
-        } else if (this.lastPrefixWithNoResults === this.latestPrefix) {
-            this.lastPrefixWithNoResults = '';
-        }
-
         resultCallback({
             matchedPretext,
             groups,
@@ -448,35 +443,53 @@ export default class AtMentionProvider extends Provider {
         this.startNewRequest(prefix);
         this.updateMatches(resultCallback, this.items(), matchedPretext);
 
+        // Query the server for remote results to add to the local results.
+        this.debounceServerRequest(() => {
+            this.autocompleteUsersInChannel(prefix).then(({data, error}) => {
+                if (prefix === this.latestPrefix) {
+                    clearTimeout(this.loadingIndicatorTimeout);
+                }
+                if (this.shouldCancelDispatch(prefix)) {
+                    return;
+                }
+                if (error || !data) {
+                    // Keep the local results. A failed request doesn't mean nothing matches.
+                    this.updateMatches(resultCallback, this.items(), matchedPretext);
+                    return;
+                }
+                this.data = data;
+                this.searchAssociatedGroupsForReference(prefix).then((groupsData) => {
+                    if (this.data && groupsData && groupsData.data) {
+                        this.data.groups = groupsData.data;
+                    }
+
+                    // Only the server can tell that nothing matches, since the local results may be incomplete
+                    const items = this.items();
+                    if (items.length === 0 && prefix === this.latestPrefix) {
+                        this.lastPrefixWithNoResults = prefix;
+                    }
+
+                    this.updateMatches(resultCallback, items, matchedPretext);
+                });
+            });
+        });
+
         // If we haven't gotten server-side results in 500 ms, add the loading indicator.
-        let showLoadingIndicator: NodeJS.Timeout | null = setTimeout(() => {
+        clearTimeout(this.loadingIndicatorTimeout);
+        this.loadingIndicatorTimeout = setTimeout(() => {
             if (this.shouldCancelDispatch(prefix)) {
                 return;
             }
 
             this.updateMatches(resultCallback, [...this.items(), ...[otherMembersGroup()]], matchedPretext);
-
-            showLoadingIndicator = null;
         }, 500);
 
-        // Query the server for remote results to add to the local results.
-        this.autocompleteUsersInChannel(prefix).then(({data}) => {
-            if (showLoadingIndicator) {
-                clearTimeout(showLoadingIndicator);
-            }
-            if (this.shouldCancelDispatch(prefix)) {
-                return;
-            }
-            this.data = data;
-            this.searchAssociatedGroupsForReference(prefix).then((groupsData) => {
-                if (this.data && groupsData && groupsData.data) {
-                    this.data.groups = groupsData.data;
-                }
-                this.updateMatches(resultCallback, this.items(), matchedPretext);
-            });
-        });
-
         return true;
+    }
+
+    cancelServerRequest() {
+        super.cancelServerRequest();
+        clearTimeout(this.loadingIndicatorTimeout);
     }
 
     handleCompleteWord(term: string) {

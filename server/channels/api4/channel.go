@@ -5,6 +5,8 @@ package api4
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"slices"
 	"strconv"
@@ -17,17 +19,6 @@ import (
 )
 
 const maxListSize = 1000
-
-// rejectBoardChannelByID returns true and sets c.Err if the channel ID belongs
-// to a board channel. Board channels must use the /boards endpoints, not /channels.
-// Use this on write endpoints to give a clear error instead of a 404.
-func rejectBoardChannelByID(c *Context, channelId string) bool {
-	if _, err := c.App.GetBoardChannel(c.AppContext, channelId); err == nil {
-		c.Err = model.NewAppError("", "api.channel.board_channel.app_error", nil, "board channels cannot be accessed via /channels endpoints", http.StatusBadRequest)
-		return true
-	}
-	return false
-}
 
 // rejectSpaceChannelByID returns true and sets c.Err if the channel ID belongs
 // to a space channel. Space channels must use the spaces API, not /channels.
@@ -131,11 +122,6 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	channel := &req.Channel
-
-	if channel.IsBoard() {
-		c.SetInvalidParamWithDetails("type", "cannot create board channels via /channels endpoint")
-		return
-	}
 
 	if channel.IsSpace() {
 		c.SetInvalidParamWithDetails("type", "cannot create space channels via /channels endpoint")
@@ -264,44 +250,19 @@ func channelAttributeValuesForCreate(c *Context, channel *model.Channel, license
 		return nil, appErr
 	}
 
-	fieldByID := make(map[string]*model.PropertyField, len(fields))
-	for _, field := range fields {
-		fieldByID[field.ID] = field
+	values, err := c.App.ChannelAttributeValuesFromItems(group.ID, fields, items, func(field *model.PropertyField) bool {
+		return c.App.CanSetChannelAttributeOnPendingChannel(c.AppContext, field)
+	})
+	if err != nil {
+		return nil, model.AsAppError(err)
 	}
-
-	supplied := make(map[string]json.RawMessage, len(items))
-	values := make([]*model.PropertyValue, 0, len(items))
-	for _, item := range items {
-		if !model.IsValidId(item.FieldID) {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.invalid_attribute.app_error", nil, "", http.StatusBadRequest)
-		}
-		if _, ok := supplied[item.FieldID]; ok {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.invalid_attribute.app_error", nil, "duplicate field", http.StatusBadRequest)
-		}
-		field, ok := fieldByID[item.FieldID]
-		if !ok {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.invalid_attribute.app_error", nil, "unknown field", http.StatusBadRequest)
-		}
-		if !app.ChannelAttributeFieldAvailable(field, channelAttributesAvailable, classificationAvailable) {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
-		}
-		if !canSetChannelAttributeOnCreate(c, field) {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.attribute_no_permission.app_error", nil, "", http.StatusForbidden)
-		}
-
-		// Sanitize before the emptiness test, so "  " counts as unset here exactly
-		// as it will when the value is written.
-		value := model.SanitizePropertyValue(item.Value)
-		supplied[item.FieldID] = value
-		values = append(values, &model.PropertyValue{
-			GroupID: group.ID,
-			FieldID: field.ID,
-			Value:   value,
-		})
+	supplied := make(map[string]json.RawMessage, len(values))
+	for _, value := range values {
+		supplied[value.FieldID] = value.Value
 	}
 
 	for _, field := range fields {
-		if !model.IsPropertyFieldRequired(field) || !canSetChannelAttributeOnCreate(c, field) {
+		if !model.IsPropertyFieldRequired(field) || !c.App.CanSetChannelAttributeOnPendingChannel(c.AppContext, field) {
 			continue
 		}
 		if !app.ChannelAttributeFieldAvailable(field, channelAttributesAvailable, classificationAvailable) {
@@ -319,33 +280,6 @@ func channelAttributeValuesForCreate(c *Context, channel *model.Channel, license
 		return nil, nil
 	}
 	return values, nil
-}
-
-// canSetChannelAttributeOnCreate reports whether the caller may set this
-// attribute on a channel they are about to create. The channel does not exist
-// yet, so the channel-scoped tiers are answered from what creation itself
-// guarantees: the creator is saved as a channel admin, which satisfies both
-// "admin" and "member". A tier the caller cannot satisfy is skipped rather than
-// enforced — one sysadmin-only required attribute must not make channel creation
-// impossible for everyone else.
-//
-// Unrecognised and unset tiers answer no, matching
-// SessionHasPermissionToSetPropertyFieldValues. That check is the only gate on
-// this path, so a field the property API would refuse a value for must not
-// become settable through channel creation.
-func canSetChannelAttributeOnCreate(c *Context, field *model.PropertyField) bool {
-	if field.PermissionValues == nil {
-		return false
-	}
-
-	switch *field.PermissionValues {
-	case model.PermissionLevelMember, model.PermissionLevelAdmin:
-		return true
-	case model.PermissionLevelSysadmin:
-		return c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem)
-	default:
-		return false
-	}
 }
 
 func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -379,6 +313,8 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	oldChannel := originalOldChannel.DeepCopy()
 
 	auditRec.AddEventPriorState(oldChannel)
+
+	updatingGroupConstrained := channel.GroupConstrained != nil && *channel.GroupConstrained != oldChannel.IsGroupConstrained()
 
 	switch oldChannel.Type {
 	case model.ChannelTypeOpen:
@@ -444,6 +380,20 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		model.AddEventParameterToAuditRec(auditRec, "new_channel_name", oldChannel.Name)
 	}
 
+	if updatingGroupConstrained {
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
+			c.SetPermissionError(model.PermissionManageChannelRoles)
+			return
+		}
+
+		if *channel.GroupConstrained {
+			if groupErr := requireLinkedGroupsToConstrain(c, oldChannel.Id, "updateChannel"); groupErr != nil {
+				c.Err = groupErr
+				return
+			}
+		}
+	}
+
 	if channel.GroupConstrained != nil {
 		oldChannel.GroupConstrained = channel.GroupConstrained
 	}
@@ -476,6 +426,19 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// requireLinkedGroupsToConstrain reads from the master so that groups linked just before the
+// request, as the System Console does when it saves, are counted.
+func requireLinkedGroupsToConstrain(c *Context, channelID, where string) *model.AppError {
+	_, groupCount, appErr := c.App.GetGroupsByChannel(c.AppContext.With(app.RequestContextWithMaster), channelID, model.GroupSearchOpts{})
+	if appErr != nil {
+		return appErr
+	}
+	if groupCount == 0 {
+		return model.NewAppError(where, "api.channel.patch_update_channel.group_constrained_no_groups.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
+}
+
 func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId()
 	if c.Err != nil {
@@ -486,9 +449,13 @@ func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
 	model.AddEventParameterToAuditRec(auditRec, "channel_id", c.Params.ChannelId)
 	defer c.LogAuditRec(auditRec)
 
-	props := model.StringInterfaceFromJSON(r.Body)
-	privacy, ok := props["privacy"].(string)
-	if !ok || (model.ChannelType(privacy) != model.ChannelTypeOpen && model.ChannelType(privacy) != model.ChannelTypePrivate) {
+	var req model.ChannelPrivacyUpdateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		c.SetInvalidParamWithErr("privacy", err)
+		return
+	}
+	privacy := req.Privacy
+	if model.ChannelType(privacy) != model.ChannelTypeOpen && model.ChannelType(privacy) != model.ChannelTypePrivate {
 		c.SetInvalidParam("privacy")
 		return
 	}
@@ -528,9 +495,14 @@ func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	wasPrivate := channel.Type == model.ChannelTypePrivate
 	channel.Type = model.ChannelType(privacy)
 
-	updatedChannel, err := c.App.UpdateChannelPrivacy(c.AppContext, channel, user)
+	updatedChannel, err := c.App.UpdateChannelPrivacy(c.AppContext, channel, user, app.UpdateChannelPrivacyOptions{
+		PropertyValues: req.PropertyValues,
+		ByPerson:       true,
+		WasPrivate:     wasPrivate,
+	})
 	if err != nil {
 		c.Err = err
 		return
@@ -579,6 +551,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingProperties := patch.DisplayName != nil || patch.Name != nil || patch.Header != nil || patch.Purpose != nil || patch.GroupConstrained != nil || patch.DefaultCategoryName != nil
 	updatingAutoTranslation := patch.AutoTranslation != nil
 	updatingManagedCategory := patch.ManagedCategoryName != nil
+	updatingGroupConstrained := patch.GroupConstrained != nil && *patch.GroupConstrained != originalOldChannel.IsGroupConstrained()
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
 
@@ -702,6 +675,20 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if updatingGroupConstrained {
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
+			c.SetPermissionError(model.PermissionManageChannelRoles)
+			return
+		}
+
+		if *patch.GroupConstrained {
+			if groupErr := requireLinkedGroupsToConstrain(c, oldChannel.Id, "patchChannel"); groupErr != nil {
+				c.Err = groupErr
+				return
+			}
+		}
+	}
+
 	rchannel, appErr := c.App.PatchChannel(c.AppContext, oldChannel, patch, c.AppContext.Session().UserId)
 	if appErr != nil {
 		c.Err = appErr
@@ -709,7 +696,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups
-	if patch.GroupConstrained != nil && *patch.GroupConstrained && (originalOldChannel.GroupConstrained == nil || !*originalOldChannel.GroupConstrained) {
+	if updatingGroupConstrained && *patch.GroupConstrained {
 		c.App.Srv().Go(func() {
 			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &rchannel.Id); err != nil {
 				c.Logger.Warn("Error deleting group-constrained channel memberships", mlog.Err(err))
@@ -757,6 +744,16 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// decodeChannelRestoreRequest reads the optional body of a channel restore. An
+// empty body is as valid as "{}".
+func decodeChannelRestoreRequest(r *http.Request) (*model.ChannelRestoreRequest, error) {
+	var req model.ChannelRestoreRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	return &req, nil
+}
+
 func restoreChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId()
 	if c.Err != nil {
@@ -784,7 +781,16 @@ func restoreChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	channel, err = c.App.RestoreChannel(c.AppContext, channel, c.AppContext.Session().UserId)
+	req, decodeErr := decodeChannelRestoreRequest(r)
+	if decodeErr != nil {
+		c.SetInvalidParamWithErr("property_values", decodeErr)
+		return
+	}
+
+	channel, err = c.App.RestoreChannel(c.AppContext, channel, c.AppContext.Session().UserId, app.RestoreChannelOptions{
+		PropertyValues: req.PropertyValues,
+		ByPerson:       true,
+	})
 	if err != nil {
 		c.Err = err
 		return
@@ -2365,13 +2371,6 @@ func viewChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if view.ChannelId != "" && rejectBoardChannelByID(c, view.ChannelId) {
-		return
-	}
-	if view.PrevChannelId != "" && rejectBoardChannelByID(c, view.PrevChannelId) {
-		return
-	}
-
 	// The client's detection point for losing access mid-session, so the channel being
 	// opened reports its denial, before ViewChannel can move the read marker. The
 	// previous channel is only being left behind, so dropping it is enough.
@@ -2489,10 +2488,6 @@ func updateChannelMemberRoles(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
-		return
-	}
-
 	if rejectSpaceChannelByID(c, c.Params.ChannelId) {
 		return
 	}
@@ -2531,10 +2526,6 @@ func updateChannelMemberSchemeRoles(c *Context, w http.ResponseWriter, r *http.R
 		return
 	}
 
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
-		return
-	}
-
 	if rejectSpaceChannelByID(c, c.Params.ChannelId) {
 		return
 	}
@@ -2568,10 +2559,6 @@ func updateChannelMemberSchemeRoles(c *Context, w http.ResponseWriter, r *http.R
 func updateChannelMemberNotifyProps(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId().RequireUserId()
 	if c.Err != nil {
-		return
-	}
-
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
 		return
 	}
 
@@ -2618,10 +2605,6 @@ func updateChannelMemberAutotranslation(c *Context, w http.ResponseWriter, r *ht
 
 	c.RequireUserId().RequireChannelId()
 	if c.Err != nil {
-		return
-	}
-
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
 		return
 	}
 
@@ -3552,10 +3535,6 @@ func getDirectOrGroupMessageMembersCommonTeams(c *Context, w http.ResponseWriter
 func convertGroupMessageToChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId()
 	if c.Err != nil {
-		return
-	}
-
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
 		return
 	}
 

@@ -235,9 +235,6 @@ export default class SuggestionBox extends React.PureComponent<SuggestionBoxProp
     /** The text before the cursor. */
     pretext = '';
 
-    /** Used for debouncing pretext changes. */
-    timeoutId?: ReturnType<typeof setTimeout>;
-
     /** Used for preventing suggestion list to close when scrollbar is clicked. */
     preventSuggestionListCloseFlag = false;
 
@@ -293,7 +290,9 @@ export default class SuggestionBox extends React.PureComponent<SuggestionBoxProp
     }
 
     componentWillUnmount() {
-        clearTimeout(this.timeoutId);
+        for (const provider of this.props.providers) {
+            provider.cancelServerRequest();
+        }
     }
 
     private get requiredCharacters() {
@@ -612,8 +611,7 @@ export default class SuggestionBox extends React.PureComponent<SuggestionBoxProp
                         return;
                     }
                 } else {
-                    clearTimeout(this.timeoutId);
-                    this.nonDebouncedPretextChanged(this.pretext, true);
+                    this.updateSuggestions(this.pretext, true);
                 }
 
                 onKeyDown?.(e);
@@ -695,52 +693,59 @@ export default class SuggestionBox extends React.PureComponent<SuggestionBoxProp
         };
     };
 
-    nonDebouncedPretextChanged = (pretext: string, complete = false) => {
+    updateSuggestions = (pretext: string, complete = false) => {
         const {alignWithTextbox} = this.props;
         this.pretext = pretext;
-        let handled = false;
         let callback: (suggestions: ProviderResults) => void = this.handleReceivedSuggestions;
         if (complete) {
             callback = this.makeHandleReceivedSuggestionsAndComplete();
         }
+
+        let handler;
         for (const provider of this.props.providers) {
-            handled = provider.handlePretextChanged(pretext, callback) || handled;
-
-            if (handled) {
-                if (!this.state.suggestionBoxAlgn && ['@', ':', '~', '/'].includes(provider.triggerCharacter ?? '')) {
-                    const char = provider.triggerCharacter;
-                    const pxToSubstract = Utils.getPxToSubstract(char);
-
-                    // get the alignment for the box and set it in the component state
-                    const suggestionBoxAlgn = Utils.getSuggestionBoxAlgn(this.getTextbox() as HTMLTextAreaElement, pxToSubstract, alignWithTextbox);
-                    this.setState({
-                        suggestionBoxAlgn,
-                    });
-                }
-
-                this.setState({
-                    presentationType: provider.presentationType(),
-                    allowDividers: provider.allowDividers(),
-                });
-
+            if (provider.handlePretextChanged(pretext, callback)) {
+                handler = provider;
                 break;
             }
         }
-        if (!handled) {
-            this.clear();
-        }
-    };
 
-    debouncedPretextChanged = (pretext: string) => {
-        clearTimeout(this.timeoutId);
-        this.timeoutId = setTimeout(() => this.nonDebouncedPretextChanged(pretext), Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        // Otherwise a provider that no longer matches the text would show results from a request it scheduled earlier
+        for (const provider of this.props.providers) {
+            if (provider !== handler) {
+                provider.cancelServerRequest();
+            }
+        }
+
+        if (!handler) {
+            this.clear();
+            return;
+        }
+
+        if (complete) {
+            handler.flushServerRequest();
+        }
+
+        if (!this.state.suggestionBoxAlgn && ['@', ':', '~', '/'].includes(handler.triggerCharacter ?? '')) {
+            const char = handler.triggerCharacter;
+            const pxToSubstract = Utils.getPxToSubstract(char);
+
+            // get the alignment for the box and set it in the component state
+            const suggestionBoxAlgn = Utils.getSuggestionBoxAlgn(this.getTextbox() as HTMLTextAreaElement, pxToSubstract, alignWithTextbox);
+            this.setState({
+                suggestionBoxAlgn,
+            });
+        }
+
+        this.setState({
+            presentationType: handler.presentationType(),
+            allowDividers: handler.allowDividers(),
+        });
     };
 
     handlePretextChanged = (pretext: string) => {
         // Typing is not an explicit selection, so let incoming results re-rank freely again.
         this.selectionIsLocked = false;
-        this.pretext = pretext;
-        this.debouncedPretextChanged(pretext);
+        this.updateSuggestions(pretext);
     };
 
     blur = () => {

@@ -5,7 +5,7 @@ import type {Client4} from '@mattermost/client';
 
 import {expect, getFileFromAsset, test} from '@mattermost/playwright-lib';
 
-import {assertRootModal, closeRootModal, uploadFileViaYourComputer} from '../helpers';
+import {assertRootModal, closeRootModal, uploadFileFromDevice} from '../helpers';
 
 async function uploadDemoFile(client: Client4, channelId: string): Promise<void> {
     const file = getFileFromAsset('sample-file.demo');
@@ -30,12 +30,12 @@ test('should show "Upload using Demo Plugin" entry in attachment menu and open R
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
-    // # Click the attachment button to open the upload type menu
-    await channelsPage.centerView.postCreate.attachmentButton.click();
+    // # Open the + menu. Attach is the upload entry.
+    await channelsPage.centerView.postCreate.openPlusMenu();
 
-    // * Verify both upload entries are visible
-    await expect(channelsPage.page.getByText('Your computer')).toBeVisible();
-    await expect(channelsPage.page.getByText('Upload using Demo Plugin')).toBeVisible();
+    // * Verify both upload entries are rows in that menu
+    await expect(channelsPage.page.getByRole('menuitem', {name: 'Attach files'})).toBeVisible();
+    await expect(channelsPage.page.getByRole('menuitem', {name: 'Upload using Demo Plugin'})).toBeVisible();
 
     // # Click "Upload using Demo Plugin"
     await channelsPage.page.getByText('Upload using Demo Plugin').click();
@@ -129,7 +129,7 @@ test('should render custom preview for .demo files', async ({pw}) => {
     await expect(previewDialog).not.toBeVisible();
 });
 
-test('should upload a file via "Your computer" from the demo plugin attachment submenu', async ({pw}) => {
+test('should upload a file from the device while the demo plugin offers its own upload source', async ({pw}) => {
     // # Setup
     const {user, team} = await pw.initSetup();
     await pw.ensureDemoPlugin();
@@ -139,12 +139,13 @@ test('should upload a file via "Your computer" from the demo plugin attachment s
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
-    // # Upload a file via the UI — the demo plugin intercepts the attachment button
-    // and shows a submenu. uploadFileViaYourComputer clicks "Your computer" to reach
-    // the native file chooser.
-    await uploadFileViaYourComputer(
+    // # Upload a file from the device through Attach files in the + menu
+    await uploadFileFromDevice(
         channelsPage.page,
-        channelsPage.centerView.postCreate.attachmentButton,
+        async () => {
+            await channelsPage.centerView.postCreate.openPlusMenu();
+            await channelsPage.centerView.postCreate.attachFilesItem.click();
+        },
         'sample_text_file.txt',
     );
 

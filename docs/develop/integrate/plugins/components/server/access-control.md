@@ -172,9 +172,14 @@ Admins can restrict what users can do in channels with [permission policies](/ad
 For files, use `HasPermissionToFileAction(sessionID, fileID, action)` when your plugin serves file contents or attaches files for users. It needs Mattermost v12.0, or v11.7.12, v11.10.3, v11.11.1 or a later patch release of those versions.
 
 - `sessionID` is the session of the user making the request. In `ServeHTTP`, it's `c.SessionId` from the `*plugin.Context`.
-- `action` is `upload_file_attachment` or `download_file_attachment`.
+- `action` is a permission policy action:
+  - `upload_file_attachment` and `download_file_attachment` (supported since v12.0, v11.7.12, v11.10.3, and v11.11.1).
+  - `create_burn_on_read_post` (supported since v12.1).
+  - `channel_read_access`, `channel_write_access`, and `channel_management_access` (supported with core channel-access enforcement since v12.3).
 
-It evaluates the policies that apply to the file's channel for that session's user, and returns `true` if the action is allowed. It returns `false` for any other action, an invalid session, a file that isn't in a channel, or an evaluation error, and `true` when attribute-based access control is turned off. It checks only the policies: check the user's ordinary permissions for the channel too.
+  Earlier servers return `false` for actions they do not recognize, so plugins targeting older Mattermost versions should check `GetServerVersion` before passing actions added in newer releases.
+
+It evaluates the policies that apply to the file's channel for that session's user, and returns `true` if the action is allowed. It returns `false` for any unrecognized action, an invalid, expired, or revoked session, a missing or soft-deleted file, a file that isn't in a channel, or an evaluation error, and `true` when attribute-based access control (or the action's enforcement) is turned off. From Mattermost v12.3, it also returns `false` for deactivated users and files whose channel is not a standard message channel. Because `HasPermissionToChannel` checks RBAC permissions only, plugins serving files on Mattermost v12.3 and later should also check `channel_read_access` (via `HasPermissionToChannelAction` or `HasPermissionToFileAction`) in addition to the user's ordinary channel permissions.
 
 ```go
 func (p *Plugin) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *http.Request) {
@@ -185,6 +190,44 @@ func (p *Plugin) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	// ... check channel permissions, then serve the file ...
+	// ... check channel RBAC permissions (and channel_read_access on v12.3+), then serve the file ...
+}
+```
+
+For channel-scoped actions when you have a target channel ID — such as before uploading or attaching a file into a channel where no `fileID` exists yet — use `HasPermissionToChannelAction(sessionID, channelID, action)`. It needs Mattermost v12.3.
+
+- `sessionID` is the session of the user making the request. In `ServeHTTP`, it's `c.SessionId` from the `*plugin.Context`.
+- `channelID` is the 26-character ID of the target channel.
+- `action` is a permission policy action: `upload_file_attachment`, `download_file_attachment`, `create_burn_on_read_post`, `channel_read_access`, `channel_write_access`, or `channel_management_access`.
+
+It evaluates the attribute-based permission policies and built-in enforcement rules that apply to the channel for that session's user, and returns `true` if the action is allowed:
+
+- **Request-scoped session attributes:** Because the evaluation is not tied to an HTTP user request, request-scoped session attributes (IP address, user agent fields, and the proxy's `tls_device_id`) are absent and rules that require them deny, while cached client-provided session attributes are included.
+- **Built-in exemptions:** Direct and group message channels are exempt for `channel_read_access`, `channel_write_access`, and `channel_management_access` (always allowed), while file and burn-on-read actions are still evaluated on direct and group channels. System admins (`manage_system`) are exempt for `channel_management_access`.
+- **Channel resolution and archive status:** Only standard message channels (open, private, direct, and group) resolve; unknown channels and opaque backing channel IDs (such as space or legacy board channels) return `false`. Archived message channels (`DeleteAt != 0`) are still evaluated, so check archive status separately when appropriate.
+- **Fail-closed behavior and server versions:** It returns `false` for any unrecognized action, an invalid, expired, idle-timed-out, or revoked session, a deactivated user, an invalid or unknown channel, an evaluation error, or an RPC failure (including calling it on a server older than v12.3). Plugins that support Mattermost versions older than v12.3 should check `GetServerVersion` before calling it. It returns `true` when attribute-based access control (or the action's enforcement) is turned off, as long as the session, user, channel, and action are valid.
+- **RBAC and channel-access parity:** `HasPermissionToChannel` checks RBAC permissions only and does not enforce `channel_read_access`, `channel_write_access`, or `channel_management_access`. To match core API enforcement for uploads, check the RBAC permission, `channel_write_access`, and `upload_file_attachment`:
+
+```go
+func (p *Plugin) handleUpload(c *plugin.Context, w http.ResponseWriter, r *http.Request, channelID string) {
+	userID := r.Header.Get("Mattermost-User-Id")
+	if userID == "" {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if !p.API.HasPermissionToChannel(userID, channelID, model.PermissionUploadFile) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if !p.API.HasPermissionToChannelAction(c.SessionId, channelID, model.AccessControlPolicyActionChannelWriteAccess) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if !p.API.HasPermissionToChannelAction(c.SessionId, channelID, model.AccessControlPolicyActionUploadFileAttachment) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+
+	// ... check archive status as needed, then upload file to channel ...
 }
 ```

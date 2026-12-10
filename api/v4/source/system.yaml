@@ -466,16 +466,23 @@
       description: >
         Send a test email to make sure you have your email settings configured
         correctly. Optionally provide a configuration in the request body to
-        test. If no valid configuration is present in the request body the
-        current server configuration will be tested.
+        test; for callers with `manage_system`, the SMTP settings in it are used
+        to send the email. If the request body is empty or `null`, or the caller
+        doesn't have `manage_system` (such as a system manager), the saved server
+        configuration is tested. A request body that is not a valid
+        configuration returns 400.
+
+        When `EnableSMTPAuth` is true, a masked `SMTPPassword` is replaced with
+        the saved password only when the SMTP server, port, username and
+        `SkipServerCertificateVerification` are unchanged.
 
         ##### Permissions
 
-        Must have `manage_system` permission.
+        Must have `test_email` permission.
       operationId: TestEmail
       requestBody:
         description: Mattermost configuration
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -487,6 +494,8 @@
             application/json:
               schema:
                 $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
         "500":

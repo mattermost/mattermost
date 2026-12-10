@@ -481,5 +481,64 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "bord",
+    "note": "Plural: borden. The ordinary noun, unlike the product name Boards, which stays English. Compounds: bordkanaal, bordbladwijzer, bordattribuut. Existing strings mix in the anglicism board (Board channels, boardkanaal, Board-attributen); do not propagate it."
+  },
+  "post attribute": {
+    "target": "berichtattribuut",
+    "note": "Plural: berichtattributen. No precedent; built from post = bericht and attribute = attribuut. Distinct from gebruikersattribuut, the profile field."
+  },
+  "holdings": {
+    "target": "eigen waarden",
+    "note": "No precedent. Plural noun phrase: 'je eigen waarden', 'de eigen waarden van de lezer'. Avoid bezit or tegoeden, which read as possessions or balances."
+  },
+  "Manage Channel": {
+    "target": "Kanaal beheren",
+    "note": "Follows the permission names Kanaalleden beheren and Kanaalbanner beheren: object first, infinitive last. Same form in the System Console and Channel Settings."
+  },
+  "Channel Read Access": {
+    "target": "Leestoegang tot kanaal",
+    "note": "Built on leestoegang (lees- en/of schrijftoegang in existing strings). When quoted as a name mid-sentence, keep the capital: 'de actie Leestoegang tot kanaal'."
+  },
+  "Channel Write Access": {
+    "target": "Schrijftoegang tot kanaal",
+    "note": "Built on schrijftoegang (lees- en/of schrijftoegang in existing strings); parallel to Leestoegang tot kanaal."
+  },
+  "Extended Support Release": {
+    "target": "release met verlengde ondersteuning",
+    "note": "No precedent; the catalog uses release as a Dutch noun (een toekomstige release). Keep the acronym ESR as is, e.g. 'release met verlengde ondersteuning (ESR)'. Plural: releases met verlengde ondersteuning."
+  },
+  "release line": {
+    "target": "releasereeks",
+    "note": "No precedent. Plural: releasereeksen. Example: de releasereeks 10.5."
+  },
+  "bounds": {
+    "target": "grenzen",
+    "note": "No precedent. Plural noun: de grenzen van een veld. A bounds rule is een grensregel (plural grensregels). Not limiet, which the catalog uses for count limits (overschrijdt de ondersteunde limiet)."
+  },
+  "mutability": {
+    "target": "wijzigbaarheid",
+    "note": "No precedent. The System Console shows this setting as De waarde wijzigen; use wijzigbaarheid where the source names the property itself, e.g. grenzen en wijzigbaarheid."
+  },
+  "parent rule": {
+    "target": "bovenliggende regel",
+    "note": "Bovenliggend follows the catalog (bovenliggende waarde, bovenliggend beleid). Plural: bovenliggende regels."
+  },
+  "app node": {
+    "target": "app-knooppunt",
+    "note": "Follows knooppunt for node (Alle knooppunten, the health rules). Plural: app-knooppunten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "berichtopties",
+    "note": "Compound like berichtacties. Not berichtacties itself, the actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "intrekken",
+    "note": "Button 'Intrekken'."
   }
 }

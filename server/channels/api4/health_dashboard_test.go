@@ -354,7 +354,7 @@ func TestHealthDashboardAccess(t *testing.T) {
 
 	t.Run("license below Professional", func(t *testing.T) {
 		th := setupHealthDashboard(t, true)
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+		th.App.Srv().SetLicense(model.NewTestLicense())
 		checkHealthDashboardNotImplemented(t, th)
 	})
 
@@ -529,8 +529,8 @@ func TestGetHealthFindingsRendering(t *testing.T) {
 		rendered := list.Findings[0]
 		assert.Equal(t, finding.Fingerprint, rendered.Fingerprint)
 		assert.Equal(t, "Site URL uses HTTP, not HTTPS", rendered.Title)
-		assert.Equal(t, "Serve Mattermost over HTTPS and update Site URL to the https:// address.", rendered.Remediation)
-		assert.Equal(t, "Site URL is http://example.com. Session cookies and auth tokens travel over the network unencrypted.", rendered.Message)
+		assert.Equal(t, "Serve Mattermost over HTTPS and update Site URL to the `https://` address.", rendered.Remediation)
+		assert.Equal(t, "Site URL is `http://example.com`. Session cookies and auth tokens travel over the network unencrypted.", rendered.Message)
 		assert.Equal(t, finding.MessageID, rendered.MessageID)
 		assert.Equal(t, "https://mattermost.com/pl/configure-site-url", rendered.DocsURL)
 		assert.Equal(t, "/admin_console/environment/web_server", rendered.ConsolePath)
@@ -659,7 +659,13 @@ func TestExportHealthFindings(t *testing.T) {
 	resolved := newHealthFinding("PUSH_BAD_SCHEME", healthcheck.SurfaceProduct)
 	resolved.State = string(healthcheck.StateResolved)
 	internal := newHealthFinding("PUSH_PROXY_UNREACHABLE", healthcheck.SurfaceInternal)
-	storeHealthFindings(t, th, open, muted, resolved, internal)
+	unknown := newHealthFinding("NODE_CONTAINER_OOM_KILLS", healthcheck.SurfaceProduct)
+	unknown.Subject, unknown.Scope = "Server.ContainerOOMKills", "janus"
+	unknown.Fingerprint = healthcheck.Fingerprint(unknown.Code, unknown.Subject, unknown.Scope)
+	unknown.State = string(healthcheck.StateUnknown)
+	unknown.MessageID = healthcheck.ReasonDiagnosticsUnavailable
+	unknown.Details = map[string]string{"error": "failed to get vm.page_purgeable_count: cannot allocate memory"}
+	storeHealthFindings(t, th, open, muted, resolved, internal, unknown)
 	require.NoError(t, th.App.Srv().Store().HealthFinding().Mute(muted.Fingerprint, th.SystemAdminUser.Id, model.GetMillis()))
 
 	for _, tc := range []struct {
@@ -695,6 +701,10 @@ func TestExportHealthFindings(t *testing.T) {
 			assert.Contains(t, report, model.CurrentVersion)
 			assert.Contains(t, report, "Site URL uses HTTP, not HTTPS")
 			assert.NotContains(t, report, "Push notification server connection test failed")
+
+			assert.Contains(t, report, "cannot allocate memory", "a check that could not run shows its error")
+			assert.NotContains(t, report, "raise the container memory limit", "the report leaves out the remediation of a check that could not run")
+			assert.NotContains(t, report, "/admin_console/plugins/plugin_management", "the report leaves out the setting link of a check that could not run")
 		})
 	}
 

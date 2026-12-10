@@ -31,89 +31,6 @@ func assertAppErrorFor(t *testing.T, tc storeErrCase, appErr *model.AppError) {
 	assert.Equal(t, tc.status, appErr.StatusCode)
 }
 
-func TestViewStoreErrorClassification(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := SetupWithStoreMock(t)
-
-	mockStore := th.App.Srv().Store().(*storemocks.Store)
-	viewMock := &storemocks.ViewStore{}
-	mockStore.On("View").Return(viewMock)
-
-	notFound := fmt.Errorf("query: %w", store.NewErrNotFound("View", model.NewId()))
-	invalid := fmt.Errorf("query: %w", store.NewErrInvalidInput("View", "id", "x"))
-	plain := errors.New("db down")
-	wrapped := model.NewAppError("Update", "app.custom.error", nil, "", http.StatusTeapot)
-
-	t.Run("CreateView", func(t *testing.T) {
-		for _, tc := range []storeErrCase{
-			{fmt.Errorf("wrap: %w", wrapped), "app.custom.error", http.StatusTeapot},
-			{plain, "app.view.create.app_error", http.StatusInternalServerError},
-		} {
-			viewMock.On("CountForChannel", mock.Anything, mock.Anything).Return(int64(0), nil).Once()
-			viewMock.On("Save", mock.Anything).Return(nil, tc.err).Once()
-			_, appErr := th.App.CreateView(th.Context, &model.View{ChannelId: model.NewId()}, "")
-			assertAppErrorFor(t, tc, appErr)
-		}
-	})
-
-	t.Run("GetViewsForChannel", func(t *testing.T) {
-		for _, tc := range []storeErrCase{
-			{invalid, "app.view.get_for_channel.invalid_input.app_error", http.StatusBadRequest},
-			{plain, "app.view.get_for_channel.app_error", http.StatusInternalServerError},
-		} {
-			viewMock.On("GetForChannel", mock.Anything, mock.Anything).Return(nil, tc.err).Once()
-			_, appErr := th.App.GetViewsForChannel(th.Context, model.NewId(), model.ViewQueryOpts{})
-			assertAppErrorFor(t, tc, appErr)
-		}
-	})
-
-	t.Run("DeleteView", func(t *testing.T) {
-		for _, tc := range []storeErrCase{
-			{notFound, "app.view.delete.not_found.app_error", http.StatusNotFound},
-			{plain, "app.view.delete.app_error", http.StatusInternalServerError},
-		} {
-			viewMock.On("Delete", mock.Anything, mock.Anything).Return(tc.err).Once()
-			appErr := th.App.DeleteView(th.Context, &model.View{Id: model.NewId()}, "")
-			assertAppErrorFor(t, tc, appErr)
-		}
-	})
-
-	t.Run("GetView", func(t *testing.T) {
-		for _, tc := range []storeErrCase{
-			{notFound, "app.view.get.not_found.app_error", http.StatusNotFound},
-			{plain, "app.view.get.app_error", http.StatusInternalServerError},
-		} {
-			viewMock.On("Get", mock.Anything).Return(nil, tc.err).Once()
-			_, appErr := th.App.GetView(th.Context, model.NewId())
-			assertAppErrorFor(t, tc, appErr)
-		}
-	})
-
-	t.Run("UpdateView", func(t *testing.T) {
-		for _, tc := range []storeErrCase{
-			{fmt.Errorf("wrap: %w", wrapped), "app.custom.error", http.StatusTeapot},
-			{notFound, "app.view.update.not_found.app_error", http.StatusNotFound},
-			{plain, "app.view.update.app_error", http.StatusInternalServerError},
-		} {
-			viewMock.On("Update", mock.Anything).Return(nil, tc.err).Once()
-			_, appErr := th.App.UpdateView(th.Context, &model.View{Id: model.NewId()}, &model.ViewPatch{}, "")
-			assertAppErrorFor(t, tc, appErr)
-		}
-	})
-
-	t.Run("UpdateViewSortOrder", func(t *testing.T) {
-		for _, tc := range []storeErrCase{
-			{invalid, "app.view.update_sort_order.invalid_input.app_error", http.StatusBadRequest},
-			{notFound, "app.view.update_sort_order.not_found.app_error", http.StatusNotFound},
-			{plain, "app.view.update_sort_order.app_error", http.StatusInternalServerError},
-		} {
-			viewMock.On("UpdateSortOrder", mock.Anything, mock.Anything, mock.Anything).Return(nil, tc.err).Once()
-			_, appErr := th.App.UpdateViewSortOrder(th.Context, model.NewId(), model.NewId(), 0, "")
-			assertAppErrorFor(t, tc, appErr)
-		}
-	})
-}
-
 func TestSessionStoreErrorClassification(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -201,6 +118,12 @@ func TestSessionStoreErrorClassification(t *testing.T) {
 func TestPostAcknowledgementStoreErrorClassification(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
+	// Creating the post below starts an async outgoing-webhook lookup. Turn
+	// outgoing webhooks off so that goroutine can't reach the mock store
+	// swapped in afterwards, which doesn't expect Webhook().
+	th.UpdateConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableOutgoingWebhooks = false
+	})
 
 	post, _, appErr := th.App.CreatePostAsUser(th.Context, &model.Post{
 		UserId:    th.BasicUser.Id,

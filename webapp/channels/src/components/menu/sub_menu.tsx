@@ -4,11 +4,14 @@
 import MuiMenuList from '@mui/material/MenuList';
 import MuiPopover from '@mui/material/Popover';
 import type {PopoverOrigin} from '@mui/material/Popover';
+import classNames from 'classnames';
 import React, {
     useState,
     useEffect,
     useMemo,
     useCallback,
+    useContext,
+    useRef,
 } from 'react';
 import type {
     ReactNode,
@@ -16,6 +19,7 @@ import type {
     KeyboardEvent} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
+import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
 import {GenericModal} from '@mattermost/components';
 
 import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
@@ -29,7 +33,8 @@ import CompassDesignProvider from 'components/compass_design_provider';
 import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
-import {SubMenuContext, useMenuContextValue} from './menu_context';
+import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
+import {MenuContext, SubMenuContext, useMenuContextValue} from './menu_context';
 import {MenuItem} from './menu_item';
 import type {FirstMenuItemProps, Props as MenuItemProps} from './menu_item';
 
@@ -70,13 +75,31 @@ export function SubMenu(props: Props) {
         ...rest
     } = props;
 
+    const parentMenu = useContext(MenuContext);
+    const compass = Boolean(parentMenu.compass);
+
     const [anchorElement, setAnchorElement] = useState<null | HTMLElement>(null);
     const isSubMenuOpen = Boolean(anchorElement);
+    const closeTimerRef = useRef<number | null>(null);
+    const lastAnchorRef = useRef<HTMLElement | null>(null);
+    if (anchorElement) {
+        lastAnchorRef.current = anchorElement;
+    }
 
-    const isMobileView = useSelector(getIsMobileView);
+    const isMobileScreen = useSelector(getIsMobileView);
+    const isMobileView = isMobileScreen && !compass;
     const anyModalOpen = useSelector(isAnyModalOpen);
 
     const dispatch = useDispatch();
+
+    const clearCloseTimer = useCallback(() => {
+        if (closeTimerRef.current !== null) {
+            window.clearTimeout(closeTimerRef.current);
+            closeTimerRef.current = null;
+        }
+    }, []);
+
+    useEffect(() => clearCloseTimer, [clearCloseTimer]);
 
     useEffect(() => {
         if (anyModalOpen && !isMobileView) {
@@ -84,16 +107,19 @@ export function SubMenu(props: Props) {
         }
     }, [anyModalOpen, isMobileView]);
 
+    const effectiveAnchor = anchorElement ?? (compass ? lastAnchorRef.current : null);
     const originOfAnchorAndTransform = useMemo(() => {
-        return getOriginOfAnchorAndTransform(forceOpenOnLeft, anchorElement);
-    }, [anchorElement, forceOpenOnLeft]);
+        return getOriginOfAnchorAndTransform(forceOpenOnLeft, effectiveAnchor);
+    }, [effectiveAnchor, forceOpenOnLeft]);
 
     // Handler function injected in the menu items to close the submenu
     const closeSubMenu = useCallback(() => {
+        clearCloseTimer();
         setAnchorElement(null);
-    }, []);
+    }, [clearCloseTimer]);
 
-    const providerValue = useMenuContextValue(closeSubMenu, Boolean(anchorElement));
+    const providerValue = useMenuContextValue(closeSubMenu, isSubMenuOpen, compass);
+    const {present: compassPresent, onExited: compassExited} = useCompassMenuPresence(isSubMenuOpen);
 
     const hasSubmenuItems = Boolean(children);
     if (!hasSubmenuItems) {
@@ -102,11 +128,23 @@ export function SubMenu(props: Props) {
 
     function handleMouseEnter(event: MouseEvent<HTMLLIElement>) {
         event.preventDefault();
+        clearCloseTimer();
         setAnchorElement(event.currentTarget);
     }
 
     function handleMouseLeave(event: MouseEvent<HTMLLIElement>) {
         event.preventDefault();
+        if (compass) {
+            // Compass MenuItem renders its children as siblings, so the submenu popover
+            // does not bubble mouseenter to this trigger. Delay close briefly so the pointer
+            // can cross into the submenu surface.
+            clearCloseTimer();
+            closeTimerRef.current = window.setTimeout(() => {
+                closeTimerRef.current = null;
+                setAnchorElement(null);
+            }, 80);
+            return;
+        }
         setAnchorElement(null);
     }
 
@@ -117,6 +155,7 @@ export function SubMenu(props: Props) {
             isKeyPressed(event, Constants.KeyCodes.RIGHT)
         ) {
             event.preventDefault();
+            clearCloseTimer();
             setAnchorElement(event.currentTarget);
         }
     }
@@ -127,12 +166,20 @@ export function SubMenu(props: Props) {
             event.stopPropagation();
         } else if (isKeyPressed(event, Constants.KeyCodes.ESCAPE) || isKeyPressed(event, Constants.KeyCodes.LEFT)) {
             event.preventDefault();
+            clearCloseTimer();
             setAnchorElement(null);
         }
     }
 
-    // This is used in MobileView to open the submenu in a modal
-    function handleOnClick() {
+    // This is used in MobileView to open the submenu in a modal (or toggle popover in Compass mode)
+    function handleOnClick(event: MouseEvent<HTMLLIElement> | KeyboardEvent<HTMLLIElement>) {
+        if (compass) {
+            event.preventDefault();
+            event.stopPropagation();
+            clearCloseTimer();
+            setAnchorElement((prev) => (prev ? null : event.currentTarget));
+            return;
+        }
         dispatch(openModal<SubMenuModalProps>({
             modalId: menuId,
             dialogType: SubMenuModal,
@@ -151,53 +198,90 @@ export function SubMenu(props: Props) {
         'aria-haspopup': true,
         'aria-expanded': isSubMenuOpen,
         disableRipple: true,
+        disableCloseOnSelect: compass || undefined,
         leadingElement,
         labels,
         trailingElements,
         isDestructive,
         role,
-        onClick: isMobileView ? handleOnClick : undefined, // OnClicks on parent menuItem of subMenu is only needed in mobile view
+        onClick: (isMobileView || (compass && isMobileScreen)) ? handleOnClick : undefined,
     };
 
     if (isMobileView) {
         return (<MenuItem {...passedInTriggerButtonProps}/>);
     }
 
+    const menuList = (
+        <MuiMenuList
+            id={menuId}
+            aria-label={menuAriaLabel}
+            aria-describedby={menuAriaDescribedBy}
+            component={compass ? 'div' : 'ul'}
+            className={classNames(A11yClassNames.POPUP, {
+                'menu_menuStyled__list--compass': compass,
+            })}
+            onKeyDown={handleSubMenuKeyDown}
+            autoFocusItem={isSubMenuOpen}
+            sx={{
+                py: 0,
+                pointerEvents: 'auto',
+            }}
+        >
+            {children}
+        </MuiMenuList>
+    );
+
+    const useHover = !(compass && isMobileScreen);
+
     return (
         <MenuItem
             {...rest} // pass through other props which might be coming in from the material-ui
             {...passedInTriggerButtonProps}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+            onMouseEnter={useHover ? handleMouseEnter : undefined}
+            onMouseLeave={useHover ? handleMouseLeave : undefined}
             onKeyDown={handleKeyDown}
         >
             <SubMenuContext.Provider value={providerValue}>
                 <MuiPopover
-                    anchorEl={anchorElement}
-                    open={isSubMenuOpen}
+                    anchorEl={effectiveAnchor}
+                    open={compass ? compassPresent : isSubMenuOpen}
                     anchorOrigin={originOfAnchorAndTransform.anchorOrigin}
                     transformOrigin={originOfAnchorAndTransform.transformOrigin}
-                    className='menu_menuStyled AsSubMenu'
+                    className={classNames('menu_menuStyled AsSubMenu', {
+                        'menu_menuStyled--compass': compass,
+                    })}
+                    transitionDuration={compass ? 0 : undefined}
+                    PaperProps={compass && useHover ? {
+                        onMouseEnter: clearCloseTimer,
+                        onMouseLeave: () => {
+                            clearCloseTimer();
+                            closeTimerRef.current = window.setTimeout(() => {
+                                closeTimerRef.current = null;
+                                setAnchorElement(null);
+                            }, 80);
+                        },
+                    } : undefined}
 
                     // When every item is disabled, focus lands on the popover rather than the list, so
                     // the list's own Escape handling never runs.
                     onClose={closeSubMenu}
                 >
-                    {subMenuHeader}
-                    <MuiMenuList
-                        id={menuId}
-                        aria-label={menuAriaLabel}
-                        aria-describedby={menuAriaDescribedBy}
-                        className={A11yClassNames.POPUP}
-                        onKeyDown={handleSubMenuKeyDown}
-                        autoFocusItem={isSubMenuOpen}
-                        sx={{
-                            py: 0,
-                            pointerEvents: 'auto',
-                        }}
-                    >
-                        {children}
-                    </MuiMenuList>
+                    {compass ? (
+                        <PopoverMenu
+                            variant='child'
+                            open={isSubMenuOpen}
+                            onExited={compassExited}
+                            className={classNames('menu_menuStyled__surface', compassSurfaceOriginClass(originOfAnchorAndTransform.transformOrigin))}
+                        >
+                            {subMenuHeader}
+                            {menuList}
+                        </PopoverMenu>
+                    ) : (
+                        <>
+                            {subMenuHeader}
+                            {menuList}
+                        </>
+                    )}
                 </MuiPopover>
             </SubMenuContext.Provider>
         </MenuItem>

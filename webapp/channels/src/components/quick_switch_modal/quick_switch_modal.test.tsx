@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {IntlProvider, injectIntl} from 'react-intl';
+import {IntlProvider} from 'react-intl';
 
 import {START_DENIED_ERROR, START_DENIED_FOR_USERS_ERROR} from 'actions/channel_actions';
 
@@ -11,6 +11,7 @@ import ChannelNavigator from 'components/sidebar/channel_navigator/channel_navig
 
 import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 // Wrap the class component with injectIntl + forwardRef so refs work
 const QuickSwitchModalWithRef = injectIntl(QuickSwitchModalClass, {forwardRef: true});

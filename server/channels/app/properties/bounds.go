@@ -10,6 +10,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 // PropertyFieldBoundsProvider reports whether both the PropertyFieldBounds and
@@ -20,6 +21,12 @@ import (
 // RequiredAttributeEnforcementProvider.
 type PropertyFieldBoundsProvider func() bool
 
+// PostChannelResolver returns the ID of the channel a post is in, so a parent
+// rule on a post field can find the channel whose value it compares against.
+// This avoids a circular dependency between the properties and app packages,
+// the same way DirectChannelChecker does.
+type PostChannelResolver func(rctx request.CTX, postID string) (string, error)
+
 // BoundsHook holds the bounds checks. It is registered for every group and
 // decides per call from the group's version, as AccessControlHook does for
 // permissions: it acts only on v3 groups, so a group moved to v3 later is
@@ -28,12 +35,19 @@ type BoundsHook struct {
 	BasePropertyHook
 	propertyService *PropertyService
 	enabled         PropertyFieldBoundsProvider
+	// A nil resolver refuses every write to a post field that carries a parent
+	// rule.
+	postChannelResolver PostChannelResolver
+	// valueAudit receives a record for each value write a bounds rule or
+	// mutability refuses, or would refuse without Enterprise Advanced. Without
+	// it nothing is audited.
+	valueAudit *PropertyValueAuditHook
 }
 
 var _ PropertyHook = (*BoundsHook)(nil)
 
-func NewBoundsHook(ps *PropertyService, enabled PropertyFieldBoundsProvider) *BoundsHook {
-	return &BoundsHook{propertyService: ps, enabled: enabled}
+func NewBoundsHook(ps *PropertyService, enabled PropertyFieldBoundsProvider, postChannelResolver PostChannelResolver, valueAudit *PropertyValueAuditHook) *BoundsHook {
+	return &BoundsHook{propertyService: ps, enabled: enabled, postChannelResolver: postChannelResolver, valueAudit: valueAudit}
 }
 
 // isGroupV3 reports whether groupID names a v3 group. A group ID that fails to
@@ -76,7 +90,9 @@ func (h *BoundsHook) PreUpdatePropertyField(rctx request.CTX, groupID string, fi
 	if !v3 {
 		return field, nil
 	}
-	existing, err := h.propertyService.getPropertyField(rctx, groupID, field.ID)
+	// Master: under replica lag a rule an admin just removed would look stored, so a stale form
+	// re-sending it would pass as an unchanged re-save and skip the flag and license gates.
+	existing, err := h.propertyService.getPropertyField(store.RequestContextWithMaster(rctx), groupID, field.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +118,8 @@ func (h *BoundsHook) PreUpdatePropertyFields(rctx request.CTX, groupID string, f
 	for i, f := range fields {
 		fieldIDs[i] = f.ID
 	}
-	existingFields, err := h.propertyService.getPropertyFields(rctx, groupID, fieldIDs)
+	// Master, as in PreUpdatePropertyField.
+	existingFields, err := h.propertyService.getPropertyFields(store.RequestContextWithMaster(rctx), groupID, fieldIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -140,15 +157,13 @@ func refuseSetOnCreate(field *model.PropertyField) error {
 }
 
 // validateBoundsChange refuses a new bounds rule, or a mutability that newly
-// becomes write_once, unless the PropertyFieldBounds and PropertyFieldPermissionsV3
-// flags are both on. Rules and locks already on the field ride along, and
-// removing them is always allowed. Unstated bounds (nil) and mutability ("") add
-// nothing; the update path fills them in from the stored field.
+// becomes write_once. Unless the PropertyFieldBounds and PropertyFieldPermissionsV3
+// flags are both on it is refused whatever the license; with them on it is refused
+// unless the server is licensed for Enterprise Advanced. Rules and locks already
+// on the field ride along, and removing them is always allowed. Unstated bounds
+// (nil) and mutability ("") add nothing; the update path fills them in from the
+// stored field.
 func (h *BoundsHook) validateBoundsChange(field, existing *model.PropertyField) error {
-	if h.propertyFieldBoundsEnabled() {
-		return nil
-	}
-
 	var prevBounds model.PropertyBounds
 	prevMutability := model.PropertyFieldMutabilityMutable
 	if existing != nil {
@@ -156,15 +171,27 @@ func (h *BoundsHook) validateBoundsChange(field, existing *model.PropertyField) 
 		prevMutability = existing.Mutability.OrMutable()
 	}
 
+	var adding string
 	for _, rule := range field.Bounds {
 		if !slices.Contains(prevBounds, rule) {
-			details := fmt.Sprintf("field %s: cannot add the bounds rule %s %s unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on", field.ID, rule.Operator, rule.Reference)
-			return model.NewAppError("UpsertPropertyField", "app.property_field.bounds_disabled.app_error", nil, details, http.StatusBadRequest)
+			adding = fmt.Sprintf("add the bounds rule %s %s", rule.Operator, rule.Reference)
+			break
 		}
 	}
-	if field.Mutability == model.PropertyFieldMutabilityWriteOnce && prevMutability != field.Mutability {
-		details := fmt.Sprintf("field %s: cannot make the field %s unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on", field.ID, field.Mutability)
+	if adding == "" && field.Mutability == model.PropertyFieldMutabilityWriteOnce && prevMutability != field.Mutability {
+		adding = fmt.Sprintf("make the field %s", field.Mutability)
+	}
+	if adding == "" {
+		return nil
+	}
+
+	if !h.propertyFieldBoundsEnabled() {
+		details := fmt.Sprintf("field %s: cannot %s unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on", field.ID, adding)
 		return model.NewAppError("UpsertPropertyField", "app.property_field.bounds_disabled.app_error", nil, details, http.StatusBadRequest)
+	}
+	if !h.propertyService.boundsEnforced() {
+		details := fmt.Sprintf("field %s: cannot %s without an Enterprise Advanced license", field.ID, adding)
+		return model.NewAppError("UpsertPropertyField", "app.property_field.bounds_license.app_error", nil, details, http.StatusNotImplemented)
 	}
 	return nil
 }

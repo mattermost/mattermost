@@ -12,6 +12,7 @@ import {getHealthFindingTone, isHealthFindingMuted} from 'mattermost-redux/utils
 
 import {AreaIcon, AreaLabel} from './area';
 import FindingDetail from './finding_detail';
+import FindingText from './finding_text';
 import MuteButton from './mute_button';
 import MutedBy from './muted_by';
 import {severityMessages, ToneIcon} from './severity';
@@ -87,7 +88,14 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                                 />
                             ) : title}
                         </span>
-                        {message && <span className='HealthFinding__message'>{message}</span>}
+                        {message && (
+                            <span className='HealthFinding__message'>
+                                <FindingText
+                                    text={message}
+                                    links={false}
+                                />
+                            </span>
+                        )}
                         <span className='HealthFinding__meta'>
                             {/* The section heading names the state, but not that the server is gone. */}
                             {(!hideSeverity || tone === 'nodeLeft') && (

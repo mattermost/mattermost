@@ -47,7 +47,7 @@ export default class FileSearchResultItem extends React.PureComponent<Props, Sta
     };
 
     private copyLink = () => {
-        copyToClipboard(`${getSiteURL()}/${this.props.teamName}/pl/${this.props.fileInfo.post_id}`);
+        copyToClipboard(`${getSiteURL()}/${this.props.teamName}/pl/${this.props.fileInfo.post_id}`).catch(() => {});
     };
 
     private stopPropagation = (e: React.MouseEvent<HTMLElement, MouseEvent>) => {

@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -100,7 +101,7 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddMeta("include_logs", supportPacketOptions.IncludeLogs)
 	auditRec.AddMeta("plugin_packets", supportPacketOptions.PluginPackets)
 
-	// Checking to see if the server has a e10 or e20 license (this feature is only permitted for servers with licenses)
+	// This feature is only permitted for servers with a license
 	if c.App.Channels().License() == nil {
 		c.Err = model.NewAppError("Api4.generateSupportPacket", "api.no_license", nil, "", http.StatusForbidden)
 		return
@@ -235,22 +236,25 @@ func testNotifications(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func testEmail(c *Context, w http.ResponseWriter, r *http.Request) {
-	var cfg *model.Config
-	err := json.NewDecoder(r.Body).Decode(&cfg)
-	if err != nil {
-		c.Logger.Warn("Error decoding the config", mlog.Err(err))
+	if !c.App.SessionHasPermissionToAndNotRestrictedAdmin(*c.AppContext.Session(), model.PermissionTestEmail) {
+		c.SetPermissionError(model.PermissionTestEmail)
+		return
 	}
-	if cfg == nil {
+
+	var cfg *model.Config
+	if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil && !errors.Is(err, io.EOF) {
+		c.SetInvalidParamWithErr("config", err)
+		return
+	}
+
+	// An empty body or JSON null tests the saved config. So does any body from a caller without
+	// manage_system: only they can save the SMTP connection settings, so others test the saved ones.
+	if cfg == nil || !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 		cfg = c.App.Config()
 	}
 
 	if checkHasNilFields(&cfg.EmailSettings) {
 		c.Err = model.NewAppError("testEmail", "api.file.test_connection_email_settings_nil.app_error", nil, "", http.StatusBadRequest)
-		return
-	}
-
-	if !c.App.SessionHasPermissionToAndNotRestrictedAdmin(*c.AppContext.Session(), model.PermissionTestEmail) {
-		c.SetPermissionError(model.PermissionTestEmail)
 		return
 	}
 

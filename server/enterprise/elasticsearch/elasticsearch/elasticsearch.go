@@ -207,10 +207,6 @@ func (es *ElasticsearchInterfaceImpl) Start(ctx context.Context) *model.AppError
 		if common.HasAnalysisPlugin(es.plugins, "analysis-smartcn") {
 			opts = append(opts, common.WithSmartCNAnalyzer())
 		}
-
-		if len(opts) == 0 {
-			es.Platform.Log().Warn("EnableCJKAnalyzers is set but no CJK analyzer plugins found installed. Please review elasticsearch settings.")
-		}
 	}
 
 	// Set up posts index template.
@@ -445,24 +441,11 @@ func (es *ElasticsearchInterfaceImpl) getFieldVariants(fieldName string, query s
 	variants := []string{fieldName}
 
 	if es.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers == nil ||
-		!*es.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers ||
-		!model.ContainsCJK(query) {
+		!*es.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers {
 		return variants
 	}
 
-	if common.HasAnalysisPlugin(es.plugins, "analysis-nori") {
-		variants = append(variants, fieldName+".nori")
-	}
-
-	if common.HasAnalysisPlugin(es.plugins, "analysis-kuromoji") {
-		variants = append(variants, fieldName+".kuromoji")
-	}
-
-	if common.HasAnalysisPlugin(es.plugins, "analysis-smartcn") {
-		variants = append(variants, fieldName+".smartcn")
-	}
-
-	return variants
+	return append(variants, common.CJKFieldVariants(fieldName, query, es.plugins)...)
 }
 
 func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, *model.AppError) {

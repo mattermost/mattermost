@@ -585,10 +585,10 @@ func (a *App) notifySysadminsBotOwnerDeactivated(rctx request.CTX, userID string
 	}
 
 	userOptions := &model.UserGetOptions{
-		Page:     0,
-		PerPage:  perPage,
-		Role:     model.SystemAdminRoleId,
-		Inactive: false,
+		Page:    0,
+		PerPage: perPage,
+		Role:    model.SystemAdminRoleId,
+		Active:  true,
 	}
 	// get sysadmins
 	var sysAdmins []*model.User

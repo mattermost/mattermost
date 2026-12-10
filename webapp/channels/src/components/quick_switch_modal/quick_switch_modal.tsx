@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
-import type {MessageDescriptor, WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
@@ -25,6 +25,8 @@ import SwitchChannelProvider from 'components/suggestion/switch_channel_provider
 import {focusElement} from 'utils/a11y_utils';
 import {getHistory} from 'utils/browser_history';
 import Constants, {RHSStates} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import * as Utils from 'utils/utils';
 
 import type {RhsState} from 'types/store/rhs';
