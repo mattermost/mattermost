@@ -1523,7 +1523,10 @@ func (api *PluginAPI) KVDelete(key string) *model.AppError {
 }
 
 func (api *PluginAPI) KVDeleteAll() *model.AppError {
-	return api.app.DeleteAllKeysForPlugin(api.id)
+	if err := api.app.DeleteAllKeysForPlugin(api.id); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) KVList(page, perPage int) ([]string, *model.AppError) {
