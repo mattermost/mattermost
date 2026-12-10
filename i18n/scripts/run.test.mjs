@@ -415,6 +415,7 @@ describe('a translation run', () => {
             notes: {
                 'webapp:app.new': {kind: 'english', text: 'The English does not say what is saved'},
                 'webapp:app.reword': {kind: 'catalog', text: 'app.old says the opposite'},
+                'server:api.retry': {kind: 'choice', text: 'Kept it short, as the other errors are'},
             }});
         const r = repo.run('finalize.mjs', workdir, '--no-verify');
         assert.equal(r.status, 0, r.stderr);
@@ -450,8 +451,12 @@ describe('a translation run', () => {
         const report = fs.readFileSync(path.join(workdir, 'report.md'), 'utf8');
         assert.match(report, /\| ru \| 2 \| 1 \| 1 \| 2 \| 0 \| 0 \| 1 \| 3 \|/);
         assert.match(report, /- de: 3 webapp, 1 server/);
-        assert.match(report, /notes\.md: 1 english, 1 catalog string\(s\)/);
+        assert.match(report, /in the comments below: 1 english, 1 catalog string\(s\)/);
         const notes = fs.readFileSync(path.join(workdir, 'notes.md'), 'utf8');
+        assert.match(notes, /^### Follow-ups\n/);
+        assert.doesNotMatch(notes, /api\.retry/);
+        const choices = fs.readFileSync(path.join(workdir, 'choices.md'), 'utf8');
+        assert.match(choices, /- `server:api\.retry` \(ru\): Kept it short, as the other errors are/);
         assert.match(notes, /#### Defects in the English\n\n- `webapp:app\.new` \(ru\): The English does not say what is saved/);
         assert.match(notes, /#### Wrong translations elsewhere in the catalogs, outside this run\n\n- `webapp:app\.reword` \(ru\): app\.old says the opposite/);
     });
@@ -483,6 +488,7 @@ describe('a translation run', () => {
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.existsSync(path.join(workdir, 'report.md')), false);
         assert.equal(fs.existsSync(path.join(workdir, 'notes.md')), false);
+        assert.equal(fs.existsSync(path.join(workdir, 'choices.md')), false);
         assert.equal(fs.existsSync(path.join(workdir, 'pruned.json')), false);
     });
 });
