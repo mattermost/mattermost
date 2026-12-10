@@ -32,7 +32,7 @@ export function byChannelId(state: ChannelBookmarksState['byChannelId'] = {}, ac
         const channelId: Channel['id'] = action.data.channelId;
         const bookmarks: ChannelBookmark[] = action.data.bookmarks;
 
-        const channelNextState = {...state[channelId]};
+        const channelNextState = action.data.replace ? {} : {...state[channelId]};
         for (const bookmark of bookmarks) {
             if (bookmark.delete_at) {
                 Reflect.deleteProperty(channelNextState, bookmark.id);

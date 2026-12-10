@@ -5,7 +5,7 @@ import type {ChannelBookmark, ChannelBookmarkCreate, ChannelBookmarkPatch} from 
 
 import {ChannelBookmarkTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
-import {getChannelBookmark} from 'mattermost-redux/selectors/entities/channel_bookmarks';
+import {getChannelBookmark, getChannelBookmarks} from 'mattermost-redux/selectors/entities/channel_bookmarks';
 import type {ActionFuncAsync, DispatchFunc} from 'mattermost-redux/types/actions';
 
 import {logError} from './errors';
@@ -106,13 +106,18 @@ export function reorderBookmark(channelId: string, id: string, newOrder: number,
 export function fetchChannelBookmarks(channelId: string): ActionFuncAsync<ChannelBookmark[]> {
     return async (dispatch, getState) => {
         const syncedAt = getState().entities.channelBookmarks.syncedAt[channelId];
+        const cachedBookmarks = getChannelBookmarks(getState(), channelId);
         let bookmarks;
         try {
             bookmarks = await Client4.getChannelBookmarks(channelId, syncedAt ? syncedAt + 1 : undefined);
 
+            // Without a sync point the response is the full list, so it replaces the cache,
+            // unless the cache changed while the request was in flight.
+            const replace = !syncedAt && getChannelBookmarks(getState(), channelId) === cachedBookmarks;
+
             dispatch({
                 type: ChannelBookmarkTypes.RECEIVED_BOOKMARKS_SINCE,
-                data: {channelId, bookmarks},
+                data: {channelId, bookmarks, replace},
             });
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);

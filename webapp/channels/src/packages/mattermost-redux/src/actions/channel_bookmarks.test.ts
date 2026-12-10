@@ -60,16 +60,35 @@ describe('Actions.ChannelBookmarks', () => {
     });
 
     describe('fetchChannelBookmarks', () => {
-        test('requests the full list for a channel it has not fetched yet', async () => {
+        test.each([
+            {name: 'some bookmarks remain', response: [kept], syncedAt: 1},
+            {name: 'no bookmarks remain', response: [], syncedAt: 0},
+        ])('replaces the cache with the full list on the first fetch when $name', async ({response, syncedAt}) => {
             const store = createStore();
             nock(Client4.getBaseRoute()).
                 get('/channels/channel1/bookmarks').
-                reply(200, [kept, deleted]);
+                reply(200, response);
 
             const result = await store.dispatch(fetchChannelBookmarks('channel1'));
 
-            expect(result).toEqual({data: [kept, deleted]});
-            expect(getSyncedAt(store)).toBe(1);
+            expect(result).toEqual({data: response});
+            expect(Object.values(getChannelBookmarks(store.getState(), 'channel1'))).toEqual(response);
+            expect(getSyncedAt(store)).toBe(syncedAt);
+        });
+
+        test('keeps a bookmark received while the first fetch is in flight', async () => {
+            const store = createStore();
+            const created = {...kept, id: 'created', create_at: 4, update_at: 4};
+            nock(Client4.getBaseRoute()).
+                get('/channels/channel1/bookmarks').
+                reply(() => {
+                    store.dispatch({type: ChannelBookmarkTypes.RECEIVED_BOOKMARK, data: created});
+                    return [200, [kept]];
+                });
+
+            await store.dispatch(fetchChannelBookmarks('channel1'));
+
+            expect(getChannelBookmarks(store.getState(), 'channel1')[created.id]).toEqual(created);
         });
 
         test('requests changes since the last fetch and removes deleted bookmarks', async () => {
