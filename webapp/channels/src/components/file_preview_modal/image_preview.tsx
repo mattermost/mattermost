@@ -6,7 +6,7 @@ import React, {useEffect, useRef} from 'react';
 
 import type {FileInfo} from '@mattermost/types/files';
 
-import {getFilePreviewUrl, getFileDownloadUrl} from 'mattermost-redux/utils/file_utils';
+import {getFilePreviewUrl, getFileUrl} from 'mattermost-redux/utils/file_utils';
 
 import {FileTypes} from 'utils/constants';
 import {getFileType} from 'utils/utils';
@@ -22,6 +22,7 @@ interface Props {
     isDragging?: boolean;
     onWheel?: (e: WheelEvent) => void;
     onMouseDown?: (e: React.MouseEvent<HTMLElement>) => void;
+    onError?: () => void;
 }
 
 function buildTransform(scale?: number, translate?: {x: number; y: number}): string | undefined {
@@ -40,7 +41,7 @@ function buildTransform(scale?: number, translate?: {x: number; y: number}): str
     return parts.join(' ');
 }
 
-export default function ImagePreview({fileInfo, canDownloadFiles, scale, translate, isZoomed, isDragging, onWheel, onMouseDown}: Props) {
+export default function ImagePreview({fileInfo, canDownloadFiles, scale, translate, isZoomed, isDragging, onWheel, onMouseDown, onError}: Props) {
     const isExternalFile = !fileInfo.id;
 
     // React's synthetic wheel events are passive by default in modern React, so
@@ -56,14 +57,11 @@ export default function ImagePreview({fileInfo, canDownloadFiles, scale, transla
         return () => node.removeEventListener('wheel', onWheel);
     }, [onWheel]);
 
-    let fileUrl;
     let previewUrl;
     if (isExternalFile) {
-        fileUrl = fileInfo.link;
         previewUrl = fileInfo.link;
     } else {
-        fileUrl = getFileDownloadUrl(fileInfo.id);
-        previewUrl = fileInfo.has_preview_image ? getFilePreviewUrl(fileInfo.id) : fileUrl;
+        previewUrl = fileInfo.has_preview_image ? getFilePreviewUrl(fileInfo.id) : getFileUrl(fileInfo.id);
     }
 
     const transform = buildTransform(scale, translate);
@@ -101,6 +99,7 @@ export default function ImagePreview({fileInfo, canDownloadFiles, scale, transla
                     src={previewUrl}
                     style={imgStyle}
                     draggable={false}
+                    onError={onError}
                 />
             </span>
         );
@@ -125,6 +124,7 @@ export default function ImagePreview({fileInfo, canDownloadFiles, scale, transla
                 src={previewUrl}
                 style={imgStyle}
                 draggable={false}
+                onError={onError}
             />
         </a>
     );

@@ -2112,6 +2112,28 @@ func (ps *PropertyService) UpdatePropertyFields(rctx request.CTX, groupID string
 	return ps.updatePropertyFields(rctx, groupID, fields)
 }
 
+// UpdatePropertyFieldsIfUnchanged is UpdatePropertyFields for a caller that
+// judged the update against its own earlier read. readUpdateAts holds each
+// field's UpdateAt as that read returned it, and a field changed since fails
+// the call with store.ErrConflict, so the caller's read is the state the write
+// replaces.
+func (ps *PropertyService) UpdatePropertyFieldsIfUnchanged(rctx request.CTX, groupID string, fields []*model.PropertyField, readUpdateAts map[string]int64) (requested []*model.PropertyField, propagated []*model.PropertyField, clearedFieldIDs []string, err error) {
+	if readUpdateAts == nil {
+		return nil, nil, nil, errors.New("UpdatePropertyFieldsIfUnchanged: readUpdateAts is required")
+	}
+
+	if err = ps.pinStoredObjectTypes(rctx, groupID, fields); err != nil {
+		return nil, nil, nil, fmt.Errorf("UpdatePropertyFieldsIfUnchanged: %w", err)
+	}
+
+	fields, err = ps.runPreUpdatePropertyFields(rctx, groupID, fields)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("UpdatePropertyFieldsIfUnchanged: %w", err)
+	}
+
+	return ps.updatePropertyFieldsIfUnchanged(rctx, groupID, fields, readUpdateAts)
+}
+
 func (ps *PropertyService) DeletePropertyField(rctx request.CTX, groupID, id string) error {
 	if err := ps.runPreDeletePropertyField(rctx, groupID, id); err != nil {
 		return fmt.Errorf("DeletePropertyField: %w", err)
