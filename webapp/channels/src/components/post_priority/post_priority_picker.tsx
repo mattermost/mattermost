@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useState, memo, useMemo, useEffect} from 'react';
+import React, {useCallback, useState, memo, useMemo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -30,6 +30,11 @@ type Props = {
     onClose: () => void;
     onApply: (props: PostPriorityMetadata) => void;
     disabled: boolean;
+
+    // `button` is the formatting-bar control. `popover` opens above the + button after choosing the + menu row.
+    presentation?: 'button' | 'popover';
+    popoverOpen?: boolean;
+    popoverAnchor?: HTMLElement | null;
 };
 
 function PostPriorityPicker({
@@ -37,9 +42,11 @@ function PostPriorityPicker({
     onClose,
     settings,
     disabled,
+    presentation = 'button',
+    popoverOpen = false,
+    popoverAnchor = null,
 }: Props) {
     const {formatMessage} = useIntl();
-
     const [pickerOpen, setPickerOpen] = useState(false);
     const [priority, setPriority] = useState<PostPriority | ''>(settings?.priority || '');
     const [requestedAck, setRequestedAck] = useState<boolean>(settings?.requested_ack || false);
@@ -75,13 +82,15 @@ function PostPriorityPicker({
         }
     }, [onApply, handleClose, postAcknowledgementsEnabled]);
 
-    const handleAck = useCallback(() => {
-        setRequestedAck(!requestedAck);
-    }, [requestedAck]);
+    const handleAck = useCallback((e?: React.SyntheticEvent) => {
+        e?.stopPropagation();
+        setRequestedAck((prev) => !prev);
+    }, []);
 
-    const handlePersistentNotifications = useCallback(() => {
-        setPersistentNotifications(!persistentNotifications);
-    }, [persistentNotifications]);
+    const handlePersistentNotifications = useCallback((e?: React.SyntheticEvent) => {
+        e?.stopPropagation();
+        setPersistentNotifications((prev) => !prev);
+    }, []);
 
     const handleApply = useCallback(() => {
         onApply({
@@ -227,17 +236,35 @@ function PostPriorityPicker({
             </Footer>
         </div>, [handleApply, handleClose, handleFooterButtonAction, postAcknowledgementsEnabled]);
 
-    useEffect(() => {
-        if (pickerOpen) {
+    const isPopover = presentation === 'popover';
+    const isOpen = isPopover ? popoverOpen : pickerOpen;
+    const [prevOpen, setPrevOpen] = useState(isOpen);
+    if (isOpen !== prevOpen) {
+        setPrevOpen(isOpen);
+        if (isOpen) {
             setPriority(settings?.priority || '');
             setPersistentNotifications(settings?.persistent_notifications || false);
             setRequestedAck(settings?.requested_ack || false);
         }
-    }, [pickerOpen, settings]);
+    }
+
+    if (isPopover && !popoverAnchor) {
+        return null;
+    }
+
+    const handleMenuToggle = (open: boolean) => {
+        if (isPopover) {
+            if (!open && popoverOpen) {
+                handleClose();
+            }
+            return;
+        }
+        setPickerOpen(open);
+    };
 
     return (<CompassDesignProvider theme={theme}>
         <Menu.Container
-            menuButton={{
+            menuButton={isPopover ? undefined : {
                 id: 'messagePriority',
                 as: PostPriorityMenuTrigger,
                 class: 'control',
@@ -245,19 +272,21 @@ function PostPriorityPicker({
                 'aria-label': messagePriority,
                 children: <Icon glyph={<AlertCircleOutlineIcon/>}/>,
             }}
+            anchorEl={isPopover ? popoverAnchor : undefined}
             menu={{
                 id: 'post.priority.dropdown',
-                'aria-label': 'Post priority options',
+                'aria-label': messagePriority,
                 width: 'max-content',
-                onToggle: setPickerOpen,
-                isMenuOpen: pickerOpen,
+                onToggle: handleMenuToggle,
+                isMenuOpen: isPopover ? popoverOpen : pickerOpen,
+                compass: true,
             }}
-            menuButtonTooltip={{
+            menuButtonTooltip={isPopover ? undefined : {
                 text: messagePriority,
             }}
             menuHeader={
                 <div>
-                    <Header className='modal-title'>
+                    <Header className='modal-title post-priority-picker-header'>
                         {formatMessage({
                             id: 'post_priority.picker.header',
                             defaultMessage: 'Message priority',

@@ -43,12 +43,10 @@ func testCreateScheduledPost(t *testing.T, rctx request.CTX, ss store.Store, s S
 	t.Run("base case", func(t *testing.T) {
 		userId := model.NewId()
 		scheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   createdChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: model.GetMillis() + 100000, // 100 seconds in the future
 		}
 
@@ -71,12 +69,10 @@ func testCreateScheduledPost(t *testing.T, rctx request.CTX, ss store.Store, s S
 		// in app layer would stop them.
 		userId := model.NewId()
 		scheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   createdChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: model.GetMillis() - 100000, // 100 seconds in the past
 		}
 
@@ -91,12 +87,10 @@ func testCreateScheduledPost(t *testing.T, rctx request.CTX, ss store.Store, s S
 	t.Run("weekly recurrence fields persist", func(t *testing.T) {
 		userId := model.NewId()
 		scheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is a weekly scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         userId,
+			ChannelId:      createdChannel.Id,
+			Message:        "this is a weekly scheduled post",
 			ScheduledAt:    model.GetMillis() + 100000,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "America/New_York",
@@ -132,12 +126,10 @@ func testGetScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store, s Sql
 		// Create a time object for 1 January 2100, 1 AM
 		jan2100 := time.Date(2100, time.January, 1, 1, 0, 0, 0, time.UTC)
 		scheduledPost1 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    model.NewId(),
-				ChannelId: model.NewId(),
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      model.NewId(),
+			ChannelId:   model.NewId(),
+			Message:     "this is a scheduled post",
 			ScheduledAt: model.GetMillisForTime(jan2100),
 		}
 
@@ -147,12 +139,10 @@ func testGetScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store, s Sql
 
 		feb2100 := time.Date(2100, time.February, 1, 1, 0, 0, 0, time.UTC)
 		scheduledPost2 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    model.NewId(),
-				ChannelId: model.NewId(),
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      model.NewId(),
+			ChannelId:   model.NewId(),
+			Message:     "this is a scheduled post",
 			ScheduledAt: model.GetMillisForTime(feb2100),
 		}
 
@@ -162,12 +152,10 @@ func testGetScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store, s Sql
 
 		mar2100 := time.Date(2100, time.March, 1, 1, 0, 0, 0, time.UTC)
 		scheduledPost3 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    model.NewId(),
-				ChannelId: model.NewId(),
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      model.NewId(),
+			ChannelId:   model.NewId(),
+			Message:     "this is a scheduled post",
 			ScheduledAt: model.GetMillisForTime(mar2100),
 		}
 
@@ -210,12 +198,10 @@ func testGetScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store, s Sql
 		var createdIDs []string
 		for i, scheduledAt := range scheduledAts {
 			scheduledPost := &model.ScheduledPost{
-				Draft: model.Draft{
-					CreateAt:  model.GetMillis(),
-					UserId:    model.NewId(),
-					ChannelId: model.NewId(),
-					Message:   fmt.Sprintf("pagination scheduled post %d", i),
-				},
+				CreateAt:    model.GetMillis(),
+				UserId:      model.NewId(),
+				ChannelId:   model.NewId(),
+				Message:     fmt.Sprintf("pagination scheduled post %d", i),
 				ScheduledAt: scheduledAt,
 			}
 
@@ -256,12 +242,10 @@ func testGetScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store, s Sql
 
 	t.Run("should include overdue recurring scheduled posts older than the one-shot window", func(t *testing.T) {
 		recurringScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    model.NewId(),
-				ChannelId: model.NewId(),
-				Message:   "this is a recurring scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         model.NewId(),
+			ChannelId:      model.NewId(),
+			Message:        "this is a recurring scheduled post",
 			ScheduledAt:    model.GetMillisForTime(time.Date(2100, time.January, 1, 1, 0, 0, 0, time.UTC)),
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -288,12 +272,10 @@ func testPermanentlyDeleteScheduledPosts(t *testing.T, rctx request.CTX, ss stor
 	scheduledPostIDs := []string{}
 
 	scheduledPost := &model.ScheduledPost{
-		Draft: model.Draft{
-			CreateAt:  model.GetMillis(),
-			UserId:    model.NewId(),
-			ChannelId: model.NewId(),
-			Message:   "this is a scheduled post",
-		},
+		CreateAt:    model.GetMillis(),
+		UserId:      model.NewId(),
+		ChannelId:   model.NewId(),
+		Message:     "this is a scheduled post",
 		ScheduledAt: model.GetMillis() + 100000,
 	}
 
@@ -303,12 +285,10 @@ func testPermanentlyDeleteScheduledPosts(t *testing.T, rctx request.CTX, ss stor
 	scheduledPostIDs = append(scheduledPostIDs, createdScheduledPost.Id)
 
 	scheduledPost = &model.ScheduledPost{
-		Draft: model.Draft{
-			CreateAt:  model.GetMillis(),
-			UserId:    model.NewId(),
-			ChannelId: model.NewId(),
-			Message:   "this is a scheduled post 2",
-		},
+		CreateAt:    model.GetMillis(),
+		UserId:      model.NewId(),
+		ChannelId:   model.NewId(),
+		Message:     "this is a scheduled post 2",
 		ScheduledAt: model.GetMillis() + 100000,
 	}
 
@@ -318,12 +298,10 @@ func testPermanentlyDeleteScheduledPosts(t *testing.T, rctx request.CTX, ss stor
 	scheduledPostIDs = append(scheduledPostIDs, createdScheduledPost.Id)
 
 	scheduledPost = &model.ScheduledPost{
-		Draft: model.Draft{
-			CreateAt:  model.GetMillis(),
-			UserId:    model.NewId(),
-			ChannelId: model.NewId(),
-			Message:   "this is a scheduled post 3",
-		},
+		CreateAt:    model.GetMillis(),
+		UserId:      model.NewId(),
+		ChannelId:   model.NewId(),
+		Message:     "this is a scheduled post 3",
 		ScheduledAt: model.GetMillis() + 100000,
 	}
 
@@ -333,12 +311,10 @@ func testPermanentlyDeleteScheduledPosts(t *testing.T, rctx request.CTX, ss stor
 	scheduledPostIDs = append(scheduledPostIDs, createdScheduledPost.Id)
 
 	scheduledPost = &model.ScheduledPost{
-		Draft: model.Draft{
-			CreateAt:  model.GetMillis(),
-			UserId:    model.NewId(),
-			ChannelId: model.NewId(),
-			Message:   "this is a scheduled post 4",
-		},
+		CreateAt:    model.GetMillis(),
+		UserId:      model.NewId(),
+		ChannelId:   model.NewId(),
+		Message:     "this is a scheduled post 4",
 		ScheduledAt: model.GetMillis() + 100000,
 	}
 
@@ -380,12 +356,10 @@ func testUpdatedScheduledPost(t *testing.T, rctx request.CTX, ss store.Store, s 
 	t.Run("it should update only limited fields", func(t *testing.T) {
 		userId := model.NewId()
 		scheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   createdChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: model.GetMillis(),
 		}
 
@@ -407,18 +381,16 @@ func testUpdatedScheduledPost(t *testing.T, rctx request.CTX, ss store.Store, s 
 			ScheduledAt: newScheduledAt,
 			ProcessedAt: 0,
 			ErrorCode:   "test_error_code",
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				Message:   "updated message",
-				UpdateAt:  updateTimestamp,
-				UserId:    newUserId,     // this should not update
-				ChannelId: model.NewId(), // this should not update
-				FileIds:   []string{fileID1, fileID2},
-				Priority: model.StringInterface{
-					"priority":                 "urgent",
-					"requested_ack":            false,
-					"persistent_notifications": false,
-				},
+			CreateAt:    model.GetMillis(),
+			Message:     "updated message",
+			UpdateAt:    updateTimestamp,
+			UserId:      newUserId,     // this should not update
+			ChannelId:   model.NewId(), // this should not update
+			FileIds:     []string{fileID1, fileID2},
+			Priority: model.StringInterface{
+				"priority":                 "urgent",
+				"requested_ack":            false,
+				"persistent_notifications": false,
 			},
 		}
 
@@ -449,12 +421,10 @@ func testUpdatedScheduledPost(t *testing.T, rctx request.CTX, ss store.Store, s 
 	t.Run("it should update old scheduled post", func(t *testing.T) {
 		userId := model.NewId()
 		scheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   createdChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: model.GetMillis() - (24 * 60 * 60 * 1000), // 1 day in the past
 		}
 
@@ -495,12 +465,10 @@ func testUpdateRecurringScheduledPosts(t *testing.T, rctx request.CTX, ss store.
 	t.Run("should update recurring scheduled posts in bulk", func(t *testing.T) {
 		userId := model.NewId()
 		firstScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "first recurring scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         userId,
+			ChannelId:      createdChannel.Id,
+			Message:        "first recurring scheduled post",
 			ScheduledAt:    model.GetMillis() + 100000,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -510,12 +478,10 @@ func testUpdateRecurringScheduledPosts(t *testing.T, rctx request.CTX, ss store.
 		require.NotEmpty(t, firstCreated.Id)
 
 		secondScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "second recurring scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         userId,
+			ChannelId:      createdChannel.Id,
+			Message:        "second recurring scheduled post",
 			ScheduledAt:    model.GetMillis() + 200000,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -576,12 +542,10 @@ func testUpdateOldScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store,
 
 		// Scheduled post 1
 		scheduledPost1 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   createdChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: baseTime + 86400000, // 1 day in the future
 		}
 
@@ -593,12 +557,10 @@ func testUpdateOldScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store,
 
 		// Scheduled post 2
 		scheduledPost2 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is second scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   createdChannel.Id,
+			Message:     "this is second scheduled post",
 			ScheduledAt: baseTime + (2 * 86400000), // 2 days in the future
 		}
 
@@ -610,12 +572,10 @@ func testUpdateOldScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store,
 
 		// Scheduled post 3
 		scheduledPost3 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is third scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   createdChannel.Id,
+			Message:     "this is third scheduled post",
 			ScheduledAt: baseTime + (3 * 86400000), // 3 days in the future
 		}
 
@@ -627,12 +587,10 @@ func testUpdateOldScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store,
 
 		// Scheduled post 4
 		scheduledPost4 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: createdChannel.Id,
-				Message:   "this is fourth scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   createdChannel.Id,
+			Message:     "this is fourth scheduled post",
 			ScheduledAt: baseTime + (4 * 86400000), // 4 days in the future
 		}
 
@@ -683,12 +641,10 @@ func testUpdateOldScheduledPosts(t *testing.T, rctx request.CTX, ss store.Store,
 		assert.NoError(t, err)
 
 		recurringScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    model.NewId(),
-				ChannelId: createdChannel.Id,
-				Message:   "this is an overdue recurring scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         model.NewId(),
+			ChannelId:      createdChannel.Id,
+			Message:        "this is an overdue recurring scheduled post",
 			ScheduledAt:    model.GetMillis() - (7 * 24 * 60 * 60 * 1000),
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -721,12 +677,10 @@ func testPermanentDeleteScheduledPostsByUser(t *testing.T, rctx request.CTX, ss 
 
 		// Create a scheduled post for the user
 		scheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    userId,
-				ChannelId: model.NewId(),
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      userId,
+			ChannelId:   model.NewId(),
+			Message:     "this is a scheduled post",
 			ScheduledAt: model.GetMillis() + 100000,
 		}
 
@@ -759,12 +713,10 @@ func testPermanentDeleteScheduledPostsByUser(t *testing.T, rctx request.CTX, ss 
 		// Create multiple scheduled posts for the user
 		for range 3 {
 			scheduledPost := &model.ScheduledPost{
-				Draft: model.Draft{
-					CreateAt:  model.GetMillis(),
-					UserId:    userId,
-					ChannelId: model.NewId(),
-					Message:   "this is a scheduled post",
-				},
+				CreateAt:    model.GetMillis(),
+				UserId:      userId,
+				ChannelId:   model.NewId(),
+				Message:     "this is a scheduled post",
 				ScheduledAt: model.GetMillis() + 100000,
 			}
 

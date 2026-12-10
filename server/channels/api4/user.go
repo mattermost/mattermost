@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -1284,9 +1285,7 @@ func searchUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if props.Limit == 0 {
-		props.Limit = model.UserSearchDefaultLimit
-	}
+	props.Limit = cmp.Or(props.Limit, model.UserSearchDefaultLimit)
 
 	if props.Term == "" {
 		c.SetInvalidParam("term")
@@ -3755,7 +3754,7 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 		// dropped" from "end of the list", so one denial would truncate everything after
 		// it. The NDJSON branch below keeps its raw pages for the same reason.
 		page := c.Params.Page
-		members, truncated, err := putils.FetchUntil(page, c.Params.PerPage,
+		members, _, truncated, err := putils.FetchUntil(page, c.Params.PerPage,
 			func(from int) ([]model.ChannelMemberWithTeamData, error) {
 				cursor := &model.ChannelMemberCursor{
 					Page:    from,

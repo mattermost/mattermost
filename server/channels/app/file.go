@@ -6,6 +6,7 @@ package app
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -621,15 +622,9 @@ func (a *App) UploadFileForUserAndTeam(rctx request.CTX, data []byte, channelID 
 			map[string]any{"channelId": channelID}, "", http.StatusBadRequest)
 	}
 
-	userId := rawUserId
-	if userId == "" {
-		userId = "nouser"
-	}
+	userId := cmp.Or(rawUserId, "nouser")
 
-	teamId := rawTeamId
-	if teamId == "" {
-		teamId = "noteam"
-	}
+	teamId := cmp.Or(rawTeamId, "noteam")
 
 	info, _, appError := a.DoUploadFileExpectModification(rctx, time.Now(), teamId, channelID, userId, filename, data, true)
 	if appError != nil {
@@ -1723,11 +1718,10 @@ func (a *App) ExtractContentFromFileInfo(rctx request.CTX, fileInfo *model.FileI
 	// detached goroutine after Extract returns, so closing the file here would
 	// race with that goroutine still reading it.
 	text, err := docextractor.Extract(logger, fileInfo.Name, file, docextractor.ExtractSettings{
-		Ctx:              rctx.Context(),
-		ArchiveRecursion: *a.Config().FileSettings.ArchiveRecursion,
-		MaxFileSize:      *a.Config().FileSettings.MaxFileSize,
-		Timeout:          time.Duration(*a.Config().FileSettings.ExtractContentTimeout) * time.Second,
-		ReaderCloser:     file,
+		Ctx:          rctx.Context(),
+		MaxFileSize:  *a.Config().FileSettings.MaxFileSize,
+		Timeout:      time.Duration(*a.Config().FileSettings.ExtractContentTimeout) * time.Second,
+		ReaderCloser: file,
 	})
 	if err != nil {
 		return pkgerrors.Wrap(err, "failed to extract file content")

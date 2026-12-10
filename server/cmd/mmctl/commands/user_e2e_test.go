@@ -592,7 +592,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 		cmd.Flags().String("email", email, "")
 
 		err := userCreateCmdF(c, cmd, []string{})
-		s.EqualError(err, "Username is required: flag accessed but not defined: username")
+		s.EqualError(err, "Username is required: flag \"username\" does not exist")
 		s.Require().Empty(printer.GetLines())
 		_, err = s.th.App.GetUserByEmail(email)
 		s.Require().NotNil(err)
@@ -607,7 +607,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 		cmd.Flags().String("password", "somepass", "")
 
 		err := userCreateCmdF(c, cmd, []string{})
-		s.EqualError(err, "Email is required: flag accessed but not defined: email")
+		s.EqualError(err, "Email is required: flag \"email\" does not exist")
 		s.Require().Empty(printer.GetLines())
 		_, err = s.th.App.GetUserByUsername(username)
 		s.Require().NotNil(err)
@@ -622,7 +622,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 		cmd.Flags().String("email", email, "")
 
 		err := userCreateCmdF(c, cmd, []string{})
-		s.EqualError(err, "Password is required: flag accessed but not defined: password")
+		s.EqualError(err, "Password is required: flag \"password\" does not exist")
 		s.Require().Empty(printer.GetLines())
 		_, err = s.th.App.GetUserByEmail(email)
 		s.Require().NotNil(err)

@@ -5,6 +5,7 @@ package commands
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -44,6 +45,7 @@ var ImportUploadCmd = &cobra.Command{
 var ImportDeleteCmd = &cobra.Command{
 	Use:     "delete [importname]",
 	Short:   "Delete an import file",
+	Long:    "Delete an import file. Provide only the file name as shown by \"import list available\", not a path.",
 	Example: "  import delete import_file.zip",
 	Args:    cobra.ExactArgs(1),
 	RunE:    withClient(importDeleteCmdF),
@@ -272,6 +274,10 @@ func importUploadCmdF(c client.Client, command *cobra.Command, args []string) er
 
 func importDeleteCmdF(c client.Client, command *cobra.Command, args []string) error {
 	importName := args[0]
+
+	if strings.ContainsAny(importName, `/\`) {
+		return fmt.Errorf("invalid import name %q: provide only the file name as shown by \"import list available\", not a path", importName)
+	}
 
 	if _, err := c.DeleteImport(context.TODO(), importName); err != nil {
 		return fmt.Errorf("failed to delete import: %w", err)
@@ -539,19 +545,30 @@ func importJobShowCmdF(c client.Client, command *cobra.Command, args []string) e
 	printJob(job)
 
 	// Scoped migrations may leave entries that couldn't be matched on this server:
-	// unmatched users and memberships skipped for a missing team or channel. The count
-	// is the number of report rows, not distinct users, so phrase it as entries. Surface
-	// it and the report path explicitly rather than leaving the operator to spot them in
-	// the raw Data map.
+	// unmatched users and memberships skipped for a missing team or channel. That count
+	// is the number of report rows, not distinct users, so phrase it as entries. Users
+	// and bots linked to an existing account by username are in the same report but
+	// counted separately, since they were matched. Surface both counts and the report
+	// path explicitly rather than leaving the operator to spot them in the raw Data map.
+	hasReportEntries := false
 	if count := job.Data["unmatched_users_count"]; count != "" && count != "0" {
+		hasReportEntries = true
 		noun := "entries"
 		if count == "1" {
 			noun = "entry"
 		}
 		printer.Print(fmt.Sprintf("\n%s import %s could not be matched on this server (unmatched users and skipped team or channel memberships).", count, noun))
-		if reportPath := job.Data["unmatched_users_report"]; reportPath != "" {
-			printer.Print(fmt.Sprintf("See the report for details: %s", reportPath))
+	}
+	if count := job.Data["linked_existing_users_count"]; count != "" && count != "0" {
+		hasReportEntries = true
+		msg := fmt.Sprintf("\n%s import users or bots matched existing accounts on this server by username and were linked without changing those accounts.", count)
+		if count == "1" {
+			msg = "\n1 import user or bot matched an existing account on this server by username and was linked without changing that account."
 		}
+		printer.Print(msg)
+	}
+	if reportPath := job.Data["unmatched_users_report"]; hasReportEntries && reportPath != "" {
+		printer.Print(fmt.Sprintf("See the report for details: %s", reportPath))
 	}
 
 	return nil
@@ -693,9 +710,7 @@ func importValidateCmdF(c client.Client, command *cobra.Command, args []string) 
 		return err
 	}
 
-	if maxPostSize == 0 {
-		maxPostSize = model.PostMessageMaxRunesV2
-	}
+	maxPostSize = cmp.Or(maxPostSize, model.PostMessageMaxRunesV2)
 
 	createMissingTeams := !checkMissingTeams && len(injectedTeams) == 0
 	validator := importer.NewValidator(

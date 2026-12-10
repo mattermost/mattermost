@@ -98,6 +98,10 @@ export type PublishedEditorComponentId = keyof PublishedEditorComponentProps;
 export type SuggestionProviderInstance = {
     triggerCharacter?: string;
     handlePretextChanged: (pretext: string, resultsCallback: (results: ProviderResults) => void) => boolean | void;
+
+    // Server searches run once the user pauses typing, so results can arrive after the text has changed. Call this
+    // when the provider no longer handles the text, or when the suggestion list closes or unmounts.
+    cancelServerRequest?: () => void;
 };
 
 export type AtMentionProviderOptions = {
@@ -160,4 +164,10 @@ export type PublishedEditorUtils = {
     SuggestionList: ComponentType<SuggestionListProps>;
     FormattingBar: ForwardRefExoticComponent<FormattingBarProps & RefAttributes<PublishedFormattingBarHandle>>;
     providers: PublishedSuggestionProviderConstructors;
+
+    /**
+     * @experimental May change or be removed without the usual deprecation period.
+     * True when the host composer supports agentMode + host-owned onStop.
+     */
+    readonly supportsAgentComposerStop?: boolean;
 };

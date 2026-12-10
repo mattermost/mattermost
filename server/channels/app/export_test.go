@@ -57,8 +57,8 @@ func TestReactionsOfPost(t *testing.T) {
 	require.Nil(t, err)
 	_, err = th.App.SaveReactionForPost(th.Context, &reactionObjectDeleted)
 	require.Nil(t, err)
-	reactionsOfPost, err := th.App.BuildPostReactions(th.Context, post.Id)
-	require.Nil(t, err)
+	reactionsOfPost, buildErr := th.App.BuildPostReactions(th.Context, post.Id)
+	require.NoError(t, buildErr)
 
 	assert.Equal(t, reactionObject.EmojiName, *(*reactionsOfPost)[0].EmojiName)
 }
@@ -913,15 +913,9 @@ func TestExportFileWarnings(t *testing.T) {
 		{
 			"s3",
 			func(cfg *model.Config) {
-				s3Host := os.Getenv("CI_MINIO_HOST")
-				if s3Host == "" {
-					s3Host = "localhost"
-				}
+				s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
 
-				s3Port := os.Getenv("CI_MINIO_PORT")
-				if s3Port == "" {
-					s3Port = "9000"
-				}
+				s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 
 				s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
 				cfg.FileSettings.DriverName = model.NewPointer(model.ImageDriverS3)
@@ -1113,7 +1107,7 @@ func TestBuildPostReplies(t *testing.T) {
 
 	t.Run("basic post", func(t *testing.T) {
 		data, attachments, err := th.App.buildPostReplies(th.Context, th.BasicPost.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Empty(t, data)
 		require.Empty(t, attachments)
 	})
@@ -1121,7 +1115,7 @@ func TestBuildPostReplies(t *testing.T) {
 	t.Run("root post with attachments and no replies", func(t *testing.T) {
 		post := createPostWithAttachments(th, 5, "")
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Empty(t, data)
 		require.Empty(t, attachments)
 	})
@@ -1130,7 +1124,7 @@ func TestBuildPostReplies(t *testing.T) {
 		post := createPostWithAttachments(th, 5, "")
 		createPostWithAttachments(th, 0, post.Id)
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Len(t, data, 1)
 		require.Empty(t, attachments)
 	})
@@ -1140,7 +1134,7 @@ func TestBuildPostReplies(t *testing.T) {
 		reply1 := createPostWithAttachments(th, 2, post.Id)
 		reply2 := createPostWithAttachments(th, 3, post.Id)
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Len(t, data, 2)
 		require.Len(t, attachments, 5)
 		if reply1.Id < reply2.Id {
@@ -1830,14 +1824,8 @@ func TestGeneratePresignURLForExport(t *testing.T) {
 	// Cloud server with a dedicated export store returns a working presigned URL.
 	// Skipped when minio isn't reachable.
 	t.Run("succeeds against a presign-capable export store", func(t *testing.T) {
-		s3Host := os.Getenv("CI_MINIO_HOST")
-		if s3Host == "" {
-			s3Host = "localhost"
-		}
-		s3Port := os.Getenv("CI_MINIO_PORT")
-		if s3Port == "" {
-			s3Port = "9000"
-		}
+		s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
+		s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 		s3Endpoint := net.JoinHostPort(s3Host, s3Port)
 
 		conn, err := net.DialTimeout("tcp", s3Endpoint, 2*time.Second)

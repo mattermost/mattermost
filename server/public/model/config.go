@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"io"
+	"maps"
 	"math"
 	"net"
 	"net/http"
@@ -56,6 +57,8 @@ const (
 	DatabaseDriverPostgres = "postgres"
 
 	// MinimumPostgresMajorVersion is the oldest PostgreSQL major version the server supports.
+	// When changing it, add an entry for the release to postgresMinimums in
+	// platform/shared/healthcheck/rules/database/server.go.
 	MinimumPostgresMajorVersion = 15
 
 	SearchengineElasticsearch = "elasticsearch"
@@ -115,14 +118,14 @@ const (
 	CollapsedThreadsDefaultOff = "default_off"
 	CollapsedThreadsAlwaysOn   = "always_on"
 
+	DefaultMessageEditorMarkdown = "markdown"
+	DefaultMessageEditorRichText = "rich_text"
+
 	EmailBatchingBufferSize = 256
 	EmailBatchingInterval   = 30
 
 	EmailNotificationContentsFull    = "full"
 	EmailNotificationContentsGeneric = "generic"
-
-	EmailSMTPDefaultServer = "localhost"
-	EmailSMTPDefaultPort   = "10025"
 
 	CacheTypeLRU   = "lru"
 	CacheTypeRedis = "redis"
@@ -143,6 +146,9 @@ const (
 	ServiceSettingsDefaultUniqueReactionsPerPost = 50
 	ServiceSettingsDefaultMaxURLLength           = 2048
 	ServiceSettingsMaxUniqueReactionsPerPost     = 500
+
+	ServiceSettingsDefaultMaxEmailInvitationsPerUserPerHour    = 20
+	ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit = 1000
 
 	TeamSettingsDefaultSiteName              = "Mattermost"
 	TeamSettingsDefaultMaxUsersPerTeam       = 0
@@ -430,11 +436,11 @@ type ServiceSettings struct {
 	EnableLinkPreviews                     *bool    `access:"site_posts"`
 	EnablePermalinkPreviews                *bool    `access:"site_posts"`
 	RestrictLinkPreviews                   *string  `access:"site_posts"`
-	EnableTesting                          *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
+	EnableTesting                          *bool    `access:"environment_developer,write_restrictable,cloud_restrictable,manage_system_write"`
 	EnableDeveloper                        *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
 	DeveloperFlags                         *string  `access:"environment_developer,cloud_restrictable"`
 	EnableClientPerformanceDebugging       *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
-	EnableSecurityFixAlert                 *bool    `access:"environment_smtp,write_restrictable,cloud_restrictable"`
+	EnableSecurityFixAlert                 *bool    `access:"site_notices,write_restrictable,cloud_restrictable"`
 	EnableInsecureOutgoingConnections      *bool    `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	AllowedUntrustedInternalConnections    *string  `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	EnableMultifactorAuthentication        *bool    `access:"authentication_mfa"`
@@ -493,6 +499,7 @@ type ServiceSettings struct {
 	ExperimentalEnableHardenedMode                    *bool   `json:",omitempty"` // Deprecated: use `EnableHardenedMode`.
 	ExperimentalStrictCSRFEnforcement                 *bool   `access:"experimental_features,write_restrictable,cloud_restrictable"`
 	EnableEmailInvitations                            *bool   `access:"authentication_signup"`
+	MaxEmailInvitationsPerUserPerHour                 *int    `access:"authentication_signup,cloud_restrictable"`
 	DisableBotsWhenOwnerIsDeactivated                 *bool   `access:"integrations_bot_accounts"`
 	EnableBotAccountCreation                          *bool   `access:"integrations_bot_accounts"`
 	EnableSVGs                                        *bool   `access:"site_posts"`
@@ -521,6 +528,7 @@ type ServiceSettings struct {
 	ManagedResourcePaths                              *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	EnableCustomGroups                                *bool   `access:"site_users_and_teams"`
 	AllowSyncedDrafts                                 *bool   `access:"site_posts"`
+	DefaultMessageEditor                              *string `access:"site_posts"`
 	UniqueEmojiReactionLimitPerPost                   *int    `access:"site_posts"`
 	RefreshPostStatsRunTime                           *string `access:"site_users_and_teams"`
 	MaximumPayloadSizeBytes                           *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
@@ -553,6 +561,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 		} else {
 			s.EnableEmailInvitations = new(true)
 		}
+	}
+
+	if s.MaxEmailInvitationsPerUserPerHour == nil {
+		s.MaxEmailInvitationsPerUserPerHour = new(ServiceSettingsDefaultMaxEmailInvitationsPerUserPerHour)
 	}
 
 	if s.SiteURL == nil {
@@ -1066,6 +1078,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.AllowSyncedDrafts == nil {
 		s.AllowSyncedDrafts = new(true)
+	}
+
+	if s.DefaultMessageEditor == nil {
+		s.DefaultMessageEditor = new(DefaultMessageEditorRichText)
 	}
 
 	if s.UniqueEmojiReactionLimitPerPost == nil {
@@ -1954,8 +1970,7 @@ type FileSettings struct {
 	Directory                          *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
 	EnablePublicLink                   *bool   `access:"site_public_links,cloud_restrictable"`
 	ExtractContent                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"` // In seconds. 0 disables the timeout.
-	ArchiveRecursion                   *bool   `access:"environment_file_storage,write_restrictable"`
+	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"`                    // In seconds. 0 disables the timeout.
 	PublicLinkSalt                     *string `access:"site_public_links,cloud_restrictable"`                           // telemetry: none
 	InitialFont                        *string `access:"environment_file_storage,cloud_restrictable"`                    // telemetry: none
 	AmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
@@ -2053,10 +2068,6 @@ func (s *FileSettings) SetDefaults(isUpdate bool) {
 
 	if s.ExtractContentTimeout == nil {
 		s.ExtractContentTimeout = new(10)
-	}
-
-	if s.ArchiveRecursion == nil {
-		s.ArchiveRecursion = new(false)
 	}
 
 	if isUpdate {
@@ -2362,12 +2373,12 @@ func (s *EmailSettings) SetDefaults(isUpdate bool) {
 		s.SMTPPassword = new("")
 	}
 
-	if s.SMTPServer == nil || *s.SMTPServer == "" {
-		s.SMTPServer = new(EmailSMTPDefaultServer)
+	if s.SMTPServer == nil {
+		s.SMTPServer = new("")
 	}
 
-	if s.SMTPPort == nil || *s.SMTPPort == "" {
-		s.SMTPPort = new(EmailSMTPDefaultPort)
+	if s.SMTPPort == nil {
+		s.SMTPPort = new("")
 	}
 
 	if s.SMTPServerTimeout == nil || *s.SMTPServerTimeout == 0 {
@@ -2427,14 +2438,20 @@ func (s *EmailSettings) SetDefaults(isUpdate bool) {
 	}
 }
 
-// IsSMTPConfigured reports whether an SMTP server was set up. An empty server, or one still at exactly the
-// default localhost:10025, counts as never configured; localhost on any other port is a real local relay.
+// The SMTP server and port SetDefaults used to fill in, still saved in the config of older servers.
+const (
+	oldDefaultSMTPServer = "localhost"
+	oldDefaultSMTPPort   = "10025"
+)
+
+// IsSMTPConfigured reports whether an SMTP server was set up. An empty server or port, or one still at exactly
+// the old default localhost:10025, counts as never configured; localhost on any other port is a real local relay.
 func (s *EmailSettings) IsSMTPConfigured() bool {
-	server := SafeDereference(s.SMTPServer)
-	if server == "" {
+	server, port := SafeDereference(s.SMTPServer), SafeDereference(s.SMTPPort)
+	if server == "" || port == "" {
 		return false
 	}
-	return server != EmailSMTPDefaultServer || SafeDereference(s.SMTPPort) != EmailSMTPDefaultPort
+	return server != oldDefaultSMTPServer || port != oldDefaultSMTPPort
 }
 
 type RateLimitSettings struct {
@@ -3698,6 +3715,17 @@ func (s *JobSettings) SetDefaults() {
 	}
 }
 
+type SiteHealthSettings struct {
+	// EnableAutomaticChecks gates only the hourly scheduler. On-demand runs keep working when it is off.
+	EnableAutomaticChecks *bool `access:"reporting_site_statistics,manage_system_write,write_restrictable,cloud_restrictable"`
+}
+
+func (s *SiteHealthSettings) SetDefaults() {
+	if s.EnableAutomaticChecks == nil {
+		s.EnableAutomaticChecks = new(true)
+	}
+}
+
 type CloudSettings struct {
 	CWSURL                *string `access:"write_restrictable"`
 	CWSAPIURL             *string `access:"write_restrictable"`
@@ -3794,6 +3822,10 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	if s.PluginStates == nil {
 		s.PluginStates = make(map[string]*PluginState)
 	}
+
+	maps.DeleteFunc(s.PluginStates, func(_ string, state *PluginState) bool {
+		return state == nil
+	})
 
 	if s.PluginStates[PluginIdNPS] == nil {
 		// Enable the NPS plugin by default if diagnostics are enabled
@@ -4412,6 +4444,7 @@ type Config struct {
 	MobileEphemeralModeSettings MobileEphemeralModeSettings
 	MessageExportSettings       MessageExportSettings
 	JobSettings                 JobSettings
+	SiteHealthSettings          SiteHealthSettings
 	PluginSettings              PluginSettings
 	DisplaySettings             DisplaySettings
 	GuestAccountsSettings       GuestAccountsSettings
@@ -4531,6 +4564,7 @@ func (o *Config) SetDefaults() {
 	o.RateLimitSettings.SetDefaults()
 	o.ExperimentalAuditSettings.SetDefaults()
 	o.JobSettings.SetDefaults()
+	o.SiteHealthSettings.SetDefaults()
 	o.MessageExportSettings.SetDefaults()
 	o.DisplaySettings.SetDefaults()
 	o.GuestAccountsSettings.SetDefaults()
@@ -4984,8 +5018,11 @@ func (s *EmailSettings) isValid() *AppError {
 		return NewAppError("Config.IsValid", "model.config.is_valid.email_address.app_error", map[string]any{"Setting": "EmailSettings.ReplyToAddress"}, "", http.StatusBadRequest)
 	}
 
-	if appErr := validatePortString(*s.SMTPPort, false, "EmailSettings.SMTPPort"); appErr != nil {
-		return appErr
+	// An empty port is valid: email is then not configured, and the send path reports it.
+	if *s.SMTPPort != "" {
+		if appErr := validatePortString(*s.SMTPPort, false, "EmailSettings.SMTPPort"); appErr != nil {
+			return appErr
+		}
 	}
 
 	if *s.EmailBatchingBufferSize <= 0 {
@@ -5179,6 +5216,10 @@ func (s *SamlSettings) isValid() *AppError {
 }
 
 func (s *ServiceSettings) isValid() *AppError {
+	if *s.MaxEmailInvitationsPerUserPerHour <= 0 || *s.MaxEmailInvitationsPerUserPerHour > ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit {
+		return NewAppError("Config.IsValid", "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error", map[string]any{"Max": ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit}, "", http.StatusBadRequest)
+	}
+
 	if *s.SiteURL == "" && *s.AllowCookiesForSubdomains {
 		return NewAppError("Config.IsValid", "model.config.is_valid.allow_cookies_for_subdomains.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -5365,6 +5406,10 @@ func (s *ServiceSettings) isValid() *AppError {
 		*s.CollapsedThreads != CollapsedThreadsAlwaysOn &&
 		*s.CollapsedThreads != CollapsedThreadsDefaultOff {
 		return NewAppError("Config.IsValid", "model.config.is_valid.collapsed_threads.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if *s.DefaultMessageEditor != DefaultMessageEditorMarkdown && *s.DefaultMessageEditor != DefaultMessageEditorRichText {
+		return NewAppError("Config.IsValid", "model.config.is_valid.default_message_editor.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if *s.PersistentNotificationIntervalMinutes < 2 {
@@ -5779,7 +5824,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.SqlSettings.DataSource = sanitizeDataSourceField(*o.SqlSettings.DataSource, "SqlSettings.DataSource")
 	}
 
-	if o.ElasticsearchSettings.Password != nil {
+	if o.ElasticsearchSettings.Password != nil && *o.ElasticsearchSettings.Password != "" {
 		*o.ElasticsearchSettings.Password = FakeSetting
 	}
 
@@ -5804,7 +5849,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.MessageExportSettings.GlobalRelaySettings.SMTPPassword = FakeSetting
 	}
 
-	if o.ServiceSettings.SplitKey != nil {
+	if o.ServiceSettings.SplitKey != nil && *o.ServiceSettings.SplitKey != "" {
 		*o.ServiceSettings.SplitKey = FakeSetting
 	}
 
@@ -5816,7 +5861,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.ServiceSettings.GiphySdkKey = FakeSetting
 	}
 
-	if o.CacheSettings.RedisPassword != nil {
+	if o.CacheSettings.RedisPassword != nil && *o.CacheSettings.RedisPassword != "" {
 		*o.CacheSettings.RedisPassword = FakeSetting
 	}
 

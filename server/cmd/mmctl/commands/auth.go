@@ -310,8 +310,8 @@ func listCmdF(cmd *cobra.Command, args []string) error {
 	serverNames := []string{}
 	nameTitle, usernameTitle, instanceURLTitle := "Name", "Username", "InstanceURL"
 	maxNameLen, maxUsernameLen, maxInstanceURLLen := len(nameTitle), len(usernameTitle), len(instanceURLTitle)
-	for _, c := range *credentialsList {
-		serverNames = append(serverNames, c.Name)
+	for name, c := range *credentialsList {
+		serverNames = append(serverNames, name)
 		if maxNameLen <= len(c.Name) {
 			maxNameLen = len(c.Name)
 		}

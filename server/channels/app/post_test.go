@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 	storemocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
@@ -2193,24 +2194,6 @@ func TestCreatePost(t *testing.T) {
 		unreadAfter, appErr := th.App.GetChannelUnread(th.Context, th.BasicChannel.Id, th.BasicUser2.Id)
 		require.Nil(t, appErr)
 		require.Equal(t, unreadBefore.MsgCount, unreadAfter.MsgCount)
-	})
-
-	t.Run("creates post with type card", func(t *testing.T) {
-		mainHelper.Parallel(t)
-		th := Setup(t).InitBasic(t)
-
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			UserId:    th.BasicUser.Id,
-			Message:   "card post",
-			Type:      model.PostTypeCard,
-		}
-
-		rpost, _, appErr := th.App.CreatePost(th.Context, post, th.BasicChannel, model.CreatePostFlags{})
-		require.Nil(t, appErr)
-		require.NotNil(t, rpost)
-		assert.Equal(t, model.PostTypeCard, rpost.Type)
-		assert.Equal(t, "card post", rpost.Message)
 	})
 
 	t.Run("Should remove post file IDs for burn on read posts", func(t *testing.T) {
@@ -5806,6 +5789,125 @@ func TestMoveThreadUploadFileAttachmentABACEnforcement(t *testing.T) {
 	})
 }
 
+// Moving a thread copies its posts into the destination with new IDs and no
+// property values. These tests pin that, so a move that starts carrying
+// values has to check them against the destination's limit.
+func TestMoveThreadPropertyBounds(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
+		cfg.FeatureFlags.PropertyFieldBounds = true
+		cfg.FeatureFlags.PropertyFieldRank = true
+		cfg.WranglerSettings.MoveThreadMaxCount = new(int64(100))
+	}).InitBasic(t)
+	// Enterprise Advanced also satisfies the Enterprise gate on access_control writes.
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	rctx := RequestContextWithCallerID(request.TestContext(t), th.SystemAdminUser.Id)
+	group, groupErr := th.App.GetPropertyGroup(rctx, model.AccessControlPropertyGroupName)
+	require.Nil(t, groupErr)
+
+	optLow, optMid, optHigh := model.NewId(), model.NewId(), model.NewId()
+	template, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+		GroupID:    group.ID,
+		Name:       "classification_" + model.NewId(),
+		Type:       model.PropertyFieldTypeRank,
+		ObjectType: model.PropertyFieldObjectTypeTemplate,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Attrs: model.StringInterface{
+			model.PropertyFieldAttributeOptions: []map[string]any{
+				{"id": optLow, "name": "LOW", "rank": 1},
+				{"id": optMid, "name": "MID", "rank": 2},
+				{"id": optHigh, "name": "HIGH", "rank": 3},
+			},
+		},
+	}, false, "")
+	require.Nil(t, appErr)
+
+	linked := func(objectType string, bounds model.PropertyBounds) *model.PropertyField {
+		field, createErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+			GroupID:       group.ID,
+			Name:          objectType + "_" + model.NewId(),
+			ObjectType:    objectType,
+			TargetType:    string(model.PropertyFieldTargetLevelSystem),
+			LinkedFieldID: &template.ID,
+			Bounds:        bounds,
+		}, false, "")
+		require.Nil(t, createErr)
+		return field
+	}
+	linked(model.PropertyFieldObjectTypeSystem, nil)
+	channelField := linked(model.PropertyFieldObjectTypeChannel, nil)
+	postField := linked(model.PropertyFieldObjectTypePost, model.PropertyBounds{{
+		Operator:  model.PropertyBoundsOperatorAtOrBelow,
+		Reference: model.PropertyBoundsReferenceParent,
+	}})
+
+	write := func(field *model.PropertyField, objectType, targetID, optionID string) *model.AppError {
+		_, upsertErr := th.App.UpsertPropertyValues(rctx, []*model.PropertyValue{{
+			TargetID:   targetID,
+			TargetType: objectType,
+			GroupID:    group.ID,
+			FieldID:    field.ID,
+			Value:      json.RawMessage(`"` + optionID + `"`),
+		}}, objectType, targetID, "")
+		return upsertErr
+	}
+
+	destination := th.CreateChannel(t, th.BasicTeam)
+	require.Nil(t, write(channelField, model.PropertyFieldObjectTypeChannel, th.BasicChannel.Id, optHigh))
+	require.Nil(t, write(channelField, model.PropertyFieldObjectTypeChannel, destination.Id, optLow))
+
+	root, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "root"}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	reply, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, RootId: root.Id, Message: "reply"}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	require.Nil(t, write(postField, model.PropertyFieldObjectTypePost, root.Id, optHigh))
+
+	require.Nil(t, th.App.MoveThread(th.Context, root.Id, th.BasicChannel.Id, destination.Id, th.BasicUser))
+
+	// The wrangler notice is a reply to the copied root, so its RootId finds it.
+	posts, appErr := th.App.GetPostsPage(th.Context, model.GetPostsOptions{ChannelId: destination.Id, Page: 0, PerPage: 100})
+	require.Nil(t, appErr)
+	var copiedRootID, copiedReplyID string
+	for _, p := range posts.Posts {
+		if p.RootId != "" && p.Type == model.PostTypeWrangler {
+			copiedRootID = p.RootId
+		}
+	}
+	require.NotEmpty(t, copiedRootID, "the moved root was not found in the destination")
+	for _, p := range posts.Posts {
+		if p.RootId == copiedRootID && p.Message == reply.Message {
+			copiedReplyID = p.Id
+		}
+	}
+	require.NotEmpty(t, copiedReplyID, "the moved reply was not found in the destination")
+
+	t.Run("the copies hold no value of the post field", func(t *testing.T) {
+		values, searchErr := th.App.SearchPropertyValues(rctx, group.ID, model.PropertyValueSearchOpts{
+			FieldID:   postField.ID,
+			TargetIDs: []string{copiedRootID, copiedReplyID},
+			PerPage:   10,
+		})
+		require.Nil(t, searchErr)
+		require.Empty(t, values, "a move that carries property values onto the copies must check them against the destination's limit before it is allowed")
+	})
+
+	t.Run("a later write to a copy is checked against the destination", func(t *testing.T) {
+		writeErr := write(postField, model.PropertyFieldObjectTypePost, copiedRootID, optHigh)
+		require.NotNil(t, writeErr)
+		require.Equal(t, "app.property_value.bounds_violated.app_error", writeErr.Id)
+		require.Equal(t, http.StatusForbidden, writeErr.StatusCode)
+
+		require.Nil(t, write(postField, model.PropertyFieldObjectTypePost, copiedRootID, optLow))
+	})
+
+	t.Run("the original root is deleted, so its value no longer belongs to a live post", func(t *testing.T) {
+		_, getErr := th.App.GetSinglePost(th.Context, root.Id, false)
+		require.NotNil(t, getErr)
+	})
+}
+
 func TestPermanentDeletePost(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -6466,6 +6568,80 @@ func TestFilterPostsByChannelPermissions(t *testing.T) {
 	})
 }
 
+func TestPublishPostRevealedEventToAuthorSanitizesAfterPreviewLookupFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+	}).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+	})
+
+	mockACS := &eMocks.AccessControlServiceInterface{}
+	originalACS := th.App.Srv().ch.AccessControl
+	th.App.Srv().ch.AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+
+	privateChannel := th.CreatePrivateChannel(t, th.BasicTeam, func(channel *model.Channel) {
+		channel.CreatorId = th.BasicUser2.Id
+	})
+
+	fileID := model.NewId()
+	fileName := "secret-attachment-" + fileID + ".txt"
+	previewBody := "previewed-secret-" + model.NewId()
+
+	post := &model.Post{
+		Id:        model.NewId(),
+		UserId:    th.BasicUser.Id,
+		ChannelId: th.BasicChannel.Id,
+		Message:   "revealed body",
+		FileIds:   model.StringArray{fileID},
+		Metadata: &model.PostMetadata{
+			Files: []*model.FileInfo{{
+				Id:   fileID,
+				Name: fileName,
+			}},
+			Embeds: []*model.PostEmbed{{
+				Type: model.PostEmbedPermalink,
+				Data: &model.PreviewPost{
+					PostID: model.NewId(),
+					Post: &model.Post{
+						Id:        model.NewId(),
+						ChannelId: model.NewId(),
+						Message:   previewBody,
+					},
+				},
+			}},
+		},
+	}
+	post.AddProp(model.PostPropsChannelMentions, map[string]any{
+		privateChannel.Name: map[string]any{
+			"display_name": privateChannel.DisplayName,
+			"team_name":    th.BasicTeam.Name,
+		},
+	})
+
+	var published *model.WebSocketEvent
+	th.Server.Platform().SetPrePublishHook(func(message *model.WebSocketEvent) {
+		published = message
+	})
+
+	rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id, Roles: th.BasicUser.Roles})
+	require.NoError(t, th.App.publishPostRevealedEventToAuthor(rctx, post, th.BasicUser2.Id, ""))
+	require.NotNil(t, published)
+
+	postJSON, ok := published.GetData()["post"].(string)
+	require.True(t, ok)
+	require.NotContains(t, postJSON, previewBody)
+	require.NotContains(t, postJSON, privateChannel.DisplayName)
+	require.NotContains(t, postJSON, privateChannel.Name)
+	require.NotContains(t, postJSON, fileName)
+	require.NotContains(t, postJSON, fileID)
+}
+
 func TestRevealPost(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
@@ -6509,9 +6685,11 @@ func TestRevealPost(t *testing.T) {
 	t.Run("post type non burn on read", func(t *testing.T) {
 		regularPost := createRegularPost()
 
-		revealedPost, appErr := th.App.RevealPost(th.Context, regularPost, user2.Id, "")
-		require.NotNil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, regularPost, user2.Id, "")
+		require.Error(t, err)
 		require.Nil(t, revealedPost)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		require.Equal(t, "app.reveal_post.not_burn_on_read.app_error", appErr.Id)
 		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
@@ -6534,9 +6712,10 @@ func TestRevealPost(t *testing.T) {
 		// Now manually remove the expire_at prop to test missing prop scenario
 		createdPost.SetProps(make(model.StringInterface))
 
-		revealedPost, appErr := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
-		require.NotNil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
+		require.Error(t, err)
 		require.Nil(t, revealedPost)
+		require.ErrorAs(t, err, &appErr)
 		require.Equal(t, "app.reveal_post.missing_expire_at.app_error", appErr.Id)
 		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
@@ -6550,9 +6729,11 @@ func TestRevealPost(t *testing.T) {
 		post.SetProps(make(model.StringInterface))
 		post.AddProp(model.PostPropsExpireAt, "invalid_string")
 
-		revealedPost, appErr := th.App.RevealPost(th.Context, post, user2.Id, "")
-		require.NotNil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, post, user2.Id, "")
+		require.Error(t, err)
 		require.Nil(t, revealedPost)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		require.Equal(t, "app.reveal_post.missing_expire_at.app_error", appErr.Id)
 	})
 
@@ -6565,9 +6746,11 @@ func TestRevealPost(t *testing.T) {
 		post.SetProps(make(model.StringInterface))
 		post.AddProp(model.PostPropsExpireAt, float64(0))
 
-		revealedPost, appErr := th.App.RevealPost(th.Context, post, user2.Id, "")
-		require.NotNil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, post, user2.Id, "")
+		require.Error(t, err)
 		require.Nil(t, revealedPost)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		require.Equal(t, "app.reveal_post.missing_expire_at.app_error", appErr.Id)
 	})
 
@@ -6576,8 +6759,8 @@ func TestRevealPost(t *testing.T) {
 
 		post := createBurnOnReadPost()
 
-		revealedPost, appErr := th.App.RevealPost(th.Context, post, user2.Id, "")
-		require.Nil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, post, user2.Id, "")
+		require.NoError(t, err)
 		require.NotNil(t, revealedPost)
 		require.Equal(t, "burn on read message", revealedPost.Message)
 		require.NotNil(t, revealedPost.Metadata)
@@ -6598,14 +6781,14 @@ func TestRevealPost(t *testing.T) {
 		post := createBurnOnReadPost()
 
 		// First reveal to create receipt
-		revealedPost1, appErr := th.App.RevealPost(th.Context, post, user2.Id, "")
-		require.Nil(t, appErr)
+		revealedPost1, err := th.App.RevealPost(th.Context, post, user2.Id, "")
+		require.NoError(t, err)
 		require.NotNil(t, revealedPost1)
 		require.NotZero(t, revealedPost1.Metadata.ExpireAt)
 
 		// Reveal again - should succeed and return the same post
-		revealedPost2, appErr := th.App.RevealPost(th.Context, post, user2.Id, "")
-		require.Nil(t, appErr)
+		revealedPost2, err := th.App.RevealPost(th.Context, post, user2.Id, "")
+		require.NoError(t, err)
 		require.NotNil(t, revealedPost2)
 		require.Equal(t, "burn on read message", revealedPost2.Message)
 		require.NotNil(t, revealedPost2.Metadata)
@@ -6626,9 +6809,11 @@ func TestRevealPost(t *testing.T) {
 		_, err := th.App.Srv().Store().ReadReceipt().Save(th.Context, expiredReceipt)
 		require.NoError(t, err)
 
-		revealedPost, appErr := th.App.RevealPost(th.Context, post, user2.Id, "")
-		require.NotNil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, post, user2.Id, "")
+		require.Error(t, err)
 		require.Nil(t, revealedPost)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		require.Equal(t, "app.reveal_post.read_receipt_expired.error", appErr.Id)
 		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
 	})
@@ -6640,9 +6825,11 @@ func TestRevealPost(t *testing.T) {
 		post.SetProps(make(model.StringInterface))
 		post.AddProp(model.PostPropsExpireAt, model.GetMillis()-1000)
 
-		revealedPost, appErr := th.App.RevealPost(th.Context, post, user2.Id, "")
-		require.NotNil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, post, user2.Id, "")
+		require.Error(t, err)
 		require.Nil(t, revealedPost)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		require.Equal(t, "app.reveal_post.post_expired.app_error", appErr.Id)
 		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
@@ -6651,8 +6838,8 @@ func TestRevealPost(t *testing.T) {
 		enableBoRFeature(th)
 
 		fileBytes := []byte("test")
-		fileInfo, err := th.App.UploadFile(th.Context, fileBytes, th.BasicChannel.Id, "file.txt")
-		require.Nil(t, err)
+		fileInfo, appErr := th.App.UploadFile(th.Context, fileBytes, th.BasicChannel.Id, "file.txt")
+		require.Nil(t, appErr)
 
 		post := &model.Post{
 			ChannelId: th.BasicChannel.Id,
@@ -6667,8 +6854,8 @@ func TestRevealPost(t *testing.T) {
 		require.Nil(t, appErr)
 		require.NotNil(t, createdPost)
 
-		revealedPost, appErr := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
-		require.Nil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
+		require.NoError(t, err)
 		require.NotNil(t, revealedPost)
 		require.NotNil(t, revealedPost.Metadata)
 		require.NotZero(t, revealedPost.Metadata.ExpireAt)
@@ -6691,8 +6878,8 @@ func TestRevealPost(t *testing.T) {
 		initialExpireAt := tmpPostInitial.ExpireAt
 
 		// First reveal by user2 creates a read receipt
-		_, appErr := th.App.RevealPost(th.Context, post, user2.Id, "")
-		require.Nil(t, appErr)
+		_, err = th.App.RevealPost(th.Context, post, user2.Id, "")
+		require.NoError(t, err)
 
 		// Get the read receipt's ExpireAt (should be 5 minutes)
 		receipt, err := th.App.Srv().Store().ReadReceipt().Get(th.Context, post.Id, user2.Id)
@@ -6707,8 +6894,8 @@ func TestRevealPost(t *testing.T) {
 		require.Equal(t, initialExpireAt, tmpPostAfterFirstReveal.ExpireAt)
 
 		// Now user3 reveals - this should trigger updateTemporaryPostIfAllRead
-		_, appErr = th.App.RevealPost(th.Context, post, user3.Id, "")
-		require.Nil(t, appErr)
+		_, err = th.App.RevealPost(th.Context, post, user3.Id, "")
+		require.NoError(t, err)
 
 		// Fetch the TemporaryPost with cache bypass to verify it was updated
 		tmpPostAfterAllReveal, err := th.App.Srv().Store().TemporaryPost().Get(th.Context, post.Id, false)
@@ -6867,8 +7054,8 @@ func TestGetFlaggedPostsWithExpiredBurnOnRead(t *testing.T) {
 		require.NotNil(t, createdPost)
 
 		// User2 reveals the post
-		revealedPost, appErr := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
-		require.Nil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
+		require.NoError(t, err)
 		require.NotNil(t, revealedPost)
 
 		// User2 saves/flags the post
@@ -6878,7 +7065,7 @@ func TestGetFlaggedPostsWithExpiredBurnOnRead(t *testing.T) {
 			Name:     createdPost.Id,
 			Value:    "true",
 		}
-		err := th.App.Srv().Store().Preference().Save(model.Preferences{preference})
+		err = th.App.Srv().Store().Preference().Save(model.Preferences{preference})
 		require.NoError(t, err)
 
 		// Verify post appears in flagged posts before expiration
@@ -6921,8 +7108,8 @@ func TestGetFlaggedPostsWithExpiredBurnOnRead(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// User2 reveals and flags the post
-		revealedPost, appErr := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
-		require.Nil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
+		require.NoError(t, err)
 		require.NotNil(t, revealedPost)
 
 		preference := model.Preference{
@@ -6931,7 +7118,7 @@ func TestGetFlaggedPostsWithExpiredBurnOnRead(t *testing.T) {
 			Name:     createdPost.Id,
 			Value:    "true",
 		}
-		err := th.App.Srv().Store().Preference().Save(model.Preferences{preference})
+		err = th.App.Srv().Store().Preference().Save(model.Preferences{preference})
 		require.NoError(t, err)
 
 		// Expire the receipt
@@ -6963,8 +7150,8 @@ func TestGetFlaggedPostsWithExpiredBurnOnRead(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// User2 reveals and flags the post
-		revealedPost, appErr := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
-		require.Nil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
+		require.NoError(t, err)
 		require.NotNil(t, revealedPost)
 
 		preference := model.Preference{
@@ -6973,7 +7160,7 @@ func TestGetFlaggedPostsWithExpiredBurnOnRead(t *testing.T) {
 			Name:     createdPost.Id,
 			Value:    "true",
 		}
-		err := th.App.Srv().Store().Preference().Save(model.Preferences{preference})
+		err = th.App.Srv().Store().Preference().Save(model.Preferences{preference})
 		require.NoError(t, err)
 
 		// Expire the receipt
@@ -7005,8 +7192,8 @@ func TestGetFlaggedPostsWithExpiredBurnOnRead(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// User2 reveals and flags the post
-		revealedPost, appErr := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
-		require.Nil(t, appErr)
+		revealedPost, err := th.App.RevealPost(th.Context, createdPost, user2.Id, "")
+		require.NoError(t, err)
 		require.NotNil(t, revealedPost)
 
 		preference := model.Preference{
@@ -7015,7 +7202,7 @@ func TestGetFlaggedPostsWithExpiredBurnOnRead(t *testing.T) {
 			Name:     createdPost.Id,
 			Value:    "true",
 		}
-		err := th.App.Srv().Store().Preference().Save(model.Preferences{preference})
+		err = th.App.Srv().Store().Preference().Save(model.Preferences{preference})
 		require.NoError(t, err)
 
 		// Get flagged posts - post should be present
@@ -7258,9 +7445,9 @@ func TestGetBurnOnReadPost(t *testing.T) {
 		_, err := th.App.Srv().Store().TemporaryPost().Save(th.Context, temporaryPost)
 		require.NoError(t, err)
 
-		resultPost, appErr := th.App.getBurnOnReadPost(th.Context, post)
+		resultPost, err := th.App.getBurnOnReadPost(th.Context, post)
 
-		require.Nil(t, appErr)
+		require.NoError(t, err)
 		require.NotNil(t, resultPost)
 		assert.Equal(t, temporaryPost.Message, resultPost.Message)
 		assert.Equal(t, temporaryPost.FileIDs, resultPost.FileIds)
@@ -7280,10 +7467,12 @@ func TestGetBurnOnReadPost(t *testing.T) {
 			Type:      model.PostTypeBurnOnRead,
 		}
 
-		resultPost, appErr := th.App.getBurnOnReadPost(th.Context, post)
+		resultPost, err := th.App.getBurnOnReadPost(th.Context, post)
 
-		require.NotNil(t, appErr)
+		require.Error(t, err)
 		require.Nil(t, resultPost)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.post.get_post.app_error", appErr.Id)
 		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
 	})
@@ -7351,107 +7540,6 @@ func TestPostChannelMentionsWithPrivateChannels(t *testing.T) {
 
 	// Should include public channel (user has team access)
 	assert.Contains(t, mentionsMap, publicChannel.Name)
-}
-
-func TestGetPostsForView(t *testing.T) {
-	mainHelper.Parallel(t)
-
-	t.Run("returns posts for channel", func(t *testing.T) {
-		mainHelper.Parallel(t)
-		th := Setup(t).InitBasic(t)
-
-		// Create a few posts
-		post1, _, err := th.App.CreatePost(th.Context, &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			UserId:    th.BasicUser.Id,
-			Message:   "post 1",
-		}, th.BasicChannel, model.CreatePostFlags{})
-		require.Nil(t, err)
-
-		post2, _, err := th.App.CreatePost(th.Context, &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			UserId:    th.BasicUser.Id,
-			Message:   "post 2",
-		}, th.BasicChannel, model.CreatePostFlags{})
-		require.Nil(t, err)
-
-		options := model.GetPostsOptions{
-			ChannelId: th.BasicChannel.Id,
-			Page:      0,
-			PerPage:   10,
-			UserId:    th.BasicUser.Id,
-		}
-
-		postList, appErr := th.App.GetPostsForView(th.Context, options)
-		require.Nil(t, appErr)
-		require.NotNil(t, postList)
-		assert.Contains(t, postList.Posts, post1.Id)
-		assert.Contains(t, postList.Posts, post2.Id)
-	})
-
-	t.Run("returns empty list for channel with no posts", func(t *testing.T) {
-		mainHelper.Parallel(t)
-		th := Setup(t).InitBasic(t)
-
-		channel := th.CreateChannel(t, th.BasicTeam)
-
-		options := model.GetPostsOptions{
-			ChannelId: channel.Id,
-			Page:      0,
-			PerPage:   10,
-			UserId:    th.BasicUser.Id,
-		}
-
-		postList, appErr := th.App.GetPostsForView(th.Context, options)
-		require.Nil(t, appErr)
-		require.NotNil(t, postList)
-		assert.Empty(t, postList.Posts)
-	})
-
-	t.Run("respects pagination", func(t *testing.T) {
-		mainHelper.Parallel(t)
-		th := Setup(t).InitBasic(t)
-
-		channel := th.CreateChannel(t, th.BasicTeam)
-
-		for i := range 5 {
-			_, _, err := th.App.CreatePost(th.Context, &model.Post{
-				ChannelId: channel.Id,
-				UserId:    th.BasicUser.Id,
-				Message:   fmt.Sprintf("post %d", i),
-			}, channel, model.CreatePostFlags{})
-			require.Nil(t, err)
-		}
-
-		options := model.GetPostsOptions{
-			ChannelId: channel.Id,
-			Page:      0,
-			PerPage:   2,
-			UserId:    th.BasicUser.Id,
-		}
-
-		postList, appErr := th.App.GetPostsForView(th.Context, options)
-		require.Nil(t, appErr)
-		require.NotNil(t, postList)
-		assert.Len(t, postList.Posts, 2)
-	})
-
-	t.Run("invalid channel id returns error", func(t *testing.T) {
-		mainHelper.Parallel(t)
-		th := Setup(t).InitBasic(t)
-
-		options := model.GetPostsOptions{
-			ChannelId: model.NewId(),
-			Page:      0,
-			PerPage:   10,
-			UserId:    th.BasicUser.Id,
-		}
-
-		postList, appErr := th.App.GetPostsForView(th.Context, options)
-		require.Nil(t, appErr)
-		require.NotNil(t, postList)
-		assert.Empty(t, postList.Posts)
-	})
 }
 
 func TestAppendABACEtag(t *testing.T) {
@@ -7552,6 +7640,50 @@ func TestAppendABACEtag(t *testing.T) {
 			model.SessionAttributesPropertyFieldClientVersion: "6.4.0",
 		}, 3000))
 		assert.NotEqual(t, first, th.App.AppendABACEtag(rctx, base, th.BasicChannel.Id))
+	})
+
+	t.Run("changes when the request's own session attributes change", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		enableSessionAttributesCollection(t, th)
+		enableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldTLSDDeviceID)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = true
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
+			cfg.AccessControlSettings.TrustProxyDeviceIdentityHeader = model.NewPointer(true)
+		})
+
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+		rctx := th.Context.WithSession(session)
+		etagFor := func(rctx request.CTX) string {
+			return th.App.AppendABACEtag(rctx, base, th.BasicChannel.Id)
+		}
+		withRequestAttrs := func(ip, deviceID string) request.CTX {
+			return WithRequestSessionAttributes(rctx, &platform.RequestSessionAttributes{
+				Platform:      model.SessionAttributePlatformBrowser,
+				ServerDerived: map[string]any{model.SessionAttributesPropertyFieldIPAddress: ip},
+				ProxyDeviceID: deviceID,
+			})
+		}
+
+		noRequestAttrs := etagFor(rctx)
+		office := etagFor(withRequestAttrs("10.0.0.1", ""))
+		assert.NotEqual(t, noRequestAttrs, office)
+		assert.NotEqual(t, office, etagFor(withRequestAttrs("203.0.113.7", "")))
+		assert.Equal(t, office, etagFor(withRequestAttrs("10.0.0.1", "")), "the same request attributes must give the same ETag")
+
+		managedDevice := etagFor(withRequestAttrs("10.0.0.1", "managed-device"))
+		assert.NotEqual(t, office, managedDevice)
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.TrustProxyDeviceIdentityHeader = model.NewPointer(false)
+		})
+		assert.Equal(t, office, etagFor(withRequestAttrs("10.0.0.1", "managed-device")),
+			"an untrusted device ID is not evaluated, so it must not change the ETag")
+
+		disableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldIPAddress)
+		assert.Equal(t, noRequestAttrs, etagFor(withRequestAttrs("10.0.0.1", "")),
+			"a disabled field is not evaluated, so it must not change the ETag")
 	})
 }
 

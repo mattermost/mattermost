@@ -52,10 +52,6 @@
     .file-preview__remove {
         position: absolute;
 
-        &.compact {
-            position: unset;
-        }
-
         top: 4px;
         right: 4px;
         display: flex;
@@ -68,6 +64,10 @@
         font-size: 1.4rem;
         text-align: center;
         text-decoration: none;
+
+        &.compact {
+            position: unset;
+        }
 
         &:focus {
             color: rgba(functions.v(center-channel-color-rgb), 0.75);
@@ -176,6 +176,8 @@
     }
 
     .file__image {
+        $max-image-height: 350px;
+
         @include mixins.pie-clearfix;
 
         .image-header {
@@ -199,12 +201,12 @@
         }
 
         .image-container {
-            @include mixins.pie-clearfix;
-
             position: relative;
             width: 100%;
             max-width: 700px;
             height: 100%;
+
+            @include mixins.pie-clearfix;
         }
 
         .image-preload {
@@ -223,8 +225,6 @@
                 opacity: 0.73;
             }
         }
-
-        $max-image-height: 350px;
 
         .image-loaded {
             bottom: 0;
@@ -320,7 +320,7 @@
     .file-details__name {
         display: block;
         font-size: 14px;
-        font-weight: bold;
+        font-weight: 600;
     }
 
     .file-details__name:hover {

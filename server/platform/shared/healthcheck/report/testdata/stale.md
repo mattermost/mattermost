@@ -1,13 +1,13 @@
 # Health report
 
 - **Generated:** 2026-11-18 12:31 CET
-- **Last evaluated:** 2026-11-18 10:30 CET
+- **Last checked:** 2026-11-18 10:30 CET
 - **Site URL:** https://chat.example.com
 - **Server version:** 12.3.0
 - **License:** Enterprise
 - **Licensed to:** Example Corp
 
-**Evaluation appears to have stopped.**
+**Checks appear to have stopped running.**
 
 ## Summary
 

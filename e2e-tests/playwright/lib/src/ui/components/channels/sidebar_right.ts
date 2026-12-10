@@ -63,9 +63,10 @@ export default class ChannelsSidebarRight {
         this.expandButton = container.getByRole('button', {name: 'Expand Sidebar Icon'});
         this.collapseButton = container.getByRole('button', {name: 'Collapse Sidebar Icon'});
 
-        // Member-management controls shown in the channel members list (RHS).
+        // Member-management controls shown in the channel members list (RHS). Exact match, since member
+        // avatar buttons are named after random usernames (e.g. "user6567add profile image").
         this.manageMembersButton = container.getByRole('button', {name: 'Manage'});
-        this.addMembersButton = container.getByRole('button', {name: 'Add'});
+        this.addMembersButton = container.getByRole('button', {name: 'Add', exact: true});
 
         this.editTextbox = container.locator('#edit_textbox');
         this.postEdit = new ChannelsPostEdit(container.getByTestId('post-edit-container'));

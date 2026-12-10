@@ -768,10 +768,6 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 <td>Querying system logs</td>
 </tr>
 <tr>
-<td><code>restartServer</code></td>
-<td>Restarting server</td>
-</tr>
-<tr>
 <td><code>setServerBusy</code></td>
 <td>Setting server busy status</td>
 </tr>
@@ -786,10 +782,6 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 <tr>
 <td><code>updateViewedProductNotices</code></td>
 <td>Updating viewed product notices</td>
-</tr>
-<tr>
-<td><code>upgradeToEnterprise</code></td>
-<td>Upgrading to Enterprise edition</td>
 </tr>
 </tbody>
 </table>
@@ -1717,6 +1709,66 @@ Each record carries these values in `event.parameters`:
 <tr>
 <td><code>patchCPAValues</code></td>
 <td>Updating custom profile attribute values for a user or bot</td>
+</tr>
+</tbody>
+</table>
+
+### Session Attributes Events
+
+<PlanAvailability slug="entry-adv" />
+
+When audit logging is enabled, Mattermost writes one batched record per request on the originating node whenever cached session attributes (client-reported attributes and, when trusted, `tls_device_id`) are first observed for a session or a cached value changes. Repeated requests that only refresh TTLs aren't recorded. Request-scoped server-derived attributes (IP address and user agent) aren't cached and aren't logged by this event.
+
+These records are written at the `audit-content` level. If you use an advanced audit logging target, include that level in the target.
+
+<table style={{width: '83%'}}>
+<colgroup>
+<col style={{width: '26%'}} />
+<col style={{width: '56%'}} />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Event Name</strong></th>
+<th><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sessionAttributesChange</code></td>
+<td>One or more session attributes were first observed or changed during a session</td>
+</tr>
+</tbody>
+</table>
+
+Each record sets `event.object_type` to `session` and includes these fields:
+
+<table style={{width: '83%'}}>
+<colgroup>
+<col style={{width: '26%'}} />
+<col style={{width: '56%'}} />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Field</strong></th>
+<th><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>meta.group</code></td>
+<td>Always <code>session_attributes</code></td>
+</tr>
+<tr>
+<td><code>meta.action</code></td>
+<td><code>observed</code> when none of the attributes in the batch had a prior cached value (such as on initial capture, or after a server restart or cache eviction), or <code>changed</code> when one or more cached values mutated</td>
+</tr>
+<tr>
+<td><code>event.prior_state</code></td>
+<td>Previous cached values for the attributes that mutated in this request (empty on <code>observed</code> records)</td>
+</tr>
+<tr>
+<td><code>event.resulting_state</code></td>
+<td>New values for the attributes observed or changed in this request</td>
 </tr>
 </tbody>
 </table>

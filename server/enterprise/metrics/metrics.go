@@ -169,7 +169,16 @@ type MetricsInterfaceImpl struct {
 	SearchFileIndexCounter     prometheus.Counter
 	SearchUserIndexCounter     prometheus.Counter
 	SearchChannelIndexCounter  prometheus.Counter
-	ActiveUsers                prometheus.Gauge
+
+	SearchBulkRequestDuration   *prometheus.HistogramVec
+	SearchBulkTransportErrors   *prometheus.CounterVec
+	SearchBulkInflightRequests  *prometheus.GaugeVec
+	SearchBulkItems             *prometheus.CounterVec
+	SearchIndexJobPhaseDuration *prometheus.HistogramVec
+	SearchIndexJobDocs          *prometheus.CounterVec
+	SearchIndexJobDBRetries     *prometheus.CounterVec
+	SearchIndexJobDuration      *prometheus.HistogramVec
+	ActiveUsers                 prometheus.Gauge
 
 	PluginHookTimeHistogram            *prometheus.HistogramVec
 	PluginMultiHookTimeHistogram       *prometheus.HistogramVec
@@ -546,7 +555,6 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		model.ClusterEventInvalidateCacheForChannelsMemberCount,
 		model.ClusterEventInvalidateCacheForLastPosts,
 		model.ClusterEventInvalidateCacheForLastPostTime,
-		model.ClusterEventInvalidateCacheForPostsUsage,
 		model.ClusterEventInvalidateCacheForTeams,
 		model.ClusterEventInvalidateCacheForContentFlagging,
 		model.ClusterEventInvalidateCacheForSessionAttributes,
@@ -926,6 +934,87 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		ConstLabels: additionalLabels,
 	})
 	m.Registry.MustRegister(m.SearchChannelIndexCounter)
+
+	m.SearchBulkRequestDuration = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemSearch,
+			Name:      "bulk_request_duration_seconds",
+			Help:      "The duration in seconds of bulk indexing requests, including reading the response body.",
+			Buckets:   []float64{.05, .1, .25, .5, 1, 2.5, 5, 10, 20, 30, 60, 120},
+		}),
+		[]string{"backend"},
+	)
+	m.Registry.MustRegister(m.SearchBulkRequestDuration)
+
+	m.SearchBulkTransportErrors = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace:   MetricsNamespace,
+		Subsystem:   MetricsSubsystemSearch,
+		Name:        "bulk_transport_errors_total",
+		Help:        "The total number of bulk indexer errors, such as failed requests or lost responses, by error class.",
+		ConstLabels: additionalLabels,
+	}, []string{"backend", "error_class"})
+	m.Registry.MustRegister(m.SearchBulkTransportErrors)
+
+	m.SearchBulkInflightRequests = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Namespace:   MetricsNamespace,
+		Subsystem:   MetricsSubsystemSearch,
+		Name:        "bulk_inflight_requests",
+		Help:        "The number of bulk indexing requests currently in flight.",
+		ConstLabels: additionalLabels,
+	}, []string{"backend"})
+	m.Registry.MustRegister(m.SearchBulkInflightRequests)
+
+	m.SearchBulkItems = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace:   MetricsNamespace,
+		Subsystem:   MetricsSubsystemSearch,
+		Name:        "bulk_items_total",
+		Help:        "The total number of bulk indexing items by result (indexed, rejected, transport_failed, gone).",
+		ConstLabels: additionalLabels,
+	}, []string{"backend", "result"})
+	m.Registry.MustRegister(m.SearchBulkItems)
+
+	m.SearchIndexJobPhaseDuration = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemSearch,
+			Name:      "index_job_phase_duration_seconds",
+			Help:      "The duration in seconds of each phase of a bulk indexing job batch.",
+			Buckets:   []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 20, 30, 60, 120},
+		}),
+		[]string{"entity", "phase"},
+	)
+	m.Registry.MustRegister(m.SearchIndexJobPhaseDuration)
+
+	m.SearchIndexJobDocs = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace:   MetricsNamespace,
+		Subsystem:   MetricsSubsystemSearch,
+		Name:        "index_job_docs_total",
+		Help:        "The total number of documents handled by the bulk indexing job by outcome.",
+		ConstLabels: additionalLabels,
+	}, []string{"entity", "outcome"})
+	m.Registry.MustRegister(m.SearchIndexJobDocs)
+
+	m.SearchIndexJobDBRetries = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace:   MetricsNamespace,
+		Subsystem:   MetricsSubsystemSearch,
+		Name:        "index_job_db_retries_total",
+		Help:        "The total number of database batch fetch retries in the bulk indexing job.",
+		ConstLabels: additionalLabels,
+	}, []string{"entity"})
+	m.Registry.MustRegister(m.SearchIndexJobDBRetries)
+
+	m.SearchIndexJobDuration = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemSearch,
+			Name:      "index_job_duration_seconds",
+			Help:      "The duration in seconds of bulk indexing jobs by outcome.",
+			Buckets:   prometheus.ExponentialBuckets(60, 2, 12),
+		}),
+		[]string{"outcome"},
+	)
+	m.Registry.MustRegister(m.SearchIndexJobDuration)
 
 	// Plugin Subsystem
 
@@ -2011,25 +2100,30 @@ func (mi *MetricsInterfaceImpl) IncrementWebsocketEvent(eventType model.Websocke
 	mi.WebsocketEventCounters.With(prometheus.Labels{"type": string(eventType)}).Inc()
 }
 
-func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectEvent(eventType, disconnectErrCode, originClient string) {
-	if disconnectErrCode == "" {
-		disconnectErrCode = "unknown"
+func normalizeDisconnectErrCode(disconnectErrCode string) string {
+	code, err := strconv.Atoi(disconnectErrCode)
+	if err != nil || strconv.Itoa(code) != disconnectErrCode {
+		return "unknown"
 	}
+	if (code < 1000 || code > 1016) && code != 4000 && code != 4001 {
+		return "unknown"
+	}
+	return disconnectErrCode
+}
+
+func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectEvent(eventType, disconnectErrCode, originClient string) {
 	mi.WebSocketReconnectCounter.With(prometheus.Labels{
 		"type":                eventType,
-		"disconnect_err_code": disconnectErrCode,
+		"disconnect_err_code": normalizeDisconnectErrCode(disconnectErrCode),
 		"origin_client":       originClient,
 	}).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectFailure(reason string, isRemote bool, disconnectErrCode, originClient string) {
-	if disconnectErrCode == "" {
-		disconnectErrCode = "unknown"
-	}
 	mi.WebSocketReconnectFailureCounter.With(prometheus.Labels{
 		"reason":              reason,
 		"is_remote":           strconv.FormatBool(isRemote),
-		"disconnect_err_code": disconnectErrCode,
+		"disconnect_err_code": normalizeDisconnectErrCode(disconnectErrCode),
 		"origin_client":       originClient,
 	}).Inc()
 }
@@ -2084,6 +2178,42 @@ func (mi *MetricsInterfaceImpl) IncrementUserIndexCounter() {
 
 func (mi *MetricsInterfaceImpl) IncrementChannelIndexCounter() {
 	mi.SearchChannelIndexCounter.Inc()
+}
+
+func (mi *MetricsInterfaceImpl) ObserveSearchBulkRequestDuration(backend string, elapsed float64) {
+	mi.SearchBulkRequestDuration.With(prometheus.Labels{"backend": backend}).Observe(elapsed)
+}
+
+func (mi *MetricsInterfaceImpl) IncrementSearchBulkTransportErrors(backend, errorClass string) {
+	mi.SearchBulkTransportErrors.With(prometheus.Labels{"backend": backend, "error_class": errorClass}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementSearchBulkInflightRequests(backend string) {
+	mi.SearchBulkInflightRequests.With(prometheus.Labels{"backend": backend}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) DecrementSearchBulkInflightRequests(backend string) {
+	mi.SearchBulkInflightRequests.With(prometheus.Labels{"backend": backend}).Dec()
+}
+
+func (mi *MetricsInterfaceImpl) AddSearchBulkItems(backend, result string, count int) {
+	mi.SearchBulkItems.With(prometheus.Labels{"backend": backend, "result": result}).Add(float64(count))
+}
+
+func (mi *MetricsInterfaceImpl) ObserveSearchIndexJobPhaseDuration(entity, phase string, elapsed float64) {
+	mi.SearchIndexJobPhaseDuration.With(prometheus.Labels{"entity": entity, "phase": phase}).Observe(elapsed)
+}
+
+func (mi *MetricsInterfaceImpl) AddSearchIndexJobDocs(entity, outcome string, count int) {
+	mi.SearchIndexJobDocs.With(prometheus.Labels{"entity": entity, "outcome": outcome}).Add(float64(count))
+}
+
+func (mi *MetricsInterfaceImpl) IncrementSearchIndexJobDBRetries(entity string) {
+	mi.SearchIndexJobDBRetries.With(prometheus.Labels{"entity": entity}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) ObserveSearchIndexJobDuration(outcome string, elapsed float64) {
+	mi.SearchIndexJobDuration.With(prometheus.Labels{"outcome": outcome}).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64) {

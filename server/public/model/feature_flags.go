@@ -28,9 +28,6 @@ type FeatureFlags struct {
 
 	NormalizeLdapDNs bool
 
-	// Enable WYSIWYG text editor
-	WysiwygEditor bool
-
 	MoveThreadsEnabled bool
 
 	NotificationMonitoring bool
@@ -101,10 +98,6 @@ type FeatureFlags struct {
 	// FEATURE_FLAG_REMOVAL: EnableAIRecaps - Remove this when GA is released
 	EnableAIRecaps bool
 
-	// FEATURE_FLAG_REMOVAL: IntegratedBoards - Remove this when GA is released
-	// Enable the Integrated Boards feature within Mattermost channels
-	IntegratedBoards bool
-
 	// FEATURE_FLAG_REMOVAL: EnableDocs - Remove this when GA is released
 	// Enable the Docs (spaces and pages) feature within Mattermost channels
 	EnableDocs bool
@@ -155,6 +148,13 @@ type FeatureFlags struct {
 	// it. A v3 group with this off keeps serving the v2 columns-and-attrs shape.
 	// It does not gate the conversion of stored settings, which runs regardless.
 	PropertyFieldPermissionsV3 bool
+
+	// Gates only adding a bounds rule or a write_once lock to a property field.
+	// Adding also needs PropertyFieldPermissionsV3 on; with it off, adding is
+	// refused whatever this flag says.
+	// Reading bounds, removing them and enforcing stored ones never depend on it,
+	// so turning it off never removes a protection.
+	PropertyFieldBounds bool
 
 	TeamMembershipAccessControl bool
 
@@ -220,6 +220,13 @@ type FeatureFlags struct {
 	// already linked keep their link, and their values stay sync-locked and
 	// untouched.
 	OpenIdAttributeSync bool
+
+	// FEATURE_FLAG_REMOVAL: SamlResponseXMLLimits - Remove this kill switch once
+	// the bound on SAML login responses is proven in production (MM-72158). When
+	// on, a SAML response whose XML, including its decrypted assertions, has too
+	// many elements or attributes, or too many encrypted assertions, is rejected
+	// before it is parsed.
+	SamlResponseXMLLimits bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -230,7 +237,6 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableSyncAllUsersForRemoteCluster = false
 	f.AppsEnabled = false
 	f.NormalizeLdapDNs = false
-	f.WysiwygEditor = false
 	f.MoveThreadsEnabled = false
 	f.NotificationMonitoring = true
 	f.AttributeValueMasking = true
@@ -260,8 +266,6 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.EnableAIRecaps = false
 
-	f.IntegratedBoards = false
-
 	f.EnableDocs = false
 
 	f.ProductRail = false
@@ -286,6 +290,8 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.PropertyFieldPermissionsV3 = true
 
+	f.PropertyFieldBounds = false
+
 	f.ChannelAttributes = true
 
 	f.ChannelAttributesRequired = false
@@ -305,6 +311,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableBrotliCompression = false
 
 	f.OpenIdAttributeSync = true
+
+	f.SamlResponseXMLLimits = true
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

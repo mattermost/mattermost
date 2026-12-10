@@ -6,9 +6,21 @@
 import memoizeOne from 'memoize-one';
 import {createElement, PureComponent, type JSX} from 'react';
 
+import {roundItemHeight} from './item_height';
 import ListItem from './list_item';
 
 const atBottomMargin = 10;
+
+// After a "center" scroll request (e.g. opening a permalink) the requested item is kept centered
+// while rows above it finish measuring (images, link previews, attachments). The hold ends on user
+// input or after this time.
+const centeredItemHoldMs = 30000;
+
+// Wait for the burst of row measurements (and any pending relative scroll correction) to settle
+// before re-centering.
+const recenterDebounceMs = 80;
+
+const userInteractionEvents = ['wheel', 'touchstart', 'mousedown', 'keydown'] as const;
 
 export type InitialScrollIndex = {
     index: number;
@@ -60,6 +72,15 @@ export interface DynamicVirtualizedListProps {
     loaderId?: string;
 }
 
+// The item that was last requested with align 'center' and is kept centered, see _recenterHeldItem.
+interface HeldItem {
+    id: string;
+    index: number;
+    offset: number;
+    since: number;
+    newestId: string;
+}
+
 interface State {
     scrollDirection: 'backward' | 'forward';
     scrolledToInitIndex: boolean;
@@ -77,9 +98,16 @@ interface ListMetadata {
     atBottom: boolean;
 }
 
+interface RenderedRow {
+    height: number;
+    startsAboveViewport: boolean;
+}
+
 interface DynamicVirtualizedListSnapshot {
     previousScrollTop: number;
     previousScrollHeight: number;
+    renderedRows?: Map<string, RenderedRow>;
+    wasAtBottom: boolean;
 }
 
 export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedListProps, State> {
@@ -97,8 +125,17 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     private _scrollByCorrection: number | null = null;
     private _keepScrollPosition = false;
     private _keepScrollToBottom = false;
+    private _scrollTopAfterResizeCorrection: number | null = null;
+
+    // Unrounded row heights and the part of the resize corrections that couldn't be applied to the whole pixel
+    // scroll position yet. Rows can have fractional heights (e.g. images scaled to the list width), so compensating
+    // with the rounded up sizes would be off by up to a pixel per resize, and that adds up over several resizes.
+    private _exactItemSizeMap: Partial<Record<string, number>> = {};
+    private _resizeCorrectionRemainder = 0;
     private _mountingCorrections = 0;
     private _correctedInstances = 0;
+    private _heldItem: HeldItem | null = null;
+    private _recenterTimer: ReturnType<typeof setTimeout> | null = null;
 
     static defaultProps = {
         itemData: undefined,
@@ -131,12 +168,23 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             } else if (scrollOffset) {
                 element.scrollTop = scrollOffset;
             }
+            this._scrollTopAfterResizeCorrection = null;
         }
 
         this._scrollCorrectionInProgress = false;
     };
 
     public scrollTo(scrollOffset: number, scrollByValue?: number, useAnimationFrame = false) {
+        this._syncHeldItem();
+
+        if (scrollByValue !== undefined && this._isCenteredItemHeld()) {
+            // A relative correction (e.g. for rows that were added above, requested by this list or by
+            // its parent) is applied in an animation frame, i.e. after the held item has been re-centered,
+            // and would move the list away from it again. The held item is re-centered instead.
+            this._recenterHeldItem();
+            return;
+        }
+
         this._scrollCorrectionInProgress = true;
         this.setState(
             (prevState) => ({
@@ -165,6 +213,12 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     }
 
     scrollToItem(index: number, align: string, offset = 0) {
+        this._scrollToItem(index, align, offset, false);
+    }
+
+    // Requests made by the list itself to keep the bottom (see _scrollToBottom) are internal. Unlike the
+    // requests made by the owner of the list, they do not end the hold of a centered item.
+    _scrollToItem(index: number, align: string, offset: number, internal: boolean) {
         const {scrollOffset} = this.state;
 
         //Ideally the below scrollTo works fine but firefox has 6px issue and stays 6px from bottom when corrected
@@ -172,6 +226,14 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         const element = this._outerRef;
         if (!element) {
             return;
+        }
+
+        if (align === 'center' && index >= 0) {
+            this._heldItem = {id: this.props.itemData[index], index, offset, since: Date.now(), newestId: this.props.itemData[0]};
+        } else if (!(internal && align === 'end')) {
+            // A newer request from the owner replaces the centered one. The list itself requests 'end'
+            // whenever it measures that it is at the bottom, which must not end the hold.
+            this._releaseCenteredItem();
         }
 
         if (index === 0 && align === 'end') {
@@ -199,6 +261,10 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     }
 
     componentDidMount() {
+        userInteractionEvents.forEach((eventName) => {
+            this._outerRef?.addEventListener(eventName, this._markUserInteracted, {passive: true});
+        });
+
         this._commitHook();
     }
 
@@ -206,21 +272,30 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         prevProps: DynamicVirtualizedListProps,
         prevState: State,
     ): DynamicVirtualizedListSnapshot | null {
-        if (prevState.localOlderPostsToRender[0] !== this.state.localOlderPostsToRender[0] ||
-            prevState.localOlderPostsToRender[1] !== this.state.localOlderPostsToRender[1]
-        ) {
-            const element = this._outerRef;
-
-            if (element) {
-                const previousScrollTop = element.scrollTop;
-                const previousScrollHeight = element.scrollHeight;
-                return {
-                    previousScrollTop,
-                    previousScrollHeight,
-                };
-            }
+        const element = this._outerRef;
+        if (!element) {
+            return null;
         }
-        return null;
+
+        const localOlderPostsToRenderChanged = prevState.localOlderPostsToRender[0] !== this.state.localOlderPostsToRender[0] ||
+            prevState.localOlderPostsToRender[1] !== this.state.localOlderPostsToRender[1];
+        const itemDataChanged = prevProps.itemData !== this.props.itemData && prevState.scrolledToInitIndex;
+        if (!localOlderPostsToRenderChanged && !itemDataChanged) {
+            return null;
+        }
+
+        // Only rows added or removed at the top change the size of rendered rows in the same commit (e.g. a post losing
+        // its header), and that's when the parent compensates for the change in scroll height
+        const rowsChangedAtTop = itemDataChanged &&
+            prevProps.itemData[0] === this.props.itemData[0] &&
+            (prevProps.itemData.length !== this.props.itemData.length || prevProps.itemData[prevProps.itemData.length - 1] !== this.props.itemData[this.props.itemData.length - 1]);
+
+        return {
+            previousScrollTop: element.scrollTop,
+            previousScrollHeight: element.scrollHeight,
+            renderedRows: rowsChangedAtTop ? this._getRenderedRows(prevProps.itemData, this._getScrollTopBeforeResize(element)) : undefined,
+            wasAtBottom: prevProps.height + element.scrollTop >= this._listMetaData.totalMeasuredSize - atBottomMargin,
+        };
     }
 
     componentDidUpdate(
@@ -259,7 +334,11 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
 
         this._commitHook();
         if (prevProps.itemData !== this.props.itemData) {
+            if (snapshot?.renderedRows) {
+                this._applyResizesFromDataChange(snapshot.renderedRows, snapshot.wasAtBottom);
+            }
             this._dataChange();
+            this._syncHeldItem();
         }
 
         if (prevProps.height !== this.props.height) {
@@ -295,6 +374,15 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         if (this._scrollByCorrection) {
             window.cancelAnimationFrame(this._scrollByCorrection);
         }
+
+        if (this._recenterTimer) {
+            clearTimeout(this._recenterTimer);
+            this._recenterTimer = null;
+        }
+
+        userInteractionEvents.forEach((eventName) => {
+            this._outerRef?.removeEventListener(eventName, this._markUserInteracted);
+        });
     }
 
     _callOnItemsRendered = memoizeOne((overscanStartIndex, overscanStopIndex, visibleStartIndex, visibleStopIndex) =>
@@ -416,14 +504,81 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         }
     };
 
+    _getRenderedRows = (itemData: string[], scrollTop: number) => {
+        const renderedRows = new Map<string, RenderedRow>();
+        const rows = this._innerRef?.children;
+        if (!rows || rows.length !== itemData.length) {
+            return renderedRows;
+        }
+
+        const {itemOffsetMap} = this._listMetaData;
+
+        // Rows are rendered in reverse order and only rendered items are list items, the rest are spacers
+        for (let i = 0; i < rows.length; i++) {
+            if (rows[i].getAttribute('role') === 'listitem') {
+                const key = itemData[itemData.length - 1 - i];
+                const offset = itemOffsetMap[key];
+                renderedRows.set(key, {
+                    height: rows[i].getBoundingClientRect().height,
+                    startsAboveViewport: offset !== undefined && offset < scrollTop,
+                });
+            }
+        }
+        return renderedRows;
+    };
+
+    // Rows can resize in the same commit that changes the data (e.g. a post losing its header when older posts are
+    // prepended). That resize is already included in the scroll position compensation done for the data change, so
+    // the row's final size is recorded here to keep _handleNewMeasurements from compensating for it a second time.
+    // A resize from before the commit that wasn't observed yet isn't part of that compensation, and since the
+    // observer may never report it once the row is back at its measured size, it's compensated for here.
+    _applyResizesFromDataChange = (rowsBeforeChange: Map<string, RenderedRow>, wasAtBottom: boolean) => {
+        const {itemSizeMap} = this._listMetaData;
+        const rowsAfterChange = this._getRenderedRows(this.props.itemData, 0);
+        let resized = false;
+        let unobservedResizeAbove = 0;
+
+        for (const [key, rowAfterChange] of rowsAfterChange) {
+            const rowBeforeChange = rowsBeforeChange.get(key);
+            const measuredSize = itemSizeMap[key];
+            if (!rowBeforeChange || !measuredSize || rowAfterChange.height === rowBeforeChange.height) {
+                continue;
+            }
+
+            if (rowBeforeChange.startsAboveViewport) {
+                unobservedResizeAbove += rowBeforeChange.height - (this._exactItemSizeMap[key] ?? measuredSize);
+            }
+
+            this._exactItemSizeMap[key] = rowAfterChange.height;
+
+            const sizeAfterChange = roundItemHeight(rowAfterChange.height);
+            if (sizeAfterChange !== measuredSize) {
+                itemSizeMap[key] = sizeAfterChange;
+                resized = true;
+            }
+        }
+
+        this._generateOffsetMeasurements();
+
+        if (wasAtBottom && this.props.correctScrollToBottom) {
+            if (resized || unobservedResizeAbove) {
+                this.scrollToItem(0, 'end');
+            }
+            return;
+        }
+
+        const element = this._outerRef;
+        if (unobservedResizeAbove && element) {
+            this._compensateResizeAbove(element, this._getScrollTopBeforeResize(element), unobservedResizeAbove);
+        }
+    };
+
     _heightChange = (prevHeight: number, prevOffset: number) => {
         const wasAtBottom =
             prevOffset + prevHeight >=
             this._listMetaData.totalMeasuredSize - atBottomMargin;
 
-        if (wasAtBottom) {
-            this.scrollToItem(0, 'end');
-        }
+        this._keepBottomOrHeldItem(wasAtBottom);
     };
 
     _widthChange = (prevHeight: number, prevOffset: number) => {
@@ -431,9 +586,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             prevOffset + prevHeight >=
             this._listMetaData.totalMeasuredSize - atBottomMargin;
 
-        if (wasAtBottom) {
-            this.scrollToItem(0, 'end');
-        }
+        this._keepBottomOrHeldItem(wasAtBottom);
     };
 
     // Lazily create and cache item styles while scrolling,
@@ -515,6 +668,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         const element = this._outerRef;
         if (element) {
             element.scrollTop = scrollOffset;
+            this._scrollTopAfterResizeCorrection = null;
             this._scrollCorrectionInProgress = false;
             this._correctedInstances = 0;
             this._mountingCorrections = 0;
@@ -543,7 +697,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         }
     };
 
-    _handleNewMeasurements = (key: string, newSize: number, forceScrollCorrection: boolean) => {
+    _handleNewMeasurements = (key: string, newSize: number, forceScrollCorrection: boolean, exactNewSize = newSize) => {
         const {itemSizeMap} = this._listMetaData;
         const {itemData} = this.props;
         const index = itemData.findIndex((item) => item === key);
@@ -553,6 +707,8 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         // Handle this edge case to prevent NaN values from breaking styles.
         // Slow scrolling back over these skipped rows will adjust their sizes.
         const oldSize = itemSizeMap[key] || 0;
+        const exactOldSize = this._exactItemSizeMap[key] ?? oldSize;
+        this._exactItemSizeMap[key] = exactNewSize;
         if (oldSize === newSize) {
             return;
         }
@@ -569,8 +725,20 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             return;
         }
 
+        const previousScrollTop = this._getScrollTopBeforeResize(element);
+
+        // This also releases the hold when the row that is measured is a new message below the held item.
+        this._syncHeldItem();
+        if (this._isCenteredItemHeld()) {
+            // A "center" request is still being honored: keep the item centered instead of
+            // applying the keep-at-bottom or relative corrections below.
+            this._generateOffsetMeasurements();
+            this._recenterHeldItem();
+            return;
+        }
+
         const wasAtBottom =
-            this.props.height + element.scrollTop >=
+            this.props.height + previousScrollTop >=
             this._listMetaData.totalMeasuredSize - atBottomMargin;
 
         if (
@@ -578,7 +746,12 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             this.props.correctScrollToBottom
         ) {
             this._generateOffsetMeasurements();
-            this.scrollToItem(0, 'end');
+            this._scrollToBottom();
+
+            // scrollToItem only scrolls once the state update is applied, which some browsers (e.g. Safari) do after
+            // the next frame. Rows resizing before that must still see the list at the bottom, otherwise they're
+            // compensated for from the old position and the list ends up above the bottom.
+            this._scrollTopAfterResizeCorrection = Math.max(0, element.scrollHeight - this.props.height);
             this.forceUpdate();
             return;
         }
@@ -620,7 +793,168 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             return;
         }
 
+        const [, , visibleStartIndex] = this._getRangeToRender(previousScrollTop);
         this._generateOffsetMeasurements();
+
+        // Rows are in normal flow and overflow-anchor is disabled, so when an already measured row above
+        // the viewport resizes (e.g. an image finishes loading), the visible rows have to be held in place.
+        // Rows measured for the first time are skipped since prepended rows are compensated for separately.
+        if (oldSize && index > visibleStartIndex) {
+            this._compensateResizeAbove(element, previousScrollTop, exactNewSize - exactOldSize);
+        }
+    };
+
+    _compensateResizeAbove = (element: HTMLDivElement, previousScrollTop: number, exactSizeChange: number) => {
+        const correction = exactSizeChange + this._resizeCorrectionRemainder;
+        const roundedCorrection = Math.round(correction);
+        this._resizeCorrectionRemainder = correction - roundedCorrection;
+
+        const scrollTop = Math.max(0, previousScrollTop + roundedCorrection);
+        element.scrollTop = scrollTop;
+        this._scrollTopAfterResizeCorrection = scrollTop;
+    };
+
+    // The browser clamps scrollTop when the content shrinks, before resizes are observed. In that case and when
+    // an earlier correction hasn't been reported by a scroll event yet, element.scrollTop is not the position the
+    // user was at before the resize.
+    _getScrollTopBeforeResize = (element: HTMLDivElement) => {
+        if (this._scrollTopAfterResizeCorrection !== null) {
+            return this._scrollTopAfterResizeCorrection;
+        }
+
+        const clampedToBottom = element.scrollHeight - this.props.height - element.scrollTop <= 1;
+        if (clampedToBottom && this.state.scrollOffset > element.scrollTop) {
+            return this.state.scrollOffset;
+        }
+
+        return element.scrollTop;
+    };
+
+    _markUserInteracted = () => {
+        this._releaseCenteredItem();
+    };
+
+    _scrollToBottom = () => {
+        this._scrollToItem(0, 'end', 0, true);
+    };
+
+    // All the state of the held item lives in _heldItem, and clearing it also cancels the pending re-center.
+    _releaseCenteredItem = () => {
+        this._heldItem = null;
+
+        if (this._recenterTimer) {
+            clearTimeout(this._recenterTimer);
+            this._recenterTimer = null;
+        }
+    };
+
+    // Called once at each entry point (scrollTo, measurements, size and data changes) before the hold is read:
+    // refreshes the remembered index and releases the hold if it has expired, if the item is no longer in the
+    // list, or if a new message arrived and the item is too close to the bottom to be centered anyway.
+    // The other helpers only read the hold.
+    _syncHeldItem = () => {
+        const held = this._heldItem;
+        if (!held) {
+            return;
+        }
+
+        if ((Date.now() - held.since) >= centeredItemHoldMs) {
+            this._releaseCenteredItem();
+            return;
+        }
+
+        // The remembered index is checked first so that the list is only searched when rows were added or removed.
+        const {itemData} = this.props;
+        if (itemData[held.index] !== held.id) {
+            held.index = itemData.indexOf(held.id);
+            if (held.index < 0) {
+                this._releaseCenteredItem();
+                return;
+            }
+        }
+
+        // Only a change of the newest message is looked at. It is remembered after each check, so the next
+        // check is only triggered by the next new message. A row that is not measured yet is waited for: new
+        // rows are measured from the oldest to the newest, so once the newest is measured all of them are.
+        const newestId = itemData[0];
+        if (newestId === held.newestId || !this._listMetaData.itemSizeMap[newestId]) {
+            return;
+        }
+
+        // The previous newest message must still be in the list below the new one. If it was removed, nothing
+        // new arrived below the held item.
+        if (itemData.indexOf(held.newestId) > 0 && this._isHeldItemNearBottom()) {
+            this._releaseCenteredItem();
+            return;
+        }
+
+        held.newestId = newestId;
+    };
+
+    _isCenteredItemHeld = () => {
+        return this._heldItem !== null;
+    };
+
+    // True if the held item can no longer be centered: less than (list height - item height) / 2 is below it.
+    // The size below is summed from the measured row sizes instead of totalMeasuredSize, because that total
+    // does not include a new row until the offsets are generated again.
+    _isHeldItemNearBottom = () => {
+        const held = this._heldItem;
+        if (!held) {
+            return false;
+        }
+
+        const {itemSizeMap} = this._listMetaData;
+        const {itemData, height} = this.props;
+
+        let sizeBelow = 0;
+        for (let i = 0; i < held.index; i++) {
+            sizeBelow += itemSizeMap[itemData[i]] || 0;
+        }
+
+        return sizeBelow < ((height - (itemSizeMap[held.id] || 0)) / 2) + held.offset;
+    };
+
+    // The one place that decides between keeping the held item centered and keeping the bottom.
+    _keepBottomOrHeldItem = (atBottom: boolean) => {
+        this._syncHeldItem();
+
+        if (this._isCenteredItemHeld()) {
+            this._recenterHeldItem();
+        } else if (atBottom) {
+            this._scrollToBottom();
+        }
+    };
+
+    // Re-centers the held item once the measurements have settled.
+    // This intentionally writes the absolute offset to scrollTop instead of going through scrollTo():
+    // scrollTo() is also used for relative corrections (scrollBy), and several queued calls would
+    // be applied on top of each other.
+    _recenterHeldItem = () => {
+        if (!this._isCenteredItemHeld()) {
+            return;
+        }
+
+        if (this._recenterTimer) {
+            clearTimeout(this._recenterTimer);
+        }
+
+        this._recenterTimer = setTimeout(() => {
+            this._recenterTimer = null;
+
+            this._syncHeldItem();
+
+            const element = this._outerRef;
+            const held = this._heldItem;
+            if (!element || !held) {
+                return;
+            }
+
+            const offset = getOffsetForIndexAndAlignment(this.props, held.index, 'center', element.scrollTop, this._listMetaData) + held.offset;
+            if (Number.isFinite(offset) && Math.abs(element.scrollTop - offset) > 1) {
+                element.scrollTop = offset;
+            }
+        }, recenterDebounceMs);
     };
 
     _onItemRowUnmount = (itemId: string, index: number) => {
@@ -632,6 +966,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         if (!doesItemExist) {
             delete this._listMetaData.itemSizeMap[itemId];
             delete this._listMetaData.itemOffsetMap[itemId];
+            delete this._exactItemSizeMap[itemId];
             const element = this._outerRef;
             if (!element) {
                 return;
@@ -643,9 +978,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
 
             this._generateOffsetMeasurements();
 
-            if (atBottom) {
-                this.scrollToItem(0, 'end');
-            }
+            this._keepBottomOrHeldItem(atBottom);
 
             this.forceUpdate();
         }
@@ -656,6 +989,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             return;
         }
         const {scrollTop, scrollHeight} = event.currentTarget;
+        this._scrollTopAfterResizeCorrection = null;
         if (this._scrollCorrectionInProgress) {
             if (this.state.scrollUpdateWasRequested) {
                 this.setState(() => ({

@@ -5,12 +5,16 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -868,6 +872,47 @@ func TestPublishPropertyFieldEvent_OptionsWithheld(t *testing.T) {
 	})
 }
 
+// TestPublishPropertyFieldEvent_BoundsWithheld covers the bounds and mutability
+// a field broadcast carries: neither, because the event reaches every connected
+// client, v2 included, and has no caller to shape the payload for.
+func TestPublishPropertyFieldEvent_BoundsWithheld(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	groupID := registerTestPropertyGroup(t, th)
+
+	field := &model.PropertyField{
+		ID:         model.NewId(),
+		GroupID:    groupID,
+		Name:       "broadcast_" + model.NewId(),
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Bounds:     model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}},
+		Mutability: model.PropertyFieldMutabilityWriteOnce,
+	}
+
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPropertyFieldUpdated})
+	defer closeWS()
+
+	th.App.publishPropertyFieldEvent(th.Context, model.WebsocketEventPropertyFieldUpdated, field, "")
+
+	select {
+	case event := <-messages:
+		raw, ok := event.GetData()["property_field"].(string)
+		require.True(t, ok, "event carries no property_field payload")
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal([]byte(raw), &payload))
+		require.Equal(t, field.ID, payload["id"])
+		assert.NotContains(t, payload, "bounds")
+		assert.NotContains(t, payload, "mutability")
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "the property_field_updated event was not published")
+	}
+
+	assert.NotNil(t, field.Bounds, "publishing must not mutate the field passed in")
+	assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, field.Mutability)
+}
+
 func TestGetPropertyField(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -1426,7 +1471,7 @@ func TestPropertyFieldAccessControlSignalling(t *testing.T) {
 
 		mockACS.On("InvalidateAllPolicyCaches", mock.Anything).Return().Once()
 
-		th.App.propertyFieldOptionsChanged(th.Context, groupID, model.NewId(), "")
+		th.App.propertyFieldOptionsChanged(th.Context, groupID, model.NewId(), "", false)
 
 		mockACS.AssertExpectations(t)
 		mockACS.AssertNotCalled(t, "OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything)
@@ -2080,6 +2125,350 @@ func TestDeletePropertyFieldSAMLMapped(t *testing.T) {
 	require.Nil(t, th.App.DeletePropertyField(syncCtx, group.ID, created.ID, false, ""))
 }
 
+// TestRemovingOptionsRefreshesAttributeViews pins that every write soft-deleting options of a field
+// the attribute views read refreshes them before returning (MM-71837). The views project a held
+// option by name until refreshed, so without this a removed option keeps granting until the next
+// periodic refresh. Each subtest reads the store directly, with no throttle in between.
+func TestRemovingOptionsRefreshesAttributeViews(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	// The user attribute cache in front of the view is only dropped while ABAC is on.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
+	})
+
+	groupID := registerTestPropertyGroup(t, th)
+
+	newSelectField := func(t *testing.T, objectType string) (*model.PropertyField, []string) {
+		t.Helper()
+		created, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "select_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			ObjectType: objectType,
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"name": "kept"},
+					map[string]any{"name": "removed"},
+				},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+		ids, ok := optionIDs(created)
+		require.True(t, ok)
+		require.Len(t, ids, 2)
+		return created, ids
+	}
+
+	hold := func(t *testing.T, field *model.PropertyField, targetID, optionID string) {
+		t.Helper()
+		value, err := json.Marshal(optionID)
+		require.NoError(t, err)
+		_, err = th.App.Srv().Store().PropertyValue().Create(&model.PropertyValue{
+			TargetID:   targetID,
+			TargetType: field.ObjectType,
+			GroupID:    groupID,
+			FieldID:    field.ID,
+			Value:      value,
+		})
+		require.NoError(t, err)
+		require.NoError(t, th.App.Srv().Store().Attributes().RefreshAttributes())
+		th.App.Srv().Store().Attributes().ClearUserAttributesCache()
+	}
+
+	projected := func(t *testing.T, field *model.PropertyField, targetID string) (any, bool) {
+		t.Helper()
+		subject, err := th.App.Srv().Store().Attributes().GetSubject(th.Context, targetID, groupID, field.ObjectType)
+		if _, notFound := errors.AsType[*store.ErrNotFound](err); notFound {
+			return nil, false
+		}
+		require.NoError(t, err)
+		value, ok := subject.Attributes[field.Name]
+		return value, ok
+	}
+
+	t.Run("deleting a held option", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeUser)
+		hold(t, field, th.BasicUser.Id, ids[1])
+		value, ok := projected(t, field, th.BasicUser.Id)
+		require.True(t, ok)
+		require.Equal(t, "removed", value)
+
+		_, appErr := th.App.DeletePropertyFieldOptions(th.Context, groupID, field.ID, []string{ids[1]}, "")
+		require.Nil(t, appErr)
+
+		_, ok = projected(t, field, th.BasicUser.Id)
+		assert.False(t, ok, "the attribute holding the deleted option should be gone from the user view")
+	})
+
+	t.Run("a field write whose option list leaves the held option out", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeUser)
+		hold(t, field, th.BasicUser2.Id, ids[1])
+
+		field.Attrs[model.PropertyFieldAttributeOptions] = []any{map[string]any{"id": ids[0], "name": "kept"}}
+		_, _, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+
+		_, ok := projected(t, field, th.BasicUser2.Id)
+		assert.False(t, ok, "the attribute holding the dropped option should be gone from the user view")
+	})
+
+	t.Run("a field write by a caller who may change the options but not read them", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeUser)
+		field.Permissions = &model.Permissions{Restrictions: &model.Restrictions{
+			Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			Option: model.ReadWrite{Read: model.PermissionLevelSysadmin, Write: model.PermissionLevelMember},
+			Value:  model.ReadWrite{Read: model.PermissionLevelSysadmin, Write: model.PermissionLevelSysadmin},
+		}}
+		_, _, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+		user := th.CreateUser(t)
+		hold(t, field, user.Id, ids[1])
+
+		caller := th.emptyContextWithCallerID(th.BasicUser.Id)
+		read, appErr := th.App.GetPropertyField(caller, groupID, field.ID)
+		require.Nil(t, appErr)
+		readIDs, ok := optionIDs(read)
+		require.True(t, ok)
+		require.Empty(t, readIDs, "the caller should be shown the field without its options")
+
+		_, _, appErr = th.App.UpdatePropertyFields(caller, groupID, []*model.PropertyField{read}, false, "")
+		require.Nil(t, appErr)
+
+		stored, err := th.App.Srv().Store().PropertyField().Get(th.Context, groupID, field.ID)
+		require.NoError(t, err)
+		storedIDs, ok := optionIDs(stored)
+		require.True(t, ok)
+		require.Empty(t, storedIDs, "writing back the empty list should have removed the options")
+
+		_, ok = projected(t, field, user.Id)
+		assert.False(t, ok, "the attribute holding the removed option should be gone from the user view")
+	})
+
+	t.Run("a type change to text that clears the held value", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeUser)
+		user := th.CreateUser(t)
+		hold(t, field, user.Id, ids[1])
+		value, ok := projected(t, field, user.Id)
+		require.True(t, ok)
+		require.Equal(t, "removed", value)
+
+		field.Type = model.PropertyFieldTypeText
+		delete(field.Attrs, model.PropertyFieldAttributeOptions)
+		_, cleared, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+		require.Equal(t, []string{field.ID}, cleared)
+
+		_, ok = projected(t, field, user.Id)
+		assert.False(t, ok, "the cleared attribute should be gone from the user view")
+	})
+
+	t.Run("a type change that keeps the options but clears the held value", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeChannel)
+		channel := th.CreateChannel(t, th.BasicTeam)
+		hold(t, field, channel.Id, ids[1])
+
+		field.Type = model.PropertyFieldTypeMultiselect
+		_, cleared, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+		require.Equal(t, []string{field.ID}, cleared)
+
+		_, ok := projected(t, field, channel.Id)
+		assert.False(t, ok, "the cleared attribute should be gone from the channel view")
+	})
+
+	t.Run("deleting a held option of a channel field", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeChannel)
+		hold(t, field, th.BasicChannel.Id, ids[1])
+
+		_, appErr := th.App.DeletePropertyFieldOptions(th.Context, groupID, field.ID, []string{ids[1]}, "")
+		require.Nil(t, appErr)
+
+		_, ok := projected(t, field, th.BasicChannel.Id)
+		assert.False(t, ok, "the attribute holding the deleted option should be gone from the channel view")
+	})
+
+	t.Run("deleting the field", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeChannel)
+		channel := th.CreateChannel(t, th.BasicTeam)
+		hold(t, field, channel.Id, ids[0])
+
+		require.Nil(t, th.App.DeletePropertyField(th.Context, groupID, field.ID, false, ""))
+
+		_, ok := projected(t, field, channel.Id)
+		assert.False(t, ok, "the deleted field should be gone from the channel view")
+	})
+
+	t.Run("deleting the field while a replica still reads it as text", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeChannel)
+		channel := th.CreateChannel(t, th.BasicTeam)
+		hold(t, field, channel.Id, ids[0])
+		th.App.Srv().PropertyService().AddHook(&replicaBeforeOptionsHook{fieldID: field.ID})
+
+		require.Nil(t, th.App.DeletePropertyField(th.Context, groupID, field.ID, false, ""))
+
+		_, ok := projected(t, field, channel.Id)
+		assert.False(t, ok, "the deleted field should be gone from the channel view")
+	})
+}
+
+// replicaBeforeOptionsHook answers a read of the field that is not pinned to the primary with the
+// field typed as text, as a replica that has not yet seen its change to select would.
+type replicaBeforeOptionsHook struct {
+	properties.BasePropertyHook
+	fieldID string
+}
+
+func (h *replicaBeforeOptionsHook) PostGetPropertyField(rctx request.CTX, field *model.PropertyField) (*model.PropertyField, error) {
+	if field == nil || field.ID != h.fieldID || store.HasMaster(rctx.Context()) {
+		return field, nil
+	}
+	stale := *field
+	stale.Type = model.PropertyFieldTypeText
+	return &stale, nil
+}
+
+// optionAddingHook runs add once, the first time the field is updated. Pre-update hooks run after
+// App.UpdatePropertyFields has read the field and before the property service reads it again,
+// which is where a concurrent option change lands.
+type optionAddingHook struct {
+	properties.BasePropertyHook
+	fieldID string
+	add     func()
+	once    sync.Once
+}
+
+func (h *optionAddingHook) PreUpdatePropertyFields(_ request.CTX, _ string, fields []*model.PropertyField) ([]*model.PropertyField, error) {
+	for _, field := range fields {
+		if field.ID == h.fieldID {
+			h.once.Do(h.add)
+		}
+	}
+	return fields, nil
+}
+
+// TestUpdatePropertyFieldsConflictsWithAnOptionAddedSinceItsRead pins the race in the option
+// comparison of UpdatePropertyFields (MM-71837). An option added after the app read the field and
+// dropped by the write is missing from the before-state the comparison sees, so the refresh would
+// be skipped and the views would keep projecting the dropped option.
+func TestUpdatePropertyFieldsConflictsWithAnOptionAddedSinceItsRead(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	// The user attribute cache in front of the view is only dropped while ABAC is on.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
+	})
+
+	groupID := registerTestPropertyGroup(t, th)
+	ss := th.App.Srv().Store()
+
+	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		GroupID:    groupID,
+		Name:       "select_" + model.NewId(),
+		Type:       model.PropertyFieldTypeSelect,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		Attrs: model.StringInterface{
+			model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "kept"}},
+		},
+	}, false, "")
+	require.Nil(t, appErr)
+	keptIDs, ok := optionIDs(field)
+	require.True(t, ok)
+	require.Len(t, keptIDs, 1)
+
+	added := &model.PropertyFieldOption{ID: model.NewId(), Name: "added"}
+	th.App.Srv().PropertyService().AddHook(&optionAddingHook{fieldID: field.ID, add: func() {
+		require.NoError(t, ss.PropertyField().MutateOptions(groupID, field.ID, 0, []*model.PropertyFieldOption{added}, nil, nil))
+		value, err := json.Marshal(added.ID)
+		require.NoError(t, err)
+		_, err = ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   th.BasicUser.Id,
+			TargetType: field.ObjectType,
+			GroupID:    groupID,
+			FieldID:    field.ID,
+			Value:      value,
+		})
+		require.NoError(t, err)
+		require.NoError(t, ss.Attributes().RefreshAttributes())
+		ss.Attributes().ClearUserAttributesCache()
+	}})
+
+	projected := func(t *testing.T) (any, bool) {
+		t.Helper()
+		subject, err := ss.Attributes().GetSubject(th.Context, th.BasicUser.Id, groupID, field.ObjectType)
+		if _, notFound := errors.AsType[*store.ErrNotFound](err); notFound {
+			return nil, false
+		}
+		require.NoError(t, err)
+		value, held := subject.Attributes[field.Name]
+		return value, held
+	}
+
+	keepOnly := func(field *model.PropertyField) {
+		field.Attrs[model.PropertyFieldAttributeOptions] = []any{map[string]any{"id": keptIDs[0], "name": "kept"}}
+	}
+
+	keepOnly(field)
+	_, _, appErr = th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+	require.NotNil(t, appErr, "a write judged on a read that predates the added option must not replace it")
+	assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+
+	current, appErr := th.App.GetPropertyField(th.Context, groupID, field.ID)
+	require.Nil(t, appErr)
+	currentIDs, ok := optionIDs(current)
+	require.True(t, ok)
+	assert.ElementsMatch(t, []string{keptIDs[0], added.ID}, currentIDs, "the conflicting write should have left the options alone")
+	value, ok := projected(t)
+	require.True(t, ok)
+	assert.Equal(t, "added", value)
+
+	// A retry reads the added option, so dropping it is seen and refreshes the view.
+	keepOnly(current)
+	_, _, appErr = th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{current}, false, "")
+	require.Nil(t, appErr)
+	_, ok = projected(t)
+	assert.False(t, ok, "the attribute holding the dropped option should be gone from the user view")
+}
+
+func TestDropsOptions(t *testing.T) {
+	withOptions := func(ids ...string) *model.PropertyField {
+		options := make([]any, 0, len(ids))
+		for _, id := range ids {
+			options = append(options, map[string]any{"id": id, "name": id})
+		}
+		return &model.PropertyField{
+			Type:  model.PropertyFieldTypeSelect,
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: options},
+		}
+	}
+	withheld := &model.PropertyField{
+		Type:  model.PropertyFieldTypeSelect,
+		Attrs: model.StringInterface{model.PropertyFieldAttributeOptionsOmitted: true},
+	}
+	text := &model.PropertyField{Type: model.PropertyFieldTypeText}
+
+	for _, tc := range []struct {
+		name                    string
+		incoming, before, after *model.PropertyField
+		want                    bool
+	}{
+		{"an option left out of the list", withOptions("a"), withOptions("a", "b"), withOptions("a"), true},
+		{"every option kept, one added", withOptions("a", "b", "c"), withOptions("a", "b"), withOptions("a", "b", "c"), false},
+		{"a write carrying no option list", withheld, withOptions("a", "b"), withOptions("a", "b"), false},
+		{"a write to a type without options", text, withOptions("a", "b"), text, false},
+		{"a withheld list before the write cannot be compared", withOptions("a"), withheld, withOptions("a"), true},
+		{"a field that was not read before the write", withOptions("a"), nil, withOptions("a"), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, dropsOptions(tc.incoming, tc.before, tc.after))
+		})
+	}
+}
+
 func TestCheckRequiredAttributeTransitionStaleRequiredRead(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
@@ -2112,4 +2501,47 @@ func TestCheckRequiredAttributeTransitionStaleRequiredRead(t *testing.T) {
 	var conflict *model.AppError
 	require.ErrorAs(t, err, &conflict)
 	assert.Equal(t, "api.property_field.required.channels_missing_values.app_error", conflict.Id)
+}
+
+// The per-target cap for post attributes is configured in server.go, and nothing in the
+// properties package covers that wiring: a limit registered against the wrong group, or
+// added to the hook after AddHook, would leave every test there passing. This exercises the
+// real group and the real constant through the app layer.
+func TestCreatePropertyField_PostAttributesPerTargetLimit(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.PostAttributesPropertyGroupName)
+	require.Nil(t, appErr)
+
+	makeField := func(targetID string) *model.PropertyField {
+		return &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "attr-" + model.NewId(),
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypePost,
+			TargetType: string(model.PropertyFieldTargetLevelChannel),
+			TargetID:   targetID,
+		}
+	}
+
+	channelID := model.NewId()
+	for i := range model.PostAttributesMaxFieldsPerTarget {
+		_, appErr = th.App.CreatePropertyField(th.Context, makeField(channelID), false, "")
+		require.Nil(t, appErr, "field %d of %d should be allowed", i+1, model.PostAttributesMaxFieldsPerTarget)
+	}
+
+	t.Run("rejects the field past the cap", func(t *testing.T) {
+		_, appErr := th.App.CreatePropertyField(th.Context, makeField(channelID), false, "")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.property_field.create.target_limit_reached.app_error", appErr.Id)
+		// Not 500: the caller asked for something the server can explain, so the sentinel
+		// must be mapped in mapPropertyServiceError.
+		assert.Equal(t, http.StatusUnprocessableEntity, appErr.StatusCode)
+	})
+
+	t.Run("a full channel does not consume another channel's allowance", func(t *testing.T) {
+		_, appErr := th.App.CreatePropertyField(th.Context, makeField(model.NewId()), false, "")
+		require.Nil(t, appErr)
+	})
 }

@@ -109,7 +109,7 @@ describe('components/admin_console/permission_schemes_settings/guest_permissions
             });
         });
 
-        [LicenseSkus.Starter, LicenseSkus.E10].forEach((sku) => {
+        [LicenseSkus.Starter].forEach((sku) => {
             test(`should include all default permissions without group mentions for ${sku}`, () => {
                 renderWithContext(
                     <GuestPermissionsTree

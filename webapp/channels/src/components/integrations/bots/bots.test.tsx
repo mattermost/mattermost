@@ -5,6 +5,8 @@ import React from 'react';
 
 import type {Bot} from '@mattermost/types/bots';
 
+import {Client4} from 'mattermost-redux/client';
+
 import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {getHistory} from 'utils/browser_history';
 import {TestHelper} from 'utils/test_helper';
@@ -12,6 +14,8 @@ import {TestHelper} from 'utils/test_helper';
 import type {BotCreateWarnings} from './bot_create_warnings';
 import {BOT_CREATE_WARNINGS_PARAM, serializeBotCreateWarnings} from './bot_create_warnings';
 import Bots from './bots';
+
+import ConnectedBots from './index';
 
 const TITLE = 'Bot account created, but some settings were not saved';
 const TOKEN = "An access token could not be created. Create one from this bot's Create New Token option, or ask a System Admin if you don't have permission.";
@@ -425,6 +429,147 @@ describe('components/integrations/bots/Bots', () => {
         const managedByDiv = container.querySelector('.light.small');
         expect(managedByDiv).toBeInTheDocument();
         expect(managedByDiv!.textContent).toContain('owner1');
+    });
+
+    describe('counts', () => {
+        const renderBots = (botList: Bot[], owners: Record<string, ReturnType<typeof TestHelper.getUserMock>> = {}) => {
+            const bots: Record<string, Bot> = {};
+            const users: Record<string, ReturnType<typeof TestHelper.getUserMock>> = {};
+            for (const bot of botList) {
+                bots[bot.user_id] = bot;
+                users[bot.user_id] = TestHelper.getUserMock({id: bot.user_id});
+            }
+
+            return renderWithContext(
+                <Bots
+                    bots={bots}
+                    team={team}
+                    accessTokens={{}}
+                    owners={owners}
+                    users={users}
+                    actions={{...actions, loadBots: jest.fn().mockResolvedValue({data: botList})}}
+                    appsEnabled={false}
+                    appsBotIDs={[]}
+                    maxLifetimeDays={0}
+                />,
+            );
+        };
+
+        const mixedBots = [
+            TestHelper.getBotMock({user_id: '1', username: 'alpha', display_name: 'Alpha', delete_at: 0}),
+            TestHelper.getBotMock({user_id: '2', username: 'beta', display_name: 'Beta', delete_at: 0}),
+            TestHelper.getBotMock({user_id: '3', username: 'gamma', display_name: 'Gamma', delete_at: 0}),
+            TestHelper.getBotMock({user_id: '4', username: 'alphaold', display_name: 'Alpha Old', delete_at: 1000}),
+            TestHelper.getBotMock({user_id: '5', username: 'delta', display_name: 'Delta', delete_at: 1000}),
+        ];
+
+        it('shows the total, enabled and disabled counts without a paging footer', async () => {
+            renderBots(mixedBots);
+
+            expect(await screen.findByText('5 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('Enabled (3)')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (2)')).toBeInTheDocument();
+            expect(screen.queryByText('1 - 1 of 1')).not.toBeInTheDocument();
+        });
+
+        it('counts only the bots that match the search', async () => {
+            renderBots(mixedBots);
+            await screen.findByText('5 bot accounts');
+
+            await userEvent.type(screen.getByRole('searchbox'), 'alpha');
+
+            expect(screen.getByText('2 of 5 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('Enabled (1)')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (1)')).toBeInTheDocument();
+            expect(screen.queryByText(/Beta \(@beta\)/)).not.toBeInTheDocument();
+        });
+
+        it('hides the heading of a section the search leaves empty', async () => {
+            renderBots(mixedBots);
+            await screen.findByText('5 bot accounts');
+
+            await userEvent.type(screen.getByRole('searchbox'), 'delta');
+
+            expect(screen.getByText('1 of 5 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (1)')).toBeInTheDocument();
+            expect(screen.queryByText(/^Enabled/)).not.toBeInTheDocument();
+
+            await userEvent.clear(screen.getByRole('searchbox'));
+            await userEvent.type(screen.getByRole('searchbox'), 'gamma');
+
+            expect(screen.getByText('1 of 5 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('Enabled (1)')).toBeInTheDocument();
+            expect(screen.queryByText(/^Disabled/)).not.toBeInTheDocument();
+        });
+
+        it('matches the search against the owner username', async () => {
+            const owner = TestHelper.getUserMock({id: 'owner', username: 'zoe'});
+            renderBots(mixedBots, {2: owner, 5: owner});
+            await screen.findByText('5 bot accounts');
+
+            await userEvent.type(screen.getByRole('searchbox'), 'zoe');
+
+            expect(screen.getByText('2 of 5 bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('Enabled (1)')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (1)')).toBeInTheDocument();
+        });
+
+        it('uses the singular for a single bot', async () => {
+            renderBots([mixedBots[0]]);
+
+            expect(await screen.findByText('1 bot account')).toBeInTheDocument();
+            expect(screen.getByText('Enabled (1)')).toBeInTheDocument();
+        });
+
+        it('shows no counts when the search matches nothing', async () => {
+            renderBots(mixedBots);
+            await screen.findByText('5 bot accounts');
+
+            await userEvent.type(screen.getByRole('searchbox'), 'zzz');
+
+            expect(screen.getByText(/No bot accounts match/)).toBeInTheDocument();
+            expect(screen.queryByText(/bot accounts$/)).not.toBeInTheDocument();
+        });
+    });
+
+    describe('counts on the connected page', () => {
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it('counts every page of bots, leaves out mattermost-advisor, and updates when a bot is disabled', async () => {
+            const owner = TestHelper.getUserMock({id: 'owner', username: 'owner'});
+            const profiles: Record<string, ReturnType<typeof TestHelper.getUserMock>> = {[owner.id]: owner};
+            const serverBots: Bot[] = [];
+            for (let i = 1; i <= 201; i++) {
+                const id = `bot${String(i).padStart(3, '0')}`;
+                serverBots.push(TestHelper.getBotMock({user_id: id, owner_id: owner.id, username: id, display_name: `Bot ${i}`, delete_at: i === 150 ? 1000 : 0}));
+                profiles[id] = TestHelper.getUserMock({id, username: id, is_bot: true});
+            }
+            const advisor = TestHelper.getBotMock({user_id: 'advisor', owner_id: owner.id, username: 'mattermost-advisor', display_name: 'Advisor', delete_at: 0});
+            serverBots.push(advisor);
+            profiles[advisor.user_id] = TestHelper.getUserMock({id: advisor.user_id, username: 'mattermost-advisor', is_bot: true});
+
+            jest.spyOn(Client4, 'getBotsIncludeDeleted').mockImplementation(async (page = 0, perPage = 200) => serverBots.slice(page * perPage, (page + 1) * perPage));
+            jest.spyOn(Client4, 'getUser').mockImplementation(async (userId: string) => profiles[userId]);
+            jest.spyOn(Client4, 'getUserAccessTokensForUser').mockResolvedValue([]);
+            jest.spyOn(Client4, 'disableBot').mockImplementation(async (userId: string) => ({...serverBots.find((bot) => bot.user_id === userId)!, delete_at: 2000}));
+
+            renderWithContext(<ConnectedBots team={team}/>);
+
+            expect(await screen.findByText('201 bot accounts', {}, {timeout: 5000})).toBeInTheDocument();
+            expect(Client4.getBotsIncludeDeleted).toHaveBeenCalledWith(1, 200);
+            expect(screen.getByText('Enabled (200)')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (1)')).toBeInTheDocument();
+            expect(screen.queryByText(/@mattermost-advisor/)).not.toBeInTheDocument();
+
+            const row = screen.getByText(/Bot 7 \(@bot007\)/).closest('.backstage-list__item') as HTMLElement;
+            await userEvent.click(within(row).getByRole('button', {name: 'Disable'}));
+
+            expect(await screen.findByText('Enabled (199)')).toBeInTheDocument();
+            expect(screen.getByText('Disabled (2)')).toBeInTheDocument();
+            expect(screen.getByText('201 bot accounts')).toBeInTheDocument();
+        });
     });
 
     describe('create warnings', () => {

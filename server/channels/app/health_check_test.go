@@ -6,6 +6,7 @@ package app
 import (
 	"io"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,7 +27,7 @@ func setupHealthCheck(t *testing.T, flagEnabled bool) (*TestHelper, *HealthCheck
 
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.HealthDashboard = flagEnabled
-	})
+	}, LatestVersionURL(latestVersionServer(t).URL))
 
 	svc := newTestHealthCheckService(th,
 		healthcheck.Rule{
@@ -59,8 +60,6 @@ func setupHealthCheck(t *testing.T, flagEnabled bool) (*TestHelper, *HealthCheck
 	t.Cleanup(func() {
 		assert.NoError(t, th.App.clearLatestVersionCache())
 	})
-	_, appErr := th.App.GetLatestVersion(th.Context, latestVersionServer(t).URL)
-	require.Nil(t, appErr)
 
 	return th, svc
 }
@@ -106,7 +105,7 @@ func TestRunHealthCheckGating(t *testing.T) {
 	})
 
 	t.Run("license below Professional fails and writes nothing", func(t *testing.T) {
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+		th.App.Srv().SetLicense(model.NewTestLicense())
 
 		require.Error(t, th.App.runHealthCheck(th.Context, svc))
 		assert.Empty(t, listHealthFindings(t, th))
@@ -164,6 +163,53 @@ func TestRunHealthCheckCloudScope(t *testing.T) {
 		}
 		assert.ElementsMatch(t, []string{"TEST_CLOUD", "TEST_SELF_HOSTED_ONLY"}, codes)
 	})
+}
+
+func TestRunHealthCheckResolvesFindingsOfNodesThatLeft(t *testing.T) {
+	th, _ := setupHealthCheck(t, true)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+	svc := newTestHealthCheckService(th, healthcheck.Rule{
+		Code:       "TEST_NODE_FIRING",
+		Area:       model.AreaCluster,
+		Severity:   healthcheck.SeverityWarning,
+		Surface:    healthcheck.SurfaceProduct,
+		Volatility: healthcheck.VolatilityStable,
+		Subject:    "node",
+		EvalNode: func(_ *healthcheck.Snapshot, _ *healthcheck.NodeSnapshot) []healthcheck.Result {
+			return []healthcheck.Result{healthcheck.Firing("test.message.node_firing")}
+		},
+	})
+
+	// Last seen longer ago than the rule's UnknownAfter, so the pod counts as gone.
+	seenAt := time.Now().Add(-3 * time.Hour).UnixMilli()
+	gone := &model.HealthFinding{
+		Fingerprint: healthcheck.Fingerprint("TEST_NODE_FIRING", "node", "replaced-pod"),
+		Code:        "TEST_NODE_FIRING",
+		Subject:     "node",
+		Scope:       "replaced-pod",
+		Severity:    string(healthcheck.SeverityWarning),
+		State:       string(healthcheck.StateFiring),
+		Area:        model.AreaCluster,
+		Surface:     string(healthcheck.SurfaceProduct),
+		MessageID:   "test.message.node_firing",
+		FirstSeenAt: seenAt,
+		LastSeenAt:  seenAt,
+		StateSince:  seenAt,
+	}
+	require.NoError(t, th.App.Srv().Store().HealthFinding().Upsert([]*model.HealthFinding{gone}))
+
+	require.NoError(t, th.App.runHealthCheck(th.Context, svc))
+
+	findings := listHealthFindings(t, th)
+	require.Len(t, findings, 2)
+	for _, finding := range findings {
+		if finding.Scope == "replaced-pod" {
+			assert.True(t, finding.IsNodeLeft())
+			assert.Equal(t, "test.message.node_firing", finding.MessageID, "the finding keeps its message")
+			continue
+		}
+		assert.Equal(t, string(healthcheck.StateFiring), finding.State, "the current node's finding on %q", finding.Scope)
+	}
 }
 
 func TestRunHealthCheckStableAcrossCycles(t *testing.T) {

@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -96,9 +97,9 @@ func setupTestHelperWithBackingStore(tb testing.TB, backingStore config.BackingS
 	tempWorkspace, err := os.MkdirTemp("", "apptest")
 	require.NoError(tb, err)
 
-	memoryConfig := &model.Config{
-		SqlSettings: model.SafeDereference(sqlSettings),
-	}
+	// Before SetDefaults, which would leave SMTP empty.
+	memoryConfig := config.TestCustomDefaults()
+	memoryConfig.SqlSettings = model.SafeDereference(sqlSettings)
 	memoryConfig.SetDefaults()
 	*memoryConfig.ServiceSettings.LicenseFileLocation = filepath.Join(tempWorkspace, "license.json")
 	*memoryConfig.FileSettings.Directory = filepath.Join(tempWorkspace, "data")
@@ -110,10 +111,7 @@ func setupTestHelperWithBackingStore(tb testing.TB, backingStore config.BackingS
 	*memoryConfig.LogSettings.EnableSentry = false // disable error reporting during tests
 
 	// Check for environment variable override for console log level (useful for debugging tests)
-	consoleLevel := os.Getenv("MM_LOGSETTINGS_CONSOLELEVEL")
-	if consoleLevel == "" {
-		consoleLevel = mlog.LvlDebug.Name
-	}
+	consoleLevel := cmp.Or(os.Getenv("MM_LOGSETTINGS_CONSOLELEVEL"), mlog.LvlDebug.Name)
 	*memoryConfig.LogSettings.ConsoleLevel = consoleLevel
 	// Use a subdirectory within the logging root (from MM_LOG_PATH or default)
 	// to ensure the path is within the allowed logging root for security validation.
@@ -251,22 +249,29 @@ func setupTestHelperWithBackingStore(tb testing.TB, backingStore config.BackingS
 
 	th.LocalClient = th.CreateLocalClient(*memoryConfig.ServiceSettings.LocalModeSocketLocation)
 
-	tb.Cleanup(func() {
-		if th.IncludeCacheLayer {
-			// Clean all the caches
-			appErr := th.App.Srv().InvalidateAllCaches()
-			require.Nil(tb, appErr)
-		}
-
-		th.ShutdownApp()
-
-		if th.tempWorkspace != "" {
-			err := os.RemoveAll(th.tempWorkspace)
-			require.NoError(tb, err)
-		}
-	})
+	tb.Cleanup(func() { th.tearDown(tb) })
 
 	return th
+}
+
+func (th *TestHelper) tearDown(tb testing.TB) {
+	if th.IncludeCacheLayer {
+		// Clean all the caches
+		appErr := th.App.Srv().InvalidateAllCaches()
+		require.Nil(tb, appErr)
+	}
+
+	th.ShutdownApp()
+
+	if th.tempWorkspace != "" {
+		err := os.RemoveAll(th.tempWorkspace)
+		require.NoError(tb, err)
+	}
+
+	// The testing package keeps a parallel test's cleanups, and whatever they
+	// capture, reachable until every test in the package finishes. Drop the
+	// shut-down server so it doesn't stay in memory for the rest of the run.
+	*th = TestHelper{}
 }
 
 func getLicense(enterprise bool, cfg *model.Config) *model.License {

@@ -134,12 +134,11 @@ function PostAttributesChips({post, channel}: Props) {
                 ref={refs.setReference}
                 {...getReferenceProps()}
             >
-                {shown.map(({field, value, maxItems}) => value && (
+                {shown.map(({field, value}) => value && (
                     <PostAttributeChip
                         key={field.id}
                         field={field}
                         value={value}
-                        maxItems={maxItems}
                     />
                 ))}
                 {overflow > 0 && (

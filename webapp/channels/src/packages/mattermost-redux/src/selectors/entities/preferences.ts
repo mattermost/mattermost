@@ -327,10 +327,6 @@ export function moveThreadsEnabled(state: GlobalState): boolean {
 }
 
 export function getWysiwygEditorPreference(state: GlobalState): boolean {
-    const featureEnabled = getFeatureFlagValue(state, 'WysiwygEditor') === 'true';
-    if (!featureEnabled) {
-        return false;
-    }
     return getBool(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.WYSIWYG_EDITOR, Preferences.WYSIWYG_EDITOR_DEFAULT === 'true');
 }
 

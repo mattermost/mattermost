@@ -4,6 +4,8 @@
 package sqlstore
 
 import (
+	"cmp"
+	"context"
 	"database/sql"
 	"fmt"
 	"regexp"
@@ -291,9 +293,7 @@ func (fs SqlFileInfoStore) GetWithOptions(page, perPage int, opt *model.GetFileI
 		query = query.Where("(FileInfo.Content IS NULL OR FileInfo.Content = '')")
 	}
 
-	if opt.SortBy == "" {
-		opt.SortBy = model.FileinfoSortByCreated
-	}
+	opt.SortBy = cmp.Or(opt.SortBy, model.FileinfoSortByCreated)
 	sortDirection := "ASC"
 	if opt.SortDescending {
 		sortDirection = "DESC"
@@ -799,7 +799,7 @@ func (fs SqlFileInfoStore) RestoreForPostByIds(rctx request.CTX, postId string, 
 }
 
 func (fs SqlFileInfoStore) RefreshFileStats() error {
-	ctx, cancel := fs.analyticsContext()
+	ctx, cancel := fs.analyticsContext(context.Background())
 	defer cancel()
 
 	// CONCURRENTLY is not used deliberately because as per Postgres docs,

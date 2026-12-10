@@ -8,6 +8,12 @@
     }
 }
 
+// Bootstrap keeps the warning background light in every theme, so themed content inside it needs light theme colors
+.alert-warning {
+    --center-channel-color: #3f4350;
+    --center-channel-color-rgb: 63, 67, 80;
+}
+
 .alert-grey {
     background: #f2f2f2;
     color: #999;

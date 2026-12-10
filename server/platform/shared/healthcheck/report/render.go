@@ -17,7 +17,7 @@ import (
 //go:embed report.html.tmpl
 var htmlSource string
 
-var htmlTemplate = template.Must(template.New("report").Parse(htmlSource))
+var htmlTemplate = template.Must(template.New("report").Funcs(template.FuncMap{"splitText": splitText}).Parse(htmlSource))
 
 // Header lists the generation and evaluation times, then the site facts.
 func (r *Report) Header() []Field {
@@ -30,8 +30,8 @@ func (r *Report) WriteHTML(w io.Writer) error {
 	return htmlTemplate.Execute(w, r)
 }
 
-// WriteMarkdown writes the report as Markdown for pasting into Mattermost. Finding
-// details are left out to keep it short.
+// WriteMarkdown writes the report as Markdown for pasting into Mattermost. To keep it short,
+// it writes the details only of findings that could not run, as they say why.
 func (r *Report) WriteMarkdown(w io.Writer) error {
 	var b strings.Builder
 
@@ -60,26 +60,35 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 				}
 				fmt.Fprintf(&b, "- **%s**%s (%s)", escapeMarkdown(f.Title), codeSuffix(f.Code), escapeMarkdown(tags))
 				if f.Message != "" {
-					fmt.Fprintf(&b, ": %s", escapeMarkdown(f.Message))
+					fmt.Fprintf(&b, ": %s", markdownText(f.Message))
 				}
 				b.WriteString("\n")
 				if f.Remediation != "" {
-					fmt.Fprintf(&b, "  - **%s:** %s\n", escapeMarkdown(r.Labels.Remediation), escapeMarkdown(f.Remediation))
+					fmt.Fprintf(&b, "  - **%s:** %s\n", escapeMarkdown(r.Labels.Remediation), markdownText(f.Remediation))
+				}
+				if f.Unknown {
+					for _, field := range f.Details {
+						fmt.Fprintf(&b, "  -%s: %s\n", codeSuffix(field.Label), escapeMarkdown(field.Value))
+					}
 				}
 			}
 		case SectionResolved:
 			b.WriteString("\n")
 			for _, f := range section.Findings {
-				fmt.Fprintf(&b, "- %s%s\n", escapeMarkdown(f.Title), codeSuffix(f.Code))
+				fmt.Fprintf(&b, "- %s%s", escapeMarkdown(f.Title), codeSuffix(f.Code))
+				if f.NodeLeft != "" {
+					fmt.Fprintf(&b, ": %s", escapeMarkdown(f.NodeLeft))
+				}
+				b.WriteString("\n")
 			}
 		default:
 			for _, f := range section.Findings {
 				fmt.Fprintf(&b, "\n### \\[%s\\] %s%s\n", escapeMarkdown(f.Area), escapeMarkdown(f.Title), codeSuffix(f.Code))
 				if f.Message != "" {
-					fmt.Fprintf(&b, "\n%s\n", escapeMarkdown(f.Message))
+					fmt.Fprintf(&b, "\n%s\n", markdownText(f.Message))
 				}
 				if f.Remediation != "" {
-					fmt.Fprintf(&b, "\n**%s:** %s\n", escapeMarkdown(r.Labels.Remediation), escapeMarkdown(f.Remediation))
+					fmt.Fprintf(&b, "\n**%s:** %s\n", escapeMarkdown(r.Labels.Remediation), markdownText(f.Remediation))
 				}
 				if f.ConsoleURL != "" {
 					fmt.Fprintf(&b, "\n%s\n", markdownLink(r.Labels.Console, f.ConsoleURL))
@@ -114,8 +123,24 @@ var (
 // leaving bare URLs linkable and @mentions inert in a code span. Mattermost finds mentions inside
 // a linked URL too, so a URL with an @ goes in a code span as well.
 func escapeMarkdown(s string) string {
-	s = strings.TrimSpace(newlineReplacer.Replace(s))
+	return escapeLineStart(escapeInline(strings.TrimSpace(newlineReplacer.Replace(s))))
+}
 
+// markdownText is escapeMarkdown for a finding's message or remediation, which keeps its code
+// spans as code spans.
+func markdownText(s string) string {
+	var b strings.Builder
+	last := 0
+	for _, match := range codeSpanPattern.FindAllStringIndex(s, -1) {
+		b.WriteString(escapeInline(newlineReplacer.Replace(s[last:match[0]])))
+		b.WriteString(s[match[0]:match[1]])
+		last = match[1]
+	}
+	b.WriteString(escapeInline(newlineReplacer.Replace(s[last:])))
+	return escapeLineStart(strings.TrimSpace(b.String()))
+}
+
+func escapeInline(s string) string {
 	var b strings.Builder
 	last := 0
 	for _, match := range markdownVerbatim.FindAllStringIndex(s, -1) {
@@ -128,8 +153,10 @@ func escapeMarkdown(s string) string {
 		last = match[1]
 	}
 	b.WriteString(markdownEscaper.Replace(s[last:]))
+	return b.String()
+}
 
-	s = b.String()
+func escapeLineStart(s string) string {
 	if s == "" {
 		return s
 	}

@@ -12,7 +12,6 @@ export default {
     CHANNELS_CHUNK_SIZE: 50,
     TEAMS_CHUNK_SIZE: 50,
     JOBS_CHUNK_SIZE: 50,
-    SEARCH_TIMEOUT_MILLISECONDS: 100,
     AUTOCOMPLETE_SPLIT_CHARACTERS: ['.', '-', '_'],
     OUT_OF_OFFICE: 'ooo',
     OFFLINE: 'offline',
