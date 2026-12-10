@@ -391,7 +391,7 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		}, adminOut.Results)
 	})
 
-	t.Run("ABAC active evaluates only governed actions and fails closed on errors", func(t *testing.T) {
+	t.Run("ABAC active uses ServeHTTP Subject middleware to delegate, restrict, and fail closed", func(t *testing.T) {
 		require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 		t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
 
@@ -405,13 +405,6 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = originalACS })
 
 		setActions(t, []model.ActionEntry{
-			{
-				Name:         "ungoverned_action",
-				ResourceType: model.AccessControlPolicyTypePermission,
-				Grantable:    true,
-				Admin:        true,
-				Permissions:  []string{model.PermissionReadJobs.Id},
-			},
 			{
 				Name:         "run_compliance_export",
 				ResourceType: model.AccessControlPolicyTypePermission,
@@ -430,26 +423,13 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 				Permissions:  []string{model.PermissionManageJobs.Id},
 			},
 			{
-				Name:         "policy_lookup_errored_action",
-				ResourceType: model.AccessControlPolicyTypePermission,
-				Grantable:    true,
-				Admin:        true,
-				Permissions:  []string{model.PermissionCreateBot.Id},
-			},
-			{
-				Name:         "eval_errored_action",
+				Name:         "errored_action",
 				ResourceType: model.AccessControlPolicyTypePermission,
 				Grantable:    true,
 				Admin:        true,
 				Permissions:  []string{model.PermissionDownloadComplianceExportResult.Id},
 			},
 		})
-
-		mockACS.On("ActionHasPermissionPolicy", mock.Anything, "ungoverned_action").Return(false, (*model.AppError)(nil))
-		mockACS.On("ActionHasPermissionPolicy", mock.Anything, "run_compliance_export").Return(true, (*model.AppError)(nil))
-		mockACS.On("ActionHasPermissionPolicy", mock.Anything, "restrict_only_admin").Return(true, (*model.AppError)(nil))
-		mockACS.On("ActionHasPermissionPolicy", mock.Anything, "policy_lookup_errored_action").Return(true, model.NewAppError("ActionHasPermissionPolicy", "app.pdp.error", nil, "", http.StatusInternalServerError))
-		mockACS.On("ActionHasPermissionPolicy", mock.Anything, "eval_errored_action").Return(true, (*model.AppError)(nil))
 
 		var capturedSubject model.Subject
 		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
@@ -467,7 +447,7 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil))
 
 		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
-			return req.Action == "eval_errored_action"
+			return req.Action == "errored_action"
 		})).Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "app.pdp.error", nil, "", http.StatusInternalServerError))
 
 		delegatedOut, resp, err := th.Client.GetDelegatedAdminActions(context.Background())
@@ -490,10 +470,6 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.Equal(t, []model.DelegatedAction{
-			{
-				Name:        "ungoverned_action",
-				Permissions: []string{model.PermissionReadJobs.Id},
-			},
 			{
 				Name:        "restrict_only_admin",
 				Permissions: []string{model.PermissionManageJobs.Id},

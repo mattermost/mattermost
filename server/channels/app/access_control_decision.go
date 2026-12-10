@@ -235,9 +235,12 @@ func renderDecisionOnError(action string) model.RenderPermissionDecision {
 	}
 }
 
-// GetDelegatedAdminActionsForCurrentUser returns the registered admin actions
-// the current session user is permitted to exercise, checking role grants in
-// memory first and only consulting policy state for governed actions.
+// GetDelegatedAdminActionsForCurrentUser evaluates every registered admin
+// action's permissions through AccessEvaluation for the current session user
+// and returns the actions for which at least one permission is allowed.
+//
+// NOTE: This will be replaced with Action Search once it supports combined
+// RBAC + ABAC evaluation.
 func (a *App) GetDelegatedAdminActionsForCurrentUser(rctx request.CTX) *model.DelegatedActionsResponse {
 	resp := &model.DelegatedActionsResponse{
 		Resource: model.Resource{
@@ -247,185 +250,33 @@ func (a *App) GetDelegatedAdminActionsForCurrentUser(rctx request.CTX) *model.De
 		Results: []model.DelegatedAction{},
 	}
 
-	session := *rctx.Session()
-	if session.IsUnrestricted() {
-		for _, entry := range model.AccessControlActions {
-			if !entry.Admin || entry.ResourceType != model.AccessControlPolicyTypePermission || len(entry.Permissions) == 0 {
-				continue
-			}
-			resp.Results = append(resp.Results, model.DelegatedAction{
-				Name:        entry.Name,
-				Permissions: slices.Clone(entry.Permissions),
-			})
-		}
-		return resp
-	}
-
-	type candidate struct {
-		name            string
-		rbacPermissions []string
-		allPermissions  []string
-	}
-
-	var candidates []candidate
-	var rbacActionNames []string
 	for _, entry := range model.AccessControlActions {
 		if !entry.Admin || entry.ResourceType != model.AccessControlPolicyTypePermission {
 			continue
 		}
 
-		c := candidate{name: entry.Name}
+		var allowed []string
 		for _, permID := range entry.Permissions {
-			granted, err := a.sessionHasPermissionToWithError(session, permID)
+			decision, err := a.AccessEvaluation(rctx, model.AccessRequest{
+				Resource: resp.Resource,
+				Action:   permID,
+			})
 			if err != nil {
-				rctx.Logger().Warn("Failed to evaluate role permissions for delegated admin action; treating as denied",
+				rctx.Logger().Warn("Failed to evaluate delegated admin permission; treating as denied",
 					mlog.String("action", entry.Name),
 					mlog.String("permission", permID),
 					mlog.Err(err),
 				)
 				continue
 			}
-			if granted {
-				c.rbacPermissions = append(c.rbacPermissions, permID)
-				c.allPermissions = append(c.allPermissions, permID)
-			} else if entry.Grantable && permID != model.PermissionManageSystem.Id {
-				c.allPermissions = append(c.allPermissions, permID)
+			if decision.Decision {
+				allowed = append(allowed, permID)
 			}
 		}
 
-		if len(c.allPermissions) == 0 {
-			continue
-		}
-		candidates = append(candidates, c)
-		if len(c.rbacPermissions) > 0 {
-			rbacActionNames = append(rbacActionNames, c.name)
-		}
-	}
-
-	if len(candidates) == 0 {
-		return resp
-	}
-
-	if !a.AttributeBasedAccessControlActive() {
-		if len(rbacActionNames) == 0 {
-			return resp
-		}
-
-		const searchLimit = 1000
-		governed := make(map[string]bool, len(rbacActionNames))
-		remaining := slices.Clone(rbacActionNames)
-		var cursor model.AccessControlPolicyCursor
-		for len(remaining) > 0 {
-			policies, total, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
-				Type:    model.AccessControlPolicyTypePermission,
-				Actions: remaining,
-				Cursor:  cursor,
-				Limit:   searchLimit,
-			})
-			if err != nil {
-				rctx.Logger().Warn("Failed to check stored permission policies for delegated admin actions; treating as denied",
-					mlog.Err(err),
-				)
-				return resp
-			}
-			for _, policy := range policies {
-				for _, rule := range policy.Rules {
-					if rule.Expression == "" {
-						continue
-					}
-					for _, act := range rule.Actions {
-						governed[act] = true
-					}
-				}
-			}
-			if len(policies) < searchLimit || int64(len(policies)) >= total {
-				break
-			}
-			prevLen := len(remaining)
-			remaining = slices.DeleteFunc(remaining, func(act string) bool {
-				return governed[act]
-			})
-			if len(remaining) < prevLen {
-				cursor = model.AccessControlPolicyCursor{}
-				continue
-			}
-			lastID := policies[len(policies)-1].ID
-			if lastID == cursor.ID {
-				break
-			}
-			cursor.ID = lastID
-		}
-
-		for _, c := range candidates {
-			if len(c.rbacPermissions) > 0 && !governed[c.name] {
-				resp.Results = append(resp.Results, model.DelegatedAction{
-					Name:        c.name,
-					Permissions: c.rbacPermissions,
-				})
-			}
-		}
-		return resp
-	}
-
-	ctxSubject := rctx.Subject()
-	if ctxSubject == nil {
-		rctx.Logger().Warn("Missing request subject for delegated admin actions; treating as denied")
-		return resp
-	}
-	if ctxSubject.ID != session.UserId {
-		return resp
-	}
-
-	acs := a.Srv().Channels().AccessControl
-	var subject model.Subject
-	var subjectBuilt bool
-	for _, c := range candidates {
-		governed, appErr := acs.ActionHasPermissionPolicy(rctx, c.name)
-		if appErr != nil {
-			rctx.Logger().Warn("Failed to check permission policy for delegated admin action; treating as denied",
-				mlog.String("action", c.name),
-				mlog.Err(appErr),
-			)
-			continue
-		}
-		if !governed {
-			if len(c.rbacPermissions) > 0 {
-				resp.Results = append(resp.Results, model.DelegatedAction{
-					Name:        c.name,
-					Permissions: c.rbacPermissions,
-				})
-			}
-			continue
-		}
-
-		if !subjectBuilt {
-			subject = ctxSubject.WithResourceScope(nil)
-			subjectBuilt = true
-		}
-
-		abac, evalErr := acs.AccessEvaluation(rctx, model.AccessRequest{
-			Subject:  subject,
-			Resource: resp.Resource,
-			Action:   c.name,
-		})
-		if evalErr != nil {
-			rctx.Logger().Warn("Failed to evaluate delegated admin action; treating as denied",
-				mlog.String("action", c.name),
-				mlog.Err(evalErr),
-			)
-			continue
-		}
-		if !abac.Decision {
-			continue
-		}
-
-		allowed := c.allPermissions
-		if abac.IsNoPolicy() {
-			allowed = c.rbacPermissions
-		}
 		if len(allowed) > 0 {
 			resp.Results = append(resp.Results, model.DelegatedAction{
-				Name:        c.name,
+				Name:        entry.Name,
 				Permissions: allowed,
 			})
 		}
