@@ -5,10 +5,11 @@ import nock from 'nock';
 
 import {CollapsedThreads} from '@mattermost/types/config';
 
-import {UserTypes} from 'mattermost-redux/action_types';
+import {PreferenceTypes, UserTypes} from 'mattermost-redux/action_types';
 import * as Actions from 'mattermost-redux/actions/preferences';
 import {loadMe} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
+import {Preferences} from 'mattermost-redux/constants';
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 
 import TestHelper from '../../test/test_helper';
@@ -230,6 +231,63 @@ describe('Actions.Preferences', () => {
         // theme preference doesn't exist
         expect(myPreferences[`theme--${team.id}`]).toBeTruthy();
         expect(myPreferences[`theme--${team.id}`].value).toEqual(JSON.stringify(newTheme));
+    });
+
+    describe('saveSystemThemePreferences', () => {
+        it('saves the flag and both global slots in one request, preserving the team theme', async () => {
+            const userId = TestHelper.basicUser!.id;
+            const teamTheme = {user_id: userId, category: 'theme', name: 'team1', value: '{"type":"Sapphire"}'};
+            store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [teamTheme]});
+
+            const light = Preferences.THEMES.quartz;
+            const dark = Preferences.THEMES.indigo;
+            const flag = {user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'true'};
+            const lightPreference = {user_id: userId, category: 'light_theme', name: '', value: JSON.stringify(light)};
+            const darkPreference = {user_id: userId, category: 'dark_theme', name: '', value: JSON.stringify(dark)};
+            const request = nock(Client4.getUsersRoute()).
+                put(`/${userId}/preferences`, [flag, lightPreference, darkPreference]).
+                reply(200, OK_RESPONSE);
+
+            const save = store.dispatch(Actions.saveSystemThemePreferences(true, light, dark));
+            expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--team1': teamTheme});
+            expect(await save).toEqual({data: true});
+            expect(request.isDone()).toBe(true);
+
+            const disabledFlag = {...flag, value: 'false'};
+            const disable = nock(Client4.getUsersRoute()).
+                put(`/${userId}/preferences`, [disabledFlag]).
+                reply(200, OK_RESPONSE);
+
+            expect(await store.dispatch(Actions.saveSystemThemePreferences(false))).toEqual({data: true});
+            expect(disable.isDone()).toBe(true);
+            expect(store.getState().entities.preferences.myPreferences).toEqual({
+                'display_settings--sync_theme_with_os': disabledFlag,
+                'light_theme--': lightPreference,
+                'dark_theme--': darkPreference,
+                'theme--team1': teamTheme,
+            });
+        });
+
+        it('returns a failed partial-slot save without losing the previous preferences', async () => {
+            const userId = TestHelper.basicUser!.id;
+            const oldDark = {user_id: userId, category: 'dark_theme', name: '', value: '{"type":"Onyx"}'};
+            const oldFlag = {user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'};
+            store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [oldDark, oldFlag]});
+
+            const dark = Preferences.THEMES.indigo;
+            const request = nock(Client4.getUsersRoute()).
+                put(`/${userId}/preferences`, [{...oldFlag, value: 'true'}, {...oldDark, value: JSON.stringify(dark)}]).
+                reply(400, {id: 'bad.preference', message: 'Save failed', status_code: 400});
+
+            const result = await store.dispatch(Actions.saveSystemThemePreferences(true, undefined, dark));
+            expect(request.isDone()).toBe(true);
+            expect(result.error).toMatchObject({message: 'Save failed'});
+            expect(result.data).toBeUndefined();
+            expect(store.getState().entities.preferences.myPreferences).toEqual({
+                'dark_theme--': oldDark,
+                'display_settings--sync_theme_with_os': oldFlag,
+            });
+        });
     });
 
     it('deleteTeamSpecificThemes', async () => {
