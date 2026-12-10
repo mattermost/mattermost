@@ -491,7 +491,16 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 	if deleted != nil {
 		auditRec.AddEventPriorState(deleted)
 		auditRec.AddMeta("ended_session_ids", ended)
-		c.LogAuditWithUserId(c.Params.UserId, "success")
+		if sessionUserID := c.AppContext.Session().UserId; sessionUserID == c.Params.UserId {
+			c.LogAuditWithUserId(c.Params.UserId, "success")
+		} else {
+			// The owner can read their access history, so an admin's IP address and session stay out
+			// of it; the audit record above keeps both.
+			audit := &model.Audit{UserId: c.Params.UserId, Action: c.AppContext.Path(), ExtraInfo: "success session_user=" + sessionUserID}
+			if saveErr := c.App.Srv().Store().Audit().Save(audit); saveErr != nil {
+				c.Logger.Warn("Failed to write the passkey deletion to the owner's access history", mlog.Err(saveErr))
+			}
+		}
 	}
 	if err != nil {
 		c.Err = model.AsAppError(err)

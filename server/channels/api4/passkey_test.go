@@ -2367,6 +2367,36 @@ func TestPasskeyAccessHistory(t *testing.T) {
 		assert.Equal(t, []string{"/api/v4/users/me/passkeys/" + pk.Id + " success"}, history(t, th, th.BasicUser.Id))
 	})
 
+	t.Run("an admin's deletion leaves the admin's IP address and session out of the owner's access history", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		own := savePasskey(t, th, th.BasicUser.Id, "own")
+		byAdmin := savePasskey(t, th, th.BasicUser.Id, "by admin")
+
+		_, err := th.Client.DeletePasskey(context.Background(), model.Me, own.Id)
+		require.NoError(t, err)
+		_, err = th.SystemAdminClient.DeletePasskey(context.Background(), th.BasicUser.Id, byAdmin.Id)
+		require.NoError(t, err)
+
+		audits, appErr := th.App.GetAuditsPage(th.Context, th.BasicUser.Id, 0, 100)
+		require.Nil(t, appErr)
+		rows := map[string]model.Audit{}
+		for _, a := range audits {
+			for _, id := range []string{own.Id, byAdmin.Id} {
+				if strings.HasSuffix(a.Action, "/passkeys/"+id) {
+					rows[id] = a
+				}
+			}
+		}
+		require.Len(t, rows, 2)
+
+		assert.NotEmpty(t, rows[own.Id].IpAddress)
+		assert.NotEmpty(t, rows[own.Id].SessionId)
+
+		assert.Empty(t, rows[byAdmin.Id].IpAddress)
+		assert.Empty(t, rows[byAdmin.Id].SessionId)
+		assert.Contains(t, rows[byAdmin.Id].ExtraInfo, "session_user="+th.SystemAdminUser.Id)
+	})
+
 	t.Run("a registration with a ticket is written to the ticket user's access history", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		ticket, _, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
