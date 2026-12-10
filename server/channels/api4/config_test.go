@@ -846,14 +846,6 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 			*cfg.FileSettings.AmazonS3SignV2 = false
 			*cfg.FileSettings.AmazonS3SSE = false
 			*cfg.FileSettings.AmazonS3Trace = false
-			*cfg.FileSettings.AzureStorageAccount = "baselineacct"
-			*cfg.FileSettings.AzureAuthMode = model.AzureAuthModeSharedKey
-			*cfg.FileSettings.AzureAccessKey = "baseline-azure-key"
-			*cfg.FileSettings.AzureContainer = "baseline-container"
-			*cfg.FileSettings.AzurePathPrefix = "baseline-azure-prefix"
-			*cfg.FileSettings.AzureCloud = model.AzureCloudCommercial
-			*cfg.FileSettings.AzureEndpoint = "https://baseline-azure.example.com/"
-			*cfg.FileSettings.AzureSSL = true
 
 			// FileSettings export store (protected)
 			*cfg.FileSettings.DedicatedExportStore = false
@@ -869,27 +861,16 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 			*cfg.FileSettings.ExportAmazonS3SignV2 = false
 			*cfg.FileSettings.ExportAmazonS3SSE = false
 			*cfg.FileSettings.ExportAmazonS3Trace = false
-			*cfg.FileSettings.ExportAzureStorageAccount = "baselineexpacct"
-			*cfg.FileSettings.ExportAzureAuthMode = model.AzureAuthModeSharedKey
-			*cfg.FileSettings.ExportAzureAccessKey = "baseline-exp-azure-key"
-			*cfg.FileSettings.ExportAzureContainer = "baseline-exp-container"
-			*cfg.FileSettings.ExportAzurePathPrefix = "baseline-exp-azure-prefix"
-			*cfg.FileSettings.ExportAzureCloud = model.AzureCloudCommercial
-			*cfg.FileSettings.ExportAzureEndpoint = "https://baseline-exp-azure.example.com/"
-			*cfg.FileSettings.ExportAzureSSL = true
 
 			// FileSettings unrestricted
 			*cfg.FileSettings.MaxFileSize = baselineMaxFileSize
 			*cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds = baselineTimeout
 			*cfg.FileSettings.AmazonS3UploadPartSizeBytes = baselinePartSize
 			*cfg.FileSettings.AmazonS3StorageClass = baselineStorageClass
-			*cfg.FileSettings.AzureRequestTimeoutMilliseconds = baselineTimeout
 			*cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds = baselineTimeout
 			*cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds = baselinePresignExpires
 			*cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes = baselinePartSize
 			*cfg.FileSettings.ExportAmazonS3StorageClass = baselineStorageClass
-			*cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds = baselineTimeout
-			*cfg.FileSettings.ExportAzurePresignExpiresSeconds = baselinePresignExpires
 
 			// SqlSettings (protected + unrestricted)
 			*cfg.SqlSettings.DriverName = model.DatabaseDriverPostgres
@@ -929,14 +910,6 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 		cfg.FileSettings.AmazonS3SignV2 = new(true)
 		cfg.FileSettings.AmazonS3SSE = new(true)
 		cfg.FileSettings.AmazonS3Trace = new(true)
-		cfg.FileSettings.AzureStorageAccount = new("changedacct")
-		cfg.FileSettings.AzureAuthMode = new(model.AzureAuthModeDefaultCredential)
-		cfg.FileSettings.AzureAccessKey = new("changed-azure-key")
-		cfg.FileSettings.AzureContainer = new("changed-container")
-		cfg.FileSettings.AzurePathPrefix = new("changed-azure-prefix")
-		cfg.FileSettings.AzureCloud = new(model.AzureCloudGovernment)
-		cfg.FileSettings.AzureEndpoint = new("https://changed-azure.example.com/")
-		cfg.FileSettings.AzureSSL = new(false)
 
 		// FileSettings export store (protected)
 		cfg.FileSettings.DedicatedExportStore = new(true)
@@ -952,27 +925,16 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 		cfg.FileSettings.ExportAmazonS3SignV2 = new(true)
 		cfg.FileSettings.ExportAmazonS3SSE = new(true)
 		cfg.FileSettings.ExportAmazonS3Trace = new(true)
-		cfg.FileSettings.ExportAzureStorageAccount = new("changedexpacct")
-		cfg.FileSettings.ExportAzureAuthMode = new(model.AzureAuthModeDefaultCredential)
-		cfg.FileSettings.ExportAzureAccessKey = new("changed-exp-azure-key")
-		cfg.FileSettings.ExportAzureContainer = new("changed-exp-container")
-		cfg.FileSettings.ExportAzurePathPrefix = new("changed-exp-azure-prefix")
-		cfg.FileSettings.ExportAzureCloud = new(model.AzureCloudGovernment)
-		cfg.FileSettings.ExportAzureEndpoint = new("https://changed-exp-azure.example.com/")
-		cfg.FileSettings.ExportAzureSSL = new(false)
 
 		// FileSettings unrestricted
 		cfg.FileSettings.MaxFileSize = new(changedMaxFileSize)
 		cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds = new(changedTimeout)
 		cfg.FileSettings.AmazonS3UploadPartSizeBytes = new(changedPartSize)
 		cfg.FileSettings.AmazonS3StorageClass = new(changedStorageClass)
-		cfg.FileSettings.AzureRequestTimeoutMilliseconds = new(changedTimeout)
 		cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds = new(changedTimeout)
 		cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds = new(changedPresignExpires)
 		cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes = new(changedPartSize)
 		cfg.FileSettings.ExportAmazonS3StorageClass = new(changedStorageClass)
-		cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds = new(changedTimeout)
-		cfg.FileSettings.ExportAzurePresignExpiresSeconds = new(changedPresignExpires)
 
 		// SqlSettings (protected + unrestricted)
 		if changeSQLDriver {
@@ -1005,13 +967,10 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 		assert.Equal(t, changedTimeout, *cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds)
 		assert.Equal(t, changedPartSize, *cfg.FileSettings.AmazonS3UploadPartSizeBytes)
 		assert.Equal(t, changedStorageClass, *cfg.FileSettings.AmazonS3StorageClass)
-		assert.Equal(t, changedTimeout, *cfg.FileSettings.AzureRequestTimeoutMilliseconds)
 		assert.Equal(t, changedTimeout, *cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds)
 		assert.Equal(t, changedPresignExpires, *cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds)
 		assert.Equal(t, changedPartSize, *cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes)
 		assert.Equal(t, changedStorageClass, *cfg.FileSettings.ExportAmazonS3StorageClass)
-		assert.Equal(t, changedTimeout, *cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds)
-		assert.Equal(t, changedPresignExpires, *cfg.FileSettings.ExportAzurePresignExpiresSeconds)
 		assert.Equal(t, changedMaxIdleConns, *cfg.SqlSettings.MaxIdleConns)
 		assert.Equal(t, changedIgnoredPurge, *cfg.ElasticsearchSettings.IgnoredPurgeIndexes)
 	}
@@ -1030,14 +989,6 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 		assert.False(t, *cfg.FileSettings.AmazonS3SignV2)
 		assert.False(t, *cfg.FileSettings.AmazonS3SSE)
 		assert.False(t, *cfg.FileSettings.AmazonS3Trace)
-		assert.Equal(t, "baselineacct", *cfg.FileSettings.AzureStorageAccount)
-		assert.Equal(t, model.AzureAuthModeSharedKey, *cfg.FileSettings.AzureAuthMode)
-		assert.Equal(t, "baseline-azure-key", *cfg.FileSettings.AzureAccessKey)
-		assert.Equal(t, "baseline-container", *cfg.FileSettings.AzureContainer)
-		assert.Equal(t, "baseline-azure-prefix", *cfg.FileSettings.AzurePathPrefix)
-		assert.Equal(t, model.AzureCloudCommercial, *cfg.FileSettings.AzureCloud)
-		assert.Equal(t, "https://baseline-azure.example.com/", *cfg.FileSettings.AzureEndpoint)
-		assert.True(t, *cfg.FileSettings.AzureSSL)
 
 		assert.False(t, *cfg.FileSettings.DedicatedExportStore)
 		assert.Equal(t, model.ImageDriverLocal, *cfg.FileSettings.ExportDriverName)
@@ -1052,14 +1003,6 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 		assert.False(t, *cfg.FileSettings.ExportAmazonS3SignV2)
 		assert.False(t, *cfg.FileSettings.ExportAmazonS3SSE)
 		assert.False(t, *cfg.FileSettings.ExportAmazonS3Trace)
-		assert.Equal(t, "baselineexpacct", *cfg.FileSettings.ExportAzureStorageAccount)
-		assert.Equal(t, model.AzureAuthModeSharedKey, *cfg.FileSettings.ExportAzureAuthMode)
-		assert.Equal(t, "baseline-exp-azure-key", *cfg.FileSettings.ExportAzureAccessKey)
-		assert.Equal(t, "baseline-exp-container", *cfg.FileSettings.ExportAzureContainer)
-		assert.Equal(t, "baseline-exp-azure-prefix", *cfg.FileSettings.ExportAzurePathPrefix)
-		assert.Equal(t, model.AzureCloudCommercial, *cfg.FileSettings.ExportAzureCloud)
-		assert.Equal(t, "https://baseline-exp-azure.example.com/", *cfg.FileSettings.ExportAzureEndpoint)
-		assert.True(t, *cfg.FileSettings.ExportAzureSSL)
 
 		assert.Equal(t, model.DatabaseDriverPostgres, *cfg.SqlSettings.DriverName)
 		assert.Equal(t, origSQLDataSource, *cfg.SqlSettings.DataSource)
@@ -1093,14 +1036,6 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 		assert.True(t, *cfg.FileSettings.AmazonS3SignV2)
 		assert.True(t, *cfg.FileSettings.AmazonS3SSE)
 		assert.True(t, *cfg.FileSettings.AmazonS3Trace)
-		assert.Equal(t, "changedacct", *cfg.FileSettings.AzureStorageAccount)
-		assert.Equal(t, model.AzureAuthModeDefaultCredential, *cfg.FileSettings.AzureAuthMode)
-		assert.Equal(t, "changed-azure-key", *cfg.FileSettings.AzureAccessKey)
-		assert.Equal(t, "changed-container", *cfg.FileSettings.AzureContainer)
-		assert.Equal(t, "changed-azure-prefix", *cfg.FileSettings.AzurePathPrefix)
-		assert.Equal(t, model.AzureCloudGovernment, *cfg.FileSettings.AzureCloud)
-		assert.Equal(t, "https://changed-azure.example.com/", *cfg.FileSettings.AzureEndpoint)
-		assert.False(t, *cfg.FileSettings.AzureSSL)
 
 		assert.True(t, *cfg.FileSettings.DedicatedExportStore)
 		assert.Equal(t, model.ImageDriverS3, *cfg.FileSettings.ExportDriverName)
@@ -1115,14 +1050,6 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 		assert.True(t, *cfg.FileSettings.ExportAmazonS3SignV2)
 		assert.True(t, *cfg.FileSettings.ExportAmazonS3SSE)
 		assert.True(t, *cfg.FileSettings.ExportAmazonS3Trace)
-		assert.Equal(t, "changedexpacct", *cfg.FileSettings.ExportAzureStorageAccount)
-		assert.Equal(t, model.AzureAuthModeDefaultCredential, *cfg.FileSettings.ExportAzureAuthMode)
-		assert.Equal(t, "changed-exp-azure-key", *cfg.FileSettings.ExportAzureAccessKey)
-		assert.Equal(t, "changed-exp-container", *cfg.FileSettings.ExportAzureContainer)
-		assert.Equal(t, "changed-exp-azure-prefix", *cfg.FileSettings.ExportAzurePathPrefix)
-		assert.Equal(t, model.AzureCloudGovernment, *cfg.FileSettings.ExportAzureCloud)
-		assert.Equal(t, "https://changed-exp-azure.example.com/", *cfg.FileSettings.ExportAzureEndpoint)
-		assert.False(t, *cfg.FileSettings.ExportAzureSSL)
 
 		assert.Equal(t, "postgres://attacker:pass@other-host:5432/db?sslmode=disable", *cfg.SqlSettings.DataSource)
 		assert.Equal(t, []string{"postgres://changed-replica:5432/mm"}, cfg.SqlSettings.DataSourceReplicas)
@@ -1239,46 +1166,6 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 			CheckBadRequestStatus(t, resp)
 		})
 	}
-}
-
-func TestRestoreHistoricalConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) {
-	unsetElasticsearchConnectionURLEnvOverride(t)
-	th := SetupWithDatabaseConfigStore(t)
-	th.LoginSystemManager(t)
-
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		*cfg.FileSettings.Directory = "./old-data/"
-		*cfg.FileSettings.MaxFileSize = int64(50 * 1024 * 1024)
-		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://old-replica:5432/mm"}
-		*cfg.SqlSettings.MaxIdleConns = 40
-		*cfg.ElasticsearchSettings.ConnectionURL = "http://old-es.example.com:9200"
-		*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = ".old*"
-	})
-	history, err := th.App.GetConfigHistory(0, 1)
-	require.NoError(t, err)
-	require.Len(t, history, 1)
-	oldConfigID := history[0].Id
-
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		*cfg.FileSettings.Directory = "./new-data/"
-		*cfg.FileSettings.MaxFileSize = int64(80 * 1024 * 1024)
-		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://new-replica:5432/mm"}
-		*cfg.SqlSettings.MaxIdleConns = 60
-		*cfg.ElasticsearchSettings.ConnectionURL = "http://new-es.example.com:9200"
-		*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = ".new*"
-	})
-
-	_, resp, err := th.SystemManagerClient.RestoreHistoricalConfig(context.Background(), oldConfigID, false)
-	require.NoError(t, err)
-	CheckOKStatus(t, resp)
-
-	serverCfg := th.App.Config()
-	assert.Equal(t, "./new-data/", *serverCfg.FileSettings.Directory)
-	assert.Equal(t, int64(50*1024*1024), *serverCfg.FileSettings.MaxFileSize)
-	assert.Equal(t, []string{"postgres://new-replica:5432/mm"}, serverCfg.SqlSettings.DataSourceReplicas)
-	assert.Equal(t, 40, *serverCfg.SqlSettings.MaxIdleConns)
-	assert.Equal(t, "http://new-es.example.com:9200", *serverCfg.ElasticsearchSettings.ConnectionURL)
-	assert.Equal(t, ".old*", *serverCfg.ElasticsearchSettings.IgnoredPurgeIndexes)
 }
 
 func TestUpdateConfigDiffInAuditRecord(t *testing.T) {

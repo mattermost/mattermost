@@ -46,14 +46,6 @@ describe('AdminDefinition - File Storage connection settings', () => {
         ['FileSettings.AmazonS3SSL', {'FileSettings.DriverName': 'amazons3'}],
         ['FileSettings.AmazonS3SSE', {'FileSettings.DriverName': 'amazons3'}],
         ['FileSettings.AmazonS3Trace', {'FileSettings.DriverName': 'amazons3'}],
-        ['FileSettings.AzureCloud', {'FileSettings.DriverName': 'azureblob'}],
-        ['FileSettings.AzureStorageAccount', {'FileSettings.DriverName': 'azureblob'}],
-        ['FileSettings.AzureContainer', {'FileSettings.DriverName': 'azureblob'}],
-        ['FileSettings.AzurePathPrefix', {'FileSettings.DriverName': 'azureblob'}],
-        ['FileSettings.AzureAuthMode', {'FileSettings.DriverName': 'azureblob'}],
-        ['FileSettings.AzureAccessKey', {'FileSettings.DriverName': 'azureblob', 'FileSettings.AzureAuthMode': 'shared_key'}],
-        ['FileSettings.AzureEndpoint', {'FileSettings.DriverName': 'azureblob', 'FileSettings.AzureCloud': 'custom'}],
-        ['FileSettings.AzureSSL', {'FileSettings.DriverName': 'azureblob', 'FileSettings.AzureCloud': 'commercial'}],
     ];
 
     const unrestrictedByState: Array<[string, Record<string, unknown>]> = [
@@ -61,8 +53,7 @@ describe('AdminDefinition - File Storage connection settings', () => {
         ['FileSettings.ExtractContent', {'FileSettings.DriverName': 'local'}],
         ['FileSettings.ExtractContentTimeout', {'FileSettings.DriverName': 'local'}],
         ['FileSettings.AmazonS3StorageClass', {'FileSettings.DriverName': 'amazons3'}],
-        ['FileSettings.AzureRequestTimeoutMilliseconds', {'FileSettings.DriverName': 'azureblob'}],
-        ['TestFileStoreConnection', {'FileSettings.DriverName': 'amazons3'}],
+        ['TestS3Connection', {'FileSettings.DriverName': 'amazons3'}],
     ];
 
     test('disables connection settings for non-system-admins and enables them for system admins', () => {

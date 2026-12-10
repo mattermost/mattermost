@@ -42,6 +42,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(container).toMatchSnapshot();
@@ -71,6 +72,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(container).toMatchSnapshot();
@@ -100,6 +102,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
 
