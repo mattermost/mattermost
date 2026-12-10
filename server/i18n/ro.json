@@ -14804,6 +14804,10 @@
     "translation": "Această valoare nu este permisă pentru acest câmp."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Această valoare poate fi setată doar la crearea obiectului."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Această valoare a fost modificată în timp ce modificarea dvs. era salvată. Reîncărcați-o și încercați din nou."
   },

@@ -14812,6 +14812,10 @@
     "translation": "This value isn't allowed for this field."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "This value can only be set when the object is created."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "This value was changed while your change was being saved. Reload it and try again."
   },

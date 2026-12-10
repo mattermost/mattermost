@@ -14812,6 +14812,10 @@
     "translation": "Dieser Wert ist für dieses Feld nicht zulässig."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Dieser Wert kann nur beim Erstellen des Objekts festgelegt werden."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Dieser Wert wurde geändert, während deine Änderung gespeichert wurde. Lade ihn neu und versuche es erneut."
   },

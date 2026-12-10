@@ -14808,6 +14808,10 @@
     "translation": "Det här värdet är inte tillåtet för det här fältet."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Det här värdet kan bara anges när objektet skapas."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Värdet ändrades medan din ändring sparades. Läs in det igen och försök på nytt."
   },
