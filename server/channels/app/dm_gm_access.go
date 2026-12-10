@@ -250,8 +250,7 @@ func (a *App) DMGMStartAllowedForSession(rctx request.CTX, userID string, otherU
 func (a *App) GetDirectOrGroupChannelByName(rctx request.CTX, name string) (*model.Channel, error) {
 	channel, err := a.Srv().Store().Channel().GetByName("", name, true)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		if errors.As(err, &nfErr) {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, nil
 		}
 		return nil, model.NewAppError("GetDirectOrGroupChannelByName", "app.channel.get_by_name.existing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)

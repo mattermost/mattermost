@@ -136,9 +136,10 @@ func (*groupmsgProvider) DoCommand(a *app.App, rctx request.CTX, args *model.Com
 		} else if !allowed {
 			return &model.CommandResponse{Text: args.T("api.channel.dm_gm_start.abac_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
 		}
-		groupChannel, channelErr = a.CreateGroupChannel(rctx, targetUsersSlice, args.UserId)
-		if channelErr != nil {
-			rctx.Logger().Error(channelErr.Error())
+		var createErr *model.AppError
+		groupChannel, createErr = a.CreateGroupChannel(rctx, targetUsersSlice, args.UserId)
+		if createErr != nil {
+			rctx.Logger().Error(createErr.Error())
 			return &model.CommandResponse{Text: args.T("api.command_groupmsg.group_fail.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
 		}
 	}

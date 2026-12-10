@@ -4,6 +4,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -27,10 +28,8 @@ func TestDMGMReadPerConversation(t *testing.T) {
 		// Channels are ungoverned, so mixed lists keep their public channel.
 		mockACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).Return(false, nil)
 		requests := answersDMGM(mockACS, needsOtherUsers(func(req model.AccessRequest) model.AccessDecision {
-			for _, id := range pairedWith(req) {
-				if id == f.th.SystemAdminUser.Id {
-					return model.NewDenyAccessDecision(model.AccessDecisionReasonOtherUserDenied)
-				}
+			if slices.Contains(pairedWith(req), f.th.SystemAdminUser.Id) {
+				return model.NewDenyAccessDecision(model.AccessDecisionReasonOtherUserDenied)
 			}
 			return model.AccessDecision{Decision: true}
 		}))
