@@ -3,9 +3,11 @@
 
 import React from 'react';
 
+import type {FileInfo} from '@mattermost/types/files';
+
 import FilePreviewModal, {computeZoomAtCursor} from 'components/file_preview_modal/file_preview_modal';
 
-import {act, render} from 'tests/react_testing_utils';
+import {act, render, screen} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 import * as Utils from 'utils/utils';
@@ -20,13 +22,14 @@ jest.mock('react-bootstrap', () => {
 
 jest.mock('components/audio_video_preview', () => () => <div>{'Audio Video Preview'}</div>);
 const mockCodePreview = jest.fn();
+const mockHasSupportedLanguage = jest.fn(() => true);
 jest.mock('components/code_preview', () => ({
     __esModule: true,
     default: (props: unknown) => {
         mockCodePreview(props);
         return <div>{'Code Preview'}</div>;
     },
-    hasSupportedLanguage: () => true,
+    hasSupportedLanguage: () => mockHasSupportedLanguage(),
     canToggleMarkdownPreview: jest.requireActual('components/code_preview').canToggleMarkdownPreview,
 }));
 jest.mock('components/file_info_preview', () => () => <div>{'File Info Preview'}</div>);
@@ -44,7 +47,12 @@ jest.mock('components/file_preview_modal/file_preview_modal_header/file_preview_
     mockHeader(props);
     return <div>{'File Preview Modal Header'}</div>;
 });
-jest.mock('components/file_preview_modal/image_preview', () => () => <div>{'Image Preview'}</div>);
+const mockImagePreview = jest.fn();
+const lastImagePreviewProps = () => mockImagePreview.mock.calls[mockImagePreview.mock.calls.length - 1][0];
+jest.mock('components/file_preview_modal/image_preview', () => (props: unknown) => {
+    mockImagePreview(props);
+    return <div>{'Image Preview'}</div>;
+});
 jest.mock('components/file_preview_modal/popover_bar', () => () => <div>{'Popover Bar'}</div>);
 
 describe('components/FilePreviewModal', () => {
@@ -210,6 +218,82 @@ describe('components/FilePreviewModal', () => {
 
         // Restore the original loadImage function
         loadImageSpy.mockRestore();
+    });
+
+    describe('images without a generated preview', () => {
+        let loadImageSpy: jest.SpyInstance;
+
+        beforeEach(() => {
+            mockHasSupportedLanguage.mockReturnValue(false);
+            loadImageSpy = jest.spyOn(Utils, 'loadImage').mockImplementation((_url, onLoad) => {
+                onLoad?.call({} as XMLHttpRequest, new ProgressEvent('load'));
+            });
+        });
+
+        afterEach(() => {
+            mockHasSupportedLanguage.mockReturnValue(true);
+            loadImageSpy.mockRestore();
+        });
+
+        test('should show the generic file preview for an empty image, without fetching it', () => {
+            const emptyImage = TestHelper.getFileInfoMock({id: 'empty_png', extension: 'png', has_preview_image: false, width: 0, height: 0, size: 0});
+
+            const {ref} = renderModal({...baseProps, fileInfos: [emptyImage]});
+
+            expect(loadImageSpy).not.toHaveBeenCalled();
+            expect(screen.getByText('File Info Preview')).toBeInTheDocument();
+            expect(screen.queryByText('Image Preview')).not.toBeInTheDocument();
+            expect(screen.queryByText('Popover Bar')).not.toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(false);
+        });
+
+        test('should preload a valid image, such as an animated GIF, from the plain file URL', () => {
+            const animatedGif = TestHelper.getFileInfoMock({id: 'animated_gif', extension: 'gif', has_preview_image: false, width: 200, height: 150});
+
+            renderModal({...baseProps, fileInfos: [animatedGif]});
+
+            expect(loadImageSpy).toHaveBeenCalledTimes(1);
+            expect(loadImageSpy.mock.calls[0][0]).toMatch(/\/api\/v4\/files\/animated_gif$/);
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+            expect(screen.getByText('Popover Bar')).toBeInTheDocument();
+        });
+
+        test('should still try to show a non-empty image the server stored no dimensions for', () => {
+            const bmp = TestHelper.getFileInfoMock({id: 'bmp_16bit', extension: 'bmp', has_preview_image: false, width: 0, height: 0, size: 1234});
+
+            const {ref} = renderModal({...baseProps, fileInfos: [bmp]});
+
+            expect(loadImageSpy.mock.calls[0][0]).toMatch(/\/api\/v4\/files\/bmp_16bit$/);
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(true);
+        });
+
+        test('should switch to the generic file preview when the image fails to render', () => {
+            const corruptImage = TestHelper.getFileInfoMock({id: 'corrupt_png', extension: 'png', has_preview_image: false, width: 0, height: 0, size: 1234});
+
+            const {ref} = renderModal({...baseProps, fileInfos: [corruptImage]});
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+
+            act(() => {
+                lastImagePreviewProps().onError();
+            });
+
+            expect(screen.getByText('File Info Preview')).toBeInTheDocument();
+            expect(screen.queryByText('Image Preview')).not.toBeInTheDocument();
+            expect(screen.queryByText('Popover Bar')).not.toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(false);
+        });
+
+        test('should still preview an external image, which has no file id or dimensions', () => {
+            const externalImage = {has_preview_image: false, link: 'https://example.com/image.png', extension: 'png', name: 'image.png'};
+
+            const {ref} = renderModal({...baseProps, fileInfos: [externalImage as unknown as FileInfo]});
+
+            expect(loadImageSpy).toHaveBeenCalledWith(externalImage.link, expect.any(Function), expect.any(Function));
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+            expect(screen.getByText('Popover Bar')).toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(true);
+        });
     });
 
     test('should have called loadImage', () => {
