@@ -1399,6 +1399,11 @@ func updateUser(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(user.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
 	auditRec.AddEventPriorState(ouser)
 	auditRec.AddEventObjectType("user")
 
@@ -1475,6 +1480,11 @@ func patchUser(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Cannot update a system admin unless user making request is a systemadmin also
 	if ouser.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	if patch.Email != nil && model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(*patch.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -1787,8 +1797,16 @@ func updateUserMfa(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user, appErr := c.App.GetUser(c.Params.UserId); appErr == nil {
-		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
+	user, appErr := c.App.GetUser(c.Params.UserId)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
+
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
 	}
 
 	props := model.StringInterfaceFromJSON(r.Body)
@@ -1838,6 +1856,17 @@ func generateMfaSecret(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	user, err := c.App.GetUser(c.Params.UserId)
+	if err != nil {
+		c.Err = err
+		return
+	}
+
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
 	secret, err := c.App.GenerateMfaSecret(c.Params.UserId)
 	if err != nil {
 		c.Err = err
@@ -1869,10 +1898,11 @@ func updatePassword(c *Context, w http.ResponseWriter, r *http.Request) {
 	if user, err := c.App.GetUser(c.Params.UserId); err == nil {
 		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
 
-		if user.IsSystemAdmin() {
-			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem)
+		if c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+			canUpdatePassword = true
 		} else {
-			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers)
+			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers) &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
 		}
 	}
 
@@ -2673,7 +2703,7 @@ func createUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -3793,7 +3823,7 @@ func resetPasswordFailedAttempts(c *Context, w http.ResponseWriter, r *http.Requ
 	auditRec.AddEventPriorState(user)
 	auditRec.AddEventObjectType("user")
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}

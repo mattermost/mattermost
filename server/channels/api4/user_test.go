@@ -5355,7 +5355,7 @@ func TestCreateUserAccessToken(t *testing.T) {
 
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
 		th.AddPermissionToRole(model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserManagerRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserManagerRoleId+" "+model.SystemUserAccessTokenRoleId, false)
 		require.Nil(t, appErr)
 
 		rtoken, _, err := th.Client.CreateUserAccessToken(context.Background(), th.BasicUser2.Id, "test token")
@@ -5448,7 +5448,7 @@ func TestCreateUserAccessToken(t *testing.T) {
 		defer th.RestoreDefaultRolePermissions(defaultPerms)
 		th.AddPermissionToRole(model.PermissionCreateBot.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -5496,7 +5496,7 @@ func TestCreateUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionCreateBot.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -5615,7 +5615,7 @@ func TestGetUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionReadUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -5669,7 +5669,7 @@ func TestGetUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionReadUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -5922,7 +5922,7 @@ func TestRevokeUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -5972,7 +5972,7 @@ func TestRevokeUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -6058,7 +6058,7 @@ func TestDisableUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -6107,7 +6107,7 @@ func TestDisableUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -6200,7 +6200,7 @@ func TestEnableUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -6253,7 +6253,7 @@ func TestEnableUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -10041,5 +10041,165 @@ func TestSearchUsersWithMfaEnforced(t *testing.T) {
 		})
 		CheckErrorID(t, err, "api.context.mfa_required.app_error")
 		CheckForbiddenStatus(t, resp)
+	})
+}
+
+func TestDelegatedAdminUserCredentialsPermissions(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic()
+
+	th.App.Srv().SetLicense(model.NewTestLicense("mfa", "custom_permissions_schemes"))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableMultifactorAuthentication = true
+		*cfg.ServiceSettings.EnableUserAccessTokens = true
+		*cfg.ServiceSettings.EnableBotAccountCreation = true
+	})
+
+	defaultPerms := th.SaveDefaultRolePermissions()
+	defer th.RestoreDefaultRolePermissions(defaultPerms)
+
+	th.AddPermissionToRole(model.PermissionSysconsoleWriteUserManagementUsers.Id, model.SystemUserManagerRoleId)
+	th.AddPermissionToRole(model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
+
+	delegatedAdmin := th.CreateUser()
+	_, appErr := th.App.UpdateUserRoles(th.Context, delegatedAdmin.Id, model.SystemUserRoleId+" "+model.SystemUserManagerRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+	require.Nil(t, appErr)
+
+	delegatedClient := th.CreateClient()
+	_, _, err := delegatedClient.Login(context.Background(), delegatedAdmin.Email, delegatedAdmin.Password)
+	require.NoError(t, err)
+
+	systemManager := th.CreateUser()
+	_, appErr = th.App.UpdateUserRoles(th.Context, systemManager.Id, model.SystemUserRoleId+" "+model.SystemManagerRoleId, false)
+	require.Nil(t, appErr)
+
+	regularUser := th.CreateUser()
+
+	t.Run("updatePassword blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+		resp, err := delegatedClient.UpdatePassword(context.Background(), systemManager.Id, "", "Pa$$word22")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = delegatedClient.UpdatePassword(context.Background(), regularUser.Id, "", "Pa$$word22")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		resp, err = th.SystemAdminClient.UpdatePassword(context.Background(), systemManager.Id, "", "Pa$$word22")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("updatePassword blocked for elevated bot even with manage_others_bots", func(t *testing.T) {
+		th.AddPermissionToRole(model.PermissionManageOthersBots.Id, model.SystemUserManagerRoleId)
+		defer th.RemovePermissionFromRole(model.PermissionManageOthersBots.Id, model.SystemUserManagerRoleId)
+
+		bot, _, err := th.SystemAdminClient.CreateBot(context.Background(), &model.Bot{
+			Username:    GenerateTestUsername(),
+			DisplayName: "Elevated Bot",
+			Description: "bot with elevated role",
+		})
+		require.NoError(t, err)
+		defer func() {
+			assert.Nil(t, th.App.PermanentDeleteBot(th.Context, bot.UserId))
+		}()
+
+		_, appErr := th.App.UpdateUserRoles(th.Context, bot.UserId, model.SystemUserRoleId+" "+model.SystemManagerRoleId, false)
+		require.Nil(t, appErr)
+
+		resp, err := delegatedClient.UpdatePassword(context.Background(), bot.UserId, "", "Pa$$word22")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("updateUserMfa and generateMfaSecret blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+		resp, err := delegatedClient.UpdateUserMfa(context.Background(), systemManager.Id, "", false)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = delegatedClient.GenerateMfaSecret(context.Background(), systemManager.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = delegatedClient.UpdateUserMfa(context.Background(), regularUser.Id, "", false)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		secret, resp, err := delegatedClient.GenerateMfaSecret(context.Background(), regularUser.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.NotEmpty(t, secret.Secret)
+	})
+
+	t.Run("updateUser and patchUser block email changes for higher-privileged role while allowing non-credential edits", func(t *testing.T) {
+		updatedMgr := *systemManager
+		updatedMgr.Email = th.GenerateTestEmail()
+		_, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedMgr)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = delegatedClient.PatchUser(context.Background(), systemManager.Id, &model.UserPatch{
+			Email: new(th.GenerateTestEmail()),
+		})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		patchedMgr, resp, err := delegatedClient.PatchUser(context.Background(), systemManager.Id, &model.UserPatch{
+			FirstName: new("PatchedManager"),
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "PatchedManager", patchedMgr.FirstName)
+
+		updatedMgrProfile := *patchedMgr
+		updatedMgrProfile.LastName = "UpdatedManager"
+		gotMgr, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedMgrProfile)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "UpdatedManager", gotMgr.LastName)
+
+		newEmail := th.GenerateTestEmail()
+		patched, resp, err := delegatedClient.PatchUser(context.Background(), regularUser.Id, &model.UserPatch{
+			Email: &newEmail,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, newEmail, patched.Email)
+
+		updatedRegular := *patched
+		updatedRegular.FirstName = "Updated"
+		got, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedRegular)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "Updated", got.FirstName)
+	})
+
+	t.Run("createUserAccessToken blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+		_, resp, err := delegatedClient.CreateUserAccessToken(context.Background(), systemManager.Id, "escalate")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = delegatedClient.CreateUserAccessToken(context.Background(), regularUser.Id, "regular token")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("resetPasswordFailedAttempts blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+		resp, err := delegatedClient.ResetFailedAttempts(context.Background(), systemManager.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = delegatedClient.ResetFailedAttempts(context.Background(), regularUser.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("updateUserActive deactivate remains allowed for delegated admin", func(t *testing.T) {
+		resp, err := delegatedClient.UpdateUserActive(context.Background(), systemManager.Id, false)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		resp, err = delegatedClient.UpdateUserActive(context.Background(), systemManager.Id, true)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
 	})
 }
