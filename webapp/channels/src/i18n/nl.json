@@ -5663,7 +5663,6 @@
   "combined_system_message.removed_from_team.one_you": "Je werd **verwijderd uit het team**.",
   "combined_system_message.removed_from_team.two": "{firstUser} en {secondUser} werden **verwijderd van het team**.",
   "combined_system_message.you": "jou",
-  "commercial_support.download_support_packet": "Ondersteuningspakket downloaden",
   "commercial_support.title": "Commerciële ondersteuning",
   "commercial_support_modal.basic_contents.description": "Serverversie, licentiegegevens, systeemdiagnostiek, opgeschoonde configuratie, gebruiksaantallen, taakstatus, rechten, lijst met plugins, databaseschema en prestatieprofielen. Bevat geen berichtinhoud.",
   "commercial_support_modal.basic_contents.included.config": "Configuratie zonder inloggegevens",
