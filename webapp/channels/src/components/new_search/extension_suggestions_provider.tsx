@@ -1,12 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessage} from 'react-intl';
-
 import type {ResultsCallback} from 'components/suggestion/provider';
 import Provider from 'components/suggestion/provider';
 
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import SearchFileExtensionSuggestion from './extension_suggestions';
 

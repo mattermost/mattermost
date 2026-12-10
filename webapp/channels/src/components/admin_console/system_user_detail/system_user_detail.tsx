@@ -6,8 +6,8 @@
 import classNames from 'classnames';
 import React, {PureComponent} from 'react';
 import type {ChangeEvent, KeyboardEvent, MouseEvent} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
-import type {IntlShape, MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {KeyVariantIcon} from '@mattermost/compass-icons/components';
@@ -45,6 +45,7 @@ import ShieldOutlineIcon from 'components/widgets/icons/shield_outline_icon';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import {AcceptedProfileImageTypes, Constants, ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
 import {fileSizeToString, toTitleCase} from 'utils/utils';
@@ -518,7 +519,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         }
 
         if (this.props.maxFileSize && file.size > this.props.maxFileSize) {
-            this.setState({pictureError: formatMessage<{readonly max: MessageValue}>({
+            this.setState({pictureError: formatMessage({
                 id: 'admin.userManagement.userDetail.picture.tooLarge',
                 defaultMessage: 'Unable to upload profile image. File is too large. Maximum file size: {max}',
             }, {max: fileSizeToString(this.props.maxFileSize)})});
@@ -617,7 +618,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                 id: 'admin.userManagement.userDetail.managedByProvider.title',
                                 defaultMessage: 'Managed by login provider',
                             })}
-                            hint={this.props.intl.formatMessage<{readonly authService: MessageValue}>({
+                            hint={this.props.intl.formatMessage({
                                 id: 'admin.userManagement.userDetail.managedByProvider.username',
                                 defaultMessage: 'This username is managed by the {authService} login provider and cannot be changed here.',
                             }, {
@@ -685,7 +686,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                 id: 'admin.userManagement.userDetail.managedByProvider.title',
                                 defaultMessage: 'Managed by login provider',
                             })}
-                            hint={this.props.intl.formatMessage<{readonly authService: MessageValue}>({
+                            hint={this.props.intl.formatMessage({
                                 id: 'admin.userManagement.userDetail.managedByProvider.email',
                                 defaultMessage: 'This email is managed by the {authService} login provider and cannot be changed here.',
                             }, {
@@ -740,7 +741,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                             id: 'admin.userManagement.userDetail.managedByProvider.title',
                             defaultMessage: 'Managed by login provider',
                         })}
-                        hint={this.props.intl.formatMessage<{readonly authService: MessageValue}>({
+                        hint={this.props.intl.formatMessage({
                             id: 'admin.userManagement.userDetail.managedByProvider.name',
                             defaultMessage: 'This name is managed by the {authService} login provider and cannot be changed here.',
                         }, {

@@ -3,12 +3,12 @@
 
 import React, {type JSX} from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {defineMessage} from 'react-intl';
 
 import type {Team, TeamMembership} from '@mattermost/types/teams';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
+import {defineMessage} from 'utils/define_message';
 import {filterAndSortTeamsByDisplayName} from 'utils/team_utils';
 
 import AbstractList from './abstract_list';

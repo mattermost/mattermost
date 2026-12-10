@@ -3,8 +3,7 @@
 
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {CheckIcon, ChevronDownIcon, CloseCircleIcon} from '@mattermost/compass-icons/components';
@@ -24,6 +23,8 @@ import * as Menu from 'components/menu';
 import {asGraphFieldRef} from 'components/property_fields/graph';
 import AssignmentGraphPicker from 'components/property_fields/hierarchical_value_menu/assignment_picker';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessage} from 'utils/define_message';
 
 import './channel_attributes_settings.scss';
 
@@ -335,7 +336,7 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                                                                     className='ChannelAttributesSettings__chipRemove'
                                                                     role='button'
                                                                     tabIndex={0}
-                                                                    aria-label={formatMessage<{readonly value: MessageValue}>({id: 'admin.channel_settings.channel_detail.attributes.remove_value', defaultMessage: 'Remove {value}'}, {value: option.name})}
+                                                                    aria-label={formatMessage({id: 'admin.channel_settings.channel_detail.attributes.remove_value', defaultMessage: 'Remove {value}'}, {value: option.name})}
 
                                                                     // Inside the trigger button: pointerdown must be canceled
                                                                     // or the button activates and reopens the menu the removal

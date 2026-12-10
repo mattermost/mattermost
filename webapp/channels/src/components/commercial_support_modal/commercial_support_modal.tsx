@@ -3,7 +3,7 @@
 
 import React from 'react';
 import {Modal} from 'react-bootstrap';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {ClientError} from '@mattermost/client';
@@ -19,6 +19,8 @@ import {Client4} from 'mattermost-redux/client';
 
 import AlertBanner from 'components/alert_banner';
 import ExternalLink from 'components/external_link';
+
+import {defineMessages} from 'utils/define_message';
 
 import './commercial_support_modal.scss';
 

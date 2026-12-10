@@ -3,7 +3,7 @@
 
 import React, {useEffect, useRef} from 'react';
 import type {JSX} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Button, buttonClassNames} from '@mattermost/shared/components/button';
@@ -13,6 +13,7 @@ import * as Menu from 'components/menu';
 import {UserAttributeFields} from 'components/property_fields/user_attribute_fields';
 import type {UserAttributeValue} from 'components/property_fields/user_attribute_fields';
 
+import {defineMessages} from 'utils/define_message';
 import {getUserPropertyFieldLabel} from 'utils/properties';
 
 import {getAddableFields, getRowFields, isRowRemovable} from './bot_attributes';

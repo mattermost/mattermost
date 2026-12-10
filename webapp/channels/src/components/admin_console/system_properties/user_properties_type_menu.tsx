@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import type {ComponentType} from 'react';
 import React, {useMemo, useState} from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {css} from 'styled-components';
 
 import {CheckIcon, ChevronDownCircleOutlineIcon, EmailOutlineIcon, FormatListBulletedIcon, LinkVariantIcon, MenuVariantIcon, PoundIcon, SitemapIcon, SortAscendingIcon} from '@mattermost/compass-icons/components';
@@ -16,6 +16,8 @@ import type {IDMappedObjects} from '@mattermost/types/utilities';
 
 import useGetFeatureFlagValue from 'components/common/hooks/useGetFeatureFlagValue';
 import * as Menu from 'components/menu';
+
+import {defineMessage} from 'utils/define_message';
 
 import {isLinkedField} from './user_properties_utils';
 

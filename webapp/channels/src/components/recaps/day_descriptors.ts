@@ -1,10 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessages} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import {DaysOfWeek} from '@mattermost/types/recaps';
+
+import {defineMessages} from 'utils/define_message';
 
 // Static descriptors are required so the formatjs extractor can collect every day label; runtime-computed
 // message IDs are silently dropped from the catalog and never become translatable.

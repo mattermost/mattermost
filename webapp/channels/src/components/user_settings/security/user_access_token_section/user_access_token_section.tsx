@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedDate, FormattedMessage, FormattedTime} from 'react-intl';
+import {FormattedDate, FormattedMessage, FormattedTime} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
@@ -36,6 +36,7 @@ import type SettingItemMinComponent from 'components/setting_item_min';
 import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import {Constants, DeveloperLinks} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
@@ -671,7 +672,7 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
             const startOfToday = new Date();
             startOfToday.setHours(0, 0, 0, 0);
             const daysUntilExpiry = hasExpiry ? Math.max(0, Math.floor(((token.expires_at as number) - startOfToday.getTime()) / MS_PER_DAY)) : 0;
-            const expiresSoonLabel = approachingExpiry ? this.props.intl.formatMessage<{readonly days: number | bigint}>(
+            const expiresSoonLabel = approachingExpiry ? this.props.intl.formatMessage(
                 {
                     id: 'user.settings.tokens.expiresSoon',
                     defaultMessage: 'Expires in {days, number} {days, plural, one {day} other {days}}',

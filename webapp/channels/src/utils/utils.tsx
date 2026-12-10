@@ -1254,8 +1254,8 @@ export function clearFileInput(elm: HTMLInputElement) {
  *   description: 'Welcome message with username'
  * }, {username: 'John'})
  */
-export function localizeMessage<V extends Record<string, any> = Record<string, any>>(descriptor: MessageDescriptor, values?: V): string;
-export function localizeMessage<V extends Record<string, any> = Record<string, any>>(descriptor: {id: string; defaultMessage?: string; description?: string}, values?: V): string;
+export function localizeMessage(descriptor: MessageDescriptor, values?: Record<string, any>): string;
+export function localizeMessage(descriptor: {id: string; defaultMessage?: string; description?: string}, values?: Record<string, any>): string;
 export function localizeMessage(descriptor: MessageDescriptor | {id: string; defaultMessage?: string; description?: string}, values?: Record<string, any>): string {
     const intl = getIntl();
     return intl.formatMessage(descriptor as MessageDescriptor, values);

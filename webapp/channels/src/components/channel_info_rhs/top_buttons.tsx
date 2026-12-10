@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {useIntl, FormattedMessage, defineMessage} from 'react-intl';
+import {useIntl, FormattedMessage} from 'react-intl';
 import styled from 'styled-components';
 
 import {
@@ -22,6 +22,7 @@ import useCopyText from 'components/common/hooks/useCopyText';
 
 import type {KindMessages} from 'utils/channel_kind';
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {ChannelKind} from 'types/store/plugins';
 

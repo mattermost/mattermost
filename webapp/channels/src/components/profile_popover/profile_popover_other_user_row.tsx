@@ -3,7 +3,6 @@
 
 import React, {useEffect, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
 import {SendIcon} from '@mattermost/compass-icons/components';
@@ -118,7 +117,7 @@ const ProfilePopoverOtherUserRow = ({
                                     emphasis='primary'
                                     size='small'
                                     onClick={handleShowDirectChannel}
-                                    aria-label={intl.formatMessage<{readonly user: MessageValue}>({
+                                    aria-label={intl.formatMessage({
                                         id: 'user_profile.send.dm.aria_label',
                                         defaultMessage: 'Send message to {user}',
                                     }, {user: user.username})}
@@ -140,7 +139,7 @@ const ProfilePopoverOtherUserRow = ({
                                         id: 'user_profile.send.dm.no_connection',
                                         defaultMessage: 'Cannot message users from indirectly connected servers',
                                     })}
-                                    aria-label={intl.formatMessage<{readonly user: MessageValue}>({
+                                    aria-label={intl.formatMessage({
                                         id: 'user_profile.send.dm.no_connection.aria_label',
                                         defaultMessage: 'Cannot message {user}. Their server is not directly connected.',
                                     }, {user: user.username})}

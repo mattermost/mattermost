@@ -4,7 +4,6 @@
 import classNames from 'classnames';
 import React, {useState, useEffect, type JSX} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import ShowFormat from 'components/advanced_text_editor/show_formatting/show_formatting';
 import Textbox from 'components/textbox';
@@ -68,12 +67,12 @@ const AdvancedTextbox = ({
         if (errorMessage) {
             setInternalError(errorMessage);
         } else if (isTooLong) {
-            setInternalError(formatMessage<{readonly maxLength: MessageValue}>(
+            setInternalError(formatMessage(
                 {id: 'advanced_textbox.max_length_error', defaultMessage: 'Text exceeds the maximum character limit of {maxLength} characters.'},
                 {maxLength},
             ));
         } else if (isTooShort) {
-            setInternalError(minLengthErrorMessage || formatMessage<{readonly minLength: MessageValue}>(
+            setInternalError(minLengthErrorMessage || formatMessage(
                 {id: 'advanced_textbox.min_length_error', defaultMessage: 'Text must be at least {minLength} characters.'},
                 {minLength},
             ));

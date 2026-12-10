@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React, {useCallback, useEffect} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 import {Link, useRouteMatch, useLocation, matchPath} from 'react-router-dom';
 
@@ -17,6 +17,7 @@ import {getIsRhsOpen, getRhsState} from 'selectors/rhs';
 import ChannelMentionBadge from 'components/sidebar/sidebar_channel/channel_mention_badge';
 
 import {RHSStates} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {Mark} from 'utils/performance_telemetry';
 
 import ThreadsIcon from './threads_icon';

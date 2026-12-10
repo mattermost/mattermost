@@ -3,10 +3,12 @@
 
 import classNames from 'classnames';
 import React, {useMemo, useState} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {ChevronDownIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
+
+import {defineMessages} from 'utils/define_message';
 
 import ChannelsResourceSettings from './channels_resource_settings';
 import {summarizeChannelResource} from './summary';

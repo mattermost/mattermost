@@ -2,11 +2,13 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useMemo} from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
 import ConfirmModal from 'components/confirm_modal';
+
+import {defineMessages} from 'utils/define_message';
 
 import BooleanSetting from './boolean_setting';
 

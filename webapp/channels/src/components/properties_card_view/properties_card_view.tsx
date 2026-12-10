@@ -2,13 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo} from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 import type {Post} from '@mattermost/types/posts';
 import type {NameMappedPropertyFields, PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
+
+import {defineMessages} from 'utils/define_message';
 
 import PropertyValueRenderer from './propertyValueRenderer/propertyValueRenderer';
 

@@ -3,13 +3,14 @@
 
 import React, {type JSX} from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {FormattedDate, FormattedMessage, FormattedTime, defineMessages} from 'react-intl';
+import {FormattedDate, FormattedMessage, FormattedTime} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {Session} from '@mattermost/types/sessions';
 
 import {General} from 'mattermost-redux/constants';
 
+import {defineMessages} from 'utils/define_message';
 import {getMonthLong} from 'utils/i18n';
 
 import DeviceIcon from './device_icon';

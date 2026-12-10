@@ -3,7 +3,7 @@
 
 import React, {Fragment, useCallback, useEffect, useMemo, useRef, memo} from 'react';
 import type {ChangeEvent, ReactNode} from 'react';
-import {FormattedMessage, useIntl, defineMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import ReactSelect from 'react-select';
 import type {OnChangeValue, Options} from 'react-select';
 
@@ -19,6 +19,7 @@ import NotificationPermissionTitleTag from 'components/user_settings/notificatio
 import {getOptionLabel, type SelectOption} from 'components/widgets/modals/components/react_select_item';
 
 import Constants, {NotificationLevels, UserSettingsNotificationSections} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {formatAsComponent} from 'utils/i18n';
 
 import type {Props as UserSettingsNotificationsProps} from '../user_settings_notifications';

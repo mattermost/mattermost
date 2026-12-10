@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessage} from 'react-intl';
-
 import {
     AccountOutlineIcon,
     AirplaneVariantIcon,
@@ -18,6 +16,8 @@ import {
     MagnifyIcon,
 } from '@mattermost/compass-icons/components';
 import type {EmojiCategory} from '@mattermost/types/emojis';
+
+import {defineMessage} from 'utils/define_message';
 
 import type {Categories} from '../types';
 

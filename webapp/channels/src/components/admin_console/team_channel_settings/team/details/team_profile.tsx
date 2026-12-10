@@ -3,7 +3,7 @@
 
 import React from 'react';
 import type {ChangeEvent} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {ArchiveArrowUpOutlineIcon, ArchiveOutlineIcon} from '@mattermost/compass-icons/components';
 import {AdminPanelFooter} from '@mattermost/compass-ui/components/admin-panel-footer';
@@ -16,6 +16,7 @@ import Input from 'components/widgets/inputs/input/input';
 import TeamIcon from 'components/widgets/team_icon/team_icon';
 
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {imageURLForTeam} from 'utils/utils';
 
 type Props = {

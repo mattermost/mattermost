@@ -3,7 +3,7 @@
 
 import {useEffect} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageDescriptor, MessageValue} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {GlobalState} from '@mattermost/types/store';
@@ -16,7 +16,7 @@ export default function useHelpPageTitle(titleDescriptor: MessageDescriptor) {
 
     useEffect(() => {
         const pageTitle = formatMessage(titleDescriptor);
-        document.title = formatMessage<{readonly pageTitle: MessageValue; readonly siteName: MessageValue}>(
+        document.title = formatMessage(
             {id: 'help.document_title', defaultMessage: 'Help - {pageTitle} - {siteName}'},
             {pageTitle, siteName},
         );

@@ -2,11 +2,12 @@
 // See LICENSE.txt for license information.
 
 import {useCallback, useState} from 'react';
-import {defineMessages} from 'react-intl';
 
 import type {NotifyAdminRequest} from '@mattermost/types/cloud';
 
 import {Client4} from 'mattermost-redux/client';
+
+import {defineMessages} from 'utils/define_message';
 
 export const NotifyStatus = {
     NotStarted: 'NOT_STARTED',

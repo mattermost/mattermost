@@ -156,7 +156,7 @@ function PostAttributesChips({post, channel}: Props) {
                         className='PostAttributesChips__overflow'
                         data-testid='post-attributes-overflow'
                         role='img'
-                        aria-label={formatMessage<{readonly count: number | bigint}>(
+                        aria-label={formatMessage(
                             {
                                 id: 'generic.more_attributes',
                                 defaultMessage: '{count, plural, one {# more attribute} other {# more attributes}}',

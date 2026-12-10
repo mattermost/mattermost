@@ -3,8 +3,7 @@
 
 import classNames from 'classnames';
 import React, {type ReactNode} from 'react';
-import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {connect, shallowEqual} from 'react-redux';
 
 import {ArchiveOutlineIcon, CheckIcon, ChevronDownIcon, GlobeIcon, LockOutlineIcon, AccountOutlineIcon, GlobeCheckedIcon, AccountPlusOutlineIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
@@ -25,6 +24,7 @@ import CheckboxCheckedIcon from 'components/widgets/icons/checkbox_checked_icon'
 
 import {getChannelKind, type KindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {defineMessage, defineMessages} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
 import {isKeyPressed} from 'utils/keyboard';
@@ -101,8 +101,8 @@ const listMessages: Record<string, KindMessages> = {
         board: defineMessage({id: 'more_channels.channel_type_filter.board', defaultMessage: 'Board type filter'}),
     },
     typeFilterSet: {
-        channel: defineMessage<{readonly filterType: MessageValue}>({id: 'more_channels.channel_type_filter.filter_type_set', defaultMessage: 'Channel type filter set to {filterType}'}),
-        board: defineMessage<{readonly filterType: MessageValue}>({id: 'more_channels.channel_type_filter.filter_type_set.board', defaultMessage: 'Board type filter set to {filterType}'}),
+        channel: defineMessage({id: 'more_channels.channel_type_filter.filter_type_set', defaultMessage: 'Channel type filter set to {filterType}'}),
+        board: defineMessage({id: 'more_channels.channel_type_filter.filter_type_set.board', defaultMessage: 'Board type filter set to {filterType}'}),
     },
 };
 /* eslint-enable formatjs/enforce-placeholders */
@@ -302,7 +302,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         const pendingRequest = isMember ? undefined : this.getPendingRequest(channel.id);
 
         const ariaLabel = pendingRequest ?
-            this.props.intl.formatMessage<{readonly channelName: MessageValue}>(
+            this.props.intl.formatMessage(
                 {
                     id: 'more_channels.requested.aria',
                     defaultMessage: '{channelName}, join request pending',
@@ -1011,7 +1011,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
     }
 }
 
-const messages = defineMessages<{readonly channelCount: {readonly count: MessageValue}; readonly joiningButton: NoMessageValues; readonly requesting: NoMessageValues; readonly withdrawing: NoMessageValues; readonly noMore: {readonly text: MessageValue}}>({
+const messages = defineMessages({
     channelCount: {
         id: 'more_channels.count',
         defaultMessage: '{count} Results',
@@ -1047,21 +1047,21 @@ const kindMessages = {
         }),
     },
     channelPurpose: {
-        channel: defineMessage<{readonly channelPurpose: MessageValue; readonly memberCount: MessageValue}>({
+        channel: defineMessage({
             id: 'more_channels.channel_purpose',
             defaultMessage: 'Channel Information: Membership Indicator: Joined, Member count {memberCount}, Purpose: {channelPurpose}',
         }),
-        board: defineMessage<{readonly channelPurpose: MessageValue; readonly memberCount: MessageValue}>({
+        board: defineMessage({
             id: 'more_channels.channel_purpose.board',
             defaultMessage: 'Board Information: Membership Indicator: Joined, Member count {memberCount}, Purpose: {channelPurpose}',
         }),
     },
     joinedChannel: {
-        channel: defineMessage<{readonly channelName: MessageValue}>({
+        channel: defineMessage({
             id: 'more_channels.joinedChannel',
             defaultMessage: 'Joined channel {channelName}',
         }),
-        board: defineMessage<{readonly channelName: MessageValue}>({
+        board: defineMessage({
             id: 'more_channels.joinedChannel.board',
             defaultMessage: 'Joined board {channelName}',
         }),

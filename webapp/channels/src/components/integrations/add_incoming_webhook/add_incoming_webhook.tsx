@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React, {memo, useCallback, useState} from 'react';
-import {defineMessages} from 'react-intl';
 
 import type {IncomingWebhook} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
@@ -12,6 +11,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import AbstractIncomingWebhook from 'components/integrations/abstract_incoming_webhook';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessages} from 'utils/define_message';
 
 const messages = defineMessages({
     footer: {

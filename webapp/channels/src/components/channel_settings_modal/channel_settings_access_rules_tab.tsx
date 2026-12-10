@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
@@ -31,6 +31,7 @@ import {useChannelKind} from 'hooks/useChannelKind';
 import {useChannelSystemPolicies} from 'hooks/useChannelSystemPolicies';
 import type {KindMessages} from 'utils/channel_kind';
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {
     BellOutlineIcon,
@@ -20,6 +20,8 @@ import {
 import type {HealthFinding} from '@mattermost/types/health';
 
 import {HEALTH_SEVERITIES} from 'mattermost-redux/utils/health_utils';
+
+import {defineMessages} from 'utils/define_message';
 
 const areaMessages = defineMessages({
     auth: {id: 'admin.health_dashboard.area.auth', defaultMessage: 'Authentication'},

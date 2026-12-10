@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React from 'react';
-import type {IntlShape, MessageValue} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 
 import type {Team} from '@mattermost/types/teams';
 
@@ -61,7 +61,7 @@ export class TeamIcon extends React.PureComponent<Props> {
                         data-testid='teamIconImage'
                         className={`TeamIcon__image TeamIcon__${size}`}
                         aria-label={
-                            formatMessage<{readonly teamName: MessageValue}>({
+                            formatMessage({
                                 id: 'sidebar.team_menu.button.teamImage',
                                 defaultMessage: '{teamName} Team Image',
                             }, {
@@ -78,7 +78,7 @@ export class TeamIcon extends React.PureComponent<Props> {
                         data-testid='teamIconInitial'
                         className={`TeamIcon__initials TeamIcon__initials__${size}`}
                         aria-label={
-                            formatMessage<{readonly teamName: MessageValue}>({
+                            formatMessage({
                                 id: 'sidebar.team_menu.button.teamInitials',
                                 defaultMessage: '{teamName} Team Initials',
                             }, {

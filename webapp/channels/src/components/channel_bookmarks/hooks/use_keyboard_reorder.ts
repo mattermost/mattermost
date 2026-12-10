@@ -3,7 +3,6 @@
 
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {useClickOutside} from 'hooks/useClickOutside';
 import {useLatest} from 'hooks/useLatest';
@@ -99,7 +98,7 @@ export function useKeyboardReorder({
 
         const name = getName(id);
         readAloud(
-            formatMessage<{readonly name: MessageValue}>(
+            formatMessage(
                 {
                     id: 'channel_bookmarks.reorder.start',
                     defaultMessage: 'Selected {name} for reordering. Use arrow keys to move, Space or Enter to confirm, Escape to cancel.',
@@ -204,7 +203,7 @@ export function useKeyboardReorder({
         }
 
         readAloud(
-            formatMessage<{readonly name: MessageValue; readonly position: MessageValue; readonly total: MessageValue}>(
+            formatMessage(
                 {
                     id: 'channel_bookmarks.reorder.moved',
                     defaultMessage: '{name} moved to position {position} of {total}.',

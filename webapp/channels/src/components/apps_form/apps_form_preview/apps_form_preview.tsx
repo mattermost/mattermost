@@ -3,7 +3,6 @@
 
 import React, {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import type {FileInfo} from '@mattermost/types/files';
@@ -243,7 +242,7 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
                     style={viewerStyle}
                     role='button'
                     tabIndex={0}
-                    aria-label={intl.formatMessage<{readonly name: MessageValue}>(
+                    aria-label={intl.formatMessage(
                         {id: 'apps_form.preview.open', defaultMessage: 'Open {name}'},
                         {name: fileInfo.name},
                     )}
@@ -310,7 +309,7 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
                 style={maxHeight && fileType === FileTypes.IMAGE && status !== 'fail' ? {maxHeight} : undefined}
                 onClick={openFullPreview}
                 disabled={!canOpen}
-                aria-label={canOpen ? intl.formatMessage<{readonly name: MessageValue}>(
+                aria-label={canOpen ? intl.formatMessage(
                     {id: 'apps_form.preview.open', defaultMessage: 'Open {name}'},
                     {name: fileInfo?.name ?? ''},
                 ) : undefined}

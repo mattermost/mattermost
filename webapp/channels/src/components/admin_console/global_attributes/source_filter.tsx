@@ -2,9 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages} from 'react-intl';
 
 import type {GlobalAttributeSource} from '@mattermost/types/global_attributes';
+
+import {defineMessages} from 'utils/define_message';
 
 import FilterMenu from './filter_menu';
 import type {FilterMenuOption} from './filter_menu';

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
-import type {NoMessageValues, MessageTag} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
@@ -13,6 +12,7 @@ import {Client4} from 'mattermost-redux/client';
 import ExternalLink from 'components/external_link';
 
 import {DocLinks} from 'utils/constants';
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 import BooleanSetting from './boolean_setting';
 import ClusterTableContainer from './cluster_table_container';
@@ -36,7 +36,7 @@ type State = {
     showWarning: boolean;
 } & BaseState;
 
-const messages = defineMessages<{readonly cluster: NoMessageValues; readonly noteDescription: NoMessageValues; readonly enableTitle: NoMessageValues; readonly enableDescription: {readonly link: MessageTag}; readonly clusterName: NoMessageValues; readonly clusterNameDesc: NoMessageValues; readonly overrideHostname: NoMessageValues; readonly overrideHostnameDesc: NoMessageValues; readonly useIPAddress: NoMessageValues; readonly useIPAddressDesc: NoMessageValues; readonly enableGossipEncryption: NoMessageValues; readonly enableGossipEncryptionDesc: NoMessageValues; readonly enableGossipCompression: NoMessageValues; readonly enableGossipCompressionDesc: NoMessageValues; readonly gossipPort: NoMessageValues; readonly gossipPortDesc: NoMessageValues}>({
+const messages = defineMessages({
     cluster: {id: 'admin.advance.cluster', defaultMessage: 'High Availability'},
     noteDescription: {id: 'admin.cluster.noteDescription', defaultMessage: 'Changing properties in this section will require a server restart before taking effect.'},
     enableTitle: {id: 'admin.cluster.enableTitle', defaultMessage: 'Enable High Availability Mode:'},

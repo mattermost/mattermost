@@ -3,7 +3,6 @@
 
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {CheckIcon} from '@mattermost/compass-icons/components';
 import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
@@ -63,7 +62,7 @@ const RemovableChip = ({label, value, color, disabled, onRemove}: RemovableChipP
                 <AttributeChipRemoveButton
                     className='ChannelInfoAttributes__chipRemove'
                     onRemove={() => onRemove()}
-                    removeLabel={formatMessage<{readonly value: MessageValue}>(
+                    removeLabel={formatMessage(
                         {id: 'channel_attributes.info.remove_value', defaultMessage: 'Remove {value}'},
                         {value},
                     )}
@@ -131,7 +130,7 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
     // A required multiselect keeps its last value.
     const lastRequiredChip = required && chosen.length === 1;
     const hasDisplay = Boolean(displayValue);
-    const editLabel = formatMessage<{readonly label: MessageValue}>(
+    const editLabel = formatMessage(
         {id: 'channel_attributes.info.edit', defaultMessage: 'Edit {label}'},
         {label},
     );

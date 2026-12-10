@@ -5,7 +5,7 @@ import {Draggable, Droppable} from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import React from 'react';
 import type {JSX, KeyboardEvent, MouseEvent} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -24,6 +24,7 @@ import KeyboardShortcutSequence, {
 
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import Constants, {A11yCustomEventTypes, DraggingStateTypes, DraggingStates} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {isKeyPressed} from 'utils/keyboard';
 
 import type {DraggingState} from 'types/store';

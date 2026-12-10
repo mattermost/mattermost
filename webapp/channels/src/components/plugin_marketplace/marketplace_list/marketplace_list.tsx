@@ -3,7 +3,6 @@
 
 import React, {useCallback, useMemo} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {MarketplaceApp, MarketplacePlugin} from '@mattermost/types/marketplace';
@@ -81,7 +80,7 @@ const MarketplaceList = ({
 
     const getNoResultsMessage = useCallback(() => (
         filter ? (
-            formatMessage<{readonly filter: MessageValue}>(
+            formatMessage(
                 {id: 'marketplace_modal_list.no_plugins_filter', defaultMessage: 'No results for "{filter}"'},
                 {filter},
             )

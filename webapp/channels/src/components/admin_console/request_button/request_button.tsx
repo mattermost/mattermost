@@ -4,11 +4,13 @@
 /* eslint-disable formatjs/enforce-placeholders -- Admin request button uses runtime injection for error placeholder */
 
 import React from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
-import type {MessageDescriptor, MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {Button, type ButtonEmphasis} from '@mattermost/compass-ui/components/button';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
+
+import {defineMessage} from 'utils/define_message';
 
 /**
  * A button which, when clicked, performs an action and displays
@@ -134,7 +136,7 @@ export default class RequestButton extends React.PureComponent<Props, State> {
             id: 'admin.requestButton.requestSuccess',
             defaultMessage: 'Test Successful',
         }),
-        errorMessage: defineMessage<{readonly error: MessageValue}>({
+        errorMessage: defineMessage({
             id: 'admin.requestButton.requestFailure',
             defaultMessage: 'Test Failure: {error}',
         }),

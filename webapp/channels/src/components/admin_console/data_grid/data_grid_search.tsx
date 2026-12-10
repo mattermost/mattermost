@@ -2,12 +2,13 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, memo, type JSX} from 'react';
-import {defineMessage} from 'react-intl';
 
 import Filter from 'components/admin_console/filter/filter';
 import type {FilterOptions} from 'components/admin_console/filter/filter';
 import LocalizedPlaceholderInput from 'components/localized_placeholder_input';
 import FaSearchIcon from 'components/widgets/icons/fa_search_icon';
+
+import {defineMessage} from 'utils/define_message';
 
 import './data_grid.scss';
 

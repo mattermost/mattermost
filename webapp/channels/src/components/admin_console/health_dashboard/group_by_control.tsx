@@ -3,7 +3,9 @@
 
 import classNames from 'classnames';
 import React, {useId} from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+
+import {defineMessages} from 'utils/define_message';
 
 export type GroupBy = 'severity' | 'category';
 

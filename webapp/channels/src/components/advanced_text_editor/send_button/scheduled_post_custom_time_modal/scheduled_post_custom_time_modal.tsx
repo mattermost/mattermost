@@ -4,7 +4,7 @@
 import moment from 'moment';
 import type {Moment} from 'moment-timezone';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -22,6 +22,7 @@ import {
 import DateTimePickerModal from 'components/date_time_picker_modal/date_time_picker_modal';
 
 import {scheduledPosts} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import type {RepeatDisabledReason} from 'utils/scheduled_post_repeat';
 
 import './scheduled_post_custom_time_modal.scss';

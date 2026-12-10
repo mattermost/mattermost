@@ -3,8 +3,7 @@
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {flushSync} from 'react-dom';
-import {defineMessages, FormattedMessage} from 'react-intl';
-import type {NoMessageValues} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {SitemapIcon} from '@mattermost/compass-icons/components';
 import type {PropertyFieldOption} from '@mattermost/types/properties';
@@ -17,6 +16,8 @@ import {
     indexOptions,
 } from 'components/property_fields/graph';
 import type {GraphIndex, GraphOccurrence} from 'components/property_fields/graph';
+
+import {defineMessages} from 'utils/define_message';
 
 import {useGraphNodeDelete} from './delete_modal';
 import {AddTopLevelForm, ChildDraftRow} from './draft_forms';
@@ -433,7 +434,7 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
 
 export default AttributeOptionsGraphValues;
 
-const messages = defineMessages<{readonly helper: NoMessageValues; readonly emptyHeading: NoMessageValues; readonly emptyBody: NoMessageValues; readonly footer: {readonly maxDepth: number | bigint; readonly maxParents: number | bigint}}>({
+const messages = defineMessages({
     helper: {
         id: 'admin.global_attributes.attribute_details.options.graph.helper',
         defaultMessage: 'Each value can have parents and children.',

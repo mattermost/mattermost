@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState, useEffect} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {RefreshIcon} from '@mattermost/compass-icons/components';
@@ -18,6 +18,8 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import Input from 'components/widgets/inputs/input/input';
 import type {BaseSettingItemProps} from 'components/widgets/modals/components/base_setting_item';
 import BaseSettingItem from 'components/widgets/modals/components/base_setting_item';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

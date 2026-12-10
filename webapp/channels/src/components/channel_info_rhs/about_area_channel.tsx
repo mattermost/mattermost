@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import styled from 'styled-components';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -13,6 +13,7 @@ import Markdown from 'components/markdown';
 
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage} from 'utils/define_message';
 
 import EditableArea from './components/editable_area';
 import LineLimiter from './components/linelimiter';

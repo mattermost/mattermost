@@ -4,10 +4,12 @@
 import classNames from 'classnames';
 import React from 'react';
 import type {ReactNode, CSSProperties} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
-import type {MessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
+
+import {defineMessages} from 'utils/define_message';
 
 import {renderNoResultsVariantIllustration} from './no_results_variant_illustration';
 import {NoResultsVariant, NoResultsLayout} from './types';
@@ -28,7 +30,7 @@ interface Props {
     subtitleClassName?: string;
 }
 
-const titleMap = defineMessages<{readonly [NoResultsVariant.Search]: {readonly channelName: MessageValue}; readonly [NoResultsVariant.Files]: {readonly searchTerm: MessageValue}; readonly [NoResultsVariant.ChannelSearch]: {readonly channelName: MessageValue}; readonly [NoResultsVariant.Mentions]: NoMessageValues; readonly [NoResultsVariant.MentionsFiltered]: NoMessageValues; readonly [NoResultsVariant.FlaggedPosts]: NoMessageValues; readonly [NoResultsVariant.PinnedPosts]: NoMessageValues; readonly [NoResultsVariant.ChannelFiles]: NoMessageValues; readonly [NoResultsVariant.ChannelFilesFiltered]: NoMessageValues; readonly [NoResultsVariant.UserGroups]: NoMessageValues; readonly [NoResultsVariant.UserGroupMembers]: NoMessageValues; readonly [NoResultsVariant.UserGroupsArchived]: NoMessageValues}>({
+const titleMap = defineMessages({
     [NoResultsVariant.Search]: {
         id: 'no_results.search.title',
         defaultMessage: 'No results for “{channelName}”',
@@ -79,7 +81,7 @@ const titleMap = defineMessages<{readonly [NoResultsVariant.Search]: {readonly c
     },
 });
 
-const subtitleMap = defineMessages<{readonly [NoResultsVariant.Search]: NoMessageValues; readonly [NoResultsVariant.Files]: NoMessageValues; readonly [NoResultsVariant.ChannelSearch]: NoMessageValues; readonly [NoResultsVariant.Mentions]: NoMessageValues; readonly [NoResultsVariant.MentionsFiltered]: NoMessageValues; readonly [NoResultsVariant.FlaggedPosts]: {readonly buttonText: MessageValue}; readonly [NoResultsVariant.PinnedPosts]: {readonly text: MessageValue}; readonly [NoResultsVariant.ChannelFiles]: NoMessageValues; readonly [NoResultsVariant.ChannelFilesFiltered]: NoMessageValues; readonly [NoResultsVariant.UserGroups]: NoMessageValues; readonly [NoResultsVariant.UserGroupMembers]: NoMessageValues; readonly [NoResultsVariant.UserGroupsArchived]: NoMessageValues}>({
+const subtitleMap = defineMessages({
     [NoResultsVariant.Search]: {
         id: 'no_results.search.subtitle',
         defaultMessage: 'Check the spelling or try another search.',

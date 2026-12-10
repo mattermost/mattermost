@@ -4,7 +4,6 @@
 import type {KeyboardEvent} from 'react';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {css} from 'styled-components';
 
 import {CheckIcon, ChevronRightIcon, CloseCircleIcon} from '@mattermost/compass-icons/components';
@@ -176,13 +175,13 @@ const RankChip = ({option, ascIndex, sortedRanks, maxOptionNameLength, nameColli
 
     const rankSuffix = (() => {
         if (ascIndex === 0) {
-            return formatMessage<{readonly rank: MessageValue}>({
+            return formatMessage({
                 id: 'admin.global_attributes.attribute_details.options.rank_lowest',
                 defaultMessage: '{rank} (Lowest)',
             }, {rank: option.rank});
         }
         if (ascIndex === total - 1) {
-            return formatMessage<{readonly rank: MessageValue}>({
+            return formatMessage({
                 id: 'admin.global_attributes.attribute_details.options.rank_highest',
                 defaultMessage: '{rank} (Highest)',
             }, {rank: option.rank});

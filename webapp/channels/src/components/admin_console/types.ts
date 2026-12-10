@@ -3,12 +3,8 @@
 
 import type {FormatXMLElementFn} from 'intl-messageformat';
 import type {JSX} from 'react';
-import type {
-    MessageDescriptor,
-    PrimitiveType,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    IntlShape,
-} from 'react-intl';
+import type {MessageDescriptor, PrimitiveType, // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    IntlShape} from 'react-intl';
 
 import type {CloudState} from '@mattermost/types/cloud';
 import type {AdminConfig, ClientLicense} from '@mattermost/types/config';

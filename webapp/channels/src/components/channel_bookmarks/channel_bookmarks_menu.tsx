@@ -4,7 +4,6 @@
 import classNames from 'classnames';
 import React, {memo, useCallback} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 import styled, {css} from 'styled-components';
 
@@ -44,7 +43,7 @@ function BookmarksMenu({
 
     const addBookmarkLabel = formatMessage({id: 'channel_bookmarks.addBookmark', defaultMessage: 'Add a bookmark'});
 
-    const addBookmarkLimitReached = formatMessage<{readonly limit: MessageValue}>({id: 'channel_bookmarks.addBookmarkLimitReached', defaultMessage: 'Cannot add more than {limit} bookmarks'}, {limit: MAX_BOOKMARKS_PER_CHANNEL});
+    const addBookmarkLimitReached = formatMessage({id: 'channel_bookmarks.addBookmarkLimitReached', defaultMessage: 'Cannot add more than {limit} bookmarks'}, {limit: MAX_BOOKMARKS_PER_CHANNEL});
     let addBookmarkTooltipText;
 
     if (limitReached) {

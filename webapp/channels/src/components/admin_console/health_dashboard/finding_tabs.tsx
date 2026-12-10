@@ -3,13 +3,14 @@
 
 import classNames from 'classnames';
 import React, {useRef} from 'react';
-import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import {HEALTH_FINDING_TABS} from 'mattermost-redux/utils/health_utils';
 import type {HealthFindingTab} from 'mattermost-redux/utils/health_utils';
 
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {isKeyPressed} from 'utils/keyboard';
 
 import {severityMessages, stateMessages, ToneIcon} from './severity';

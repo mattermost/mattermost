@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {memo} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {LogoutVariantIcon} from '@mattermost/compass-icons/components';
@@ -17,6 +17,7 @@ import * as Menu from 'components/menu';
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import {Constants, ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 // import type {PropsFromRedux} from './index';
 

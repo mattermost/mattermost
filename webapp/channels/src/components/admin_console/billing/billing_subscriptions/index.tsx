@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import type {GlobalState} from '@mattermost/types/store';
@@ -22,6 +22,7 @@ import AdminHeader from 'components/widgets/admin_console/admin_header';
 import {
     TrialPeriodDays,
 } from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {useQuery} from 'utils/http_utils';
 import {getRemainingDaysFromFutureTimestamp} from 'utils/utils';
 

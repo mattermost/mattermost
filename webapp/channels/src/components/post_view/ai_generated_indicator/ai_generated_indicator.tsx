@@ -3,7 +3,6 @@
 
 import React, {useMemo, memo} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {CreationOutlineIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -27,7 +26,7 @@ function AiGeneratedIndicator({userId, username, postAuthorId}: Props) {
             });
         }
 
-        return intl.formatMessage<{readonly username: MessageValue}>(
+        return intl.formatMessage(
             {
                 id: 'post_info.ai_generated.by_user',
                 defaultMessage: 'Message posted by @{username}',

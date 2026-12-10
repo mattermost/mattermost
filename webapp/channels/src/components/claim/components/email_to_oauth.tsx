@@ -4,7 +4,6 @@
 import classNames from 'classnames';
 import React, {useState, useRef} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {AuthChangeResponse} from '@mattermost/types/users';
@@ -79,7 +78,7 @@ const EmailToOAuth = (props: Props) => {
             <LoginMfa
                 loginId={props.email}
                 password={password}
-                title={formatMessage<{readonly uiType: MessageValue}>({id: 'claim.email_to_oauth.title', defaultMessage: 'Switch Email/Password Account to {uiType}'}, {uiType})}
+                title={formatMessage({id: 'claim.email_to_oauth.title', defaultMessage: 'Switch Email/Password Account to {uiType}'}, {uiType})}
                 onSubmit={submit}
             />
         );

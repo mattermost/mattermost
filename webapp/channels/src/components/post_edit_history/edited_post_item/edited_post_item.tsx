@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React, {memo, useCallback, useMemo, useState} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {CheckIcon} from '@mattermost/compass-icons/components';
@@ -25,6 +25,7 @@ import UserProfileComponent from 'components/user_profile';
 import Avatar from 'components/widgets/users/avatar';
 
 import {ModalIdentifiers, StoragePrefixes} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {imageURLForUser} from 'utils/utils';
 
 import RestorePostModal from '../restore_post_modal';

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useCallback} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -16,6 +15,7 @@ import ConfirmationModal from 'components/confirm_modal';
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
+import {defineMessage} from 'utils/define_message';
 
 import ChannelSettingsReadOnlyNotice from './channel_settings_read_only_notice';
 
@@ -120,11 +120,11 @@ const messages = {
         }),
     },
     buttonAriaLabel: {
-        channel: defineMessage<{readonly displayName: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_settings.archive.button.aria_label',
             defaultMessage: 'Archive channel {displayName}',
         }),
-        board: defineMessage<{readonly displayName: MessageValue}>({
+        board: defineMessage({
             id: 'channel_settings.archive.button.aria_label.board',
             defaultMessage: 'Archive board {displayName}',
         }),

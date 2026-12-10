@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage} from 'react-intl';
 
 import {CreationOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Agent} from '@mattermost/types/agents';
@@ -18,6 +17,7 @@ import {getSuggestionsSplitBy, getSuggestionsSplitByMultiple} from 'mattermost-r
 import store from 'stores/redux_store';
 
 import {Constants} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useRef, memo, type JSX} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {
@@ -31,6 +30,7 @@ import {SidebarMenuTrigger} from 'components/sidebar/sidebar_menu_trigger';
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {canPopout, isChannelPopoutWindow} from 'utils/popouts/popout_windows';
 import {copyToClipboard} from 'utils/utils';
 
@@ -370,11 +370,11 @@ const messages = {
         }),
     },
     optionsAriaLabel: {
-        channel: defineMessage<{readonly channelName: MessageValue}>({
+        channel: defineMessage({
             id: 'sidebar_left.sidebar_channel_menu.editChannel.ariaLabel',
             defaultMessage: 'Channel options for {channelName}',
         }),
-        board: defineMessage<{readonly channelName: MessageValue}>({
+        board: defineMessage({
             id: 'sidebar_left.sidebar_channel_menu.editChannel.ariaLabel.board',
             defaultMessage: 'Board options for {channelName}',
         }),

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react';
-import {FormattedMessage, defineMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {LockOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -29,6 +28,7 @@ import * as Menu from 'components/menu';
 
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 
@@ -455,7 +455,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                     type='button'
                                     className='ChannelInfoAttributes__valueTrigger'
                                     onClick={() => setEditingFieldId(field.id)}
-                                    aria-label={formatMessage<{readonly label: MessageValue}>(
+                                    aria-label={formatMessage(
                                         {id: 'channel_attributes.info.edit', defaultMessage: 'Edit {label}'},
                                         {label},
                                     )}

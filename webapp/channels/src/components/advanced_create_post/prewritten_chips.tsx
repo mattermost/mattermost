@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo, memo} from 'react';
-import {defineMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 import styled from 'styled-components';
 
@@ -13,6 +12,7 @@ import {getUser} from 'mattermost-redux/selectors/entities/users';
 import Chip from 'components/common/chip/chip';
 
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 
@@ -131,7 +131,7 @@ const PrewrittenChips = ({channelId, currentUserId, prefillMessage}: Props) => {
         return [
             {
                 event: 'prefilled_message_selected_dm_hey',
-                message: defineMessage<{readonly username: MessageValue}>({
+                message: defineMessage({
                     id: 'create_post.prewritten.tip.dm_hey_message',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- username provided when message is formatted
                     defaultMessage: ':wave: Hey @{username}',
@@ -167,7 +167,7 @@ const PrewrittenChips = ({channelId, currentUserId, prefillMessage}: Props) => {
                     values,
                 ) : '';
 
-                const additionalMarkup = message.id === 'create_post.prewritten.tip.dm_hey' ? (
+                const additionalMarkup = display.id === 'create_post.prewritten.tip.dm_hey' ? (
                     <UsernameMention>
                         {'@'}{channelTeammateUsername}
                     </UsernameMention>

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {memo} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -16,6 +16,7 @@ import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import {getArchiveIconComponent} from 'utils/channel_utils';
 import {ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 type Props = {
     channel: Channel;

@@ -4,7 +4,6 @@
 import React from 'react';
 import {Modal} from 'react-bootstrap';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {AllowedIPRange} from '@mattermost/types/config';
@@ -33,7 +32,7 @@ export default function DeleteConfirmationModal({onExited, onConfirm, filterToDe
                 </div>
             </Modal.Header>
             <Modal.Body>
-                {formatMessage<{readonly filter: MessageValue}>({
+                {formatMessage({
                     id: 'admin.ip_filtering.delete_confirmation_body',
                     defaultMessage: 'Are you sure you want to delete IP filter {filter}? Users with IP addresses outside of this range won\'t be able to access the workspace when IP Filtering is enabled',
                 },

@@ -3,7 +3,7 @@
 
 import React from 'react';
 import type {MouseEvent, KeyboardEvent} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import {StatusBadge} from '@mattermost/compass-ui/components/status-badge';
 
@@ -11,6 +11,7 @@ import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
 import Avatar from 'components/widgets/users/avatar/avatar';
 
 import {UserStatuses} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {getStatusBadgeProps} from 'utils/status_badge';
 
 interface Props {

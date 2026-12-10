@@ -3,9 +3,9 @@
 
 import {waitFor} from '@testing-library/react';
 import React from 'react';
-import {defineMessage} from 'react-intl';
 
 import {renderWithContext} from 'tests/react_testing_utils';
+import {defineMessage} from 'utils/define_message';
 
 import TeamList from './team_list';
 

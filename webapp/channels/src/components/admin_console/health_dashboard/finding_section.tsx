@@ -2,12 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React, {useId} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import type {HealthFinding} from '@mattermost/types/health';
 
 import type {HealthFindingSection} from 'mattermost-redux/utils/health_utils';
+
+import {defineMessage} from 'utils/define_message';
 
 import FindingRow from './finding_row';
 import {severityMessages, stateMessages, ToneIcon} from './severity';

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
-import type {MessageTag, MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {InformationOutlineIcon} from '@mattermost/compass-icons/components';
@@ -50,6 +49,7 @@ import SaveChangesPanel from 'components/widgets/modals/components/save_changes_
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 
@@ -479,7 +479,7 @@ function ChannelSettingsConfigurationTab({
         const workspaceNames = remotesToRemove.map((r) => r.display_name || r.name || r.remote_id || '');
         const workspaceNamesFormatted = formatList(workspaceNames, {type: 'conjunction'});
 
-        const removeSharingModalTitle = formatMessage<{readonly count: number | bigint}>(
+        const removeSharingModalTitle = formatMessage(
             {
                 id: 'channel_settings.remove_sharing_confirm.title',
                 defaultMessage: 'Remove sharing from {count, plural, one {this connection} other {these connections}}?',
@@ -1208,11 +1208,11 @@ const messages = {
         }),
     },
     removeSharing: {
-        channel: defineMessage<{readonly b: MessageTag; readonly channelName: MessageValue; readonly count: number | bigint; readonly workspaceNames: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_settings.remove_sharing_confirm.message',
             defaultMessage: 'This will unshare the channel <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
         }),
-        board: defineMessage<{readonly b: MessageTag; readonly channelName: MessageValue; readonly count: number | bigint; readonly workspaceNames: MessageValue}>({
+        board: defineMessage({
             id: 'channel_settings.remove_sharing_confirm.message.board',
             defaultMessage: 'This will unshare the board <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
         }),

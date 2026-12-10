@@ -5,7 +5,6 @@ import classNames from 'classnames';
 import type {AriaRole, AriaAttributes} from 'react';
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
@@ -62,7 +61,7 @@ const SharedUserIndicator = (props: Props) => {
 
         return (
             <WithTooltip
-                title={intl.formatMessage<{readonly remoteNames: MessageValue}>(
+                title={intl.formatMessage(
                     {id: 'shared_user_indicator.tooltip_with_names', defaultMessage: 'From: {remoteNames}'},
                     {remoteNames: remoteNamesText},
                 )}

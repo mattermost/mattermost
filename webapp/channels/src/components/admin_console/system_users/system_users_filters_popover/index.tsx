@@ -4,7 +4,6 @@
 import {autoUpdate, useClick, useDismiss, useFloating, useInteractions, useRole, FloatingFocusManager, useTransitionStyles, autoPlacement, offset} from '@floating-ui/react';
 import React, {useState} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {FilterVariantIcon} from '@mattermost/compass-icons/components';
@@ -131,7 +130,7 @@ export function SystemUsersFilterPopover(props: Props) {
                 ref={floatingRefs.setReference}
                 {...getReferenceProps()}
             >
-                {formatMessage<{readonly count: MessageValue}>({id: 'admin.system_users.filtersMenu', defaultMessage: 'Filters ({count})'}, {count: filtersCount})}
+                {formatMessage({id: 'admin.system_users.filtersMenu', defaultMessage: 'Filters ({count})'}, {count: filtersCount})}
             </Button>
             {isMounted && (
                 <FloatingFocusManager

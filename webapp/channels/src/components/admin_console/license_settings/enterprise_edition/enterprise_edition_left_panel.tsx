@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {useEffect, useState} from 'react';
 import type {JSX, RefObject} from 'react';
-import {FormattedDate, FormattedMessage, FormattedNumber, FormattedTime, defineMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedDate, FormattedMessage, FormattedNumber, FormattedTime, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {UploadOutlineIcon} from '@mattermost/compass-icons/components';
@@ -25,6 +25,7 @@ import ExternalLink from 'components/external_link';
 import Tag from 'components/widgets/tag/tag';
 
 import {FileTypes, LicenseLinks, LicenseSkus} from 'utils/constants';
+import {defineMessage, defineMessages} from 'utils/define_message';
 import {getMonthLong} from 'utils/i18n';
 import {calculateOverageUserActivated} from 'utils/overage_team';
 import {getSkuDisplayName} from 'utils/subscription';

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {OAuthApp} from '@mattermost/types/integrations';
@@ -10,6 +10,8 @@ import type {Team} from '@mattermost/types/teams';
 
 import CopyButton from 'components/copy_button';
 import FormError from 'components/form_error';
+
+import {defineMessages} from 'utils/define_message';
 
 import DeleteIntegrationLink from '../delete_integration_link';
 

@@ -2,12 +2,13 @@
 // See LICENSE.txt for license information.
 
 import type {ComponentType, ReactNode} from 'react';
-import {defineMessages} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import {AccountOutlineIcon, MessageTextOutlineIcon, ProductChannelsIcon} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
 import type {FieldVisibility} from '@mattermost/types/properties';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {ExternalSource} from './external_source';
 
