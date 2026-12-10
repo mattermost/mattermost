@@ -2609,55 +2609,6 @@ func TestBuildAccessControlSubjectNativeAttributes(t *testing.T) {
 	})
 }
 
-func TestBuildAccessControlSubjectGroups(t *testing.T) {
-	th := Setup(t).InitBasic(t)
-
-	t.Run("populates Groups with active group IDs", func(t *testing.T) {
-		group, appErr := th.App.CreateGroup(&model.Group{
-			Name:        model.NewPointer("test-group-active-" + model.NewId()[:8]),
-			DisplayName: "Active Group",
-			Source:      model.GroupSourceCustom,
-		})
-		require.Nil(t, appErr)
-		t.Cleanup(func() { _, _ = th.App.DeleteGroup(group.Id) })
-
-		_, appErr = th.App.UpsertGroupMember(group.Id, th.BasicUser.Id)
-		require.Nil(t, appErr)
-
-		subject, appErr := th.App.BuildAccessControlSubject(th.Context, th.BasicUser.Id, th.BasicUser.Roles, "")
-		require.Nil(t, appErr)
-		require.NotNil(t, subject)
-		assert.Contains(t, subject.Groups, group.Id)
-	})
-
-	t.Run("excludes deleted groups", func(t *testing.T) {
-		group, appErr := th.App.CreateGroup(&model.Group{
-			Name:        model.NewPointer("test-group-deleted-" + model.NewId()[:8]),
-			DisplayName: "Deleted Group",
-			Source:      model.GroupSourceCustom,
-		})
-		require.Nil(t, appErr)
-		_, appErr = th.App.UpsertGroupMember(group.Id, th.BasicUser.Id)
-		require.Nil(t, appErr)
-
-		_, appErr = th.App.DeleteGroup(group.Id)
-		require.Nil(t, appErr)
-
-		subject, appErr := th.App.BuildAccessControlSubject(th.Context, th.BasicUser.Id, th.BasicUser.Roles, "")
-		require.Nil(t, appErr)
-		require.NotNil(t, subject)
-		assert.NotContains(t, subject.Groups, group.Id)
-	})
-
-	t.Run("user with no groups has nil Groups", func(t *testing.T) {
-		user := th.CreateUser(t)
-		subject, appErr := th.App.BuildAccessControlSubject(th.Context, user.Id, user.Roles, "")
-		require.Nil(t, appErr)
-		require.NotNil(t, subject)
-		assert.Nil(t, subject.Groups)
-	})
-}
-
 func TestGetPluginAccessControlCapabilities(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	originalACS := th.App.Srv().ch.AccessControl

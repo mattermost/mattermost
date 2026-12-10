@@ -2020,7 +2020,7 @@ type API interface {
 
 	// GetAccessControlCapabilities reports which plugin policy engine
 	// capabilities are available on this server: whether structural policies
-	// (user.id, user.groups) can be evaluated, and whether attribute
+	// (user.id) can be evaluated, and whether attribute
 	// conditions (user.attributes.*) are available.
 	//
 	// @tag AccessControl

@@ -158,7 +158,7 @@ type FeatureFlags struct {
 
 	// PluginAccessControlAllTiers enables the plugin policy engine on all
 	// Enterprise Edition binaries (licensed or unlicensed). Structural rules
-	// (user.id, user.groups) work without an Enterprise Advanced license;
+	// (user.id) work without an Enterprise Advanced license;
 	// attribute conditions (user.attributes.*) still require EA + ABAC.
 	PluginAccessControlAllTiers bool
 
