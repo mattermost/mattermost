@@ -556,5 +556,8 @@
   "message options": {
     "target": "opções da mensagem",
     "note": "Opções follows the catalog (Opções, opções de formatação). Feminine plural: as opções da mensagem. Not ações da mensagem, which is the Message actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "revogar"
   }
 }

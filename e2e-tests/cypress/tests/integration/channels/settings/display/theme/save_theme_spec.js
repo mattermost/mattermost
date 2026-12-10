@@ -15,7 +15,9 @@ import * as TIMEOUTS from '@/fixtures/timeouts';
 describe('Settings > Display > Theme > Save', () => {
     before(() => {
         // # Login as new user and visit off-topic
-        cy.apiInitSetup({loginAfter: true}).then(({offTopicUrl}) => {
+        cy.apiInitSetup({loginAfter: true}).then(({user, offTopicUrl}) => {
+            // # Turn off OS appearance sync, which new users get, so the saved theme is shown
+            cy.apiSaveUserPreference([{user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'}]);
             cy.visit(offTopicUrl);
         });
     });
