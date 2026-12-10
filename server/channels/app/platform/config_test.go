@@ -30,6 +30,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	smocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
@@ -208,6 +209,130 @@ func TestIsFirstUserAccountThunderingHerd(t *testing.T) {
 			wg.Wait()
 		})
 	}
+}
+
+func TestSaveConfigDuplicateLogFileTargets(t *testing.T) {
+	root := t.TempDir()
+	logFile := filepath.Join(root, config.LogFilename)
+
+	fileTarget := func(name, filename string) json.RawMessage {
+		return json.RawMessage(`{"` + name + `": {"type": "file", "format": "json", "levels": [{"id": 2, "name": "error"}], "options": {"filename": "` + filename + `"}}}`)
+	}
+
+	auditFileTarget := func(t *testing.T, name, filename string) json.RawMessage {
+		t.Helper()
+		raw, err := json.Marshal(mlog.LoggerConfiguration{name: {
+			Type:    "file",
+			Format:  "json",
+			Levels:  mlog.MLvlAuditGeneral,
+			Options: json.RawMessage(`{"filename": "` + filename + `"}`),
+		}})
+		require.NoError(t, err)
+		return raw
+	}
+
+	appErrParams := func(appErr *model.AppError) any {
+		var params any
+		appErr.Translate(func(_ string, args ...any) string {
+			params = args[0]
+			return ""
+		})
+		return params
+	}
+
+	setup := func(t *testing.T) *PlatformService {
+		t.Helper()
+		configStore := config.NewTestMemoryStore()
+		ps := &PlatformService{configStore: configStore}
+		ps.SetLogRootPathOverride(root)
+
+		cfg := configStore.Get().Clone()
+		*cfg.LogSettings.EnableFile = true
+		*cfg.LogSettings.FileLocation = root
+		cfg.LogSettings.AdvancedLoggingJSON = nil
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.Nil(t, appErr, "the baseline config must be accepted")
+		return ps
+	}
+
+	t.Run("rejects an advanced target on the default log file", func(t *testing.T) {
+		ps := setup(t)
+		before := ps.Config().LogSettings.AdvancedLoggingJSON
+
+		cfg := ps.Config().Clone()
+		cfg.LogSettings.AdvancedLoggingJSON = fileTarget("dup", logFile)
+
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.save_config.duplicate_log_file.app_error", appErr.Id)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		assert.Equal(t, map[string]any{"Target": `LogSettings "dup"`, "KeptTarget": `LogSettings "_defFile"`}, appErrParams(appErr))
+		assert.NotContains(t, appErr.ToJSON(), root)
+		assert.Equal(t, before, ps.Config().LogSettings.AdvancedLoggingJSON, "the rejected config must not be persisted")
+	})
+
+	t.Run("rejects an audit file on the app log file", func(t *testing.T) {
+		ps := setup(t)
+
+		cfg := ps.Config().Clone()
+		*cfg.ExperimentalAuditSettings.FileEnabled = true
+		*cfg.ExperimentalAuditSettings.FileName = logFile
+
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.save_config.duplicate_log_file.app_error", appErr.Id)
+		assert.Equal(t, map[string]any{"Target": `ExperimentalAuditSettings "_defAudit"`, "KeptTarget": `LogSettings "_defFile"`}, appErrParams(appErr))
+		assert.False(t, *ps.Config().ExperimentalAuditSettings.FileEnabled, "the rejected config must not be persisted")
+	})
+
+	t.Run("accepts an advanced target on mattermost.log when the default file target is off", func(t *testing.T) {
+		ps := setup(t)
+
+		cfg := ps.Config().Clone()
+		*cfg.LogSettings.EnableFile = false
+		cfg.LogSettings.AdvancedLoggingJSON = fileTarget("main", logFile)
+
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.Nil(t, appErr)
+		assert.JSONEq(t, string(cfg.LogSettings.AdvancedLoggingJSON), string(ps.Config().LogSettings.AdvancedLoggingJSON))
+	})
+
+	t.Run("rejects an advanced audit target on the app log file when advanced logging is licensed", func(t *testing.T) {
+		ps := setup(t)
+		license := model.NewTestLicense()
+		license.Features.AdvancedLogging = model.NewPointer(true)
+		ps.licenseValue.Store(license)
+
+		cfg := ps.Config().Clone()
+		cfg.ExperimentalAuditSettings.AdvancedLoggingJSON = auditFileTarget(t, "adv-audit", logFile)
+
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.save_config.duplicate_log_file.app_error", appErr.Id)
+		assert.Equal(t, map[string]any{"Target": `ExperimentalAuditSettings "adv-audit"`, "KeptTarget": `LogSettings "_defFile"`}, appErrParams(appErr))
+	})
+
+	t.Run("accepts an advanced audit target on the app log file when advanced logging is unlicensed", func(t *testing.T) {
+		ps := setup(t)
+
+		cfg := ps.Config().Clone()
+		cfg.ExperimentalAuditSettings.AdvancedLoggingJSON = auditFileTarget(t, "adv-audit", logFile)
+
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.Nil(t, appErr, "the server ignores advanced audit targets without the license")
+	})
+
+	t.Run("accepts targets on different files", func(t *testing.T) {
+		ps := setup(t)
+
+		cfg := ps.Config().Clone()
+		cfg.LogSettings.AdvancedLoggingJSON = fileTarget("other", filepath.Join(root, "other.log"))
+		*cfg.ExperimentalAuditSettings.FileEnabled = true
+		*cfg.ExperimentalAuditSettings.FileName = filepath.Join(root, "audit.log")
+
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.Nil(t, appErr)
+	})
 }
 
 func TestSaveConfigLogPathEnforcement(t *testing.T) {

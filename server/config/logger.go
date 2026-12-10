@@ -35,6 +35,12 @@ const (
 	LogEnableCaller     = true
 )
 
+// Names of the targets built from the basic file settings rather than from advanced logging.
+const (
+	defFileTargetName  = "_defFile"
+	defAuditTargetName = "_defAudit"
+)
+
 // Directory names the server looks up by name to find the directories it manages.
 const (
 	prepackagedPluginsDir = "prepackaged_plugins"
@@ -65,7 +71,7 @@ func MloggerConfigFromLoggerConfig(s *model.LogSettings, configSrc LogConfigSrc,
 		if err != nil {
 			return cfg, err
 		}
-		cfg["_defFile"] = targetCfg
+		cfg[defFileTargetName] = targetCfg
 	}
 
 	if configSrc == nil {
@@ -99,7 +105,7 @@ func MloggerConfigFromAuditConfig(auditSettings model.ExperimentalAuditSettings,
 		// apply audit specific formatting
 		targetCfg.FormatOptions = json.RawMessage(`{"disable_timestamp": false, "disable_msg": true, "disable_stacktrace": true, "disable_level": true}`)
 
-		cfg["_defAudit"] = targetCfg
+		cfg[defAuditTargetName] = targetCfg
 	}
 
 	if configSrc == nil {
@@ -686,6 +692,133 @@ func executableDir() string {
 		return ""
 	}
 	return filepath.Dir(exe)
+}
+
+// Logger names for NamedLoggerConfig, after the config section that defines each logger's targets.
+const (
+	AppLoggerName   = "LogSettings"
+	AuditLoggerName = "ExperimentalAuditSettings"
+)
+
+// NamedLoggerConfig is the effective target configuration of one logger.
+type NamedLoggerConfig struct {
+	Name string
+	Cfg  mlog.LoggerConfiguration
+}
+
+// DuplicateFileTargetWarning is logged for each file target the server skips because another
+// target already writes to its file.
+const DuplicateFileTargetWarning = "Skipping log file target that writes to the same file as another log target. " +
+	"Give each file target in LogSettings and ExperimentalAuditSettings its own file."
+
+// DuplicateFileTarget is a file target removed because an earlier target writes the same file.
+type DuplicateFileTarget struct {
+	Logger     string
+	Target     string
+	Filename   string
+	KeptLogger string
+	KeptTarget string
+}
+
+func (d DuplicateFileTarget) Error() string {
+	return fmt.Sprintf("%s target %q writes to %s, which %s target %q already writes to",
+		d.Logger, d.Target, d.Filename, d.KeptLogger, d.KeptTarget)
+}
+
+// RemoveDuplicateFileTargets deletes, in place, every file target whose file an earlier target
+// already writes to, and returns the targets it deleted. Each file target rotates its file on its
+// own, so two targets on one file rename it out from under each other and lose log lines.
+//
+// Earlier loggers take precedence. Within a logger the basic `_defFile` or `_defAudit` target
+// comes first, then the others by name. Paths are compared once made absolute and resolved through
+// symlinks, and files that already exist are also compared with os.SameFile to catch hard links.
+func RemoveDuplicateFileTargets(loggers ...NamedLoggerConfig) []DuplicateFileTarget {
+	type claim struct {
+		logger string
+		target string
+		file   logFile
+	}
+	var claims []claim
+	var removed []DuplicateFileTarget
+
+	for _, logger := range loggers {
+		for _, name := range fileTargetOrder(logger.Cfg) {
+			filename, ok := fileTargetFilename(logger.Cfg[name])
+			if !ok {
+				continue
+			}
+
+			file := resolveLogFile(filename)
+			i := slices.IndexFunc(claims, func(c claim) bool { return c.file.same(file) })
+			if i < 0 {
+				claims = append(claims, claim{logger: logger.Name, target: name, file: file})
+				continue
+			}
+
+			delete(logger.Cfg, name)
+			removed = append(removed, DuplicateFileTarget{
+				Logger:     logger.Name,
+				Target:     name,
+				Filename:   filename,
+				KeptLogger: claims[i].logger,
+				KeptTarget: claims[i].target,
+			})
+		}
+	}
+	return removed
+}
+
+func fileTargetOrder(cfg mlog.LoggerConfiguration) []string {
+	isBasic := func(name string) bool { return name == defFileTargetName || name == defAuditTargetName }
+
+	names := slices.Sorted(maps.Keys(cfg))
+	slices.SortStableFunc(names, func(a, b string) int {
+		switch {
+		case isBasic(a) == isBasic(b):
+			return 0
+		case isBasic(a):
+			return -1
+		default:
+			return 1
+		}
+	})
+	return names
+}
+
+func fileTargetFilename(target mlog.TargetCfg) (string, bool) {
+	if !strings.EqualFold(target.Type, "file") {
+		return "", false
+	}
+	var opts struct {
+		Filename string `json:"filename"`
+	}
+	if err := json.Unmarshal(target.Options, &opts); err != nil || opts.Filename == "" {
+		return "", false
+	}
+	return opts.Filename, true
+}
+
+type logFile struct {
+	path string
+	info os.FileInfo
+}
+
+func resolveLogFile(filename string) logFile {
+	path, err := filepath.Abs(filename)
+	if err != nil {
+		path = filepath.Clean(filename)
+	} else if resolved, err := evalSymlinksLenient(path); err == nil {
+		path = resolved
+	}
+	info, _ := os.Stat(path)
+	return logFile{path: path, info: info}
+}
+
+func (f logFile) same(other logFile) bool {
+	if f.path == other.path {
+		return true
+	}
+	return f.info != nil && other.info != nil && os.SameFile(f.info, other.info)
 }
 
 func makeSimpleConsoleTarget(level string, outputJSON bool, color bool) (mlog.TargetCfg, error) {

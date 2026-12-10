@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"strings"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -546,6 +547,61 @@ func TestInitLoggingLogPathEnforcement(t *testing.T) {
 		err := ps.initLogging()
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "ExperimentalAuditSettings.FileName")
+	})
+}
+
+func TestInitLoggingDuplicateFileTargets(t *testing.T) {
+	root := t.TempDir()
+	logFile := path.Join(root, config.LogFilename)
+
+	// The advanced target reaches the default log file through a symlinked directory.
+	link := path.Join(t.TempDir(), "link")
+	require.NoError(t, os.Symlink(root, link))
+	duplicateTarget := json.RawMessage(`{"dup": {"type": "file", "format": "json", "levels": [{"id": 4, "name": "info"}, {"id": 2, "name": "error"}], "options": {"filename": "` + path.Join(link, config.LogFilename) + `"}}}`)
+
+	withDefaultFile := func(cfg *model.Config) {
+		*cfg.LogSettings.EnableConsole = false
+		*cfg.LogSettings.EnableFile = true
+		*cfg.LogSettings.FileLocation = root
+	}
+
+	assertWrittenOnce := func(t *testing.T, ps *PlatformService, msg string) string {
+		t.Helper()
+		ps.logger.Info(msg)
+		require.NoError(t, ps.logger.Flush())
+
+		contents, err := os.ReadFile(logFile)
+		require.NoError(t, err)
+		assert.Equal(t, 1, strings.Count(string(contents), msg), "only one target may write to the log file")
+		return string(contents)
+	}
+
+	t.Run("startup skips the duplicate and keeps the default file target", func(t *testing.T) {
+		require.NoError(t, os.RemoveAll(logFile))
+		ps := newLogPathTestService(t, root, func(cfg *model.Config) {
+			withDefaultFile(cfg)
+			cfg.LogSettings.AdvancedLoggingJSON = duplicateTarget
+		})
+
+		require.NoError(t, ps.initLogging())
+
+		contents := assertWrittenOnce(t, ps, "written at startup")
+		assert.Contains(t, contents, config.DuplicateFileTargetWarning)
+		assert.Contains(t, contents, `LogSettings target \"dup\"`)
+	})
+
+	t.Run("reload skips a duplicate added since startup", func(t *testing.T) {
+		require.NoError(t, os.RemoveAll(logFile))
+		ps := newLogPathTestService(t, root, withDefaultFile)
+		require.NoError(t, ps.initLogging())
+
+		cfg := ps.Config().Clone()
+		cfg.LogSettings.AdvancedLoggingJSON = duplicateTarget
+		_, _, err := ps.configStore.Set(cfg)
+		require.NoError(t, err)
+		require.NoError(t, ps.ReconfigureLogger())
+
+		assertWrittenOnce(t, ps, "written after reload")
 	})
 }
 

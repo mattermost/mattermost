@@ -6,9 +6,11 @@ package config
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -1179,5 +1181,253 @@ func TestValidateLogFilePathSymlinkResolution(t *testing.T) {
 		err := ValidateLogFilePath(filepath.Join(base, "evil", "out.log"), filepath.Join(base, "missing-root"))
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "outside logging root")
+	})
+}
+
+func TestRemoveDuplicateFileTargets(t *testing.T) {
+	fileTarget := func(t *testing.T, filename string) mlog.TargetCfg {
+		t.Helper()
+		opts, err := json.Marshal(map[string]any{"filename": filename})
+		require.NoError(t, err)
+		return mlog.TargetCfg{Type: "file", Format: "json", Levels: []mlog.Level{mlog.LvlError}, Options: opts}
+	}
+
+	// appLoggerCfg builds the app logger's targets the way the server does, with the default
+	// file target writing to dir/mattermost.log and adv as the advanced logging config.
+	appLoggerCfg := func(t *testing.T, enableFile bool, dir string, adv mlog.LoggerConfiguration) mlog.LoggerConfiguration {
+		t.Helper()
+		settings := model.LogSettings{}
+		settings.SetDefaults()
+		settings.EnableConsole = new(false)
+		settings.EnableFile = new(enableFile)
+		settings.FileLocation = new(dir)
+
+		var src LogConfigSrc
+		if adv != nil {
+			raw, err := json.Marshal(adv)
+			require.NoError(t, err)
+			src, err = newJSONSrc(raw)
+			require.NoError(t, err)
+		}
+		cfg, err := MloggerConfigFromLoggerConfig(&settings, src, GetLogFileLocation)
+		require.NoError(t, err)
+		return cfg
+	}
+
+	auditLoggerCfg := func(t *testing.T, fileName string, adv mlog.LoggerConfiguration) mlog.LoggerConfiguration {
+		t.Helper()
+		settings := model.ExperimentalAuditSettings{}
+		settings.SetDefaults()
+		settings.FileEnabled = new(fileName != "")
+		settings.FileName = new(fileName)
+
+		var src LogConfigSrc
+		if adv != nil {
+			raw, err := json.Marshal(adv)
+			require.NoError(t, err)
+			src, err = newJSONSrc(raw)
+			require.NoError(t, err)
+		}
+		cfg, err := EffectiveAuditConfig(settings, src)
+		require.NoError(t, err)
+		return cfg
+	}
+
+	app := func(cfg mlog.LoggerConfiguration) NamedLoggerConfig {
+		return NamedLoggerConfig{Name: AppLoggerName, Cfg: cfg}
+	}
+	audit := func(cfg mlog.LoggerConfiguration) NamedLoggerConfig {
+		return NamedLoggerConfig{Name: AuditLoggerName, Cfg: cfg}
+	}
+
+	t.Run("default file target alone is kept", func(t *testing.T) {
+		cfg := appLoggerCfg(t, true, t.TempDir(), nil)
+
+		assert.Empty(t, RemoveDuplicateFileTargets(app(cfg)))
+		assert.Contains(t, cfg, defFileTargetName)
+	})
+
+	t.Run("advanced target on mattermost.log is kept when the default file target is off", func(t *testing.T) {
+		dir := t.TempDir()
+		cfg := appLoggerCfg(t, false, dir, mlog.LoggerConfiguration{
+			"main": fileTarget(t, filepath.Join(dir, LogFilename)),
+		})
+
+		assert.Empty(t, RemoveDuplicateFileTargets(app(cfg)))
+		assert.Contains(t, cfg, "main")
+	})
+
+	t.Run("targets on different files are all kept", func(t *testing.T) {
+		dir := t.TempDir()
+		appCfg := appLoggerCfg(t, true, dir, mlog.LoggerConfiguration{
+			"other": fileTarget(t, filepath.Join(dir, "other.log")),
+		})
+		auditCfg := auditLoggerCfg(t, filepath.Join(dir, "audit.log"), nil)
+
+		assert.Empty(t, RemoveDuplicateFileTargets(app(appCfg), audit(auditCfg)))
+		assert.Len(t, appCfg, 2)
+		assert.Len(t, auditCfg, 1)
+	})
+
+	t.Run("advanced target on the default file is removed and the default kept", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := filepath.Join(dir, LogFilename)
+		cfg := appLoggerCfg(t, true, dir, mlog.LoggerConfiguration{
+			// sorts before _defFile, so the default must win by being the basic target
+			"Adv": fileTarget(t, logFile),
+		})
+
+		removed := RemoveDuplicateFileTargets(app(cfg))
+
+		require.Len(t, removed, 1)
+		assert.Equal(t, DuplicateFileTarget{
+			Logger:     AppLoggerName,
+			Target:     "Adv",
+			Filename:   logFile,
+			KeptLogger: AppLoggerName,
+			KeptTarget: defFileTargetName,
+		}, removed[0])
+		assert.Contains(t, cfg, defFileTargetName)
+		assert.NotContains(t, cfg, "Adv")
+	})
+
+	t.Run("relative path matches the absolute default", func(t *testing.T) {
+		wd, err := os.Getwd()
+		require.NoError(t, err)
+		dir, err := os.MkdirTemp(wd, "dup-logs-")
+		require.NoError(t, err)
+		t.Cleanup(func() { os.RemoveAll(dir) })
+
+		rel, err := filepath.Rel(wd, filepath.Join(dir, LogFilename))
+		require.NoError(t, err)
+		cfg := appLoggerCfg(t, true, dir, mlog.LoggerConfiguration{
+			"relative": fileTarget(t, "./"+rel),
+		})
+
+		removed := RemoveDuplicateFileTargets(app(cfg))
+
+		require.Len(t, removed, 1)
+		assert.Equal(t, "relative", removed[0].Target)
+	})
+
+	t.Run("not-yet-created file through a symlinked directory is a duplicate", func(t *testing.T) {
+		dir := t.TempDir()
+		link := filepath.Join(t.TempDir(), "link")
+		require.NoError(t, os.Symlink(dir, link))
+
+		cfg := appLoggerCfg(t, true, dir, mlog.LoggerConfiguration{
+			"via-link": fileTarget(t, filepath.Join(link, LogFilename)),
+		})
+		_, statErr := os.Stat(filepath.Join(dir, LogFilename))
+		require.True(t, os.IsNotExist(statErr))
+
+		removed := RemoveDuplicateFileTargets(app(cfg))
+
+		require.Len(t, removed, 1)
+		assert.Equal(t, "via-link", removed[0].Target)
+	})
+
+	t.Run("existing file reached through a symlink is a duplicate", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := filepath.Join(dir, LogFilename)
+		require.NoError(t, os.WriteFile(logFile, nil, 0600))
+		link := filepath.Join(dir, "current.log")
+		require.NoError(t, os.Symlink(logFile, link))
+
+		cfg := appLoggerCfg(t, true, dir, mlog.LoggerConfiguration{
+			"symlink": fileTarget(t, link),
+		})
+
+		removed := RemoveDuplicateFileTargets(app(cfg))
+
+		require.Len(t, removed, 1)
+		assert.Equal(t, "symlink", removed[0].Target)
+	})
+
+	t.Run("hard link to an existing file is a duplicate", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := filepath.Join(dir, LogFilename)
+		require.NoError(t, os.WriteFile(logFile, nil, 0600))
+		hardLink := filepath.Join(dir, "hard.log")
+		require.NoError(t, os.Link(logFile, hardLink))
+
+		cfg := appLoggerCfg(t, true, dir, mlog.LoggerConfiguration{
+			"hardlink": fileTarget(t, hardLink),
+		})
+
+		removed := RemoveDuplicateFileTargets(app(cfg))
+
+		require.Len(t, removed, 1)
+		assert.Equal(t, "hardlink", removed[0].Target)
+	})
+
+	t.Run("audit file on the app log file is removed from the audit logger", func(t *testing.T) {
+		dir := t.TempDir()
+		appCfg := appLoggerCfg(t, true, dir, nil)
+		auditCfg := auditLoggerCfg(t, filepath.Join(dir, LogFilename), nil)
+
+		removed := RemoveDuplicateFileTargets(app(appCfg), audit(auditCfg))
+
+		require.Len(t, removed, 1)
+		assert.Equal(t, AuditLoggerName, removed[0].Logger)
+		assert.Equal(t, defAuditTargetName, removed[0].Target)
+		assert.Equal(t, AppLoggerName, removed[0].KeptLogger)
+		assert.Equal(t, defFileTargetName, removed[0].KeptTarget)
+		assert.Contains(t, appCfg, defFileTargetName)
+		assert.Empty(t, auditCfg)
+	})
+
+	t.Run("advanced audit target on the default audit file is removed", func(t *testing.T) {
+		dir := t.TempDir()
+		auditFile := filepath.Join(dir, "audit.log")
+		auditCfg := auditLoggerCfg(t, auditFile, mlog.LoggerConfiguration{
+			"adv-audit": fileTarget(t, auditFile),
+		})
+
+		removed := RemoveDuplicateFileTargets(app(appLoggerCfg(t, true, dir, nil)), audit(auditCfg))
+
+		require.Len(t, removed, 1)
+		assert.Equal(t, "adv-audit", removed[0].Target)
+		assert.Contains(t, auditCfg, defAuditTargetName)
+	})
+
+	t.Run("advanced targets sharing a file keep the first by name", func(t *testing.T) {
+		dir := t.TempDir()
+		shared := filepath.Join(dir, "shared.log")
+		cfg := appLoggerCfg(t, false, dir, mlog.LoggerConfiguration{
+			"b": fileTarget(t, shared),
+			"a": fileTarget(t, shared),
+			"c": fileTarget(t, shared),
+		})
+
+		removed := RemoveDuplicateFileTargets(app(cfg))
+
+		require.Len(t, removed, 2)
+		assert.Equal(t, "b", removed[0].Target)
+		assert.Equal(t, "c", removed[1].Target)
+		assert.Equal(t, "a", removed[0].KeptTarget)
+		assert.Equal(t, "a", removed[1].KeptTarget)
+		assert.Equal(t, []string{"a"}, slices.Collect(maps.Keys(cfg)))
+	})
+
+	t.Run("file type is matched case-insensitively", func(t *testing.T) {
+		dir := t.TempDir()
+		target := fileTarget(t, filepath.Join(dir, LogFilename))
+		target.Type = "FILE"
+		cfg := appLoggerCfg(t, true, dir, mlog.LoggerConfiguration{"upper": target})
+
+		removed := RemoveDuplicateFileTargets(app(cfg))
+
+		require.Len(t, removed, 1)
+		assert.Equal(t, "upper", removed[0].Target)
+	})
+
+	t.Run("targets that are not files are ignored", func(t *testing.T) {
+		dir := t.TempDir()
+		console := mlog.TargetCfg{Type: "console", Options: json.RawMessage(`{"out": "stdout"}`), Levels: []mlog.Level{mlog.LvlError}}
+		cfg := appLoggerCfg(t, true, dir, mlog.LoggerConfiguration{"console-1": console, "console-2": console})
+
+		assert.Empty(t, RemoveDuplicateFileTargets(app(cfg)))
+		assert.Len(t, cfg, 3)
 	})
 }
