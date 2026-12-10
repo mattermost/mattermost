@@ -32,6 +32,12 @@
 
     .channel-switcher__suggestion-box {
         position: relative;
+
+        // flow-root keeps the input's top margin inside the box, matching the
+        // flex layout used for the empty state below. Without it, the box's top
+        // edge (and the absolutely positioned search icon) moves 2px when
+        // switching between results and "No results".
+        display: flow-root;
         height: 362px;
         padding: 0;
 
@@ -52,7 +58,9 @@
 
         .icon-magnify {
             position: absolute;
-            top: 1.1rem;
+
+            // + 2px for the input's top margin, now inside the box (see flow-root above).
+            top: calc(1.1rem + 2px);
             left: 4.2rem;
             display: flex;
             width: 2rem;
