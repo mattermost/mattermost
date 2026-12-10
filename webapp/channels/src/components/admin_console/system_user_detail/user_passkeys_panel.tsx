@@ -138,12 +138,14 @@ export default function UserPasskeysPanel({userId, username}: Props) {
                     <FormattedMessage
                         id='user.settings.passkeys.deleteTitle'
                         defaultMessage='Delete passkey?'
+                        description='Title of the confirmation dialog for deleting a passkey.'
                     />
                 }
                 confirmButtonText={
                     <FormattedMessage
                         id='user.settings.passkeys.deleteConfirm'
                         defaultMessage='Delete'
+                        description='Confirm button of the dialog for deleting a passkey.'
                     />
                 }
                 destructive={true}
