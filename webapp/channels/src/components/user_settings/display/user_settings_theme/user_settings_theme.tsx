@@ -26,6 +26,7 @@ import PremadeThemeChooser from './premade_theme_chooser';
 type Props = {
     currentTeamId: string;
     theme: Theme;
+    syncEnabled: boolean;
     selected: boolean;
     areAllSectionsInactive: boolean;
     updateSection: (section: string) => void;
@@ -76,7 +77,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
 
     componentWillUnmount() {
         if (this.props.selected) {
-            applyTheme(this.props.theme);
+            applyTheme(this.props.theme, this.props.syncEnabled);
         }
     }
 
@@ -133,7 +134,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         this.props.setRequireConfirm?.(themeChanged);
 
         this.setState({theme});
-        applyTheme(theme);
+        applyTheme(theme, this.props.syncEnabled);
     };
 
     updateType = (type: string): void => this.setState({type});
@@ -143,7 +144,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         state.serverError = '';
         this.setState(state);
 
-        applyTheme(state.theme);
+        applyTheme(state.theme, this.props.syncEnabled);
 
         this.props.setRequireConfirm?.(false);
     };

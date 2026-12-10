@@ -641,6 +641,38 @@ describe('Selectors.Preferences', () => {
                 expect(Selectors.getIsSystemThemeEnabled(state)).toBe(value === 'true');
             }
         });
+
+        it('uses the device scheme only while sync is enabled and restores the team override', () => {
+            const state = stateWith({
+                'theme--team1': {value: JSON.stringify({type: 'Indigo'})},
+                'display_settings--sync_theme_with_os': {value: 'true'},
+            });
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.quartz);
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.onyx);
+            delete state.entities.preferences.myPreferences['display_settings--sync_theme_with_os'];
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.indigo);
+        });
+
+        it('turning sync on keeps a dark manual theme for dark mode and the default light theme for light mode', () => {
+            const state = stateWith({
+                'theme--': {value: JSON.stringify({type: 'Onyx'})},
+                'display_settings--sync_theme_with_os': {value: 'true'},
+            });
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.quartz);
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('keeps the configured theme when administrators disable theme selection', () => {
+            const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}});
+            state.entities.general.config.EnableThemeSelection = 'false';
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getIsSystemThemeEnabled(state)).toBe(false);
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.quartz);
+            state.entities.general.config.EnableThemeSelection = 'true';
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
     });
 
     it('get theme from style', () => {
