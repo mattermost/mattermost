@@ -12,7 +12,6 @@ import {AlertCircleOutlineIcon, InformationOutlineIcon} from '@mattermost/compas
 import {
     ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS,
     ACCESS_CONTROL_ACTION_DOWNLOAD_FILE,
-    ACCESS_CONTROL_PERMISSION_ACTIONS,
 } from '@mattermost/types/access_control';
 import type {ChannelBookmarkWithFileInfo, UpdateChannelBookmarkResponse} from '@mattermost/types/channel_bookmarks';
 import type {Channel, ChannelJoinRequest, ChannelMembership} from '@mattermost/types/channels';
@@ -972,9 +971,9 @@ export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.Permis
         const {actions} = msg.data;
         const changed = (...dependsOn: string[]) => !actions || dependsOn.some((action) => actions.includes(action));
 
-        // Every permission policy action is answered as a render decision, the channel write
-        // and management gates included.
-        if (changed(...ACCESS_CONTROL_PERMISSION_ACTIONS)) {
+        // Every permission policy action (channel/file or delegated admin) is answered as a
+        // render decision, so clear the cache whenever a policy rule action changed.
+        if (!actions || actions.length > 0) {
             doDispatch(clearRenderDecisions());
         }
 
@@ -1932,6 +1931,9 @@ export async function handleUserUpdatedEvent(msg: WebSocketMessages.UserUpdated)
         if (autotranslationIsEnabled && user.locale !== currentUser.locale) {
             dispatch(resetReloadPostsInTranslatedChannels());
         }
+        if (isPermissionPoliciesEnabled(state)) {
+            store.dispatch(clearRenderDecisions());
+        }
     } else {
         dispatch({
             type: UserTypes.RECEIVED_PROFILE,
@@ -1951,6 +1953,10 @@ function handleRoleUpdatedEvent(msg: WebSocketMessages.RoleUpdated) {
         type: RoleTypes.RECEIVED_ROLE,
         data: role,
     });
+
+    if (getCurrentUser(getState())?.roles.split(' ').includes(role.name)) {
+        store.dispatch(clearRenderDecisions());
+    }
 }
 
 function handleChannelCreatedEvent(msg: WebSocketMessages.ChannelCreated): ThunkActionFunc<void> {
@@ -2111,10 +2117,11 @@ function handleUserRoleUpdated(msg: WebSocketMessages.UserRoleUpdated) {
         store.dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...user, roles}});
         dispatch(loadRolesIfNeeded(newRoles));
 
-        if (msg.data.user_id === getCurrentUserId(store.getState()) &&
-                isPermissionPoliciesEnabled(store.getState())) {
+        if (msg.data.user_id === getCurrentUserId(store.getState())) {
             store.dispatch(clearRenderDecisions());
-            store.dispatch(refreshPostsAfterPolicyChange());
+            if (isPermissionPoliciesEnabled(store.getState())) {
+                store.dispatch(refreshPostsAfterPolicyChange());
+            }
         }
 
         if (msg.data.user_id === getCurrentUserId(store.getState()) &&
@@ -2141,9 +2148,13 @@ function handleConfigChanged(msg: WebSocketMessages.ConfigChanged) {
         dispatch(resetReloadPostsInTranslatedChannels());
     }
 
-    // If the permission-policies feature availability changed, cached render
-    // decisions may no longer be valid; clear them so they are recomputed.
-    if (currentConfig?.FeatureFlagPermissionPolicies !== newConfig?.FeatureFlagPermissionPolicies) {
+    // If ABAC or related feature flags changed, cached render decisions may no
+    // longer be valid; clear them so they are recomputed.
+    if (
+        currentConfig?.EnableAttributeBasedAccessControl !== newConfig?.EnableAttributeBasedAccessControl ||
+        currentConfig?.FeatureFlagPermissionPolicies !== newConfig?.FeatureFlagPermissionPolicies ||
+        currentConfig?.FeatureFlagSessionAttributes !== newConfig?.FeatureFlagSessionAttributes
+    ) {
         store.dispatch(clearRenderDecisions());
     }
 

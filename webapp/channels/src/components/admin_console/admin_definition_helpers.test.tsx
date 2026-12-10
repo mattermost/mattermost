@@ -64,3 +64,29 @@ describe('AdminDefinitionHelpers - validators.numberInRange', () => {
         expect(validate(NaN).isValid()).toBe(true);
     });
 });
+
+describe('AdminDefinitionHelpers - hasAdminAction', () => {
+    const checkAction = it.hasAdminAction('run_compliance_export');
+
+    test('returns true when action is allowed in consoleAccess', () => {
+        expect(checkAction({}, {}, undefined, true, {
+            read: {},
+            write: {},
+            actions: {run_compliance_export: true},
+        })).toBe(true);
+    });
+
+    test('returns false when action is denied, missing, or consoleAccess is undefined', () => {
+        expect(checkAction({}, {}, undefined, true, {
+            read: {},
+            write: {},
+            actions: {run_compliance_export: false},
+        })).toBe(false);
+        expect(checkAction({}, {}, undefined, true, {
+            read: {},
+            write: {},
+            actions: {},
+        })).toBe(false);
+        expect(checkAction({}, {})).toBe(false);
+    });
+});

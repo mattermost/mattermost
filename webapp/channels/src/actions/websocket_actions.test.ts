@@ -1830,6 +1830,7 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
     test.each([
         [ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS],
         [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS],
+        ['run_compliance_export'],
     ])('only clears render decisions when %s changed', (action) => {
         const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
 
@@ -2564,5 +2565,121 @@ describe('channel read access on role changes', () => {
 
             expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('render decision cache invalidation on user, role, and config events', () => {
+    let originalState: typeof mockState;
+    const clearDecisionAction = {
+        type: RenderPermissionTypes.CLEAR_RENDER_DECISIONS,
+        data: {generation: expect.any(Number)},
+    };
+
+    beforeEach(() => {
+        originalState = mockState;
+        jest.mocked(store.dispatch).mockClear();
+    });
+
+    afterEach(() => {
+        mockState = originalState;
+    });
+
+    test('UserUpdated clears render decisions only for current user when permission policies are enabled', () => {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                general: {config: {FeatureFlagPermissionPolicies: 'true'}},
+                users: {profiles: {currentUserId: {id: 'currentUserId', roles: 'system_user', update_at: 100}}},
+            },
+        });
+
+        handleEvent(wsMessage<WebSocketMessages.UserUpdated>({
+            event: WebSocketEvents.UserUpdated,
+            data: {user: {id: 'user', roles: 'system_user', update_at: 200}},
+        }));
+        expect(store.dispatch).not.toHaveBeenCalledWith(clearDecisionAction);
+
+        handleEvent(wsMessage<WebSocketMessages.UserUpdated>({
+            event: WebSocketEvents.UserUpdated,
+            data: {user: {id: 'currentUserId', roles: 'system_user', update_at: 200}},
+        }));
+        expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
+    });
+
+    test('RoleUpdated clears render decisions only when updated role belongs to current user', () => {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                users: {profiles: {currentUserId: {id: 'currentUserId', roles: 'system_user custom_delegate'}}},
+            },
+        });
+
+        handleEvent(wsMessage<WebSocketMessages.RoleUpdated>({
+            event: WebSocketEvents.RoleUpdated,
+            data: {role: JSON.stringify({id: 'r1', name: 'other_role', permissions: []})},
+        }));
+        expect(store.dispatch).not.toHaveBeenCalledWith(clearDecisionAction);
+
+        handleEvent(wsMessage<WebSocketMessages.RoleUpdated>({
+            event: WebSocketEvents.RoleUpdated,
+            data: {role: JSON.stringify({id: 'r2', name: 'custom_delegate', permissions: ['run_compliance_export']})},
+        }));
+        expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
+    });
+
+    test('UserRoleUpdated clears render decisions for current user even when permission policies flag is off', () => {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                general: {config: {FeatureFlagPermissionPolicies: 'false'}},
+            },
+        });
+
+        handleEvent({
+            event: WebSocketEvents.UserRoleUpdated,
+            data: {user_id: 'currentUserId', roles: 'system_user'},
+        } as unknown as WebSocketMessage);
+        expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
+    });
+
+    test.each([
+        ['EnableAttributeBasedAccessControl', {EnableAttributeBasedAccessControl: 'true'}],
+        ['FeatureFlagPermissionPolicies', {FeatureFlagPermissionPolicies: 'true'}],
+        ['FeatureFlagSessionAttributes', {FeatureFlagSessionAttributes: 'true'}],
+    ])('ConfigChanged clears render decisions when %s changes', (_, changedConfig) => {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                general: {
+                    config: {
+                        EnableAttributeBasedAccessControl: 'false',
+                        FeatureFlagPermissionPolicies: 'false',
+                        FeatureFlagSessionAttributes: 'false',
+                    },
+                },
+            },
+        });
+
+        handleEvent(wsMessage<WebSocketMessages.ConfigChanged>({
+            event: WebSocketEvents.ConfigChanged,
+            data: {
+                config: {
+                    EnableAttributeBasedAccessControl: 'false',
+                    FeatureFlagPermissionPolicies: 'false',
+                    FeatureFlagSessionAttributes: 'false',
+                    SiteName: 'Changed Unrelated Setting',
+                },
+            },
+        }));
+        expect(store.dispatch).not.toHaveBeenCalledWith(clearDecisionAction);
+
+        handleEvent(wsMessage<WebSocketMessages.ConfigChanged>({
+            event: WebSocketEvents.ConfigChanged,
+            data: {
+                config: {
+                    EnableAttributeBasedAccessControl: 'false',
+                    FeatureFlagPermissionPolicies: 'false',
+                    FeatureFlagSessionAttributes: 'false',
+                    ...changedConfig,
+                },
+            },
+        }));
+        expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
     });
 });

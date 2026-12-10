@@ -70,10 +70,10 @@ export function byResource(
         }
 
         const existingForType = state[resourceType] ?? {};
-        const existingForResource = existingForType[resourceId] ?? {};
+        const existingForResource = existingForType[resourceId];
 
         const nextForResource: {[action: string]: RenderPermissionEntry} = {...existingForResource};
-        let changed = false;
+        let changed = existingForResource === undefined;
         for (const [actionName, decision] of Object.entries(actions)) {
             const prev = nextForResource[actionName];
 
