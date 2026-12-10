@@ -5439,6 +5439,26 @@ func (_m *API) RegisterEntityTerms(typeName string, terms []model.EntityTerm) *m
 	return r0
 }
 
+// GetAccessControlCapabilities provides a mock function with no fields
+func (_m *API) GetAccessControlCapabilities() *model.PluginAccessControlCapabilities {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetAccessControlCapabilities")
+	}
+
+	var r0 *model.PluginAccessControlCapabilities
+	if rf, ok := ret.Get(0).(func() *model.PluginAccessControlCapabilities); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.PluginAccessControlCapabilities)
+		}
+	}
+
+	return r0
+}
+
 // RegisterEntityType provides a mock function with given fields: t
 func (_m *API) RegisterEntityType(t *model.EntityType) *model.AppError {
 	ret := _m.Called(t)

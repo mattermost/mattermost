@@ -41,12 +41,21 @@ func (a *App) pluginAccessControlScopeCheck(where, pluginID, resourceType string
 	return nil
 }
 
-// pluginAccessControlAvailable reports whether the enterprise ABAC service is
-// registered, licensed, and enabled. Checked before calling enterprise so its
-// readiness AppErrors never leak into plugin decision calls.
-func (a *App) pluginAccessControlAvailable() bool {
-	return a.Srv().ch.AccessControl != nil &&
-		model.MinimumEnterpriseAdvancedLicense(a.License()) &&
+// pluginAccessControlAvailable reports whether the enterprise plugin policy
+// engine is registered and ready to serve plugin policies. When the
+// PluginAccessControlAllTiers flag is on, structural rules (user.id,
+// user.groups) work on any Enterprise Edition binary regardless of license;
+// attribute conditions still require EA + ABAC. When the flag is off, the
+// full ABAC availability check applies (backward compatible).
+func (a *App) pluginAccessControlAvailable(rctx request.CTX) bool {
+	acs := a.Srv().ch.AccessControl
+	if acs == nil {
+		return false
+	}
+	if a.Config().FeatureFlags.PluginAccessControlAllTiers {
+		return acs.PluginReady(rctx)
+	}
+	return model.MinimumEnterpriseAdvancedLicense(a.License()) &&
 		*a.Config().AccessControlSettings.EnableAttributeBasedAccessControl
 }
 
@@ -121,7 +130,7 @@ func (a *App) EvaluatePluginAccessRequest(rctx request.CTX, pluginID, userID, re
 
 	const where = "EvaluatePluginAccessRequest"
 
-	if !a.pluginAccessControlAvailable() {
+	if !a.pluginAccessControlAvailable(rctx) {
 		return a.resolvePluginPolicyExistence(rctx, where, pluginID, resourceType, resourceID, "abac_unavailable")
 	}
 
@@ -142,14 +151,13 @@ func (a *App) EvaluatePluginAccessRequest(rctx request.CTX, pluginID, userID, re
 		return a.resolvePluginPolicyExistence(rctx, where, pluginID, resourceType, resourceID, "subject_build_failed")
 	}
 
-	decision, evalErr := a.Srv().ch.AccessControl.AccessEvaluation(rctx, model.AccessRequest{
+	acs := a.Srv().ch.AccessControl
+	decision, evalErr := acs.PluginAccessEvaluation(rctx, model.AccessRequest{
 		Subject:  *subject,
 		Resource: model.Resource{ID: resourceID, Type: resourceType},
 		Action:   action,
 	})
 	if evalErr != nil {
-		// The evaluator converts CEL errors to deny; an error here is an
-		// infra failure before policy resolution.
 		rctx.Logger().Warn("Plugin access evaluation: evaluator error; resolving policy existence",
 			mlog.String("plugin_id", pluginID),
 			mlog.String("resource_id", resourceID),
@@ -214,7 +222,7 @@ func (a *App) EvaluatePluginAccessRequestBatch(rctx request.CTX, pluginID, userI
 		return decisions, nil
 	}
 
-	if !a.pluginAccessControlAvailable() {
+	if !a.pluginAccessControlAvailable(rctx) {
 		return a.resolvePluginPolicyExistenceBatch(rctx, where, pluginID, resourceType, ids, "abac_unavailable")
 	}
 
@@ -239,7 +247,7 @@ func (a *App) EvaluatePluginAccessRequestBatch(rctx request.CTX, pluginID, userI
 	var failed []string
 	var firstEvalErr error
 	for _, id := range ids {
-		decision, evalErr := acs.AccessEvaluation(rctx, model.AccessRequest{
+		decision, evalErr := acs.PluginAccessEvaluation(rctx, model.AccessRequest{
 			Subject:  *subject,
 			Resource: model.Resource{ID: id, Type: resourceType},
 			Action:   action,
@@ -351,8 +359,8 @@ func (a *App) SavePluginAccessControlPolicy(rctx request.CTX, pluginID, actingUs
 	}
 
 	acs := a.Srv().ch.AccessControl
-	if acs == nil {
-		return nil, model.NewAppError("SavePluginAccessControlPolicy", "app.pap.create_access_control_policy.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
+	if acs == nil || !acs.PluginReady(rctx) {
+		return nil, model.NewAppError("SavePluginAccessControlPolicy", "app.access_control.plugin.engine_unavailable.app_error", nil, "plugin policy engine is not initialized", http.StatusNotImplemented)
 	}
 
 	if policy == nil || policy.ID == "" {
@@ -371,13 +379,8 @@ func (a *App) SavePluginAccessControlPolicy(rctx request.CTX, pluginID, actingUs
 
 	// Existence probe: create-vs-update for the audit trail, plus a guard
 	// against overwriting a policy of a different type sharing the ID.
-	//
-	// Rows are keyed by ID alone, so a foreign type already holding this ID
-	// wins first-writer-wins and this save is rejected. That is accepted under
-	// the trusted-plugin model: the squatting row is attributable by its Type,
-	// and evaluation reports the resource as no_policy rather than denying it.
 	operation := "update"
-	existing, getErr := acs.GetPolicy(rctx, policy.ID)
+	existing, getErr := acs.PluginGetPolicy(rctx, policy.ID)
 	if getErr != nil {
 		if getErr.StatusCode != http.StatusNotFound {
 			return nil, getErr
@@ -396,10 +399,8 @@ func (a *App) SavePluginAccessControlPolicy(rctx request.CTX, pluginID, actingUs
 		return nil, appErr
 	}
 
-	// Enterprise SavePolicy derives the caller ID from the session, so
-	// synthesize one for the acting user.
 	saveCtx := rctx.WithSession(&model.Session{UserId: actingUserID})
-	saved, appErr := acs.SavePolicy(saveCtx, policy)
+	saved, appErr := acs.PluginSavePolicy(saveCtx, policy)
 	if appErr != nil {
 		return nil, appErr
 	}
@@ -471,7 +472,7 @@ func (a *App) GetPluginAccessControlPolicy(rctx request.CTX, pluginID, id string
 	}
 
 	acs := a.Srv().ch.AccessControl
-	if acs == nil || !a.pluginAccessControlAvailable() {
+	if acs == nil || !acs.PluginReady(rctx) {
 		policy, err := a.readStoredPolicy(rctx, where, pluginID, id)
 		return policy, model.AsAppError(err)
 	}
@@ -484,21 +485,11 @@ func (a *App) GetPluginAccessControlPolicy(rctx request.CTX, pluginID, id string
 		return nil, pluginPolicyNotFoundError(where)
 	}
 
-	// This read is independent of the gate above, so neither its result nor its
-	// failure is trusted without re-confirming ownership. In the
-	// delete/recreate window the delete path documents, the row could have
-	// turned foreign in between, and returning that policy — or surfacing its
-	// normalization error — would disclose the collision. Reaching the window
-	// needs a cross-plugin resource-ID collision plus an owner or admin
-	// recreating mid-flight, so it is not adversary-reachable by the caller.
-	policy, appErr := acs.GetPolicy(rctx, id)
+	policy, appErr := acs.PluginGetPolicy(rctx, id)
 	if appErr != nil {
 		if appErr.StatusCode == http.StatusNotFound {
 			return nil, pluginPolicyNotFoundError(where)
 		}
-		// Confirm-read, on this cold path only. Whatever cannot be confirmed as
-		// still owned — absent, foreign, or unreadable — collapses into the
-		// uniform 404; the legitimate owner still sees the real error.
 		confirmedType, confirmErr := a.readStoredPolicyType(rctx, where, id)
 		if confirmErr != nil || !model.PluginOwnsAccessControlPolicyType(pluginID, confirmedType) {
 			return nil, pluginPolicyNotFoundError(where)
@@ -556,16 +547,14 @@ func (a *App) DeletePluginAccessControlPolicy(rctx request.CTX, pluginID, acting
 	// resource-ID collision plus an owner or admin recreating mid-flight, so it
 	// is not adversary-reachable by the calling plugin.
 	acs := a.Srv().ch.AccessControl
-	if acs == nil || !a.pluginAccessControlAvailable() {
-		// Mirrors enterprise DeletePolicy (store delete, then cache
-		// invalidation), with a broader purge instead of a per-ID one.
+	if acs == nil || !acs.PluginReady(rctx) {
 		if err := a.Srv().Store().AccessControlPolicy().Delete(rctx, id); err != nil {
 			return model.NewAppError(where, "app.pap.delete_policy.app_error", nil, err.Error(), http.StatusInternalServerError)
 		}
 		if acs != nil {
 			acs.InvalidateAllPolicyCaches(rctx)
 		}
-	} else if appErr := acs.DeletePolicy(rctx, id); appErr != nil {
+	} else if appErr := acs.PluginDeletePolicy(rctx, id); appErr != nil {
 		return appErr
 	}
 
@@ -584,7 +573,11 @@ func (a *App) CheckPluginAccessControlExpression(rctx request.CTX, pluginID, act
 		return nil, model.AsAppError(err)
 	}
 
-	return a.CheckExpression(rctx.WithSession(&model.Session{UserId: actingUserID}), expression)
+	acs := a.Srv().ch.AccessControl
+	if acs == nil || !acs.PluginReady(rctx) {
+		return nil, model.NewAppError("CheckPluginAccessControlExpression", "app.access_control.plugin.engine_unavailable.app_error", nil, "", http.StatusNotImplemented)
+	}
+	return acs.PluginCheckExpression(rctx.WithSession(&model.Session{UserId: actingUserID}), expression)
 }
 
 // CheckPluginAccessControlExpressionForSearch is CheckPluginAccessControlExpression
@@ -599,7 +592,11 @@ func (a *App) CheckPluginAccessControlExpressionForSearch(rctx request.CTX, plug
 		return nil, err
 	}
 
-	errs, appErr := a.CheckMembershipExpression(rctx.WithSession(&model.Session{UserId: actingUserID}), expression)
+	acs := a.Srv().ch.AccessControl
+	if acs == nil || !acs.PluginReady(rctx) {
+		return nil, model.NewAppError("CheckPluginAccessControlExpressionForSearch", "app.access_control.plugin.engine_unavailable.app_error", nil, "", http.StatusNotImplemented)
+	}
+	errs, appErr := acs.PluginCheckExpressionForSearch(rctx.WithSession(&model.Session{UserId: actingUserID}), expression)
 	if appErr != nil {
 		return nil, appErr
 	}
@@ -624,7 +621,11 @@ func (a *App) QueryUsersForPluginAccessControlExpression(rctx request.CTX, plugi
 		limit = pluginAccessControlQueryLimitMax
 	}
 
-	users, total, appErr := a.TestExpression(rctx.WithSession(&model.Session{UserId: actingUserID}), expression, model.SubjectSearchOptions{
+	acs := a.Srv().ch.AccessControl
+	if acs == nil || !acs.PluginReady(rctx) {
+		return nil, model.NewAppError("QueryUsersForPluginAccessControlExpression", "app.access_control.plugin.engine_unavailable.app_error", nil, "", http.StatusNotImplemented)
+	}
+	users, total, appErr := acs.PluginQueryUsersForExpression(rctx.WithSession(&model.Session{UserId: actingUserID}), expression, model.SubjectSearchOptions{
 		Term:   term,
 		Limit:  limit,
 		Cursor: model.SubjectCursor{TargetID: cursorID},
@@ -644,9 +645,9 @@ func (a *App) QueryUsersForPluginAccessControlExpression(rctx request.CTX, plugi
 // policy editor autocomplete. No resourceType scope check — field visibility
 // is attribute-level, enforced by the underlying method via the acting user.
 func (a *App) GetPluginAccessControlFieldsAutocomplete(rctx request.CTX, pluginID, actingUserID, after string, limit int) ([]*model.PropertyField, *model.AppError) {
-	// The underlying method does not gate on the service itself.
-	if a.Srv().ch.AccessControl == nil {
-		return nil, model.NewAppError("GetPluginAccessControlFieldsAutocomplete", "app.pap.get_access_control_auto_complete.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
+	acs := a.Srv().ch.AccessControl
+	if acs == nil || !acs.PluginReady(rctx) {
+		return nil, model.NewAppError("GetPluginAccessControlFieldsAutocomplete", "app.access_control.plugin.engine_unavailable.app_error", nil, "plugin policy engine is not initialized", http.StatusNotImplemented)
 	}
 	if err := a.validatePluginActingUser(rctx, "GetPluginAccessControlFieldsAutocomplete", actingUserID); err != nil {
 		return nil, model.AsAppError(err)
@@ -679,5 +680,19 @@ func (a *App) GetPluginAccessControlVisualAST(rctx request.CTX, pluginID, acting
 		return nil, model.AsAppError(err)
 	}
 
-	return a.ExpressionToVisualAST(rctx.WithSession(&model.Session{UserId: actingUserID}), expression)
+	acs := a.Srv().ch.AccessControl
+	if acs == nil || !acs.PluginReady(rctx) {
+		return nil, model.NewAppError("GetPluginAccessControlVisualAST", "app.access_control.plugin.engine_unavailable.app_error", nil, "", http.StatusNotImplemented)
+	}
+	return acs.PluginExpressionToVisualAST(rctx.WithSession(&model.Session{UserId: actingUserID}), expression)
+}
+
+// GetPluginAccessControlCapabilities reports which plugin policy engine
+// capabilities are available on this server.
+func (a *App) GetPluginAccessControlCapabilities(rctx request.CTX) *model.PluginAccessControlCapabilities {
+	acs := a.Srv().ch.AccessControl
+	if acs == nil {
+		return &model.PluginAccessControlCapabilities{}
+	}
+	return acs.GetPluginAccessControlCapabilities()
 }

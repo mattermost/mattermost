@@ -92,7 +92,8 @@ func TestPluginAccessControlGobSafety(t *testing.T) {
 	t.Run("query users empty result is non-nil at producer and gob-safe", func(t *testing.T) {
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().ch.AccessControl = mockACS
-		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
+		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
+		mockACS.On("PluginQueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 			Return(([]*model.User)(nil), int64(0), nil).Once()
 
 		resp, appErr := th.App.QueryUsersForPluginAccessControlExpression(
