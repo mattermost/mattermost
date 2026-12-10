@@ -14804,6 +14804,10 @@
     "translation": "Deze waarde is niet toegestaan voor dit veld."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Deze waarde kan alleen worden ingesteld wanneer het object wordt aangemaakt."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Deze waarde is gewijzigd terwijl je wijziging werd opgeslagen. Laad de waarde opnieuw en probeer het nog eens."
   },
