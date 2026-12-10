@@ -654,6 +654,8 @@ func TestValidateLogPathsManagedDirs(t *testing.T) {
 	})
 
 	t.Run("relative managed directory is made absolute", func(t *testing.T) {
+		// other tests in this package chdir into temp dirs and delete them
+		t.Chdir(t.TempDir())
 		wd, err := os.Getwd()
 		require.NoError(t, err)
 
