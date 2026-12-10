@@ -136,8 +136,8 @@ func TestScopedSessionsRevokedOnPluginDisable(t *testing.T) {
 
 	setupPluginAPITest(t, pluginCode, pluginManifest, pluginID, th.App, th.Context)
 
-	sessionID, appErr := th.App.GetPluginKey(pluginID, "session_id")
-	require.Nil(t, appErr)
+	sessionID, err := th.App.GetPluginKey(pluginID, "session_id")
+	require.NoError(t, err)
 	require.NotEmpty(t, sessionID)
 
 	session, appErr := th.App.GetSessionById(th.Context, string(sessionID))
