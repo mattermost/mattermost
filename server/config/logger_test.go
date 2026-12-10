@@ -1431,3 +1431,20 @@ func TestRemoveDuplicateFileTargets(t *testing.T) {
 		assert.Len(t, cfg, 3)
 	})
 }
+
+func TestResolveLogFileKeepsSymlinkOrderBeforeDotDot(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+
+	deep := filepath.Join(root, "sub", "deep")
+	require.NoError(t, os.MkdirAll(deep, 0o755))
+	if err := os.Symlink(deep, filepath.Join(root, "link")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+
+	viaLink := filepath.Join(root, "link") + string(filepath.Separator) + ".." + string(filepath.Separator) + "app.log"
+
+	assert.Equal(t, filepath.Join(root, "sub", "app.log"), resolveLogFile(viaLink).path)
+	assert.True(t, resolveLogFile(viaLink).same(resolveLogFile(filepath.Join(root, "sub", "app.log"))))
+	assert.False(t, resolveLogFile(viaLink).same(resolveLogFile(filepath.Join(root, "app.log"))))
+}

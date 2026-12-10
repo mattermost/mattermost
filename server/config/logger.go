@@ -317,11 +317,17 @@ func evalSymlinksLenient(path string) (string, error) {
 			return "", fmt.Errorf("unresolved symlink at %s", path)
 		}
 
-		parent := filepath.Dir(path)
-		if parent == path {
+		// Split without cleaning: lexically collapsing ".." would skip a symlink before it.
+		trimmed := strings.TrimRight(path, string(filepath.Separator))
+		sep := strings.LastIndexByte(trimmed, filepath.Separator)
+		if trimmed == "" || sep < 0 {
 			return "", err
 		}
-		missing = append([]string{filepath.Base(path)}, missing...)
+		parent := trimmed[:sep+1]
+		if len(parent) > 1 {
+			parent = strings.TrimRight(parent, string(filepath.Separator))
+		}
+		missing = append([]string{trimmed[sep+1:]}, missing...)
 		path = parent
 	}
 
@@ -804,11 +810,16 @@ type logFile struct {
 }
 
 func resolveLogFile(filename string) logFile {
-	path, err := filepath.Abs(filename)
-	if err != nil {
-		path = filepath.Clean(filename)
-	} else if resolved, err := evalSymlinksLenient(path); err == nil {
+	path := filename
+	if !filepath.IsAbs(path) {
+		if wd, err := os.Getwd(); err == nil {
+			path = wd + string(filepath.Separator) + path
+		}
+	}
+	if resolved, err := evalSymlinksLenient(path); err == nil {
 		path = resolved
+	} else {
+		path = filepath.Clean(path)
 	}
 	info, _ := os.Stat(path)
 	return logFile{path: path, info: info}
