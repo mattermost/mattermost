@@ -251,10 +251,10 @@ export default class Bots extends React.PureComponent<Props, State> {
         this.setState((state) => ({createdTokens: {...state.createdTokens, [botUserId]: token}}));
     };
 
-    private handleTokenDismissed = (botUserId: string): void => {
+    private handleTokenDismissed = (botUserId: string, tokenId: string): void => {
         this.setState((state) => {
             const {[botUserId]: dismissed, ...createdTokens} = state.createdTokens;
-            return dismissed ? {createdTokens} : null;
+            return dismissed?.id === tokenId ? {createdTokens} : null;
         });
     };
 

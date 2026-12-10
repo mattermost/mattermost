@@ -7,7 +7,7 @@ import type {Bot} from '@mattermost/types/bots';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {getHistory} from 'utils/browser_history';
 import {TestHelper} from 'utils/test_helper';
 
@@ -756,6 +756,66 @@ describe('components/integrations/bots/Bots', () => {
 
             expect(await screen.findByText(/new-secret/)).toBeVisible();
             expect(screen.getByText(/Token ID:\s*t1/)).toBeVisible();
+        });
+
+        describe('deleting the shown token while paging', () => {
+            const owners = {id001: TestHelper.getUserMock({id: 'owner1', username: 'owner1'})};
+            const token = (id: string, secret: string) => TestHelper.getUserAccessTokenMock({id, user_id: 'id001', description: id, token: secret});
+
+            // A delete of t1 that is still running while the user pages away and back.
+            const startSlowDeleteOfShownToken = async (createUserAccessToken: jest.Mock) => {
+                let resolveRevoke: (value: {data: boolean}) => void = () => {};
+                const revokeUserAccessToken = jest.fn(() => new Promise((resolve) => {
+                    resolveRevoke = resolve;
+                }));
+                const element = pagingElement(allBots, {createUserAccessToken, revokeUserAccessToken}, owners);
+                renderWithContext(React.cloneElement(element, {accessTokens: {id001: {t1: token('t1', '')}}}));
+                await screen.findByText('1 - 50 of 230');
+
+                await userEvent.click(screen.getAllByText('Create New Token')[0]);
+                await userEvent.type(screen.getByLabelText('Token Description:'), 't1');
+                await userEvent.click(screen.getByText('Save'));
+                expect(await screen.findByText(/first-secret/)).toBeVisible();
+
+                await userEvent.click(document.getElementById('t1_delete')!);
+                await userEvent.click(await screen.findByRole('button', {name: 'Delete'}));
+                expect(revokeUserAccessToken).toHaveBeenCalledWith('t1');
+                await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+                await userEvent.click(nextButton());
+                await userEvent.click(previousButton());
+                expect(screen.getByText(/first-secret/)).toBeVisible();
+
+                return (value: {data: boolean}) => act(async () => resolveRevoke(value));
+            };
+
+            it('hides the deleted token in the row shown when the delete finishes', async () => {
+                const createUserAccessToken = jest.fn().mockResolvedValueOnce({data: token('t1', 'first-secret')});
+                const finishRevoke = await startSlowDeleteOfShownToken(createUserAccessToken);
+
+                await finishRevoke({data: true});
+
+                expect(screen.queryByText(/first-secret/)).not.toBeInTheDocument();
+            });
+
+            it('keeps a newer token created before the delete finishes', async () => {
+                const createUserAccessToken = jest.fn().
+                    mockResolvedValueOnce({data: token('t1', 'first-secret')}).
+                    mockResolvedValueOnce({data: token('t2', 'second-secret')});
+                const finishRevoke = await startSlowDeleteOfShownToken(createUserAccessToken);
+
+                await userEvent.click(screen.getAllByText('Create New Token')[0]);
+                await userEvent.type(screen.getByLabelText('Token Description:'), 't2');
+                await userEvent.click(screen.getByText('Save'));
+                expect(await screen.findByText(/second-secret/)).toBeVisible();
+
+                await finishRevoke({data: true});
+
+                expect(screen.getByText(/second-secret/)).toBeVisible();
+                await userEvent.click(nextButton());
+                await userEvent.click(previousButton());
+                expect(screen.getByText(/second-secret/)).toBeVisible();
+            });
         });
 
         it('waits for the batched profile request before showing the list', async () => {

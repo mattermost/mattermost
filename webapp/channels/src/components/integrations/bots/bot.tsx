@@ -101,8 +101,12 @@ type Props = {
     * A newly created token whose secret has not been dismissed yet. The parent keeps it so it survives this row unmounting.
     */
     createdToken?: UserAccessToken;
-    onTokenCreated?: (botUserId: string, token: UserAccessToken) => void;
-    onTokenDismissed?: (botUserId: string) => void;
+    onTokenCreated: (botUserId: string, token: UserAccessToken) => void;
+
+    /**
+    * Clears createdToken only while it is still the token with this ID.
+    */
+    onTokenDismissed: (botUserId: string, tokenId: string) => void;
 
     actions: {
 
@@ -137,8 +141,8 @@ type Props = {
 
 type State = {
     confirmingId: string;
-    creatingTokenState: string;
-    token: UserAccessToken | Record<string, any>;
+    creatingToken: boolean;
+    tokenDescription: string;
     error: ReactNode;
     serverError: ReactNode;
     expiryPreset: ExpiryPreset;
@@ -155,8 +159,8 @@ export default class Bot extends React.PureComponent<Props, State> {
 
         this.state = {
             confirmingId: '',
-            creatingTokenState: props.createdToken ? 'CREATED' : 'CLOSED',
-            token: props.createdToken || {},
+            creatingToken: false,
+            tokenDescription: '',
             error: '',
             serverError: '',
             expiryPreset: this.defaultExpiryPreset(),
@@ -168,16 +172,15 @@ export default class Bot extends React.PureComponent<Props, State> {
         };
     }
 
-    public componentDidUpdate(prevProps: Props): void {
-        const {createdToken} = this.props;
-        if (createdToken && createdToken !== prevProps.createdToken && createdToken !== this.state.token) {
-            this.setState({creatingTokenState: 'CREATED', token: createdToken});
-        }
-    }
-
     showCreatedToken = (token: UserAccessToken): void => {
-        this.props.onTokenCreated?.(this.props.bot.user_id, token);
-        this.setState({creatingTokenState: 'CREATED', token, regeneratingTokenId: '', saving: false});
+        this.props.onTokenCreated(this.props.bot.user_id, token);
+        this.setState({creatingToken: false, regeneratingTokenId: '', saving: false});
+    };
+
+    dismissCreatedToken = (): void => {
+        if (this.props.createdToken) {
+            this.props.onTokenDismissed(this.props.bot.user_id, this.props.createdToken.id);
+        }
     };
 
     // Enabling or disabling moves the bot to the other section, usually on another page,
@@ -243,8 +246,8 @@ export default class Bot extends React.PureComponent<Props, State> {
         this.closeConfirm();
 
         const {error} = await this.props.actions.revokeUserAccessToken(tokenId);
-        if (!error && this.state.creatingTokenState === 'CREATED' && this.state.token.id === tokenId) {
-            this.closeCreateToken();
+        if (!error) {
+            this.props.onTokenDismissed(this.props.bot.user_id, tokenId);
         }
     };
 
@@ -298,12 +301,10 @@ export default class Bot extends React.PureComponent<Props, State> {
     };
 
     openCreateToken = (): void => {
-        this.props.onTokenDismissed?.(this.props.bot.user_id);
+        this.dismissCreatedToken();
         this.setState({
-            creatingTokenState: 'OPEN',
-            token: {
-                description: '',
-            },
+            creatingToken: true,
+            tokenDescription: '',
             error: '',
             serverError: '',
             expiryPreset: this.defaultExpiryPreset(),
@@ -312,12 +313,9 @@ export default class Bot extends React.PureComponent<Props, State> {
     };
 
     closeCreateToken = (): void => {
-        this.props.onTokenDismissed?.(this.props.bot.user_id);
         this.setState({
-            creatingTokenState: 'CLOSED',
-            token: {
-                description: '',
-            },
+            creatingToken: false,
+            tokenDescription: '',
             error: '',
             saving: false,
         });
@@ -326,14 +324,14 @@ export default class Bot extends React.PureComponent<Props, State> {
     handleUpdateDescription = (e: ChangeEvent<HTMLInputElement>): void => {
         const target = e.target as HTMLInputElement;
         this.setState({
-            token: Object.assign({}, this.state.token, {description: target.value}),
+            tokenDescription: target.value,
         });
     };
 
     handleCreateToken = async (e: SyntheticEvent): Promise<void> => {
         e.preventDefault();
 
-        const description = this.state.token.description?.trim() || '';
+        const description = this.state.tokenDescription.trim();
         if (description === '') {
             this.setState({error: (
                 <FormattedMessage
@@ -710,9 +708,9 @@ export default class Bot extends React.PureComponent<Props, State> {
             );
         }
 
-        if (this.state.creatingTokenState === 'OPEN') {
+        if (this.state.creatingToken) {
             const expiryError = this.getExpiryValidationError();
-            const descriptionEmpty = !this.state.token.description || this.state.token.description.trim() === '';
+            const descriptionEmpty = this.state.tokenDescription.trim() === '';
             const expirySection = this.renderExpiryPicker('botToken', this.state.expiryPreset, this.state.customExpiryDate, this.handleExpiryPresetChange, this.handleCustomExpiryChange);
 
             tokenList.push(
@@ -742,7 +740,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                                         className='form-control form-sm'
                                         type='text'
                                         maxLength={64}
-                                        value={this.state.token.description}
+                                        value={this.state.tokenDescription}
                                         onChange={this.handleUpdateDescription}
                                     />
                                 </div>
@@ -790,7 +788,10 @@ export default class Bot extends React.PureComponent<Props, State> {
                     </div>
                 </div>,
             );
-        } else if (this.state.creatingTokenState === 'CREATED') {
+        }
+
+        const {createdToken} = this.props;
+        if (createdToken) {
             tokenList.push(
                 <div
                     key={'created'}
@@ -812,25 +813,25 @@ export default class Bot extends React.PureComponent<Props, State> {
                                         id='user.settings.tokens.name'
                                         defaultMessage='Token Description: '
                                     />
-                                    {this.state.token.description}
+                                    {createdToken.description}
                                 </div>
                                 <div className='whitespace--nowrap overflow--ellipsis'>
                                     <FormattedMessage
                                         id='user.settings.tokens.id'
                                         defaultMessage='Token ID: '
                                     />
-                                    {this.state.token.id}
+                                    {createdToken.id}
                                 </div>
                                 <strong className='word-break--all'>
                                     <FormattedMessage
                                         id='user.settings.tokens.token'
                                         defaultMessage='Access Token: '
                                     />
-                                    {this.state.token.token}
+                                    {createdToken.token}
                                 </strong>
                                 <CopyButton
                                     label={copyTokenMessage}
-                                    content={this.state.token.token}
+                                    content={createdToken.token ?? ''}
                                     className='ml-2'
                                     iconButtonProps={{size: 'x-small'}}
                                     testId='copyText'
@@ -839,7 +840,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                                     <Button
                                         emphasis='primary'
                                         size='small'
-                                        onClick={this.closeCreateToken}
+                                        onClick={this.dismissCreatedToken}
                                     >
                                         <FormattedMessage
                                             id='bot.create_token.close'
