@@ -1064,6 +1064,10 @@ func (s *Server) maximumURLLength() int {
 	return *s.platform.Config().ServiceSettings.MaximumURLLength
 }
 
+func (s *Server) contentTypeHeaderLimitEnabled() bool {
+	return s.platform.Config().FeatureFlags.ContentTypeHeaderLimit
+}
+
 func (s *Server) renderURLTooLong(w http.ResponseWriter, r *http.Request) {
 	if metrics := s.platform.Metrics(); metrics != nil {
 		metrics.IncrementHTTPRequest()
@@ -1115,9 +1119,9 @@ const maxContentTypeHeaderBytes = 8 * 1024
 // parsing (r.ParseForm/r.FormValue) feeds this header to mime.ParseMediaType, so an
 // unauthenticated request to a sessionless endpoint that parses a form (such as the OAuth
 // token and SAML login endpoints) can otherwise exhaust server memory.
-func limitContentTypeLength(next http.Handler) http.Handler {
+func limitContentTypeLength(enabled func() bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if len(r.Header.Get("Content-Type")) > maxContentTypeHeaderBytes {
+		if len(r.Header.Get("Content-Type")) > maxContentTypeHeaderBytes && enabled() {
 			http.Error(w, http.StatusText(http.StatusRequestHeaderFieldsTooLarge), http.StatusRequestHeaderFieldsTooLarge)
 			return
 		}
@@ -1269,7 +1273,7 @@ func (s *Server) Start() error {
 	case model.ServiceEnvironmentDev:
 	}
 
-	handler = limitContentTypeLength(handler)
+	handler = limitContentTypeLength(s.contentTypeHeaderLimitEnabled, handler)
 	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
 
 	if allowedOrigins := *s.platform.Config().ServiceSettings.AllowCorsFrom; allowedOrigins != "" {

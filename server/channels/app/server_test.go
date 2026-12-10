@@ -773,6 +773,7 @@ func TestHTTPRedirectURLLength(t *testing.T) {
 func TestLimitContentTypeLength(t *testing.T) {
 	testCases := []struct {
 		name           string
+		disabled       bool
 		contentType    string
 		expectedStatus int
 		expectNext     bool
@@ -801,12 +802,20 @@ func TestLimitContentTypeLength(t *testing.T) {
 			expectedStatus: http.StatusRequestHeaderFieldsTooLarge,
 			expectNext:     false,
 		},
+		{
+			name:           "over-length content type passes through when the feature flag is off",
+			disabled:       true,
+			contentType:    "application/x-www-form-urlencoded" + strings.Repeat(";a*=1", maxContentTypeHeaderBytes),
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			var nextCalled bool
-			handler := limitContentTypeLength(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			enabled := func() bool { return !tc.disabled }
+			handler := limitContentTypeLength(enabled, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				nextCalled = true
 				w.WriteHeader(http.StatusOK)
 			}))
