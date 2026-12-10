@@ -10253,6 +10253,8 @@ func (s *apiRPCServer) CreateScopedSession(args *Z_CreateScopedSessionArgs, retu
 		returns.A, returns.B = hook.CreateScopedSession(args.A)
 	} else {
 		return encodableError(fmt.Errorf("API CreateScopedSession called but not implemented."))
+	}
+	return nil
 }
 
 type Z_GetAccessControlCapabilitiesArgs struct {
