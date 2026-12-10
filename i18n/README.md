@@ -126,9 +126,10 @@ normal month is one slice per language; a large backlog is a dozen or so.
 - **Every translation is checked before it lands.** Errors, such as a broken
   or missing variable, a plural missing a form, an empty value, damaged
   characters, or a sentence left in English, never land. Softer findings that
-  are usually mistakes but sometimes right, such as a product name left out or
-  the wrong form of address, land only with a written reason, which goes in
-  the pull request. [`AGENTS.md`](./AGENTS.md#the-rules) lists them all.
+  are usually mistakes but sometimes right, such as a product name left out,
+  the wrong form of address, or a path like "Settings > Display" that names a
+  step differently from the label the product shows, land only with a written
+  reason, which goes in the pull request. [`AGENTS.md`](./AGENTS.md#the-rules) lists them all.
 - **Only a `translations/*` branch changes a non-English catalog.** CI tells
   `scripts/check_changes.mjs` and `make i18n-verify-all` which kind of pull
   request it is, in `I18N_TRANSLATION_RUN`: `true` for a `translations/*`
