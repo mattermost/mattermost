@@ -4454,8 +4454,8 @@
   },
   {
     "id": "api.property_field.patch.change_policy_null.app_error",
-    "translation": "change_policy cannot be cleared with null. To unlock the field, send \"any\" or set mutability to \"mutable\" instead.",
-    "description": "API error (400) when a request to update a channel attribute field sends change_policy as null. Clearing it would otherwise be ignored and leave the field's lock in place. 'change_policy', 'any', 'mutability' and 'mutable' are literal API field/value names; keep them in English."
+    "translation": "change_policy and editable cannot be cleared with null. To unlock the field, send change_policy \"any\" or set mutability to \"mutable\" instead.",
+    "description": "API error (400) when a request to update a channel attribute field sends change_policy or editable as null. Clearing either would otherwise be ignored and leave the field's lock in place. 'change_policy', 'editable', 'any', 'mutability' and 'mutable' are literal API field/value names; keep them in English."
   },
   {
     "id": "api.property_field.patch.incomplete_restrictions.app_error",

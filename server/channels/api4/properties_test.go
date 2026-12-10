@@ -8332,6 +8332,10 @@ func TestPatchPropertyValuesChangePolicy(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.ChannelAttributes = true
+		// A field patch that moves to raise_only adds a bounds rule, which
+		// needs both flags.
+		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
+		cfg.FeatureFlags.PropertyFieldBounds = true
 	}).InitBasic(t)
 
 	// The change policy is enforced by the attribute validation hook, which is
@@ -8440,6 +8444,62 @@ func TestPatchPropertyValuesChangePolicy(t *testing.T) {
 		require.Nil(t, appErr)
 		assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, stored.Mutability)
 	})
+
+	t.Run("a field patch sending editable null is refused and keeps the lock", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, model.StringInterface{
+			model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever,
+		})
+
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{model.PropertyFieldAttrEditable: nil},
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.patch.change_policy_null.app_error")
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, stored.Mutability)
+	})
+
+	// The System Console's patch states change_policy alone, relying on the
+	// server to clear the editable=false a previous "never" stored and to
+	// stamp it for a new "never".
+	for _, tc := range []struct{ from, to string }{
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyAny},
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyRaiseOnly},
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyLowerOnly},
+		{model.PropertyFieldChangePolicyAny, model.PropertyFieldChangePolicyNever},
+	} {
+		t.Run(fmt.Sprintf("a field patch stating only change_policy moves %s to %s", tc.from, tc.to), func(t *testing.T) {
+			field := createField(t, model.PropertyFieldTypeRank, model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"name": "LOW", "rank": 1},
+					map[string]any{"name": "HIGH", "rank": 2},
+				},
+				model.PropertyFieldAttrChangePolicy: tc.from,
+			})
+			if tc.from == model.PropertyFieldChangePolicyNever {
+				require.Equal(t, false, field.Attrs[model.PropertyFieldAttrEditable])
+			}
+
+			_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+				Attrs: &model.StringInterface{model.PropertyFieldAttrChangePolicy: tc.to},
+			})
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+			require.Nil(t, appErr)
+			assert.Equal(t, tc.to, model.GetPropertyFieldChangePolicy(stored))
+			assert.Equal(t, tc.to, model.PropertyFieldChangePolicyFromSettings(stored.Mutability, stored.Bounds))
+			if tc.to == model.PropertyFieldChangePolicyNever {
+				assert.Equal(t, false, stored.Attrs[model.PropertyFieldAttrEditable])
+			} else {
+				assert.NotContains(t, stored.Attrs, model.PropertyFieldAttrEditable)
+			}
+		})
+	}
 }
 
 func TestPatchPropertyValuesWriteOnce(t *testing.T) {
