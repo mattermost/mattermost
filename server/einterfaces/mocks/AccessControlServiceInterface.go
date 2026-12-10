@@ -223,6 +223,26 @@ func (_m *AccessControlServiceInterface) GetChannelMembersToRemove(rctx request.
 	return r0, r1
 }
 
+// GetPluginAccessControlCapabilities provides a mock function with no fields
+func (_m *AccessControlServiceInterface) GetPluginAccessControlCapabilities() *model.PluginAccessControlCapabilities {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPluginAccessControlCapabilities")
+	}
+
+	var r0 *model.PluginAccessControlCapabilities
+	if rf, ok := ret.Get(0).(func() *model.PluginAccessControlCapabilities); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.PluginAccessControlCapabilities)
+		}
+	}
+
+	return r0
+}
+
 // GetPoliciesForFieldIDs provides a mock function with given fields: rctx, fieldIDs
 func (_m *AccessControlServiceInterface) GetPoliciesForFieldIDs(rctx request.CTX, fieldIDs []string) ([]*model.AccessControlPolicy, *model.AppError) {
 	ret := _m.Called(rctx, fieldIDs)
@@ -510,232 +530,6 @@ func (_m *AccessControlServiceInterface) OnPropertyFieldOptionsChanged(rctx requ
 	_m.Called(rctx, fieldID)
 }
 
-// QueryUsersForExpression provides a mock function with given fields: rctx, expression, opts
-func (_m *AccessControlServiceInterface) QueryUsersForExpression(rctx request.CTX, expression string, opts model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError) {
-	ret := _m.Called(rctx, expression, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for QueryUsersForExpression")
-	}
-
-	var r0 []*model.User
-	var r1 int64
-	var r2 *model.AppError
-	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError)); ok {
-		return rf(rctx, expression, opts)
-	}
-	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) []*model.User); ok {
-		r0 = rf(rctx, expression, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*model.User)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(request.CTX, string, model.SubjectSearchOptions) int64); ok {
-		r1 = rf(rctx, expression, opts)
-	} else {
-		r1 = ret.Get(1).(int64)
-	}
-
-	if rf, ok := ret.Get(2).(func(request.CTX, string, model.SubjectSearchOptions) *model.AppError); ok {
-		r2 = rf(rctx, expression, opts)
-	} else {
-		if ret.Get(2) != nil {
-			r2 = ret.Get(2).(*model.AppError)
-		}
-	}
-
-	return r0, r1, r2
-}
-
-// QueryUsersForResource provides a mock function with given fields: rctx, resourceID, action, opts
-func (_m *AccessControlServiceInterface) QueryUsersForResource(rctx request.CTX, resourceID string, action string, opts model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError) {
-	ret := _m.Called(rctx, resourceID, action, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for QueryUsersForResource")
-	}
-
-	var r0 []*model.User
-	var r1 int64
-	var r2 *model.AppError
-	if rf, ok := ret.Get(0).(func(request.CTX, string, string, model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError)); ok {
-		return rf(rctx, resourceID, action, opts)
-	}
-	if rf, ok := ret.Get(0).(func(request.CTX, string, string, model.SubjectSearchOptions) []*model.User); ok {
-		r0 = rf(rctx, resourceID, action, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*model.User)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(request.CTX, string, string, model.SubjectSearchOptions) int64); ok {
-		r1 = rf(rctx, resourceID, action, opts)
-	} else {
-		r1 = ret.Get(1).(int64)
-	}
-
-	if rf, ok := ret.Get(2).(func(request.CTX, string, string, model.SubjectSearchOptions) *model.AppError); ok {
-		r2 = rf(rctx, resourceID, action, opts)
-	} else {
-		if ret.Get(2) != nil {
-			r2 = ret.Get(2).(*model.AppError)
-		}
-	}
-
-	return r0, r1, r2
-}
-
-// ResourcePolicyGovernsAction provides a mock function with given fields: rctx, resourceID, action
-func (_m *AccessControlServiceInterface) ResourcePolicyGovernsAction(rctx request.CTX, resourceID string, action string) (bool, *model.AppError) {
-	ret := _m.Called(rctx, resourceID, action)
-
-	if len(ret) == 0 {
-		panic("no return value specified for ResourcePolicyGovernsAction")
-	}
-
-	var r0 bool
-	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(request.CTX, string, string) (bool, *model.AppError)); ok {
-		return rf(rctx, resourceID, action)
-	}
-	if rf, ok := ret.Get(0).(func(request.CTX, string, string) bool); ok {
-		r0 = rf(rctx, resourceID, action)
-	} else {
-		r0 = ret.Get(0).(bool)
-	}
-
-	if rf, ok := ret.Get(1).(func(request.CTX, string, string) *model.AppError); ok {
-		r1 = rf(rctx, resourceID, action)
-	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*model.AppError)
-		}
-	}
-
-	return r0, r1
-}
-
-// SavePolicy provides a mock function with given fields: rctx, policy
-func (_m *AccessControlServiceInterface) SavePolicy(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
-	ret := _m.Called(rctx, policy)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SavePolicy")
-	}
-
-	var r0 *model.AccessControlPolicy
-	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError)); ok {
-		return rf(rctx, policy)
-	}
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy) *model.AccessControlPolicy); ok {
-		r0 = rf(rctx, policy)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.AccessControlPolicy)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(request.CTX, *model.AccessControlPolicy) *model.AppError); ok {
-		r1 = rf(rctx, policy)
-	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*model.AppError)
-		}
-	}
-
-	return r0, r1
-}
-
-// SimulatePolicyForUsers provides a mock function with given fields: rctx, params
-func (_m *AccessControlServiceInterface) SimulatePolicyForUsers(rctx request.CTX, params model.PolicySimulationByUsersParams) (*model.PolicySimulationResponse, *model.AppError) {
-	ret := _m.Called(rctx, params)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SimulatePolicyForUsers")
-	}
-
-	var r0 *model.PolicySimulationResponse
-	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(request.CTX, model.PolicySimulationByUsersParams) (*model.PolicySimulationResponse, *model.AppError)); ok {
-		return rf(rctx, params)
-	}
-	if rf, ok := ret.Get(0).(func(request.CTX, model.PolicySimulationByUsersParams) *model.PolicySimulationResponse); ok {
-		r0 = rf(rctx, params)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.PolicySimulationResponse)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(request.CTX, model.PolicySimulationByUsersParams) *model.AppError); ok {
-		r1 = rf(rctx, params)
-	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*model.AppError)
-		}
-	}
-
-	return r0, r1
-}
-
-// ValidateExpressionValuesForCaller provides a mock function with given fields: rctx, expression, resolver
-func (_m *AccessControlServiceInterface) ValidateExpressionValuesForCaller(rctx request.CTX, expression string, resolver model.MaskingFieldResolver) *model.AppError {
-	ret := _m.Called(rctx, expression, resolver)
-
-	if len(ret) == 0 {
-		panic("no return value specified for ValidateExpressionValuesForCaller")
-	}
-
-	var r0 *model.AppError
-	if rf, ok := ret.Get(0).(func(request.CTX, string, model.MaskingFieldResolver) *model.AppError); ok {
-		r0 = rf(rctx, expression, resolver)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.AppError)
-		}
-	}
-
-	return r0
-}
-
-// NewAccessControlServiceInterface creates a new instance of AccessControlServiceInterface. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
-// The first argument is typically a *testing.T value.
-func NewAccessControlServiceInterface(t interface {
-	mock.TestingT
-	Cleanup(func())
-}) *AccessControlServiceInterface {
-	mock := &AccessControlServiceInterface{}
-	mock.Mock.Test(t)
-
-	t.Cleanup(func() { mock.AssertExpectations(t) })
-
-	return mock
-}
-
-// GetPluginAccessControlCapabilities provides a mock function with no fields
-func (_m *AccessControlServiceInterface) GetPluginAccessControlCapabilities() *model.PluginAccessControlCapabilities {
-	ret := _m.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetPluginAccessControlCapabilities")
-	}
-
-	var r0 *model.PluginAccessControlCapabilities
-	if rf, ok := ret.Get(0).(func() *model.PluginAccessControlCapabilities); ok {
-		r0 = rf()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.PluginAccessControlCapabilities)
-		}
-	}
-
-	return r0
-}
-
 // PluginAccessEvaluation provides a mock function with given fields: rctx, req
 func (_m *AccessControlServiceInterface) PluginAccessEvaluation(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, error) {
 	ret := _m.Called(rctx, req)
@@ -999,4 +793,210 @@ func (_m *AccessControlServiceInterface) PluginSavePolicy(rctx request.CTX, poli
 	}
 
 	return r0, r1
+}
+
+// QueryUsersForExpression provides a mock function with given fields: rctx, expression, opts
+func (_m *AccessControlServiceInterface) QueryUsersForExpression(rctx request.CTX, expression string, opts model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError) {
+	ret := _m.Called(rctx, expression, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for QueryUsersForExpression")
+	}
+
+	var r0 []*model.User
+	var r1 int64
+	var r2 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError)); ok {
+		return rf(rctx, expression, opts)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) []*model.User); ok {
+		r0 = rf(rctx, expression, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.User)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, model.SubjectSearchOptions) int64); ok {
+		r1 = rf(rctx, expression, opts)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+
+	if rf, ok := ret.Get(2).(func(request.CTX, string, model.SubjectSearchOptions) *model.AppError); ok {
+		r2 = rf(rctx, expression, opts)
+	} else {
+		if ret.Get(2) != nil {
+			r2 = ret.Get(2).(*model.AppError)
+		}
+	}
+
+	return r0, r1, r2
+}
+
+// QueryUsersForResource provides a mock function with given fields: rctx, resourceID, action, opts
+func (_m *AccessControlServiceInterface) QueryUsersForResource(rctx request.CTX, resourceID string, action string, opts model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError) {
+	ret := _m.Called(rctx, resourceID, action, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for QueryUsersForResource")
+	}
+
+	var r0 []*model.User
+	var r1 int64
+	var r2 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError)); ok {
+		return rf(rctx, resourceID, action, opts)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, model.SubjectSearchOptions) []*model.User); ok {
+		r0 = rf(rctx, resourceID, action, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.User)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, string, model.SubjectSearchOptions) int64); ok {
+		r1 = rf(rctx, resourceID, action, opts)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+
+	if rf, ok := ret.Get(2).(func(request.CTX, string, string, model.SubjectSearchOptions) *model.AppError); ok {
+		r2 = rf(rctx, resourceID, action, opts)
+	} else {
+		if ret.Get(2) != nil {
+			r2 = ret.Get(2).(*model.AppError)
+		}
+	}
+
+	return r0, r1, r2
+}
+
+// ResourcePolicyGovernsAction provides a mock function with given fields: rctx, resourceID, action
+func (_m *AccessControlServiceInterface) ResourcePolicyGovernsAction(rctx request.CTX, resourceID string, action string) (bool, *model.AppError) {
+	ret := _m.Called(rctx, resourceID, action)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ResourcePolicyGovernsAction")
+	}
+
+	var r0 bool
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string) (bool, *model.AppError)); ok {
+		return rf(rctx, resourceID, action)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string) bool); ok {
+		r0 = rf(rctx, resourceID, action)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, string) *model.AppError); ok {
+		r1 = rf(rctx, resourceID, action)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// SavePolicy provides a mock function with given fields: rctx, policy
+func (_m *AccessControlServiceInterface) SavePolicy(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+	ret := _m.Called(rctx, policy)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SavePolicy")
+	}
+
+	var r0 *model.AccessControlPolicy
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError)); ok {
+		return rf(rctx, policy)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy) *model.AccessControlPolicy); ok {
+		r0 = rf(rctx, policy)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AccessControlPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.AccessControlPolicy) *model.AppError); ok {
+		r1 = rf(rctx, policy)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// SimulatePolicyForUsers provides a mock function with given fields: rctx, params
+func (_m *AccessControlServiceInterface) SimulatePolicyForUsers(rctx request.CTX, params model.PolicySimulationByUsersParams) (*model.PolicySimulationResponse, *model.AppError) {
+	ret := _m.Called(rctx, params)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SimulatePolicyForUsers")
+	}
+
+	var r0 *model.PolicySimulationResponse
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, model.PolicySimulationByUsersParams) (*model.PolicySimulationResponse, *model.AppError)); ok {
+		return rf(rctx, params)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, model.PolicySimulationByUsersParams) *model.PolicySimulationResponse); ok {
+		r0 = rf(rctx, params)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.PolicySimulationResponse)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, model.PolicySimulationByUsersParams) *model.AppError); ok {
+		r1 = rf(rctx, params)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// ValidateExpressionValuesForCaller provides a mock function with given fields: rctx, expression, resolver
+func (_m *AccessControlServiceInterface) ValidateExpressionValuesForCaller(rctx request.CTX, expression string, resolver model.MaskingFieldResolver) *model.AppError {
+	ret := _m.Called(rctx, expression, resolver)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ValidateExpressionValuesForCaller")
+	}
+
+	var r0 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.MaskingFieldResolver) *model.AppError); ok {
+		r0 = rf(rctx, expression, resolver)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AppError)
+		}
+	}
+
+	return r0
+}
+
+// NewAccessControlServiceInterface creates a new instance of AccessControlServiceInterface. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func NewAccessControlServiceInterface(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *AccessControlServiceInterface {
+	mock := &AccessControlServiceInterface{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() { mock.AssertExpectations(t) })
+
+	return mock
 }
