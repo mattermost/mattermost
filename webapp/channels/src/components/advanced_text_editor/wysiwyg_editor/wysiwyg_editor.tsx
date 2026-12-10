@@ -308,9 +308,13 @@ const WysiwygEditor = forwardRef<WysiwygEditorHandle, Props>(({
             autolink: true,
             linkOnPaste: true,
         }),
+
+        // A disabled composer isn't editable but still shows its placeholder, which says why it is
+        // disabled (a read-only channel, or a policy denying writing). Read-only content shows none.
         Placeholder.configure({
-            placeholder: () => placeholderRef.current,
+            placeholder: () => (readOnlyRef.current ? '' : placeholderRef.current),
             showOnlyCurrent: true,
+            showOnlyWhenEditable: false,
         }),
         Table.configure({
             resizable: false,
