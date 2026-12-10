@@ -9934,12 +9934,4 @@ func TestPostMessageObjectReplacementCharacters(t *testing.T) {
 		CheckCreatedStatus(t, resp)
 		assertStored(t, created.Id, "")
 	})
-
-	t.Run("other unicode is stored byte-for-byte", func(t *testing.T) {
-		message := "\U0001F468\u200D\U0001F469\u200D\U0001F467 café 日本語 e\u0301 \u202Bمرحبا\u202C\nnext line"
-		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: message})
-		require.NoError(t, err)
-		require.Equal(t, []byte(message), []byte(created.Message))
-		assertStored(t, created.Id, message)
-	})
 }

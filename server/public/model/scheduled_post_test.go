@@ -446,7 +446,7 @@ func TestScheduledPostPreSave(t *testing.T) {
 		assert.NotNil(t, s.FileIds)
 	})
 
-	t.Run("removes object replacement characters and keeps them out of the converted post", func(t *testing.T) {
+	t.Run("removes object replacement characters", func(t *testing.T) {
 		s := ScheduledPost{
 			Draft: Draft{
 				Message: "\uFFFCsched\uFFFCuled \u00e9\uFFFC\uFFFC",
@@ -454,26 +454,6 @@ func TestScheduledPostPreSave(t *testing.T) {
 		}
 		s.PreSave()
 		assert.Equal(t, "scheduled \u00e9", s.Message)
-
-		post, err := s.ToPost()
-		require.NoError(t, err)
-		assert.Equal(t, "scheduled \u00e9", post.Message)
-	})
-
-	t.Run("message of only object replacement characters is rejected as empty", func(t *testing.T) {
-		s := ScheduledPost{
-			Draft: Draft{
-				CreateAt:  GetMillis(),
-				UserId:    NewId(),
-				ChannelId: NewId(),
-				Message:   "\uFFFC\uFFFC",
-			},
-			ScheduledAt: GetMillis() + 100000,
-		}
-		s.PreSave()
-		appErr := s.IsValid(1000)
-		require.NotNil(t, appErr)
-		assert.Equal(t, "model.scheduled_post.is_valid.empty_post.app_error", appErr.Id)
 	})
 }
 

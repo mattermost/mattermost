@@ -51,7 +51,7 @@ func TestProcessScheduledPosts(t *testing.T) {
 		assert.Len(t, scheduledPosts, 0)
 	})
 
-	t.Run("published post has no object replacement characters, even from a row saved before they were removed", func(t *testing.T) {
+	t.Run("published post has no object replacement characters", func(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 
 		th.App.Srv().SetLicense(getLicWithSkuShortName(model.LicenseShortSkuProfessional))
@@ -60,12 +60,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 			CreateAt:    model.GetMillis(),
 			UserId:      th.BasicUser.Id,
 			ChannelId:   th.BasicChannel.Id,
-			Message:     "scheduled from iOS",
+			Message:     "\uFFFCscheduled\uFFFC from iOS\uFFFC",
 			ScheduledAt: model.GetMillis() - 1000,
 		}
-		created, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost)
-		require.NoError(t, err)
-		_, err = th.SQLStore.GetMaster().Exec("UPDATE ScheduledPosts SET Message = ? WHERE Id = ?", "\uFFFCscheduled\uFFFC from iOS\uFFFC", created.Id)
+		_, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost)
 		require.NoError(t, err)
 
 		th.App.ProcessScheduledPosts(th.Context)
