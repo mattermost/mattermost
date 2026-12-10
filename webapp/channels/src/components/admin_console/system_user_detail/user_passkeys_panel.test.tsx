@@ -77,6 +77,26 @@ describe('UserPasskeysPanel', () => {
         expect(getPasskeys).toHaveBeenCalledTimes(2);
     });
 
+    test('disables every Delete button until a delete and its reload finish', async () => {
+        let finishDelete: () => void = () => {};
+        deletePasskey.mockReturnValue(new Promise((resolve) => {
+            finishDelete = () => resolve({status: 'OK'});
+        }));
+        renderPanel();
+        await userEvent.click(await screen.findByRole('button', {name: 'Delete passkey Laptop'}));
+        await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', {name: 'Delete'}));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.getByRole('button', {name: 'Delete passkey Laptop'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Delete passkey Phone'})).toBeDisabled();
+
+        getPasskeys.mockResolvedValue([passkeys[1]]);
+        finishDelete();
+
+        await waitFor(() => expect(screen.queryByText('Laptop')).not.toBeInTheDocument());
+        expect(screen.getByRole('button', {name: 'Delete passkey Phone'})).toBeEnabled();
+    });
+
     test('cancelling the dialog deletes nothing', async () => {
         renderPanel();
         await userEvent.click(await screen.findByRole('button', {name: 'Delete passkey Laptop'}));

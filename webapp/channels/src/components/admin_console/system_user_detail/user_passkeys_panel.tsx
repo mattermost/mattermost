@@ -46,6 +46,9 @@ export default function UserPasskeysPanel({userId, username}: Props) {
     // Separate from toDelete so the dialog keeps the passkey's name while it fades out.
     const [showDelete, setShowDelete] = useState(false);
 
+    // Overlapping deletes could reload out of order and put a deleted row back.
+    const [deleting, setDeleting] = useState(false);
+
     const load = useCallback(async () => {
         try {
             setPasskeys(await Client4.getPasskeys(userId));
@@ -65,6 +68,7 @@ export default function UserPasskeysPanel({userId, username}: Props) {
             return;
         }
         setError(null);
+        setDeleting(true);
         try {
             await Client4.deletePasskey(userId, passkey.id);
         } catch (e) {
@@ -72,7 +76,11 @@ export default function UserPasskeysPanel({userId, username}: Props) {
         }
 
         // Reloaded even after an error: a failure to end the passkey's sessions still deleted it.
-        await load();
+        try {
+            await load();
+        } finally {
+            setDeleting(false);
+        }
     };
 
     return (
@@ -104,6 +112,7 @@ export default function UserPasskeysPanel({userId, username}: Props) {
                                 emphasis='secondary'
                                 size='small'
                                 destructive={true}
+                                disabled={deleting}
                                 aria-label={formatMessage(messages.deleteLabel, {name: passkey.name})}
                                 onClick={() => {
                                     setToDelete(passkey);
