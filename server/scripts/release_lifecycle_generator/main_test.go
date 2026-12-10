@@ -77,6 +77,19 @@ func TestNextLifecycle(t *testing.T) {
 		_, err := nextLifecycle(published, "12.3")
 		assert.ErrorContains(t, err, "not newer")
 	})
+
+	t.Run("rejects a line that skips a release", func(t *testing.T) {
+		for _, line := range []string{"12.5", "13.1", "14.0"} {
+			_, err := nextLifecycle(published, line)
+			assert.ErrorContains(t, err, "does not directly follow", line)
+		}
+	})
+
+	t.Run("accepts the next major release", func(t *testing.T) {
+		entry, err := nextLifecycle(published, "13.0")
+		require.NoError(t, err)
+		assert.Equal(t, "13.0", entry.MajorMinor)
+	})
 }
 
 func TestRun(t *testing.T) {

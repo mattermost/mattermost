@@ -30,12 +30,14 @@ var (
 	tableStart     = []byte("var releaseLifecycles = []ReleaseLifecycle{\n")
 )
 
+// lifecycleFile must be the source of model.ReleaseLifecycles, which supplies the table's history.
+const lifecycleFile = "public/model/version_lifecycle.go"
+
 func main() {
 	version := flag.String("version", "", "version being added to versions, such as 12.4.0")
-	file := flag.String("file", "public/model/version_lifecycle.go", "path of the file holding releaseLifecycles")
 	flag.Parse()
 
-	if err := run(*version, *file, model.ReleaseLifecycles()); err != nil {
+	if err := run(*version, lifecycleFile, model.ReleaseLifecycles()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -81,8 +83,12 @@ func nextLifecycle(table []model.ReleaseLifecycle, line string) (model.ReleaseLi
 	if len(table) == 0 {
 		return model.ReleaseLifecycle{}, errors.New("the release lifecycle table is empty")
 	}
-	if compareMajorMinor(line, table[0].MajorMinor) <= 0 {
-		return model.ReleaseLifecycle{}, fmt.Errorf("%s is not newer than the newest entry, %s; add its entry by hand", line, table[0].MajorMinor)
+	newest := table[0].MajorMinor
+	if compareMajorMinor(line, newest) <= 0 {
+		return model.ReleaseLifecycle{}, fmt.Errorf("%s is not newer than the newest entry, %s; add its entry by hand", line, newest)
+	}
+	if !follows(line, newest) {
+		return model.ReleaseLifecycle{}, fmt.Errorf("%s does not directly follow the newest entry, %s; add the lines in between first", line, newest)
 	}
 
 	regular := slices.IndexFunc(table, func(l model.ReleaseLifecycle) bool { return !l.ESR })
@@ -120,6 +126,13 @@ func formatEntry(entry model.ReleaseLifecycle) string {
 	}
 	return fmt.Sprintf("\t{MajorMinor: %q, EOLDate: eolDate(%d, time.%s, %d)%s},\n",
 		entry.MajorMinor, entry.EOLDate.Year(), entry.EOLDate.Month(), entry.EOLDate.Day(), esr)
+}
+
+// follows reports whether line is the release right after prev: its next minor, or the next major.
+func follows(line, prev string) bool {
+	major, minor, _ := model.SplitVersion(line)
+	prevMajor, prevMinor, _ := model.SplitVersion(prev)
+	return (major == prevMajor && minor == prevMinor+1) || (major == prevMajor+1 && minor == 0)
 }
 
 func compareMajorMinor(a, b string) int {
