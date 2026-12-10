@@ -51,6 +51,7 @@ const (
 	DialogMatrixRowSelectionMultiple  = "multiple"
 	DialogMatrixRowSelectionSingle    = "single"
 	MaxDialogFileIds                  = 10
+	MaxDialogElements                 = 200 // Counts top-level elements and elements nested in collapsible sections
 	// MaxDialogSubmissionIDShapedTokenScan bounds defense-in-depth scanning of
 	// request.Submission for ID-shaped tokens (file IDs, user/channel select values,
 	// etc.). This is not the per-dialog file upload limit — see MaxDialogFileIds.
