@@ -45,9 +45,6 @@ export default class ChannelIdentifierRouter extends React.PureComponent<Props> 
             clearTimeout(this.replaceUrlTimeout);
             this.props.actions.onChannelByIdentifierEnter(this.props);
             this.replaceUrlIfPermalink();
-        } else if (this.props.match.params.postid !== prevProps.match.params.postid) {
-            clearTimeout(this.replaceUrlTimeout);
-            this.replaceUrlIfPermalink();
         }
     }
     componentDidMount() {
@@ -60,8 +57,13 @@ export default class ChannelIdentifierRouter extends React.PureComponent<Props> 
     }
 
     replaceUrlIfPermalink = () => {
-        if (this.props.match.params.postid) {
+        const {postid} = this.props.match.params;
+        if (postid) {
             this.replaceUrlTimeout = setTimeout(() => {
+                // Plugins such as Agents keep their own id in this segment, and a sub-path may have replaced it.
+                if (this.props.match.params.postid !== postid) {
+                    return;
+                }
                 const channelUrl = this.props.match.url.split('/').slice(0, -1).join('/');
                 getHistory().replace(channelUrl);
             }, Constants.PERMALINK_FADEOUT);
