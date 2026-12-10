@@ -147,8 +147,8 @@ export class SubMenuItem extends React.PureComponent<Props, State> {
             return;
         }
 
-        const openKey = this.props.direction === 'right' ? Constants.KeyCodes.RIGHT : Constants.KeyCodes.LEFT;
-        const closeKey = this.props.direction === 'right' ? Constants.KeyCodes.LEFT : Constants.KeyCodes.RIGHT;
+        const openKey = this.props.direction === 'left' ? Constants.KeyCodes.LEFT : Constants.KeyCodes.RIGHT;
+        const closeKey = this.props.direction === 'left' ? Constants.KeyCodes.RIGHT : Constants.KeyCodes.LEFT;
         if (Keyboard.isKeyPressed(event, openKey) && !fromSubMenu) {
             this.openSubMenu();
         } else if (Keyboard.isKeyPressed(event, closeKey)) {

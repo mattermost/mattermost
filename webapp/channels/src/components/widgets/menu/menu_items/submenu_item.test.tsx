@@ -55,7 +55,7 @@ describe('components/widgets/menu/menu_items/submenu_item', () => {
     });
 
     describe('submenu accessibility', () => {
-        const renderSubMenu = (rootAction?: jest.Mock) => {
+        const renderSubMenu = (rootAction?: jest.Mock, direction?: 'left' | 'right') => {
             const actionA = jest.fn();
             const actionB = jest.fn();
 
@@ -70,6 +70,7 @@ describe('components/widgets/menu/menu_items/submenu_item', () => {
                         ]}
                         action={rootAction}
                         root={true}
+                        direction={direction}
                     />
                 </ul>,
             );
@@ -116,6 +117,22 @@ describe('components/widgets/menu/menu_items/submenu_item', () => {
             expect(secondItem).toHaveFocus();
 
             await userEvent.keyboard('{ArrowRight}');
+            expect(rootButton).toHaveFocus();
+            expect(screen.getByRole('menuitem', {name: /Submenu Example/})).toHaveAttribute('aria-expanded', 'false');
+        });
+
+        test('opens with ArrowRight and closes with ArrowLeft when the submenu opens to the right', async () => {
+            const {rootButton, firstItem} = renderSubMenu(undefined, 'right');
+
+            rootButton.focus();
+            await userEvent.keyboard('{ArrowLeft}');
+            expect(firstItem).not.toHaveFocus();
+
+            await userEvent.keyboard('{ArrowRight}');
+            expect(screen.getByRole('menuitem', {name: /Submenu Example/})).toHaveAttribute('aria-expanded', 'true');
+            expect(firstItem).toHaveFocus();
+
+            await userEvent.keyboard('{ArrowLeft}');
             expect(rootButton).toHaveFocus();
             expect(screen.getByRole('menuitem', {name: /Submenu Example/})).toHaveAttribute('aria-expanded', 'false');
         });
