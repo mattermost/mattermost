@@ -1,10 +1,36 @@
+.PasskeyEnrollmentPage {
+    display: flex;
+    flex: 1;
+    align-items: center;
+}
+
+.PasskeyEnrollmentPage__content {
+    display: flex;
+    height: fit-content;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+}
+
 .PasskeyEnrollmentPage__actions {
     display: flex;
     width: 100%;
-    flex-direction: column;
+    flex-flow: row wrap;
+    justify-content: center;
     gap: 12px;
+}
 
-    button {
-        width: 100%;
+.PasskeyEnrollmentPage__error {
+    width: 100%;
+}
+
+// Same breakpoint as ColumnLayout; the mobile app opens this page in a phone browser.
+@media screen and (max-width: 699px) {
+    .PasskeyEnrollmentPage__actions {
+        flex-direction: column;
+
+        button {
+            width: 100%;
+        }
     }
 }

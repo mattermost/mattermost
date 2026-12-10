@@ -394,6 +394,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                 type='button'
                 emphasis='tertiary'
                 size='small'
+                className='ml-2'
                 disabled={savingName}
                 onClick={endRename}
             >
@@ -451,6 +452,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                             <Button
                                 emphasis='tertiary'
                                 size='small'
+                                className='ml-2'
                                 aria-label={formatMessage(messages.deleteLabel, {name: passkey.name})}
                                 onClick={() => {
                                     setToDelete(passkey);

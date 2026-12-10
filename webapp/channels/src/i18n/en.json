@@ -28939,10 +28939,6 @@
     "defaultMessage": "Passkey added",
     "description": "Title shown after a passkey was added on the page opened from the Mattermost app."
   },
-  "passkey_enrollment_page.addLater": {
-    "defaultMessage": "You can add a passkey later in Profile > Security.",
-    "description": "Brief notice shown where the user lands after choosing \"Skip for now\" on the page offered after login."
-  },
   "passkey_enrollment_page.alreadyOnDevice": {
     "defaultMessage": "This device already has a passkey for your account. Choose \"I already have a passkey\".",
     "description": "Error shown when the device refuses to create a passkey because it already holds one for the account."
@@ -28984,8 +28980,8 @@
     "description": "Shown after a passkey was added or confirmed on the page opened from the Mattermost app."
   },
   "passkey_enrollment_page.skip": {
-    "defaultMessage": "Skip for now",
-    "description": "Button on the page offered after login that continues to where the user was going without adding a passkey. The page is offered again at their next login."
+    "defaultMessage": "Skip",
+    "description": "Button on the page offered after login that continues to where the user was going without adding a passkey. Skipping is only for this login: the page is offered again at their next login. Keep it short, since it shares one row with two other buttons."
   },
   "passkey_enrollment_page.tooLong": {
     "defaultMessage": "That took too long. Try again.",

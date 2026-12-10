@@ -3,8 +3,8 @@
 
 import React, {useEffect, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
-import {useDispatch, useSelector} from 'react-redux';
-import {matchPath, useHistory, useLocation} from 'react-router-dom';
+import {useSelector} from 'react-redux';
+import {useHistory, useLocation} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
@@ -13,16 +13,13 @@ import {Client4} from 'mattermost-redux/client';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {emitUserLoggedOutEvent} from 'actions/global_actions';
-import {openModal} from 'actions/views/modals';
 import LocalStorageStore from 'stores/local_storage_store';
 
 import AlertBanner from 'components/alert_banner';
 import ColumnLayout from 'components/header_footer_route/content_layouts/column';
-import InfoToast from 'components/info_toast/info_toast';
 import InitialLoadingScreen from 'components/initial_loading_screen';
 import LoadingScreen from 'components/loading_screen';
 
-import {ModalIdentifiers} from 'utils/constants';
 import {createPasskey, currentSessionCanAddPasskey, setPasskeyEnrollmentHandled, verifyPasskey} from 'utils/passkeys';
 
 import {sharedMessages, verifyErrors} from './messages';
@@ -102,13 +99,8 @@ const messages = defineMessages({
     },
     skip: {
         id: 'passkey_enrollment_page.skip',
-        defaultMessage: 'Skip for now',
-        description: 'Button on the page offered after login that continues to where the user was going without adding a passkey. The page is offered again at their next login.',
-    },
-    addLater: {
-        id: 'passkey_enrollment_page.addLater',
-        defaultMessage: 'You can add a passkey later in Profile > Security.',
-        description: 'Brief notice shown where the user lands after choosing "Skip for now" on the page offered after login.',
+        defaultMessage: 'Skip',
+        description: 'Button on the page offered after login that continues to where the user was going without adding a passkey. Skipping is only for this login: the page is offered again at their next login. Keep it short, since it shares one row with two other buttons.',
     },
     alreadyOnDevice: {
         id: 'passkey_enrollment_page.alreadyOnDevice',
@@ -116,10 +108,6 @@ const messages = defineMessages({
         description: 'Error shown when the device refuses to create a passkey because it already holds one for the account.',
     },
 });
-
-// Root mounts ModalController, which shows the skip notice, only in its main layout, which these routes sit outside of.
-// Opened for one of them, the notice would stay open in the store and appear later, out of context.
-const routesOutsideMainLayout = ['/admin_console', '/select_team', '/create_team', '/oauth/authorize', '/preparing-workspace'];
 
 const terminalErrors: Record<string, typeof messages.expired> = {
     'app.passkey.ticket_invalid.app_error': messages.expired,
@@ -138,7 +126,6 @@ const retryableErrors: Record<string, typeof messages.expired> = {
 // with where they were going in redirect_to.
 export default function PasskeyEnrollmentPage() {
     const {formatMessage} = useIntl();
-    const dispatch = useDispatch();
 
     // The fragment is never sent to the server, so the ticket stays out of access logs. It is read once and then
     // dropped from the address bar, so it doesn't linger in the tab's history or get copied from the URL.
@@ -351,13 +338,6 @@ export default function PasskeyEnrollmentPage() {
 
     const skip = () => {
         LocalStorageStore.setPasskeyPromptSkipped(loginKey);
-        if (!matchPath(destination.split(/[?#]/)[0], {path: routesOutsideMainLayout})) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.INFO_TOAST,
-                dialogType: InfoToast,
-                dialogProps: {content: {message: formatMessage(messages.addLater)}},
-            }));
-        }
         leave();
     };
 
@@ -371,66 +351,73 @@ export default function PasskeyEnrollmentPage() {
     }
 
     return (
-        <ColumnLayout
-            title={formatMessage(title)}
-            message={message}
-            extraContent={(
-                <div className='PasskeyEnrollmentPage__actions'>
-                    {error && !error.final && (
-                        <div role='alert'>
-                            <AlertBanner
-                                mode='danger'
-                                title={error.text}
-                            />
+        <div className='PasskeyEnrollmentPage'>
+            <div className='PasskeyEnrollmentPage__content'>
+                <ColumnLayout
+                    title={formatMessage(title)}
+                    message={message}
+                    extraContent={(
+                        <div className='PasskeyEnrollmentPage__actions'>
+                            {error && !error.final && (
+                                <div
+                                    role='alert'
+                                    className='PasskeyEnrollmentPage__error'
+                                >
+                                    <AlertBanner
+                                        mode='danger'
+                                        title={error.text}
+                                    />
+                                </div>
+                            )}
+                            {canAct && (
+                                <>
+                                    {!addBlocked && (
+                                        <Button
+                                            emphasis='primary'
+                                            size='large'
+                                            loading={busy === 'add'}
+                                            disabled={busy !== null}
+                                            onClick={add}
+                                        >
+                                            {formatMessage(sharedMessages.add)}
+                                        </Button>
+                                    )}
+                                    {addBlocked && afterLogin && (
+                                        <Button
+                                            emphasis='primary'
+                                            size='large'
+                                            disabled={busy !== null}
+                                            onClick={logInAgain}
+                                        >
+                                            {formatMessage(messages.logInAgain)}
+                                        </Button>
+                                    )}
+                                    <Button
+                                        emphasis='tertiary'
+                                        size='large'
+                                        loading={busy === 'verify'}
+                                        disabled={busy !== null}
+                                        onClick={verifyExisting}
+                                    >
+                                        {formatMessage(sharedMessages.useExisting)}
+                                    </Button>
+                                </>
+                            )}
+
+                            {/* Never disabled: it is the way out of a ceremony that hangs, and of an error that ends the page. */}
+                            {afterLogin && loaded && (
+                                <Button
+                                    emphasis='tertiary'
+                                    size='large'
+                                    onClick={skip}
+                                >
+                                    {formatMessage(messages.skip)}
+                                </Button>
+                            )}
                         </div>
                     )}
-                    {canAct && (
-                        <>
-                            {!addBlocked && (
-                                <Button
-                                    emphasis='primary'
-                                    size='large'
-                                    loading={busy === 'add'}
-                                    disabled={busy !== null}
-                                    onClick={add}
-                                >
-                                    {formatMessage(sharedMessages.add)}
-                                </Button>
-                            )}
-                            {addBlocked && afterLogin && (
-                                <Button
-                                    emphasis='primary'
-                                    size='large'
-                                    disabled={busy !== null}
-                                    onClick={logInAgain}
-                                >
-                                    {formatMessage(messages.logInAgain)}
-                                </Button>
-                            )}
-                            <Button
-                                emphasis='tertiary'
-                                size='large'
-                                loading={busy === 'verify'}
-                                disabled={busy !== null}
-                                onClick={verifyExisting}
-                            >
-                                {formatMessage(sharedMessages.useExisting)}
-                            </Button>
-                        </>
-                    )}
-
-                    {/* Never disabled: it is the way out of a ceremony that hangs, and of an error that ends the page. */}
-                    {afterLogin && loaded && (
-                        <Button
-                            emphasis='tertiary'
-                            size='large'
-                            onClick={skip}
-                        >
-                            {formatMessage(messages.skip)}
-                        </Button>
-                    )}
-                </div>
-            )}
-        />
+                />
+            </div>
+        </div>
     );
 }
