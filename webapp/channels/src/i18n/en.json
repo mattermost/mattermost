@@ -19303,9 +19303,17 @@
     "defaultMessage": "Disable",
     "description": "Link label (verb) on a bot account row; deactivates the bot."
   },
+  "bot.manage.disabled_toast": {
+    "defaultMessage": "Disabled {username}",
+    "description": "Toast shown after a bot account is disabled from the Bot Accounts list; {username} is the bot username. The toast has an Undo button."
+  },
   "bot.manage.enable": {
     "defaultMessage": "Enable",
     "description": "Link label (verb) on a disabled bot account row; reactivates the bot."
+  },
+  "bot.manage.enabled_toast": {
+    "defaultMessage": "Enabled {username}",
+    "description": "Toast shown after a bot account is enabled from the Bot Accounts list; {username} is the bot username. The toast has an Undo button."
   },
   "bot.remove_profile_picture": {
     "defaultMessage": "Remove Bot Icon",

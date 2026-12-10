@@ -29,6 +29,12 @@ describe('components/InfoToast', () => {
         expect(baseProps.onExited).toHaveBeenCalled();
     });
 
+    test('should announce its message to screen readers', () => {
+        render(<InfoToast {...baseProps}/>);
+
+        expect(screen.getByRole('status')).toHaveTextContent('test');
+    });
+
     test('should close the toast on close button click', async () => {
         render(<InfoToast {...baseProps}/>);
 

@@ -13,13 +13,14 @@ describe('components/integrations/bots/Bot', () => {
     const FROZEN_NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
     const DAY_MS = 24 * 60 * 60 * 1000;
     const actions = {
-        disableBot: jest.fn(),
-        enableBot: jest.fn(),
+        disableBot: jest.fn().mockResolvedValue({data: true}),
+        enableBot: jest.fn().mockResolvedValue({data: true}),
         createUserAccessToken: jest.fn(),
         revokeUserAccessToken: jest.fn(),
         enableUserAccessToken: jest.fn(),
         disableUserAccessToken: jest.fn(),
         rotateUserAccessToken: jest.fn(),
+        openModal: jest.fn(),
     };
 
     beforeAll(() => {
@@ -539,6 +540,97 @@ describe('components/integrations/bots/Bot', () => {
 
             expect(screen.getByText(/rotated-secret/)).toBeVisible();
             expect(screen.queryByText(/old-secret/)).not.toBeInTheDocument();
+        });
+
+        it('drops the kept token when that token is deleted', async () => {
+            const onTokenDismissed = jest.fn();
+            const accessTokens = {t1: secretToken('kept-secret')};
+            renderWithContext(element({accessTokens, createdToken: secretToken('kept-secret'), onTokenDismissed}));
+
+            fireEvent.click(document.getElementById('t1_delete')!);
+            fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
+
+            expect(actions.revokeUserAccessToken).toHaveBeenCalledWith('t1');
+            expect(onTokenDismissed).toHaveBeenCalledWith(bot.user_id);
+            expect(screen.queryByText(/kept-secret/)).not.toBeInTheDocument();
+        });
+
+        it('keeps the token when another token is deleted', async () => {
+            const onTokenDismissed = jest.fn();
+            const accessTokens = {t2: UtilsTestHelper.getUserAccessTokenMock({id: 't2', user_id: bot.user_id, description: 'other token'})};
+            renderWithContext(element({accessTokens, createdToken: secretToken('kept-secret'), onTokenDismissed}));
+
+            fireEvent.click(document.getElementById('t2_delete')!);
+            fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
+
+            expect(onTokenDismissed).not.toHaveBeenCalled();
+            expect(screen.getByText(/kept-secret/)).toBeVisible();
+        });
+
+        it('drops the kept token when a new token is started', () => {
+            const onTokenDismissed = jest.fn();
+            renderWithContext(element({createdToken: secretToken('kept-secret'), onTokenDismissed}));
+
+            fireEvent.click(screen.getByText('Create New Token'));
+
+            expect(onTokenDismissed).toHaveBeenCalledWith(bot.user_id);
+            expect(screen.queryByText(/kept-secret/)).not.toBeInTheDocument();
+        });
+    });
+
+    describe('enable and disable', () => {
+        const owner = UtilsTestHelper.getUserMock({id: 'owner1', username: 'owner1'});
+        const renderBot = (deleteAt: number) => {
+            const bot = UtilsTestHelper.getBotMock({user_id: 'bot1', owner_id: owner.id, username: 'deploybot', delete_at: deleteAt});
+            renderWithContext(
+                <Bot
+                    bot={bot}
+                    owner={owner}
+                    user={UtilsTestHelper.getUserMock({id: bot.user_id})}
+                    accessTokens={{}}
+                    team={team}
+                    actions={actions}
+                    fromApp={false}
+                    maxLifetimeDays={0}
+                />,
+            );
+        };
+        const toastContent = () => actions.openModal.mock.calls[0][0].dialogProps.content;
+
+        it('confirms a disabled bot in a toast whose Undo enables it again', async () => {
+            renderBot(0);
+
+            fireEvent.click(screen.getByText('Disable'));
+
+            await waitFor(() => expect(actions.openModal).toHaveBeenCalledTimes(1));
+            expect(actions.disableBot).toHaveBeenCalledWith('bot1');
+            expect(toastContent().message).toBe('Disabled deploybot');
+
+            toastContent().undo();
+            expect(actions.enableBot).toHaveBeenCalledWith('bot1');
+        });
+
+        it('confirms an enabled bot in a toast whose Undo disables it again', async () => {
+            renderBot(1000);
+
+            fireEvent.click(screen.getByText('Enable'));
+
+            await waitFor(() => expect(actions.openModal).toHaveBeenCalledTimes(1));
+            expect(actions.enableBot).toHaveBeenCalledWith('bot1');
+            expect(toastContent().message).toBe('Enabled deploybot');
+
+            toastContent().undo();
+            expect(actions.disableBot).toHaveBeenCalledWith('bot1');
+        });
+
+        it('shows no toast when disabling fails', async () => {
+            actions.disableBot.mockResolvedValueOnce({error: new Error('failed')});
+            renderBot(0);
+
+            fireEvent.click(screen.getByText('Disable'));
+
+            await waitFor(() => expect(actions.disableBot).toHaveBeenCalled());
+            expect(actions.openModal).not.toHaveBeenCalled();
         });
     });
 

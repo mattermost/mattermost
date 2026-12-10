@@ -25,16 +25,17 @@ describe('components/integrations/bots/Bots', () => {
     const team = TestHelper.getTeamMock();
     const actions = {
         loadBots: jest.fn().mockReturnValue(Promise.resolve({data: []})),
-        getUserAccessTokensForUser: jest.fn(),
+        getUserAccessTokensForUser: jest.fn().mockResolvedValue({data: []}),
         createUserAccessToken: jest.fn(),
         revokeUserAccessToken: jest.fn(),
         enableUserAccessToken: jest.fn(),
         disableUserAccessToken: jest.fn(),
         rotateUserAccessToken: jest.fn(),
-        getMissingProfilesByIds: jest.fn().mockResolvedValue({data: []}),
+        getProfilesByIds: jest.fn().mockResolvedValue({data: []}),
         disableBot: jest.fn(),
         enableBot: jest.fn(),
         fetchAppsBotIDs: jest.fn(),
+        openModal: jest.fn(),
     };
 
     function createBotsAndUsers(count: number) {
@@ -179,7 +180,7 @@ describe('components/integrations/bots/Bots', () => {
             }
             return Promise.resolve({data: []});
         });
-        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
+        const getProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -188,7 +189,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={allUsers}
-                actions={{...actions, loadBots, getMissingProfilesByIds}}
+                actions={{...actions, loadBots, getProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -203,9 +204,10 @@ describe('components/integrations/bots/Bots', () => {
         expect(loadBots).toHaveBeenCalledWith(1, 200);
         expect(loadBots).toHaveBeenCalledTimes(2);
 
-        // The second-page bot was accumulated and its profile requested in the same batch as the rest.
-        expect(getMissingProfilesByIds).toHaveBeenCalledTimes(1);
-        expect(getMissingProfilesByIds.mock.calls[0][0]).toEqual(expect.arrayContaining(['1', '200', newestBot.user_id]));
+        // The second-page bot was accumulated and its profile requested with the rest, at most 100 IDs per request.
+        const requestedIds = getProfilesByIds.mock.calls.map(([ids]) => ids);
+        expect(requestedIds.map((ids) => ids.length)).toEqual([100, 100, 2]);
+        expect(requestedIds.flat()).toEqual(expect.arrayContaining(['1', '200', newestBot.user_id]));
     });
 
     it('requests one more page when the final data page is exactly full', async () => {
@@ -231,7 +233,7 @@ describe('components/integrations/bots/Bots', () => {
             }
             return Promise.resolve({data: []});
         });
-        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
+        const getProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -240,7 +242,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={{}}
-                actions={{...actions, loadBots, getMissingProfilesByIds}}
+                actions={{...actions, loadBots, getProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -251,13 +253,13 @@ describe('components/integrations/bots/Bots', () => {
         expect(loadBots).toHaveBeenNthCalledWith(1, 0, 200);
         expect(loadBots).toHaveBeenNthCalledWith(2, 1, 200);
         expect(loadBots).toHaveBeenNthCalledWith(3, 2, 200);
-        await waitFor(() => expect(getMissingProfilesByIds).toHaveBeenCalledTimes(1));
-        expect(getMissingProfilesByIds.mock.calls[0][0]).toContain('400');
+        await waitFor(() => expect(getProfilesByIds).toHaveBeenCalled());
+        expect(getProfilesByIds.mock.calls.flatMap(([ids]) => ids)).toContain('400');
     });
 
     it('surfaces an error and completes loading when the first page fetch fails', async () => {
         const loadBots = jest.fn(() => Promise.resolve({error: {message: 'Failed to load bots'}}));
-        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
+        const getProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -266,7 +268,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={{}}
-                actions={{...actions, loadBots, getMissingProfilesByIds}}
+                actions={{...actions, loadBots, getProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -279,7 +281,7 @@ describe('components/integrations/bots/Bots', () => {
         expect(screen.getByText('No bot accounts found')).toBeInTheDocument();
         expect(loadBots).toHaveBeenCalledTimes(1);
         expect(loadBots).toHaveBeenCalledWith(0, 200);
-        expect(getMissingProfilesByIds).not.toHaveBeenCalled();
+        expect(getProfilesByIds).not.toHaveBeenCalled();
     });
 
     it('surfaces an incomplete-list warning and shows loaded bots when a later page fetch fails', async () => {
@@ -300,7 +302,7 @@ describe('components/integrations/bots/Bots', () => {
             }
             return Promise.resolve({error: {message: 'Failed to load bots'}});
         });
-        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
+        const getProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -309,7 +311,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={allUsers}
-                actions={{...actions, loadBots, getMissingProfilesByIds}}
+                actions={{...actions, loadBots, getProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -325,12 +327,12 @@ describe('components/integrations/bots/Bots', () => {
         expect(loadBots).toHaveBeenCalledWith(0, 200);
         expect(loadBots).toHaveBeenCalledWith(1, 200);
         expect(loadBots).toHaveBeenCalledTimes(2);
-        expect(getMissingProfilesByIds.mock.calls[0][0]).toContain('1');
+        expect(getProfilesByIds.mock.calls[0][0]).toContain('1');
     });
 
     it('completes loading when the first page fetch returns no data', async () => {
         const loadBots = jest.fn(() => Promise.resolve({}));
-        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
+        const getProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -339,7 +341,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={{}}
-                actions={{...actions, loadBots, getMissingProfilesByIds}}
+                actions={{...actions, loadBots, getProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -351,12 +353,12 @@ describe('components/integrations/bots/Bots', () => {
         });
         expect(loadBots).toHaveBeenCalledTimes(1);
         expect(loadBots).toHaveBeenCalledWith(0, 200);
-        expect(getMissingProfilesByIds).not.toHaveBeenCalled();
+        expect(getProfilesByIds).not.toHaveBeenCalled();
     });
 
     it('stops after a single request when there are no bots', async () => {
         const loadBots = jest.fn(() => Promise.resolve({data: []}));
-        const getMissingProfilesByIds = jest.fn().mockResolvedValue({data: []});
+        const getProfilesByIds = jest.fn().mockResolvedValue({data: []});
 
         renderWithContext(
             <Bots
@@ -365,7 +367,7 @@ describe('components/integrations/bots/Bots', () => {
                 accessTokens={{}}
                 owners={{}}
                 users={{}}
-                actions={{...actions, loadBots, getMissingProfilesByIds}}
+                actions={{...actions, loadBots, getProfilesByIds}}
                 appsEnabled={false}
                 appsBotIDs={[]}
                 maxLifetimeDays={0}
@@ -377,7 +379,7 @@ describe('components/integrations/bots/Bots', () => {
         });
         expect(loadBots).toHaveBeenCalledTimes(1);
         expect(loadBots).toHaveBeenCalledWith(0, 200);
-        expect(getMissingProfilesByIds).not.toHaveBeenCalled();
+        expect(getProfilesByIds).not.toHaveBeenCalled();
     });
 
     it('bot owner tokens', async () => {
@@ -662,14 +664,20 @@ describe('components/integrations/bots/Bots', () => {
             expect(rowCount(container)).toBe(50);
             expect(nextButton()).toBeDisabled();
 
+            // The page it fell back to sticks when the list grows again.
+            rerender(pagingElement(bots));
+
+            expect(screen.getByText('51 - 100 of 101')).toBeInTheDocument();
+            expect(nextButton()).toBeEnabled();
+
             await userEvent.click(previousButton());
 
-            expect(screen.getByText('1 - 50 of 100')).toBeInTheDocument();
+            expect(screen.getByText('1 - 50 of 101')).toBeInTheDocument();
             expect(previousButton()).toBeDisabled();
         });
 
         it('loads access tokens only for the bots on the shown page, once per bot', async () => {
-            const getUserAccessTokensForUser = jest.fn();
+            const getUserAccessTokensForUser = jest.fn().mockResolvedValue({data: []});
             const requested = () => getUserAccessTokensForUser.mock.calls.map(([userId]) => userId);
             const pageIds = (start: number) => enabledBots.slice(start, start + 50).map((bot) => bot.user_id);
             renderWithContext(pagingElement(allBots, {getUserAccessTokensForUser}));
@@ -691,6 +699,40 @@ describe('components/integrations/bots/Bots', () => {
 
             expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
             expect(requested()).toEqual([...pageIds(0), ...pageIds(50), 'id229']);
+        });
+
+        it('requests the tokens again on the next visit when the request failed', async () => {
+            let failNextId001Request = true;
+            const getUserAccessTokensForUser = jest.fn(async (userId: string) => {
+                if (userId === 'id001' && failNextId001Request) {
+                    failNextId001Request = false;
+                    return {error: new Error('network')};
+                }
+                return {data: []};
+            });
+            const requestCount = (userId: string) => getUserAccessTokensForUser.mock.calls.filter(([id]) => id === userId).length;
+            renderWithContext(pagingElement(allBots, {getUserAccessTokensForUser}));
+            await screen.findByText('1 - 50 of 230');
+            await waitFor(() => expect(requestCount('id001')).toBe(1));
+
+            await userEvent.click(nextButton());
+            await userEvent.click(previousButton());
+
+            await waitFor(() => expect(requestCount('id001')).toBe(2));
+            expect(requestCount('id002')).toBe(1);
+        });
+
+        it('does not walk the page again when the list re-renders without changing', async () => {
+            const getUserAccessTokensForUser = jest.fn().mockResolvedValue({data: []});
+            const element = (accessTokens: Record<string, Record<string, ReturnType<typeof TestHelper.getUserAccessTokenMock>>>) => React.cloneElement(pagingElement(allBots, {getUserAccessTokensForUser}), {accessTokens});
+            const {rerender} = renderWithContext(element({}));
+            await screen.findByText('1 - 50 of 230');
+            const loadTokens = jest.spyOn(Bots.prototype as unknown as {loadTokens: (userId: string) => Promise<void>}, 'loadTokens');
+
+            rerender(element({id001: {}}));
+
+            expect(loadTokens).not.toHaveBeenCalled();
+            loadTokens.mockRestore();
         });
 
         it('keeps a token created while paging away and shows it when the page comes back', async () => {
@@ -719,18 +761,18 @@ describe('components/integrations/bots/Bots', () => {
         it('waits for the batched profile request before showing the list', async () => {
             const bot = TestHelper.getBotMock({user_id: 'botuser', owner_id: 'owner', username: 'bot1', display_name: 'Bot 1', delete_at: 0});
             let resolveProfiles: (value: {data: string[]}) => void = () => {};
-            const getMissingProfilesByIds = jest.fn(() => new Promise((resolve) => {
+            const getProfilesByIds = jest.fn(() => new Promise((resolve) => {
                 resolveProfiles = resolve;
             }));
-            renderWithContext(pagingElement([bot], {getMissingProfilesByIds}));
+            renderWithContext(pagingElement([bot], {getProfilesByIds}));
 
-            await waitFor(() => expect(getMissingProfilesByIds).toHaveBeenCalledWith(['owner', 'botuser']));
+            await waitFor(() => expect(getProfilesByIds).toHaveBeenCalledWith(['owner', 'botuser']));
             expect(screen.queryByText('Bot 1 (@bot1)')).not.toBeInTheDocument();
 
             resolveProfiles({data: []});
 
             expect(await screen.findByText('Bot 1 (@bot1)')).toBeInTheDocument();
-            expect(getMissingProfilesByIds).toHaveBeenCalledTimes(1);
+            expect(getProfilesByIds).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -756,6 +798,7 @@ describe('components/integrations/bots/Bots', () => {
             jest.spyOn(Client4, 'getUser').mockImplementation(async (userId: string) => profiles[userId]);
             jest.spyOn(Client4, 'getProfilesByIds').mockImplementation(async (userIds: string[]) => userIds.map((id) => profiles[id]));
             jest.spyOn(Client4, 'getUserAccessTokensForUser').mockResolvedValue([]);
+            jest.spyOn(Client4, 'getStatusesByIds').mockResolvedValue([]);
             jest.spyOn(Client4, 'disableBot').mockImplementation(async (userId: string) => ({...serverBots.find((bot) => bot.user_id === userId)!, delete_at: 2000}));
 
             renderWithContext(<ConnectedBots team={team}/>);
@@ -772,6 +815,9 @@ describe('components/integrations/bots/Bots', () => {
             expect(Client4.getProfilesByIds).toHaveBeenCalledTimes(3);
             const requestedProfileIds = (Client4.getProfilesByIds as jest.Mock).mock.calls.flatMap(([ids]) => ids);
             expect(new Set(requestedProfileIds)).toEqual(new Set(Object.keys(profiles)));
+
+            // The page shows no statuses, and a plugin owner ID would make the status request fail.
+            expect(Client4.getStatusesByIds).not.toHaveBeenCalled();
 
             const tokenUserIds = () => (Client4.getUserAccessTokensForUser as jest.Mock).mock.calls.map(([userId]) => userId);
             await waitFor(() => expect(tokenUserIds()).toHaveLength(50));

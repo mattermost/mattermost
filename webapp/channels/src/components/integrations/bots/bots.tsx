@@ -21,6 +21,8 @@ import {getHistory} from 'utils/browser_history';
 import Constants from 'utils/constants';
 import * as Utils from 'utils/utils';
 
+import type {ModalData} from 'types/actions';
+
 import Bot, {matchesFilter} from './bot';
 import type {BotCreateWarnings} from './bot_create_warnings';
 import {parseBotCreateWarnings, stripBotCreateWarningsParam} from './bot_create_warnings';
@@ -31,6 +33,9 @@ import BotCreateWarningsBanner from './bot_create_warnings_banner';
 const BOTS_PER_PAGE = 200;
 
 const BOTS_PER_LIST_PAGE = 50;
+
+// Matches the batch size mattermost-redux uses for /users/ids requests.
+const PROFILES_PER_REQUEST = 100;
 
 type Props = {
 
@@ -77,7 +82,7 @@ type Props = {
         /**
         * Load access tokens for bot accounts
         */
-        getUserAccessTokensForUser: (userId: string, page?: number, perPage?: number) => void;
+        getUserAccessTokensForUser: (userId: string, page?: number, perPage?: number) => Promise<ActionResult>;
 
         /**
         * Access token managment
@@ -88,11 +93,12 @@ type Props = {
         enableUserAccessToken: (tokenId: string) => Promise<ActionResult>;
         disableUserAccessToken: (tokenId: string) => Promise<ActionResult>;
         rotateUserAccessToken: (tokenId: string, expiresAt?: number) => Promise<ActionResult<UserAccessToken>>;
+        openModal: <P>(modalData: ModalData<P>) => void;
 
         /**
-        * Load the owners and users of bot accounts in batches
+        * Load the owners and users of bot accounts
         */
-        getMissingProfilesByIds: (userIds: string[]) => Promise<ActionResult>;
+        getProfilesByIds: (userIds: string[]) => Promise<ActionResult>;
 
         /**
         * Disable a bot
@@ -133,11 +139,12 @@ type State = {
     createdTokens: Record<string, UserAccessToken>;
 };
 
-// BackstageList owns the search text, so the bots on the shown page are only known while it renders.
-function LoadPageTokens({userIds, loadTokens}: {userIds: string[]; loadTokens: (userIds: string[]) => void}) {
+// BackstageList owns the search text, so the page actually shown, and its bots, are only known while it renders.
+function ShownPage({page, userIds, onShown}: {page: number; userIds: string[]; onShown: (page: number, userIds: string[]) => void}) {
+    const userIdsKey = userIds.join(',');
     useEffect(() => {
-        loadTokens(userIds);
-    }, [userIds, loadTokens]);
+        onShown(page, userIdsKey ? userIdsKey.split(',') : []);
+    }, [page, userIdsKey, onShown]);
 
     return null;
 }
@@ -203,27 +210,42 @@ export default class Bots extends React.PureComponent<Props, State> {
         }
 
         // A resolved owner is what marks a bot user-owned, so the row would render as
-        // plugin-owned (no expiry control) while this is still in flight.
-        const userIds = new Set<string>();
-        for (const bot of allBots) {
-            userIds.add(bot.owner_id);
-            userIds.add(bot.user_id);
+        // plugin-owned (no expiry control) while this is still in flight. Profiles are
+        // fetched directly rather than through getMissingProfilesByIds, which also loads
+        // statuses: the page shows none, and a plugin owner ID would fail the status request.
+        const userIds = [...new Set(allBots.flatMap((bot) => [bot.owner_id, bot.user_id]))];
+        const requests = [];
+        for (let i = 0; i < userIds.length; i += PROFILES_PER_REQUEST) {
+            requests.push(this.props.actions.getProfilesByIds(userIds.slice(i, i + PROFILES_PER_REQUEST)));
         }
-        if (userIds.size > 0) {
-            await this.props.actions.getMissingProfilesByIds([...userIds]);
-        }
+        await Promise.all(requests);
 
         this.setState({loading: false, loadError});
     }
 
-    private loadTokens = (userIds: string[]): void => {
+    private handlePageShown = (page: number, userIds: string[]): void => {
+        // Store the clamped page, so a list that shrank and grows back doesn't jump to a later page.
+        if (page !== this.state.page) {
+            this.setState({page});
+        }
+
         for (const userId of userIds) {
-            if (!this.requestedTokenUserIds.has(userId)) {
-                this.requestedTokenUserIds.add(userId);
-                this.props.actions.getUserAccessTokensForUser(userId);
-            }
+            this.loadTokens(userId);
         }
     };
+
+    private async loadTokens(userId: string): Promise<void> {
+        if (this.requestedTokenUserIds.has(userId)) {
+            return;
+        }
+
+        this.requestedTokenUserIds.add(userId);
+        const {error} = await this.props.actions.getUserAccessTokensForUser(userId);
+        if (error) {
+            // Let the next visit to this page try again.
+            this.requestedTokenUserIds.delete(userId);
+        }
+    }
 
     private handleTokenCreated = (botUserId: string, token: UserAccessToken): void => {
         this.setState((state) => ({createdTokens: {...state.createdTokens, [botUserId]: token}}));
@@ -396,9 +418,10 @@ export default class Bots extends React.PureComponent<Props, State> {
                     disabledBots={pageBots.filter((bot) => bot.delete_at > 0).map(this.botToJSX)}
                     count={disabledBots.length}
                 />
-                <LoadPageTokens
+                <ShownPage
+                    page={page}
                     userIds={pageBots.map((bot) => bot.user_id)}
-                    loadTokens={this.loadTokens}
+                    onShown={this.handlePageShown}
                 />
             </div>
         )];

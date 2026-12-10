@@ -6,6 +6,7 @@ import type {ChangeEvent, JSX, ReactNode, SyntheticEvent} from 'react';
 import {defineMessage, FormattedDate, FormattedMessage, FormattedTime} from 'react-intl';
 import {Link} from 'react-router-dom';
 
+import {CheckIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {Bot as BotType} from '@mattermost/types/bots';
@@ -30,11 +31,15 @@ import {
 import TokenExpiryPicker from 'components/common/token_expiry_picker/token_expiry_picker';
 import ConfirmModal from 'components/confirm_modal';
 import CopyButton from 'components/copy_button';
+import InfoToast from 'components/info_toast/info_toast';
 import Markdown from 'components/markdown';
 import SaveButton from 'components/save_button';
 import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
+import {ModalIdentifiers} from 'utils/constants';
 import * as Utils from 'utils/utils';
+
+import type {ModalData} from 'types/actions';
 
 const copyTokenMessage = defineMessage({id: 'integrations.copy_token', defaultMessage: 'Copy Token'});
 
@@ -120,6 +125,8 @@ type Props = {
         enableUserAccessToken: (tokenId: string) => Promise<ActionResult>;
         disableUserAccessToken: (tokenId: string) => Promise<ActionResult>;
         rotateUserAccessToken: (tokenId: string, expiresAt?: number) => Promise<ActionResult<UserAccessToken>>;
+
+        openModal: <P>(modalData: ModalData<P>) => void;
     };
 
     /**
@@ -173,12 +180,50 @@ export default class Bot extends React.PureComponent<Props, State> {
         this.setState({creatingTokenState: 'CREATED', token, regeneratingTokenId: '', saving: false});
     };
 
-    enableBot = (): void => {
-        this.props.actions.enableBot(this.props.bot.user_id);
+    // Enabling or disabling moves the bot to the other section, usually on another page,
+    // so confirm the change where the user can still undo it.
+    enableBot = async (): Promise<void> => {
+        const {actions, bot} = this.props;
+        const {error} = await actions.enableBot(bot.user_id);
+        if (!error) {
+            this.showStatusToast(
+                Utils.localizeMessage({
+                    id: 'bot.manage.enabled_toast',
+                    defaultMessage: 'Enabled {username}',
+                    description: 'Toast shown after a bot account is enabled from the Bot Accounts list; {username} is the bot username. The toast has an Undo button.',
+                }, {username: bot.username}),
+                () => actions.disableBot(bot.user_id),
+            );
+        }
     };
 
-    disableBot = (): void => {
-        this.props.actions.disableBot(this.props.bot.user_id);
+    disableBot = async (): Promise<void> => {
+        const {actions, bot} = this.props;
+        const {error} = await actions.disableBot(bot.user_id);
+        if (!error) {
+            this.showStatusToast(
+                Utils.localizeMessage({
+                    id: 'bot.manage.disabled_toast',
+                    defaultMessage: 'Disabled {username}',
+                    description: 'Toast shown after a bot account is disabled from the Bot Accounts list; {username} is the bot username. The toast has an Undo button.',
+                }, {username: bot.username}),
+                () => actions.enableBot(bot.user_id),
+            );
+        }
+    };
+
+    showStatusToast = (message: string, undo: () => void): void => {
+        this.props.actions.openModal({
+            modalId: ModalIdentifiers.INFO_TOAST,
+            dialogType: InfoToast,
+            dialogProps: {
+                content: {
+                    icon: <CheckIcon size={18}/>,
+                    message,
+                    undo,
+                },
+            },
+        });
     };
 
     enableUserAccessToken = (id: string): void => {
@@ -195,6 +240,9 @@ export default class Bot extends React.PureComponent<Props, State> {
 
     revokeTokenConfirmed = (): void => {
         this.props.actions.revokeUserAccessToken(this.state.confirmingId);
+        if (this.state.creatingTokenState === 'CREATED' && this.state.token.id === this.state.confirmingId) {
+            this.closeCreateToken();
+        }
         this.closeConfirm();
     };
 
@@ -248,6 +296,7 @@ export default class Bot extends React.PureComponent<Props, State> {
     };
 
     openCreateToken = (): void => {
+        this.props.onTokenDismissed?.(this.props.bot.user_id);
         this.setState({
             creatingTokenState: 'OPEN',
             token: {
