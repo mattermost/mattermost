@@ -16,6 +16,25 @@ function cssRule(css: string, selector: string): string {
     return css.slice(ruleStart, css.indexOf('}', ruleStart));
 }
 
+function cssBlock(css: string, startIndex: number): string {
+    const blockStart = css.indexOf('{', startIndex);
+    expect(blockStart).not.toBe(-1);
+
+    let depth = 0;
+    for (let index = blockStart; index < css.length; index += 1) {
+        if (css[index] === '{') {
+            depth += 1;
+        } else if (css[index] === '}') {
+            depth -= 1;
+            if (depth === 0) {
+                return css.slice(startIndex, index + 1);
+            }
+        }
+    }
+
+    throw new Error('Unclosed CSS block');
+}
+
 describe('channel switcher styles', () => {
     test('anchors the modal with a consistent top inset', () => {
         const rule = cssRule(compileChannelSwitcher(), '.modal .channel-switcher.modal-dialog.GenericModal');
@@ -39,9 +58,15 @@ describe('channel switcher styles', () => {
 
     test('uses the first result row instead of a section label on very short viewports', () => {
         const css = compileChannelSwitcher();
+        const mediaStart = css.indexOf('@media screen and (min-height: 240px) and (max-height: 367px)');
+        expect(mediaStart).not.toBe(-1);
 
-        expect(css).toContain('@media screen and (max-height: 367px)');
-        expect(css).toContain('.modal .channel-switcher__suggestion-box .suggestion-list__divider:first-child');
-        expect(css).toContain('display: none');
+        const mediaBlock = cssBlock(css, mediaStart);
+        expect(mediaBlock).toContain('max-height: none');
+        expect(mediaBlock).toContain('min-height: 40px');
+
+        const selector = '.modal .channel-switcher__suggestion-box .suggestion-list__divider:first-child';
+        const rule = cssRule(mediaBlock, `${selector} {`);
+        expect(rule).toContain('display: none');
     });
 });

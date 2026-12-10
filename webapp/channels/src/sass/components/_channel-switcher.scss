@@ -138,8 +138,19 @@
         }
     }
 
-    @media screen and (max-height: 367px) {
-        .channel-switcher__suggestion-box .suggestion-list__divider:first-child {
+}
+
+@media screen and (min-height: 240px) and (max-height: 367px) {
+    body.app__body .modal .channel-switcher.modal-dialog.GenericModal .modal-content {
+        max-height: none;
+    }
+
+    .modal .channel-switcher__suggestion-box {
+        .suggestion-list__content {
+            min-height: 40px;
+        }
+
+        .suggestion-list__divider:first-child {
             display: none;
         }
     }
