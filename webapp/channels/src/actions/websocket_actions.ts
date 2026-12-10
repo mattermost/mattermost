@@ -88,7 +88,7 @@ import {
     fetchSystemPropertyValues,
 } from 'mattermost-redux/actions/properties';
 import {getRecap} from 'mattermost-redux/actions/recaps';
-import {invalidateRenderDecisionsForChannel, clearRenderDecisions} from 'mattermost-redux/actions/render_permissions';
+import {invalidateRenderDecisionsForChannel, clearRenderDecisions, fetchDelegatedAdminActions} from 'mattermost-redux/actions/render_permissions';
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
@@ -131,6 +131,7 @@ import {getGroup} from 'mattermost-redux/selectors/entities/groups';
 import {getPost, getMostRecentPostIdInChannel, getTeamIdFromPost} from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
+import {hasAnyDelegatedAdminAction} from 'mattermost-redux/selectors/entities/render_permissions';
 import {haveISystemPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getScheduledPostTeamId, isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
 import {
@@ -142,7 +143,7 @@ import {
     getRelativeTeamUrl,
 } from 'mattermost-redux/selectors/entities/teams';
 import {getNewestThreadInTeam, getThread, getThreads} from 'mattermost-redux/selectors/entities/threads';
-import {getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {currentUserHasAnAdminRole, getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import {handlePostExpired} from 'actions/burn_on_read_deletion';
@@ -2129,8 +2130,14 @@ function handleUserRoleUpdated(msg: WebSocketMessages.UserRoleUpdated) {
             store.dispatch(reconcileChannelReadAccess());
         }
 
-        if (demoted && global.location.pathname.startsWith('/admin_console')) {
-            redirectUserToDefaultTeam();
+        if (demoted && msg.data.user_id === getCurrentUserId(store.getState()) && global.location.pathname.startsWith('/admin_console')) {
+            if (!currentUserHasAnAdminRole(store.getState())) {
+                Promise.resolve(store.dispatch(fetchDelegatedAdminActions())).then(() => {
+                    if (!currentUserHasAnAdminRole(store.getState()) && !hasAnyDelegatedAdminAction(store.getState())) {
+                        redirectUserToDefaultTeam();
+                    }
+                });
+            }
         }
     }
 }

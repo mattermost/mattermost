@@ -86,14 +86,38 @@ const useFocusScroller = (location: Location): RefCallback<HTMLElement> => {
 
 const AdminConsole = (props: Props) => {
     const [search, setSearch] = useState('');
+    const [configFetchSettled, setConfigFetchSettled] = useState(false);
+    const [delegatedActionsFetchFailed, setDelegatedActionsFetchFailed] = useState(false);
     const handleFocusScroller = useFocusScroller(props.location);
 
     // Keep the config fresh while the System Console is open so that concurrent
     // saves by different admins do not clobber each other.
     useAdminConfigSync();
 
+    const {fetchDelegatedAdminActions} = props.actions;
     useEffect(() => {
-        props.actions.getConfig();
+        if (props.delegatedAdminActionsLoaded) {
+            setDelegatedActionsFetchFailed(false);
+            return undefined;
+        }
+
+        let cancelled = false;
+        setDelegatedActionsFetchFailed(false);
+        Promise.resolve(fetchDelegatedAdminActions()).then((result) => {
+            if (!cancelled && result?.error) {
+                setDelegatedActionsFetchFailed(true);
+            }
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [props.delegatedAdminActionsLoaded, fetchDelegatedAdminActions]);
+
+    useEffect(() => {
+        Promise.resolve(props.actions.getConfig()).finally(() => {
+            setConfigFetchSettled(true);
+        });
         props.actions.getEnvironmentConfig();
         props.actions.loadRolesIfNeeded(['channel_user', 'team_user', 'system_user', 'channel_admin', 'team_admin', 'system_admin', 'system_user_manager', 'system_custom_group_admin', 'system_read_only_admin', 'system_manager', 'system_shared_channel_manager']);
         props.actions.selectLhsItem(LhsItemType.None);
@@ -148,6 +172,7 @@ const AdminConsole = (props: Props) => {
         });
 
         let defaultUrl = '';
+        let firstVisibleUrl = '';
 
         const schemaRoutes = schemas.map((item: AdminDefinitionSubSection, index: number) => {
             if (typeof item.isHidden !== 'undefined') {
@@ -165,12 +190,15 @@ const AdminConsole = (props: Props) => {
                 isItemDisabled = Boolean(item.isDisabled);
             }
 
-            if (!isItemDisabled && defaultUrl === '') {
-                const {url} = schemas[index];
+            const {url} = schemas[index];
 
-                // Don't use a url as default if it requires an additional ID
-                // in the path.
-                if (!url.includes(':')) {
+            // Don't use a url as default if it requires an additional ID
+            // in the path.
+            if (!url.includes(':')) {
+                if (firstVisibleUrl === '') {
+                    firstVisibleUrl = url;
+                }
+                if (!isItemDisabled && defaultUrl === '') {
                     defaultUrl = url;
                 }
             }
@@ -192,10 +220,12 @@ const AdminConsole = (props: Props) => {
             );
         });
 
+        const redirectUrl = defaultUrl || firstVisibleUrl;
+
         return (
             <Switch>
                 {schemaRoutes}
-                {<Redirect to={`${props.match.url}/${defaultUrl}`}/>}
+                {redirectUrl ? <Redirect to={`${props.match.url}/${redirectUrl}`}/> : null}
             </Switch>
         );
     };
@@ -210,23 +240,22 @@ const AdminConsole = (props: Props) => {
     const {setNavigationBlocked, cancelNavigation, confirmNavigation, editRole, patchConfig} = props.actions;
 
     if (!props.currentUserHasAnAdminRole) {
-        return (
-            <Redirect to={props.unauthorizedRoute}/>
-        );
+        if (!props.delegatedAdminActionsLoaded && !delegatedActionsFetchFailed) {
+            return null;
+        }
+        if (!props.hasAnyDelegatedAdminAction) {
+            return (
+                <Redirect to={props.unauthorizedRoute}/>
+            );
+        }
     }
 
     if (!mainRolesLoaded(props.roles)) {
         return null;
     }
 
-    if (Object.keys(config).length === 0) {
+    if (Object.keys(config).length === 0 && !configFetchSettled) {
         return <div/>;
-    }
-
-    if (config && Object.keys(config).length === 0 && config.constructor === Object) {
-        return (
-            <div className='admin-console__wrapper admin-console'/>
-        );
     }
 
     const extraProps: ExtraProps = {

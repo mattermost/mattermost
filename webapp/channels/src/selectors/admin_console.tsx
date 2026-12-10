@@ -11,6 +11,7 @@ import {getDelegatedAdminActionDecisions} from 'mattermost-redux/selectors/entit
 import {getMySystemPermissions, haveISystemPermission} from 'mattermost-redux/selectors/entities/roles_helpers';
 
 import AdminDefinition from 'components/admin_console/admin_definition';
+import type {ConsoleAccess} from 'components/admin_console/types';
 
 import type {GlobalState} from 'types/store';
 
@@ -47,11 +48,7 @@ export const getConsoleAccess = createSelector(
                 actions[action] = entry.allowed;
             }
         }
-        const consoleAccess: {
-            read: Record<string, boolean>;
-            write: Record<string, boolean>;
-            actions: Record<string, boolean>;
-        } = {
+        const consoleAccess: ConsoleAccess = {
             read: {},
             write: {},
             actions,

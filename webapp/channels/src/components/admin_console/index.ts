@@ -7,11 +7,13 @@ import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
 import {getConfig, getEnvironmentConfig, patchConfig} from 'mattermost-redux/actions/admin';
+import {fetchDelegatedAdminActions} from 'mattermost-redux/actions/render_permissions';
 import {loadRolesIfNeeded, editRole} from 'mattermost-redux/actions/roles';
 import {selectTeam} from 'mattermost-redux/actions/teams';
 import {General} from 'mattermost-redux/constants';
 import * as Selectors from 'mattermost-redux/selectors/entities/admin';
 import {getConfig as getGeneralConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
+import {areDelegatedAdminActionsLoaded, hasAnyDelegatedAdminAction} from 'mattermost-redux/selectors/entities/render_permissions';
 import {getRoles} from 'mattermost-redux/selectors/entities/roles';
 import {getTeam} from 'mattermost-redux/selectors/entities/teams';
 import {isCurrentUserSystemAdmin, currentUserHasAnAdminRole, getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
@@ -45,6 +47,8 @@ function mapStateToProps(state: GlobalState) {
         showNavigationPrompt: showNavigationPrompt(state),
         isCurrentUserSystemAdmin: isCurrentUserSystemAdmin(state),
         currentUserHasAnAdminRole: currentUserHasAnAdminRole(state),
+        hasAnyDelegatedAdminAction: hasAnyDelegatedAdminAction(state),
+        delegatedAdminActionsLoaded: areDelegatedAdminActionsLoaded(state),
         roles: getRoles(state),
         adminDefinition,
         consoleAccess,
@@ -59,6 +63,7 @@ function mapDispatchToProps(dispatch: Dispatch) {
             getConfig,
             getEnvironmentConfig,
             patchConfig,
+            fetchDelegatedAdminActions,
             setNavigationBlocked,
             deferNavigation,
             cancelNavigation,

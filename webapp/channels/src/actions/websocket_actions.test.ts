@@ -38,6 +38,7 @@ import {getCustomProfileAttributes} from 'mattermost-redux/selectors/entities/ge
 import {getStatusForUserId, getUser as stateUser} from 'mattermost-redux/selectors/entities/users';
 
 import {reconcileChannelReadAccess, reconcileChannelReadAccessWithJitter} from 'actions/channel_read_access';
+import {redirectUserToDefaultTeam} from 'actions/global_actions';
 import {handleNewPost} from 'actions/post_actions';
 import {syncPostsInChannel} from 'actions/views/channel';
 import {closeRightHandSide} from 'actions/views/rhs';
@@ -143,7 +144,6 @@ jest.mock('actions/user_actions', () => ({
 }));
 
 jest.mock('actions/global_actions', () => ({
-    ...jest.requireActual('actions/global_actions'),
     redirectUserToDefaultTeam: jest.fn(),
 }));
 
@@ -2681,5 +2681,104 @@ describe('render decision cache invalidation on user, role, and config events', 
             },
         }));
         expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
+    });
+
+    describe('demotion while viewing /admin_console', () => {
+        const originalPathname = window.location.pathname;
+
+        beforeEach(() => {
+            jest.mocked(redirectUserToDefaultTeam).mockClear();
+            window.history.pushState({}, '', '/admin_console/compliance/export');
+        });
+
+        afterEach(() => {
+            window.history.pushState({}, '', originalPathname);
+            jest.mocked(store.dispatch).mockReset();
+        });
+
+        test('redirects demoted user out of System Console when no delegated admin actions remain', async () => {
+            mockState = mergeObjects(mockState, {
+                entities: {
+                    users: {
+                        profiles: {
+                            currentUserId: {id: 'currentUserId', roles: 'system_user system_admin'},
+                        },
+                    },
+                    renderPermissions: {
+                        byResource: {permission: {'': {}}},
+                        invalidatedAt: 0,
+                        invalidatedAtByResource: {},
+                    },
+                },
+            });
+
+            jest.mocked(store.dispatch).mockImplementation(((action: AnyAction) => {
+                if (action?.type === 'RECEIVED_PROFILE' && action.data?.id === 'currentUserId') {
+                    mockState = mergeObjects(mockState, {
+                        entities: {
+                            users: {profiles: {currentUserId: action.data}},
+                        },
+                    });
+                }
+                return Promise.resolve({data: {}});
+            }) as never);
+
+            handleEvent({
+                event: WebSocketEvents.UserRoleUpdated,
+                data: {user_id: 'currentUserId', roles: 'system_user'},
+            } as unknown as WebSocketMessage);
+
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(redirectUserToDefaultTeam).toHaveBeenCalledTimes(1);
+        });
+
+        test('keeps demoted user in System Console when an allowed delegated admin action remains', async () => {
+            mockState = mergeObjects(mockState, {
+                entities: {
+                    users: {
+                        profiles: {
+                            currentUserId: {id: 'currentUserId', roles: 'system_user system_admin'},
+                        },
+                    },
+                },
+            });
+
+            jest.mocked(store.dispatch).mockImplementation(((action: AnyAction | (() => unknown)) => {
+                if (typeof action === 'function') {
+                    mockState = mergeObjects(mockState, {
+                        entities: {
+                            renderPermissions: {
+                                byResource: {
+                                    permission: {
+                                        '': {
+                                            run_compliance_export: {allowed: true, evaluated: true, generation: 2},
+                                        },
+                                    },
+                                },
+                                invalidatedAt: 0,
+                                invalidatedAtByResource: {},
+                            },
+                        },
+                    });
+                    return Promise.resolve({data: {}});
+                }
+                if (action?.type === 'RECEIVED_PROFILE' && action.data?.id === 'currentUserId') {
+                    mockState = mergeObjects(mockState, {
+                        entities: {
+                            users: {profiles: {currentUserId: action.data}},
+                        },
+                    });
+                }
+                return action;
+            }) as never);
+
+            handleEvent({
+                event: WebSocketEvents.UserRoleUpdated,
+                data: {user_id: 'currentUserId', roles: 'system_user'},
+            } as unknown as WebSocketMessage);
+
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(redirectUserToDefaultTeam).not.toHaveBeenCalled();
+        });
     });
 });

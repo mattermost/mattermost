@@ -179,6 +179,54 @@ describe('Actions.Admin', () => {
         expect(config.TeamSettings.SiteName === 'Mattermost').toBeTruthy();
     });
 
+    it('getConfig suppresses logError on 403 for non-admin users but logs errors for admins and 500s', async () => {
+        const nonAdminStore = configureStore({
+            entities: {
+                users: {
+                    currentUserId: 'delegate1',
+                    profiles: {
+                        delegate1: {id: 'delegate1', roles: 'system_user'},
+                    },
+                },
+            },
+        });
+
+        nock(Client4.getBaseRoute()).
+            get('/config').
+            reply(403, {message: 'forbidden', status_code: 403});
+
+        const forbiddenResult = await nonAdminStore.dispatch(Actions.getConfig());
+        expect(forbiddenResult.error).toBeDefined();
+        expect(nonAdminStore.getState().errors).toEqual([]);
+
+        nock(Client4.getBaseRoute()).
+            get('/config').
+            reply(500, {message: 'internal error', status_code: 500});
+
+        const serverErrResult = await nonAdminStore.dispatch(Actions.getConfig());
+        expect(serverErrResult.error).toBeDefined();
+        expect(nonAdminStore.getState().errors.length).toBe(1);
+
+        const adminStore = configureStore({
+            entities: {
+                users: {
+                    currentUserId: 'admin1',
+                    profiles: {
+                        admin1: {id: 'admin1', roles: 'system_user system_admin'},
+                    },
+                },
+            },
+        });
+
+        nock(Client4.getBaseRoute()).
+            get('/config').
+            reply(403, {message: 'forbidden', status_code: 403});
+
+        const adminForbiddenResult = await adminStore.dispatch(Actions.getConfig());
+        expect(adminForbiddenResult.error).toBeDefined();
+        expect(adminStore.getState().errors.length).toBe(1);
+    });
+
     it('patchConfig', async () => {
         nock(Client4.getBaseRoute()).
             get('/config').
