@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
@@ -509,5 +510,101 @@ func TestSearchAllowedActionsExemptsDirectAndGroupChannels(t *testing.T) {
 		require.False(t, resp.Decisions[model.AccessControlPolicyActionChannelWriteAccess].Allowed,
 			"only channel_management_access exempts system admins")
 		require.False(t, resp.Decisions[model.AccessControlPolicyActionChannelReadAccess].Allowed)
+	})
+}
+
+func TestGetDelegatedAdminActionsForCurrentUser(t *testing.T) {
+	setActions := func(t *testing.T, entries []model.ActionEntry) {
+		t.Helper()
+		prev := append([]model.ActionEntry(nil), model.AccessControlActions...)
+		model.AccessControlActions = entries
+		t.Cleanup(func() {
+			model.AccessControlActions = prev
+		})
+	}
+
+	t.Run("ABAC inactive skips SearchPolicies when user holds no RBAC grants and fails closed on store error", func(t *testing.T) {
+		thMock := SetupConfigWithStoreMock(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = true
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = false
+		})
+
+		mockStore := thMock.App.Srv().Store().(*mocks.Store)
+		mockRoleStore := mocks.RoleStore{}
+		mockRoleStore.On("GetByNames", []string{model.SystemUserRoleId}).Return([]*model.Role{
+			{Name: model.SystemUserRoleId, Permissions: []string{}},
+		}, nil)
+		mockRoleStore.On("GetByNames", []string{model.SystemAdminRoleId}).Return([]*model.Role{
+			{Name: model.SystemAdminRoleId, Permissions: []string{model.PermissionReadJobs.Id}},
+		}, nil)
+		mockStore.On("Role").Return(&mockRoleStore)
+
+		setActions(t, []model.ActionEntry{
+			{
+				Name:         "run_compliance_export",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        true,
+				Permissions:  []string{model.PermissionReadJobs.Id},
+			},
+		})
+
+		// AccessControlPolicy() is not registered on mockStore yet, so any call to
+		// SearchPolicies for an unprivileged user would panic.
+		userCtx := thMock.Context.WithSession(&model.Session{
+			UserId: model.NewId(),
+			Roles:  model.SystemUserRoleId,
+		})
+		userResp := thMock.App.GetDelegatedAdminActionsForCurrentUser(userCtx)
+		require.Empty(t, userResp.Results)
+
+		mockACPStore := mocks.AccessControlPolicyStore{}
+		mockACPStore.On("SearchPolicies", mock.Anything, mock.Anything).Return(nil, int64(0), fmt.Errorf("db down"))
+		mockStore.On("AccessControlPolicy").Return(&mockACPStore)
+
+		adminCtx := thMock.Context.WithSession(&model.Session{
+			UserId: model.NewId(),
+			Roles:  model.SystemAdminRoleId,
+		})
+		adminResp := thMock.App.GetDelegatedAdminActionsForCurrentUser(adminCtx)
+		require.Empty(t, adminResp.Results)
+	})
+
+	t.Run("role lookup failure on grantable permission fails closed instead of delegating to ABAC", func(t *testing.T) {
+		thMock := SetupConfigWithStoreMock(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = true
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+		require.True(t, thMock.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+
+		mockStore := thMock.App.Srv().Store().(*mocks.Store)
+		mockRoleStore := mocks.RoleStore{}
+		mockRoleStore.On("GetByNames", mock.Anything).Return(nil, fmt.Errorf("role store down"))
+		mockStore.On("Role").Return(&mockRoleStore)
+
+		mockACS := &eMocks.AccessControlServiceInterface{}
+		thMock.App.Srv().Channels().AccessControl = mockACS
+
+		setActions(t, []model.ActionEntry{
+			{
+				Name:         "run_compliance_export",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        true,
+				Permissions:  []string{model.PermissionCreateComplianceExportJob.Id},
+			},
+		})
+
+		userID := model.NewId()
+		rctx := thMock.Context.WithSession(&model.Session{
+			UserId: userID,
+			Roles:  model.SystemUserRoleId,
+		}).WithSubject(&model.Subject{
+			ID:   userID,
+			Type: "user",
+		})
+
+		resp := thMock.App.GetDelegatedAdminActionsForCurrentUser(rctx)
+		require.Empty(t, resp.Results)
 	})
 }
