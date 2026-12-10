@@ -552,5 +552,9 @@
   "message options": {
     "target": "opcije poruke",
     "note": "Follows the catalog's 'Opcije' plus genitive for menus named '... options' ('Opcije poziva', 'Opcije proizvoda'). Not 'Radnje za poruku', which is Message actions, nor 'objava', which the post menu uses for a posted message."
+  },
+  "revoke": {
+    "target": "opozvati",
+    "note": "Button 'Opozovi'."
   }
 }

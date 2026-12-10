@@ -19383,10 +19383,6 @@
     "defaultMessage": "An access token could not be created. Create one from this bot's Create New Token option, or ask a System Admin if you don't have permission.",
     "description": "Line in the warning banner shown after a bot is created, when its default access token could not be created; \"Create New Token\" is the name of the option on the bot's entry in the Bot Accounts list."
   },
-  "bots.disabled": {
-    "defaultMessage": "Disabled",
-    "description": "Section heading separating disabled bots from active ones in the Bot Accounts list; 'Disabled' describes the bots below it."
-  },
   "bots.emptySearch": {
     "defaultMessage": "No bot accounts match <b>{searchTerm}</b>",
     "description": "Empty-state message in the Bot Accounts list when a search returns nothing; {searchTerm} is the user's search text, shown bold."
@@ -19431,6 +19427,14 @@
     "defaultMessage": "Bot Accounts",
     "description": "Link text inserted into the Bot Accounts page help sentence as {botAccounts}; links to documentation about bot accounts."
   },
+  "bots.manage.count": {
+    "defaultMessage": "{total, plural, one {# bot account} other {# bot accounts}}",
+    "description": "Summary line above the Bot Accounts list with no search applied; {total} is the number of all bot accounts."
+  },
+  "bots.manage.count_filtered": {
+    "defaultMessage": "{matching, number} of {total, plural, one {# bot account} other {# bot accounts}}",
+    "description": "Summary line above the Bot Accounts list while a search is applied; {matching} is the number of bots that match the search and {total} is the number of all bot accounts."
+  },
   "bots.manage.created.text": {
     "defaultMessage": "Your bot account <strong>{botname}</strong> has been created successfully. Please use the following access token to connect to the bot (see <link>documentation</link> for further details).",
     "description": "Confirmation text after a bot account is created; {botname} is the bot's name (bold via <strong>) and <link> wraps a documentation link."
@@ -19438,6 +19442,10 @@
   "bots.manage.description": {
     "defaultMessage": "Use bot accounts to integrate with Mattermost through plugins or the API",
     "description": "Short description under the Bot Accounts tile on the team Integrations landing page."
+  },
+  "bots.manage.disabled_count": {
+    "defaultMessage": "Disabled ({count, number})",
+    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots shown, after any search."
   },
   "bots.manage.edit": {
     "defaultMessage": "Edit",
@@ -19466,6 +19474,10 @@
   "bots.manage.empty": {
     "defaultMessage": "No bot accounts found",
     "description": "Empty-state message on the Bot Accounts page when no bots exist."
+  },
+  "bots.manage.enabled_count": {
+    "defaultMessage": "Enabled ({count, number})",
+    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots shown, after any search."
   },
   "bots.manage.header": {
     "defaultMessage": "Bot Accounts",
