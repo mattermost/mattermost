@@ -1216,6 +1216,21 @@ class MainTest(unittest.TestCase):
         self.assertEqual(readiness["restated"], [])
         self.assertIn("### Notes that only restate the Go version: 1", (self.out / "summary.md").read_text())
 
+    def test_a_go_note_is_kept_when_the_go_version_comes_only_from_the_previous_entry(self):
+        self.prs[1] = self._pr(2, NOTE_BODY.replace("Added a thing.", "Updated Go to 1.27.2."), "2026-10-21T10:00:00Z")
+        os.environ.pop("GO_VERSION", None)
+        gc.changelog_release.git_show = lambda ref, path: None
+        sent = []
+
+        def polish(notes):
+            sent.extend(note["source"] for note in notes)
+            return gc._raw_bullets(notes), False
+        gc.polish_with_ai = polish
+        gc.main()
+        self.assertIn("mattermost/mattermost#2", sent)
+        self.assertIn("Updated Go to 1.27.2.", self.changelog.read_text())
+        self.assertEqual(self._payload()["readiness"]["restated_go"], [])
+
     def test_update_adds_no_second_bullet_for_a_plugin_bump_the_entry_already_announces(self):
         # v12.2: the bump PR's note was written on one run; the release branch got the bump the next day.
         for bullet in (" - Prepackaged the Mattermost Calls plugin version 1.12.6.",
