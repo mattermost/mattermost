@@ -81,6 +81,7 @@ const state: GlobalState = {
         },
         channelBookmarks: {
             byChannelId: {},
+            syncedAt: {},
         },
         posts: {
             posts: {},

@@ -60,4 +60,5 @@ export type ChannelBookmarkWithFileInfo = ChannelBookmark & {
 
 export type ChannelBookmarksState = {
     byChannelId: {[channelId: Channel['id']]: IDMappedObjects<ChannelBookmark>};
+    syncedAt: {[channelId: Channel['id']]: number};
 };

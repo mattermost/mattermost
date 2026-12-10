@@ -28,6 +28,25 @@ export function byChannelId(state: ChannelBookmarksState['byChannelId'] = {}, ac
         };
     }
 
+    case ChannelBookmarkTypes.RECEIVED_BOOKMARKS_SINCE: {
+        const channelId: Channel['id'] = action.data.channelId;
+        const bookmarks: ChannelBookmark[] = action.data.bookmarks;
+
+        const channelNextState = {...state[channelId]};
+        for (const bookmark of bookmarks) {
+            if (bookmark.delete_at) {
+                Reflect.deleteProperty(channelNextState, bookmark.id);
+            } else {
+                channelNextState[bookmark.id] = bookmark;
+            }
+        }
+
+        return {
+            ...state,
+            [channelId]: channelNextState,
+        };
+    }
+
     case ChannelBookmarkTypes.RECEIVED_BOOKMARK: {
         const bookmark: ChannelBookmark = action.data;
         const {id, channel_id: channelId} = bookmark;
@@ -70,6 +89,37 @@ export function byChannelId(state: ChannelBookmarksState['byChannelId'] = {}, ac
     }
 }
 
+// Only fetches move this forward, so a change missed over the websocket is still returned by the next fetch.
+export function syncedAt(state: ChannelBookmarksState['syncedAt'] = {}, action: MMReduxAction) {
+    switch (action.type) {
+    case ChannelBookmarkTypes.RECEIVED_BOOKMARKS_SINCE: {
+        const channelId: Channel['id'] = action.data.channelId;
+        const bookmarks: ChannelBookmark[] = action.data.bookmarks;
+
+        return {
+            ...state,
+            [channelId]: bookmarks.reduce((latest, bookmark) => Math.max(latest, bookmark.update_at, bookmark.delete_at), state[channelId] ?? 0),
+        };
+    }
+
+    case ChannelTypes.LEAVE_CHANNEL: {
+        const channelId: string = action.data.channelId;
+
+        const nextState = {...state};
+
+        Reflect.deleteProperty(nextState, channelId);
+
+        return nextState;
+    }
+
+    case UserTypes.LOGOUT_SUCCESS:
+        return {};
+    default:
+        return state;
+    }
+}
+
 export default combineReducers({
     byChannelId,
+    syncedAt,
 });
