@@ -5,7 +5,6 @@ package app
 
 import (
 	"io"
-	"math"
 	"net/url"
 	"os"
 	"time"
@@ -31,7 +30,7 @@ func (a *App) DownloadFromURL(downloadURL string, maxBytes int64) (file *os.File
 	return a.Srv().downloadFromURL(downloadURL, maxBytes)
 }
 
-func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (*os.File, func(), error) {
+func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File, _ func(), err error) {
 	if !model.IsValidHTTPURL(downloadURL) {
 		return nil, nil, errors.Errorf("invalid url %s", downloadURL)
 	}
@@ -55,16 +54,15 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (*os.File, 
 		_ = file.Close()
 		_ = os.Remove(file.Name())
 	}
-
-	// Read one byte past the limit to detect an oversized body, unless that would overflow.
-	readLimit := maxBytes
-	if readLimit < math.MaxInt64 {
-		readLimit++
-	}
+	defer func() {
+		if err != nil {
+			cleanup()
+		}
+	}()
 
 	// Retrying would only download the same oversized response again.
 	tooLarge := false
-	retryErr := utils.ProgressiveRetry(func() error {
+	err = utils.ProgressiveRetry(func() error {
 		if err := file.Truncate(0); err != nil {
 			return errors.Wrap(err, "failed to reset download file")
 		}
@@ -88,27 +86,25 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (*os.File, 
 			return nil
 		}
 
-		n, err := io.Copy(file, io.LimitReader(resp.Body, readLimit))
+		_, err = io.Copy(file, utils.NewLimitedReaderWithError(resp.Body, maxBytes))
+		if errors.Is(err, utils.ErrSizeLimitExceeded) {
+			tooLarge = true
+			return nil
+		}
 		if err != nil {
 			return errors.Wrapf(err, "failed to download from %s", downloadURL)
-		}
-		if n > maxBytes {
-			tooLarge = true
 		}
 
 		return nil
 	})
-	if retryErr != nil {
-		cleanup()
-		return nil, nil, errors.Wrap(retryErr, "download failed after multiple retries.")
+	if err != nil {
+		return nil, nil, errors.Wrap(err, "download failed after multiple retries.")
 	}
 	if tooLarge {
-		cleanup()
 		return nil, nil, ErrDownloadTooLarge
 	}
 
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		cleanup()
+	if _, err = file.Seek(0, io.SeekStart); err != nil {
 		return nil, nil, errors.Wrap(err, "failed to rewind download file")
 	}
 
