@@ -660,11 +660,34 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Private'}));
             await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
             await userEvent.click(screen.getByTestId('saveSetting'));
-            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Save and Archive Channel'}));
 
             await waitFor(() => expect(deleteChannel).toHaveBeenCalledWith(testChannel.id));
             expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'P');
             expect(updateChannelPrivacy.mock.invocationCallOrder[0]).toBeLessThan(deleteChannel.mock.invocationCallOrder[0]);
+        });
+
+        test('warns that a private channel becomes public before archiving it', async () => {
+            const {updateChannelPrivacy, deleteChannel} = renderDetails({...testChannel, type: 'P'});
+
+            await userEvent.click(screen.getByRole('button', {name: 'Public'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(screen.queryByRole('button', {name: 'Save and Archive Channel'})).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to public channel'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Save and Archive Channel'}));
+
+            await waitFor(() => expect(deleteChannel).toHaveBeenCalledWith(testChannel.id));
+            expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'O');
+        });
+
+        test('shows no channel management on an archived group-synced channel', () => {
+            renderDetails({...testChannel, type: 'P', group_constrained: true, delete_at: 1});
+
+            expect(screen.getByRole('button', {name: 'Unarchive Channel'})).toBeInTheDocument();
+            expect(screen.queryByText('Channel Management')).not.toBeInTheDocument();
         });
 
         test('does not archive when the privacy change saved with it fails', async () => {
@@ -673,7 +696,8 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Private'}));
             await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
             await userEvent.click(screen.getByTestId('saveSetting'));
-            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Save and Archive Channel'}));
 
             expect(await screen.findByText('conversion refused')).toBeInTheDocument();
             expect(deleteChannel).not.toHaveBeenCalled();
@@ -688,7 +712,8 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Private'}));
             await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
             await userEvent.click(screen.getByTestId('saveSetting'));
-            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Save and Archive Channel'}));
             expect(await screen.findByText('archive failed')).toBeInTheDocument();
 
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -711,7 +736,8 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Private'}));
             await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
             await userEvent.click(screen.getByTestId('saveSetting'));
-            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Save and Archive Channel'}));
             await waitFor(() => expect(deleteChannel).toHaveBeenCalledTimes(1));
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
@@ -721,7 +747,8 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
 
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
             await userEvent.click(screen.getByTestId('saveSetting'));
-            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to public channel'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Save and Archive Channel'}));
 
             await waitFor(() => expect(deleteChannel).toHaveBeenCalledTimes(2));
             expect(updateChannelPrivacy).toHaveBeenCalledTimes(2);

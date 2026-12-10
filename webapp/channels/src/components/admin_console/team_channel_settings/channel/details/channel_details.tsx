@@ -512,9 +512,9 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         const {isSynced, usersToRemoveCount, serverError} = this.state;
         let {isPublic, isPrivacyChanging} = this.state;
         if (this.channelToBeArchived()) {
-            // The privacy change is applied while the channel is still live, so
-            // its required attribute values are collected before archiving.
-            if (isPrivacyChanging && !isPublic && this.props.channelAttributesRequiredEnabled) {
+            // The privacy change is confirmed first, and applied while the channel
+            // is still live, so its required attribute values are collected before archiving.
+            if (isPrivacyChanging) {
                 this.setState({showConvertConfirmModal: true});
             } else {
                 this.setState({showArchiveConfirmModal: true});
@@ -1647,7 +1647,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                             channelId={channel.delete_at === 0 ? channel.id : undefined}
                             pendingValues={channelAttributeValues}
                         />
-                        {isLocalArchived ? (
+                        {isLocalArchived ? !isSynced && (
                             <ChannelModes
                                 isPublic={isPublic}
                                 isSynced={isSynced}

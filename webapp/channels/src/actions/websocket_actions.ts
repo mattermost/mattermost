@@ -849,13 +849,24 @@ function handleSharedChannelRemoteUpdatedEvent(msg: WebSocketMessages.SharedChan
 function handleChannelConvertedEvent(msg: WebSocketMessages.ChannelConverted) {
     const channelId = msg.data.channel_id;
     if (channelId) {
-        const channel = getChannel(getState(), channelId);
+        const state = getState();
+        const channel = getChannel(state, channelId);
         if (channel) {
             const newType = msg.data.channel_type === General.OPEN_CHANNEL ? General.OPEN_CHANNEL : General.PRIVATE_CHANNEL;
             dispatch({
                 type: ChannelTypes.RECEIVED_CHANNEL,
                 data: {...channel, type: newType},
             });
+
+            // Posts in an archived channel aren't sent over the websocket, so the
+            // conversion post is fetched for the channel the user has open.
+            if (channel.delete_at && channelId === getCurrentChannelId(state)) {
+                const mostRecentId = getMostRecentPostIdInChannel(state, channelId);
+                const mostRecentPost = mostRecentId && getPost(state, mostRecentId);
+                if (mostRecentPost) {
+                    dispatch(syncPostsInChannel(channelId, mostRecentPost.create_at));
+                }
+            }
         }
     }
 }
