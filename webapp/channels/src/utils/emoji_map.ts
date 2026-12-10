@@ -10,13 +10,9 @@ import {EmojiIndicesByAlias, EmojiIndicesByUnicode, Emojis} from 'utils/emoji';
 // that it can be used in for..of loops
 export default class EmojiMap {
     public customEmojis: Map<string, CustomEmoji>; // This should probably be private
-    private customEmojisArray: Array<[string, CustomEmoji]>;
 
     constructor(customEmojis: Map<string, CustomEmoji>) {
         this.customEmojis = customEmojis;
-
-        // Store customEmojis to an array so we can iterate it more easily
-        this.customEmojisArray = [...customEmojis];
     }
 
     has(name: string): boolean {
@@ -44,10 +40,9 @@ export default class EmojiMap {
     }
 
     [Symbol.iterator](): Iterator<[string, Emoji]> {
-        const customEmojisArray = this.customEmojisArray;
+        const customEmojisIterator = this.customEmojis.values();
 
         let systemIndex = 0;
-        let customIndex = 0;
 
         return {
             next(): IteratorResult<[string, Emoji]> {
@@ -61,12 +56,9 @@ export default class EmojiMap {
                 }
 
                 // Then we loop through custom emojis
-                if (customIndex < customEmojisArray.length) {
-                    const customEmoji = customEmojisArray[customIndex][1] as CustomEmoji;
-
-                    customIndex += 1;
-
-                    return {value: [customEmoji.name, customEmoji]};
+                const customEmoji = customEmojisIterator.next();
+                if (!customEmoji.done) {
+                    return {value: [customEmoji.value.name, customEmoji.value]};
                 }
 
                 // When we have looped through all, we return done
