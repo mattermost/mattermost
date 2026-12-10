@@ -20,7 +20,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -32,6 +34,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
 	"github.com/mattermost/mattermost/server/v8"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/channels/web"
@@ -495,6 +498,96 @@ func TestUploadPluginSizeLimit(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &appErr))
 		assert.Equal(t, "api.plugin.upload.file_too_large.app_error", appErr.Id)
 	})
+}
+
+func TestInstallPluginFromURLSizeLimit(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	const gib = 1024 * 1024 * 1024
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.EnableUploads = true
+		*cfg.PluginSettings.AllowInsecureDownloadURL = true
+		*cfg.FileSettings.MaxFileSize = 10 * 1024 * 1024
+	})
+
+	// Claims a bundle of the given size but only sends a few bytes of it.
+	testServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", r.URL.Query().Get("size"))
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("not a full bundle"))
+		w.(http.Flusher).Flush()
+		panic(http.ErrAbortHandler)
+	}))
+	t.Cleanup(testServer.Close)
+	bundleURL := func(size int64) string { return fmt.Sprintf("%s/?size=%d", testServer.URL, size) }
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		_, resp, err := client.InstallPluginFromURL(context.Background(), bundleURL(gib+1), false)
+		require.Error(t, err)
+		CheckRequestEntityTooLargeStatus(t, resp)
+		CheckErrorID(t, err, "api.plugin.install.file_too_large.app_error")
+	}, "bundle over 1 GiB is rejected when MaxFileSize is lower")
+
+	t.Run("MaxFileSize above 1 GiB raises the limit", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.FileSettings.MaxFileSize = 2 * gib })
+
+		_, resp, err := th.SystemAdminClient.InstallPluginFromURL(context.Background(), bundleURL(gib+1), false)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.plugin.install.download_failed.app_error")
+
+		_, resp, err = th.SystemAdminClient.InstallPluginFromURL(context.Background(), bundleURL(2*gib+1), false)
+		require.Error(t, err)
+		CheckRequestEntityTooLargeStatus(t, resp)
+		CheckErrorID(t, err, "api.plugin.install.file_too_large.app_error")
+	})
+}
+
+func TestInstallPluginFromURLRemovesTempFiles(t *testing.T) {
+	// Not parallel: t.Setenv redirects the download temp files for the whole process.
+	tmpDir := t.TempDir()
+	th := Setup(t)
+	t.Setenv("TMPDIR", tmpDir)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.EnableUploads = true
+		*cfg.PluginSettings.AllowInsecureDownloadURL = true
+	})
+
+	path, _ := fileutils.FindDir("tests")
+	tarData, err := os.ReadFile(filepath.Join(path, "testplugin.tar.gz"))
+	require.NoError(t, err)
+
+	testServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/bad.tar.gz" {
+			_, _ = w.Write([]byte("not a gzip file"))
+			return
+		}
+		_, _ = w.Write(tarData)
+	}))
+	t.Cleanup(testServer.Close)
+
+	requireNoTempFiles := func(t *testing.T) {
+		t.Helper()
+		leftovers, globErr := filepath.Glob(filepath.Join(tmpDir, "mattermost-download-*"))
+		require.NoError(t, globErr)
+		assert.Empty(t, leftovers)
+	}
+
+	manifest, _, err := th.SystemAdminClient.InstallPluginFromURL(context.Background(), testServer.URL+"/testplugin.tar.gz", true)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = th.SystemAdminClient.RemovePlugin(context.Background(), manifest.Id) })
+	assert.Equal(t, "testplugin", manifest.Id)
+	requireNoTempFiles(t)
+
+	_, resp, err := th.SystemAdminClient.InstallPluginFromURL(context.Background(), testServer.URL+"/bad.tar.gz", true)
+	require.Error(t, err)
+	CheckBadRequestStatus(t, resp)
+	CheckErrorID(t, err, "app.plugin.extract.app_error")
+	requireNoTempFiles(t)
 }
 
 func TestUploadPluginRemovesMultipartTempFiles(t *testing.T) {
@@ -1853,6 +1946,42 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		err = th.App.DeletePublicKey("pub_key")
 		require.NoError(t, err)
 	}, "verify, install and remove plugin")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		var downloads atomic.Int32
+		oversizedPluginServer := httptest.NewServer(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
+			downloads.Add(1)
+			res.Header().Set("Content-Length", strconv.FormatInt(app.MaxPluginBundleSize(th.App.Config())+1, 10))
+			res.WriteHeader(http.StatusOK)
+			res.(http.Flusher).Flush()
+			panic(http.ErrAbortHandler)
+		}))
+		defer oversizedPluginServer.Close()
+
+		oversizedPlugin := *samplePlugins[1].BaseMarketplacePlugin
+		oversizedPlugin.DownloadURL = oversizedPluginServer.URL
+		marketplaceServer := httptest.NewServer(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
+			json, err := json.Marshal([]*model.MarketplacePlugin{{BaseMarketplacePlugin: &oversizedPlugin}})
+			require.NoError(t, err)
+			_, err = res.Write(json)
+			require.NoError(t, err)
+		}))
+		defer marketplaceServer.Close()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.PluginSettings.EnableMarketplace = true
+			*cfg.PluginSettings.EnableRemoteMarketplace = true
+			*cfg.PluginSettings.MarketplaceURL = marketplaceServer.URL
+			*cfg.PluginSettings.AllowInsecureDownloadURL = true
+		})
+
+		manifest, resp, err := client.InstallMarketplacePlugin(context.Background(), &model.InstallMarketplacePluginRequest{Id: "testplugin2"})
+		require.Error(t, err)
+		CheckRequestEntityTooLargeStatus(t, resp)
+		CheckErrorID(t, err, "api.plugin.install.file_too_large.app_error")
+		require.Nil(t, manifest)
+		assert.EqualValues(t, 1, downloads.Load(), "an oversized bundle must be rejected without retrying the download")
+	}, "oversized plugin bundle")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		testServer := httptest.NewServer(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
