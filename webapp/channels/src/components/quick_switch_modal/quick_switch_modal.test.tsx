@@ -4,7 +4,7 @@
 import React from 'react';
 import {IntlProvider, injectIntl} from 'react-intl';
 
-import QuickSwitchModal, {QuickSwitchModal as QuickSwitchModalClass} from 'components/quick_switch_modal/quick_switch_modal';
+import QuickSwitchModal, {getQuickSwitchSuggestionListMaxHeight, QuickSwitchModal as QuickSwitchModalClass} from 'components/quick_switch_modal/quick_switch_modal';
 import ChannelNavigator from 'components/sidebar/channel_navigator/channel_navigator';
 
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
@@ -32,6 +32,40 @@ describe('components/QuickSwitchModal', () => {
             withdrawJoinRequest: jest.fn().mockResolvedValue({data: true}),
         },
     };
+
+    describe('layout', () => {
+        function setViewportHeight(height: number) {
+            Object.defineProperty(window, 'innerHeight', {value: height, configurable: true, writable: true});
+        }
+
+        afterEach(() => {
+            setViewportHeight(768);
+        });
+
+        it('uses a top-anchored modal location', () => {
+            const ref = React.createRef<QuickSwitchModalClass>();
+            renderWithContext(
+                <QuickSwitchModalWithRef
+                    {...baseProps}
+                    ref={ref}
+                />,
+            );
+
+            expect(document.querySelector('.channel-switcher.modal-dialog')).toHaveClass('GenericModal__location--top');
+        });
+
+        it('uses the increased maximum list height on large viewports', () => {
+            setViewportHeight(1200);
+
+            expect(getQuickSwitchSuggestionListMaxHeight()).toBe(Constants.SUGGESTION_LIST_MAXHEIGHT + 300);
+        });
+
+        it('clamps the maximum list height on short viewports', () => {
+            setViewportHeight(500);
+
+            expect(getQuickSwitchSuggestionListMaxHeight()).toBe(165);
+        });
+    });
 
     describe('handleSubmit', () => {
         it('should do nothing if nothing selected', () => {

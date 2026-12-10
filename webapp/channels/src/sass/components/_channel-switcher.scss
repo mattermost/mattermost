@@ -21,6 +21,10 @@
         }
     }
 
+    .channel-switcher.modal-dialog.GenericModal {
+        margin-top: max(24px, 15vh);
+    }
+
     .channel-switcher {
         .suggestion-list {
             position: relative;
@@ -34,6 +38,8 @@
 
     .channel-switcher__suggestion-box {
         position: relative;
+        min-height: min(362px, calc(70vh - 113px));
+        max-height: min(664px, calc(70vh - 113px));
         padding: 0;
 
         .input-wrapper {
@@ -84,6 +90,7 @@
             height: auto;
             padding: 0;
             border: none;
+            border-radius: 0 0 11px 11px;
             box-shadow: none;
         }
 
