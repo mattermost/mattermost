@@ -686,6 +686,90 @@ func TestImportValidateUserImportData(t *testing.T) {
 
 	data.EmailInterval = new("")
 	checkError(t, ValidateUserImportData(&data))
+	data.EmailInterval = nil
+}
+
+func TestImportValidateUserImportDataThemes(t *testing.T) {
+	newData := func() UserImportData {
+		return UserImportData{
+			Username: new("bob"),
+			Email:    new("bob@example.com"),
+		}
+	}
+	validTheme := `{"centerChannelBg":"#ffffff","sidebarBg":"#145dbf"}`
+	tooLong := `{"a":"` + strings.Repeat("b", model.MaxPreferenceValueLength) + `"}`
+
+	for _, field := range []string{"theme", "light_theme", "dark_theme"} {
+		set := func(data *UserImportData, value string) {
+			switch field {
+			case "theme":
+				data.Theme = &value
+			case "light_theme":
+				data.LightTheme = &value
+			case "dark_theme":
+				data.DarkTheme = &value
+			}
+		}
+
+		t.Run(field, func(t *testing.T) {
+			for _, value := range []string{validTheme, "{}"} {
+				data := newData()
+				set(&data, value)
+				require.Nil(t, ValidateUserImportData(&data), value)
+			}
+
+			for _, value := range []string{"", "not json", `["#ffffff"]`, `"#ffffff"`, `{"sidebarBg":1}`, tooLong} {
+				data := newData()
+				set(&data, value)
+				err := ValidateUserImportData(&data)
+				require.NotNil(t, err, value)
+				require.Equal(t, "app.import.validate_user_import_data.invalid_theme.error", err.Id)
+			}
+		})
+	}
+
+	t.Run("null is allowed only for the manual theme", func(t *testing.T) {
+		data := newData()
+		data.Theme = new("null")
+		require.Nil(t, ValidateUserImportData(&data))
+
+		data = newData()
+		data.LightTheme = new("null")
+		require.NotNil(t, ValidateUserImportData(&data))
+
+		data = newData()
+		data.DarkTheme = new("null")
+		require.NotNil(t, ValidateUserImportData(&data))
+	})
+
+	t.Run("sync_theme_with_os", func(t *testing.T) {
+		for _, value := range []string{"true", "false"} {
+			data := newData()
+			data.SyncThemeWithOS = &value
+			require.Nil(t, ValidateUserImportData(&data), value)
+		}
+
+		for _, value := range []string{"", "yes", "TRUE", "1"} {
+			data := newData()
+			data.SyncThemeWithOS = &value
+			err := ValidateUserImportData(&data)
+			require.NotNil(t, err, value)
+			require.Equal(t, "app.import.validate_user_import_data.sync_theme_with_os_invalid.error", err.Id)
+		}
+	})
+
+	t.Run("checked for users with teams", func(t *testing.T) {
+		data := newData()
+		data.Teams = &[]UserTeamImportData{{Name: new("team")}}
+		require.Nil(t, ValidateUserImportData(&data))
+
+		data.DarkTheme = new("not json")
+		require.NotNil(t, ValidateUserImportData(&data))
+
+		data.DarkTheme = nil
+		data.SyncThemeWithOS = new("yes")
+		require.NotNil(t, ValidateUserImportData(&data))
+	})
 }
 
 func TestImportValidateUserAuth(t *testing.T) {

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {SyncableType} from '@mattermost/types/groups';
@@ -21,6 +21,7 @@ import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
 import groupsAvatar from 'images/groups-avatar.png';
 import {ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import * as Utils from 'utils/utils';
 
 import type {ModalData} from 'types/actions';

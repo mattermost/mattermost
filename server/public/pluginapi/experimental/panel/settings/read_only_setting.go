@@ -15,13 +15,11 @@ type readOnlySetting struct {
 // NewReadOnlySetting creates a new panel value that only read from the setting
 func NewReadOnlySetting(id, title, description, dependsOn string, store SettingStore) Setting {
 	return &readOnlySetting{
-		baseSetting: baseSetting{
-			title:       title,
-			description: description,
-			id:          id,
-			dependsOn:   dependsOn,
-		},
-		store: store,
+		title:       title,
+		description: description,
+		id:          id,
+		dependsOn:   dependsOn,
+		store:       store,
 	}
 }
 

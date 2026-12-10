@@ -15716,10 +15716,6 @@
     "translation": "Logbestand op debug- of traceniveau"
   },
   {
-    "id": "health.rule.log_file_off.message",
-    "translation": "`LogSettings.EnableFile` is `false`, dus de server schrijft geen logbestand. Supportpakketten bevatten dan geen serverlogs, ook niet als een externe collector `stdout` of `journald` opvangt, en het oplossen van problemen met Mattermost Support duurt langer."
-  },
-  {
     "id": "health.rule.log_file_off.remediation",
     "translation": "Stel `LogSettings.EnableFile` in op `true`. Dit werkt naast logging naar de console, dus een bestaande logcollector blijft werken."
   },

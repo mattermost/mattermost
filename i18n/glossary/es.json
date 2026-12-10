@@ -505,6 +505,10 @@
     "target": "opciones del mensaje",
     "note": "Feminine plural; as a label \"Opciones del mensaje\". No precedent; built like \"prioridad del mensaje\" (message priority) with the catalog's \"opciones\". Keep distinct from \"Acciones de mensajes\" (message actions) on a posted message."
   },
+  "Support Packet": {
+    "target": "Paquete de Soporte",
+    "note": "Capitalized as in the catalog."
+  },
   "revoke": {
     "target": "revocar"
   }
