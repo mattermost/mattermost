@@ -38,6 +38,9 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 		},
 		"schema": a.getSupportPacketDatabaseSchema,
 	}
+	if a.Config().FeatureFlags.PluginEventBus {
+		functions["plugin_event_bus"] = a.getSupportPacketPluginEventBus
+	}
 
 	var (
 		// If any errors we come across within this function, we will log it in a warning.txt file so that we know why certain files did not get produced if any
@@ -144,6 +147,11 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 	}
 
 	return fileDatas
+}
+
+// getSupportPacketPluginEventBus describes this node's plugin event bus.
+func (a *App) getSupportPacketPluginEventBus(_ request.CTX) (*model.FileData, error) {
+	return platform.YAMLFile("plugin_event_bus.yaml", a.ch.eventBus.Diagnostics(), nil)
 }
 
 func supportPacketMetadataFile(m *model.PacketMetadata, err error) (*model.FileData, error) {

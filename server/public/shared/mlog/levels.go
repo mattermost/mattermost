@@ -134,6 +134,23 @@ var (
 		LvlNotificationDebug,
 		LvlNotificationTrace,
 	}
+
+	/* Plugin event bus */
+
+	LvlPluginEventBusError = Level{ID: 400, Name: "PluginEventBusError"}
+	LvlPluginEventBusWarn  = Level{ID: 401, Name: "PluginEventBusWarn"}
+	LvlPluginEventBusInfo  = Level{ID: 402, Name: "PluginEventBusInfo"}
+	LvlPluginEventBusDebug = Level{ID: 403, Name: "PluginEventBusDebug"}
+	// LvlPluginEventBusTrace logs every emit, delivery and action call with its trace ID, hop and
+	// path. It is verbose and meant for debugging chains of plugins.
+	LvlPluginEventBusTrace = Level{ID: 404, Name: "PluginEventBusTrace"}
+	MlvlPluginEventBusAll  = []Level{
+		LvlPluginEventBusError,
+		LvlPluginEventBusWarn,
+		LvlPluginEventBusInfo,
+		LvlPluginEventBusDebug,
+		LvlPluginEventBusTrace,
+	}
 )
 
 // Combinations for LogM (log multi).
@@ -154,6 +171,12 @@ var (
 	MlvlNotificationInfo  = []Level{LvlInfo, LvlNotificationInfo}
 	MlvlNotificationDebug = []Level{LvlDebug, LvlNotificationDebug}
 	MlvlNotificationTrace = []Level{LvlTrace, LvlNotificationTrace}
+
+	MlvlPluginEventBusError = []Level{LvlError, LvlPluginEventBusError}
+	MlvlPluginEventBusWarn  = []Level{LvlWarn, LvlPluginEventBusWarn}
+	MlvlPluginEventBusInfo  = []Level{LvlInfo, LvlPluginEventBusInfo}
+	MlvlPluginEventBusDebug = []Level{LvlDebug, LvlPluginEventBusDebug}
+	MlvlPluginEventBusTrace = []Level{LvlTrace, LvlPluginEventBusTrace}
 )
 
 var (
@@ -164,5 +187,6 @@ var (
 		MLvlLDAPAll,
 		MlvlSharedChannelServiceAll,
 		MlvlNotificationAll,
+		MlvlPluginEventBusAll,
 	)
 )

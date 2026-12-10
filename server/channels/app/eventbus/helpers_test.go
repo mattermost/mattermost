@@ -37,8 +37,9 @@ type fakeHooks struct {
 	deliveries    map[string][]*model.EventDelivery
 	calls         map[string][]*model.ActionCall
 	// ungranted lists plugins without the right to act on behalf of a user; others have it.
-	ungranted map[string]bool
-	audits    []string
+	ungranted    map[string]bool
+	audits       []string
+	actionAudits []string
 
 	// onEvent, if set, runs before the delivery is recorded. It may block.
 	onEvent      func(pluginID string, d *model.EventDelivery) error
@@ -149,6 +150,18 @@ func (f *fakeHooks) AuditActOnBehalf(pluginID, event, userID, traceID string) {
 	f.audits = append(f.audits, pluginID+"/"+event+" as "+userID+" in "+traceID)
 }
 
+func (f *fakeHooks) AuditActionOnBehalf(callerID, targetID, action, userID, traceID, result string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.actionAudits = append(f.actionAudits, callerID+">"+targetID+"/"+action+" as "+userID+" in "+traceID+": "+result)
+}
+
+func (f *fakeHooks) actionAuditsRecorded() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.actionAudits...)
+}
+
 func (f *fakeHooks) setInactive(pluginID string, inactive bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -182,10 +195,12 @@ func (f *fakeHooks) actionCalls(pluginID string) []*model.ActionCall {
 	return append([]*model.ActionCall(nil), f.calls[pluginID]...)
 }
 
-// fakeMetrics counts what the bus reports.
+// fakeMetrics counts what the bus reports, and keeps the last value of each gauge.
 type fakeMetrics struct {
-	mu       sync.Mutex
-	counters map[string]int
+	mu           sync.Mutex
+	counters     map[string]int
+	gauges       map[string]int
+	observations map[string][]float64
 }
 
 func (m *fakeMetrics) inc(key string) {
@@ -203,13 +218,89 @@ func (m *fakeMetrics) count(key string) int {
 	return m.counters[key]
 }
 
-func (m *fakeMetrics) IncrementPluginEventEmit(publisher string) { m.inc("emit:" + publisher) }
-func (m *fakeMetrics) IncrementPluginEventDelivery(subscriber string) {
-	m.inc("delivery:" + subscriber)
+func (m *fakeMetrics) setGauge(key string, value int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.gauges == nil {
+		m.gauges = map[string]int{}
+	}
+	m.gauges[key] = value
 }
-func (m *fakeMetrics) IncrementPluginEventDrop(event, reason string) { m.inc("drop:" + reason) }
-func (m *fakeMetrics) IncrementPluginEventTimeout(subscriber string) { m.inc("timeout:" + subscriber) }
-func (m *fakeMetrics) IncrementPluginEventRefusal(limit string)      { m.inc("refusal:" + limit) }
+
+// gauge returns the gauge's last value, and false if it is unset or was reset.
+func (m *fakeMetrics) gauge(key string) (int, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	value, ok := m.gauges[key]
+	return value, ok
+}
+
+func (m *fakeMetrics) observe(key string, value float64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.observations == nil {
+		m.observations = map[string][]float64{}
+	}
+	m.observations[key] = append(m.observations[key], value)
+}
+
+func (m *fakeMetrics) observed(key string) []float64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]float64(nil), m.observations[key]...)
+}
+
+func (m *fakeMetrics) IncrementPluginEventEmit(publisher, event string) {
+	m.inc("emit:" + publisher)
+	m.inc("emit:" + publisher + ":" + event)
+}
+
+func (m *fakeMetrics) IncrementPluginEventDelivery(subscriber, event string) {
+	m.inc("delivery:" + subscriber)
+	m.inc("delivery:" + subscriber + ":" + event)
+}
+
+func (m *fakeMetrics) IncrementPluginEventDrop(subscriber, event, reason string) {
+	m.inc("drop:" + reason)
+	m.inc("drop:" + subscriber + ":" + event + ":" + reason)
+}
+
+func (m *fakeMetrics) IncrementPluginEventTimeout(subscriber, event string) {
+	m.inc("timeout:" + subscriber)
+}
+
+func (m *fakeMetrics) IncrementPluginEventRefusal(pluginID, limit string) {
+	m.inc("refusal:" + limit)
+	m.inc("refusal:" + pluginID + ":" + limit)
+}
+
+func (m *fakeMetrics) IncrementPluginEventActionCall(caller, target, action, result string) {
+	m.inc("action:" + caller + ">" + target + "/" + action + ":" + result)
+}
+
+func (m *fakeMetrics) ObservePluginEventQueueWait(subscriber string, seconds float64) {
+	m.observe("queue_wait:"+subscriber, seconds)
+}
+
+func (m *fakeMetrics) ObservePluginEventDeliveryLatency(subscriber, event string, seconds float64) {
+	m.observe("latency:"+subscriber+":"+event, seconds)
+}
+
+func (m *fakeMetrics) SetPluginEventQueueDepth(subscriber string, depth int) {
+	m.setGauge("depth:"+subscriber, depth)
+}
+
+func (m *fakeMetrics) SetPluginEventStuckCalls(subscriber string, calls int) {
+	m.setGauge("stuck:"+subscriber, calls)
+}
+
+func (m *fakeMetrics) ResetPluginEventSubscriber(subscriber string) {
+	m.mu.Lock()
+	delete(m.gauges, "depth:"+subscriber)
+	delete(m.gauges, "stuck:"+subscriber)
+	m.mu.Unlock()
+	m.inc("reset:" + subscriber)
+}
 
 // fakeClock is a settable clock.
 type fakeClock struct {
@@ -237,12 +328,12 @@ type testBus struct {
 	clock   *fakeClock
 }
 
-func newTestBus(t *testing.T, queueSize int) *testBus {
+func newTestBus(t testing.TB, queueSize int) *testBus {
 	t.Helper()
 	return newTestBusWith(t, func(o *Options) { o.QueueSize = queueSize })
 }
 
-func newTestBusWith(t *testing.T, configure func(*Options)) *testBus {
+func newTestBusWith(t testing.TB, configure func(*Options)) *testBus {
 	t.Helper()
 	hooks := newFakeHooks()
 	enabled := &atomic.Bool{}
@@ -285,7 +376,7 @@ func (tb *testBus) deliveryCause(t *testing.T, pluginID string, hop int, originU
 
 // registerItemEvents registers the items group with item_created and item_deleted for
 // publisherID, an ungrouped publisherID/other, and publisher2ID/item_created.
-func (tb *testBus) registerItemEvents(t *testing.T) {
+func (tb *testBus) registerItemEvents(t testing.TB) {
 	t.Helper()
 	require.NoError(t, tb.RegisterGroup(publisherID, model.EventGroup{Name: "items", Label: "Items"}))
 	for _, name := range []string{"item_created", "item_deleted"} {

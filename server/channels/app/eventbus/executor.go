@@ -14,6 +14,17 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
+// unknownLabel replaces a caller-supplied target or action that isn't registered, so metric
+// labels stay bounded.
+const unknownLabel = "_unknown"
+
+// preparedCall is an admitted, validated call ready for the target.
+type preparedCall struct {
+	action   model.ActionDescriptor
+	call     *model.ActionCall
+	onBehalf bool
+}
+
 // ExecuteAction validates the request against the target's action descriptor, calls the target's
 // OnActionCall hook, and returns only the declared results. An AppError from the target is
 // returned unchanged. A call that doesn't return within the action's timeout fails with
@@ -26,6 +37,42 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		return nil, model.ErrActionNotFound.Wrapf("a plugin ID and an action are required")
 	}
 
+	prepared, err := b.prepareCall(callerID, req, cause)
+	if err != nil {
+		target, action := req.PluginID, req.Action
+		if _, ok := b.registry.action(target, action); !ok {
+			target, action = unknownLabel, unknownLabel
+		}
+		b.metrics.IncrementPluginEventActionCall(callerID, target, action, ActionResultRefused)
+		return nil, err
+	}
+
+	start := time.Now()
+	resp, result, err := b.invokeAction(req, prepared)
+	b.metrics.IncrementPluginEventActionCall(callerID, req.PluginID, req.Action, result)
+
+	call := prepared.call
+	if prepared.onBehalf {
+		b.hooks.AuditActionOnBehalf(callerID, req.PluginID, req.Action, call.ActingUserID, call.TraceID, result)
+	}
+	if b.tracing() {
+		b.trace("Called plugin action",
+			mlog.String("caller", callerID),
+			mlog.String("target", req.PluginID),
+			mlog.String("action", req.Action),
+			mlog.String("acting_user_id", call.ActingUserID),
+			mlog.String("trace_id", call.TraceID),
+			mlog.Int("hop", call.Hop),
+			mlog.String("result", result),
+			mlog.Duration("duration", time.Since(start)),
+		)
+	}
+	return resp, err
+}
+
+// prepareCall admits the call, checks the caller may make it as the requested user, and validates
+// the inputs.
+func (b *Bus) prepareCall(callerID string, req *model.ActionRequest, cause model.EventCause) (*preparedCall, error) {
 	// The call is admitted and charged first, so an unauthorized or untracked call never reaches
 	// the registry or the target.
 	inherited, err := b.admitCall(callerID, req.PluginID, req.Action, cause)
@@ -54,7 +101,7 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		return nil, model.ErrActionFieldsInvalid.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
 	}
 	if stuck := b.stuckActions.count(req.PluginID); stuck >= b.limits.MaxStuckActionCalls {
-		return nil, b.refuse("target_stuck", model.ErrActionTimeout.Wrapf("%s has %d calls past their timeout", req.PluginID, stuck))
+		return nil, b.refuse(callerID, limitTargetStuck, inherited.TraceID, inherited.Path, model.ErrActionTimeout.Wrapf("%s has %d calls past their timeout", req.PluginID, stuck))
 	}
 
 	callCause, err := b.causes.mint(causeClaims{
@@ -92,34 +139,34 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 	if len(encoded) > model.ActionMaxBytes {
 		return nil, model.ErrActionFieldsInvalid.Wrapf("encoded request exceeds %d bytes", model.ActionMaxBytes)
 	}
+	return &preparedCall{action: action, call: call, onBehalf: actingAs == model.ActingAsOriginUser}, nil
+}
 
-	if inherited.Kind == causeKindRoot && inherited.OriginUserID != "" {
-		b.hooks.AuditActOnBehalf(callerID, req.PluginID+"/"+req.Action, inherited.OriginUserID, inherited.TraceID)
-	}
-
-	result, err := b.callOnActionCall(req.PluginID, call, b.actionTimeout(action))
+// invokeAction calls the target and filters its results. It returns the call's result for metrics.
+func (b *Bus) invokeAction(req *model.ActionRequest, prepared *preparedCall) (*model.ActionResponse, string, error) {
+	result, outcome, err := b.callOnActionCall(req.PluginID, prepared.call, b.actionTimeout(prepared.action))
 	if err != nil {
-		return nil, err
+		return nil, outcome, err
 	}
 
 	var returned map[string]model.EventValue
 	if result != nil {
 		returned = result.Fields
 	}
-	filtered, err := model.FilterActionResults(action.Results, returned)
+	filtered, err := model.FilterActionResults(prepared.action.Results, returned)
 	if err != nil {
-		return nil, model.ErrActionResultInvalid.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
+		return nil, ActionResultFailed, model.ErrActionResultInvalid.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
 	}
 
 	resp := &model.ActionResponse{Fields: filtered}
-	encoded, err = json.Marshal(resp)
+	encoded, err := json.Marshal(resp)
 	if err != nil {
-		return nil, model.ErrActionResultInvalid.Wrapf("%v", err)
+		return nil, ActionResultFailed, model.ErrActionResultInvalid.Wrapf("%v", err)
 	}
 	if len(encoded) > model.ActionMaxBytes {
-		return nil, model.ErrActionResultInvalid.Wrapf("%s/%s: encoded response exceeds %d bytes", req.PluginID, req.Action, model.ActionMaxBytes)
+		return nil, ActionResultFailed, model.ErrActionResultInvalid.Wrapf("%s/%s: encoded response exceeds %d bytes", req.PluginID, req.Action, model.ActionMaxBytes)
 	}
-	return resp, nil
+	return resp, ActionResultOK, nil
 }
 
 // callableAction returns the target's action descriptor if the target can be called now and the
@@ -154,7 +201,7 @@ func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claim
 		actingAs = model.ActingAsBot
 	case actingUserID == claims.OriginUserID:
 	case claims.Kind == causeKindRoot:
-		if err := b.admitOriginUser(callerID, actingUserID); err != nil {
+		if err := b.admitOriginUser(callerID, actingUserID, claims.Path); err != nil {
 			return "", "", err
 		}
 		claims.OriginUserID = actingUserID
@@ -181,8 +228,9 @@ func (b *Bus) actionTimeout(action model.ActionDescriptor) time.Duration {
 
 // callOnActionCall calls the target and waits up to timeout. Plugin RPC calls can't be cancelled,
 // so after the timeout the call keeps running and counts as stuck for the target until it returns.
-// The target's AppError is returned as is; any other error becomes ErrActionCallFailed.
-func (b *Bus) callOnActionCall(targetID string, call *model.ActionCall, timeout time.Duration) (*model.ActionResult, error) {
+// The target's AppError is returned as is; any other error becomes ErrActionCallFailed. It also
+// returns the call's result for metrics.
+func (b *Bus) callOnActionCall(targetID string, call *model.ActionCall, timeout time.Duration) (*model.ActionResult, string, error) {
 	type reply struct {
 		result *model.ActionResult
 		err    error
@@ -198,12 +246,12 @@ func (b *Bus) callOnActionCall(targetID string, call *model.ActionCall, timeout 
 	select {
 	case r := <-replies:
 		if r.err == nil {
-			return r.result, nil
+			return r.result, ActionResultOK, nil
 		}
 		if appErr, ok := errors.AsType[*model.AppError](r.err); ok {
-			return nil, appErr
+			return nil, ActionResultTargetError, appErr
 		}
-		return nil, model.ErrActionCallFailed.Wrapf("%s/%s: %v", targetID, call.Action, r.err)
+		return nil, ActionResultFailed, model.ErrActionCallFailed.Wrapf("%s/%s: %v", targetID, call.Action, r.err)
 	case <-timer.C:
 		b.stuckActions.add(targetID, 1)
 		go func() {
@@ -212,6 +260,6 @@ func (b *Bus) callOnActionCall(targetID string, call *model.ActionCall, timeout 
 			}
 			b.stuckActions.add(targetID, -1)
 		}()
-		return nil, model.ErrActionTimeout.Wrapf("%s/%s did not return within %s", targetID, call.Action, timeout)
+		return nil, ActionResultTimeout, model.ErrActionTimeout.Wrapf("%s/%s did not return within %s", targetID, call.Action, timeout)
 	}
 }

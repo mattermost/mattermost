@@ -93,7 +93,7 @@ func TestRegistry(t *testing.T) {
 		require.NoError(t, tb.registry.registerAction(publisherID, createItemAction(), heldBy(&tb.registry.mu)))
 		opts := func() queueOptions { return queueOptions{size: 1, workers: 1} }
 		assert.True(t, tb.subs.set(subscriberID, []*model.EventSubscription{{ID: "s", Event: "*"}}, opts, heldBy(&tb.subs.mu), func(prevDone <-chan struct{}, qopts queueOptions) *queue {
-			return newQueue(subscriberID, qopts, tb.limits, prevDone, tb.deliver)
+			return newQueue(subscriberID, qopts, tb.limits, tb.metrics, prevDone, tb.deliver)
 		}))
 
 		assert.False(t, tb.subs.set(otherID, []*model.EventSubscription{{ID: "s", Event: "*"}}, opts, func() bool { return false }, func(<-chan struct{}, queueOptions) *queue {
