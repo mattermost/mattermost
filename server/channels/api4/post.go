@@ -50,8 +50,6 @@ func (api *API) InitPost() {
 	api.BaseRoutes.PostForUser.Handle("/ack", api.APISessionRequired(acknowledgePost)).Methods(http.MethodPost)
 	api.BaseRoutes.PostForUser.Handle("/ack", api.APISessionRequired(unacknowledgePost)).Methods(http.MethodDelete)
 
-	api.BaseRoutes.Post.Handle("/move", api.APISessionRequired(moveThread)).Methods(http.MethodPost)
-
 	api.BaseRoutes.Posts.Handle("/rewrite", api.APISessionRequired(rewriteMessage)).Methods(http.MethodPost)
 	api.BaseRoutes.Post.Handle("/reveal", api.APISessionRequired(revealPost)).Methods(http.MethodGet)
 	api.BaseRoutes.Post.Handle("/burn", api.APISessionRequired(burnPost)).Methods(http.MethodDelete)
@@ -1611,90 +1609,6 @@ func unacknowledgePost(c *Context, w http.ResponseWriter, r *http.Request) {
 	ReturnStatusOK(w)
 }
 
-func moveThread(c *Context, w http.ResponseWriter, r *http.Request) {
-	c.RequirePostId()
-	if c.Err != nil {
-		return
-	}
-
-	if !c.App.Config().FeatureFlags.MoveThreadsEnabled || c.App.License() == nil {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.disabled.app_error", nil, "", http.StatusNotImplemented)
-		return
-	}
-
-	var moveThreadParams model.MoveThreadParams
-	if jsonErr := json.NewDecoder(r.Body).Decode(&moveThreadParams); jsonErr != nil {
-		c.SetInvalidParamWithErr("post", jsonErr)
-		return
-	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventMoveThread, model.AuditStatusFail)
-	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "original_post_id", c.Params.PostId)
-	model.AddEventParameterToAuditRec(auditRec, "to_channel_id", moveThreadParams.ChannelId)
-
-	user, err := c.App.GetUser(c.AppContext, c.AppContext.Session().UserId)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	posts, _, err := c.App.GetPostsByIds([]string{c.Params.PostId})
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	channelMember, err := c.App.GetChannelMember(c.AppContext, posts[0].ChannelId, user.Id)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	userHasRole := hasPermittedWranglerRole(c, user, channelMember)
-
-	// Sysadmins are always permitted
-	if !userHasRole && !user.IsSystemAdmin() {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.no_permission", nil, "", http.StatusForbidden)
-		return
-	}
-
-	userHasEmailDomain := true
-	// Only check the user's email domain if a list of allowed domains is configured
-	if len(c.App.Config().WranglerSettings.AllowedEmailDomain) > 0 {
-		userHasEmailDomain = slices.Contains(c.App.Config().WranglerSettings.AllowedEmailDomain, user.EmailDomain())
-	}
-
-	if !userHasEmailDomain && !user.IsSystemAdmin() {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.no_permission", nil, fmt.Sprintf("User: %+v", user), http.StatusForbidden)
-		return
-	}
-
-	sourcePost, err, _ := c.App.GetPostIfAuthorized(c.AppContext, c.Params.PostId, c.AppContext.Session(), false)
-	if err != nil {
-		c.Err = err
-		if err.Id == "app.post.cloud.get.app_error" {
-			w.Header().Set(model.HeaderFirstInaccessiblePostTime, "1")
-		}
-
-		return
-	}
-
-	if !requireChannelWriteAccessByID(c, sourcePost.ChannelId) || !requireChannelWriteAccessByID(c, moveThreadParams.ChannelId) {
-		return
-	}
-
-	err = c.App.MoveThread(c.AppContext, c.Params.PostId, sourcePost.ChannelId, moveThreadParams.ChannelId, user)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	auditRec.Success()
-
-	ReturnStatusOK(w)
-}
-
 func getFileInfosForPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequirePostId()
 	if c.Err != nil {
@@ -1919,22 +1833,6 @@ func restorePostVersion(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := updatedPost.EncodeJSON(w); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
-}
-
-func hasPermittedWranglerRole(c *Context, user *model.User, channelMember *model.ChannelMember) bool {
-	// If there are no configured PermittedWranglerRoles, skip the check
-	if len(c.App.Config().WranglerSettings.PermittedWranglerRoles) == 0 {
-		return true
-	}
-
-	userRoles := user.Roles + " " + channelMember.Roles
-	for _, role := range c.App.Config().WranglerSettings.PermittedWranglerRoles {
-		if model.IsInRole(userRoles, role) {
-			return true
-		}
-	}
-
-	return false
 }
 
 // rewriteMessage handles AI-powered message rewriting requests
