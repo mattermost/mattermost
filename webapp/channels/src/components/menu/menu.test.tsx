@@ -336,6 +336,30 @@ describe('Menu in mobile view', () => {
         expect(onItemClick).toHaveBeenCalledTimes(1);
         expect(menuModal()).toBeVisible();
     });
+
+    test.each(['{enter}', ' '])('closes when a menu item is selected with the %s key', async (key) => {
+        renderWithContext(<MobileMenu/>, mobileState);
+
+        await userEvent.click(screen.getByLabelText('mobile menu button'));
+
+        screen.getByRole('menuitem', {name: 'Item 1'}).focus();
+        await userEvent.keyboard(key);
+
+        expect(onItemClick).toHaveBeenCalledTimes(1);
+        expect(menuModal()).toBeNull();
+    });
+
+    test('stays open when a menu item that opts out of closing is selected with the keyboard', async () => {
+        renderWithContext(<MobileMenu disableCloseOnSelect={true}/>, mobileState);
+
+        await userEvent.click(screen.getByLabelText('mobile menu button'));
+
+        screen.getByRole('menuitem', {name: 'Item 1'}).focus();
+        await userEvent.keyboard('{enter}');
+
+        expect(onItemClick).toHaveBeenCalledTimes(1);
+        expect(menuModal()).toBeVisible();
+    });
 });
 
 /**

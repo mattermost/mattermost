@@ -3,7 +3,10 @@
 
 import React from 'react';
 
+import ModalController from 'components/modal_controller';
+
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {WindowSizes} from 'utils/constants';
 
 import FilesFilterMenu from './files_filter_menu';
 
@@ -77,5 +80,29 @@ describe('components/search_results/FilesFilterMenu', () => {
 
         expect(trigger).toHaveAttribute('aria-haspopup', 'true');
         expect(Boolean(trigger.querySelector('[class*="icon-button__unread-badge"]'))).toBe(shown);
+    });
+
+    test('in mobile view, selecting a type with Enter calls onFilter once and closes the menu', async () => {
+        const onFilter = jest.fn();
+        renderWithContext(
+            <>
+                <FilesFilterMenu
+                    selectedFilter='all'
+                    onFilter={onFilter}
+                />
+                <ModalController/>
+            </>,
+            {views: {browser: {windowSize: WindowSizes.MOBILE_VIEW}}},
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: 'Filter'}));
+        expect(document.querySelector('.modal-dialog.menuModal')).toBeVisible();
+
+        screen.getByRole('menuitemradio', {name: 'Images'}).focus();
+        await userEvent.keyboard('{Enter}');
+
+        expect(onFilter).toHaveBeenCalledTimes(1);
+        expect(onFilter).toHaveBeenCalledWith('images');
+        expect(document.querySelector('.modal-dialog.menuModal')).toBeNull();
     });
 });

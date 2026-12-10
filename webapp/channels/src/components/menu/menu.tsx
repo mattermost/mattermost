@@ -738,7 +738,7 @@ function MenuModal(props: MenuModalProps) {
         props.onModalClose(props.menuId);
     }
 
-    function handleModalClickCapture(event: MouseEvent<HTMLDivElement>) {
+    function handleModalClickCapture(event: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) {
         if (event && event.currentTarget.contains(event.target as Node)) {
             for (const currentElement of event.currentTarget.children) {
                 if (currentElement.contains(event.target as Node) && !currentElement.ariaHasPopup) {
@@ -748,6 +748,14 @@ function MenuModal(props: MenuModalProps) {
                     break;
                 }
             }
+        }
+    }
+
+    // MUI menu items run onClick from the keydown itself, so no click reaches the list.
+    function handleModalItemKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        const isItemActivation = isKeyPressed(event, Constants.KeyCodes.ENTER) || isKeyPressed(event, Constants.KeyCodes.SPACE);
+        if (isItemActivation && (event.target as HTMLElement).getAttribute('role')?.startsWith('menuitem')) {
+            handleModalClickCapture(event);
         }
     }
 
@@ -772,6 +780,7 @@ function MenuModal(props: MenuModalProps) {
                     component='div'
                     aria-labelledby={props.menuButtonId}
                     onClick={handleModalClickCapture}
+                    onKeyDown={handleModalItemKeyDown}
                     className={props.className}
                 >
                     {props.menuHeader}
