@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strconv"
 	"sync"
 	"testing"
@@ -825,4 +826,89 @@ func TestMigratePassword(t *testing.T) {
 		err = th.App.checkUserPassword(updatedUser, pwd)
 		require.NoError(t, err)
 	})
+}
+
+func TestPasswordCheckLimiter(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("runs while a slot is free", func(t *testing.T) {
+		limiter := make(passwordCheckLimiter, 1)
+
+		for range 3 {
+			ran := false
+			limiter.run(func() { ran = true })
+			require.True(t, ran)
+		}
+	})
+
+	t.Run("waits for a slot when every slot is in use", func(t *testing.T) {
+		limiter := make(passwordCheckLimiter, 1)
+		release := make(chan struct{})
+		started := make(chan struct{})
+
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			limiter.run(func() {
+				close(started)
+				<-release
+			})
+		})
+		<-started
+
+		done := make(chan struct{})
+		wg.Go(func() {
+			limiter.run(func() {})
+			close(done)
+		})
+
+		select {
+		case <-done:
+			require.Fail(t, "ran while every slot was in use")
+		case <-time.After(50 * time.Millisecond):
+		}
+
+		close(release)
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "did not run once a slot was free")
+		}
+		wg.Wait()
+	})
+
+	t.Run("runs every call without exceeding its capacity", func(t *testing.T) {
+		const capacity = 3
+		limiter := make(passwordCheckLimiter, capacity)
+
+		var mu sync.Mutex
+		var running, peak, ran int
+		var wg sync.WaitGroup
+		for range 50 {
+			wg.Go(func() {
+				limiter.run(func() {
+					mu.Lock()
+					running++
+					ran++
+					peak = max(peak, running)
+					mu.Unlock()
+
+					time.Sleep(time.Millisecond)
+
+					mu.Lock()
+					running--
+					mu.Unlock()
+				})
+			})
+		}
+		wg.Wait()
+
+		require.LessOrEqual(t, peak, capacity)
+		require.Equal(t, 50, ran)
+	})
+}
+
+func TestPasswordCheckSlots(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	require.Equal(t, max(2, runtime.NumCPU()/2), cap(passwordCheckSlots))
 }

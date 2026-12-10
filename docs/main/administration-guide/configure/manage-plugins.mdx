@@ -24,7 +24,7 @@ Plugin availability and the actions you can take depend on a few configuration s
 
 <Note>
 
-If you receive a `Received invalid response from the server` error when uploading a plugin, the [maximum file size](/administration-guide/configure/environment-configuration-settings#maximum-file-size) configuration setting is likely too small for the plugin bundle. Increase it, and update any proxy settings as needed.
+If you receive a `Received invalid response from the server` error when uploading a plugin, a proxy or load balancer in front of Mattermost is likely rejecting the request because of its size. Increase its request size limit. From Mattermost v12.3, plugin uploads are limited to 1 GiB, or to the [maximum file size](/administration-guide/configure/environment-configuration-settings#maximum-file-size) when that is set higher. To upload a larger plugin bundle, increase the maximum file size.
 
 </Note>
 

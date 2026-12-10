@@ -36,10 +36,6 @@
     "translation": "Thuộc tính tên người dùng không hợp lệ. Phải được thiết lập."
   },
   {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "Lưu giữ tin nhắn phải là một ngày hoặc lâu hơn."
-  },
-  {
     "id": "api.templates.mfa_deactivated_body.info",
     "translation": "Xác thực đa yếu tố đã bị xóa khỏi tài khoản của bạn trên {{.SiteURL}}."
   },
@@ -176,10 +172,6 @@
     "translation": "Không thể thêm người dùng ban đầu vào ảnh hồ sơ mặc định"
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "Tin nhắn xuất ra từ GlobalRelaySettings.SmtpPassword phải được đặt"
-  },
-  {
     "id": "api.admin.saml.failure_save_idp_certificate_file.app_error",
     "translation": "Không thể lưu tệp tin certificate."
   },
@@ -268,10 +260,6 @@
   {
     "id": "api.channel.post_update_channel_displayname_message_and_forget.retrieve_user.error",
     "translation": "Không thể truy xuất người dùng trong khi cập nhật trường kênh DisplayName"
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
-    "translation": "Tin nhắn xuất ra từ GlobalRelaySettings.SmtpPassword phải được đặt"
   },
   {
     "id": "store.sql_command.save.get.app_error",
@@ -3234,10 +3222,6 @@
     "translation": "Không thể đặt mật khẩu trên 72 ký tự do giới hạn của bcrypt."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Tin nhắn được xuất từ GlobalRelaySettings.CustomerType phải được đặt từ 'A9' hoặc 'A10'"
-  },
-  {
     "id": "model.bot.is_valid.username.app_error",
     "translation": "User id không hợp lệ."
   },
@@ -4472,10 +4456,6 @@
   {
     "id": "api.team.remove_user_from_team.removed",
     "translation": "%v đã được gỡ khỏi kênh"
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
-    "translation": "Tin nhắn xuất từ ExportFormat được đặt từ 'globalrelay', nhưng GlobalRelaySettings đang thiếu"
   },
   {
     "id": "api.command_me.hint",

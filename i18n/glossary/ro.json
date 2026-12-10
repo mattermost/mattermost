@@ -548,5 +548,9 @@
   "message options": {
     "target": "opțiuni pentru mesaj",
     "note": "Feminine plural; as a label \"Opțiuni pentru mesaj\", articulated \"opțiunile pentru mesaj\". No precedent; built like the catalog's \"Acțiuni pentru mesaj\" (message actions) with its \"opțiuni\". Keep the two menus distinct: this one is the composer + menu."
+  },
+  "revoke": {
+    "target": "a revoca",
+    "note": "Button 'Revocă'. Not 'Anulează' (Cancel)."
   }
 }

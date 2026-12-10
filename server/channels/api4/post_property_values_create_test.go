@@ -494,8 +494,8 @@ func TestCreatePostWithPropertyValues(t *testing.T) {
 					Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
 				},
 				Grants: []model.Grant{{
-					Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
-					Allow:    []string{model.PropertyActionValueWrite},
+					Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id,
+					Allow: []string{model.PropertyActionValueWrite},
 				}},
 			},
 		}, false, "")

@@ -52,25 +52,25 @@ func TestPluginPublicKeys(t *testing.T) {
 	fileReader, err := os.Open(filepath.Join(path, publicKeyFilename))
 	require.NoError(t, err)
 	defer fileReader.Close()
-	appErr := th.App.AddPublicKey(publicKeyFilename, fileReader)
-	require.Nil(t, appErr)
-	file, appErr := th.App.GetPublicKey(publicKeyFilename)
-	require.Nil(t, appErr)
+	err = th.App.AddPublicKey(publicKeyFilename, fileReader)
+	require.NoError(t, err)
+	file, err := th.App.GetPublicKey(publicKeyFilename)
+	require.NoError(t, err)
 	require.Equal(t, publicKey, file)
-	_, appErr = th.App.GetPublicKey("wrong file name")
-	require.NotNil(t, appErr)
-	_, appErr = th.App.GetPublicKey("wrong-file-name.plugin.gpg")
-	require.NotNil(t, appErr)
+	_, err = th.App.GetPublicKey("wrong file name")
+	require.Error(t, err)
+	_, err = th.App.GetPublicKey("wrong-file-name.plugin.gpg")
+	require.Error(t, err)
 
-	appErr = th.App.DeletePublicKey("wrong file name")
-	require.Nil(t, appErr)
-	appErr = th.App.DeletePublicKey("wrong-file-name.plugin.gpg")
-	require.Nil(t, appErr)
+	err = th.App.DeletePublicKey("wrong file name")
+	require.NoError(t, err)
+	err = th.App.DeletePublicKey("wrong-file-name.plugin.gpg")
+	require.NoError(t, err)
 
-	appErr = th.App.DeletePublicKey(publicKeyFilename)
-	require.Nil(t, appErr)
-	_, appErr = th.App.GetPublicKey(publicKeyFilename)
-	require.NotNil(t, appErr)
+	err = th.App.DeletePublicKey(publicKeyFilename)
+	require.NoError(t, err)
+	_, err = th.App.GetPublicKey(publicKeyFilename)
+	require.Error(t, err)
 }
 
 func TestVerifySignature(t *testing.T) {
@@ -211,8 +211,8 @@ func TestVerifyPluginMFIFeatureFlag(t *testing.T) {
 			cfg.FeatureFlags.EnableMFIPluginSignaturePublicKey = false
 		})
 
-		appErr := th.App.AddPublicKey("mfi-admin-key.asc", bytes.NewReader(mfiPluginPublicKey))
-		require.Nil(t, appErr)
+		err := th.App.AddPublicKey("mfi-admin-key.asc", bytes.NewReader(mfiPluginPublicKey))
+		require.NoError(t, err)
 
 		pluginFile, signatureFile := openPluginAndSignature(t, "testplugin-mfi.tar.gz", "testplugin-mfi.tar.gz.asc")
 		require.Nil(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))

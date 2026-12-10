@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, defineMessages, injectIntl} from 'react-intl';
+import {defineMessage, defineMessages} from 'react-intl';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 
 import {Posts} from 'mattermost-redux/constants';
@@ -11,6 +11,7 @@ import {secureGetFromRecord} from 'mattermost-redux/utils/post_utils';
 import Markdown from 'components/markdown';
 
 import type {KindMessages} from 'utils/channel_kind';
+import {injectIntl} from 'utils/inject_intl';
 import type {TextFormattingOptions} from 'utils/text_formatting';
 
 import type {ChannelKind} from 'types/store/plugins';
