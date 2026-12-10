@@ -24,9 +24,10 @@ func eolDate(year int, month time.Month, day int) time.Time {
 
 // releaseLifecycles is newest first, like versions. It ends at the oldest ESR still supported
 // when the table was written, so every line below it had ended. Lines in versions newer than
-// the first entry are projected as regular releases on the monthly cadence, so the release
-// pipeline can add a version without an entry. Add one before the line ships when it is an ESR
-// or its EOL date is off the cadence, and correct a projected date by adding its line here.
+// the newest regular release with no entry here are projected as regular releases on the
+// monthly cadence, so the release pipeline can add a version without an entry. Add one before
+// the line ships when it is an ESR or its EOL date is off the cadence, and correct a projected
+// date by adding its line here.
 // Source: https://docs.mattermost.com/product-overview/mattermost-server-releases.html
 var releaseLifecycles = []ReleaseLifecycle{
 	{MajorMinor: "12.3", EOLDate: eolDate(2027, time.April, 15)},
@@ -52,21 +53,24 @@ var releaseLifecycles = []ReleaseLifecycle{
 var projectedReleaseLifecycles = projectReleaseLifecycles(releaseLifecycles, versions)
 
 // ReleaseLifecycles returns a copy of the release lifecycle table, newest first, including the
-// projected entries for lines newer than the table.
+// projected entries for lines missing from it.
 func ReleaseLifecycles() []ReleaseLifecycle {
 	return slices.Clone(projectedReleaseLifecycles)
 }
 
-// projectReleaseLifecycles prepends an entry for each line in versions newer than table's first
-// entry. Regular releases ship monthly, so each line's EOL date is one month after the line
-// before it, counted from table's newest regular release.
+// projectReleaseLifecycles adds an entry for each line in versions newer than table's newest
+// regular release that has no entry, keeping the result newest first. Regular releases ship
+// monthly, so each line's EOL date is one month after the line before it, counted from that
+// regular release.
 func projectReleaseLifecycles(table []ReleaseLifecycle, versions []string) []ReleaseLifecycle {
 	baseIndex := slices.IndexFunc(table, func(l ReleaseLifecycle) bool { return !l.ESR })
 	if baseIndex == -1 {
 		return slices.Clone(table)
 	}
-	newest := table[0].MajorMinor
 	base := table[baseIndex]
+	hasEntry := func(line string) bool {
+		return slices.ContainsFunc(table, func(l ReleaseLifecycle) bool { return l.MajorMinor == line })
+	}
 
 	var lines []string
 	for _, version := range versions {
@@ -78,19 +82,21 @@ func projectReleaseLifecycles(table []ReleaseLifecycle, versions []string) []Rel
 	}
 	slices.SortFunc(lines, compareMajorMinor)
 
-	var projected []ReleaseLifecycle
+	result := slices.Clone(table)
 	for i, line := range lines {
-		if compareMajorMinor(line, newest) <= 0 {
+		if hasEntry(line) {
 			continue
 		}
-		projected = append(projected, ReleaseLifecycle{
+		result = append(result, ReleaseLifecycle{
 			MajorMinor: line,
 			EOLDate:    base.EOLDate.AddDate(0, i+1, 0),
 		})
 	}
-	slices.Reverse(projected)
+	slices.SortStableFunc(result, func(a, b ReleaseLifecycle) int {
+		return compareMajorMinor(b.MajorMinor, a.MajorMinor)
+	})
 
-	return append(projected, table...)
+	return result
 }
 
 func compareMajorMinor(a, b string) int {

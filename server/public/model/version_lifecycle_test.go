@@ -81,6 +81,15 @@ func TestProjectReleaseLifecycles(t *testing.T) {
 		assert.Equal(t, withESR, projected[1:])
 	})
 
+	t.Run("keeps projecting a line below an explicit ESR", func(t *testing.T) {
+		esr := ReleaseLifecycle{MajorMinor: "12.5", EOLDate: eolDate(2028, time.March, 15), ESR: true}
+		projected := projectReleaseLifecycles(append([]ReleaseLifecycle{esr}, table...), []string{"12.5.0", "12.4.0", "12.3.0"})
+		assert.Equal(t, append([]ReleaseLifecycle{
+			esr,
+			{MajorMinor: "12.4", EOLDate: eolDate(2027, time.May, 15)},
+		}, table...), projected)
+	})
+
 	t.Run("a version added without an entry is covered", func(t *testing.T) {
 		newest, _, _ := SplitVersion(releaseLifecycles[0].MajorMinor)
 		next := fmt.Sprintf("%d.0.0", newest+1)
