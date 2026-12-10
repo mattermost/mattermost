@@ -209,6 +209,12 @@ type FeatureFlags struct {
 	// extension values are rejected, and frames from unauthenticated connections
 	// are not passed to plugins.
 	WebSocketFrameLimits bool
+
+	// FEATURE_FLAG_REMOVAL: ContentTypeHeaderLimit - Remove this kill switch once
+	// the bound on the Content-Type header is proven in production (MM-72884).
+	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
+	// 431 before any handler parses it.
+	ContentTypeHeaderLimit bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -288,6 +294,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.SamlResponseXMLLimits = true
 
 	f.WebSocketFrameLimits = true
+
+	f.ContentTypeHeaderLimit = true
 }
 
 // isValid rejects feature flag combinations that are no longer supported.
