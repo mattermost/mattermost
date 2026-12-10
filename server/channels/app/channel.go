@@ -111,11 +111,13 @@ func (a *App) JoinDefaultChannels(rctx request.CTX, teamID string, user *model.U
 
 		a.invalidateCacheForChannelMembers(channel.Id)
 
-		message := model.NewWebSocketEvent(model.WebsocketEventUserAdded, "", channel.Id, "", nil, "")
-		message.Add("user_id", user.Id)
-		message.Add("team_id", channel.TeamId)
-		a.setupBroadcastHookForChannelReadAccess(channel.Id, message)
-		a.Publish(message)
+		if !channel.HiddenFromChannelList {
+			message := model.NewWebSocketEvent(model.WebsocketEventUserAdded, "", channel.Id, "", nil, "")
+			message.Add("user_id", user.Id)
+			message.Add("team_id", channel.TeamId)
+			a.setupBroadcastHookForChannelReadAccess(channel.Id, message)
+			a.Publish(message)
+		}
 	}
 
 	if len(adminChannels) > 0 {
@@ -213,6 +215,10 @@ func (a *App) CreateChannelWithUserAndPropertyValues(rctx request.CTX, channel *
 	rchannel, err := a.CreateChannel(rctx, channel, true, propertyValues...)
 	if err != nil {
 		return nil, err
+	}
+
+	if channel.HiddenFromChannelList {
+		return rchannel, nil
 	}
 
 	a.addChannelToDefaultCategory(rctx, userID, channel)
@@ -866,6 +872,9 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 			return nil, channelErr
 		}
 	}
+
+	// HiddenFromChannelList can only be set when the channel is created.
+	channel.HiddenFromChannelList = oldChannel.HiddenFromChannelList
 
 	_, err := a.Srv().Store().Channel().Update(rctx, channel)
 	if err != nil {
@@ -2164,7 +2173,7 @@ func (a *App) AddUserToChannel(rctx request.CTX, user *model.User, channel *mode
 		return nil, err
 	}
 
-	if channel.IsSpace() {
+	if channel.IsSpace() || channel.HiddenFromChannelList {
 		return newMember, nil
 	}
 
@@ -3025,6 +3034,10 @@ func (a *App) JoinChannel(rctx request.CTX, channel *model.Channel, userID strin
 }
 
 func (a *App) postJoinChannelMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	message := fmt.Sprintf(i18n.T("api.channel.join_channel.post_and_forget"), user.Username)
 	postType := model.PostTypeJoinChannel
 
@@ -3131,6 +3144,10 @@ func (a *App) LeaveChannel(rctx request.CTX, channelID string, userID string) *m
 }
 
 func (a *App) postLeaveChannelMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	post := &model.Post{
 		ChannelId: channel.Id,
 		// Message here embeds `@username`, not just `username`, to ensure that mentions
@@ -3152,6 +3169,10 @@ func (a *App) postLeaveChannelMessage(rctx request.CTX, user *model.User, channe
 }
 
 func (a *App) PostAddToChannelMessage(rctx request.CTX, user *model.User, addedUser *model.User, channel *model.Channel, postRootId string) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	message := fmt.Sprintf(i18n.T("api.channel.add_member.added"), addedUser.Username, user.Username)
 	postType := model.PostTypeAddToChannel
 
@@ -3203,6 +3224,10 @@ func (a *App) postAddToTeamMessage(rctx request.CTX, user *model.User, addedUser
 }
 
 func (a *App) postRemoveFromChannelMessage(rctx request.CTX, removerUserId string, removedUser *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	messageUserId := removerUserId
 	if messageUserId == "" {
 		systemBot, err := a.GetSystemBot(rctx)
@@ -3394,7 +3419,6 @@ func (a *App) RemoveUserFromChannel(rctx request.CTX, userIDToRemove string, rem
 }
 
 func (a *App) GetNumberOfChannelsOnTeam(rctx request.CTX, teamID string) (int, *model.AppError) {
-	// Get total number of channels on current team
 	list, err := a.Srv().Store().Channel().GetTeamChannels(teamID)
 	if err != nil {
 		var nfErr *store.ErrNotFound
@@ -3405,7 +3429,13 @@ func (a *App) GetNumberOfChannelsOnTeam(rctx request.CTX, teamID string) (int, *
 			return 0, model.NewAppError("GetNumberOfChannelsOnTeam", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
-	return len(list), nil
+	count := 0
+	for _, ch := range list {
+		if !ch.HiddenFromChannelList {
+			count++
+		}
+	}
+	return count, nil
 }
 
 func (a *App) SetActiveChannel(rctx request.CTX, userID string, channelID string) *model.AppError {
@@ -5097,6 +5127,10 @@ func (a *App) GetRecommendedPublicChannelsForUser(rctx request.CTX, userID, team
 }
 
 func (a *App) addChannelToDefaultCategory(rctx request.CTX, userID string, channel *model.Channel) {
+	if channel.HiddenFromChannelList {
+		return
+	}
+
 	// Add channel to default category if specified
 	if channel.DefaultCategoryName != "" && *a.Config().TeamSettings.EnableChannelCategorySorting {
 		// Get user's categories for this team

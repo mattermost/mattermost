@@ -226,6 +226,14 @@ components:
           format: int64
         creator_id:
           type: string
+        hidden_from_channel_list:
+          description: >-
+            Whether the channel is left out of channel lists, the sidebar,
+            browse, autocomplete and channel search. Only plugins can set it,
+            when they create an open or private channel; the REST API ignores
+            it on create, update and patch.
+          type: boolean
+          readOnly: true
     ChannelStats:
       type: object
       properties:

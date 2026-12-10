@@ -158,6 +158,7 @@ func (s SearchPostStore) searchPostsForUserByEngine(engine searchengine.SearchEn
 	userChannels, err2 := s.rootStore.Channel().GetChannels(teamId, userId,
 		&model.ChannelSearchOpts{
 			IncludeDeleted: paramsList[0].IncludeDeletedChannels,
+			IncludeHidden:  true,
 			LastDeleteAt:   0,
 		})
 	if err2 != nil {
