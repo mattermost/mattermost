@@ -394,7 +394,30 @@ describe('check_changes.mjs on a run master has moved past', () => {
         repo.git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'merge', '-q', '--no-edit', 'master');
         const r = repo.run('check_changes.mjs', '--upstream', 'master');
         assert.equal(r.status, 1);
-        assert.match(r.stderr, /If its target branch has moved on since the run planned, rebuild the branch from the target/);
+        assert.match(r.stderr, /If its target branch has moved on since the run planned, run the translate-i18n skill again on the merged branch/);
+    });
+
+    test('passes the merge once a fresh run translates only what master added', () => {
+        const delta = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        try {
+            const plan = repo.run('plan_translations.mjs', delta, '--upstream', 'master');
+            assert.equal(plan.status, 0, plan.stderr);
+
+            const todo = JSON.parse(fs.readFileSync(path.join(delta, 'remaining', 'ru', '01.json'), 'utf8'));
+            assert.deepEqual(Object.keys(todo.webapp), ['app.later']);
+            assert.equal(todo.server, undefined);
+            fs.mkdirSync(path.dirname(path.join(delta, todo.answers)), {recursive: true});
+            fs.writeFileSync(path.join(delta, todo.answers), JSON.stringify({webapp: {'app.later': 'Попробовать позже'}}));
+            const finalize = repo.run('finalize.mjs', delta, '--no-verify');
+            assert.equal(finalize.status, 0, finalize.stdout + finalize.stderr);
+            repo.commit('Translate the strings master added');
+
+            const r = repo.run('check_changes.mjs', '--upstream', 'master');
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+            assert.match(r.stdout, /checked as a translation run/);
+        } finally {
+            fs.rmSync(delta, {recursive: true, force: true});
+        }
     });
 
     test('passes the run rebuilt from master, which translates only what master added', () => {

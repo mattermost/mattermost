@@ -263,7 +263,7 @@ function checkRun() {
                 continue;
             }
             if (to !== base && isAncestor(root, to, base)) {
-                fail(`${BASELINE}: ${surface}/${locale} moved to ${to}, but a run moves it to its base, ${base}. If its target branch has moved on since the run planned, rebuild the branch from the target and finalize again; the translate-i18n skill's "Refreshing a run" says how`);
+                fail(`${BASELINE}: ${surface}/${locale} moved to ${to}, but a run moves it to its base, ${base}. If its target branch has moved on since the run planned, run the translate-i18n skill again on the merged branch to translate what the target added; its "Refreshing a run" says how`);
                 continue;
             }
             if (to !== base) {
