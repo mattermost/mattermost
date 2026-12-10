@@ -25,8 +25,9 @@
     width: 100%;
 }
 
-// Pushes the other buttons to the right edge; stacked below 700px the full-width buttons leave it no room to act.
-.PasskeyEnrollmentPage__skip {
+// Pushes the buttons after Skip to the right edge; a lone Skip (an error that ends the page) stays centered.
+// Stacked below 700px, the full-width buttons leave the margin no room to act.
+.PasskeyEnrollmentPage__skip:not(:last-child) {
     margin-right: auto;
 }
 
