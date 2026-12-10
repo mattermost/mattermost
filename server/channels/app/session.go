@@ -284,22 +284,24 @@ func (a *App) sendMobileWipeSignal(rctx request.CTX, sessions ...*model.Session)
 
 func (a *App) RevokeAllSessions(rctx request.CTX, userID string) *model.AppError {
 	sessions, err := a.ch.srv.platform.RevokeAllSessions(rctx, userID)
-	if err != nil {
-		switch {
-		case errors.Is(err, platform.GetSessionError):
-			return model.NewAppError("RevokeAllSessions", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		case errors.Is(err, platform.DeleteSessionError):
-			return model.NewAppError("RevokeAllSessions", "app.session.remove.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		default:
-			return model.NewAppError("RevokeAllSessions", "app.session.remove.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
+	// Sessions come back with an error once their rows are gone, so notify their devices
+	// either way: a retry can't find them again.
+	if len(sessions) > 0 {
+		a.Srv().Go(func() {
+			a.sendMobileWipeSignal(rctx, sessions...)
+		})
 	}
 
-	a.Srv().Go(func() {
-		a.sendMobileWipeSignal(rctx, sessions...)
-	})
-
-	return nil
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, platform.GetSessionError):
+		return model.NewAppError("RevokeAllSessions", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	case errors.Is(err, platform.DeleteTokenError):
+		return model.NewAppError("RevokeAllSessions", "app.oauth.remove_access_data.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	default:
+		return model.NewAppError("RevokeAllSessions", "app.session.remove.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
 }
 
 func (a *App) AddSessionToCache(session *model.Session) {
