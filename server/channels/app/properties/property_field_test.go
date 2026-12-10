@@ -4596,6 +4596,18 @@ func TestUpdatePropertyFieldPreHooksSeeStoredObjectType(t *testing.T) {
 		assert.Equal(t, []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypeChannel}, seen)
 	})
 
+	t.Run("a conditional update also replaces a submitted type before the hooks run", func(t *testing.T) {
+		a, b := newChannelField(t), newChannelField(t)
+
+		seen = nil
+		_, _, _, err := th.service.UpdatePropertyFieldsIfUnchanged(th.Context, groupID, []*model.PropertyField{
+			submitted(a, model.PropertyFieldObjectTypeUser),
+			submitted(b, model.PropertyFieldObjectTypeSystem),
+		}, map[string]int64{a.ID: a.UpdateAt, b.ID: b.UpdateAt})
+		require.NoError(t, err)
+		assert.Equal(t, []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypeChannel}, seen)
+	})
+
 	t.Run("an empty type reaches the hooks and the version check still refuses it", func(t *testing.T) {
 		a := newChannelField(t)
 		requireMismatch := func(t *testing.T, err error) {

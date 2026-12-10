@@ -9887,10 +9887,6 @@
     "translation": "Kunne ikke konvertere en værdi fra jobbets datafelt."
   },
   {
-    "id": "ent.message_export.run_export.app_error",
-    "translation": "Kunne ikke vælge meddelelseseksportdata."
-  },
-  {
     "id": "ent.migration.migratetoldap.duplicate_field",
     "translation": "Kan ikke migrere AD/LDAP-brugere med det angivne felt. Duplikeret post registreret. Fjern venligst alle dubletter og prøv igen."
   },
@@ -11123,48 +11119,8 @@
     "translation": "Ugyldigt maksimalt antal brugere pr. team for teamindstillinger. Skal være 0 (ubegrænset) eller et positivt tal."
   },
   {
-    "id": "model.config.is_valid.message_export.batch_size.app_error",
-    "translation": "BatchSize for meddelelseseksportjob skal være et positivt heltal."
-  },
-  {
-    "id": "model.config.is_valid.message_export.daily_runtime.app_error",
-    "translation": "DailyRuntime for meddelelseseksportjob skal være et 24-timers tidsstempel i formatet HH:MM."
-  },
-  {
-    "id": "model.config.is_valid.message_export.enable.app_error",
-    "translation": "EnableExport-indstillingen for meddelelseseksportjob skal enten være true eller false."
-  },
-  {
-    "id": "model.config.is_valid.message_export.export_from.app_error",
-    "translation": "ExportFromTimestamp for meddelelseseksportjob skal være et tidsstempel (angivet i sekunder siden unix epoch). Kun meddelelser sendt efter dette tidsstempel vil blive eksporteret."
-  },
-  {
-    "id": "model.config.is_valid.message_export.export_type.app_error",
-    "translation": "ExportFormat for meddelelseseksportjob skal være en af 'actiance', 'csv' eller 'globalrelay'."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
-    "translation": "ExportFormat for meddelelseseksportjob er sat til 'globalrelay', men GlobalRelaySettings mangler."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "GlobalRelaySettings.CustomerType for meddelelseseksport skal sættes til enten 'A9', 'A10' eller 'CUSTOM'."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.customer_type_custom.app_error",
     "translation": "Hvis GlobalRelaySettings.CustomerType er 'CUSTOM', skal GlobalRelaySettings.CustomSMTPServerName og GlobalRelaySettings.CustomSMTPPort angives."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
-    "translation": "GlobalRelaySettings.EmailAddress for meddelelseseksportjob skal sættes til en gyldig e-mailadresse."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "GlobalRelaySettings.SmtpPassword for meddelelseseksportjob skal angives."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
-    "translation": "GlobalRelaySettings.SmtpUsername for meddelelseseksportjob skal angives."
   },
   {
     "id": "model.config.is_valid.metrics_client_side_user_id.app_error",
@@ -16411,13 +16367,6 @@
   {
     "id": "app.admin.test_email.send_failure",
     "translation": "Kunne ikke sende test-e-mailen: {{.Error}}"
-  },
-  {
-    "id": "app.notify_expiring_access_tokens.bot_dm_days",
-    "translation": {
-      "one": "Det personlige adgangstoken \"{{.Description}}\" for botkontoen @{{.BotUsername}} udløber om {{.Days}} dag eller mindre. Åbn **Integrationer > Bot-konti** for at generere det på ny, før det holder op med at virke.",
-      "other": "Det personlige adgangstoken \"{{.Description}}\" for botkontoen @{{.BotUsername}} udløber om {{.Days}} dage eller mindre. Åbn **Integrationer > Bot-konti** for at generere det på ny, før det holder op med at virke."
-    }
   },
   {
     "id": "app.notify_expiring_access_tokens.dm_days",
