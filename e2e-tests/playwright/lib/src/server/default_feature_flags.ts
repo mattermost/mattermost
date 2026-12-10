@@ -15,6 +15,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     CloudIPFiltering: 'false',
     ConsumePostHook: 'false',
     ContentFlagging: 'true',
+    ContentTypeHeaderLimit: 'true',
     CustomProfileAttributes: 'true',
     DeprecateCloudFree: 'false',
     EnableAIPluginBridge: 'false',
