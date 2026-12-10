@@ -828,57 +828,64 @@ func TestMigratePassword(t *testing.T) {
 	})
 }
 
-func TestDecoyPasswordLimiter(t *testing.T) {
+func TestPasswordCheckLimiter(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	t.Run("runs while a slot is free", func(t *testing.T) {
-		limiter := make(decoyPasswordLimiter, 1)
+		limiter := make(passwordCheckLimiter, 1)
 
 		for range 3 {
 			ran := false
-			require.True(t, limiter.tryRun(func() { ran = true }))
+			limiter.run(func() { ran = true })
 			require.True(t, ran)
 		}
 	})
 
-	t.Run("skips without waiting when every slot is in use", func(t *testing.T) {
-		limiter := make(decoyPasswordLimiter, 2)
+	t.Run("waits for a slot when every slot is in use", func(t *testing.T) {
+		limiter := make(passwordCheckLimiter, 1)
 		release := make(chan struct{})
-		started := make(chan struct{}, 2)
+		started := make(chan struct{})
 
 		var wg sync.WaitGroup
-		for range 2 {
-			wg.Go(func() {
-				limiter.tryRun(func() {
-					started <- struct{}{}
-					<-release
-				})
+		wg.Go(func() {
+			limiter.run(func() {
+				close(started)
+				<-release
 			})
-		}
-		<-started
+		})
 		<-started
 
-		ran := false
-		require.False(t, limiter.tryRun(func() { ran = true }))
-		require.False(t, ran)
+		done := make(chan struct{})
+		wg.Go(func() {
+			limiter.run(func() {})
+			close(done)
+		})
+
+		select {
+		case <-done:
+			require.Fail(t, "ran while every slot was in use")
+		case <-time.After(50 * time.Millisecond):
+		}
 
 		close(release)
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "did not run once a slot was free")
+		}
 		wg.Wait()
-
-		require.True(t, limiter.tryRun(func() { ran = true }))
-		require.True(t, ran)
 	})
 
-	t.Run("never exceeds its capacity", func(t *testing.T) {
+	t.Run("runs every call without exceeding its capacity", func(t *testing.T) {
 		const capacity = 3
-		limiter := make(decoyPasswordLimiter, capacity)
+		limiter := make(passwordCheckLimiter, capacity)
 
 		var mu sync.Mutex
 		var running, peak, ran int
 		var wg sync.WaitGroup
 		for range 50 {
 			wg.Go(func() {
-				limiter.tryRun(func() {
+				limiter.run(func() {
 					mu.Lock()
 					running++
 					ran++
@@ -896,13 +903,12 @@ func TestDecoyPasswordLimiter(t *testing.T) {
 		wg.Wait()
 
 		require.LessOrEqual(t, peak, capacity)
-		require.Positive(t, ran)
+		require.Equal(t, 50, ran)
 	})
 }
 
-func TestDecoyPasswordSlots(t *testing.T) {
+func TestPasswordCheckSlots(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	require.GreaterOrEqual(t, cap(decoyPasswordSlots), 2)
-	require.Less(t, cap(decoyPasswordSlots), max(3, runtime.NumCPU()))
+	require.Equal(t, max(2, runtime.NumCPU()/2), cap(passwordCheckSlots))
 }
