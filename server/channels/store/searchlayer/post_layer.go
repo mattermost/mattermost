@@ -152,7 +152,13 @@ func (s SearchPostStore) searchPostsForUserByEngine(engine searchengine.SearchEn
 		return nil, err
 	}
 
-	userChannels, err2 := s.rootStore.searchChannelsForUser(paramsList, userId, teamId)
+	// We only allow the user to search in channels they are a member of.
+	userChannels, err2 := s.rootStore.Channel().GetChannels(teamId, userId,
+		&model.ChannelSearchOpts{
+			IncludeDeleted: paramsList[0].IncludeDeletedChannels,
+			IncludeHidden:  true,
+			LastDeleteAt:   0,
+		})
 	if err2 != nil {
 		return nil, err2
 	}
