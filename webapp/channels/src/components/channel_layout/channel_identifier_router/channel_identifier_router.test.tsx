@@ -110,4 +110,66 @@ describe('components/channel_layout/ChannelIdentifierRouter', () => {
         jest.runOnlyPendingTimers();
         expect(getHistory().replace).toHaveBeenLastCalledWith('/team1/channel/identifier1');
     });
+
+    test('should cancel pending permalink cleanup when postid is removed from the route', () => {
+        const permalinkProps = {
+            ...baseProps,
+            match: {
+                isExact: false,
+                params: {
+                    identifier: 'identifier',
+                    team: 'team',
+                    path: '/path',
+                    postid: 'abcd',
+                },
+                path: '/team/channel/identifier/abcd',
+                url: '/team/channel/identifier/abcd',
+            },
+        };
+        const subpathProps = {
+            ...baseProps,
+            match: {
+                isExact: false,
+                params: {
+                    identifier: 'identifier',
+                    team: 'team',
+                    path: '/path',
+                    subpath: 'pages/a',
+                },
+                path: '/team/channel/identifier/pages/a',
+                url: '/team/channel/identifier/pages/a',
+            },
+        };
+
+        const {rerender} = render(<ChannelIdentifierRouter {...permalinkProps}/>);
+        rerender(<ChannelIdentifierRouter {...subpathProps}/>);
+
+        jest.runAllTimers();
+        expect(getHistory().replace).not.toHaveBeenCalled();
+        expect(baseProps.actions.onChannelByIdentifierEnter).toHaveBeenCalledTimes(1);
+    });
+
+    test('should reschedule permalink cleanup with the new url when postid changes', () => {
+        const makeProps = (postid: string) => ({
+            ...baseProps,
+            match: {
+                isExact: false,
+                params: {
+                    identifier: 'identifier',
+                    team: 'team',
+                    path: '/path',
+                    postid,
+                },
+                path: `/team/channel/identifier/${postid}`,
+                url: `/team/channel/identifier/${postid}`,
+            },
+        });
+
+        const {rerender} = render(<ChannelIdentifierRouter {...makeProps('abcd')}/>);
+        rerender(<ChannelIdentifierRouter {...makeProps('efgh')}/>);
+
+        jest.runAllTimers();
+        expect(getHistory().replace).toHaveBeenCalledTimes(1);
+        expect(getHistory().replace).toHaveBeenLastCalledWith('/team/channel/identifier');
+    });
 });

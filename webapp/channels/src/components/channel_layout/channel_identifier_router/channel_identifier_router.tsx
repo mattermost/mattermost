@@ -14,6 +14,7 @@ export type Match = match<{
     identifier: string;
     team: string;
     postid?: string;
+    subpath?: string;
     path: string;
 }>;
 
@@ -43,6 +44,9 @@ export default class ChannelIdentifierRouter extends React.PureComponent<Props> 
             this.props.match.params.identifier !== prevProps.match.params.identifier) {
             clearTimeout(this.replaceUrlTimeout);
             this.props.actions.onChannelByIdentifierEnter(this.props);
+            this.replaceUrlIfPermalink();
+        } else if (this.props.match.params.postid !== prevProps.match.params.postid) {
+            clearTimeout(this.replaceUrlTimeout);
             this.replaceUrlIfPermalink();
         }
     }

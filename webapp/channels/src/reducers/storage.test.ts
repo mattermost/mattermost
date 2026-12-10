@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {REHYDRATE} from 'redux-persist';
+
 import storageReducer from 'reducers/storage';
 
 import {StorageTypes} from 'utils/constants';
@@ -132,5 +134,21 @@ describe('Reducers.Storage', () => {
             },
         );
         expect(nextState.storage).toEqual({test: '456', test2: '789'});
+    });
+
+    it('REHYDRATE applies a collapsed value from another tab over an expanded key', () => {
+        const key = 'channel_sidebar_sub_item_expanded_user_team_channel_item';
+        const state = {
+            storage: {[key]: {value: true, timestamp: new Date(1000)}, _persist: {version: 1, rehydrated: true}},
+            initialized: true,
+        } as ReducerState;
+
+        const nextState = storageReducer(state, {
+            type: REHYDRATE,
+            key: 'storage',
+            payload: {[key]: {value: false, timestamp: new Date(2000).toISOString()}},
+        });
+
+        expect(nextState.storage[key]).toEqual({value: false, timestamp: new Date(2000)});
     });
 });
