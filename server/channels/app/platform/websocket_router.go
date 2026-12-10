@@ -63,6 +63,11 @@ func (wr *WebSocketRouter) ServeWebSocket(conn *WebConn, r *model.WebSocketReque
 			conn.WebSocket.Close()
 			return
 		}
+		if session.IsScoped() {
+			conn.Platform.Log().Debug("Rejecting websocket authentication with a scoped session", mlog.String("user_id", session.UserId))
+			conn.WebSocket.Close()
+			return
+		}
 		// Must happen before HubRegister (and before binding the session on conn):
 		// broadcast hooks read these without locking, and device ID consistency
 		// enforcement may revoke the session.
