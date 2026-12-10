@@ -238,12 +238,14 @@ export default class Bot extends React.PureComponent<Props, State> {
         this.setState({confirmingId: id});
     };
 
-    revokeTokenConfirmed = (): void => {
-        this.props.actions.revokeUserAccessToken(this.state.confirmingId);
-        if (this.state.creatingTokenState === 'CREATED' && this.state.token.id === this.state.confirmingId) {
+    revokeTokenConfirmed = async (): Promise<void> => {
+        const tokenId = this.state.confirmingId;
+        this.closeConfirm();
+
+        const {error} = await this.props.actions.revokeUserAccessToken(tokenId);
+        if (!error && this.state.creatingTokenState === 'CREATED' && this.state.token.id === tokenId) {
             this.closeCreateToken();
         }
-        this.closeConfirm();
     };
 
     closeConfirm = (): void => {

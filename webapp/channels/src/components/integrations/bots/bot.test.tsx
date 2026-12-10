@@ -16,7 +16,7 @@ describe('components/integrations/bots/Bot', () => {
         disableBot: jest.fn().mockResolvedValue({data: true}),
         enableBot: jest.fn().mockResolvedValue({data: true}),
         createUserAccessToken: jest.fn(),
-        revokeUserAccessToken: jest.fn(),
+        revokeUserAccessToken: jest.fn().mockResolvedValue({data: true}),
         enableUserAccessToken: jest.fn(),
         disableUserAccessToken: jest.fn(),
         rotateUserAccessToken: jest.fn(),
@@ -551,8 +551,22 @@ describe('components/integrations/bots/Bot', () => {
             fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
 
             expect(actions.revokeUserAccessToken).toHaveBeenCalledWith('t1');
-            expect(onTokenDismissed).toHaveBeenCalledWith(bot.user_id);
+            await waitFor(() => expect(onTokenDismissed).toHaveBeenCalledWith(bot.user_id));
             expect(screen.queryByText(/kept-secret/)).not.toBeInTheDocument();
+        });
+
+        it('keeps the token when deleting it fails', async () => {
+            actions.revokeUserAccessToken.mockResolvedValueOnce({error: new Error('failed')});
+            const onTokenDismissed = jest.fn();
+            const accessTokens = {t1: secretToken('kept-secret')};
+            renderWithContext(element({accessTokens, createdToken: secretToken('kept-secret'), onTokenDismissed}));
+
+            fireEvent.click(document.getElementById('t1_delete')!);
+            fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
+
+            await waitFor(() => expect(actions.revokeUserAccessToken).toHaveBeenCalledWith('t1'));
+            expect(onTokenDismissed).not.toHaveBeenCalled();
+            expect(screen.getByText(/kept-secret/)).toBeVisible();
         });
 
         it('keeps the token when another token is deleted', async () => {
