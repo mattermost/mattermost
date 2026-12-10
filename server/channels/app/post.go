@@ -171,9 +171,9 @@ func (a *App) deduplicateCreatePost(rctx request.CTX, post *model.Post) (foundPo
 	return actualPost, nil
 }
 
-// removeObjectReplacementCharacters strips U+FFFC from the message before mentions, hashtags
+// stripPostObjectReplacementCharacters strips U+FFFC from the message before mentions, hashtags
 // and plugin hooks read it, and reports whether the message contained nothing else.
-func removeObjectReplacementCharacters(post *model.Post) bool {
+func stripPostObjectReplacementCharacters(post *model.Post) bool {
 	stripped := model.RemoveObjectReplacementCharacters(post.Message)
 	onlyObjectReplacementCharacters := post.Message != "" && stripped == ""
 	post.Message = stripped
@@ -181,7 +181,7 @@ func removeObjectReplacementCharacters(post *model.Post) bool {
 }
 
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
-	if removeObjectReplacementCharacters(post) && len(post.FileIds) == 0 {
+	if stripPostObjectReplacementCharacters(post) && len(post.FileIds) == 0 {
 		return nil, false, model.NewAppError("CreatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -1014,7 +1014,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	}
 
 	receivedUpdatedPost.SanitizeProps()
-	onlyObjectReplacementCharacters := removeObjectReplacementCharacters(receivedUpdatedPost)
+	onlyObjectReplacementCharacters := stripPostObjectReplacementCharacters(receivedUpdatedPost)
 
 	// Read the row we are about to mutate from master. The post may have been written
 	// milliseconds ago, so a replica that has not caught up yet would report it missing
