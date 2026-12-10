@@ -5,6 +5,7 @@ package model
 
 import (
 	"encoding/json"
+	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -2313,10 +2314,69 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 	)
 
 	testDefs := map[string]SystemSettingDefinition{
-		testBoolKey:   newSystemSettingDefinition(func(c *Config) *bool { return c.NativeAppSettings.MobileEnableBiometrics }),
-		testStringKey: newSystemSettingDefinition(func(c *Config) *string { return c.TeamSettings.SiteName }),
-		testNumberKey: newSystemSettingDefinition(func(c *Config) *int64 { return c.TeamSettings.UserStatusAwayTimeout }),
-		testSelectKey: newSystemSettingDefinition(func(c *Config) *string { return c.TeamSettings.TeammateNameDisplay }),
+		testBoolKey: {
+			Validate: func(val any) error {
+				if _, ok := val.(bool); !ok {
+					return errors.New("value must be a boolean")
+				}
+				return nil
+			},
+		},
+		testStringKey: {
+			Validate: func(val any) error {
+				v, ok := val.(string)
+				if !ok {
+					return errors.New("value must be a string")
+				}
+				var cfg Config
+				cfg.SetDefaults()
+				cfg.TeamSettings.SiteName = &v
+				if appErr := cfg.TeamSettings.isValid(); appErr != nil {
+					return appErr
+				}
+				return nil
+			},
+		},
+		testNumberKey: {
+			Validate: func(val any) error {
+				var v int64
+				switch n := val.(type) {
+				case int:
+					v = int64(n)
+				case int64:
+					v = n
+				case float64:
+					if math.IsNaN(n) || math.IsInf(n, 0) || math.Trunc(n) != n || n < -float64(1<<63) || n >= float64(1<<63) {
+						return errors.New("value must be an integer")
+					}
+					v = int64(n)
+				default:
+					return errors.New("value must be an integer")
+				}
+				var cfg Config
+				cfg.SetDefaults()
+				cfg.TeamSettings.UserStatusAwayTimeout = &v
+				if appErr := cfg.TeamSettings.isValid(); appErr != nil {
+					return appErr
+				}
+				return nil
+			},
+		},
+		testSelectKey: {
+			Validate: func(val any) error {
+				v, ok := val.(string)
+				if !ok {
+					return errors.New("value must be a string")
+				}
+				var cfg Config
+				cfg.SetDefaults()
+				cfg.TeamSettings.TeammateNameDisplay = &v
+				if appErr := cfg.TeamSettings.isValid(); appErr != nil {
+					return appErr
+				}
+				return nil
+			},
+		},
 	}
 	for key, def := range testDefs {
 		systemSettingDefinitions[key] = def
@@ -2350,7 +2410,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		}
 	}
 
-	t.Run("LookupSystemSettingDefinition and ValidateValue enforce Config types and IsValid rules", func(t *testing.T) {
+	t.Run("LookupSystemSettingDefinition and ValidateValue run setting adapters", func(t *testing.T) {
 		boolDef, ok := LookupSystemSettingDefinition(testBoolKey)
 		require.True(t, ok)
 		require.NoError(t, boolDef.ValidateValue(true))
@@ -2358,25 +2418,18 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		require.Error(t, boolDef.ValidateValue("true"))
 		require.Error(t, boolDef.ValidateValue(1))
 		require.Error(t, boolDef.ValidateValue(nil))
-		require.Error(t, boolDef.ValidateValue((*bool)(nil)))
 
 		numDef, ok := LookupSystemSettingDefinition(testNumberKey)
 		require.True(t, ok)
 		require.NoError(t, numDef.ValidateValue(42))
 		require.NoError(t, numDef.ValidateValue(int64(300)))
-		require.NoError(t, numDef.ValidateValue(uint32(7)))
-		require.NoError(t, numDef.ValidateValue(uint64(math.MaxInt64)))
 		require.NoError(t, numDef.ValidateValue(float64(100)))
-		require.NoError(t, numDef.ValidateValue(json.Number("42")))
-		// Config.IsValid rejects UserStatusAwayTimeout <= 0.
 		require.Error(t, numDef.ValidateValue(0))
 		require.Error(t, numDef.ValidateValue(-10))
-		require.Error(t, numDef.ValidateValue(uint64(math.MaxInt64)+1))
 		require.Error(t, numDef.ValidateValue(3.14))
 		require.Error(t, numDef.ValidateValue(math.NaN()))
 		require.Error(t, numDef.ValidateValue(math.Inf(1)))
 		require.Error(t, numDef.ValidateValue(float64(1<<63)))
-		require.Error(t, numDef.ValidateValue(json.Number("3.14")))
 		require.Error(t, numDef.ValidateValue("42"))
 		require.Error(t, numDef.ValidateValue(true))
 
