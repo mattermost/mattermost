@@ -6,6 +6,7 @@ package app
 import (
 	"bytes"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -132,6 +133,13 @@ func TestDownloadFromURL(t *testing.T) {
 
 	t.Run("accepts a body exactly at the limit", func(t *testing.T) {
 		file, cleanup, err := download(t, "/exactly-at-limit")
+		require.NoError(t, err)
+		assert.Len(t, readAndCleanup(t, file, cleanup), maxBytes)
+	})
+
+	t.Run("downloads the body when the limit is the largest int64", func(t *testing.T) {
+		requests.Store(0)
+		file, cleanup, err := th.App.DownloadFromURL(testServer.URL+"/exactly-at-limit", math.MaxInt64)
 		require.NoError(t, err)
 		assert.Len(t, readAndCleanup(t, file, cleanup), maxBytes)
 	})

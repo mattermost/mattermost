@@ -5,6 +5,7 @@ package app
 
 import (
 	"io"
+	"math"
 	"net/url"
 	"os"
 	"time"
@@ -55,6 +56,12 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (*os.File, 
 		_ = os.Remove(file.Name())
 	}
 
+	// Read one byte past the limit to detect an oversized body, unless that would overflow.
+	readLimit := maxBytes
+	if readLimit < math.MaxInt64 {
+		readLimit++
+	}
+
 	// Retrying would only download the same oversized response again.
 	tooLarge := false
 	retryErr := utils.ProgressiveRetry(func() error {
@@ -81,7 +88,7 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (*os.File, 
 			return nil
 		}
 
-		n, err := io.Copy(file, io.LimitReader(resp.Body, maxBytes+1))
+		n, err := io.Copy(file, io.LimitReader(resp.Body, readLimit))
 		if err != nil {
 			return errors.Wrapf(err, "failed to download from %s", downloadURL)
 		}
