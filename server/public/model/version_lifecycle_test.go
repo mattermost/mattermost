@@ -4,19 +4,13 @@
 package model
 
 import (
-	"cmp"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func compareMajorMinor(a, b string) int {
-	aMajor, aMinor, _ := SplitVersion(a)
-	bMajor, bMinor, _ := SplitVersion(b)
-	return cmp.Or(cmp.Compare(aMajor, bMajor), cmp.Compare(aMinor, bMinor))
-}
 
 func TestReleaseLifecycles(t *testing.T) {
 	lifecycles := ReleaseLifecycles()
@@ -57,5 +51,41 @@ func TestReleaseLifecycles(t *testing.T) {
 		copied := ReleaseLifecycles()
 		copied[0].ESR = !copied[0].ESR
 		assert.NotEqual(t, copied[0].ESR, ReleaseLifecycles()[0].ESR)
+	})
+}
+
+func TestProjectReleaseLifecycles(t *testing.T) {
+	table := []ReleaseLifecycle{
+		{MajorMinor: "12.3", EOLDate: eolDate(2027, time.April, 15)},
+		{MajorMinor: "12.2", EOLDate: eolDate(2027, time.March, 15)},
+	}
+
+	t.Run("leaves the table alone when no line is newer", func(t *testing.T) {
+		assert.Equal(t, table, projectReleaseLifecycles(table, []string{"12.3.1", "12.3.0", "12.2.0"}))
+	})
+
+	t.Run("projects newer lines monthly across a major release", func(t *testing.T) {
+		projected := projectReleaseLifecycles(table, []string{"13.0.0", "12.5.1", "12.5.0", "12.4.0", "12.3.0", "12.2.0"})
+		assert.Equal(t, []ReleaseLifecycle{
+			{MajorMinor: "13.0", EOLDate: eolDate(2027, time.July, 15)},
+			{MajorMinor: "12.5", EOLDate: eolDate(2027, time.June, 15)},
+			{MajorMinor: "12.4", EOLDate: eolDate(2027, time.May, 15)},
+		}, projected[:3])
+		assert.Equal(t, table, projected[3:])
+	})
+
+	t.Run("counts from the newest regular release past an ESR", func(t *testing.T) {
+		withESR := append([]ReleaseLifecycle{{MajorMinor: "12.4", EOLDate: eolDate(2028, time.February, 15), ESR: true}}, table...)
+		projected := projectReleaseLifecycles(withESR, []string{"12.5.0", "12.4.0", "12.3.0"})
+		assert.Equal(t, ReleaseLifecycle{MajorMinor: "12.5", EOLDate: eolDate(2027, time.June, 15)}, projected[0])
+		assert.Equal(t, withESR, projected[1:])
+	})
+
+	t.Run("a version added without an entry is covered", func(t *testing.T) {
+		newest, _, _ := SplitVersion(releaseLifecycles[0].MajorMinor)
+		next := fmt.Sprintf("%d.0.0", newest+1)
+		projected := projectReleaseLifecycles(releaseLifecycles, append([]string{next}, versions...))
+		assert.Equal(t, fmt.Sprintf("%d.0", newest+1), projected[0].MajorMinor)
+		assert.False(t, projected[0].ESR)
 	})
 }

@@ -4,6 +4,8 @@
 package model
 
 import (
+	"cmp"
+	"fmt"
 	"slices"
 	"time"
 )
@@ -21,8 +23,10 @@ func eolDate(year int, month time.Month, day int) time.Time {
 }
 
 // releaseLifecycles is newest first, like versions. It ends at the oldest ESR still supported
-// when the table was written, so every line below it had ended. Add an entry when a line is
-// added to versions.
+// when the table was written, so every line below it had ended. Lines in versions newer than
+// the first entry are projected as regular releases on the monthly cadence, so the release
+// pipeline can add a version without an entry. Add one before the line ships when it is an ESR
+// or its EOL date is off the cadence, and correct a projected date by adding its line here.
 // Source: https://docs.mattermost.com/product-overview/mattermost-server-releases.html
 var releaseLifecycles = []ReleaseLifecycle{
 	{MajorMinor: "12.3", EOLDate: eolDate(2027, time.April, 15)},
@@ -45,7 +49,52 @@ var releaseLifecycles = []ReleaseLifecycle{
 	{MajorMinor: "10.11", EOLDate: eolDate(2026, time.August, 15), ESR: true},
 }
 
-// ReleaseLifecycles returns a copy of the release lifecycle table, newest first.
+var projectedReleaseLifecycles = projectReleaseLifecycles(releaseLifecycles, versions)
+
+// ReleaseLifecycles returns a copy of the release lifecycle table, newest first, including the
+// projected entries for lines newer than the table.
 func ReleaseLifecycles() []ReleaseLifecycle {
-	return slices.Clone(releaseLifecycles)
+	return slices.Clone(projectedReleaseLifecycles)
+}
+
+// projectReleaseLifecycles prepends an entry for each line in versions newer than table's first
+// entry. Regular releases ship monthly, so each line's EOL date is one month after the line
+// before it, counted from table's newest regular release.
+func projectReleaseLifecycles(table []ReleaseLifecycle, versions []string) []ReleaseLifecycle {
+	baseIndex := slices.IndexFunc(table, func(l ReleaseLifecycle) bool { return !l.ESR })
+	if baseIndex == -1 {
+		return slices.Clone(table)
+	}
+	newest := table[0].MajorMinor
+	base := table[baseIndex]
+
+	var lines []string
+	for _, version := range versions {
+		major, minor, _ := SplitVersion(version)
+		line := fmt.Sprintf("%d.%d", major, minor)
+		if compareMajorMinor(line, base.MajorMinor) > 0 && !slices.Contains(lines, line) {
+			lines = append(lines, line)
+		}
+	}
+	slices.SortFunc(lines, compareMajorMinor)
+
+	var projected []ReleaseLifecycle
+	for i, line := range lines {
+		if compareMajorMinor(line, newest) <= 0 {
+			continue
+		}
+		projected = append(projected, ReleaseLifecycle{
+			MajorMinor: line,
+			EOLDate:    base.EOLDate.AddDate(0, i+1, 0),
+		})
+	}
+	slices.Reverse(projected)
+
+	return append(projected, table...)
+}
+
+func compareMajorMinor(a, b string) int {
+	aMajor, aMinor, _ := SplitVersion(a)
+	bMajor, bMinor, _ := SplitVersion(b)
+	return cmp.Or(cmp.Compare(aMajor, bMajor), cmp.Compare(aMinor, bMinor))
 }
