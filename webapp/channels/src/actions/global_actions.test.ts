@@ -304,7 +304,8 @@ describe('actions/global_actions', () => {
             function mockJoin(teamId: string, status: number) {
                 const channel = townSquare(teamId);
                 nock(Client4.getBaseRoute()).
-                    get(`/channels/${channel.id}`).
+                    get(`/teams/${teamId}/channels/name/${General.DEFAULT_CHANNEL}`).
+                    query(true).
                     reply(200, channel);
                 return nock(Client4.getBaseRoute()).
                     post(`/channels/${channel.id}/members`).
@@ -360,10 +361,6 @@ describe('actions/global_actions', () => {
                     get(/\/users\/me\/teams\/team[12]\/channels(\/members)?$/).
                     reply(200, []).
                     persist();
-                nock(Client4.getBaseRoute()).
-                    get(`/teams/team2/channels/name/${General.DEFAULT_CHANNEL}`).
-                    query(true).
-                    reply(200, townSquare('team2'));
                 const team2Join = mockJoin('team2', 201);
 
                 await redirectUserToDefaultTeam();
@@ -381,6 +378,25 @@ describe('actions/global_actions', () => {
                 await redirectUserToDefaultTeam();
 
                 expect(team2Join.isDone()).toBe(true);
+                expect(team1Join.isDone()).toBe(true);
+                expect(store.getState().entities.channels.myMembers).toEqual({[townSquare('team1').id]: expect.objectContaining(townSquareMember('team1'))});
+                expect(getHistory().push).toHaveBeenCalledWith('/team1/channels/town-square');
+            });
+
+            it('should not join the default channel of a team when it cannot be read', async () => {
+                const store = setUpStore();
+                nock(Client4.getBaseRoute()).
+                    get(`/teams/team2/channels/name/${General.DEFAULT_CHANNEL}`).
+                    query(true).
+                    reply(500, {id: 'api.context.server_error', status_code: 500});
+                const team2Join = nock(Client4.getBaseRoute()).
+                    post(`/channels/${townSquare('team2').id}/members`).
+                    reply(201, townSquareMember('team2'));
+                const team1Join = mockJoin('team1', 201);
+
+                await redirectUserToDefaultTeam();
+
+                expect(team2Join.isDone()).toBe(false);
                 expect(team1Join.isDone()).toBe(true);
                 expect(store.getState().entities.channels.myMembers).toEqual({[townSquare('team1').id]: expect.objectContaining(townSquareMember('team1'))});
                 expect(getHistory().push).toHaveBeenCalledWith('/team1/channels/town-square');

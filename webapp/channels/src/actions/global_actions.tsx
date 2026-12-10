@@ -360,8 +360,7 @@ export async function getTeamRedirectChannelIfIsAccesible(user: UserProfile, tea
 }
 
 async function joinTeamDefaultChannel(user: UserProfile, team: Team) {
-    const defaultChannel = getChannelsNameMapInTeam(getState(), team.id)[General.DEFAULT_CHANNEL];
-    const {data} = await dispatch(joinChannel(user.id, team.id, defaultChannel?.id ?? '', General.DEFAULT_CHANNEL));
+    const {data} = await dispatch(joinChannel(user.id, team.id, '', General.DEFAULT_CHANNEL));
     return data?.channel ?? null;
 }
 
