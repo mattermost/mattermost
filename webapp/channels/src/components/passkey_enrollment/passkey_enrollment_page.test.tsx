@@ -553,7 +553,7 @@ describe('PasskeyEnrollmentPage', () => {
             return {history, store};
         };
         const at = (history: ReturnType<typeof createMemoryHistory>) => history.location.pathname + history.location.search;
-        const skipButton = () => screen.queryByRole('button', {name: 'Skip for now'});
+        const skipButton = () => screen.queryByRole('button', {name: 'Skip'});
 
         beforeEach(() => {
             document.cookie = 'MMCSRF=tok1';
@@ -685,7 +685,7 @@ describe('PasskeyEnrollmentPage', () => {
 
         test('skipping records the skip for this login and continues without a notice', async () => {
             const {history, store} = renderAfterLogin();
-            await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Skip'}));
 
             expect(at(history)).toBe(DEST);
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(false);
@@ -700,7 +700,7 @@ describe('PasskeyEnrollmentPage', () => {
             });
             jest.spyOn(console, 'warn').mockImplementation(() => {});
             const {history} = renderAfterLogin();
-            await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Skip'}));
 
             expect(at(history)).toBe(DEST);
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(true);
@@ -731,7 +731,7 @@ describe('PasskeyEnrollmentPage', () => {
             ['a protocol-relative URL', '/login/passkey/enroll?redirect_to=%2F%2Fevil.example'],
         ])('a destination that is %s continues to the root', async (_name, url) => {
             const {history} = renderAfterLogin(url);
-            await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Skip'}));
 
             expect(at(history)).toBe('/');
         });

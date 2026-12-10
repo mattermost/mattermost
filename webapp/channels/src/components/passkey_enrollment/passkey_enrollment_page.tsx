@@ -99,8 +99,8 @@ const messages = defineMessages({
     },
     skip: {
         id: 'passkey_enrollment_page.skip',
-        defaultMessage: 'Skip for now',
-        description: 'Button on the page offered after login that continues to where the user was going without adding a passkey. The page is offered again at their next login.',
+        defaultMessage: 'Skip',
+        description: 'Button on the page offered after login that continues to where the user was going without adding a passkey. Skipping is only for this login: the page is offered again at their next login. Keep it short, since it shares one row with two other buttons.',
     },
     alreadyOnDevice: {
         id: 'passkey_enrollment_page.alreadyOnDevice',

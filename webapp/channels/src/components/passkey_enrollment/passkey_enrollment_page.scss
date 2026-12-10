@@ -24,14 +24,6 @@
     width: 100%;
 }
 
-// The three large buttons of the page offered after login need about 548px for one row, more than ColumnLayout's 540px cap.
-// Scoped to this page so other ColumnLayout pages keep 540px; below 700px ColumnLayout sizes the column itself.
-@media screen and (min-width: 700px) {
-    .PasskeyEnrollmentPage .content-layout-column {
-        max-width: 600px;
-    }
-}
-
 // Same breakpoint as ColumnLayout; the mobile app opens this page in a phone browser.
 @media screen and (max-width: 699px) {
     .PasskeyEnrollmentPage__actions {
