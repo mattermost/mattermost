@@ -136,6 +136,35 @@ describe('components/new_search/NewSearch', () => {
             expect(screen.getByTestId('otherRegion')).toHaveFocus();
         });
 
+        test('should move to the region before the search box with Ctrl+Shift+F6 after Ctrl+F6 opened it', async () => {
+            renderWithContext(
+                <div>
+                    <button
+                        className='a11y__region'
+                        data-testid='firstRegion'
+                    >
+                        {'First region'}
+                    </button>
+                    <button
+                        className='a11y__region'
+                        data-testid='secondRegion'
+                    >
+                        {'Second region'}
+                    </button>
+                    <NewSearch/>
+                </div>,
+            );
+
+            await userEvent.keyboard('{Control>}{F6}{F6}{F6}{/Control}');
+            expect(screen.getByText('Messages')).toBeInTheDocument();
+            await waitFor(() => expect(screen.getByPlaceholderText('Search messages by keyword')).toHaveFocus());
+
+            await userEvent.keyboard('{Control>}{Shift>}{F6}{/Shift}{/Control}');
+
+            expect(screen.queryByText('Messages')).not.toBeInTheDocument();
+            expect(screen.getByTestId('secondRegion')).toHaveFocus();
+        });
+
         test('should not open the search box when Tab moves focus to it', async () => {
             renderWithOtherRegion();
 

@@ -126,6 +126,7 @@ const NewSearch = (): JSX.Element => {
     const [focused, setFocused] = useState<boolean>(false);
     const [currentChannel, setCurrentChannel] = useState('');
     const searchBoxRef = useRef<HTMLDivElement | null>(null);
+    const openedByRegionNavigationRef = useRef(false);
 
     const {refs, floatingStyles, context: floatingContext} = useFloating<HTMLDivElement>({
         open: focused,
@@ -237,6 +238,7 @@ const NewSearch = (): JSX.Element => {
         // so only open the search box when the region was reached with region navigation (Ctrl/Cmd+F6).
         const handleA11yActivate = () => {
             if (a11yController.f6KeyIsPressed) {
+                openedByRegionNavigationRef.current = true;
                 openSearchBox();
             }
         };
@@ -246,6 +248,15 @@ const NewSearch = (): JSX.Element => {
             searchButton?.removeEventListener(A11yCustomEventTypes.ACTIVATE, handleA11yActivate);
         };
     }, [openSearchBox, searchButtonRef]);
+
+    // Focusing the search input is not navigation within a region, so it must not make the
+    // next Ctrl/Cmd+Shift+F6 start from the first region instead of the one before Search.
+    const handleSearchBoxFocus = useCallback(() => {
+        if (openedByRegionNavigationRef.current) {
+            openedByRegionNavigationRef.current = false;
+            a11yController.resetNavigation = false;
+        }
+    }, []);
 
     const runSearch = useCallback(
         (searchType: string, searchTeam: string, searchTerms: string) => {
@@ -337,7 +348,7 @@ const NewSearch = (): JSX.Element => {
                         <SearchBoxContainer
                             ref={refs.setFloating}
                             style={floatingStyles}
-                            {...getFloatingProps()}
+                            {...getFloatingProps({onFocus: handleSearchBoxFocus})}
                             aria-label={intl.formatMessage({
                                 id: 'search_bar.search_box',
                                 defaultMessage: 'Search box',
