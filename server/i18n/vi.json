@@ -14778,6 +14778,10 @@
     "translation": "Giá trị này không được phép cho trường này."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Giá trị này chỉ có thể được đặt khi tạo đối tượng."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Giá trị này đã bị thay đổi trong khi thay đổi của bạn đang được lưu. Hãy tải lại và thử lại."
   },

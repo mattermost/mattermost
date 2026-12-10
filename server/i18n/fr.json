@@ -14812,6 +14812,10 @@
     "translation": "Cette valeur n'est pas autorisée pour ce champ."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Cette valeur ne peut être définie qu'à la création de l'objet."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Cette valeur a été modifiée pendant l'enregistrement de votre modification. Rechargez-la et réessayez."
   },

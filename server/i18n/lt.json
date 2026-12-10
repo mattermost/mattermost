@@ -14827,6 +14827,10 @@
     "translation": "Ši reikšmė šiam laukui neleidžiama."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Šią reikšmę galima nustatyti tik kuriant objektą."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Kol buvo įrašomas jūsų pakeitimas, ši reikšmė buvo pakeista. Įkelkite ją iš naujo ir bandykite dar kartą."
   },
