@@ -233,7 +233,6 @@ const initialComponents: PluginsState['components'] = {
     ChannelIntro: [],
     ChannelView: [],
     SidebarChannelChildren: [],
-    ChannelSidebarSubItems: [],
     PostHeader: [],
     ComposerPlaceholder: [],
     ProductSwitcherMenuItem: [],

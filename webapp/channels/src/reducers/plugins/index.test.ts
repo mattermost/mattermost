@@ -396,25 +396,6 @@ describe('components — SidebarChannelChildren slot', () => {
     });
 });
 
-describe('components — ChannelSidebarSubItems slot', () => {
-    it('initial state has an empty ChannelSidebarSubItems array', () => {
-        const state = pluginReducers(undefined, {type: '@@INIT'} as any);
-        expect(state.components.ChannelSidebarSubItems).toEqual([]);
-    });
-
-    it('LOGOUT_SUCCESS resets the slot to []', () => {
-        let state = pluginReducers(undefined, {
-            type: ActionTypes.RECEIVED_PLUGIN_COMPONENT,
-            name: 'ChannelSidebarSubItems',
-            data: {id: 'id-1', pluginId: 'plugin-a', getItems: () => []},
-        });
-        expect(state.components.ChannelSidebarSubItems).toHaveLength(1);
-
-        state = pluginReducers(state, {type: UserTypes.LOGOUT_SUCCESS} as any);
-        expect(state.components.ChannelSidebarSubItems).toEqual([]);
-    });
-});
-
 describe('loadStatus', () => {
     it('starts with nothing in flight and no synchronized session', () => {
         expect(pluginReducers(undefined, {type: '@@INIT'} as any).loadStatus).toEqual({inFlight: 0});
