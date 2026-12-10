@@ -134,6 +134,15 @@ export class InitialLoadingScreenClass {
             },
         });
 
+        this.hide();
+    }
+
+    // Hides the loading screen without reporting a load time, for when the app failed to load.
+    public hide() {
+        if (!this.loadingScreenElement || !this.loadingAnimationElement) {
+            return;
+        }
+
         // Calculate how long the loading screen has been visible
         const elapsedTime = this.startTime ? Date.now() - this.startTime : 0;
         const remainingTime = Math.max(0, MINIMUM_LOADING_TIME - elapsedTime);

@@ -22,7 +22,7 @@ jest.mock('utils/browser_utils', () => ({
 
 jest.mock('components/initial_loading_screen', () => ({
     __esModule: true,
-    default: {stop: jest.fn()},
+    default: {hide: jest.fn()},
 }));
 
 Client4.setUrl('http://localhost:8065');
@@ -45,16 +45,25 @@ function mockServerVersion(versionId: string) {
         reply(200, {status: 'OK'}, {'X-Version-Id': versionId});
 }
 
+let loggedAt = 0;
+
+// The error is logged right before the automatic reload is scheduled, so loggedAt is when the reload delay starts.
 function captureLoggedMessages() {
     const messages: string[] = [];
-    nock(Client4.getBaseRoute()).
-        persist().
-        post('/logs', (body) => {
-            messages.push(body.message);
-            return true;
-        }).
-        reply(200, {});
+    jest.spyOn(Client4, 'logClientError').mockImplementation((message) => {
+        messages.push(message);
+        loggedAt = Date.now();
+        return Promise.resolve({message});
+    });
     return messages;
+}
+
+function captureReloadTime() {
+    const reload = {at: 0};
+    jest.mocked(reloadPage).mockImplementationOnce(() => {
+        reload.at = Date.now();
+    });
+    return reload;
 }
 
 async function advanceTimers(ms: number) {
@@ -93,7 +102,7 @@ describe('ChunkLoadErrorBoundary', () => {
         jest.useRealTimers();
         jest.restoreAllMocks();
         jest.mocked(reloadPage).mockClear();
-        jest.mocked(InitialLoadingScreen.stop).mockClear();
+        jest.mocked(InitialLoadingScreen.hide).mockClear();
         Client4.serverVersion = '';
         Client4.setEnableLogging(false);
         nock.cleanAll();
@@ -133,7 +142,7 @@ describe('ChunkLoadErrorBoundary', () => {
 
         expect(await screen.findByRole('heading', {name: errorTitle})).toBeVisible();
         expect(screen.getByRole('alert')).toHaveTextContent('Part of the app failed to download. Reload the page to try again.');
-        expect(InitialLoadingScreen.stop).toHaveBeenCalledWith('chunk_load_error');
+        expect(InitialLoadingScreen.hide).toHaveBeenCalled();
 
         await waitFor(() => expect(messages).toEqual([`chunk_load_failed url=${chunkUrl} action=reload_button retry=failed`]));
 
@@ -148,31 +157,32 @@ describe('ChunkLoadErrorBoundary', () => {
         renderAsyncComponent(() => Promise.reject(new TypeError('Cannot read properties of undefined')));
 
         expect(await screen.findByText('Outer boundary caught: Cannot read properties of undefined')).toBeVisible();
-        expect(InitialLoadingScreen.stop).not.toHaveBeenCalled();
+        expect(InitialLoadingScreen.hide).not.toHaveBeenCalled();
         expect(screen.queryByText(errorTitle)).not.toBeInTheDocument();
     });
 
     test('reloads automatically after a delay when the server was upgraded since the page loaded', async () => {
         mockServerVersion('12.3.0.1001.0123456789abcdef.true');
         const messages = captureLoggedMessages();
+        const reload = captureReloadTime();
 
         renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
         await advanceTimers(1000);
 
         expect(await screen.findByRole('heading', {name: errorTitle})).toBeVisible();
         await waitFor(() => expect(messages).toEqual([`chunk_load_failed url=${chunkUrl} action=auto_reload retry=failed`]));
-
-        await advanceTimers(4900);
         expect(reloadPage).not.toHaveBeenCalled();
 
-        await advanceTimers(100);
+        await advanceTimers(60000);
         expect(reloadPage).toHaveBeenCalledTimes(1);
+        expect(reload.at - loggedAt).toBe(5000);
     });
 
     test('reloads automatically no later than 30 seconds after the failure', async () => {
         jest.spyOn(Math, 'random').mockReturnValue(0.9999);
         mockServerVersion('12.3.0.1001.0123456789abcdef.true');
         const messages = captureLoggedMessages();
+        const reload = captureReloadTime();
 
         renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
         await advanceTimers(3000);
@@ -180,11 +190,10 @@ describe('ChunkLoadErrorBoundary', () => {
         expect(await screen.findByRole('heading', {name: errorTitle})).toBeVisible();
         await waitFor(() => expect(messages).toHaveLength(1));
 
-        await advanceTimers(29900);
-        expect(reloadPage).not.toHaveBeenCalled();
-
-        await advanceTimers(100);
+        await advanceTimers(60000);
         expect(reloadPage).toHaveBeenCalledTimes(1);
+        expect(reload.at - loggedAt).toBeGreaterThan(29900);
+        expect(reload.at - loggedAt).toBeLessThanOrEqual(30000);
     });
 
     test.each([
