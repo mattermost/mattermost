@@ -43,5 +43,6 @@ export const defaultFeatureFlags: Record<string, string> = {
     TestBoolFeature: 'false',
     TestFeature: 'off',
     WebSocketEventScope: 'true',
+    WebSocketFrameLimits: 'true',
     WysiwygEditor: 'false',
 };
