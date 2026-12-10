@@ -7,7 +7,7 @@ import type {GlobalState} from '@mattermost/types/store';
 
 import {General, Preferences} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {getConfig, getFeatureFlagValue, getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getConfig, getFeatureFlagValue, getLicense, getSystemDarkMode} from 'mattermost-redux/selectors/entities/general';
 import {createIdsSelector, createShallowSelector} from 'mattermost-redux/utils/helpers';
 import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 import {isDarkTheme, setThemeDefaults} from 'mattermost-redux/utils/theme_utils';
@@ -228,10 +228,17 @@ export const getDarkTheme: (state: GlobalState) => Theme = createShallowSelector
 );
 
 export function getIsSystemThemeEnabled(state: GlobalState): boolean {
-    return get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS) === 'true';
+    return getConfig(state).EnableThemeSelection !== 'false' &&
+        get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS) === 'true';
 }
 
-export const getTheme = getManualTheme;
+export function getTheme(state: GlobalState): Theme {
+    if (!getIsSystemThemeEnabled(state)) {
+        return getManualTheme(state);
+    }
+
+    return getSystemDarkMode(state) ? getDarkTheme(state) : getLightTheme(state);
+}
 
 export function makeGetStyleFromTheme<Style>(): (state: GlobalState, getStyleFromTheme: (theme: Theme) => Style) => Style {
     return createSelector(
