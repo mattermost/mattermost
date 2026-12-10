@@ -902,9 +902,7 @@ func (a *App) updateChannel(rctx request.CTX, channel *model.Channel, privacyOnl
 			return nil, model.NewAppError("UpdateChannel", "app.channel.update_channel.internal_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
-	if privacyOnly {
-		channel = stored
-	}
+	channel = stored
 
 	a.Srv().Platform().InvalidateCacheForChannel(channel)
 
