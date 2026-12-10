@@ -13008,6 +13008,11 @@
     "description": "Error when saving, to the database, which values a single sign-on provider reports when the person completed multi-factor authentication there."
   },
   {
+    "id": "app.sign_in_event.get.app_error",
+    "translation": "Unable to retrieve sign-in log entries.",
+    "description": "Error returned when reading Sign-in Log rows or OIDC ID-token warning counts fails."
+  },
+  {
     "id": "app.status.get.app_error",
     "translation": "Encountered an error retrieving the status.",
     "description": "API error when fetching a user's availability status (online/away/etc.) fails; 'status' means user presence, not HTTP status."

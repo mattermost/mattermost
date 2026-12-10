@@ -54,6 +54,7 @@ const (
 	AuditEventEmergencyAccessSignIn       = "emergencyAccessSignIn"       // a session the Emergency access policy admitted
 	AuditEventIssueEmergencySetupLink     = "issueEmergencySetupLink"     // issue a one-time setup link for an emergency account
 	AuditEventLoginEmergency              = "loginEmergency"              // sign in at the emergency access link
+	AuditEventExportSignInLog             = "exportSignInLog"             // export rows of the sign-in log
 	AuditEventRedeemEmergencySetupLink    = "redeemEmergencySetupLink"    // use a one-time setup link for an emergency account
 	AuditEventUpdateEmergencyAccessPolicy = "updateEmergencyAccessPolicy" // update the Emergency access policy
 )
