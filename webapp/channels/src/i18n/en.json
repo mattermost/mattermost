@@ -28899,10 +28899,6 @@
     "defaultMessage": "Passkey added",
     "description": "Title shown after a passkey was added on the page opened from the Mattermost app."
   },
-  "passkey_enrollment_page.addLater": {
-    "defaultMessage": "You can add a passkey later in Profile > Security.",
-    "description": "Brief notice shown where the user lands after choosing \"Skip for now\" on the page offered after login."
-  },
   "passkey_enrollment_page.alreadyOnDevice": {
     "defaultMessage": "This device already has a passkey for your account. Choose \"I already have a passkey\".",
     "description": "Error shown when the device refuses to create a passkey because it already holds one for the account."

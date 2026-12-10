@@ -683,39 +683,15 @@ describe('PasskeyEnrollmentPage', () => {
             expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });
 
-        test('skipping records the skip for this login, opens the notice and continues', async () => {
+        test('skipping records the skip for this login and continues without a notice', async () => {
             const {history, store} = renderAfterLogin();
             await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
 
             expect(at(history)).toBe(DEST);
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(false);
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(true);
-            const toast = store.getState().views.modals.modalState.info_toast;
-            expect(toast.open).toBe(true);
-            expect(toast.dialogProps.content.message).toBe('You can add a passkey later in Profile > Security.');
-            expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
-        });
-
-        test.each([
-            '/admin_console/user_management/users',
-            '/select_team',
-            '/create_team',
-            '/oauth/authorize?client_id=abc',
-            '/preparing-workspace',
-        ])('skipping to %s, outside the layout that shows notices, continues without opening one', async (destination) => {
-            const {history, store} = renderAfterLogin(`/login/passkey/enroll?redirect_to=${encodeURIComponent(destination)}`);
-            await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
-
-            expect(at(history)).toBe(destination);
-            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(false);
             expect(store.getState().views.modals.modalState.info_toast).toBeUndefined();
-        });
-
-        test('skipping to a product route opens the notice', async () => {
-            const {store} = renderAfterLogin(`/login/passkey/enroll?redirect_to=${encodeURIComponent('/playbooks/runs')}`);
-            await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
-
-            expect(store.getState().views.modals.modalState.info_toast.open).toBe(true);
+            expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });
 
         test('skipping marks this login handled for the page load even when localStorage cannot record the skip', async () => {
