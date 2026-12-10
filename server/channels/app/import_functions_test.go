@@ -3217,6 +3217,35 @@ func TestImportimportMultiplePostLines(t *testing.T) {
 		require.False(t, postBool, "Post properties not as expected")
 	})
 
+	t.Run("re-importing a message with object replacement characters overwrites the stored post", func(t *testing.T) {
+		importTime := model.GetMillis()
+		data := imports.LineImportWorkerData{
+			LineImportData: imports.LineImportData{
+				Post: &imports.PostImportData{
+					Team:     &teamName,
+					Channel:  &channelName,
+					User:     &username,
+					Message:  new("a\uFFFCb"),
+					CreateAt: &importTime,
+				},
+			},
+			LineNumber: 1,
+		}
+
+		for range 2 {
+			errLine, appErr := th.App.importMultiplePostLines(th.Context, []imports.LineImportWorkerData{data}, false, true, false, &imports.ImportReport{})
+			require.Nil(t, appErr)
+			require.Equal(t, 0, errLine)
+		}
+		assertionCount++
+		AssertAllPostsCount(t, th.App, initialPostCount, assertionCount, team.Id)
+
+		posts, nErr := th.App.Srv().Store().Post().GetPostsCreatedAt(channel.Id, importTime)
+		require.NoError(t, nErr)
+		require.Len(t, posts, 1)
+		require.Equal(t, "ab", posts[0].Message)
+	})
+
 	t.Run("import the post with a different time", func(t *testing.T) {
 		// Save the post with a different time.
 		newTime := createAt + 1

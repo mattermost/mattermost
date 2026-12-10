@@ -2648,9 +2648,10 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 			return line.LineNumber, model.NewAppError("importMultiplePostLines", "app.post.get_posts_created_at.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 
+		cleanedMessage := model.RemoveObjectReplacementCharacters(*line.Post.Message)
 		var post *model.Post
 		for _, p := range posts {
-			if p.Message == *line.Post.Message {
+			if model.RemoveObjectReplacementCharacters(p.Message) == cleanedMessage {
 				post = p
 				break
 			}
@@ -2661,7 +2662,7 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 		}
 
 		post.ChannelId = channel.Id
-		post.Message = *line.Post.Message
+		post.Message = cleanedMessage
 		post.UserId = user.Id
 		post.CreateAt = *line.Post.CreateAt
 		post.Hashtags, _ = model.ParseHashtags(post.Message)

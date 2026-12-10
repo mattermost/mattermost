@@ -1072,6 +1072,14 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		return nil, false, err
 	}
 
+	effectiveFileIds := oldPost.FileIds
+	if !updatePostOptions.SafeUpdate {
+		effectiveFileIds = receivedUpdatedPost.FileIds
+	}
+	if onlyObjectReplacementCharacters && len(effectiveFileIds) == 0 {
+		return nil, false, model.NewAppError("UpdatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	newPost := oldPost.Clone()
 
 	if newPost.Message != receivedUpdatedPost.Message {

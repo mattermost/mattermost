@@ -9589,6 +9589,28 @@ func TestPostMessageObjectReplacementCharacters(t *testing.T) {
 		assertStored(t, withText.Id, "")
 	})
 
+	t.Run("rejected edit that removes files leaves the attachments in place", func(t *testing.T) {
+		created, _, err := client.CreatePost(context.Background(), &model.Post{
+			ChannelId: th.BasicChannel.Id,
+			Message:   "caption",
+			FileIds:   model.StringArray{uploadFile(t)},
+		})
+		require.NoError(t, err)
+
+		_, resp, err := client.PatchPost(context.Background(), created.Id, &model.PostPatch{
+			Message: new("\uFFFC"),
+			FileIds: &model.StringArray{},
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.post.object_replacement_characters_only.app_error")
+
+		infos, _, err := client.GetFileInfosForPost(context.Background(), created.Id, "")
+		require.NoError(t, err)
+		require.Len(t, infos, 1)
+		assertStored(t, created.Id, "caption")
+	})
+
 	t.Run("empty message without files is still accepted", func(t *testing.T) {
 		created, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: ""})
 		require.NoError(t, err)
