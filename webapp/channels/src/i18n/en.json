@@ -18008,7 +18008,7 @@
     "description": "Accessible name of the Delete button on one row of the Passkeys panel on a user's System Console page; {name} is the passkey's name."
   },
   "admin.userManagement.userDetail.passkeysDeleteMessage": {
-    "defaultMessage": "{username} will no longer be able to log in with \"{name}\". Any session started with it will be logged out, and {username} will be emailed that it was removed.",
+    "defaultMessage": "{username} will no longer be able to log in with \"{name}\". Any session started with it will be logged out, and {username} will be sent an email that it was removed, if email is set up.",
     "description": "Body of the dialog confirming that a system admin wants to delete one of a user's passkeys; {username} is the user, {name} is the passkey name."
   },
   "admin.userManagement.userDetail.passkeysNone": {

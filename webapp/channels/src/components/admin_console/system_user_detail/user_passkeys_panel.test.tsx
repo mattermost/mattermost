@@ -66,7 +66,7 @@ describe('UserPasskeysPanel', () => {
         await userEvent.click(await screen.findByRole('button', {name: 'Delete passkey Laptop'}));
 
         const dialog = await screen.findByRole('dialog');
-        expect(within(dialog).getByText('alice will no longer be able to log in with "Laptop". Any session started with it will be logged out, and alice will be emailed that it was removed.')).toBeInTheDocument();
+        expect(within(dialog).getByText('alice will no longer be able to log in with "Laptop". Any session started with it will be logged out, and alice will be sent an email that it was removed, if email is set up.')).toBeInTheDocument();
         expect(deletePasskey).not.toHaveBeenCalled();
 
         getPasskeys.mockResolvedValue([passkeys[1]]);

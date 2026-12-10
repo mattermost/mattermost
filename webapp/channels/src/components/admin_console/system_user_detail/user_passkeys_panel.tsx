@@ -156,7 +156,7 @@ export default function UserPasskeysPanel({userId, username}: Props) {
                 <p>
                     <FormattedMessage
                         id='admin.userManagement.userDetail.passkeysDeleteMessage'
-                        defaultMessage={'{username} will no longer be able to log in with "{name}". Any session started with it will be logged out, and {username} will be emailed that it was removed.'}
+                        defaultMessage={'{username} will no longer be able to log in with "{name}". Any session started with it will be logged out, and {username} will be sent an email that it was removed, if email is set up.'}
                         description={'Body of the dialog confirming that a system admin wants to delete one of a user\'s passkeys; {username} is the user, {name} is the passkey name.'}
                         values={{username, name: toDelete?.name}}
                     />
