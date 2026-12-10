@@ -6,7 +6,7 @@ After editing `i18n/en.json`, always run `make i18n-extract` — it regenerates 
 
 Every entry in `i18n/en.json` carries a `description` explaining where the string appears and how it is used. It is context for translators, human or AI, and the one field a person is expected to write by hand: `make i18n-extract` preserves it, and a newly extracted id arrives with an empty one to fill in, which CI fails until you do. The server never reads it — go-i18n parses only `id` and `translation` and discards the rest — so it is not worth stripping before release.
 
-Add or change server strings only in `i18n/en.json`. `make i18n-extract` regenerates `en.json` alone; the other locale files come from the translation pipeline, so do not edit or regenerate them alongside feature work. `make i18n-verify` checks them against `en.json`.
+Add or change server strings only in `i18n/en.json`. `make i18n-extract` regenerates `en.json` alone; the other locale files come from the translation pipeline. Never edit them outside a translation run on a `translations/*` branch, even to remove ids `en.json` dropped or to fix a translation your English change broke: CI fails the PR, and the next run does both. Outside a translation run, `make i18n-verify` checks only `en.json`.
 
 Do not interpolate internal file-store or filesystem paths into error text shown to non-admin users. Keep that text generic and put the path only in the server log; error details reach any client when developer mode is enabled.
 

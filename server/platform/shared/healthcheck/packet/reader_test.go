@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/goccy/go-yaml"
@@ -459,7 +460,7 @@ func TestReadMissingMetadata(t *testing.T) {
 	p := readFiles(t, files)
 	assert.Len(t, p.Warnings, 1)
 	assert.True(t, p.Snapshot.CollectedAt.IsZero())
-	assert.Empty(t, p.Snapshot.Version.Current)
+	assert.Equal(t, "11.0.4", p.Snapshot.Version.Current, "taken from the leader's diagnostics")
 }
 
 func TestReadCloud(t *testing.T) {
@@ -510,7 +511,7 @@ func TestReadLicense(t *testing.T) {
 		assert.Equal(t, 500, license.Users)
 		assert.Equal(t, model.LicenseShortSkuEnterprise, license.SkuShortName)
 		assert.True(t, license.IsTrial)
-		assert.Equal(t, int64(1792058400000), license.ExpiresAt)
+		assert.Equal(t, int64(1792058400000), license.ExpiresAt.UnixMilli())
 		assert.True(t, license.IsSeatCountEnforced)
 		assert.Equal(t, new(5), license.ExtraUsers)
 	})
@@ -763,7 +764,7 @@ func TestReadInvalidPackets(t *testing.T) {
 		for _, node := range []string{"app-1.example.com", "app-2.example.com"} {
 			budget += len(files[path.Join(node, model.SupportPacketDiagnosticsFileName)]) + len(files[path.Join(node, model.SupportPacketConfigFileName)])
 		}
-		p, err := readPacket(&budgetedZip{zr: zr, remaining: int64(budget)})
+		p, err := readPacket(&budgetedFS{fsys: zr, remaining: int64(budget)})
 		require.NoError(t, err)
 
 		hostnames := make([]string, 0, len(p.Snapshot.Nodes()))
@@ -787,7 +788,7 @@ func TestReadInvalidPackets(t *testing.T) {
 		})
 		zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		require.NoError(t, err)
-		z := &budgetedZip{zr: zr, remaining: maxMemberSize + 3}
+		z := &budgetedFS{fsys: zr, remaining: maxMemberSize + 3}
 
 		_, _, err = z.readRaw("big")
 		assert.ErrorContains(t, err, "larger than 64 MiB")
@@ -811,23 +812,96 @@ func TestReadFile(t *testing.T) {
 	assert.Len(t, p.Snapshot.Nodes(), 1)
 }
 
-func TestSplitNodeFiles(t *testing.T) {
-	root, byNode := splitNodeFiles([]string{
-		"metadata.yaml",
-		"stats.yaml",
-		"app-1/diagnostics.yaml",
-		"app-1/sanitized_config.json",
-		"app-1/advancedLogs/audit.log",
-		"app-2/diagnostics.yaml",
-		"app-2/sanitized_config.json",
-		"com.mattermost.calls/diagnostics.yaml",
-	})
+// rezip moves files one directory down, as re-zipping an unzipped packet with Finder's
+// Compress does, and adds the __MACOSX directory Finder writes beside it.
+func rezip(files map[string][]byte) map[string][]byte {
+	out := map[string][]byte{}
+	for name, data := range files {
+		out[path.Join("mm_support_packet", name)] = data
+		out[path.Join("__MACOSX", "mm_support_packet", path.Dir(name), "._"+path.Base(name))] = []byte("resource fork")
+	}
+	return out
+}
 
-	assert.ElementsMatch(t, []string{"metadata.yaml", "stats.yaml", "com.mattermost.calls/diagnostics.yaml"}, root)
-	assert.Equal(t, map[string][]string{
-		"app-1": {"diagnostics.yaml", "sanitized_config.json", "advancedLogs/audit.log"},
-		"app-2": {"diagnostics.yaml", "sanitized_config.json"},
-	}, byNode)
+func TestReadWrappedPacket(t *testing.T) {
+	for _, name := range []string{"standalone", "ha"} {
+		t.Run(name, func(t *testing.T) {
+			want := readFiles(t, fixtureFiles(t, name))
+			got := readFiles(t, rezip(fixtureFiles(t, name)))
+
+			assert.Empty(t, got.Warnings)
+			assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+		})
+	}
+}
+
+func TestReadDirectory(t *testing.T) {
+	for _, name := range []string{"standalone", "ha"} {
+		t.Run(name, func(t *testing.T) {
+			got, err := ReadFile(filepath.Join("testdata", name))
+			require.NoError(t, err)
+
+			want := readFiles(t, fixtureFiles(t, name))
+			assert.Empty(t, got.Warnings)
+			assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+		})
+	}
+
+	t.Run("inside a wrapper directory", func(t *testing.T) {
+		dir := t.TempDir()
+		for name, data := range rezip(fixtureFiles(t, "ha")) {
+			full := filepath.Join(dir, filepath.FromSlash(name))
+			require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o700))
+			require.NoError(t, os.WriteFile(full, data, 0o600))
+		}
+
+		got, err := ReadFile(dir)
+		require.NoError(t, err)
+
+		want := readFiles(t, fixtureFiles(t, "ha"))
+		assert.Empty(t, got.Warnings)
+		assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+	})
+}
+
+func TestReadDirectoryConfinesSymlinks(t *testing.T) {
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	require.NoError(t, os.WriteFile(secret, []byte("do-not-leak"), 0o600))
+
+	dir := t.TempDir()
+	for name, data := range fixtureFiles(t, "standalone") {
+		full := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o700))
+		require.NoError(t, os.WriteFile(full, data, 0o600))
+	}
+	require.NoError(t, os.Symlink(secret, filepath.Join(dir, model.SupportPacketErrorFile)))
+
+	p, err := ReadFile(dir)
+	require.NoError(t, err)
+	for _, warning := range p.Warnings {
+		assert.NotContains(t, warning, "do-not-leak")
+	}
+}
+
+func TestNodeDirs(t *testing.T) {
+	file := &fstest.MapFile{Data: []byte("x")}
+	fsys := fstest.MapFS{
+		"metadata.yaml":                         file,
+		"diagnostics.yaml":                      file,
+		"app-2/diagnostics.yaml":                file,
+		"app-2/sanitized_config.json":           file,
+		"app-1/diagnostics.yaml":                file,
+		"app-1/sanitized_config.json":           file,
+		"app-1/advancedLogs/audit.log":          file,
+		"com.mattermost.calls/diagnostics.yaml": file,
+		"no-config/diagnostics.yaml":            file,
+		"dir-not-file/diagnostics.yaml/x":       file,
+		"dir-not-file/sanitized_config.json":    file,
+	}
+
+	dirs, err := nodeDirs(fsys)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"app-1", "app-2"}, dirs)
 }
 
 // The reader ignores unknown keys, so a fixture key the writer renamed or dropped would
@@ -865,21 +939,16 @@ func TestFixturesMatchTheModel(t *testing.T) {
 
 	for _, fixture := range []string{"standalone", "ha"} {
 		files := fixtureFiles(t, fixture)
-		root, byNode := splitNodeFiles(slices.Collect(maps.Keys(files)))
+		dirs, err := nodeDirs(os.DirFS(filepath.Join("testdata", fixture)))
+		require.NoError(t, err)
 
-		members := map[string]string{}
-		for _, name := range root {
-			members[name] = name
-		}
-		for node, names := range byNode {
-			for _, name := range names {
-				members[path.Join(node, name)] = name
+		for member := range files {
+			dir, name, nested := strings.Cut(member, "/")
+			if !nested {
+				name = member
 			}
-		}
-
-		for member, name := range members {
 			decode, ok := decoders[name]
-			if !ok {
+			if !ok || (nested && !slices.Contains(dirs, dir)) {
 				// Plugin diagnostics are free-form, so there is no model to check them against.
 				continue
 			}

@@ -2,8 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
 
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 
@@ -30,6 +28,8 @@ import UserSettingsModal from 'components/user_settings/modal';
 import Menu from 'components/widgets/menu/menu';
 
 import {ModalIdentifiers, UserStatuses} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {makeUrlSafe} from 'utils/url';
 
 import type {PropsFromRedux} from './index';

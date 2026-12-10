@@ -354,7 +354,7 @@ func TestHealthDashboardAccess(t *testing.T) {
 
 	t.Run("license below Professional", func(t *testing.T) {
 		th := setupHealthDashboard(t, true)
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+		th.App.Srv().SetLicense(model.NewTestLicense())
 		checkHealthDashboardNotImplemented(t, th)
 	})
 
