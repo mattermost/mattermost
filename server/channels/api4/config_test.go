@@ -794,6 +794,491 @@ func TestUpdateConfigRecoveryEmailSettingsCustomRoleWithoutManageSystem(t *testi
 	})
 }
 
+// unsetElasticsearchConnectionURLEnvOverride clears the CI-provided Elasticsearch URL override so the test can control that setting.
+func unsetElasticsearchConnectionURLEnvOverride(t *testing.T) {
+	t.Helper()
+	t.Setenv("MM_ELASTICSEARCHSETTINGS_CONNECTIONURL", "")
+	require.NoError(t, os.Unsetenv("MM_ELASTICSEARCHSETTINGS_CONNECTIONURL"))
+}
+
+func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) {
+	unsetElasticsearchConnectionURLEnvOverride(t)
+	th := Setup(t)
+	th.LoginSystemManager(t)
+
+	const (
+		baselineMaxFileSize    = int64(50 * 1024 * 1024)
+		baselineTimeout        = int64(30000)
+		baselinePartSize       = int64(model.FileSettingsDefaultS3UploadPartSizeBytes)
+		baselineStorageClass   = model.StorageClassStandard
+		baselinePresignExpires = int64(3600)
+		baselineMaxIdleConns   = 50
+		baselineIgnoredPurge   = ".baseline*"
+
+		changedMaxFileSize    = int64(75 * 1024 * 1024)
+		changedTimeout        = int64(45000)
+		changedPartSize       = int64(model.FileSettingsDefaultS3UploadPartSizeBytes * 2)
+		changedStorageClass   = model.StorageClassStandardIA
+		changedPresignExpires = int64(7200)
+		changedMaxIdleConns   = 60
+		changedIgnoredPurge   = ".changed*"
+	)
+
+	origSQLDataSource := *th.App.Config().SqlSettings.DataSource
+
+	resetConfig := func(t *testing.T) {
+		t.Helper()
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ExperimentalSettings.RestrictSystemAdmin = false
+
+			// FileSettings main store (protected)
+			*cfg.FileSettings.DriverName = model.ImageDriverLocal
+			*cfg.FileSettings.Directory = "./baseline-data/"
+			*cfg.FileSettings.AmazonS3AccessKeyId = "baseline-s3-key"
+			*cfg.FileSettings.AmazonS3SecretAccessKey = "baseline-s3-secret"
+			*cfg.FileSettings.AmazonS3Bucket = "baseline-s3-bucket"
+			*cfg.FileSettings.AmazonS3PathPrefix = "baseline-s3-prefix"
+			*cfg.FileSettings.AmazonS3Region = "us-east-1"
+			*cfg.FileSettings.AmazonS3Endpoint = "baseline-s3.example.com"
+			*cfg.FileSettings.AmazonS3SSL = true
+			*cfg.FileSettings.AmazonS3SignV2 = false
+			*cfg.FileSettings.AmazonS3SSE = false
+			*cfg.FileSettings.AmazonS3Trace = false
+			*cfg.FileSettings.AzureStorageAccount = "baselineacct"
+			*cfg.FileSettings.AzureAuthMode = model.AzureAuthModeSharedKey
+			*cfg.FileSettings.AzureAccessKey = "baseline-azure-key"
+			*cfg.FileSettings.AzureContainer = "baseline-container"
+			*cfg.FileSettings.AzurePathPrefix = "baseline-azure-prefix"
+			*cfg.FileSettings.AzureCloud = model.AzureCloudCommercial
+			*cfg.FileSettings.AzureEndpoint = "https://baseline-azure.example.com/"
+			*cfg.FileSettings.AzureSSL = true
+
+			// FileSettings export store (protected)
+			*cfg.FileSettings.DedicatedExportStore = false
+			*cfg.FileSettings.ExportDriverName = model.ImageDriverLocal
+			*cfg.FileSettings.ExportDirectory = "./baseline-export/"
+			*cfg.FileSettings.ExportAmazonS3AccessKeyId = "baseline-exp-s3-key"
+			*cfg.FileSettings.ExportAmazonS3SecretAccessKey = "baseline-exp-s3-secret"
+			*cfg.FileSettings.ExportAmazonS3Bucket = "baseline-exp-s3-bucket"
+			*cfg.FileSettings.ExportAmazonS3PathPrefix = "baseline-exp-s3-prefix"
+			*cfg.FileSettings.ExportAmazonS3Region = "us-east-1"
+			*cfg.FileSettings.ExportAmazonS3Endpoint = "baseline-exp-s3.example.com"
+			*cfg.FileSettings.ExportAmazonS3SSL = true
+			*cfg.FileSettings.ExportAmazonS3SignV2 = false
+			*cfg.FileSettings.ExportAmazonS3SSE = false
+			*cfg.FileSettings.ExportAmazonS3Trace = false
+			*cfg.FileSettings.ExportAzureStorageAccount = "baselineexpacct"
+			*cfg.FileSettings.ExportAzureAuthMode = model.AzureAuthModeSharedKey
+			*cfg.FileSettings.ExportAzureAccessKey = "baseline-exp-azure-key"
+			*cfg.FileSettings.ExportAzureContainer = "baseline-exp-container"
+			*cfg.FileSettings.ExportAzurePathPrefix = "baseline-exp-azure-prefix"
+			*cfg.FileSettings.ExportAzureCloud = model.AzureCloudCommercial
+			*cfg.FileSettings.ExportAzureEndpoint = "https://baseline-exp-azure.example.com/"
+			*cfg.FileSettings.ExportAzureSSL = true
+
+			// FileSettings unrestricted
+			*cfg.FileSettings.MaxFileSize = baselineMaxFileSize
+			*cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds = baselineTimeout
+			*cfg.FileSettings.AmazonS3UploadPartSizeBytes = baselinePartSize
+			*cfg.FileSettings.AmazonS3StorageClass = baselineStorageClass
+			*cfg.FileSettings.AzureRequestTimeoutMilliseconds = baselineTimeout
+			*cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds = baselineTimeout
+			*cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds = baselinePresignExpires
+			*cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes = baselinePartSize
+			*cfg.FileSettings.ExportAmazonS3StorageClass = baselineStorageClass
+			*cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds = baselineTimeout
+			*cfg.FileSettings.ExportAzurePresignExpiresSeconds = baselinePresignExpires
+
+			// SqlSettings (protected + unrestricted)
+			*cfg.SqlSettings.DriverName = model.DatabaseDriverPostgres
+			*cfg.SqlSettings.DataSource = origSQLDataSource
+			cfg.SqlSettings.DataSourceReplicas = []string{"postgres://baseline-replica:5432/mm"}
+			cfg.SqlSettings.DataSourceSearchReplicas = []string{"postgres://baseline-search:5432/mm"}
+			cfg.SqlSettings.ReplicaLagSettings = []*model.ReplicaLagSettings{{
+				DataSource: new("postgres://baseline-lag:5432/mm"),
+			}}
+			*cfg.SqlSettings.MaxIdleConns = baselineMaxIdleConns
+
+			// ElasticsearchSettings (protected + unrestricted)
+			*cfg.ElasticsearchSettings.ConnectionURL = "http://baseline-es.example.com:9200"
+			*cfg.ElasticsearchSettings.Backend = model.ElasticsearchSettingsESBackend
+			*cfg.ElasticsearchSettings.Username = "baseline-es-user"
+			*cfg.ElasticsearchSettings.Password = "baseline-es-pass"
+			*cfg.ElasticsearchSettings.Sniff = false
+			*cfg.ElasticsearchSettings.SkipTLSVerification = false
+			*cfg.ElasticsearchSettings.CA = "/baseline/ca.pem"
+			*cfg.ElasticsearchSettings.ClientCert = "/baseline/cert.pem"
+			*cfg.ElasticsearchSettings.ClientKey = "/baseline/key.pem"
+			*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = baselineIgnoredPurge
+		})
+	}
+
+	applyChanges := func(cfg *model.Config, changeSQLDriver bool) {
+		// FileSettings main store (protected)
+		cfg.FileSettings.DriverName = new(model.ImageDriverS3)
+		cfg.FileSettings.Directory = new("./changed-data/")
+		cfg.FileSettings.AmazonS3AccessKeyId = new("changed-s3-key")
+		cfg.FileSettings.AmazonS3SecretAccessKey = new("changed-s3-secret")
+		cfg.FileSettings.AmazonS3Bucket = new("changed-s3-bucket")
+		cfg.FileSettings.AmazonS3PathPrefix = new("changed-s3-prefix")
+		cfg.FileSettings.AmazonS3Region = new("us-west-2")
+		cfg.FileSettings.AmazonS3Endpoint = new("changed-s3.example.com")
+		cfg.FileSettings.AmazonS3SSL = new(false)
+		cfg.FileSettings.AmazonS3SignV2 = new(true)
+		cfg.FileSettings.AmazonS3SSE = new(true)
+		cfg.FileSettings.AmazonS3Trace = new(true)
+		cfg.FileSettings.AzureStorageAccount = new("changedacct")
+		cfg.FileSettings.AzureAuthMode = new(model.AzureAuthModeDefaultCredential)
+		cfg.FileSettings.AzureAccessKey = new("changed-azure-key")
+		cfg.FileSettings.AzureContainer = new("changed-container")
+		cfg.FileSettings.AzurePathPrefix = new("changed-azure-prefix")
+		cfg.FileSettings.AzureCloud = new(model.AzureCloudGovernment)
+		cfg.FileSettings.AzureEndpoint = new("https://changed-azure.example.com/")
+		cfg.FileSettings.AzureSSL = new(false)
+
+		// FileSettings export store (protected)
+		cfg.FileSettings.DedicatedExportStore = new(true)
+		cfg.FileSettings.ExportDriverName = new(model.ImageDriverS3)
+		cfg.FileSettings.ExportDirectory = new("./changed-export/")
+		cfg.FileSettings.ExportAmazonS3AccessKeyId = new("changed-exp-s3-key")
+		cfg.FileSettings.ExportAmazonS3SecretAccessKey = new("changed-exp-s3-secret")
+		cfg.FileSettings.ExportAmazonS3Bucket = new("changed-exp-s3-bucket")
+		cfg.FileSettings.ExportAmazonS3PathPrefix = new("changed-exp-s3-prefix")
+		cfg.FileSettings.ExportAmazonS3Region = new("us-west-2")
+		cfg.FileSettings.ExportAmazonS3Endpoint = new("changed-exp-s3.example.com")
+		cfg.FileSettings.ExportAmazonS3SSL = new(false)
+		cfg.FileSettings.ExportAmazonS3SignV2 = new(true)
+		cfg.FileSettings.ExportAmazonS3SSE = new(true)
+		cfg.FileSettings.ExportAmazonS3Trace = new(true)
+		cfg.FileSettings.ExportAzureStorageAccount = new("changedexpacct")
+		cfg.FileSettings.ExportAzureAuthMode = new(model.AzureAuthModeDefaultCredential)
+		cfg.FileSettings.ExportAzureAccessKey = new("changed-exp-azure-key")
+		cfg.FileSettings.ExportAzureContainer = new("changed-exp-container")
+		cfg.FileSettings.ExportAzurePathPrefix = new("changed-exp-azure-prefix")
+		cfg.FileSettings.ExportAzureCloud = new(model.AzureCloudGovernment)
+		cfg.FileSettings.ExportAzureEndpoint = new("https://changed-exp-azure.example.com/")
+		cfg.FileSettings.ExportAzureSSL = new(false)
+
+		// FileSettings unrestricted
+		cfg.FileSettings.MaxFileSize = new(changedMaxFileSize)
+		cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds = new(changedTimeout)
+		cfg.FileSettings.AmazonS3UploadPartSizeBytes = new(changedPartSize)
+		cfg.FileSettings.AmazonS3StorageClass = new(changedStorageClass)
+		cfg.FileSettings.AzureRequestTimeoutMilliseconds = new(changedTimeout)
+		cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds = new(changedTimeout)
+		cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds = new(changedPresignExpires)
+		cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes = new(changedPartSize)
+		cfg.FileSettings.ExportAmazonS3StorageClass = new(changedStorageClass)
+		cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds = new(changedTimeout)
+		cfg.FileSettings.ExportAzurePresignExpiresSeconds = new(changedPresignExpires)
+
+		// SqlSettings (protected + unrestricted)
+		if changeSQLDriver {
+			cfg.SqlSettings.DriverName = new("other-driver")
+		}
+		cfg.SqlSettings.DataSource = new("postgres://attacker:pass@other-host:5432/db?sslmode=disable")
+		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://changed-replica:5432/mm"}
+		cfg.SqlSettings.DataSourceSearchReplicas = []string{"postgres://changed-search:5432/mm"}
+		cfg.SqlSettings.ReplicaLagSettings = []*model.ReplicaLagSettings{{
+			DataSource: new("postgres://changed-lag:5432/mm"),
+		}}
+		cfg.SqlSettings.MaxIdleConns = new(changedMaxIdleConns)
+
+		// ElasticsearchSettings (protected + unrestricted)
+		cfg.ElasticsearchSettings.ConnectionURL = new("http://changed-es.example.com:9200")
+		cfg.ElasticsearchSettings.Backend = new(model.ElasticsearchSettingsOSBackend)
+		cfg.ElasticsearchSettings.Username = new("changed-es-user")
+		cfg.ElasticsearchSettings.Password = new("changed-es-pass")
+		cfg.ElasticsearchSettings.Sniff = new(true)
+		cfg.ElasticsearchSettings.SkipTLSVerification = new(true)
+		cfg.ElasticsearchSettings.CA = new("/changed/ca.pem")
+		cfg.ElasticsearchSettings.ClientCert = new("/changed/cert.pem")
+		cfg.ElasticsearchSettings.ClientKey = new("/changed/key.pem")
+		cfg.ElasticsearchSettings.IgnoredPurgeIndexes = new(changedIgnoredPurge)
+	}
+
+	assertUnrestrictedChanged := func(t *testing.T, cfg *model.Config) {
+		t.Helper()
+		assert.Equal(t, changedMaxFileSize, *cfg.FileSettings.MaxFileSize)
+		assert.Equal(t, changedTimeout, *cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds)
+		assert.Equal(t, changedPartSize, *cfg.FileSettings.AmazonS3UploadPartSizeBytes)
+		assert.Equal(t, changedStorageClass, *cfg.FileSettings.AmazonS3StorageClass)
+		assert.Equal(t, changedTimeout, *cfg.FileSettings.AzureRequestTimeoutMilliseconds)
+		assert.Equal(t, changedTimeout, *cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds)
+		assert.Equal(t, changedPresignExpires, *cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds)
+		assert.Equal(t, changedPartSize, *cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes)
+		assert.Equal(t, changedStorageClass, *cfg.FileSettings.ExportAmazonS3StorageClass)
+		assert.Equal(t, changedTimeout, *cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds)
+		assert.Equal(t, changedPresignExpires, *cfg.FileSettings.ExportAzurePresignExpiresSeconds)
+		assert.Equal(t, changedMaxIdleConns, *cfg.SqlSettings.MaxIdleConns)
+		assert.Equal(t, changedIgnoredPurge, *cfg.ElasticsearchSettings.IgnoredPurgeIndexes)
+	}
+
+	assertProtectedUnchanged := func(t *testing.T, cfg *model.Config) {
+		t.Helper()
+		assert.Equal(t, model.ImageDriverLocal, *cfg.FileSettings.DriverName)
+		assert.Equal(t, "./baseline-data/", *cfg.FileSettings.Directory)
+		assert.Equal(t, "baseline-s3-key", *cfg.FileSettings.AmazonS3AccessKeyId)
+		assert.Equal(t, "baseline-s3-secret", *cfg.FileSettings.AmazonS3SecretAccessKey)
+		assert.Equal(t, "baseline-s3-bucket", *cfg.FileSettings.AmazonS3Bucket)
+		assert.Equal(t, "baseline-s3-prefix", *cfg.FileSettings.AmazonS3PathPrefix)
+		assert.Equal(t, "us-east-1", *cfg.FileSettings.AmazonS3Region)
+		assert.Equal(t, "baseline-s3.example.com", *cfg.FileSettings.AmazonS3Endpoint)
+		assert.True(t, *cfg.FileSettings.AmazonS3SSL)
+		assert.False(t, *cfg.FileSettings.AmazonS3SignV2)
+		assert.False(t, *cfg.FileSettings.AmazonS3SSE)
+		assert.False(t, *cfg.FileSettings.AmazonS3Trace)
+		assert.Equal(t, "baselineacct", *cfg.FileSettings.AzureStorageAccount)
+		assert.Equal(t, model.AzureAuthModeSharedKey, *cfg.FileSettings.AzureAuthMode)
+		assert.Equal(t, "baseline-azure-key", *cfg.FileSettings.AzureAccessKey)
+		assert.Equal(t, "baseline-container", *cfg.FileSettings.AzureContainer)
+		assert.Equal(t, "baseline-azure-prefix", *cfg.FileSettings.AzurePathPrefix)
+		assert.Equal(t, model.AzureCloudCommercial, *cfg.FileSettings.AzureCloud)
+		assert.Equal(t, "https://baseline-azure.example.com/", *cfg.FileSettings.AzureEndpoint)
+		assert.True(t, *cfg.FileSettings.AzureSSL)
+
+		assert.False(t, *cfg.FileSettings.DedicatedExportStore)
+		assert.Equal(t, model.ImageDriverLocal, *cfg.FileSettings.ExportDriverName)
+		assert.Equal(t, "./baseline-export/", *cfg.FileSettings.ExportDirectory)
+		assert.Equal(t, "baseline-exp-s3-key", *cfg.FileSettings.ExportAmazonS3AccessKeyId)
+		assert.Equal(t, "baseline-exp-s3-secret", *cfg.FileSettings.ExportAmazonS3SecretAccessKey)
+		assert.Equal(t, "baseline-exp-s3-bucket", *cfg.FileSettings.ExportAmazonS3Bucket)
+		assert.Equal(t, "baseline-exp-s3-prefix", *cfg.FileSettings.ExportAmazonS3PathPrefix)
+		assert.Equal(t, "us-east-1", *cfg.FileSettings.ExportAmazonS3Region)
+		assert.Equal(t, "baseline-exp-s3.example.com", *cfg.FileSettings.ExportAmazonS3Endpoint)
+		assert.True(t, *cfg.FileSettings.ExportAmazonS3SSL)
+		assert.False(t, *cfg.FileSettings.ExportAmazonS3SignV2)
+		assert.False(t, *cfg.FileSettings.ExportAmazonS3SSE)
+		assert.False(t, *cfg.FileSettings.ExportAmazonS3Trace)
+		assert.Equal(t, "baselineexpacct", *cfg.FileSettings.ExportAzureStorageAccount)
+		assert.Equal(t, model.AzureAuthModeSharedKey, *cfg.FileSettings.ExportAzureAuthMode)
+		assert.Equal(t, "baseline-exp-azure-key", *cfg.FileSettings.ExportAzureAccessKey)
+		assert.Equal(t, "baseline-exp-container", *cfg.FileSettings.ExportAzureContainer)
+		assert.Equal(t, "baseline-exp-azure-prefix", *cfg.FileSettings.ExportAzurePathPrefix)
+		assert.Equal(t, model.AzureCloudCommercial, *cfg.FileSettings.ExportAzureCloud)
+		assert.Equal(t, "https://baseline-exp-azure.example.com/", *cfg.FileSettings.ExportAzureEndpoint)
+		assert.True(t, *cfg.FileSettings.ExportAzureSSL)
+
+		assert.Equal(t, model.DatabaseDriverPostgres, *cfg.SqlSettings.DriverName)
+		assert.Equal(t, origSQLDataSource, *cfg.SqlSettings.DataSource)
+		assert.Equal(t, []string{"postgres://baseline-replica:5432/mm"}, cfg.SqlSettings.DataSourceReplicas)
+		assert.Equal(t, []string{"postgres://baseline-search:5432/mm"}, cfg.SqlSettings.DataSourceSearchReplicas)
+		require.Len(t, cfg.SqlSettings.ReplicaLagSettings, 1)
+		assert.Equal(t, "postgres://baseline-lag:5432/mm", *cfg.SqlSettings.ReplicaLagSettings[0].DataSource)
+
+		assert.Equal(t, "http://baseline-es.example.com:9200", *cfg.ElasticsearchSettings.ConnectionURL)
+		assert.Equal(t, model.ElasticsearchSettingsESBackend, *cfg.ElasticsearchSettings.Backend)
+		assert.Equal(t, "baseline-es-user", *cfg.ElasticsearchSettings.Username)
+		assert.Equal(t, "baseline-es-pass", *cfg.ElasticsearchSettings.Password)
+		assert.False(t, *cfg.ElasticsearchSettings.Sniff)
+		assert.False(t, *cfg.ElasticsearchSettings.SkipTLSVerification)
+		assert.Equal(t, "/baseline/ca.pem", *cfg.ElasticsearchSettings.CA)
+		assert.Equal(t, "/baseline/cert.pem", *cfg.ElasticsearchSettings.ClientCert)
+		assert.Equal(t, "/baseline/key.pem", *cfg.ElasticsearchSettings.ClientKey)
+	}
+
+	assertProtectedChanged := func(t *testing.T, cfg *model.Config) {
+		t.Helper()
+		assert.Equal(t, model.ImageDriverS3, *cfg.FileSettings.DriverName)
+		assert.Equal(t, "./changed-data/", *cfg.FileSettings.Directory)
+		assert.Equal(t, "changed-s3-key", *cfg.FileSettings.AmazonS3AccessKeyId)
+		assert.Equal(t, "changed-s3-secret", *cfg.FileSettings.AmazonS3SecretAccessKey)
+		assert.Equal(t, "changed-s3-bucket", *cfg.FileSettings.AmazonS3Bucket)
+		assert.Equal(t, "changed-s3-prefix", *cfg.FileSettings.AmazonS3PathPrefix)
+		assert.Equal(t, "us-west-2", *cfg.FileSettings.AmazonS3Region)
+		assert.Equal(t, "changed-s3.example.com", *cfg.FileSettings.AmazonS3Endpoint)
+		assert.False(t, *cfg.FileSettings.AmazonS3SSL)
+		assert.True(t, *cfg.FileSettings.AmazonS3SignV2)
+		assert.True(t, *cfg.FileSettings.AmazonS3SSE)
+		assert.True(t, *cfg.FileSettings.AmazonS3Trace)
+		assert.Equal(t, "changedacct", *cfg.FileSettings.AzureStorageAccount)
+		assert.Equal(t, model.AzureAuthModeDefaultCredential, *cfg.FileSettings.AzureAuthMode)
+		assert.Equal(t, "changed-azure-key", *cfg.FileSettings.AzureAccessKey)
+		assert.Equal(t, "changed-container", *cfg.FileSettings.AzureContainer)
+		assert.Equal(t, "changed-azure-prefix", *cfg.FileSettings.AzurePathPrefix)
+		assert.Equal(t, model.AzureCloudGovernment, *cfg.FileSettings.AzureCloud)
+		assert.Equal(t, "https://changed-azure.example.com/", *cfg.FileSettings.AzureEndpoint)
+		assert.False(t, *cfg.FileSettings.AzureSSL)
+
+		assert.True(t, *cfg.FileSettings.DedicatedExportStore)
+		assert.Equal(t, model.ImageDriverS3, *cfg.FileSettings.ExportDriverName)
+		assert.Equal(t, "./changed-export/", *cfg.FileSettings.ExportDirectory)
+		assert.Equal(t, "changed-exp-s3-key", *cfg.FileSettings.ExportAmazonS3AccessKeyId)
+		assert.Equal(t, "changed-exp-s3-secret", *cfg.FileSettings.ExportAmazonS3SecretAccessKey)
+		assert.Equal(t, "changed-exp-s3-bucket", *cfg.FileSettings.ExportAmazonS3Bucket)
+		assert.Equal(t, "changed-exp-s3-prefix", *cfg.FileSettings.ExportAmazonS3PathPrefix)
+		assert.Equal(t, "us-west-2", *cfg.FileSettings.ExportAmazonS3Region)
+		assert.Equal(t, "changed-exp-s3.example.com", *cfg.FileSettings.ExportAmazonS3Endpoint)
+		assert.False(t, *cfg.FileSettings.ExportAmazonS3SSL)
+		assert.True(t, *cfg.FileSettings.ExportAmazonS3SignV2)
+		assert.True(t, *cfg.FileSettings.ExportAmazonS3SSE)
+		assert.True(t, *cfg.FileSettings.ExportAmazonS3Trace)
+		assert.Equal(t, "changedexpacct", *cfg.FileSettings.ExportAzureStorageAccount)
+		assert.Equal(t, model.AzureAuthModeDefaultCredential, *cfg.FileSettings.ExportAzureAuthMode)
+		assert.Equal(t, "changed-exp-azure-key", *cfg.FileSettings.ExportAzureAccessKey)
+		assert.Equal(t, "changed-exp-container", *cfg.FileSettings.ExportAzureContainer)
+		assert.Equal(t, "changed-exp-azure-prefix", *cfg.FileSettings.ExportAzurePathPrefix)
+		assert.Equal(t, model.AzureCloudGovernment, *cfg.FileSettings.ExportAzureCloud)
+		assert.Equal(t, "https://changed-exp-azure.example.com/", *cfg.FileSettings.ExportAzureEndpoint)
+		assert.False(t, *cfg.FileSettings.ExportAzureSSL)
+
+		assert.Equal(t, "postgres://attacker:pass@other-host:5432/db?sslmode=disable", *cfg.SqlSettings.DataSource)
+		assert.Equal(t, []string{"postgres://changed-replica:5432/mm"}, cfg.SqlSettings.DataSourceReplicas)
+		assert.Equal(t, []string{"postgres://changed-search:5432/mm"}, cfg.SqlSettings.DataSourceSearchReplicas)
+		require.Len(t, cfg.SqlSettings.ReplicaLagSettings, 1)
+		assert.Equal(t, "postgres://changed-lag:5432/mm", *cfg.SqlSettings.ReplicaLagSettings[0].DataSource)
+
+		assert.Equal(t, "http://changed-es.example.com:9200", *cfg.ElasticsearchSettings.ConnectionURL)
+		assert.Equal(t, model.ElasticsearchSettingsOSBackend, *cfg.ElasticsearchSettings.Backend)
+		assert.Equal(t, "changed-es-user", *cfg.ElasticsearchSettings.Username)
+		assert.Equal(t, "changed-es-pass", *cfg.ElasticsearchSettings.Password)
+		assert.True(t, *cfg.ElasticsearchSettings.Sniff)
+		assert.True(t, *cfg.ElasticsearchSettings.SkipTLSVerification)
+		assert.Equal(t, "/changed/ca.pem", *cfg.ElasticsearchSettings.CA)
+		assert.Equal(t, "/changed/cert.pem", *cfg.ElasticsearchSettings.ClientCert)
+		assert.Equal(t, "/changed/key.pem", *cfg.ElasticsearchSettings.ClientKey)
+	}
+
+	t.Run("system manager update ignores protected fields and writes unrestricted fields", func(t *testing.T) {
+		resetConfig(t)
+		t.Cleanup(func() { resetConfig(t) })
+
+		cfg, _, err := th.SystemManagerClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		applyChanges(cfg, true)
+
+		_, resp, err := th.SystemManagerClient.UpdateConfig(context.Background(), cfg)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		serverCfg := th.App.Config()
+		assertUnrestrictedChanged(t, serverCfg)
+		assertProtectedUnchanged(t, serverCfg)
+	})
+
+	t.Run("system manager patch ignores protected fields and writes unrestricted fields", func(t *testing.T) {
+		resetConfig(t)
+		t.Cleanup(func() { resetConfig(t) })
+
+		patch := &model.Config{}
+		applyChanges(patch, true)
+
+		_, resp, err := th.SystemManagerClient.PatchConfig(context.Background(), patch)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		serverCfg := th.App.Config()
+		assertUnrestrictedChanged(t, serverCfg)
+		assertProtectedUnchanged(t, serverCfg)
+	})
+
+	t.Run("system manager read access is unaffected", func(t *testing.T) {
+		resetConfig(t)
+		t.Cleanup(func() { resetConfig(t) })
+
+		cfg, _, err := th.SystemManagerClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, model.ImageDriverLocal, *cfg.FileSettings.DriverName)
+		assert.Equal(t, "./baseline-data/", *cfg.FileSettings.Directory)
+		assert.Equal(t, model.FakeSetting, *cfg.FileSettings.AmazonS3SecretAccessKey)
+		assert.Equal(t, model.DatabaseDriverPostgres, *cfg.SqlSettings.DriverName)
+		assert.Equal(t, "http://baseline-es.example.com:9200", *cfg.ElasticsearchSettings.ConnectionURL)
+		assert.Equal(t, model.FakeSetting, *cfg.ElasticsearchSettings.Password)
+	})
+
+	for name, client := range map[string]*model.Client4{
+		"system admin": th.SystemAdminClient,
+		"local mode":   th.LocalClient,
+	} {
+		t.Run(name+" update changes protected fields", func(t *testing.T) {
+			resetConfig(t)
+			t.Cleanup(func() { resetConfig(t) })
+
+			cfg, _, err := client.GetConfig(context.Background())
+			require.NoError(t, err)
+			applyChanges(cfg, false)
+
+			_, resp, err := client.UpdateConfig(context.Background(), cfg)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			serverCfg := th.App.Config()
+			assertUnrestrictedChanged(t, serverCfg)
+			assertProtectedChanged(t, serverCfg)
+		})
+
+		t.Run(name+" patch changes protected fields", func(t *testing.T) {
+			resetConfig(t)
+			t.Cleanup(func() { resetConfig(t) })
+
+			patch := &model.Config{}
+			applyChanges(patch, false)
+
+			_, resp, err := client.PatchConfig(context.Background(), patch)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			serverCfg := th.App.Config()
+			assertUnrestrictedChanged(t, serverCfg)
+			assertProtectedChanged(t, serverCfg)
+		})
+
+		t.Run(name+" patch reaches SqlSettings.DriverName validation", func(t *testing.T) {
+			resetConfig(t)
+			t.Cleanup(func() { resetConfig(t) })
+
+			patch := &model.Config{
+				SqlSettings: model.SqlSettings{
+					DriverName: new("other-driver"),
+				},
+			}
+			_, resp, err := client.PatchConfig(context.Background(), patch)
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+		})
+	}
+}
+
+func TestRestoreHistoricalConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) {
+	unsetElasticsearchConnectionURLEnvOverride(t)
+	th := SetupWithDatabaseConfigStore(t)
+	th.LoginSystemManager(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.FileSettings.Directory = "./old-data/"
+		*cfg.FileSettings.MaxFileSize = int64(50 * 1024 * 1024)
+		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://old-replica:5432/mm"}
+		*cfg.SqlSettings.MaxIdleConns = 40
+		*cfg.ElasticsearchSettings.ConnectionURL = "http://old-es.example.com:9200"
+		*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = ".old*"
+	})
+	history, err := th.App.GetConfigHistory(0, 1)
+	require.NoError(t, err)
+	require.Len(t, history, 1)
+	oldConfigID := history[0].Id
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.FileSettings.Directory = "./new-data/"
+		*cfg.FileSettings.MaxFileSize = int64(80 * 1024 * 1024)
+		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://new-replica:5432/mm"}
+		*cfg.SqlSettings.MaxIdleConns = 60
+		*cfg.ElasticsearchSettings.ConnectionURL = "http://new-es.example.com:9200"
+		*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = ".new*"
+	})
+
+	_, resp, err := th.SystemManagerClient.RestoreHistoricalConfig(context.Background(), oldConfigID, false)
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+
+	serverCfg := th.App.Config()
+	assert.Equal(t, "./new-data/", *serverCfg.FileSettings.Directory)
+	assert.Equal(t, int64(50*1024*1024), *serverCfg.FileSettings.MaxFileSize)
+	assert.Equal(t, []string{"postgres://new-replica:5432/mm"}, serverCfg.SqlSettings.DataSourceReplicas)
+	assert.Equal(t, 40, *serverCfg.SqlSettings.MaxIdleConns)
+	assert.Equal(t, "http://new-es.example.com:9200", *serverCfg.ElasticsearchSettings.ConnectionURL)
+	assert.Equal(t, ".old*", *serverCfg.ElasticsearchSettings.IgnoredPurgeIndexes)
+}
+
 func TestUpdateConfigDiffInAuditRecord(t *testing.T) {
 	logFile, err := os.CreateTemp("", "adv.log")
 	require.NoError(t, err)
