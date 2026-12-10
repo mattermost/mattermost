@@ -371,66 +371,73 @@ export default function PasskeyEnrollmentPage() {
     }
 
     return (
-        <ColumnLayout
-            title={formatMessage(title)}
-            message={message}
-            extraContent={(
-                <div className='PasskeyEnrollmentPage__actions'>
-                    {error && !error.final && (
-                        <div role='alert'>
-                            <AlertBanner
-                                mode='danger'
-                                title={error.text}
-                            />
+        <div className='PasskeyEnrollmentPage'>
+            <div className='PasskeyEnrollmentPage__content'>
+                <ColumnLayout
+                    title={formatMessage(title)}
+                    message={message}
+                    extraContent={(
+                        <div className='PasskeyEnrollmentPage__actions'>
+                            {error && !error.final && (
+                                <div
+                                    role='alert'
+                                    className='PasskeyEnrollmentPage__error'
+                                >
+                                    <AlertBanner
+                                        mode='danger'
+                                        title={error.text}
+                                    />
+                                </div>
+                            )}
+                            {canAct && (
+                                <>
+                                    {!addBlocked && (
+                                        <Button
+                                            emphasis='primary'
+                                            size='large'
+                                            loading={busy === 'add'}
+                                            disabled={busy !== null}
+                                            onClick={add}
+                                        >
+                                            {formatMessage(sharedMessages.add)}
+                                        </Button>
+                                    )}
+                                    {addBlocked && afterLogin && (
+                                        <Button
+                                            emphasis='primary'
+                                            size='large'
+                                            disabled={busy !== null}
+                                            onClick={logInAgain}
+                                        >
+                                            {formatMessage(messages.logInAgain)}
+                                        </Button>
+                                    )}
+                                    <Button
+                                        emphasis='tertiary'
+                                        size='large'
+                                        loading={busy === 'verify'}
+                                        disabled={busy !== null}
+                                        onClick={verifyExisting}
+                                    >
+                                        {formatMessage(sharedMessages.useExisting)}
+                                    </Button>
+                                </>
+                            )}
+
+                            {/* Never disabled: it is the way out of a ceremony that hangs, and of an error that ends the page. */}
+                            {afterLogin && loaded && (
+                                <Button
+                                    emphasis='tertiary'
+                                    size='large'
+                                    onClick={skip}
+                                >
+                                    {formatMessage(messages.skip)}
+                                </Button>
+                            )}
                         </div>
                     )}
-                    {canAct && (
-                        <>
-                            {!addBlocked && (
-                                <Button
-                                    emphasis='primary'
-                                    size='large'
-                                    loading={busy === 'add'}
-                                    disabled={busy !== null}
-                                    onClick={add}
-                                >
-                                    {formatMessage(sharedMessages.add)}
-                                </Button>
-                            )}
-                            {addBlocked && afterLogin && (
-                                <Button
-                                    emphasis='primary'
-                                    size='large'
-                                    disabled={busy !== null}
-                                    onClick={logInAgain}
-                                >
-                                    {formatMessage(messages.logInAgain)}
-                                </Button>
-                            )}
-                            <Button
-                                emphasis='tertiary'
-                                size='large'
-                                loading={busy === 'verify'}
-                                disabled={busy !== null}
-                                onClick={verifyExisting}
-                            >
-                                {formatMessage(sharedMessages.useExisting)}
-                            </Button>
-                        </>
-                    )}
-
-                    {/* Never disabled: it is the way out of a ceremony that hangs, and of an error that ends the page. */}
-                    {afterLogin && loaded && (
-                        <Button
-                            emphasis='tertiary'
-                            size='large'
-                            onClick={skip}
-                        >
-                            {formatMessage(messages.skip)}
-                        </Button>
-                    )}
-                </div>
-            )}
-        />
+                />
+            </div>
+        </div>
     );
 }
