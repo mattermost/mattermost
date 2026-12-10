@@ -565,6 +565,11 @@
     "description": "API validation error when creating a channel; 'team_id' is a literal JSON field name and must not be translated."
   },
   {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Unable to set the scheme on the channel because the supplied scheme is not a channel scheme.",
+    "description": "API error when creating a channel with a scheme that is not a channel scheme."
+  },
+  {
     "id": "api.channel.create_default_channels.off_topic",
     "translation": "Off-Topic",
     "description": "Display name of the 'Off-Topic' channel automatically created in every new team."
@@ -9882,6 +9887,11 @@
     "description": "Bulk-import validation error when a user entry's profile image path is invalid; {{.Path}} is the offending path."
   },
   {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Invalid {{.Field}} for User: the value must be a theme object in JSON.",
+    "description": "Bulk-import validation error when a user's theme preference is not a valid JSON theme object; {{.Field}} is the untranslated import field name, such as light_theme."
+  },
+  {
     "id": "app.import.validate_user_import_data.last_name_length.error",
     "translation": "User Last Name is too long.",
     "description": "Bulk-import validation error when a user entry's last name exceeds the length limit."
@@ -9950,6 +9960,11 @@
     "id": "app.import.validate_user_import_data.roles_invalid.error",
     "translation": "User roles are not valid.",
     "description": "Bulk-import validation error when a user entry lists invalid system roles."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Invalid sync_theme_with_os setting for User: the value must be \"true\" or \"false\".",
+    "description": "Bulk-import validation error when a user's sync_theme_with_os preference is neither true nor false; the field name and values should stay untranslated."
   },
   {
     "id": "app.import.validate_user_import_data.system_guest_missing_channel_guest_roles.error",
@@ -12340,6 +12355,11 @@
     "id": "app.role.send_updated_role_event.unknown_scope",
     "translation": "An error occurred while broadcasting the role update: unknown scheme scope.",
     "description": "API error when broadcasting a role update fails because the permissions scheme's scope (team or channel) is unrecognized; 'scheme' is the permissions-scheme feature term."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Allowed Themes must include at least one of denim, sapphire, quartz, indigo, or onyx. Leave it blank to allow all themes.",
+    "description": "Error shown to an administrator saving an Allowed Themes list with no recognized theme. The lowercase theme keys are configuration values and must not be translated."
   },
   {
     "id": "app.save_config.app_error",

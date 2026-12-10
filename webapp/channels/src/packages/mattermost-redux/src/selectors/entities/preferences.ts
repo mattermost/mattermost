@@ -7,10 +7,10 @@ import type {GlobalState} from '@mattermost/types/store';
 
 import {General, Preferences} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getConfig, getLicense, getSystemDarkMode} from 'mattermost-redux/selectors/entities/general';
 import {createIdsSelector, createShallowSelector} from 'mattermost-redux/utils/helpers';
 import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
-import {setThemeDefaults} from 'mattermost-redux/utils/theme_utils';
+import {isDarkTheme, setThemeDefaults} from 'mattermost-redux/utils/theme_utils';
 
 export function getMyPreferences(state: GlobalState): {[x: string]: PreferenceType} {
     return state.entities.preferences.myPreferences;
@@ -113,27 +113,20 @@ export const getTeammateNameDisplaySetting: (state: GlobalState) => string = cre
 
 export const getThemePreferences = makeGetCategory('getThemePreferences', Preferences.CATEGORY_THEME);
 
-const getThemePreference = createSelector(
-    'getThemePreference',
-    getMyPreferences,
-    (state) => state.entities.teams.currentTeamId,
-    (myPreferences, currentTeamId) => {
-        // Prefer the user's current team-specific theme over the user's current global theme
-        let themePreference;
-
-        if (currentTeamId) {
-            themePreference = myPreferences[getPreferenceKey(Preferences.CATEGORY_THEME, currentTeamId)];
-        }
-
-        if (!themePreference) {
-            themePreference = myPreferences[getPreferenceKey(Preferences.CATEGORY_THEME, '')];
-        }
-
-        return themePreference;
-    },
-);
-
 export type ThemeKey = 'denim' | 'sapphire' | 'quartz' | 'indigo' | 'onyx';
+
+export type ThemeScheme = 'light' | 'dark';
+
+export function getThemeScheme(theme: Theme): ThemeScheme {
+    return isDarkTheme(theme) ? 'dark' : 'light';
+}
+
+export function filterThemeKeysForScheme(allowedKeys: ThemeKey[], scheme: ThemeScheme): ThemeKey[] {
+    const keys = allowedKeys.filter((key) => getThemeScheme(Preferences.THEMES[key]) === scheme);
+
+    // Only a misconfigured server allows presets of a single scheme. Offer those rather than nothing.
+    return keys.length ? keys : allowedKeys;
+}
 
 export type LegacyThemeType = 'Mattermost' | 'Organization' | 'Mattermost Dark' | 'Windows Dark';
 
@@ -169,32 +162,155 @@ export type Theme = {
     codeTheme: string;
 };
 
-const getDefaultTheme = createSelector('getDefaultTheme', getConfig, (config): Theme => {
-    if (config.DefaultTheme && config.DefaultTheme in Preferences.THEMES) {
-        const theme: Theme = Preferences.THEMES[config.DefaultTheme as ThemeKey];
-        if (theme) {
-            return theme;
+function getDefaultThemeKey(state: GlobalState): ThemeKey {
+    const key = getConfig(state).DefaultTheme;
+    return key && Object.hasOwn(Preferences.THEMES, key) ? key as ThemeKey : 'denim';
+}
+
+const getDefaultTheme = (state: GlobalState): Theme => Preferences.THEMES[getDefaultThemeKey(state)];
+
+function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Theme): Theme {
+    if (!preference?.value) {
+        return defaultTheme;
+    }
+
+    // Older servers accepted malformed theme preferences. A bad slot shouldn't prevent loading the app.
+    let theme: unknown;
+    try {
+        theme = JSON.parse(preference.value);
+    } catch {
+        return defaultTheme;
+    }
+    if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
+        return defaultTheme;
+    }
+
+    for (const [key, value] of Object.entries(theme)) {
+        if (value === null) {
+            // A live preference event can precede a reload of the sanitized server value.
+            // The server decodes null strings as "" and replaces invalid colors with white.
+            (theme as Record<string, unknown>)[key] = ['image', 'type', 'codeTheme'].includes(key) ? '' : '#ffffff';
+        } else if (typeof value !== 'string') {
+            return defaultTheme;
         }
     }
 
-    // If no config.DefaultTheme or value doesn't refer to a valid theme name...
-    return Preferences.THEMES.denim;
-});
+    return setThemeDefaults(theme as Partial<Theme>);
+}
 
-export const getTheme: (state: GlobalState) => Theme = createShallowSelector(
-    'getTheme',
-    getThemePreference,
+// The global manual theme, used when OS sync is off and the current team has no theme of its own.
+export const getGlobalTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getGlobalTheme',
+    (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, ''),
     getDefaultTheme,
-    (themePreference, defaultTheme): Theme => {
-        const themeValue: Theme | string = themePreference?.value ?? defaultTheme;
+    resolveTheme,
+);
 
-        // A custom theme will be a JSON-serialized object stored in a preference
-        // At this point, the theme should be a plain object
-        const theme: Theme = typeof themeValue === 'string' ? JSON.parse(themeValue) : themeValue;
+export const getManualTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getManualTheme',
+    (state: GlobalState) => {
+        const teamId = state.entities.teams.currentTeamId;
+        return teamId ? getPreferenceObject(state, Preferences.CATEGORY_THEME, teamId) : undefined;
+    },
+    getGlobalTheme,
+    resolveTheme,
+);
 
-        return setThemeDefaults(theme);
+// Until a light theme is saved, it is the global manual theme if that is light, or else the default light theme.
+export const getLightTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getLightTheme',
+    (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_LIGHT_THEME, ''),
+    getGlobalTheme,
+    getDefaultTheme,
+    (preference, globalTheme, defaultTheme) => {
+        if (!isDarkTheme(globalTheme)) {
+            return resolveTheme(preference, globalTheme);
+        }
+        return resolveTheme(preference, isDarkTheme(defaultTheme) ? Preferences.THEMES.denim : defaultTheme);
     },
 );
+
+// Until a dark theme is saved, it is the global manual theme if that is dark, or else Onyx.
+export const getDarkTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getDarkTheme',
+    (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_DARK_THEME, ''),
+    getGlobalTheme,
+    (preference, globalTheme) => resolveTheme(preference, isDarkTheme(globalTheme) ? globalTheme : Preferences.THEMES.onyx),
+);
+
+export function getIsSystemThemeEnabled(state: GlobalState): boolean {
+    return getConfig(state).EnableThemeSelection !== 'false' &&
+        get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS) === 'true';
+}
+
+export const getAllowedThemeKeys = createIdsSelector(
+    'getAllowedThemeKeys',
+    (state: GlobalState) => getConfig(state).AllowedThemes,
+    getDefaultThemeKey,
+    (allowedThemes, defaultKey) => {
+        const configured = allowedThemes?.split(',').map((theme) => theme.trim().toLowerCase()).filter(Boolean) || [];
+        const keys = Object.keys(Preferences.THEMES) as ThemeKey[];
+        if (!configured.length) {
+            return keys;
+        }
+        const allowed = keys.filter((key) => configured.includes(key));
+
+        // Keep older invalid configurations usable without exposing every preset.
+        return allowed.length ? allowed : [defaultKey];
+    },
+);
+
+export function isThemeAllowed(theme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean): boolean {
+    const key = theme.type?.toLowerCase();
+    const builtIn = key && Object.hasOwn(Preferences.THEMES, key);
+
+    // Custom themes saved by older clients may have no type.
+    return builtIn ? allowedKeys.some((allowed) => allowed === key) : allowCustom;
+}
+
+// getAllowedTheme returns the theme if policy allows it, or else an allowed preset of the given scheme,
+// preferring the fallback.
+function getAllowedTheme(theme: Theme, fallback: Theme, scheme: ThemeScheme, allowedKeys: ThemeKey[], allowCustom: boolean): Theme {
+    if (isThemeAllowed(theme, allowedKeys, allowCustom)) {
+        return theme;
+    }
+    const keys = filterThemeKeysForScheme(allowedKeys, scheme);
+    if (keys.some((key) => Preferences.THEMES[key].type === fallback.type)) {
+        return fallback;
+    }
+
+    return Preferences.THEMES[keys[0]];
+}
+
+export const getAllowCustomThemes = (state: GlobalState) => getConfig(state).AllowCustomThemes === 'true';
+
+export const getSyncedLightTheme = createSelector(
+    'getSyncedLightTheme',
+    getLightTheme,
+    getDefaultTheme,
+    getAllowedThemeKeys,
+    getAllowCustomThemes,
+    (theme, defaultTheme, allowedKeys, allowCustom) => {
+        const fallback = isDarkTheme(defaultTheme) ? Preferences.THEMES.denim : defaultTheme;
+        return getAllowedTheme(theme, fallback, 'light', allowedKeys, allowCustom);
+    },
+);
+
+export const getSyncedDarkTheme = createSelector(
+    'getSyncedDarkTheme',
+    getDarkTheme,
+    getAllowedThemeKeys,
+    getAllowCustomThemes,
+    (theme, allowedKeys, allowCustom) => getAllowedTheme(theme, Preferences.THEMES.onyx, 'dark', allowedKeys, allowCustom),
+);
+
+export function getTheme(state: GlobalState): Theme {
+    if (!getIsSystemThemeEnabled(state)) {
+        return getManualTheme(state);
+    }
+
+    return getSystemDarkMode(state) ? getSyncedDarkTheme(state) : getSyncedLightTheme(state);
+}
 
 export function makeGetStyleFromTheme<Style>(): (state: GlobalState, getStyleFromTheme: (theme: Theme) => Style) => Style {
     return createSelector(

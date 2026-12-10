@@ -766,6 +766,7 @@
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
         "OpenIdAttributeSync": false,
-        "SamlResponseXMLLimits": false
+        "SamlResponseXMLLimits": false,
+        "WebSocketFrameLimits": false
     }
 }
