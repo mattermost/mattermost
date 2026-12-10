@@ -28,8 +28,6 @@ type FeatureFlags struct {
 
 	NormalizeLdapDNs bool
 
-	MoveThreadsEnabled bool
-
 	NotificationMonitoring bool
 
 	// Mask non-held attribute values in the policy editor for delegated admins.
@@ -233,6 +231,14 @@ type FeatureFlags struct {
 	// many elements or attributes, or too many encrypted assertions, is rejected
 	// before it is parsed.
 	SamlResponseXMLLimits bool
+
+	// FEATURE_FLAG_REMOVAL: WebSocketFrameLimits - Remove this kill switch once
+	// the bound on websocket request frames is proven in production (MM-72315).
+	// When on, a websocket request whose nesting depth or value count exceeds the
+	// limits for its connection is rejected before it is decoded, msgpack
+	// extension values are rejected, and frames from unauthenticated connections
+	// are not passed to plugins.
+	WebSocketFrameLimits bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -243,7 +249,6 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableSyncAllUsersForRemoteCluster = false
 	f.AppsEnabled = false
 	f.NormalizeLdapDNs = false
-	f.MoveThreadsEnabled = false
 	f.NotificationMonitoring = true
 	f.AttributeValueMasking = true
 	f.PermissionPolicies = true
@@ -320,6 +325,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.OpenIdAttributeSync = true
 
 	f.SamlResponseXMLLimits = true
+
+	f.WebSocketFrameLimits = true
 }
 
 // isValid rejects feature flag combinations that are no longer supported.
@@ -328,12 +335,6 @@ func (f *FeatureFlags) isValid() *AppError {
 	// while the AppsEnabled feature flag is enabled.
 	if f.AppsEnabled {
 		return NewAppError("FeatureFlags.IsValid", "model.config.is_valid.feature_flags.apps_enabled.app_error", nil, "", http.StatusBadRequest)
-	}
-
-	// MoveThreadsEnabled is being retired in favor of Wrangler, so the server
-	// refuses to start while it is enabled.
-	if f.MoveThreadsEnabled {
-		return NewAppError("FeatureFlags.IsValid", "model.config.is_valid.feature_flags.move_threads_enabled.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	return nil

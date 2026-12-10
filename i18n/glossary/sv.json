@@ -537,5 +537,13 @@
   "message options": {
     "target": "meddelandealternativ",
     "note": "Compound like Samtalsalternativ (call options). Not Meddelandeåtgärder, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "supportpaket",
+    "note": "Definite supportpaketet."
+  },
+  "revoke": {
+    "target": "återkalla",
+    "note": "Button 'Återkalla'."
   }
 }

@@ -488,5 +488,12 @@
   "message options": {
     "target": "メッセージオプション",
     "note": "Follows チャンネルオプション (Channel options) and メッセージ. Keep distinct from メッセージアクション, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "サポートパケット"
+  },
+  "revoke": {
+    "target": "破棄",
+    "note": "Button 破棄; tokens also use 失効させる. Not キャンセル (Cancel)."
   }
 }

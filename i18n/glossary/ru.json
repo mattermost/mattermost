@@ -234,7 +234,7 @@
   },
   "mute": {
     "target": "отключить уведомления",
-    "note": "For channels (existing 'Mute Channel' = 'Отключить уведомления'). Distinct from Calls 'mute' = 'отключить звук/микрофон'. A single-word alternative 'заглушить' appears once in existing strings."
+    "note": "For channels (existing 'Mute Channel' = 'Отключить уведомления'). Distinct from Calls 'mute' = 'отключить звук/микрофон'. A single-word alternative 'заглушить' appears once in existing strings. For a Site health finding the dashboard says 'Скрыть' ('скройте это замечание'); muted = 'скрытое'; unmute = 'Вернуть'. Not 'отключить уведомления': a finding has no notifications."
   },
   "follow": {
     "target": "подписаться",
@@ -536,5 +536,12 @@
   "message options": {
     "target": "параметры сообщения",
     "note": "Follows the catalog's \"Параметры …\" for menus named \"… options\" (\"Параметры поиска\", \"Параметры продукта\"). Not \"Действия с сообщением\", which is Message actions, nor \"настройки сообщения\", which the post menu uses."
+  },
+  "Support Packet": {
+    "target": "пакет поддержки"
+  },
+  "revoke": {
+    "target": "отозвать",
+    "note": "'Отозвать токены', 'Отозвать сеансы'. Not 'отменить', which reads as the Cancel button (Отмена)."
   }
 }
