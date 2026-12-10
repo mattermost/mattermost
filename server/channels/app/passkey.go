@@ -534,8 +534,9 @@ func (a *App) FinishPasskeyRegistration(rctx request.CTX, session *model.Session
 // from the ticket and must still be a recent sign-in. The ticket is spent once the library accepts
 // the credential, before the passkey is saved: a refused credential leaves the ticket usable, and
 // two finishes on one ticket save at most one passkey. It also returns the issuing session's id, for
-// the audit log, whenever the ceremony was begun from a ticket, error or not: a ticket refused because
-// its issuing session was revoked is exactly the leaked one worth tracing.
+// the audit log, whenever the ceremony was begun from a ticket, error or not: revoking the issuing
+// session is how an admin shuts off a leaked ticket, and the attempts refused after that are the ones
+// worth tracing.
 func (a *App) FinishPasskeyRegistrationWithTicket(rctx request.CTX, ceremonyID, name, userAgent string, credential []byte) (*model.Passkey, string, error) {
 	const where = "FinishPasskeyRegistrationWithTicket"
 
