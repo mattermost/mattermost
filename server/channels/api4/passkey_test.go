@@ -2346,6 +2346,27 @@ func TestPasskeyAccessHistory(t *testing.T) {
 		}, history(t, th, th.BasicUser.Id))
 	})
 
+	t.Run("a deletion whose sessions fail to end is still written to the access history", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		pk := savePasskey(t, th, th.BasicUser.Id, "failing")
+		// An OAuth session with no access data behind it cannot be revoked.
+		_, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:  th.BasicUser.Id,
+			IsOAuth: true,
+			Props: model.StringMap{
+				model.SessionPropLoginMethod: model.SessionLoginMethodPasskey,
+				model.SessionPropPasskeyId:   pk.Id,
+			},
+		})
+		require.Nil(t, appErr)
+
+		resp, err := th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
+		require.Error(t, err)
+		CheckInternalErrorStatus(t, resp)
+
+		assert.Equal(t, []string{"/api/v4/users/me/passkeys/" + pk.Id + " success"}, history(t, th, th.BasicUser.Id))
+	})
+
 	t.Run("a registration with a ticket is written to the ticket user's access history", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		ticket, _, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
