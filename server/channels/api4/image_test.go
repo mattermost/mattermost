@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -102,5 +103,59 @@ func TestGetImage(t *testing.T) {
 		resp, err = th.Client.HTTPClient.Do(r)
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	})
+
+	t.Run("block", func(t *testing.T) {
+		origSiteURL := *th.App.Config().ServiceSettings.SiteURL
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				cfg.ServiceSettings.SiteURL = new(origSiteURL)
+			})
+		})
+
+		var hits atomic.Int32
+		imageServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hits.Add(1)
+			w.Header().Set("Content-Type", "image/png")
+			if _, writeErr := w.Write([]byte("should not be reached")); writeErr != nil {
+				t.Errorf("write response: %v", writeErr)
+			}
+		}))
+		defer imageServer.Close()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SiteURL = new("https://chat.example.com")
+			cfg.ImageProxySettings.Enable = new(true)
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+			cfg.ServiceSettings.AllowedUntrustedInternalConnections = new("127.0.0.1")
+		})
+
+		r, err := http.NewRequest("GET", th.Client.APIURL+"/image?url="+url.QueryEscape(imageServer.URL+"/image.png"), nil)
+		require.NoError(t, err)
+		r.Header.Set(model.HeaderAuth, th.Client.AuthType+" "+th.Client.AuthToken)
+
+		resp, err := th.Client.HTTPClient.Do(r)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+		assert.Equal(t, int32(0), hits.Load())
+
+		r, err = http.NewRequest("GET", th.Client.APIURL+"/image?url=/plugins/test/image.png", nil)
+		require.NoError(t, err)
+		r.Header.Set(model.HeaderAuth, th.Client.AuthType+" "+th.Client.AuthToken)
+
+		resp, err = th.Client.HTTPClient.Do(r)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		assert.Equal(t, http.StatusFound, resp.StatusCode)
+
+		r, err = http.NewRequest("GET", th.Client.APIURL+"/image?url="+url.QueryEscape("https://chat.example.com/plugins/test/image.png"), nil)
+		require.NoError(t, err)
+		r.Header.Set(model.HeaderAuth, th.Client.AuthType+" "+th.Client.AuthToken)
+
+		resp, err = th.Client.HTTPClient.Do(r)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		assert.Equal(t, http.StatusFound, resp.StatusCode)
 	})
 }

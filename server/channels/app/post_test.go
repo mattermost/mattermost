@@ -958,6 +958,131 @@ func TestImageProxy(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("PostWithProxyRemovedFromImageURLs unproxies attachment and override_icon_url props without mutating input", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.Enable = new(true)
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeLocal)
+		})
+
+		proxiedIcon := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Ficon.png"
+		proxiedAuthor := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Fauthor.png"
+		proxiedThumb := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Fthumb.png"
+		proxiedFooter := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Ffooter.png"
+		proxiedImage := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Fimage.png"
+
+		origAtt := &model.MessageAttachment{
+			AuthorIcon: proxiedAuthor,
+			ThumbURL:   proxiedThumb,
+			FooterIcon: proxiedFooter,
+			ImageURL:   proxiedImage,
+		}
+		post := &model.Post{
+			Id:      model.NewId(),
+			Message: "hello",
+		}
+		post.AddProp(model.PostPropsOverrideIconURL, proxiedIcon)
+		post.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{origAtt})
+
+		unproxied := th.App.PostWithProxyRemovedFromImageURLs(post)
+		assert.Equal(t, "https://external.example/icon.png", unproxied.GetProp(model.PostPropsOverrideIconURL))
+		atts := unproxied.Attachments()
+		require.Len(t, atts, 1)
+		assert.Equal(t, "https://external.example/author.png", atts[0].AuthorIcon)
+		assert.Equal(t, "https://external.example/thumb.png", atts[0].ThumbURL)
+		assert.Equal(t, "https://external.example/footer.png", atts[0].FooterIcon)
+		assert.Equal(t, "https://external.example/image.png", atts[0].ImageURL)
+
+		// Verify input post and attachment were not mutated
+		assert.Equal(t, proxiedIcon, post.GetProp(model.PostPropsOverrideIconURL))
+		assert.Equal(t, proxiedAuthor, origAtt.AuthorIcon)
+		assert.Equal(t, proxiedThumb, origAtt.ThumbURL)
+		assert.Equal(t, proxiedFooter, origAtt.FooterIcon)
+		assert.Equal(t, proxiedImage, origAtt.ImageURL)
+	})
+
+	t.Run("PostPatchWithProxyRemovedFromImageURLs unproxies props without mutating input", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.Enable = new(true)
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeLocal)
+		})
+
+		proxiedIcon := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Ficon.png"
+		proxiedAuthor := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Fauthor.png"
+		proxiedThumb := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Fthumb.png"
+		proxiedFooter := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Ffooter.png"
+		proxiedImage := "http://mymattermost.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Fimage.png"
+
+		origAtt := &model.MessageAttachment{
+			AuthorIcon: proxiedAuthor,
+			ThumbURL:   proxiedThumb,
+			FooterIcon: proxiedFooter,
+			ImageURL:   proxiedImage,
+		}
+		origProps := model.StringInterface{
+			model.PostPropsOverrideIconURL: proxiedIcon,
+			model.PostPropsAttachments:     []*model.MessageAttachment{origAtt},
+			"untouched":                    "value",
+		}
+		origMsg := "![img](" + proxiedImage + ")"
+		patch := &model.PostPatch{
+			Message: &origMsg,
+			Props:   &origProps,
+		}
+
+		unproxied := th.App.PostPatchWithProxyRemovedFromImageURLs(patch)
+		require.NotNil(t, unproxied.Message)
+		assert.Equal(t, "![img](https://external.example/image.png)", *unproxied.Message)
+		require.NotNil(t, unproxied.Props)
+		assert.Equal(t, "https://external.example/icon.png", (*unproxied.Props)[model.PostPropsOverrideIconURL])
+		assert.Equal(t, "value", (*unproxied.Props)["untouched"])
+
+		tmpPost := &model.Post{}
+		tmpPost.SetProps(*unproxied.Props)
+		atts := tmpPost.Attachments()
+		require.Len(t, atts, 1)
+		assert.Equal(t, "https://external.example/author.png", atts[0].AuthorIcon)
+		assert.Equal(t, "https://external.example/thumb.png", atts[0].ThumbURL)
+		assert.Equal(t, "https://external.example/footer.png", atts[0].FooterIcon)
+		assert.Equal(t, "https://external.example/image.png", atts[0].ImageURL)
+
+		// Verify input patch, props map, and attachment struct were not mutated
+		assert.Equal(t, "![img]("+proxiedImage+")", origMsg)
+		assert.Equal(t, proxiedIcon, origProps[model.PostPropsOverrideIconURL])
+		assert.Equal(t, proxiedAuthor, origAtt.AuthorIcon)
+		assert.Equal(t, proxiedThumb, origAtt.ThumbURL)
+		assert.Equal(t, proxiedFooter, origAtt.FooterIcon)
+		assert.Equal(t, proxiedImage, origAtt.ImageURL)
+
+		// Also verify JSON-decoded []any attachments in patch.Props
+		jsonProps := model.StringInterface{
+			model.PostPropsAttachments: []any{
+				map[string]any{
+					"author_icon": proxiedAuthor,
+					"thumb_url":   proxiedThumb,
+					"footer_icon": proxiedFooter,
+					"image_url":   proxiedImage,
+				},
+			},
+		}
+		jsonPatch := &model.PostPatch{Props: &jsonProps}
+		unproxiedJSON := th.App.PostPatchWithProxyRemovedFromImageURLs(jsonPatch)
+		require.NotNil(t, unproxiedJSON.Props)
+		tmpJSONPost := &model.Post{}
+		tmpJSONPost.SetProps(*unproxiedJSON.Props)
+		jsonAtts := tmpJSONPost.Attachments()
+		require.Len(t, jsonAtts, 1)
+		assert.Equal(t, "https://external.example/author.png", jsonAtts[0].AuthorIcon)
+		assert.Equal(t, "https://external.example/thumb.png", jsonAtts[0].ThumbURL)
+		assert.Equal(t, "https://external.example/footer.png", jsonAtts[0].FooterIcon)
+		assert.Equal(t, "https://external.example/image.png", jsonAtts[0].ImageURL)
+
+		origJSONAtts, ok := jsonProps[model.PostPropsAttachments].([]any)
+		require.True(t, ok)
+		origJSONMap, ok := origJSONAtts[0].(map[string]any)
+		require.True(t, ok)
+		assert.Equal(t, proxiedImage, origJSONMap["image_url"])
+	})
 }
 
 func TestDeletePostWithFileAttachments(t *testing.T) {

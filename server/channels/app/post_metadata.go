@@ -295,6 +295,27 @@ func (a *App) OverrideIconURLIfEmoji(rctx request.CTX, post *model.Post) {
 	}
 }
 
+func isRootRelativeImagePath(rawURL string) bool {
+	if !strings.HasPrefix(rawURL, "/") || strings.HasPrefix(rawURL, "//") || strings.HasPrefix(rawURL, `/\`) {
+		return false
+	}
+	parsed, err := url.Parse(rawURL)
+	return err == nil && parsed.Scheme == "" && parsed.Host == "" && parsed.Opaque == ""
+}
+
+func (a *App) proxyPostPropsImageURLs(post *model.Post) {
+	toProxyURL := a.ImageProxyAdder()
+	if toProxyURL == nil {
+		return
+	}
+	rewritePostPropsImageURLs(post, func(rawURL string) string {
+		if isRootRelativeImagePath(rawURL) {
+			return rawURL
+		}
+		return toProxyURL(rawURL)
+	})
+}
+
 func (a *App) PreparePostForClient(rctx request.CTX, originalPost *model.Post, opts *model.PreparePostForClientOpts) *model.Post {
 	post, _ := a.preparePostForClient(rctx, originalPost, opts)
 	return post
@@ -307,6 +328,7 @@ func (a *App) preparePostForClient(rctx request.CTX, originalPost *model.Post, o
 
 	// Proxy image links before constructing metadata so that requests go through the proxy
 	post = a.PostWithProxyAddedToImageURLs(post)
+	a.proxyPostPropsImageURLs(post)
 
 	a.OverrideIconURLIfEmoji(rctx, post)
 	if post.Metadata == nil {
@@ -785,7 +807,7 @@ func (a *App) getEmbedForPost(rctx request.CTX, post *model.Post, firstLink stri
 	}
 
 	// Permalink previews are not toggled via the ServiceSettings.EnableLinkPreviews config setting.
-	if !*a.Config().ServiceSettings.EnableLinkPreviews && !looksLikeAPermalink(firstLink, *a.Config().ServiceSettings.SiteURL) {
+	if (!*a.Config().ServiceSettings.EnableLinkPreviews || a.Config().ImageProxySettings.IsBlockMode()) && !looksLikeAPermalink(firstLink, *a.Config().ServiceSettings.SiteURL) {
 		return nil, nil
 	}
 
@@ -882,9 +904,16 @@ func (a *App) getImagesForPost(rctx request.CTX, post *model.Post, isNewPost boo
 		imageURLs = model.RemoveDuplicateStrings(imageURLs)
 	}
 
+	blockExternal := a.Config().ImageProxySettings.IsBlockMode()
+	siteURL := a.GetSiteURL()
+
 	for _, imageURL := range imageURLs {
+		if blockExternal && model.IsExternalImageURL(imageURL, siteURL) {
+			continue
+		}
+
 		// prevent infinite loop if a OG image URL is the same post's permalink
-		resolvedURL := resolveMetadataURL(imageURL, a.GetSiteURL())
+		resolvedURL := resolveMetadataURL(imageURL, siteURL)
 		if looksLikeAPermalink(resolvedURL, a.GetSiteURL()) {
 			continue
 		}
@@ -1264,6 +1293,10 @@ func (a *App) makeLinkMetadataClient(rctx request.CTX) *http.Client {
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {
 			return fmt.Errorf("stopped after %d redirects", len(via))
+		}
+
+		if a.Config().ImageProxySettings.IsBlockMode() && model.IsExternalImageURL(req.URL.String(), a.GetSiteURL()) {
+			return fmt.Errorf("redirect target %q is external and blocked by image proxy settings", req.URL.Redacted())
 		}
 
 		if !a.isLinkAllowedForPreview(rctx, req.URL.String()) {

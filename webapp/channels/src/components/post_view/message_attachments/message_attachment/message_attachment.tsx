@@ -16,6 +16,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import {secureGetFromRecord} from 'mattermost-redux/utils/post_utils';
 
 import ExternalImage from 'components/external_image';
+import BlockedImageLink from 'components/external_image/blocked_image_link';
 import ExternalLink from 'components/external_link';
 import FilePreviewModal from 'components/file_preview_modal';
 import Markdown from 'components/markdown';
@@ -26,7 +27,7 @@ import {Constants, ModalIdentifiers} from 'utils/constants';
 import {decodeHtmlEntities} from 'utils/markdown/decode_html_entities';
 import LinkOnlyRenderer from 'utils/markdown/link_only_renderer';
 import type {TextFormattingOptions} from 'utils/text_formatting';
-import {isUrlSafe} from 'utils/url';
+import {isExternalImageURL, isUrlSafe} from 'utils/url';
 import * as Utils from 'utils/utils';
 
 import type {ModalData} from 'types/actions';
@@ -62,6 +63,8 @@ type Props = {
     };
 
     currentRelativeTeamUrl: string;
+    blockExternalImages?: boolean;
+    siteURL?: string;
 };
 
 type State = {
@@ -400,14 +403,16 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
             );
         }
 
+        const authorIcon = this.props.blockExternalImages && attachment.author_icon && isExternalImageURL(attachment.author_icon, this.props.siteURL) ? '' : attachment.author_icon;
+
         let author = [] as JSX.Element[];
-        if (attachment.author_name || attachment.author_icon) {
-            if (attachment.author_icon) {
+        if (attachment.author_name || authorIcon) {
+            if (authorIcon) {
                 author.push(
                     <ExternalImage
                         key={'attachment__author-icon'}
-                        src={attachment.author_icon}
-                        imageMetadata={secureGetFromRecord(this.props.imagesMetadata, attachment.author_icon)}
+                        src={authorIcon}
+                        imageMetadata={secureGetFromRecord(this.props.imagesMetadata, authorIcon)}
                     >
                         {(iconUrl) => (
                             <img
@@ -432,7 +437,7 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
                 );
             }
         }
-        if (attachment.author_link && isUrlSafe(attachment.author_link)) {
+        if (author.length > 0 && attachment.author_link && isUrlSafe(attachment.author_link)) {
             author = [(
                 <ExternalLink
                     href={attachment.author_link}
@@ -505,14 +510,22 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
                         src={attachment.image_url}
                         imageMetadata={imageMetadata}
                     >
-                        {(imageUrl) => (
-                            <SizeAwareImage
-                                className='attachment__image'
-                                onImageLoaded={this.handleHeightReceivedForImageUrl}
-                                src={imageUrl}
-                                dimensions={imageMetadata}
-                                onClick={this.showModal}
-                            />
+                        {(imageUrl, blockedReason) => (
+                            blockedReason === 'external' ? (
+                                <BlockedImageLink
+                                    src={attachment.image_url!}
+                                    location='message_attachment'
+                                    inline={false}
+                                />
+                            ) : (
+                                <SizeAwareImage
+                                    className='attachment__image'
+                                    onImageLoaded={this.handleHeightReceivedForImageUrl}
+                                    src={imageUrl}
+                                    dimensions={imageMetadata}
+                                    onClick={this.showModal}
+                                />
+                            )
                         )}
                     </ExternalImage>
                 </div>
@@ -530,7 +543,7 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
                         src={attachment.footer_icon}
                         imageMetadata={footerIconMetadata}
                     >
-                        {(footerIconUrl) => (
+                        {(footerIconUrl) => (footerIconUrl ? (
                             <img
                                 alt={'attachment footer icon'}
                                 className='attachment__footer-icon'
@@ -538,7 +551,7 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
                                 height='16'
                                 width='16'
                             />
-                        )}
+                        ) : null)}
                     </ExternalImage>
                 );
             }
@@ -565,12 +578,20 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
                         src={attachment.thumb_url}
                         imageMetadata={thumbMetadata}
                     >
-                        {(thumbUrl) => (
-                            <SizeAwareImage
-                                onImageLoaded={this.handleHeightReceivedForThumbUrl}
-                                src={thumbUrl}
-                                dimensions={thumbMetadata}
-                            />
+                        {(thumbUrl, blockedReason) => (
+                            blockedReason === 'external' ? (
+                                <BlockedImageLink
+                                    src={attachment.thumb_url!}
+                                    location='message_attachment'
+                                    inline={false}
+                                />
+                            ) : (
+                                <SizeAwareImage
+                                    onImageLoaded={this.handleHeightReceivedForThumbUrl}
+                                    src={thumbUrl}
+                                    dimensions={thumbMetadata}
+                                />
+                            )
                         )}
                     </ExternalImage>
                 </div>

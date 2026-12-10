@@ -10,6 +10,7 @@ import (
 	"hash/fnv"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -232,4 +233,78 @@ func GenerateLinkMetadataHash(url string, timestamp int64) int64 {
 	hash.Write([]byte(url))
 
 	return int64(hash.Sum32())
+}
+
+func isImageProxyPath(p, sitePath string) bool {
+	clean := path.Clean("/" + p)
+	proxyPath := sitePath + "/api/v4/image"
+	return clean == proxyPath || strings.HasPrefix(clean, proxyPath+"/")
+}
+
+func resolveAgainstSiteURL(rawURL, siteURL string) (*url.URL, string, bool) {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return nil, "", false
+	}
+	if siteURL == "" {
+		if parsed.Scheme != "" || parsed.Host != "" {
+			return nil, "", false
+		}
+		return parsed, "", true
+	}
+	site, err := url.Parse(siteURL)
+	if err != nil || site.Host == "" {
+		return nil, "", false
+	}
+	sitePath := strings.TrimRight(site.Path, "/")
+	base := *site
+	base.Path = sitePath + "/"
+	resolved := base.ResolveReference(parsed)
+	if !strings.EqualFold(resolved.Host, site.Host) {
+		return nil, "", false
+	}
+	return resolved, sitePath, true
+}
+
+// IsImageProxyURL reports whether rawURL targets Mattermost's /api/v4/image proxy endpoint.
+func IsImageProxyURL(rawURL, siteURL string) bool {
+	resolved, sitePath, ok := resolveAgainstSiteURL(rawURL, siteURL)
+	return ok && isImageProxyPath(resolved.Path, sitePath)
+}
+
+// IsExternalImageURL reports whether fetching rawURL could contact a host outside siteURL or hit /api/v4/image.
+func IsExternalImageURL(rawURL, siteURL string) bool {
+	if rawURL == "" || strings.HasPrefix(strings.ToLower(rawURL), "data:image/") {
+		return false
+	}
+	resolved, sitePath, ok := resolveAgainstSiteURL(rawURL, siteURL)
+	if !ok {
+		return true
+	}
+	return isImageProxyPath(resolved.Path, sitePath)
+}
+
+func isSafeHTTPURL(rawURL string) bool {
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Host == "" {
+		return false
+	}
+	return strings.EqualFold(parsed.Scheme, "http") || strings.EqualFold(parsed.Scheme, "https")
+}
+
+// UnwrapImageProxyURL extracts the safe destination URL from an /api/v4/image proxy URL, or returns rawURL unchanged.
+func UnwrapImageProxyURL(rawURL, siteURL string) string {
+	if resolved, sitePath, ok := resolveAgainstSiteURL(rawURL, siteURL); ok && isImageProxyPath(resolved.Path, sitePath) {
+		if target := resolved.Query().Get("url"); target != "" && isSafeHTTPURL(target) {
+			return target
+		}
+	}
+	return rawURL
+}
+
+// BlockedImageLinkTarget unwraps an /api/v4/image proxy URL and reports whether the result is safe to
+// render as a clickable link in place of a blocked image: an http(s) URL that is not itself a proxy URL.
+func BlockedImageLinkTarget(rawURL, siteURL string) (string, bool) {
+	target := UnwrapImageProxyURL(rawURL, siteURL)
+	return target, isSafeHTTPURL(target) && !IsImageProxyURL(target, siteURL)
 }

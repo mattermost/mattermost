@@ -646,7 +646,7 @@ func getRedirectLocation(c *Context, w http.ResponseWriter, r *http.Request) {
 	m := make(map[string]string)
 	m["location"] = ""
 
-	if !*c.App.Config().ServiceSettings.EnableLinkPreviews {
+	if !*c.App.Config().ServiceSettings.EnableLinkPreviews || c.App.Config().ImageProxySettings.IsBlockMode() {
 		if _, err := w.Write([]byte(model.MapToJSON(m))); err != nil {
 			c.Logger.Warn("Error while writing response", mlog.Err(err))
 		}

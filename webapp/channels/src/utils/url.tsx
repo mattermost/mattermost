@@ -243,6 +243,65 @@ export function isInternalURL(url: string, siteURL?: string): boolean {
     return url.startsWith(siteURL || '') || url.startsWith('/') || url.startsWith('#');
 }
 
+const IMAGE_PROXY_SUFFIX = '/api/v4/image';
+
+function resolveAgainstSiteURL(rawURL: string, siteURL?: string): {resolved: URL; sitePath: string} | null {
+    try {
+        if (!siteURL) {
+            if ((/^[a-zA-Z][a-zA-Z0-9+.-]*:/).test(rawURL) || rawURL.startsWith('//')) {
+                return null;
+            }
+            return {resolved: new URL(rawURL, 'http://localhost/'), sitePath: ''};
+        }
+        const site = new URL(siteURL);
+        const sitePath = site.pathname.replace(/\/+$/, '');
+        const base = new URL(`${site.origin}${sitePath}/`);
+        const resolved = new URL(rawURL, base);
+        if (resolved.host.toLowerCase() !== site.host.toLowerCase()) {
+            return null;
+        }
+        return {resolved, sitePath};
+    } catch {
+        return null;
+    }
+}
+
+function isImageProxyPath(pathname: string, sitePath: string): boolean {
+    const proxyPath = sitePath + IMAGE_PROXY_SUFFIX;
+    return pathname === proxyPath || pathname.startsWith(proxyPath + '/');
+}
+
+export function isImageProxyURL(rawURL: string, siteURL?: string): boolean {
+    if (!rawURL) {
+        return false;
+    }
+    const info = resolveAgainstSiteURL(rawURL, siteURL);
+    return info !== null && isImageProxyPath(info.resolved.pathname, info.sitePath);
+}
+
+export function unwrapImageProxyURL(rawURL: string, siteURL?: string): string {
+    const info = resolveAgainstSiteURL(rawURL, siteURL);
+    if (!info || !isImageProxyPath(info.resolved.pathname, info.sitePath)) {
+        return rawURL;
+    }
+    const target = info.resolved.searchParams.get('url');
+    if (target && isUrlSafe(target)) {
+        return target;
+    }
+    return rawURL;
+}
+
+export function isExternalImageURL(rawURL: string, siteURL?: string): boolean {
+    if (!rawURL || rawURL.toLowerCase().startsWith('data:image/')) {
+        return false;
+    }
+    const info = resolveAgainstSiteURL(rawURL, siteURL);
+    if (!info) {
+        return true;
+    }
+    return isImageProxyPath(info.resolved.pathname, info.sitePath);
+}
+
 export function shouldOpenInNewTab(url: string, siteURL?: string, managedResourcePaths?: string[]): boolean {
     if (!isInternalURL(url, siteURL)) {
         return true;

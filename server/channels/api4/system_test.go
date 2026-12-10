@@ -22,6 +22,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -1662,6 +1663,37 @@ func TestRedirectLocation(t *testing.T) {
 	actual, _, err = th.SystemAdminClient.GetRedirectLocation(context.Background(), testServer3.URL, "")
 	require.NoError(t, err)
 	assert.Equal(t, "", actual)
+
+	t.Run("blocked when image proxy is in block mode", func(t *testing.T) {
+		origProxySettings := th.App.Config().ImageProxySettings
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				cfg.ImageProxySettings = origProxySettings
+			})
+		})
+
+		var hits atomic.Int32
+		blockedServer := httptest.NewServer(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
+			hits.Add(1)
+			res.Header().Set("Location", expected)
+			res.WriteHeader(http.StatusFound)
+			if _, writeErr := res.Write([]byte("body")); writeErr != nil {
+				t.Errorf("write response: %v", writeErr)
+			}
+		}))
+		defer blockedServer.Close()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.EnableLinkPreviews = new(true)
+			cfg.ImageProxySettings.Enable = new(true)
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+		})
+
+		actualBlocked, _, err := th.SystemAdminClient.GetRedirectLocation(context.Background(), blockedServer.URL, "")
+		require.NoError(t, err)
+		assert.Equal(t, "", actualBlocked)
+		assert.Equal(t, int32(0), hits.Load())
+	})
 }
 
 func TestSetServerBusy(t *testing.T) {

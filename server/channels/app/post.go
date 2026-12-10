@@ -624,15 +624,19 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 	return rpost, isMemberForPreviews, nil
 }
 
-func (a *App) addPostPreviewProp(rctx request.CTX, post *model.Post) (*model.Post, error) {
-	previewPost := post.GetPreviewPost()
+func (a *App) addPostPreviewProp(rctx request.CTX, preparedPost, storedPost *model.Post) (*model.Post, error) {
+	previewPost := preparedPost.GetPreviewPost()
 	if previewPost != nil {
-		updatedPost := post.Clone()
+		updatedPost := storedPost.Clone()
 		updatedPost.AddProp(model.PostPropsPreviewedPost, previewPost.PostID)
-		updatedPost, err := a.Srv().Store().Post().Update(rctx, updatedPost, post)
-		return updatedPost, err
+		updatedPost, err := a.Srv().Store().Post().Update(rctx, updatedPost, storedPost.Clone())
+		if err != nil {
+			return nil, err
+		}
+		preparedPost.AddProp(model.PostPropsPreviewedPost, previewPost.PostID)
+		preparedPost.UpdateAt = updatedPost.UpdateAt
 	}
-	return post, nil
+	return preparedPost, nil
 }
 
 func (a *App) attachFilesToPost(rctx request.CTX, post *model.Post, fileIDs model.StringArray) (model.StringArray, *model.AppError) {
@@ -1214,6 +1218,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		})
 	}
 
+	storedPost := rpost
 	rpost = a.PreparePostForClientWithEmbedsAndImages(rctx, rpost, &model.PreparePostForClientOpts{IsEditPost: true, IncludePriority: true})
 
 	// Ensure IsFollowing is nil since this updated post will be broadcast to all users
@@ -1221,7 +1226,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	// individually.
 	rpost.IsFollowing = nil
 
-	rpost, nErr = a.addPostPreviewProp(rctx, rpost)
+	rpost, nErr = a.addPostPreviewProp(rctx, rpost, storedPost)
 	if nErr != nil {
 		return nil, false, model.NewAppError("UpdatePost", "app.post.update.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
@@ -2970,16 +2975,105 @@ func (a *App) PostWithProxyAddedToImageURLs(post *model.Post) *model.Post {
 	return post
 }
 
+func rewriteAttachmentsImageURLs(attachments []*model.MessageAttachment, rewrite func(string) string) ([]*model.MessageAttachment, bool) {
+	if len(attachments) == 0 {
+		return nil, false
+	}
+
+	rewritten := make([]*model.MessageAttachment, len(attachments))
+	changed := false
+	for i, att := range attachments {
+		if att == nil {
+			continue
+		}
+		attCopy := *att
+		if attCopy.AuthorIcon != "" {
+			attCopy.AuthorIcon = rewrite(attCopy.AuthorIcon)
+		}
+		if attCopy.ThumbURL != "" {
+			attCopy.ThumbURL = rewrite(attCopy.ThumbURL)
+		}
+		if attCopy.FooterIcon != "" {
+			attCopy.FooterIcon = rewrite(attCopy.FooterIcon)
+		}
+		if attCopy.ImageURL != "" {
+			attCopy.ImageURL = rewrite(attCopy.ImageURL)
+		}
+		if attCopy.AuthorIcon != att.AuthorIcon ||
+			attCopy.ThumbURL != att.ThumbURL ||
+			attCopy.FooterIcon != att.FooterIcon ||
+			attCopy.ImageURL != att.ImageURL {
+			changed = true
+		}
+		rewritten[i] = &attCopy
+	}
+	return rewritten, changed
+}
+
+func rewritePostPropsImageURLs(post *model.Post, rewrite func(string) string) {
+	if rewritten, changed := rewritePropsImageURLs(post.GetProps(), rewrite); changed {
+		post.SetProps(rewritten)
+	}
+}
+
+func rewritePropsImageURLs(props model.StringInterface, rewrite func(string) string) (model.StringInterface, bool) {
+	if len(props) == 0 {
+		return props, false
+	}
+
+	var propsCopy model.StringInterface
+	ensureCopy := func() {
+		if propsCopy == nil {
+			propsCopy = make(model.StringInterface, len(props))
+			maps.Copy(propsCopy, props)
+		}
+	}
+
+	if iconURL, ok := props[model.PostPropsOverrideIconURL].(string); ok && iconURL != "" {
+		if rewritten := rewrite(iconURL); rewritten != iconURL {
+			ensureCopy()
+			propsCopy[model.PostPropsOverrideIconURL] = rewritten
+		}
+	}
+
+	if props[model.PostPropsAttachments] != nil {
+		tmpPost := &model.Post{}
+		tmpPost.SetProps(props)
+		if rewritten, changed := rewriteAttachmentsImageURLs(tmpPost.Attachments(), rewrite); changed {
+			ensureCopy()
+			propsCopy[model.PostPropsAttachments] = rewritten
+		}
+	}
+
+	if propsCopy == nil {
+		return props, false
+	}
+	return propsCopy, true
+}
+
 func (a *App) PostWithProxyRemovedFromImageURLs(post *model.Post) *model.Post {
 	if f := a.ImageProxyRemover(); f != nil {
-		return post.WithRewrittenImageURLs(f)
+		p := post.WithRewrittenImageURLs(f)
+		rewritePostPropsImageURLs(p, f)
+		return p
 	}
 	return post
 }
 
 func (a *App) PostPatchWithProxyRemovedFromImageURLs(patch *model.PostPatch) *model.PostPatch {
 	if f := a.ImageProxyRemover(); f != nil {
-		return patch.WithRewrittenImageURLs(f)
+		pCopy := *patch
+		if pCopy.Message != nil {
+			msg := *pCopy.Message
+			pCopy.Message = &msg
+		}
+		p := pCopy.WithRewrittenImageURLs(f)
+		if p.Props != nil {
+			if rewritten, changed := rewritePropsImageURLs(*p.Props, f); changed {
+				p.Props = &rewritten
+			}
+		}
+		return p
 	}
 	return patch
 }

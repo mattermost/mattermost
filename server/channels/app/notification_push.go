@@ -143,6 +143,10 @@ func (a *App) sendPushNotificationToAllSessions(rctx request.CTX, msg *model.Pus
 		return true
 	}, plugin.NotificationWillBePushedID)
 
+	if a.Config().ImageProxySettings.IsBlockMode() && msg.OverrideIconURL != "" && model.IsExternalImageURL(msg.OverrideIconURL, a.GetSiteURL()) {
+		msg.OverrideIconURL = ""
+	}
+
 	if rejectionReason != "" {
 		// Notifications rejected by a plugin should not be considered errors
 		// This is likely normal operation so no need for metrics here
@@ -963,6 +967,9 @@ func (a *App) buildFullPushNotificationMessage(rctx request.CTX, contentsConfig 
 	}
 
 	if oi, ok := post.GetProp(model.PostPropsOverrideIconURL).(string); ok && *cfg.ServiceSettings.EnablePostIconOverride {
+		if remover := a.ImageProxyRemover(); remover != nil {
+			oi = remover(oi)
+		}
 		msg.OverrideIconURL = oi
 	}
 

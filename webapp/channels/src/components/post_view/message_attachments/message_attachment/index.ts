@@ -5,18 +5,22 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import type {GlobalState} from '@mattermost/types/store';
-
 import {doPostActionWithCookie} from 'mattermost-redux/actions/posts';
 import {getCurrentRelativeTeamUrl} from 'mattermost-redux/selectors/entities/teams';
 
 import {openModal} from 'actions/views/modals';
+import {getExternalImageBlockingConfig} from 'selectors/general';
+
+import type {GlobalState} from 'types/store';
 
 import MessageAttachment from './message_attachment';
 
 function mapStateToProps(state: GlobalState) {
+    const {blockExternalImages, siteURL} = getExternalImageBlockingConfig(state);
     return {
+        blockExternalImages,
         currentRelativeTeamUrl: getCurrentRelativeTeamUrl(state),
+        siteURL,
     };
 }
 

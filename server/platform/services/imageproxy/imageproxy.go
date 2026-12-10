@@ -74,6 +74,8 @@ func (proxy *ImageProxy) makeBackend(proxySettings model.ImageProxySettings) Ima
 	switch *proxySettings.ImageProxyType {
 	case model.ImageProxyTypeLocal:
 		return makeLocalBackend(proxy)
+	case model.ImageProxyTypeBlock:
+		return makeBlockBackend()
 	default:
 		return nil
 	}

@@ -1119,6 +1119,279 @@ func TestPreparePostForClientWithImageProxy(t *testing.T) {
 
 		testProxyOpenGraphImage(t, th, true)
 	})
+
+	t.Run("proxy post props image URLs in local mode", func(t *testing.T) {
+		th := setup(t)
+
+		siteURL := "http://mymattermost.com"
+		extIcon := "https://external.example/icon.png"
+		extAuthor := "https://external.example/author.png"
+		extThumb := "https://external.example/thumb.png"
+		extFooter := "https://external.example/footer.png"
+		extImage := "https://external.example/image.png"
+		sameHostURL := siteURL + "/static/logo.png"
+
+		proxied := func(raw string) string {
+			return siteURL + "/api/v4/image?url=" + url.QueryEscape(raw)
+		}
+
+		origExtAtt := &model.MessageAttachment{
+			AuthorIcon: extAuthor,
+			ThumbURL:   extThumb,
+			FooterIcon: extFooter,
+			ImageURL:   extImage,
+		}
+		origSameHostAtt := &model.MessageAttachment{
+			AuthorIcon: sameHostURL,
+			ThumbURL:   "",
+			FooterIcon: sameHostURL,
+			ImageURL:   "",
+		}
+		post := &model.Post{
+			Id:        model.NewId(),
+			UserId:    th.BasicUser.Id,
+			ChannelId: th.BasicChannel.Id,
+			Message:   "hello",
+		}
+		post.AddProp(model.PostPropsOverrideIconURL, extIcon)
+		post.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{origExtAtt, origSameHostAtt})
+
+		clientPost := th.App.PreparePostForClient(th.Context, post, &model.PreparePostForClientOpts{})
+		assert.Equal(t, proxied(extIcon), clientPost.GetProp(model.PostPropsOverrideIconURL))
+
+		atts := clientPost.Attachments()
+		require.Len(t, atts, 2)
+		assert.Equal(t, proxied(extAuthor), atts[0].AuthorIcon)
+		assert.Equal(t, proxied(extThumb), atts[0].ThumbURL)
+		assert.Equal(t, proxied(extFooter), atts[0].FooterIcon)
+		assert.Equal(t, proxied(extImage), atts[0].ImageURL)
+		assert.Equal(t, sameHostURL, atts[1].AuthorIcon)
+		assert.Equal(t, "", atts[1].ThumbURL)
+		assert.Equal(t, sameHostURL, atts[1].FooterIcon)
+		assert.Equal(t, "", atts[1].ImageURL)
+
+		// Original post and attachment structs must not be mutated
+		assert.Equal(t, extIcon, post.GetProp(model.PostPropsOverrideIconURL))
+		assert.Equal(t, extAuthor, origExtAtt.AuthorIcon)
+		assert.Equal(t, extThumb, origExtAtt.ThumbURL)
+		assert.Equal(t, extFooter, origExtAtt.FooterIcon)
+		assert.Equal(t, extImage, origExtAtt.ImageURL)
+
+		// Second PreparePostForClient call must be idempotent
+		secondClientPost := th.App.PreparePostForClient(th.Context, clientPost, &model.PreparePostForClientOpts{})
+		assert.Equal(t, proxied(extIcon), secondClientPost.GetProp(model.PostPropsOverrideIconURL))
+		secondAtts := secondClientPost.Attachments()
+		require.Len(t, secondAtts, 2)
+		assert.Equal(t, proxied(extAuthor), secondAtts[0].AuthorIcon)
+		assert.Equal(t, proxied(extThumb), secondAtts[0].ThumbURL)
+		assert.Equal(t, proxied(extFooter), secondAtts[0].FooterIcon)
+		assert.Equal(t, proxied(extImage), secondAtts[0].ImageURL)
+
+		// Also verify JSON-decoded []any attachment props
+		origJSONAtt := map[string]any{
+			"author_icon": extAuthor,
+			"thumb_url":   extThumb,
+			"footer_icon": extFooter,
+			"image_url":   extImage,
+		}
+		jsonPost := &model.Post{
+			Id:        model.NewId(),
+			UserId:    th.BasicUser.Id,
+			ChannelId: th.BasicChannel.Id,
+			Message:   "json attachments",
+		}
+		jsonPost.AddProp(model.PostPropsAttachments, []any{
+			origJSONAtt,
+			map[string]any{
+				"author_icon": sameHostURL,
+				"thumb_url":   "",
+				"footer_icon": sameHostURL,
+				"image_url":   "",
+			},
+		})
+
+		preparedJSON := th.App.PreparePostForClient(th.Context, jsonPost, &model.PreparePostForClientOpts{})
+		jsonAtts := preparedJSON.Attachments()
+		require.Len(t, jsonAtts, 2)
+		assert.Equal(t, proxied(extAuthor), jsonAtts[0].AuthorIcon)
+		assert.Equal(t, proxied(extThumb), jsonAtts[0].ThumbURL)
+		assert.Equal(t, proxied(extFooter), jsonAtts[0].FooterIcon)
+		assert.Equal(t, proxied(extImage), jsonAtts[0].ImageURL)
+		assert.Equal(t, sameHostURL, jsonAtts[1].AuthorIcon)
+		assert.Equal(t, "", jsonAtts[1].ThumbURL)
+		assert.Equal(t, sameHostURL, jsonAtts[1].FooterIcon)
+		assert.Equal(t, "", jsonAtts[1].ImageURL)
+		assert.Equal(t, extImage, origJSONAtt["image_url"])
+	})
+
+	t.Run("proxy post props image URLs in block mode", func(t *testing.T) {
+		th := setup(t)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ImageProxySettings.ImageProxyType = model.ImageProxyTypeBlock
+		})
+
+		siteURL := "http://mymattermost.com"
+		extIcon := "https://external.example/icon.png"
+		extAuthor := "https://external.example/author.png"
+		extThumb := "https://external.example/thumb.png"
+		extFooter := "https://external.example/footer.png"
+		extImage := "https://external.example/image.png"
+		sameHostURL := siteURL + "/static/logo.png"
+
+		proxied := func(raw string) string {
+			return siteURL + "/api/v4/image?url=" + url.QueryEscape(raw)
+		}
+
+		post := &model.Post{
+			Id:        model.NewId(),
+			UserId:    th.BasicUser.Id,
+			ChannelId: th.BasicChannel.Id,
+			Message:   "hello",
+		}
+		post.AddProp(model.PostPropsOverrideIconURL, extIcon)
+		post.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{
+			{
+				AuthorIcon: extAuthor,
+				ThumbURL:   extThumb,
+				FooterIcon: extFooter,
+				ImageURL:   extImage,
+			},
+			{
+				AuthorIcon: sameHostURL,
+			},
+		})
+
+		clientPost := th.App.PreparePostForClient(th.Context, post, &model.PreparePostForClientOpts{})
+		assert.Equal(t, proxied(extIcon), clientPost.GetProp(model.PostPropsOverrideIconURL))
+		atts := clientPost.Attachments()
+		require.Len(t, atts, 2)
+		assert.Equal(t, proxied(extAuthor), atts[0].AuthorIcon)
+		assert.Equal(t, proxied(extThumb), atts[0].ThumbURL)
+		assert.Equal(t, proxied(extFooter), atts[0].FooterIcon)
+		assert.Equal(t, proxied(extImage), atts[0].ImageURL)
+		assert.Equal(t, sameHostURL, atts[1].AuthorIcon)
+	})
+
+	t.Run("disabled proxy mode leaves post props image URLs untouched", func(t *testing.T) {
+		th := setup(t)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ImageProxySettings.Enable = false
+		})
+
+		extIcon := "https://external.example/icon.png"
+		extAuthor := "https://external.example/author.png"
+		extThumb := "https://external.example/thumb.png"
+		extFooter := "https://external.example/footer.png"
+		extImage := "https://external.example/image.png"
+
+		post := &model.Post{
+			Id:        model.NewId(),
+			UserId:    th.BasicUser.Id,
+			ChannelId: th.BasicChannel.Id,
+			Message:   "hello",
+		}
+		post.AddProp(model.PostPropsOverrideIconURL, extIcon)
+		post.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{
+			{
+				AuthorIcon: extAuthor,
+				ThumbURL:   extThumb,
+				FooterIcon: extFooter,
+				ImageURL:   extImage,
+			},
+		})
+
+		clientPost := th.App.PreparePostForClient(th.Context, post, &model.PreparePostForClientOpts{})
+		assert.Equal(t, extIcon, clientPost.GetProp(model.PostPropsOverrideIconURL))
+		atts := clientPost.Attachments()
+		require.Len(t, atts, 1)
+		assert.Equal(t, extAuthor, atts[0].AuthorIcon)
+		assert.Equal(t, extThumb, atts[0].ThumbURL)
+		assert.Equal(t, extFooter, atts[0].FooterIcon)
+		assert.Equal(t, extImage, atts[0].ImageURL)
+	})
+
+	t.Run("override_icon_emoji still resolves to static emoji when image proxy is enabled", func(t *testing.T) {
+		for _, proxyType := range []string{model.ImageProxyTypeLocal, model.ImageProxyTypeBlock} {
+			t.Run(proxyType, func(t *testing.T) {
+				th := setup(t)
+				th.App.UpdateConfig(func(cfg *model.Config) {
+					*cfg.ServiceSettings.EnablePostIconOverride = true
+					*cfg.ImageProxySettings.Enable = true
+					*cfg.ImageProxySettings.ImageProxyType = proxyType
+				})
+
+				post := &model.Post{
+					Id:        model.NewId(),
+					UserId:    th.BasicUser.Id,
+					ChannelId: th.BasicChannel.Id,
+					Message:   "hello",
+				}
+				post.AddProp(model.PostPropsOverrideIconURL, "https://external.example/icon.png")
+				post.AddProp(model.PostPropsOverrideIconEmoji, "basketball")
+
+				clientPost := th.App.PreparePostForClient(th.Context, post, &model.PreparePostForClientOpts{})
+				assert.Equal(t, "/static/emoji/1f3c0.png", clientPost.GetProp(model.PostPropsOverrideIconURL))
+			})
+		}
+	})
+
+	t.Run("subpath deployment preserves root-relative prop paths while proxying external and ambiguous URLs", func(t *testing.T) {
+		for _, proxyType := range []string{model.ImageProxyTypeLocal, model.ImageProxyTypeBlock} {
+			t.Run(proxyType, func(t *testing.T) {
+				th := setup(t)
+				subpathSiteURL := "https://chat.example.com/mm"
+				th.App.UpdateConfig(func(cfg *model.Config) {
+					*cfg.ServiceSettings.SiteURL = subpathSiteURL
+					*cfg.ImageProxySettings.Enable = true
+					*cfg.ImageProxySettings.ImageProxyType = proxyType
+				})
+
+				post := &model.Post{
+					Id:        model.NewId(),
+					UserId:    th.BasicUser.Id,
+					ChannelId: th.BasicChannel.Id,
+					Message:   "hello",
+				}
+				post.AddProp(model.PostPropsOverrideIconURL, "/plugins/myplugin/icon.png")
+				post.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{
+					{
+						AuthorIcon: "/static/icon.png",
+						ThumbURL:   "/mm/static/logo.png",
+						FooterIcon: "//evil.com/x.png",
+						ImageURL:   "https://external.example/pic.png",
+					},
+					{
+						AuthorIcon: "///evil.com/x.png",
+						ThumbURL:   `/\evil.com/x.png`,
+						FooterIcon: `\\evil.com/x.png`,
+						ImageURL:   " //evil.com/x.png",
+					},
+					{
+						AuthorIcon: "javascript:alert(1)",
+						ThumbURL:   "evil.com/x.png",
+					},
+				})
+
+				clientPost := th.App.PreparePostForClient(th.Context, post, &model.PreparePostForClientOpts{})
+				assert.Equal(t, "/plugins/myplugin/icon.png", clientPost.GetProp(model.PostPropsOverrideIconURL))
+
+				atts := clientPost.Attachments()
+				require.Len(t, atts, 3)
+				assert.Equal(t, "/static/icon.png", atts[0].AuthorIcon)
+				assert.Equal(t, "/mm/static/logo.png", atts[0].ThumbURL)
+				assert.Equal(t, subpathSiteURL+"/api/v4/image?url="+url.QueryEscape("https://evil.com/x.png"), atts[0].FooterIcon)
+				assert.Equal(t, subpathSiteURL+"/api/v4/image?url="+url.QueryEscape("https://external.example/pic.png"), atts[0].ImageURL)
+
+				// Adversarial non-root-relative inputs must not bypass GetProxiedImageURL
+				assert.NotEqual(t, "///evil.com/x.png", atts[1].AuthorIcon)
+				assert.NotEqual(t, `/\evil.com/x.png`, atts[1].ThumbURL)
+				assert.NotEqual(t, `\\evil.com/x.png`, atts[1].FooterIcon)
+				assert.NotEqual(t, " //evil.com/x.png", atts[1].ImageURL)
+				assert.Equal(t, subpathSiteURL, atts[2].AuthorIcon)
+				assert.NotEqual(t, "evil.com/x.png", atts[2].ThumbURL)
+			})
+		}
+	})
 }
 
 func testProxyLinkedImage(t *testing.T, th *TestHelper, shouldProxy bool) {
@@ -4736,5 +5009,264 @@ func TestFillInPostPropsWithCurrentTeamId(t *testing.T) {
 				require.Equal(t, th.BasicTeam.Name, channelData["team_name"])
 			}
 		}
+	})
+}
+
+func TestPostMetadataImageProxyBlockMode(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	var hits atomic.Int32
+	var serverURL string
+	imgServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		if r.URL.Path == "/article" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			htmlBody := fmt.Sprintf(`<!doctype html><html><head><meta property="og:title" content="Example Page"><meta property="og:image" content="%s/og.png"></head><body>hello</body></html>`, serverURL)
+			if _, writeErr := w.Write([]byte(htmlBody)); writeErr != nil {
+				return
+			}
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		var buf bytes.Buffer
+		img := image.NewGray(image.Rect(0, 0, 16, 16))
+		if err := (&png.Encoder{}).Encode(&buf, img); err == nil {
+			if _, writeErr := w.Write(buf.Bytes()); writeErr != nil {
+				return
+			}
+		}
+	}))
+	serverURL = imgServer.URL
+	defer imgServer.Close()
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.ServiceSettings.SiteURL = new("https://chat.example.com")
+		cfg.ServiceSettings.AllowedUntrustedInternalConnections = new("127.0.0.1")
+		cfg.ServiceSettings.EnableLinkPreviews = new(true)
+		cfg.ServiceSettings.EnablePermalinkPreviews = new(true)
+		cfg.ImageProxySettings.Enable = new(true)
+		cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+	})
+
+	t.Run("zero outbound requests for external markdown images and no SQL poisoning", func(t *testing.T) {
+		hits.Store(0)
+		extURL := imgServer.URL + "/pic.png"
+		post := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![alt](" + extURL + ")",
+		}
+
+		prepared := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, post, &model.PreparePostForClientOpts{IsNewPost: true})
+		proxiedURL := "https://chat.example.com/api/v4/image?url=" + url.QueryEscape(extURL)
+		assert.Contains(t, prepared.Message, proxiedURL)
+		assert.Empty(t, prepared.Metadata.Images)
+		assert.Equal(t, int32(0), hits.Load())
+
+		_, storeErr := th.App.Srv().Store().LinkMetadata().Get(proxiedURL, model.FloorToNearestHour(post.CreateAt))
+		require.Error(t, storeErr)
+		_, storeErr = th.App.Srv().Store().LinkMetadata().Get(extURL, model.FloorToNearestHour(post.CreateAt))
+		require.Error(t, storeErr)
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeLocal)
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+		})
+
+		postLocal := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, post, &model.PreparePostForClientOpts{IsNewPost: false})
+		assert.NotEmpty(t, postLocal.Metadata.Images)
+		assert.Greater(t, hits.Load(), int32(0))
+	})
+
+	t.Run("zero outbound requests and empty embeds for bare external URLs in block mode", func(t *testing.T) {
+		hits.Store(0)
+		htmlURL := imgServer.URL + "/article"
+		bareImgURL := imgServer.URL + "/bare.png"
+
+		htmlPost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   htmlURL,
+		}
+		preparedHTML := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, htmlPost, &model.PreparePostForClientOpts{IsNewPost: true})
+		assert.Empty(t, preparedHTML.Metadata.Embeds)
+		assert.Empty(t, preparedHTML.Metadata.Images)
+		assert.Equal(t, int32(0), hits.Load())
+
+		barePost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   bareImgURL,
+		}
+		preparedBare := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, barePost, &model.PreparePostForClientOpts{IsNewPost: true})
+		assert.Empty(t, preparedBare.Metadata.Embeds)
+		assert.Empty(t, preparedBare.Metadata.Images)
+		assert.Equal(t, int32(0), hits.Load())
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeLocal)
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+		})
+
+		localHTML := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, htmlPost, &model.PreparePostForClientOpts{IsNewPost: false})
+		require.Len(t, localHTML.Metadata.Embeds, 1)
+		assert.Equal(t, model.PostEmbedOpengraph, localHTML.Metadata.Embeds[0].Type)
+		assert.Greater(t, hits.Load(), int32(0))
+
+		hits.Store(0)
+		localBare := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, barePost, &model.PreparePostForClientOpts{IsNewPost: false})
+		require.Len(t, localBare.Metadata.Embeds, 1)
+		assert.Equal(t, model.PostEmbedImage, localBare.Metadata.Embeds[0].Type)
+		assert.NotEmpty(t, localBare.Metadata.Images)
+		assert.Greater(t, hits.Load(), int32(0))
+	})
+
+	t.Run("internal permalink previews still work in block mode", func(t *testing.T) {
+		targetPost := th.CreateMessagePost(t, th.BasicChannel, "referenced post content")
+		permalinkURL := fmt.Sprintf("https://chat.example.com/%s/pl/%s", th.BasicTeam.Name, targetPost.Id)
+
+		post := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   permalinkURL,
+		}
+
+		prepared := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, post, &model.PreparePostForClientOpts{IsNewPost: true})
+		require.Len(t, prepared.Metadata.Embeds, 1)
+		assert.Equal(t, model.PostEmbedPermalink, prepared.Metadata.Embeds[0].Type)
+		preview, ok := prepared.Metadata.Embeds[0].Data.(*model.PreviewPost)
+		require.True(t, ok)
+		assert.Equal(t, targetPost.Id, preview.PostID)
+	})
+
+	t.Run("zero outbound requests for external attachment images in block mode", func(t *testing.T) {
+		hits.Store(0)
+		post := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "attachment test",
+		}
+		post.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{
+			{
+				ImageURL:   imgServer.URL + "/img.png",
+				ThumbURL:   imgServer.URL + "/thumb.png",
+				AuthorIcon: imgServer.URL + "/author.png",
+				FooterIcon: imgServer.URL + "/footer.png",
+			},
+		})
+
+		prepared := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, post, &model.PreparePostForClientOpts{IsNewPost: true})
+		assert.Empty(t, prepared.Metadata.Images)
+		assert.Equal(t, int32(0), hits.Load())
+	})
+
+	t.Run("same-site redirect to external host is blocked in block mode", func(t *testing.T) {
+		var proxyHits atomic.Int32
+		siteServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/redirect-external":
+				http.Redirect(w, r, imgServer.URL+"/redirected.png", http.StatusFound)
+			case "/redirect-external-local":
+				http.Redirect(w, r, imgServer.URL+"/redirected-local.png", http.StatusFound)
+			case "/redirect-same-site":
+				http.Redirect(w, r, "/local.png", http.StatusFound)
+			case "/redirect-proxy":
+				http.Redirect(w, r, "/api/v4/image?url="+url.QueryEscape(imgServer.URL+"/proxied.png"), http.StatusFound)
+			case "/api/v4/image":
+				proxyHits.Add(1)
+				w.WriteHeader(http.StatusForbidden)
+			case "/local.png":
+				w.Header().Set("Content-Type", "image/png")
+				var buf bytes.Buffer
+				img := image.NewGray(image.Rect(0, 0, 16, 16))
+				if err := (&png.Encoder{}).Encode(&buf, img); err == nil {
+					if _, writeErr := w.Write(buf.Bytes()); writeErr != nil {
+						return
+					}
+				}
+			default:
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		defer siteServer.Close()
+
+		prevSiteURL := *th.App.Config().ServiceSettings.SiteURL
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SiteURL = new(siteServer.URL)
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SiteURL = new(prevSiteURL)
+		})
+
+		hits.Store(0)
+		extRedirectPost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![ext](" + siteServer.URL + "/redirect-external)",
+		}
+		preparedExt := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, extRedirectPost, &model.PreparePostForClientOpts{IsNewPost: true})
+		assert.Empty(t, preparedExt.Metadata.Images)
+		assert.Equal(t, int32(0), hits.Load())
+
+		proxyHits.Store(0)
+		proxyRedirectPost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![proxy](" + siteServer.URL + "/redirect-proxy)",
+		}
+		preparedProxy := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, proxyRedirectPost, &model.PreparePostForClientOpts{IsNewPost: true})
+		assert.Empty(t, preparedProxy.Metadata.Images)
+		assert.Equal(t, int32(0), proxyHits.Load())
+
+		sameSiteURL := siteServer.URL + "/redirect-same-site"
+		sameSitePost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![local](" + sameSiteURL + ")",
+		}
+		preparedSameSite := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, sameSitePost, &model.PreparePostForClientOpts{IsNewPost: true})
+		require.Contains(t, preparedSameSite.Metadata.Images, sameSiteURL)
+		assert.Equal(t, 16, preparedSameSite.Metadata.Images[sameSiteURL].Width)
+		assert.Equal(t, 16, preparedSameSite.Metadata.Images[sameSiteURL].Height)
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeLocal)
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+		})
+
+		hits.Store(0)
+		localRedirectURL := siteServer.URL + "/redirect-external-local"
+		localRedirectPost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![ext](" + localRedirectURL + ")",
+		}
+		preparedLocal := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, localRedirectPost, &model.PreparePostForClientOpts{IsNewPost: true})
+		require.Contains(t, preparedLocal.Metadata.Images, localRedirectURL)
+		assert.Greater(t, hits.Load(), int32(0))
 	})
 }
