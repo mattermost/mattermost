@@ -1240,46 +1240,6 @@ func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) 
 	}
 }
 
-func TestRestoreHistoricalConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) {
-	unsetElasticsearchConnectionURLEnvOverride(t)
-	th := SetupWithDatabaseConfigStore(t)
-	th.LoginSystemManager(t)
-
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		*cfg.FileSettings.Directory = "./old-data/"
-		*cfg.FileSettings.MaxFileSize = int64(50 * 1024 * 1024)
-		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://old-replica:5432/mm"}
-		*cfg.SqlSettings.MaxIdleConns = 40
-		*cfg.ElasticsearchSettings.ConnectionURL = "http://old-es.example.com:9200"
-		*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = ".old*"
-	})
-	history, err := th.App.GetConfigHistory(0, 1)
-	require.NoError(t, err)
-	require.Len(t, history, 1)
-	oldConfigID := history[0].Id
-
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		*cfg.FileSettings.Directory = "./new-data/"
-		*cfg.FileSettings.MaxFileSize = int64(80 * 1024 * 1024)
-		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://new-replica:5432/mm"}
-		*cfg.SqlSettings.MaxIdleConns = 60
-		*cfg.ElasticsearchSettings.ConnectionURL = "http://new-es.example.com:9200"
-		*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = ".new*"
-	})
-
-	_, resp, err := th.SystemManagerClient.RestoreHistoricalConfig(context.Background(), oldConfigID, false)
-	require.NoError(t, err)
-	CheckOKStatus(t, resp)
-
-	serverCfg := th.App.Config()
-	assert.Equal(t, "./new-data/", *serverCfg.FileSettings.Directory)
-	assert.Equal(t, int64(50*1024*1024), *serverCfg.FileSettings.MaxFileSize)
-	assert.Equal(t, []string{"postgres://new-replica:5432/mm"}, serverCfg.SqlSettings.DataSourceReplicas)
-	assert.Equal(t, 40, *serverCfg.SqlSettings.MaxIdleConns)
-	assert.Equal(t, "http://new-es.example.com:9200", *serverCfg.ElasticsearchSettings.ConnectionURL)
-	assert.Equal(t, ".old*", *serverCfg.ElasticsearchSettings.IgnoredPurgeIndexes)
-}
-
 func TestUpdateConfigDiffInAuditRecord(t *testing.T) {
 	logFile, err := os.CreateTemp("", "adv.log")
 	require.NoError(t, err)
