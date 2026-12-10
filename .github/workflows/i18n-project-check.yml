@@ -13,8 +13,9 @@
 # locales to the core ones here, and check_changes.mjs, which holds every
 # translation a pull request adds or changes to the rules in i18n/AGENTS.md,
 # every en.json key it adds to having a description, and a translation run to
-# its plan. The caller's own checks, which need its dependencies, run in its
-# own CI.
+# its plan. As in this repository, only a translations/* branch of the
+# caller's own repository may change a non-English catalog. The caller's own
+# checks, which need its dependencies, run in its own CI.
 name: i18n project check
 on:
   workflow_call:
@@ -55,6 +56,7 @@ jobs:
             i18n
             webapp/package.json
             webapp/channels/scripts/icu_rules.mjs
+            webapp/channels/src/i18n
           sparse-checkout-cone-mode: false
 
       - name: ci/setup-node
@@ -79,6 +81,8 @@ jobs:
         working-directory: project
         env:
           BASE_REF: ${{ github.base_ref }}
+          # Called from another repository, github is the caller's context.
+          I18N_TRANSLATION_RUN: ${{ startsWith(github.head_ref, 'translations/') && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           git fetch --no-tags --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
           node ../mattermost/i18n/scripts/check_changes.mjs --upstream "origin/${BASE_REF}"
