@@ -181,7 +181,7 @@ func stripPostObjectReplacementCharacters(post *model.Post) bool {
 }
 
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
-	if stripPostObjectReplacementCharacters(post) && len(post.FileIds) == 0 {
+	if stripPostObjectReplacementCharacters(post) && len(post.FileIds) == 0 && len(post.Attachments()) == 0 {
 		return nil, false, model.NewAppError("CreatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -1014,6 +1014,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	}
 
 	receivedUpdatedPost.SanitizeProps()
+	receivedMessage := receivedUpdatedPost.Message
 	onlyObjectReplacementCharacters := stripPostObjectReplacementCharacters(receivedUpdatedPost)
 
 	// Read the row we are about to mutate from master. The post may have been written
@@ -1072,11 +1073,18 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		return nil, false, err
 	}
 
-	effectiveFileIds := oldPost.FileIds
-	if !updatePostOptions.SafeUpdate {
-		effectiveFileIds = receivedUpdatedPost.FileIds
+	// A caller that sends back the stored message (a pin, or a plugin update) did not edit it,
+	// so a legacy message that still contains U+FFFC is neither rejected nor rewritten here.
+	if receivedMessage == oldPost.Message {
+		receivedUpdatedPost.Message = oldPost.Message
+		onlyObjectReplacementCharacters = false
 	}
-	if onlyObjectReplacementCharacters && len(effectiveFileIds) == 0 {
+
+	effectiveFileIds, effectiveAttachments := oldPost.FileIds, oldPost.Attachments()
+	if !updatePostOptions.SafeUpdate {
+		effectiveFileIds, effectiveAttachments = receivedUpdatedPost.FileIds, receivedUpdatedPost.Attachments()
+	}
+	if onlyObjectReplacementCharacters && len(effectiveFileIds) == 0 && len(effectiveAttachments) == 0 {
 		return nil, false, model.NewAppError("UpdatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -1176,7 +1184,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		newPost.EditAt = model.GetMillis()
 	}
 
-	if onlyObjectReplacementCharacters && len(newPost.FileIds) == 0 {
+	if onlyObjectReplacementCharacters && len(newPost.FileIds) == 0 && len(newPost.Attachments()) == 0 {
 		return nil, false, model.NewAppError("UpdatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 

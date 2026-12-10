@@ -63,7 +63,12 @@ func TestProcessScheduledPosts(t *testing.T) {
 			Message:     "\uFFFCscheduled\uFFFC from iOS\uFFFC",
 			ScheduledAt: model.GetMillis() - 1000,
 		}
-		_, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost)
+		created, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost)
+		require.NoError(t, err)
+
+		// Bypass ScheduledPost.PreSave to simulate a row stored before the message was stripped on save.
+		_, err = th.Server.Store().GetInternalMasterDB().Exec(
+			"UPDATE ScheduledPosts SET Message = $1 WHERE Id = $2", "\uFFFCscheduled\uFFFC from iOS\uFFFC", created.Id)
 		require.NoError(t, err)
 
 		th.App.ProcessScheduledPosts(th.Context)

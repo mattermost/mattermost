@@ -9611,6 +9611,34 @@ func TestPostMessageObjectReplacementCharacters(t *testing.T) {
 		assertStored(t, created.Id, "caption")
 	})
 
+	t.Run("message of only object replacement characters with attachments is kept", func(t *testing.T) {
+		created, resp, err := client.CreatePost(context.Background(), &model.Post{
+			ChannelId: th.BasicChannel.Id,
+			Message:   "\uFFFC",
+			Props:     model.StringInterface{model.PostPropsAttachments: []any{map[string]any{"text": "attachment"}}},
+		})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+		require.Empty(t, created.Message)
+		assertStored(t, created.Id, "")
+	})
+
+	t.Run("pinning a legacy post that only contains object replacement characters succeeds", func(t *testing.T) {
+		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "legacy"})
+		require.NoError(t, err)
+		_, err = th.Server.Store().GetInternalMasterDB().Exec("UPDATE Posts SET Message = $1 WHERE Id = $2", "\uFFFC", created.Id)
+		require.NoError(t, err)
+
+		resp, err := client.PinPost(context.Background(), created.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		pinned, err := th.App.Srv().Store().Post().GetSingle(th.Context, created.Id, false)
+		require.NoError(t, err)
+		require.True(t, pinned.IsPinned)
+		require.Zero(t, pinned.EditAt)
+	})
+
 	t.Run("empty message without files is still accepted", func(t *testing.T) {
 		created, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: ""})
 		require.NoError(t, err)
