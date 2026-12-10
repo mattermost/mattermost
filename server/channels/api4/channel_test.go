@@ -448,7 +448,7 @@ func TestCreateChannelSchemeAssignment(t *testing.T) {
 	// channel creation.
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
 	guestUser := th.CreateUser(t)
-	require.Nil(t, th.App.VerifyUserEmail(th.Context, guestUser.Id, guestUser.Email))
+	require.Nil(t, th.App.VerifyUserEmail(guestUser.Id, guestUser.Email))
 	require.Nil(t, th.App.DemoteUserToGuest(th.Context, guestUser))
 	_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, guestUser.Id, "")
 	require.Nil(t, appErr)
