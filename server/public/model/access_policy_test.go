@@ -2818,16 +2818,4 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			require.Empty(t, chanChild.Imports, version)
 		}
 	})
-
-	t.Run("AccessControlPolicySearch ExcludeTypes is omitted from JSON wire serialization", func(t *testing.T) {
-		var search AccessControlPolicySearch
-		require.NoError(t, json.Unmarshal([]byte(`{"type":"parent","exclude_types":["system_setting"],"ExcludeTypes":["system_setting"]}`), &search))
-		require.Equal(t, AccessControlPolicyTypeParent, search.Type)
-		require.Empty(t, search.ExcludeTypes)
-
-		search.ExcludeTypes = []string{AccessControlPolicyTypeSystemSetting}
-		raw, err := json.Marshal(search)
-		require.NoError(t, err)
-		require.NotContains(t, string(raw), "system_setting")
-	})
 }

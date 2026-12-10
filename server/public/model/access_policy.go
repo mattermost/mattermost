@@ -261,12 +261,11 @@ type AccessControlPolicySearch struct {
 	Active          bool                      `json:"active"`
 	// AutoAdd filters on whether the membership rule sets any auto_add mode. Nil
 	// means no filter; the pointer distinguishes "unset" from an explicit false.
-	AutoAdd      *bool    `json:"auto_add,omitempty"`
-	TeamID       string   `json:"team_id"`
-	Scope        string   `json:"scope,omitempty"`
-	ScopeID      string   `json:"scope_id,omitempty"`
-	Actions      []string `json:"actions"`
-	ExcludeTypes []string `json:"-"`
+	AutoAdd *bool    `json:"auto_add,omitempty"`
+	TeamID  string   `json:"team_id"`
+	Scope   string   `json:"scope,omitempty"`
+	ScopeID string   `json:"scope_id,omitempty"`
+	Actions []string `json:"actions"`
 }
 
 type AccessControlPolicyCursor struct {
