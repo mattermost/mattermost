@@ -174,9 +174,6 @@ func TestSearchPostsReturnsHitsWithUnparseableHighlights(t *testing.T) {
 	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Failed to parse search result highlights, returning post without highlights")
 }
 
-// missingCJKPluginsWarning mirrors the warning Start logs when no CJK analyzer plugin is detected.
-const missingCJKPluginsWarning = "EnableCJKAnalyzers is set but no CJK analyzer plugins found installed. Please review opensearch settings."
-
 // pluginsHandler serves the endpoints Start and SearchPosts need, reporting one node per given list
 // of plugin names and recording the posts template and search request bodies.
 func pluginsHandler(t *testing.T, recorder *common.ClusterRecorder, nodePlugins ...[]string) http.HandlerFunc {
@@ -277,14 +274,9 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 				require.Subset(t, common.TemplateAnalyzers(t, template), []string{"mm_nori", "mm_kuromoji", "mm_smartcn"})
 			})
 
-			t.Run("no missing plugin warning is logged", func(t *testing.T) {
-				require.NoError(t, th.TestLogger.Flush())
-				testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, missingCJKPluginsWarning)
-			})
-
 			channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
 
-			searchFields := func(t *testing.T, terms string) [][]string {
+			searchBody := func(t *testing.T, terms string) []byte {
 				t.Helper()
 
 				recorder.ResetSearches()
@@ -294,13 +286,47 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 				bodies := recorder.SearchBodies()
 				require.Len(t, bodies, 1)
 
-				return common.SimpleQueryStringFields(t, bodies[0])
+				return bodies[0]
 			}
 
-			t.Run("a CJK query searches the CJK sub-fields", func(t *testing.T) {
-				fields := searchFields(t, "검색")
-				require.Contains(t, fields, []string{"message", "message.nori", "message.kuromoji", "message.smartcn"})
-				require.Contains(t, fields, []string{"attachments", "attachments.nori", "attachments.kuromoji", "attachments.smartcn"})
+			searchFields := func(t *testing.T, terms string) [][]string {
+				t.Helper()
+
+				return common.SimpleQueryStringFields(t, searchBody(t, terms))
+			}
+
+			t.Run("a Korean query only searches the nori sub-field", func(t *testing.T) {
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.nori"},
+					{"attachments", "attachments.nori"},
+				}, common.DistinctTextFieldLists(searchFields(t, "버거")))
+			})
+
+			t.Run("a Japanese query only searches the kuromoji sub-field", func(t *testing.T) {
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.kuromoji"},
+					{"attachments", "attachments.kuromoji"},
+				}, common.DistinctTextFieldLists(searchFields(t, "食べる")))
+			})
+
+			t.Run("a Chinese query searches the kuromoji and smartcn sub-fields", func(t *testing.T) {
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.kuromoji", "message.smartcn"},
+					{"attachments", "attachments.kuromoji", "attachments.smartcn"},
+				}, common.DistinctTextFieldLists(searchFields(t, "电脑")))
+			})
+
+			t.Run("excluded terms pick their sub-fields from their own script", func(t *testing.T) {
+				byQuery := common.SimpleQueryStringFieldsByQuery(t, searchBody(t, "电脑 -버거"))
+
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.kuromoji", "message.smartcn"},
+					{"attachments", "attachments.kuromoji", "attachments.smartcn"},
+				}, common.DistinctTextFieldLists(byQuery["电脑"]))
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.nori"},
+					{"attachments", "attachments.nori"},
+				}, common.DistinctTextFieldLists(byQuery["버거"]))
 			})
 
 			t.Run("a non-CJK query only searches the base fields", func(t *testing.T) {
@@ -321,11 +347,11 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 	}
 }
 
-// TestCJKAnalyzersWithoutAnyCJKPlugin covers the diagnostic that made this failure mode hard to
-// spot: the warning only fires when no CJK analyzer plugin is detected at all.
+// TestCJKAnalyzersWithoutAnyCJKPlugin covers a cluster that reports no CJK analyzer plugin: the
+// posts index template gets no CJK sub-fields and CJK queries search only the base fields.
 func TestCJKAnalyzersWithoutAnyCJKPlugin(t *testing.T) {
 	recorder := &common.ClusterRecorder{}
-	th, impl := setupCJKCluster(t, recorder, []string{"analysis-icu"})
+	_, impl := setupCJKCluster(t, recorder, []string{"analysis-icu"})
 	require.Nil(t, impl.Start(context.Background()))
 
 	template := recorder.PostsTemplate()
@@ -339,9 +365,6 @@ func TestCJKAnalyzersWithoutAnyCJKPlugin(t *testing.T) {
 	bodies := recorder.SearchBodies()
 	require.Len(t, bodies, 1)
 	common.RequireOnlyBaseFields(t, common.SimpleQueryStringFields(t, bodies[0]))
-
-	require.NoError(t, th.TestLogger.Flush())
-	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, missingCJKPluginsWarning)
 }
 
 func (s *OpensearchInterfaceTestSuite) SetupSuite() {

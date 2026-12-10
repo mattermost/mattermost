@@ -506,5 +506,67 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "taulu",
+    "note": "Plural 'taulut'; compounds 'taulukanava', 'taulukirjanmerkki', 'taulun attribuutti'. The product name Boards stays in English ('Boards-kuvake'). One server string leaves 'Board-kanavia' untranslated and the sidebar says 'Boards-attribuutit'; use 'taulukanava' and 'Taulujen attribuutit'."
+  },
+  "post attribute": {
+    "target": "viestiattribuutti",
+    "note": "No precedent. Built from post = viesti and attribute = attribuutti, compounded like 'käyttäjäattribuutti' and 'profiiliattribuutti'. Plural 'viestiattribuutit'. Distinct from profile attributes."
+  },
+  "holdings": {
+    "target": "omat arvot",
+    "note": "No precedent; a user's own values in the field the mask reads. Phrase with the possessor: 'käyttäjän omat arvot', 'omista arvoistaan'. Do not use 'omistukset', which reads as financial holdings."
+  },
+  "Manage Channel": {
+    "target": "Kanavan hallinta",
+    "note": "Policy action name: a noun, as in the existing 'Kanavan hallinta' heading, not the verb phrase 'Hallinnoi kanavan ...' that permission names use. Same form in the System Console and Channel Settings; Finnish capitalizes only the first word. Inflect the head: 'Kanavan hallinnan'."
+  },
+  "Channel Read Access": {
+    "target": "Kanavan lukuoikeus",
+    "note": "From the catalog's 'luku- ja kirjoitusoikeus'. Same form in every context; capitalize only the first word. Inflect the head: 'Kanavan lukuoikeuden'."
+  },
+  "Channel Write Access": {
+    "target": "Kanavan kirjoitusoikeus",
+    "note": "From the catalog's 'luku- ja kirjoitusoikeus'. Same form in every context; capitalize only the first word. Inflect the head: 'Kanavan kirjoitusoikeuden'."
+  },
+  "Extended Support Release": {
+    "target": "pidennetyn tuen julkaisu",
+    "note": "No precedent; release = julkaisu as in 'julkaisutiedot'. Lowercase in running text. The abbreviation ESR stays as is and inflects with a colon ('ESR:ään'). Inflect the head: 'pidennetyn tuen julkaisuun'."
+  },
+  "release line": {
+    "target": "julkaisusarja",
+    "note": "No precedent; release = julkaisu as in 'julkaisutiedot' and 'tulevassa julkaisussa'. With a version number: '10.5-julkaisusarja'. Plural 'julkaisusarjat'."
+  },
+  "bounds": {
+    "target": "rajat",
+    "note": "No precedent; raja as in 'Rajaa ei voi nostaa'. Plural noun; a single bounds rule is 'rajasääntö'. Keep distinct from 'rajoitus' (restriction) and from 'muutettavuus'."
+  },
+  "mutability": {
+    "target": "muutettavuus",
+    "note": "No precedent; from 'Arvon muuttaminen' and 'muokattavissa'. The System Console labels the same setting 'Arvon muuttaminen'; keep that label there. Inflect: 'muutettavuuden'."
+  },
+  "parent rule": {
+    "target": "yläsääntö",
+    "note": "Compounded like the catalog's 'yläkäytäntö' (parent policy) from 'sääntö' (rule). It is a rule on the lower-level field that compares against the upper-level one. Plural 'yläsäännöt'."
+  },
+  "app node": {
+    "target": "sovellussolmu",
+    "note": "Settled in the health check strings (health.rule.cluster_not_enabled_at_scale.remediation, health.rule.cluster_single_node.remediation). Plural 'sovellussolmut'."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "viestin valinnat",
+    "note": "Formed like the catalog's menu labels 'Kanavan valinnat' and 'Taulun valinnat'. Keep distinct from 'Viestin toiminnot' (Message actions, post_info.tooltip.actions) and 'Viestin lisävalinnat' (the posted message's menu, post_info.menuAriaLabel)."
+  },
+  "Support Packet": {
+    "target": "tukipaketti"
+  },
+  "revoke": {
+    "target": "kumota",
+    "note": "Button 'Kumoa'. Not 'Peruuta', the Cancel button."
   }
 }

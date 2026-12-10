@@ -5,6 +5,9 @@ package api4
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -17,17 +20,6 @@ import (
 )
 
 const maxListSize = 1000
-
-// rejectBoardChannelByID returns true and sets c.Err if the channel ID belongs
-// to a board channel. Board channels must use the /boards endpoints, not /channels.
-// Use this on write endpoints to give a clear error instead of a 404.
-func rejectBoardChannelByID(c *Context, channelId string) bool {
-	if _, err := c.App.GetBoardChannel(c.AppContext, channelId); err == nil {
-		c.Err = model.NewAppError("", "api.channel.board_channel.app_error", nil, "board channels cannot be accessed via /channels endpoints", http.StatusBadRequest)
-		return true
-	}
-	return false
-}
 
 // rejectSpaceChannelByID returns true and sets c.Err if the channel ID belongs
 // to a space channel. Space channels must use the spaces API, not /channels.
@@ -47,11 +39,45 @@ func rejectSpaceChannelByID(c *Context, channelId string) bool {
 	return false
 }
 
+// validateChannelSchemeAssignment checks a scheme id carried by a channel that is
+// about to be created. Assigning a scheme at creation time requires the same
+// permission as managing permission schemes, and the scheme must be an existing
+// one whose scope is channel, matching what the channel scheme endpoint accepts.
+// It returns false and sets c.Err when the request must not proceed.
+func validateChannelSchemeAssignment(c *Context, channel *model.Channel) bool {
+	if channel.SchemeId == nil || *channel.SchemeId == "" {
+		return true
+	}
+
+	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementPermissions) {
+		c.SetPermissionError(model.PermissionSysconsoleWriteUserManagementPermissions)
+		return false
+	}
+
+	scheme, appErr := c.App.GetScheme(*channel.SchemeId)
+	if appErr != nil {
+		c.Err = appErr
+		return false
+	}
+
+	if scheme.DeleteAt != 0 {
+		c.Err = model.NewAppError("validateChannelSchemeAssignment", "app.scheme.get.app_error", nil, "", http.StatusNotFound)
+		return false
+	}
+
+	if scheme.Scope != model.SchemeScopeChannel {
+		c.Err = model.NewAppError("validateChannelSchemeAssignment", "api.channel.create_channel.scheme_scope.error", nil, "", http.StatusBadRequest)
+		return false
+	}
+
+	return true
+}
+
 func (api *API) InitChannel() {
 	api.BaseRoutes.Channels.Handle("", api.APISessionRequired(getAllChannels)).Methods(http.MethodGet)
 	api.BaseRoutes.Channels.Handle("", api.APISessionRequired(createChannel)).Methods(http.MethodPost)
 	api.BaseRoutes.Channels.Handle("/direct", api.APISessionRequired(createDirectChannel)).Methods(http.MethodPost)
-	api.BaseRoutes.Channels.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchAllChannels)).Methods(http.MethodPost)
+	api.BaseRoutes.Channels.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchAllChannels, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Channels.Handle("/group/search", api.APISessionRequiredDisableWhenBusy(searchGroupChannels)).Methods(http.MethodPost)
 	api.BaseRoutes.Channels.Handle("/group", api.APISessionRequired(createGroupChannel)).Methods(http.MethodPost)
 	api.BaseRoutes.Channels.Handle("/members/{user_id:[A-Za-z0-9]+}/view", api.APISessionRequired(viewChannel)).Methods(http.MethodPost)
@@ -60,12 +86,12 @@ func (api *API) InitChannel() {
 	api.BaseRoutes.Channels.Handle("/{channel_id:[A-Za-z0-9]+}/scheme", api.APISessionRequired(updateChannelScheme)).Methods(http.MethodPut)
 	api.BaseRoutes.Channels.Handle("/stats/member_count", api.APISessionRequired(getChannelsMemberCount)).Methods(http.MethodPost)
 
-	api.BaseRoutes.ChannelsForTeam.Handle("", api.APISessionRequired(getPublicChannelsForTeam)).Methods(http.MethodGet)
+	api.BaseRoutes.ChannelsForTeam.Handle("", api.APISessionRequired(getPublicChannelsForTeam, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.ChannelsForTeam.Handle("/deleted", api.APISessionRequired(getDeletedChannelsForTeam)).Methods(http.MethodGet)
 	api.BaseRoutes.ChannelsForTeam.Handle("/private", api.APISessionRequired(getPrivateChannelsForTeam)).Methods(http.MethodGet)
 	api.BaseRoutes.ChannelsForTeam.Handle("/recommended", api.APISessionRequired(getRecommendedChannelsForTeam)).Methods(http.MethodGet)
 	api.BaseRoutes.ChannelsForTeam.Handle("/ids", api.APISessionRequired(getPublicChannelsByIdsForTeam)).Methods(http.MethodPost)
-	api.BaseRoutes.ChannelsForTeam.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchChannelsForTeam)).Methods(http.MethodPost)
+	api.BaseRoutes.ChannelsForTeam.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchChannelsForTeam, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.ChannelsForTeam.Handle("/autocomplete", api.APISessionRequired(autocompleteChannelsForTeam)).Methods(http.MethodGet)
 	api.BaseRoutes.ChannelsForTeam.Handle("/search_autocomplete", api.APISessionRequired(autocompleteChannelsForTeamForSearch)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/teams/{team_id:[A-Za-z0-9]+}/read", api.APISessionRequired(readAllInTeam)).Methods(http.MethodPut)
@@ -84,14 +110,14 @@ func (api *API) InitChannel() {
 	api.BaseRoutes.ChannelCategories.Handle("/{category_id:[A-Za-z0-9_-]+}", api.APISessionRequired(updateCategoryForTeamForUser)).Methods(http.MethodPut)
 	api.BaseRoutes.ChannelCategories.Handle("/{category_id:[A-Za-z0-9_-]+}", api.APISessionRequired(deleteCategoryForTeamForUser)).Methods(http.MethodDelete)
 
-	api.BaseRoutes.Channel.Handle("", api.APISessionRequired(getChannel)).Methods(http.MethodGet)
+	api.BaseRoutes.Channel.Handle("", api.APISessionRequired(getChannel, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.Channel.Handle("", api.APISessionRequired(updateChannel)).Methods(http.MethodPut)
 	api.BaseRoutes.Channel.Handle("/patch", api.APISessionRequired(patchChannel)).Methods(http.MethodPut)
 	api.BaseRoutes.Channel.Handle("/privacy", api.APISessionRequired(updateChannelPrivacy)).Methods(http.MethodPut)
 	api.BaseRoutes.Channel.Handle("/restore", api.APISessionRequired(restoreChannel)).Methods(http.MethodPost)
 	api.BaseRoutes.Channel.Handle("", api.APISessionRequired(deleteChannel)).Methods(http.MethodDelete)
-	api.BaseRoutes.Channel.Handle("/stats", api.APISessionRequired(getChannelStats)).Methods(http.MethodGet)
-	api.BaseRoutes.Channel.Handle("/pinned", api.APISessionRequired(getPinnedPosts)).Methods(http.MethodGet)
+	api.BaseRoutes.Channel.Handle("/stats", api.APISessionRequired(getChannelStats, handlerParamScopedSession)).Methods(http.MethodGet)
+	api.BaseRoutes.Channel.Handle("/pinned", api.APISessionRequired(getPinnedPosts, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.Channel.Handle("/timezones", api.APISessionRequired(getChannelMembersTimezones)).Methods(http.MethodGet)
 	api.BaseRoutes.Channel.Handle("/members_minus_group_members", api.APISessionRequired(channelMembersMinusGroupMembers)).Methods(http.MethodGet)
 	api.BaseRoutes.Channel.Handle("/move", api.APISessionRequired(moveChannel)).Methods(http.MethodPost)
@@ -102,8 +128,8 @@ func (api *API) InitChannel() {
 
 	api.BaseRoutes.ChannelForUser.Handle("/unread", api.APISessionRequired(getChannelUnread)).Methods(http.MethodGet)
 
-	api.BaseRoutes.ChannelByName.Handle("", api.APISessionRequired(getChannelByName)).Methods(http.MethodGet)
-	api.BaseRoutes.ChannelByNameForTeamName.Handle("", api.APISessionRequired(getChannelByNameForTeamName)).Methods(http.MethodGet)
+	api.BaseRoutes.ChannelByName.Handle("", api.APISessionRequired(getChannelByName, handlerParamScopedSession)).Methods(http.MethodGet)
+	api.BaseRoutes.ChannelByNameForTeamName.Handle("", api.APISessionRequired(getChannelByNameForTeamName, handlerParamScopedSession)).Methods(http.MethodGet)
 
 	api.BaseRoutes.ChannelMembers.Handle("", api.APISessionRequired(getChannelMembers)).Methods(http.MethodGet)
 	api.BaseRoutes.ChannelMembers.Handle("/ids", api.APISessionRequired(getChannelMembersByIds)).Methods(http.MethodPost)
@@ -131,11 +157,6 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	channel := &req.Channel
-
-	if channel.IsBoard() {
-		c.SetInvalidParamWithDetails("type", "cannot create board channels via /channels endpoint")
-		return
-	}
 
 	if channel.IsSpace() {
 		c.SetInvalidParamWithDetails("type", "cannot create space channels via /channels endpoint")
@@ -171,6 +192,10 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if channel.Type == model.ChannelTypePrivate && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePrivateChannel) {
 		c.SetPermissionError(model.PermissionCreatePrivateChannel)
+		return
+	}
+
+	if !validateChannelSchemeAssignment(c, channel) {
 		return
 	}
 
@@ -264,44 +289,19 @@ func channelAttributeValuesForCreate(c *Context, channel *model.Channel, license
 		return nil, appErr
 	}
 
-	fieldByID := make(map[string]*model.PropertyField, len(fields))
-	for _, field := range fields {
-		fieldByID[field.ID] = field
+	values, err := c.App.ChannelAttributeValuesFromItems(group.ID, fields, items, func(field *model.PropertyField) bool {
+		return c.App.CanSetChannelAttributeOnPendingChannel(c.AppContext, field)
+	})
+	if err != nil {
+		return nil, model.AsAppError(err)
 	}
-
-	supplied := make(map[string]json.RawMessage, len(items))
-	values := make([]*model.PropertyValue, 0, len(items))
-	for _, item := range items {
-		if !model.IsValidId(item.FieldID) {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.invalid_attribute.app_error", nil, "", http.StatusBadRequest)
-		}
-		if _, ok := supplied[item.FieldID]; ok {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.invalid_attribute.app_error", nil, "duplicate field", http.StatusBadRequest)
-		}
-		field, ok := fieldByID[item.FieldID]
-		if !ok {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.invalid_attribute.app_error", nil, "unknown field", http.StatusBadRequest)
-		}
-		if !app.ChannelAttributeFieldAvailable(field, channelAttributesAvailable, classificationAvailable) {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
-		}
-		if !canSetChannelAttributeOnCreate(c, field) {
-			return nil, model.NewAppError("createChannel", "api.channel.create_channel.attribute_no_permission.app_error", nil, "", http.StatusForbidden)
-		}
-
-		// Sanitize before the emptiness test, so "  " counts as unset here exactly
-		// as it will when the value is written.
-		value := model.SanitizePropertyValue(item.Value)
-		supplied[item.FieldID] = value
-		values = append(values, &model.PropertyValue{
-			GroupID: group.ID,
-			FieldID: field.ID,
-			Value:   value,
-		})
+	supplied := make(map[string]json.RawMessage, len(values))
+	for _, value := range values {
+		supplied[value.FieldID] = value.Value
 	}
 
 	for _, field := range fields {
-		if !model.IsPropertyFieldRequired(field) || !canSetChannelAttributeOnCreate(c, field) {
+		if !model.IsPropertyFieldRequired(field) || !c.App.CanSetChannelAttributeOnPendingChannel(c.AppContext, field) {
 			continue
 		}
 		if !app.ChannelAttributeFieldAvailable(field, channelAttributesAvailable, classificationAvailable) {
@@ -319,33 +319,6 @@ func channelAttributeValuesForCreate(c *Context, channel *model.Channel, license
 		return nil, nil
 	}
 	return values, nil
-}
-
-// canSetChannelAttributeOnCreate reports whether the caller may set this
-// attribute on a channel they are about to create. The channel does not exist
-// yet, so the channel-scoped tiers are answered from what creation itself
-// guarantees: the creator is saved as a channel admin, which satisfies both
-// "admin" and "member". A tier the caller cannot satisfy is skipped rather than
-// enforced — one sysadmin-only required attribute must not make channel creation
-// impossible for everyone else.
-//
-// Unrecognised and unset tiers answer no, matching
-// SessionHasPermissionToSetPropertyFieldValues. That check is the only gate on
-// this path, so a field the property API would refuse a value for must not
-// become settable through channel creation.
-func canSetChannelAttributeOnCreate(c *Context, field *model.PropertyField) bool {
-	if field.PermissionValues == nil {
-		return false
-	}
-
-	switch *field.PermissionValues {
-	case model.PermissionLevelMember, model.PermissionLevelAdmin:
-		return true
-	case model.PermissionLevelSysadmin:
-		return c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem)
-	default:
-		return false
-	}
 }
 
 func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -379,6 +352,8 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	oldChannel := originalOldChannel.DeepCopy()
 
 	auditRec.AddEventPriorState(oldChannel)
+
+	updatingGroupConstrained := channel.GroupConstrained != nil && *channel.GroupConstrained != oldChannel.IsGroupConstrained()
 
 	switch oldChannel.Type {
 	case model.ChannelTypeOpen:
@@ -440,6 +415,20 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		model.AddEventParameterToAuditRec(auditRec, "new_channel_name", oldChannel.Name)
 	}
 
+	if updatingGroupConstrained {
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
+			c.SetPermissionError(model.PermissionManageChannelRoles)
+			return
+		}
+
+		if *channel.GroupConstrained {
+			if groupErr := requireLinkedGroupsToConstrain(c, oldChannel.Id, "updateChannel"); groupErr != nil {
+				c.Err = groupErr
+				return
+			}
+		}
+	}
+
 	if channel.GroupConstrained != nil {
 		oldChannel.GroupConstrained = channel.GroupConstrained
 	}
@@ -472,6 +461,19 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// requireLinkedGroupsToConstrain reads from the master so that groups linked just before the
+// request, as the System Console does when it saves, are counted.
+func requireLinkedGroupsToConstrain(c *Context, channelID, where string) *model.AppError {
+	_, groupCount, appErr := c.App.GetGroupsByChannel(c.AppContext.With(app.RequestContextWithMaster), channelID, model.GroupSearchOpts{})
+	if appErr != nil {
+		return appErr
+	}
+	if groupCount == 0 {
+		return model.NewAppError(where, "api.channel.patch_update_channel.group_constrained_no_groups.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
+}
+
 func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId()
 	if c.Err != nil {
@@ -482,9 +484,13 @@ func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
 	model.AddEventParameterToAuditRec(auditRec, "channel_id", c.Params.ChannelId)
 	defer c.LogAuditRec(auditRec)
 
-	props := model.StringInterfaceFromJSON(r.Body)
-	privacy, ok := props["privacy"].(string)
-	if !ok || (model.ChannelType(privacy) != model.ChannelTypeOpen && model.ChannelType(privacy) != model.ChannelTypePrivate) {
+	var req model.ChannelPrivacyUpdateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		c.SetInvalidParamWithErr("privacy", err)
+		return
+	}
+	privacy := req.Privacy
+	if model.ChannelType(privacy) != model.ChannelTypeOpen && model.ChannelType(privacy) != model.ChannelTypePrivate {
 		c.SetInvalidParam("privacy")
 		return
 	}
@@ -524,9 +530,14 @@ func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	wasPrivate := channel.Type == model.ChannelTypePrivate
 	channel.Type = model.ChannelType(privacy)
 
-	updatedChannel, err := c.App.UpdateChannelPrivacy(c.AppContext, channel, user)
+	updatedChannel, err := c.App.UpdateChannelPrivacy(c.AppContext, channel, user, app.UpdateChannelPrivacyOptions{
+		PropertyValues: req.PropertyValues,
+		ByPerson:       true,
+		WasPrivate:     wasPrivate,
+	})
 	if err != nil {
 		c.Err = err
 		return
@@ -575,6 +586,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingProperties := patch.DisplayName != nil || patch.Name != nil || patch.Header != nil || patch.Purpose != nil || patch.GroupConstrained != nil || patch.DefaultCategoryName != nil
 	updatingAutoTranslation := patch.AutoTranslation != nil
 	updatingManagedCategory := patch.ManagedCategoryName != nil
+	updatingGroupConstrained := patch.GroupConstrained != nil && *patch.GroupConstrained != originalOldChannel.IsGroupConstrained()
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
 
@@ -694,6 +706,20 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if updatingGroupConstrained {
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
+			c.SetPermissionError(model.PermissionManageChannelRoles)
+			return
+		}
+
+		if *patch.GroupConstrained {
+			if groupErr := requireLinkedGroupsToConstrain(c, oldChannel.Id, "patchChannel"); groupErr != nil {
+				c.Err = groupErr
+				return
+			}
+		}
+	}
+
 	rchannel, appErr := c.App.PatchChannel(c.AppContext, oldChannel, patch, c.AppContext.Session().UserId)
 	if appErr != nil {
 		c.Err = appErr
@@ -701,7 +727,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups
-	if patch.GroupConstrained != nil && *patch.GroupConstrained && (originalOldChannel.GroupConstrained == nil || !*originalOldChannel.GroupConstrained) {
+	if updatingGroupConstrained && *patch.GroupConstrained {
 		c.App.Srv().Go(func() {
 			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &rchannel.Id); err != nil {
 				c.Logger.Warn("Error deleting group-constrained channel memberships", mlog.Err(err))
@@ -749,6 +775,16 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// decodeChannelRestoreRequest reads the optional body of a channel restore. An
+// empty body is as valid as "{}".
+func decodeChannelRestoreRequest(r *http.Request) (*model.ChannelRestoreRequest, error) {
+	var req model.ChannelRestoreRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	return &req, nil
+}
+
 func restoreChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId()
 	if c.Err != nil {
@@ -776,7 +812,16 @@ func restoreChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	channel, err = c.App.RestoreChannel(c.AppContext, channel, c.AppContext.Session().UserId)
+	req, decodeErr := decodeChannelRestoreRequest(r)
+	if decodeErr != nil {
+		c.SetInvalidParamWithErr("property_values", decodeErr)
+		return
+	}
+
+	channel, err = c.App.RestoreChannel(c.AppContext, channel, c.AppContext.Session().UserId, app.RestoreChannelOptions{
+		PropertyValues: req.PropertyValues,
+		ByPerson:       true,
+	})
 	if err != nil {
 		c.Err = err
 		return
@@ -1210,6 +1255,9 @@ func discoverableNonMemberView(c *Context, channel *model.Channel) (*model.Chann
 // 403/404 to a non-member can keep its prior failure shape while opting in
 // to the discoverable surface with a single `if served { return }` guard.
 func serveDiscoverableNonMember(c *Context, w http.ResponseWriter, channel *model.Channel) bool {
+	if c.AppContext.Session().IsScoped() {
+		return false
+	}
 	sanitized, err := discoverableNonMemberView(c, channel)
 	if err != nil {
 		c.Err = err
@@ -1480,7 +1528,24 @@ func getPublicChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	channels, err := c.App.GetPublicChannelsForTeam(c.AppContext, c.Params.TeamId, c.Params.Page*c.Params.PerPage, c.Params.PerPage)
+	// A page too large to multiply is past the end of any list.
+	if c.Params.PerPage > 0 && c.Params.Page > math.MaxInt/c.Params.PerPage {
+		if err := json.NewEncoder(w).Encode(model.ChannelList{}); err != nil {
+			c.Logger.Warn("Error while writing response", mlog.Err(err))
+		}
+		return
+	}
+	offset := c.Params.Page * c.Params.PerPage
+
+	var channels model.ChannelList
+	var err *model.AppError
+	if scope, scoped := c.AppContext.Session().Scope(); scoped {
+		var scopedErr error
+		channels, scopedErr = c.App.GetPublicChannelsForTeamInSessionScope(c.AppContext, scope, c.Params.TeamId, offset, c.Params.PerPage)
+		err = model.AsAppError(scopedErr)
+	} else {
+		channels, err = c.App.GetPublicChannelsForTeam(c.AppContext, c.Params.TeamId, offset, c.Params.PerPage)
+	}
 	if err != nil {
 		c.Err = err
 		return
@@ -1830,7 +1895,16 @@ func searchChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Request) {
 	var channels model.ChannelList
 	var appErr *model.AppError
 	if c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), c.Params.TeamId, model.PermissionListTeamChannels) {
-		channels, appErr = c.App.SearchChannels(c.AppContext, c.Params.TeamId, props.Term)
+		if scope, scoped := c.AppContext.Session().Scope(); scoped {
+			var scopedErr error
+			channels, scopedErr = c.App.SearchChannelsInSessionScope(c.AppContext, scope, c.Params.TeamId, props.Term)
+			appErr = model.AsAppError(scopedErr)
+		} else {
+			channels, appErr = c.App.SearchChannels(c.AppContext, c.Params.TeamId, props.Term)
+		}
+	} else if c.AppContext.Session().IsScoped() {
+		c.SetPermissionError(model.PermissionListTeamChannels)
+		return
 	} else {
 		// If the user is not a team member, return a 404
 		if _, appErr = c.App.GetTeamMember(c.AppContext, c.Params.TeamId, c.AppContext.Session().UserId); appErr != nil {
@@ -1853,6 +1927,54 @@ func searchChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// searchAllChannelsInSessionScope is the user (non-System Console) search of
+// searchAllChannels for a scoped session: it searches only the scope's
+// channels, on one team when a single team is given.
+func searchAllChannelsInSessionScope(c *Context, w http.ResponseWriter, props *model.ChannelSearch, scope *model.SessionScope, fromSysConsole bool) {
+	if fromSysConsole {
+		c.SetPermissionError(model.PermissionSysconsoleReadUserManagementChannels)
+		return
+	}
+
+	teamID := ""
+	if len(props.TeamIds) == 1 && model.IsValidId(props.TeamIds[0]) {
+		teamID = props.TeamIds[0]
+		if !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), teamID, model.PermissionListTeamChannels) {
+			c.SetPermissionError(model.PermissionListTeamChannels)
+			return
+		}
+	} else if !scope.HasPermission(model.PermissionListTeamChannels.Id) {
+		c.SetPermissionError(model.PermissionListTeamChannels)
+		return
+	}
+
+	if props.Private && !scope.HasPermission(model.PermissionReadChannel.Id) {
+		c.SetPermissionError(model.PermissionReadChannel)
+		return
+	}
+
+	found, scopedErr := c.App.SearchAllChannelsInSessionScope(c.AppContext, scope, teamID, props.Term, &model.ChannelSearchOpts{
+		Private:                 props.Private,
+		ExcludeGroupConstrained: props.ExcludeGroupConstrained,
+	})
+	if scopedErr != nil {
+		c.Err = model.AsAppError(scopedErr)
+		return
+	}
+
+	var response any = found
+	if teamID != "" {
+		channels := make(model.ChannelList, 0, len(found))
+		for _, channel := range found {
+			channels = append(channels, &channel.Channel)
+		}
+		response = channels
+	}
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
 func searchAllChannels(c *Context, w http.ResponseWriter, r *http.Request) {
 	var props *model.ChannelSearch
 	err := json.NewDecoder(r.Body).Decode(&props)
@@ -1868,6 +1990,11 @@ func searchAllChannels(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.SetInvalidParam("system_console")
 			return
 		}
+	}
+
+	if scope, scoped := c.AppContext.Session().Scope(); scoped {
+		searchAllChannelsInSessionScope(c, w, props, scope, fromSysConsole)
+		return
 	}
 
 	if !fromSysConsole {
@@ -2307,13 +2434,6 @@ func viewChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if view.ChannelId != "" && rejectBoardChannelByID(c, view.ChannelId) {
-		return
-	}
-	if view.PrevChannelId != "" && rejectBoardChannelByID(c, view.PrevChannelId) {
-		return
-	}
-
 	// The client's detection point for losing access mid-session, so the channel being
 	// opened reports its denial, before ViewChannel can move the read marker. The
 	// previous channel is only being left behind, so dropping it is enough.
@@ -2431,10 +2551,6 @@ func updateChannelMemberRoles(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
-		return
-	}
-
 	if rejectSpaceChannelByID(c, c.Params.ChannelId) {
 		return
 	}
@@ -2473,10 +2589,6 @@ func updateChannelMemberSchemeRoles(c *Context, w http.ResponseWriter, r *http.R
 		return
 	}
 
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
-		return
-	}
-
 	if rejectSpaceChannelByID(c, c.Params.ChannelId) {
 		return
 	}
@@ -2510,10 +2622,6 @@ func updateChannelMemberSchemeRoles(c *Context, w http.ResponseWriter, r *http.R
 func updateChannelMemberNotifyProps(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId().RequireUserId()
 	if c.Err != nil {
-		return
-	}
-
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
 		return
 	}
 
@@ -2560,10 +2668,6 @@ func updateChannelMemberAutotranslation(c *Context, w http.ResponseWriter, r *ht
 
 	c.RequireUserId().RequireChannelId()
 	if c.Err != nil {
-		return
-	}
-
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
 		return
 	}
 
@@ -3494,10 +3598,6 @@ func getDirectOrGroupMessageMembersCommonTeams(c *Context, w http.ResponseWriter
 func convertGroupMessageToChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId()
 	if c.Err != nil {
-		return
-	}
-
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
 		return
 	}
 

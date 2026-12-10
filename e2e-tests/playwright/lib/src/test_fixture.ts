@@ -22,6 +22,7 @@ import {getBlobFromAsset, getFileFromAsset} from './file';
 import {
     configureAIBridgeMock,
     createKeycloakUser,
+    createLdapGroup,
     createLdapUser,
     createMockAIAgent,
     createNewTeam,
@@ -66,6 +67,7 @@ import {
     isPluginActive,
     keycloakSamlDescriptorUrl,
     ldapServerConfig,
+    linkLdapGroupToChannel,
     listAzuriteBlobNames,
     listMattermostDataFiles,
     listMinioObjectKeys,
@@ -221,6 +223,7 @@ export class PlaywrightExtended {
 
     // ./server/openldap, ./server/keycloak, ./server/elasticsearch, ./server/opensearch, ./server/minio
     readonly createKeycloakUser;
+    readonly createLdapGroup;
     readonly createLdapUser;
     readonly deleteKeycloakUser;
     readonly deleteLdapUser;
@@ -246,6 +249,7 @@ export class PlaywrightExtended {
     readonly generateLdapUser;
     readonly keycloakSamlDescriptorUrl;
     readonly ldapServerConfig;
+    readonly linkLdapGroupToChannel;
     readonly listAzuriteBlobNames;
     readonly listMattermostDataFiles;
     readonly listMinioObjectKeys;
@@ -354,6 +358,7 @@ export class PlaywrightExtended {
 
         // ./server/openldap, ./server/keycloak, ./server/elasticsearch, ./server/opensearch, ./server/minio
         this.createKeycloakUser = createKeycloakUser;
+        this.createLdapGroup = createLdapGroup;
         this.createLdapUser = createLdapUser;
         this.deleteKeycloakUser = deleteKeycloakUser;
         this.deleteLdapUser = deleteLdapUser;
@@ -379,6 +384,7 @@ export class PlaywrightExtended {
         this.generateLdapUser = generateLdapUser;
         this.keycloakSamlDescriptorUrl = keycloakSamlDescriptorUrl;
         this.ldapServerConfig = ldapServerConfig;
+        this.linkLdapGroupToChannel = linkLdapGroupToChannel;
         this.listAzuriteBlobNames = listAzuriteBlobNames;
         this.listMattermostDataFiles = listMattermostDataFiles;
         this.listMinioObjectKeys = listMinioObjectKeys;

@@ -67,6 +67,7 @@ export default class ChannelsPage {
     readonly leaveTeamModal;
     readonly archivedChannelMessage;
     readonly unarchiveChannelModal;
+    readonly convertGmModal;
     readonly switchProductMenu;
 
     readonly postContainer;
@@ -135,7 +136,7 @@ export default class ChannelsPage {
         // Menus
         // The channel header dropdown menu's accessible name is "<channel> Channel Menu".
         this.channelMenu = new components.ChannelMenu(page.getByRole('menu', {name: /Channel Menu/i}));
-        this.postDotMenu = new components.PostDotMenu(page.getByRole('menu', {name: 'Post extra options'}));
+        this.postDotMenu = new components.PostDotMenu(page.getByRole('menu', {name: /^(Post extra options|more)$/i}));
         this.postReminderMenu = new components.PostReminderMenu(page.getByRole('menu', {name: 'Set a reminder for:'}));
         this.userAccountMenu = new components.UserAccountMenu(page.locator('#userAccountMenu'));
         this.scheduleMessageMenu = new components.ScheduleMessageMenu(page.locator('#dropdown_send_post_options'));
@@ -155,6 +156,7 @@ export default class ChannelsPage {
         this.postContainer = page.getByTestId('post-message-text');
         this.archivedChannelMessage = page.locator('#channelArchivedMessage');
         this.unarchiveChannelModal = new components.UnarchiveChannelModal(page.locator('#unarchiveChannelModal'));
+        this.convertGmModal = new components.ConvertGmModal(page.locator('#convert-gm-to-channel-modal'));
 
         // Search results
         this.searchResultsContainer = page.locator('#search-items-container');
@@ -307,8 +309,10 @@ export default class ChannelsPage {
     async archiveChannel() {
         const channelMenu = await this.openChannelMenu();
         await channelMenu.archiveToggle.click();
-        await this.page.getByRole('button', {name: 'Archive', exact: true}).click();
-        await expect(this.archivedChannelMessage).toBeVisible();
+        const confirm = this.page.locator('#deleteChannelModalDeleteButton');
+        await expect(confirm).toBeVisible();
+        await confirm.click();
+        await expect(this.page.locator('#deleteChannelModal')).toBeHidden();
     }
 
     /**
@@ -323,6 +327,17 @@ export default class ChannelsPage {
         await this.unarchiveChannelModal.toBeVisible();
 
         return this.unarchiveChannelModal;
+    }
+
+    /**
+     * Opens the "Convert to Private Channel" dialog from a group message's header menu.
+     */
+    async openConvertGmModal() {
+        const channelMenu = await this.openChannelMenu();
+        await channelMenu.openConvertToPrivate();
+        await this.convertGmModal.toBeVisible();
+
+        return this.convertGmModal;
     }
 
     /**

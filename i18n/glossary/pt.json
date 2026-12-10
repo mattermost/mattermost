@@ -187,7 +187,8 @@
     "note": "Kept as 'Offline' in the existing server catalog. 'desligado' is used only for a disconnected server."
   },
   "out of office": {
-    "target": "Fora do escritório"
+    "target": "Fora do escritório",
+    "note": "Not 'Ausente do escritório': 'Ausente' is the Away status."
   },
   "guest": {
     "target": "convidado",
@@ -501,5 +502,67 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "quadro",
+    "note": "Masculine: o quadro, plural quadros; board channel = canal de quadro. The ordinary noun, always translated; the product name Boards stays English (A funcionalidade de Boards Integrados). admin.sidebar.board_attributes ships Atributos de Boards, wrongly; the page title is Atributos de Quadro."
+  },
+  "post attribute": {
+    "target": "atributo de mensagem",
+    "note": "Masculine: o atributo de mensagem, plural atributos de mensagem. Post is mensagem, as elsewhere. Keep distinct from the user profile atributo; never atributo de publicação."
+  },
+  "holdings": {
+    "target": "valores próprios",
+    "note": "No precedent. Masculine plural: os valores próprios de cada pessoa. Means the values a user holds in the source field; never detenções or participações."
+  },
+  "Manage Channel": {
+    "target": "Gerir Canal",
+    "note": "Permission action name, worded like the other permission names (Gerir Definições do Canal). Use the same words for the sentence-case Manage channel in Channel Settings; never Administrar or Gerenciar (pt-BR). The plain verb phrase (Manage channel settings) is not this term."
+  },
+  "Channel Read Access": {
+    "target": "Acesso de Leitura ao Canal",
+    "note": "Permission action name. The catalog renders read access as acesso de leitura. Masculine: o Acesso de Leitura ao Canal. Use the same words where the source is sentence case."
+  },
+  "Channel Write Access": {
+    "target": "Acesso de Escrita ao Canal",
+    "note": "Permission action name. The catalog renders write access as acesso de escrita. Masculine: o Acesso de Escrita ao Canal. Use the same words where the source is sentence case."
+  },
+  "Extended Support Release": {
+    "target": "Versão de Suporte Alargado",
+    "note": "No precedent; release is versão in the catalog (numa versão futura). Feminine: a Versão de Suporte Alargado, plural Versões de Suporte Alargado. The abbreviation ESR stays as is. Alargado, not estendido (pt-BR)."
+  },
+  "release line": {
+    "target": "linha de versões",
+    "note": "No precedent; release is versão in the catalog. Feminine: a linha de versões, plural linhas de versões."
+  },
+  "bounds": {
+    "target": "limites",
+    "note": "No precedent. Masculine plural: os limites do campo. A bounds rule is uma regra de limite, plural regras de limite."
+  },
+  "mutability": {
+    "target": "mutabilidade",
+    "note": "No precedent. The System Console shows this setting as Alteração do valor; use mutabilidade where the source names the property itself, e.g. limites e mutabilidade. Feminine."
+  },
+  "parent rule": {
+    "target": "regra pai",
+    "note": "Pai follows the catalog for parent values (valores pai). Feminine: a regra pai, plural regras pai. Not regra principal, which reads as main rule."
+  },
+  "app node": {
+    "target": "nó da aplicação",
+    "note": "Follows the catalog (health check: nós da aplicação). Masculine: o nó da aplicação, plural os nós da aplicação. Aplicação is the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "opções da mensagem",
+    "note": "Opções follows the catalog (Opções, opções de formatação). Feminine plural: as opções da mensagem. Not ações da mensagem, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Pacote de Suporte",
+    "note": "Capitalized as in the catalog. Not left in English."
+  },
+  "revoke": {
+    "target": "revogar"
   }
 }

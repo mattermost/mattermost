@@ -225,6 +225,9 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 		if !a.Config().FeatureFlags.PostAttributes {
 			return nil, false, model.NewAppError("CreatePost", "api.post.create_post.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
 		}
+		if !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+			return nil, false, model.NewAppError("CreatePost", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+		}
 		// Readers get a post's values from property_values_updated and the property value API,
 		// and neither knows whether a reader has revealed a burn-on-read post.
 		if post.Type == model.PostTypeBurnOnRead {
@@ -1627,39 +1630,6 @@ func (a *App) GetPostsPage(rctx request.CTX, options model.GetPostsOptions) (*mo
 	return postList, nil
 }
 
-// GetPostsForView returns posts for a specific view. Currently returns all channel posts.
-// TODO: In the future, this will filter posts based on the view's configuration (e.g., property values, sort order).
-func (a *App) GetPostsForView(rctx request.CTX, options model.GetPostsOptions) (*model.PostList, *model.AppError) {
-	if appErr := a.populateGetPostsOptionsMembershipFilter(rctx, &options); appErr != nil {
-		return nil, appErr
-	}
-
-	postList, err := a.Srv().Store().Post().GetPosts(rctx, options, false, a.Config().GetSanitizeOptions())
-	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
-			return nil, model.NewAppError("GetPostsForView", "app.post.get_posts.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsForView", "app.post.get_posts_for_view.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-	}
-
-	var appErr *model.AppError
-	postList, appErr = a.revealBurnOnReadPostsForUser(rctx, postList, options.UserId)
-	if appErr != nil {
-		return nil, appErr
-	}
-
-	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
-		return nil, appErr
-	}
-
-	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
-
-	return postList, nil
-}
-
 func (a *App) GetPosts(rctx request.CTX, channelID string, offset int, limit int) (*model.PostList, *model.AppError) {
 	options := model.GetPostsOptions{ChannelId: channelID, Page: offset, PerPage: limit}
 	if appErr := a.populateGetPostsOptionsMembershipFilter(rctx, &options); appErr != nil {
@@ -1744,6 +1714,18 @@ func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) st
 			a.Log().Warn("ABAC ETag: failed to get session attribute epoch; session component will be unknown",
 				mlog.String("session_id", sessionID),
 				mlog.Err(err))
+		}
+
+		// Request-scoped attributes are never cached, so the epoch above doesn't move when they change.
+		if a.sessionAttributesEnabled() {
+			if requestAttrs, err := a.requestScopedSessionAttributes(rctx); err != nil {
+				a.Log().Warn("ABAC ETag: failed to validate request session attributes; session component will be unknown",
+					mlog.String("session_id", sessionID),
+					mlog.Err(err))
+				sessionEpoch = degradedABACEtagEpoch()
+			} else if fingerprint := requestScopedSessionAttributesFingerprint(requestAttrs); fingerprint != "" {
+				sessionEpoch += "-" + fingerprint
+			}
 		}
 	}
 
@@ -2507,6 +2489,12 @@ func (a *App) deletePostFiles(rctx request.CTX, postID string) {
 func (a *App) parseAndFetchChannelIdByNameFromInFilter(rctx request.CTX, channelName, userID, teamID string, includeDeleted bool) (*model.Channel, error) {
 	cleanChannelName := strings.TrimLeft(channelName, "~")
 
+	// DMs and GMs are never in a session scope, and resolving a DM name would
+	// create the channel, which a read-only session must not do.
+	if strings.HasPrefix(cleanChannelName, "@") && requestScopedSession(rctx, userID) != nil {
+		return nil, errors.New("direct and group channels are not searchable with a scoped session")
+	}
+
 	if strings.HasPrefix(cleanChannelName, "@") && strings.Contains(cleanChannelName, ",") {
 		var userIDs []string
 		users, err := a.GetUsersByUsernames(strings.Split(cleanChannelName[1:], ","), false, nil)
@@ -2721,10 +2709,12 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 	}
 
 	finalParamsList := []*model.SearchParams{}
+	scopedChannels, _ := a.searchScopeForUser(rctx, userID)
 
 	for _, params := range paramsList {
 		params.OrTerms = isOrSearch
 		params.IncludeDeletedChannels = includeDeletedChannels
+		params.ScopedChannels = scopedChannels
 		// Don't allow users to search for "*"
 		if params.Terms != "*" {
 			// Convert channel names to channel IDs. A name only identifies a channel within one
@@ -3713,283 +3703,6 @@ func (a *App) applyPostWillBeConsumedHook(rctx request.CTX, post **model.Post) {
 	*post = posts[(*post).Id]
 }
 
-func makePostLink(siteURL, teamName, postID string) string {
-	return fmt.Sprintf("%s/%s/pl/%s", siteURL, teamName, postID)
-}
-
-// validateMoveOrCopy performs validation on a provided post list to determine
-// if all permissions are in place to allow the for the posts to be moved or
-// copied.
-func (a *App) ValidateMoveOrCopy(rctx request.CTX, wpl *model.WranglerPostList, originalChannel *model.Channel, targetChannel *model.Channel, user *model.User) error {
-	if wpl.NumPosts() == 0 {
-		return errors.New("The wrangler post list contains no posts")
-	}
-
-	config := a.Config().WranglerSettings
-
-	switch originalChannel.Type {
-	case model.ChannelTypePrivate:
-		if !*config.MoveThreadFromPrivateChannelEnable {
-			return errors.New("Wrangler is currently configured to not allow moving posts from private channels")
-		}
-	case model.ChannelTypeDirect:
-		if !*config.MoveThreadFromDirectMessageChannelEnable {
-			return errors.New("Wrangler is currently configured to not allow moving posts from direct message channels")
-		}
-	case model.ChannelTypeGroup:
-		if !*config.MoveThreadFromGroupMessageChannelEnable {
-			return errors.New("Wrangler is currently configured to not allow moving posts from group message channels")
-		}
-	}
-
-	if !originalChannel.IsGroupOrDirect() && !targetChannel.IsGroupOrDirect() {
-		// DM and GM channels are "teamless" so it doesn't make sense to check
-		// the MoveThreadToAnotherTeamEnable config when dealing with those.
-		if !*config.MoveThreadToAnotherTeamEnable && targetChannel.TeamId != originalChannel.TeamId {
-			return errors.New("Wrangler is currently configured to not allow moving messages to different teams")
-		}
-	}
-
-	if *config.MoveThreadMaxCount != int64(0) && *config.MoveThreadMaxCount < int64(wpl.NumPosts()) {
-		return fmt.Errorf("the thread is %d posts long, but this command is configured to only move threads of up to %d posts", wpl.NumPosts(), *config.MoveThreadMaxCount)
-	}
-
-	_, appErr := a.GetChannelMember(rctx, targetChannel.Id, user.Id)
-	if appErr != nil {
-		return fmt.Errorf("channel with ID %s doesn't exist or you are not a member", targetChannel.Id)
-	}
-
-	_, appErr = a.GetChannelMember(rctx, originalChannel.Id, user.Id)
-	if appErr != nil {
-		return fmt.Errorf("channel with ID %s doesn't exist or you are not a member", originalChannel.Id)
-	}
-
-	return nil
-}
-
-func (a *App) CopyWranglerPostlist(rctx request.CTX, wpl *model.WranglerPostList, targetChannel *model.Channel) (*model.Post, bool, *model.AppError) {
-	var appErr *model.AppError
-	var newRootPost *model.Post
-
-	if wpl.ContainsFileAttachments() {
-		// The thread contains at least one attachment. To properly move the
-		// thread, the files will have to be re-uploaded. This is completed
-		// before any messages are moved.
-		// TODO: check number of files that need to be re-uploaded or file size?
-		rctx.Logger().Info("Wrangler is re-uploading file attachments",
-			mlog.String("file_count", fmt.Sprintf("%d", wpl.FileAttachmentCount)),
-		)
-
-		for _, post := range wpl.Posts {
-			var newFileIDs []string
-			var fileBytes []byte
-			var oldFileInfo, newFileInfo *model.FileInfo
-			for _, fileID := range post.FileIds {
-				oldFileInfo, appErr = a.GetFileInfo(rctx, fileID)
-				if appErr != nil {
-					return nil, false, appErr
-				}
-				fileBytes, appErr = a.GetFile(rctx, fileID)
-				if appErr != nil {
-					return nil, false, appErr
-				}
-				newFileInfo, appErr = a.UploadFile(rctx, fileBytes, targetChannel.Id, oldFileInfo.Name)
-				if appErr != nil {
-					return nil, false, appErr
-				}
-
-				newFileIDs = append(newFileIDs, newFileInfo.Id)
-			}
-
-			post.FileIds = newFileIDs
-		}
-	}
-
-	var isMemberForPreviews bool
-
-	for i, post := range wpl.Posts {
-		var reactions []*model.Reaction
-
-		// Store reactions to be reapplied later.
-		reactions, appErr = a.GetReactionsForPost(post.Id)
-		if appErr != nil {
-			// Reaction-based errors are logged, but do not abort
-			rctx.Logger().Error("Failed to get reactions on original post")
-		}
-
-		newPost := post.Clone()
-		newPost = newPost.CleanPost()
-		newPost.ChannelId = targetChannel.Id
-
-		// The original post's display-identity props were already stripped
-		// from newPost by CleanPost/SanitizeProps inside the CreatePost call
-		// below, so re-derive them from the still-intact original post and
-		// forward them through CreatePostFlags. Without this, moving/copying
-		// a webhook-authored post would silently re-attribute it to the
-		// channel member running the move (see app/post.go's CreatePost
-		// reinjection block and model/post.go's SanitizeProps).
-		flags := model.CreatePostFlags{
-			FromIncomingWebhook: post.GetProp(model.PostPropsFromWebhook) == "true",
-		}
-		if flags.FromIncomingWebhook {
-			flags.OverrideUsername, _ = post.GetProp(model.PostPropsOverrideUsername).(string)
-			flags.OverrideIconURL, _ = post.GetProp(model.PostPropsOverrideIconURL).(string)
-			flags.OverrideIconEmoji, _ = post.GetProp(model.PostPropsOverrideIconEmoji).(string)
-			flags.WebhookDisplayName, _ = post.GetProp(model.PostPropsWebhookDisplayName).(string)
-		}
-
-		if i == 0 {
-			newPost, isMemberForPreviews, appErr = a.CreatePost(rctx, newPost, targetChannel, flags)
-			if appErr != nil {
-				return nil, false, appErr
-			}
-			newRootPost = newPost.Clone()
-		} else {
-			newPost.RootId = newRootPost.Id
-			newPost, _, appErr = a.CreatePost(rctx, newPost, targetChannel, flags)
-			if appErr != nil {
-				return nil, false, appErr
-			}
-		}
-
-		for _, reaction := range reactions {
-			reaction.PostId = newPost.Id
-			_, appErr = a.SaveReactionForPost(rctx, reaction)
-			if appErr != nil {
-				// Reaction-based errors are logged, but do not abort
-				rctx.Logger().Error("Failed to reapply reactions to post")
-			}
-		}
-	}
-
-	return newRootPost, isMemberForPreviews, nil
-}
-
-func (a *App) MoveThread(rctx request.CTX, postID string, sourceChannelID, channelID string, user *model.User) *model.AppError {
-	postListResponse, appErr := a.GetPostThread(rctx, postID, model.GetPostsOptions{}, user.Id)
-	if appErr != nil {
-		return model.NewAppError("getPostThread", "app.post.move_thread_command.error", nil, "postID="+postID+", "+"UserId="+user.Id+"", http.StatusBadRequest).Wrap(appErr)
-	}
-	wpl := postListResponse.BuildWranglerPostList()
-
-	originalChannel, appErr := a.GetChannel(rctx, sourceChannelID)
-	if appErr != nil {
-		return appErr
-	}
-	targetChannel, appErr := a.GetChannel(rctx, channelID)
-	if appErr != nil {
-		return appErr
-	}
-
-	err := a.ValidateMoveOrCopy(rctx, wpl, originalChannel, targetChannel, user)
-	if err != nil {
-		return model.NewAppError("validateMoveOrCopy", "app.post.move_thread_command.error", nil, "", http.StatusBadRequest).Wrap(err)
-	}
-
-	// Moving copies the thread's files into the target channel, so it needs the
-	// same upload_file_attachment permission as attaching them there directly.
-	if wpl.ContainsFileAttachments() && !a.HasPermissionToChannelAction(rctx, user.Id, user.Roles, targetChannel.Id, model.AccessControlPolicyActionUploadFileAttachment) {
-		return model.NewAppError("MoveThread", "api.file.upload_file.abac_denied.app_error", nil, "", http.StatusForbidden)
-	}
-
-	var targetTeam *model.Team
-	if targetChannel.IsGroupOrDirect() {
-		if !originalChannel.IsGroupOrDirect() {
-			targetTeam, appErr = a.GetTeam(originalChannel.TeamId)
-		}
-	} else {
-		targetTeam, appErr = a.GetTeam(targetChannel.TeamId)
-	}
-
-	if appErr != nil {
-		return appErr
-	}
-
-	if targetTeam == nil {
-		return model.NewAppError("validateMoveOrCopy", "app.post.move_thread_command.error", nil, "target team is nil", http.StatusBadRequest)
-	}
-
-	// Begin creating the new thread.
-	rctx.Logger().Info("Wrangler is moving a thread", mlog.String("user_id", user.Id), mlog.String("original_post_id", wpl.RootPost().Id), mlog.String("original_channel_id", originalChannel.Id))
-
-	// To simulate the move, we first copy the original messages(s) to the
-	// new channel and later delete the original messages(s).
-	newRootPost, _, appErr := a.CopyWranglerPostlist(rctx, wpl, targetChannel)
-	if appErr != nil {
-		return appErr
-	}
-
-	T, err := i18n.GetTranslationsBySystemLocale()
-	if err != nil {
-		return model.NewAppError("MoveThread", "app.post.move_thread_command.error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	ephemeralPostProps := model.StringInterface{
-		"TranslationID": "app.post.move_thread.from_another_channel",
-	}
-	_, _, appErr = a.CreatePost(rctx, &model.Post{
-		UserId:    user.Id,
-		Type:      model.PostTypeWrangler,
-		RootId:    newRootPost.Id,
-		ChannelId: channelID,
-		Message:   T("app.post.move_thread.from_another_channel"),
-		Props:     ephemeralPostProps,
-	}, targetChannel, model.CreatePostFlags{})
-	if appErr != nil {
-		return appErr
-	}
-	// Cleanup is handled by simply deleting the root post. Any comments/replies
-	// are automatically marked as deleted for us.
-	_, appErr = a.DeletePost(rctx, wpl.RootPost().Id, user.Id)
-	if appErr != nil {
-		return appErr
-	}
-
-	rctx.Logger().Info("Wrangler thread move complete", mlog.String("user_id", user.Id), mlog.String("new_post_id", newRootPost.Id), mlog.String("channel_id", channelID))
-
-	// Translate to the system locale, webapp will attempt to render in each user's specific locale (based on the TranslationID prop) before falling back on the initiating user's locale
-	ephemeralPostProps = model.StringInterface{}
-
-	msg := T("app.post.move_thread_command.direct_or_group.multiple_messages", model.StringInterface{"NumMessages": wpl.NumPosts()})
-	ephemeralPostProps["TranslationID"] = "app.post.move_thread_command.direct_or_group.multiple_messages"
-	if wpl.NumPosts() == 1 {
-		msg = T("app.post.move_thread_command.direct_or_group.one_message")
-		ephemeralPostProps["TranslationID"] = "app.post.move_thread_command.direct_or_group.one_message"
-	}
-
-	if targetChannel.TeamId != "" {
-		targetTeam, teamErr := a.GetTeam(targetChannel.TeamId)
-		if teamErr != nil {
-			return teamErr
-		}
-		targetName := targetTeam.Name
-		newPostLink := makePostLink(*a.Config().ServiceSettings.SiteURL, targetName, newRootPost.Id)
-		msg = T("app.post.move_thread_command.channel.multiple_messages", model.StringInterface{"NumMessages": wpl.NumPosts(), "Link": newPostLink})
-		ephemeralPostProps["TranslationID"] = "app.post.move_thread_command.channel.multiple_messages"
-		if wpl.NumPosts() == 1 {
-			msg = T("app.post.move_thread_command.channel.one_message", model.StringInterface{"Link": newPostLink})
-			ephemeralPostProps["TranslationID"] = "app.post.move_thread_command.channel.one_message"
-		}
-		ephemeralPostProps["MovedThreadPermalink"] = newPostLink
-	}
-
-	ephemeralPostProps["NumMessages"] = wpl.NumPosts()
-
-	_, _, appErr = a.CreatePost(rctx, &model.Post{
-		UserId:    user.Id,
-		Type:      model.PostTypeWrangler,
-		ChannelId: originalChannel.Id,
-		Message:   msg,
-		Props:     ephemeralPostProps,
-	}, originalChannel, model.CreatePostFlags{})
-	if appErr != nil {
-		return appErr
-	}
-
-	rctx.Logger().Info(msg)
-	return nil
-}
-
 func (a *App) PermanentDeletePost(rctx request.CTX, postID, deleteByID string) *model.AppError {
 	post, err := a.Srv().Store().Post().GetSingle(sqlstore.RequestContextWithMaster(rctx), postID, true)
 	if err != nil {
@@ -4641,7 +4354,51 @@ func (a *App) publishPostRevealedEventToAuthor(rctx request.CTX, post *model.Pos
 		connectionID,
 	)
 
-	postJSON, err := post.ToJSON()
+	// Prepare a copy for this author-addressed event. The post returned to the
+	// revealing user stays as it was.
+	authorPost := post.Clone()
+	if post.Metadata != nil {
+		metadataCopy := *post.Metadata
+		if len(post.Metadata.Embeds) > 0 {
+			embeds := make([]*model.PostEmbed, len(post.Metadata.Embeds))
+			for i, embed := range post.Metadata.Embeds {
+				if embed == nil {
+					continue
+				}
+				embedCopy := *embed
+				if previewPost, ok := embed.Data.(*model.PreviewPost); ok && previewPost != nil && previewPost.Post != nil {
+					previewPostCopy := *previewPost
+					previewPostCopy.Post = previewPost.Post.Clone()
+					if previewPost.Post.Metadata != nil {
+						previewMetadataCopy := *previewPost.Post.Metadata
+						previewPostCopy.Post.Metadata = &previewMetadataCopy
+					}
+					embedCopy.Data = &previewPostCopy
+				}
+				embeds[i] = &embedCopy
+			}
+			metadataCopy.Embeds = embeds
+		}
+		authorPost.Metadata = &metadataCopy
+	}
+
+	if sanitized, _, sanitizeErr := a.SanitizePostMetadataForUser(rctx, authorPost, post.UserId); sanitizeErr != nil {
+		rctx.Logger().Warn("Failed to prepare revealed post for author event",
+			mlog.String("post_id", post.Id),
+			mlog.String("user_id", post.UserId),
+			mlog.Err(sanitizeErr),
+		)
+		// The channel lookup returns before the later sanitizers run.
+		removePermalinkMetadataFromPost(authorPost)
+		authorPost = a.sanitizeChannelMentionsForUser(rctx, authorPost, post.UserId, newChannelMentionResolver(a.Srv().Store()))
+		if authorPost.Metadata != nil {
+			a.sanitizeFileAttachmentsForUser(rctx, authorPost, post.UserId)
+		}
+	} else {
+		authorPost = sanitized
+	}
+
+	postJSON, err := authorPost.ToJSON()
 	if err != nil {
 		return model.NewAppError("RevealPost", "app.post.marshal.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}

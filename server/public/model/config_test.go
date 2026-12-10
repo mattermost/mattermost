@@ -355,16 +355,6 @@ func TestFeatureFlagsIsValid(t *testing.T) {
 		require.NotNil(t, appErr)
 		require.Equal(t, "model.config.is_valid.feature_flags.apps_enabled.app_error", appErr.Id)
 	})
-
-	t.Run("MoveThreadsEnabled is rejected", func(t *testing.T) {
-		f := &FeatureFlags{}
-		f.SetDefaults()
-		f.MoveThreadsEnabled = true
-
-		appErr := f.isValid()
-		require.NotNil(t, appErr)
-		require.Equal(t, "model.config.is_valid.feature_flags.move_threads_enabled.app_error", appErr.Id)
-	})
 }
 
 func TestConfigIsValidAppsEnabled(t *testing.T) {
@@ -376,21 +366,6 @@ func TestConfigIsValidAppsEnabled(t *testing.T) {
 	appErr := c.IsValid()
 	require.NotNil(t, appErr)
 	require.Equal(t, "model.config.is_valid.feature_flags.apps_enabled.app_error", appErr.Id)
-
-	// A nil FeatureFlags must not panic the validation chain.
-	c.FeatureFlags = nil
-	require.Nil(t, c.IsValid())
-}
-
-func TestConfigIsValidMoveThreadsEnabled(t *testing.T) {
-	c := Config{}
-	c.SetDefaults()
-	require.Nil(t, c.IsValid())
-
-	c.FeatureFlags.MoveThreadsEnabled = true
-	appErr := c.IsValid()
-	require.NotNil(t, appErr)
-	require.Equal(t, "model.config.is_valid.feature_flags.move_threads_enabled.app_error", appErr.Id)
 
 	// A nil FeatureFlags must not panic the validation chain.
 	c.FeatureFlags = nil
@@ -461,6 +436,24 @@ func TestServiceSettingsIsValid(t *testing.T) {
 				OutgoingIntegrationRequestsTimeout: new(int64(1)),
 			},
 			ExpectError: false,
+		},
+		"DefaultMessageEditor is markdown": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new(DefaultMessageEditorMarkdown),
+			},
+			ExpectError: false,
+		},
+		"DefaultMessageEditor is rich_text": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new(DefaultMessageEditorRichText),
+			},
+			ExpectError: false,
+		},
+		"DefaultMessageEditor is invalid": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new("wysiwyg"),
+			},
+			ExpectError: true,
 		},
 		"FeatureFlagSyncIntervalSeconds is zero": {
 			ServiceSettings: ServiceSettings{
@@ -1408,24 +1401,6 @@ func TestConfigOverwriteSignatureAlgorithm(t *testing.T) {
 
 	require.Equal(t, *c1.SamlSettings.SignatureAlgorithm, testAlgorithm)
 	require.Equal(t, *c1.SamlSettings.CanonicalAlgorithm, testAlgorithm)
-}
-
-func TestWranglerSettingsIsValid(t *testing.T) {
-	// // Test valid domains
-	w := &WranglerSettings{
-		AllowedEmailDomain: []string{"example.com", "subdomain.example.com"},
-	}
-	if err := w.IsValid(); err != nil {
-		t.Errorf("Expected no error for valid domains, but got %v", err)
-	}
-
-	// Test invalid domains
-	w = &WranglerSettings{
-		AllowedEmailDomain: []string{"example", "example..com", "example-.com", "-example.com", "example.com.", "example.com-"},
-	}
-	if err := w.IsValid(); err == nil {
-		t.Errorf("Expected error for invalid domains, but got none")
-	}
 }
 
 func TestConfigIsValidDefaultAlgorithms(t *testing.T) {
@@ -3311,6 +3286,9 @@ func TestConfigSanitize(t *testing.T) {
 	*c.ServiceSettings.GoogleDeveloperKey = "google-api-key"
 	*c.ServiceSettings.GiphySdkKey = "giphy-sdk-key"
 	*c.AutoTranslationSettings.LibreTranslate.APIKey = "libre-api-key"
+	*c.ElasticsearchSettings.Password = "elastic-password"
+	*c.CacheSettings.RedisPassword = "redis-password"
+	*c.ServiceSettings.SplitKey = "split-key"
 	c.SqlSettings.DataSourceReplicas = []string{"stuff"}
 	c.SqlSettings.DataSourceSearchReplicas = []string{"stuff"}
 	c.SqlSettings.ReplicaLagSettings = []*ReplicaLagSettings{{
@@ -3331,6 +3309,8 @@ func TestConfigSanitize(t *testing.T) {
 	assert.Equal(t, FakeSetting, *c.AutoTranslationSettings.LibreTranslate.APIKey)
 	assert.Equal(t, FakeSetting, *c.SqlSettings.DataSource)
 	assert.Equal(t, FakeSetting, *c.ElasticsearchSettings.Password)
+	assert.Equal(t, FakeSetting, *c.CacheSettings.RedisPassword)
+	assert.Equal(t, FakeSetting, *c.ServiceSettings.SplitKey)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.GoogleDeveloperKey)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.GiphySdkKey)
 	assert.Equal(t, FakeSetting, c.SqlSettings.DataSourceReplicas[0])
@@ -3347,6 +3327,19 @@ func TestConfigSanitize(t *testing.T) {
 		c.Sanitize(nil, nil)
 
 		assert.Len(t, c.SqlSettings.ReplicaLagSettings, 0)
+	})
+
+	t.Run("unset secrets stay empty", func(t *testing.T) {
+		c := Config{}
+		c.SetDefaults()
+		*c.ElasticsearchSettings.Password = ""
+		*c.CacheSettings.RedisPassword = ""
+		*c.ServiceSettings.SplitKey = ""
+		c.Sanitize(nil, nil)
+
+		assert.Empty(t, *c.ElasticsearchSettings.Password)
+		assert.Empty(t, *c.CacheSettings.RedisPassword)
+		assert.Empty(t, *c.ServiceSettings.SplitKey)
 	})
 
 	t.Run("partially sanitize DataSource", func(t *testing.T) {

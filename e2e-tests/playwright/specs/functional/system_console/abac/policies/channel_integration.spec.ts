@@ -199,13 +199,15 @@ test.describe('ABAC Policies - Channel Integration', () => {
      * Test Data Note: Current UI behavior is uncertain - may allow save but channel
      * not added, or may show error. This test observes and documents actual behavior.
      *
-     * Implementation Note: We mock Group Sync by setting group_constrained=true via API.
-     * This works without LDAP - the server accepts it and UI shows "Group Sync".
+     * Implementation Note: We set up Group Sync by linking an OpenLDAP group to the
+     * channel and setting group_constrained=true via API. The server refuses
+     * group_constrained on a channel with no linked groups.
      */
     test('MM-T5789 Channel with LDAP group sync cannot use ABAC', async ({pw}) => {
         test.setTimeout(120000);
 
         await pw.skipIfNoLicense();
+        await pw.ensureOpenldap();
 
         const {adminUser, adminClient, team} = await pw.initSetup();
         await ensureUserAttributes(adminClient);
@@ -230,8 +232,7 @@ test.describe('ABAC Policies - Channel Integration', () => {
 
         // ===========================================
         // PRECONDITION 2: Create a Group Sync channel via API
-        // We mock Group Sync by setting group_constrained=true
-        // This works without LDAP configuration
+        // Link an OpenLDAP group to the channel, then set group_constrained=true
         // ===========================================
 
         const groupSyncChannelName = `ABAC-GroupSync-${pw.random.id()}`;
@@ -242,7 +243,11 @@ test.describe('ABAC Policies - Channel Integration', () => {
             type: 'P', // Private
         });
 
-        // Set group_constrained=true via API to mock Group Sync
+        const ldapMember = await pw.createLdapUser();
+        const ldapGroupName = await pw.createLdapGroup([ldapMember.username]);
+        await pw.linkLdapGroupToChannel(ldapGroupName, groupSyncChannel.id);
+
+        // Set group_constrained=true via API to enable Group Sync
         await adminClient.patchChannel(groupSyncChannel.id, {
             group_constrained: true,
         } as any);

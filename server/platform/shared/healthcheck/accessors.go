@@ -148,6 +148,12 @@ func (s *Snapshot) LeaderDiag(section model.NodeSection) (*model.SupportPacketDi
 	return leader.SectionDiag(section)
 }
 
+// LeaderUnavailable is [NodeSnapshot.Unavailable] for the leader's section.
+func (s *Snapshot) LeaderUnavailable(section model.NodeSection) Result {
+	leader, _ := s.Leader()
+	return leader.Unavailable(section)
+}
+
 // License reads the leader's diagnostics so live and packet snapshots see the same license fields.
 func (s *Snapshot) License() (*model.SupportPacketLicense, bool) {
 	diag, ok := s.LeaderDiag(model.SectionLicense)
@@ -179,11 +185,11 @@ func (s *Snapshot) LicenseSeats() (int, bool) {
 // no expiry is recorded, as in older Support Packets.
 func (s *Snapshot) LicenseExpiresAt() (time.Time, bool) {
 	license, ok := s.License()
-	if !ok || license.ExpiresAt == 0 {
+	if !ok || license.ExpiresAt.IsZero() {
 		return time.Time{}, false
 	}
 
-	return time.UnixMilli(license.ExpiresAt).UTC(), true
+	return license.ExpiresAt.UTC(), true
 }
 
 // LicenseFeature reports false for an unlicensed server, which carries no features, and unknown for a licensed packet that predates them.

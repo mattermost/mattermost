@@ -108,6 +108,7 @@
         "ManagedResourcePaths": "",
         "EnableCustomGroups": true,
         "AllowSyncedDrafts": true,
+        "DefaultMessageEditor": "markdown",
         "UniqueEmojiReactionLimitPerPost": 50,
         "RefreshPostStatsRunTime": "00:00",
         "MaximumPayloadSizeBytes": 100000,
@@ -198,7 +199,6 @@
         "EnablePublicLink": false,
         "ExtractContent": true,
         "ExtractContentTimeout": 10,
-        "ArchiveRecursion": false,
         "PublicLinkSalt": "",
         "InitialFont": "nunito-bold.ttf",
         "AmazonS3AccessKeyId": "",
@@ -585,14 +585,5 @@
     "ExportSettings": {
         "Directory": "./export",
         "RetentionDays": 30
-    },
-    "WranglerSettings": {
-        "PermittedWranglerRoles": [],
-        "AllowedEmailDomain": [],
-        "MoveThreadMaxCount": 100,
-        "MoveThreadToAnotherTeamEnable": false,
-        "MoveThreadFromPrivateChannelEnable": false,
-        "MoveThreadFromDirectMessageChannelEnable": false,
-        "MoveThreadFromGroupMessageChannelEnable": false
     }
 }

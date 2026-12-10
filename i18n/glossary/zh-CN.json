@@ -169,7 +169,8 @@
     "target": "离线"
   },
   "out of office": {
-    "target": "离开办公室"
+    "target": "外出办公",
+    "note": "Status label, as in the account menu. Not 离开办公室: 离开 is the Away status."
   },
   "guest": {
     "target": "访客"
@@ -436,5 +437,69 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "看板",
+    "note": "The ordinary noun, as the webapp renders it (看板属性, 使用看板管理您的任务). Some server errors say Boards 频道 for a board channel; that is the product name Boards, not this term. Do not use 白板 or 面板."
+  },
+  "post attribute": {
+    "target": "消息属性",
+    "note": "post is 消息 and attribute is 属性 in zh-CN. Not 帖子属性."
+  },
+  "holdings": {
+    "target": "持有值",
+    "note": "No precedent. Built on 持有 as in 用户持有的选项 (the values a user holds). In running text 其持有的值 also reads well; do not use 持股 or 资产, which mean financial holdings."
+  },
+  "Manage Channel": {
+    "target": "管理频道",
+    "note": "Matches the permission names 管理频道设置, 管理频道成员. As the policy action name it stands alone; the ordinary phrase manage channel settings stays 管理频道设置."
+  },
+  "Channel Read Access": {
+    "target": "频道读取权限",
+    "note": "No precedent for the action name. 读取 and 写入权限 follow existing strings (Mattermost 拥有写入权限); pair it with 频道写入权限. Render Title Case and sentence-case forms the same way."
+  },
+  "Channel Write Access": {
+    "target": "频道写入权限",
+    "note": "写入权限 is the catalog rendering of write access. Pair it with 频道读取权限. Render Title Case and sentence-case forms the same way."
+  },
+  "Extended Support Release": {
+    "target": "扩展支持版本",
+    "note": "No precedent. A release is 版本 in zh-CN (未来版本, 发布说明 for release notes). The acronym ESR stays as is: 扩展支持版本（ESR）."
+  },
+  "release line": {
+    "target": "版本系列",
+    "note": "No precedent. A release is 版本; for example 10.5 版本系列. Do not use 发布线."
+  },
+  "bounds": {
+    "target": "取值限制",
+    "note": "No precedent. 限制 follows the catalog rendering of constraints (组限制); 取值 ties it to the field's values. Not 范围: bounds include raise-only and lower-only rules, not just a range. A bounds rule is 取值限制规则."
+  },
+  "mutability": {
+    "target": "可变性",
+    "note": "No precedent. Appears in server errors only; the System Console shows the setting as \"Changing the value\", translated with its own string."
+  },
+  "parent rule": {
+    "target": "父规则",
+    "note": "Follows 父策略 for parent policy (成员资格父策略) and 规则 for rule (访问规则)."
+  },
+  "app node": {
+    "target": "应用节点",
+    "note": "The server/i18n health checks already render app node as 应用节点; 节点 is the catalog's word for a cluster node (admin.logs.node)."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "doNotTranslate. The zh-CN catalog translates the sibling editions (团队版, 企业版); this one stays in English regardless."
+  },
+  "message options": {
+    "target": "消息选项",
+    "note": "Follows 频道选项 (Channel options) and 消息. Keep distinct from 消息操作, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "支持包",
+    "note": "Not 客户支持数据包."
+  },
+  "revoke": {
+    "target": "撤销",
+    "note": "Tokens use 撤销; the session button says 吊销. Not 取消 (Cancel)."
   }
 }

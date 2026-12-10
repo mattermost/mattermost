@@ -29,6 +29,8 @@ const (
 
 	AuditEventChannelMembershipAdded   = "channelMembershipAdded"   // user auto-added to a channel by its membership policy
 	AuditEventChannelMembershipRemoved = "channelMembershipRemoved" // user removed from a channel by its membership policy
+
+	AuditEventSessionAttributesChange = "sessionAttributesChange" // session attributes initially observed or changed during a session
 )
 
 // Audit & Certificates
@@ -62,22 +64,6 @@ const (
 	AuditEventUpdateChannelBookmark          = "updateChannelBookmark"          // update bookmark
 	AuditEventUpdateChannelBookmarkSortOrder = "updateChannelBookmarkSortOrder" // update display order of bookmarks
 	AuditEventListChannelBookmarksForChannel = "listChannelBookmarksForChannel" // list bookmarks for channel
-)
-
-// Boards
-const (
-	AuditEventCreateBoard = "createBoard" // create board channel
-)
-
-// Views
-const (
-	AuditEventCreateView          = "createView"          // create view in channel
-	AuditEventGetView             = "getView"             // get view by ID
-	AuditEventUpdateView          = "updateView"          // update view
-	AuditEventDeleteView          = "deleteView"          // delete view
-	AuditEventListViewsForChannel = "listViewsForChannel" // list views for channel
-	AuditEventUpdateViewSortOrder = "updateViewSortOrder" // update view sort order
-	AuditEventGetPostsForView     = "getPostsForView"     // get posts for view
 )
 
 // Channel Categories
@@ -185,10 +171,11 @@ const (
 
 // Property Field Options
 const (
-	AuditEventCreatePropertyFieldOptions = "createPropertyFieldOptions" // add options to a property field
-	AuditEventDeletePropertyFieldOptions = "deletePropertyFieldOptions" // delete options of a property field
-	AuditEventGetPropertyFieldOptions    = "getPropertyFieldOptions"    // list the options of a property field
-	AuditEventPatchPropertyFieldOptions  = "patchPropertyFieldOptions"  // update options of a property field
+	AuditEventCreatePropertyFieldOptions   = "createPropertyFieldOptions"   // add options to a property field
+	AuditEventDeletePropertyFieldOptions   = "deletePropertyFieldOptions"   // delete options of a property field
+	AuditEventGetPropertyFieldOptions      = "getPropertyFieldOptions"      // list the options of a property field
+	AuditEventGetPropertyFieldOptionsInUse = "getPropertyFieldOptionsInUse" // report which options of a property field are in use
+	AuditEventPatchPropertyFieldOptions    = "patchPropertyFieldOptions"    // update options of a property field
 )
 
 // Property Values
@@ -357,7 +344,6 @@ const (
 	AuditEventGetPostsByIds                      = "getPostsByIds"                      // get posts by ids
 	AuditEventGetThreadForUser                   = "getThreadForUser"                   // get thread for user
 	AuditEventLocalDeletePost                    = "localDeletePost"                    // delete post locally
-	AuditEventMoveThread                         = "moveThread"                         // move thread and replies to different channel
 	AuditEventNotificationAck                    = "notificationAck"                    // notification ack
 	AuditEventPatchPost                          = "patchPost"                          // update post meta properties
 	AuditEventRestorePostVersion                 = "restorePostVersion"                 // restore post to previous version
@@ -514,6 +500,7 @@ const (
 // Users
 const (
 	AuditEventAttachDeviceId                     = "attachDeviceId"                     // attach device IDs (standard or VoIP) to user session for mobile app
+	AuditEventCreateScopedSession                = "createScopedSession"                // plugin created a scoped session for a user
 	AuditEventCreateUser                         = "createUser"                         // create user account
 	AuditEventCreateUserAccessToken              = "createUserAccessToken"              // create personal access token for user API access
 	AuditEventDeleteUser                         = "deleteUser"                         // delete user account

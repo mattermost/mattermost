@@ -1432,10 +1432,12 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 	}
 
 	finalParamsList := []*model.SearchParams{}
+	scopedChannels, _ := a.searchScopeForUser(rctx, userId)
 
 	for _, params := range paramsList {
 		params.OrTerms = isOrSearch
 		params.IncludeDeletedChannels = includeDeletedChannels
+		params.ScopedChannels = scopedChannels
 		// Don't allow users to search for "*"
 		if params.Terms != "*" {
 			// Convert channel names to channel IDs
@@ -1718,11 +1720,10 @@ func (a *App) ExtractContentFromFileInfo(rctx request.CTX, fileInfo *model.FileI
 	// detached goroutine after Extract returns, so closing the file here would
 	// race with that goroutine still reading it.
 	text, err := docextractor.Extract(logger, fileInfo.Name, file, docextractor.ExtractSettings{
-		Ctx:              rctx.Context(),
-		ArchiveRecursion: *a.Config().FileSettings.ArchiveRecursion,
-		MaxFileSize:      *a.Config().FileSettings.MaxFileSize,
-		Timeout:          time.Duration(*a.Config().FileSettings.ExtractContentTimeout) * time.Second,
-		ReaderCloser:     file,
+		Ctx:          rctx.Context(),
+		MaxFileSize:  *a.Config().FileSettings.MaxFileSize,
+		Timeout:      time.Duration(*a.Config().FileSettings.ExtractContentTimeout) * time.Second,
+		ReaderCloser: file,
 	})
 	if err != nil {
 		return pkgerrors.Wrap(err, "failed to extract file content")

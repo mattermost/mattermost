@@ -224,7 +224,10 @@ func TestRegistered(t *testing.T) {
 		{clusterConfigWritable, "CLUSTER_CONFIG_WRITABLE", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "ClusterSettings.ReadOnlyConfig", true, false},
 		{clusterNotEnabled, "CLUSTER_NOT_ENABLED", healthcheck.SeverityInfo, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, "ClusterSettings.Enable", true, false},
 		{clusterNotEnabledAtScale, "CLUSTER_NOT_ENABLED_AT_SCALE", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, "ClusterSettings.Enable", true, false},
+		{clusterNoName, "CLUSTER_NO_NAME", healthcheck.SeverityCritical, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "ClusterSettings.ClusterName", true, false},
+		{clusterNotLicensed, "CLUSTER_NOT_LICENSED", healthcheck.SeverityCritical, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "ClusterSettings.Enable", true, false},
 		{versionSkew, "CLUSTER_VERSION_SKEW", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityTopology, "cluster.version", true, true},
+		{configDrift, "CLUSTER_CONFIG_DRIFT", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityTopology, "cluster.config", true, true},
 		{nodeNotResponding, "NODE_NOT_RESPONDING", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityTopology, "cluster.node", false, true},
 	}
 

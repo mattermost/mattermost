@@ -2138,9 +2138,10 @@ func TestChannelWriteAndManagementAccessActions(t *testing.T) {
 	})
 }
 
-// A v0.3 system permission policy's subject only ever carries system_admin, system_guest
-// or system_user and no channel role, so a channel-access rule shaped any other way would
-// save but never apply.
+// A v0.3 system permission policy is resolved for system_admin, system_guest or
+// system_user, or for system_bot ahead of those when the subject is a bot, and never
+// with a channel role, so a channel-access rule shaped any other way would save but
+// never apply.
 func TestChannelAccessActionsOnPermissionPolicyRoles(t *testing.T) {
 	permissionPolicy := func(role, ruleRole, action string) *AccessControlPolicy {
 		return &AccessControlPolicy{
@@ -2163,7 +2164,7 @@ func TestChannelAccessActionsOnPermissionPolicyRoles(t *testing.T) {
 		AccessControlPolicyActionChannelManagementAccess,
 	} {
 		t.Run(action, func(t *testing.T) {
-			for _, role := range []string{SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId} {
+			for _, role := range []string{SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId, AccessControlPolicyRoleSystemBot} {
 				t.Run("accepted for "+role, func(t *testing.T) {
 					require.Nil(t, permissionPolicy(role, "", action).IsValid())
 				})
@@ -2175,11 +2176,13 @@ func TestChannelAccessActionsOnPermissionPolicyRoles(t *testing.T) {
 				require.Equal(t, "model.access_policy.is_valid.actions.channel_access_policy_role.app_error", appErr.Id)
 			})
 
-			t.Run("rejected for a rule carrying a role", func(t *testing.T) {
-				appErr := permissionPolicy(SystemUserRoleId, ChannelUserRoleId, action).IsValid()
-				require.NotNil(t, appErr)
-				require.Equal(t, "model.access_policy.is_valid.actions.channel_access_rule_role.app_error", appErr.Id)
-			})
+			for _, role := range []string{SystemUserRoleId, AccessControlPolicyRoleSystemBot} {
+				t.Run("rejected for a rule carrying a role on "+role, func(t *testing.T) {
+					appErr := permissionPolicy(role, ChannelUserRoleId, action).IsValid()
+					require.NotNil(t, appErr)
+					require.Equal(t, "model.access_policy.is_valid.actions.channel_access_rule_role.app_error", appErr.Id)
+				})
+			}
 		})
 	}
 

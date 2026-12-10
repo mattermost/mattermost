@@ -220,11 +220,11 @@ describe('Actions.Groups', () => {
 
         nock(Client4.getBaseRoute()).
             delete(`/groups/${groupID}/teams/${teamID}/link`).
-            reply(204, {ok: true});
+            reply(204);
 
         nock(Client4.getBaseRoute()).
             delete(`/groups/${groupID}/channels/${channelID}/link`).
-            reply(204, {ok: true});
+            reply(204);
 
         await store.dispatch(Actions.unlinkGroupSyncable(groupID, teamID, SyncableType.Team));
         await store.dispatch(Actions.unlinkGroupSyncable(groupID, channelID, SyncableType.Channel));

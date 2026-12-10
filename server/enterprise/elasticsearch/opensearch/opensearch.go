@@ -179,10 +179,6 @@ func (os *OpensearchInterfaceImpl) Start(ctx context.Context) *model.AppError {
 		if common.HasAnalysisPlugin(os.plugins, "analysis-smartcn") {
 			opts = append(opts, common.WithSmartCNAnalyzer())
 		}
-
-		if len(opts) == 0 {
-			os.Platform.Log().Warn("EnableCJKAnalyzers is set but no CJK analyzer plugins found installed. Please review opensearch settings.")
-		}
 	}
 
 	// Set up posts index template.
@@ -407,24 +403,11 @@ func (os *OpensearchInterfaceImpl) getFieldVariants(fieldName string, query stri
 	variants := []string{fieldName}
 
 	if os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers == nil ||
-		!*os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers ||
-		!model.ContainsCJK(query) {
+		!*os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers {
 		return variants
 	}
 
-	if common.HasAnalysisPlugin(os.plugins, "analysis-nori") {
-		variants = append(variants, fieldName+".nori")
-	}
-
-	if common.HasAnalysisPlugin(os.plugins, "analysis-kuromoji") {
-		variants = append(variants, fieldName+".kuromoji")
-	}
-
-	if common.HasAnalysisPlugin(os.plugins, "analysis-smartcn") {
-		variants = append(variants, fieldName+".smartcn")
-	}
-
-	return variants
+	return append(variants, common.CJKFieldVariants(fieldName, query, os.plugins)...)
 }
 
 func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, *model.AppError) {
@@ -668,7 +651,10 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 
 	// Build channel access filter, optionally including non-member public channels.
 	cfg := os.Platform.Config()
-	includePublicChannels := model.SafeDereference(cfg.ElasticsearchSettings.EnableSearchPublicChannelsWithoutMembership) &&
+	// A scoped search passes exactly the scope's channels; widening it to other
+	// public channels on their teams would read past the scope.
+	includePublicChannels := searchParams[0].ScopedChannels == nil &&
+		model.SafeDereference(cfg.ElasticsearchSettings.EnableSearchPublicChannelsWithoutMembership) &&
 		!model.SafeDereference(cfg.ComplianceSettings.Enable)
 
 	var channelFilter types.Query

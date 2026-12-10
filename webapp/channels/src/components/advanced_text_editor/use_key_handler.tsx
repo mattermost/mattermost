@@ -131,10 +131,12 @@ const useKeyHandler = (
         // the post already exists, so a failed check can block the user from a potentially
         // valid edit when the rules are different for post vs edit (current example is
         // removing mentions from an existing post with persistent notifications)
-        if (allowSending && (isInEditMode || isDraftSendable)) {
+        if (allowSending) {
             e.preventDefault();
-            const updatedDraft = (withClosedCodeBlock && message) ? {...draft, message} : undefined;
-            handleSubmit(updatedDraft);
+            if (isInEditMode || isDraftSendable) {
+                const updatedDraft = (withClosedCodeBlock && message) ? {...draft, message} : undefined;
+                handleSubmit(updatedDraft);
+            }
         }
 
         emitTypingEvent();

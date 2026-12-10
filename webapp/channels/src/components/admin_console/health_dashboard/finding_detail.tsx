@@ -20,6 +20,7 @@ import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
 import ExternalLink from 'components/external_link';
 import Timestamp from 'components/timestamp';
 
+import FindingText from './finding_text';
 import {severityMessages} from './severity';
 
 type Props = {
@@ -34,7 +35,6 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
     const history = useHistory();
     const details = Object.entries(finding.details ?? {}).sort(([a], [b]) => a.localeCompare(b));
     const consolePath = finding.console_path;
-    const actionable = finding.state === 'firing' || finding.state === 'unknown';
     const hasLinks = Boolean(consolePath || finding.docs_url);
 
     // state_since resets on every state change, so a firing finding first seen earlier was in another state before.
@@ -67,7 +67,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                             defaultMessage='How to fix it'
                         />
                     </h4>
-                    <p>{finding.remediation}</p>
+                    <p><FindingText text={finding.remediation}/></p>
                 </section>
             )}
             {hasLinks && (
@@ -173,7 +173,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                     </dl>
                 </section>
             )}
-            {actionable && consolePath && (
+            {consolePath && (
                 <div className='HealthFinding__actions'>
                     <button
                         type='button'

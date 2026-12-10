@@ -205,9 +205,7 @@ SELECT
     stats.last_autovacuum
 FROM pg_stat_user_tables AS stats
 JOIN pg_class AS class ON class.oid = stats.relid
-WHERE lower(stats.relname) = 'posts'
-  AND stats.schemaname = current_schema()
-LIMIT 1`
+WHERE stats.relid = to_regclass('posts')`
 
 	if err := db.GetContext(ctx, &row, query); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

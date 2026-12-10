@@ -89,7 +89,7 @@ export function enableElasticSearch() {
 
     // * Test the connection and verify that we are successful
     cy.contains('button', 'Test Connection').click();
-    cy.get('.alert-success').should('have.text', 'Test successful. Configuration saved.');
+    cy.contains('Test successful. Configuration saved.').should('be.visible');
 
     // # Index so we are up to date
     cy.contains('button', 'Index Now').click();

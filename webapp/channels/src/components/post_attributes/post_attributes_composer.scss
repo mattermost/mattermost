@@ -13,22 +13,52 @@
     margin-block: 0;
 }
 
+// The wrapper is the chip: it draws the background and the shape, and holds
+// two separate buttons, the value's trigger and, once there is a value, the ×.
+// The chip inside the trigger only draws its content.
 .PostAttributesComposerChip {
     display: inline-flex;
     align-items: center;
-    gap: var(--spacing-xxxs);
+    border: 1px solid transparent;
+    border-radius: var(--radius-s);
+    background: rgba(var(--center-channel-color-rgb), 0.08);
 
-    // An option chip that has no value yet: its field's name, measured like a
-    // small Compass `Chip` (see `PostAttributeChip`) so it sits in the row at
-    // the same size as a value, and has a size to click. Muted, so it doesn't
-    // read as a value.
+    // Hovering anywhere on a chip with a value, the value or the ×, darkens
+    // the whole chip.
+    &:not(.PostAttributesComposerChip--empty):hover {
+        background: rgba(var(--center-channel-color-rgb), 0.16);
+    }
+
+    // The wrapper's own 1px border is the chip's outline, so the chip inside
+    // draws none: 20px of content plus that border is the 22px of a chip under
+    // a post.
+    .PostAttributeChip {
+        border: 0;
+        background: transparent;
+    }
+
+    // No value yet: the field's name in a dashed outline, with no ×.
+    &--empty {
+        border-style: dashed;
+        border-color: rgba(var(--center-channel-color-rgb), 0.32);
+        background: transparent;
+    }
+
+    // A compact x-small `IconButton` is 20px, the chip's content height, so the
+    // × does not make the chip taller.
+    &__remove {
+        flex-shrink: 0;
+    }
+
+    // A chip that has no value yet: its field's name, measured like a small
+    // Compass `Chip` (see `PostAttributeChip`) so it sits in the row at the
+    // same size as a value, and has a size to click. Muted, so it doesn't read
+    // as a value.
     &__pending {
         display: inline-flex;
         align-items: center;
         padding: var(--spacing-xxxs) var(--spacing-xs);
-        border: 1px solid transparent;
         border-radius: var(--radius-s);
-        background: rgba(var(--center-channel-color-rgb), 0.08);
         color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: var(--font-size-25);
         font-weight: var(--font-weight-semibold);
@@ -38,8 +68,8 @@
     }
 
     // The option trigger, and a text or user chip at rest, hold the chip
-    // itself, so the button stays invisible until hover or focus rather than
-    // drawing a chip around a chip.
+    // itself, so the button stays invisible rather than drawing a chip around
+    // a chip; hover is on the wrapper, and only keyboard focus draws a ring.
     .PostAttributesModalRow__trigger,
     &__rest {
         display: inline-flex;
@@ -51,12 +81,6 @@
         border-radius: var(--radius-s);
         background: transparent;
         gap: var(--spacing-xxxs);
-
-        &:hover:not(:disabled),
-        &:focus-visible {
-            box-shadow: 0 0 0 1px rgba(var(--center-channel-color-rgb), 0.12);
-            outline: none;
-        }
 
         &:focus-visible {
             outline: 2px solid var(--button-bg);
@@ -74,7 +98,7 @@
     .PostAttributesModalRow__input {
         width: auto;
         min-width: 48px;
-        height: 22px;
+        height: 20px;
         padding: 0 var(--spacing-xs);
         border: none;
         border-radius: var(--radius-s);
@@ -94,4 +118,19 @@
         width: auto;
         min-width: 160px;
     }
+}
+
+// The composer's option menu opens above its chip, so it is capped well short
+// of the window and scrolls past that.
+.PostAttributesComposerChip__menu {
+    max-height: min(320px, 50vh);
+    overflow-y: auto;
+}
+
+// The menu's paper carries a 4px top margin for the gap under a trigger it
+// opens below. Opened above, the popover puts the paper's bottom edge on the
+// chip's top edge, so that margin would push it down over the chip; negated, it
+// leaves the same 4px gap above the chip instead.
+.MuiPopover-root.menu_menuStyled .MuiPaper-root:has(> .PostAttributesComposerChip__menu) {
+    margin-block-start: -4px;
 }

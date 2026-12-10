@@ -16,6 +16,8 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
 	"net/url"
 	"os"
 	"regexp"
@@ -24,6 +26,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gorilla/websocket"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mfa"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -6809,7 +6812,7 @@ func TestCreateUserAccessToken(t *testing.T) {
 
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
 		th.AddPermissionToRole(t, model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserManagerRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserManagerRoleId+" "+model.SystemUserAccessTokenRoleId, false)
 		require.Nil(t, appErr)
 
 		rtoken, _, err := th.Client.CreateUserAccessToken(context.Background(), th.BasicUser2.Id, "test token", 0)
@@ -6897,7 +6900,7 @@ func TestCreateUserAccessToken(t *testing.T) {
 		defer th.RestoreDefaultRolePermissions(t, defaultPerms)
 		th.AddPermissionToRole(t, model.PermissionCreateBot.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -6944,7 +6947,7 @@ func TestCreateUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionCreateBot.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -7255,7 +7258,7 @@ func TestGetUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionReadUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -7308,7 +7311,7 @@ func TestGetUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionReadUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -7689,7 +7692,7 @@ func TestRevokeUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -7738,7 +7741,7 @@ func TestRevokeUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -7821,7 +7824,7 @@ func TestDisableUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -7869,7 +7872,7 @@ func TestDisableUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -7959,7 +7962,7 @@ func TestEnableUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -8011,7 +8014,7 @@ func TestEnableUserAccessToken(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageBots.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionCreateUserAccessToken.Id, model.TeamUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionRevokeUserAccessToken.Id, model.TeamUserRoleId)
-		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.TeamUserRoleId, false)
+		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.TeamUserRoleId, false)
 		require.Nil(t, appErr)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableBotAccountCreation = true
@@ -12759,4 +12762,438 @@ func TestSessionAttributesDeviceMismatchRejectsSubsequentRequest(t *testing.T) {
 	_, resp, err := th.Client.GetMe(context.Background(), "")
 	require.Error(t, err)
 	CheckUnauthorizedStatus(t, resp)
+}
+
+func TestSessionAttributesProxyDeviceIDIsRequestScoped(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.SessionAttributes = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		*cfg.AccessControlSettings.TrustProxyDeviceIdentityHeader = true
+	})
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.SessionAttributesPropertyGroupName)
+	require.Nil(t, appErr)
+	fields, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{
+		ObjectType: model.PropertyFieldObjectTypeSession,
+		PerPage:    100,
+	})
+	require.Nil(t, appErr)
+	var deviceIDField *model.PropertyField
+	for _, field := range fields {
+		if field.Name == model.SessionAttributesPropertyFieldTLSDDeviceID {
+			deviceIDField = field
+			break
+		}
+	}
+	require.NotNil(t, deviceIDField)
+	deviceIDField.Attrs["enabled"] = true
+	_, _, appErr = th.App.UpdatePropertyFields(th.Context, group.ID, []*model.PropertyField{deviceIDField}, true, "")
+	require.Nil(t, appErr)
+
+	const managedDeviceID = "managed-device"
+
+	// Stands in for a policy that grants downloads only to the managed device.
+	mockACS := &mocks.AccessControlServiceInterface{}
+	original := th.App.Srv().Channels().AccessControl
+	th.App.Srv().Channels().AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = original })
+	mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Action == model.AccessControlPolicyActionDownloadFileAttachment
+	})).Return(func(_ request.CTX, req model.AccessRequest) (model.AccessDecision, *model.AppError) {
+		return model.AccessDecision{Decision: req.Subject.Session[model.SessionAttributesPropertyFieldTLSDDeviceID] == managedDeviceID}, nil
+	})
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Maybe()
+
+	// The managed device reaches the server through the mTLS proxy, which adds
+	// the device header. The same session token used directly carries none.
+	serverURL, err := url.Parse(th.Client.URL)
+	require.NoError(t, err)
+	newDeviceProxy := func(t *testing.T, deviceID string) *httptest.Server {
+		t.Helper()
+		reverseProxy := httputil.NewSingleHostReverseProxy(serverURL)
+		direct := reverseProxy.Director
+		reverseProxy.Director = func(r *http.Request) {
+			direct(r)
+			r.Header.Set(model.SessionAttributeHeaderProxyDeviceID, deviceID)
+		}
+		proxyServer := httptest.NewServer(reverseProxy)
+		t.Cleanup(proxyServer.Close)
+		return proxyServer
+	}
+	proxyServer := newDeviceProxy(t, managedDeviceID)
+
+	managedClient := model.NewAPIv4Client(proxyServer.URL)
+	managedClient.SetToken(th.Client.AuthToken)
+
+	uploadFile := func(t *testing.T) *model.FileInfo {
+		t.Helper()
+		fileResponse, _, err := managedClient.UploadFile(context.Background(), []byte("managed devices only"), th.BasicChannel.Id, "report.txt")
+		require.NoError(t, err)
+		require.Len(t, fileResponse.FileInfos, 1)
+		return fileResponse.FileInfos[0]
+	}
+
+	t.Run("HTTP requests without the device header are evaluated without a device ID", func(t *testing.T) {
+		fileInfo := uploadFile(t)
+
+		_, _, err := managedClient.GetFile(context.Background(), fileInfo.Id)
+		require.NoError(t, err)
+
+		_, resp, err := th.Client.GetFile(context.Background(), fileInfo.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, _, err = managedClient.GetFile(context.Background(), fileInfo.Id)
+		require.NoError(t, err)
+	})
+
+	t.Run("websocket connections keep the device ID of their upgrade request", func(t *testing.T) {
+		connect := func(t *testing.T, baseURL string) *model.WebSocketClient {
+			t.Helper()
+			wsURL := "ws" + strings.TrimPrefix(baseURL, "http")
+			client, err := model.NewReliableWebSocketClientWithDialer(websocket.DefaultDialer, wsURL, th.Client.AuthToken, "", 0, true)
+			require.NoError(t, err)
+			t.Cleanup(client.Close)
+			client.Listen()
+			awaitWebSocketEvent(t, client, model.WebsocketEventHello)
+			return client
+		}
+		// Connections that authenticate after the upgrade still take the device
+		// ID from their upgrade request.
+		connectWithChallenge := func(t *testing.T, baseURL string) *model.WebSocketClient {
+			t.Helper()
+			client, err := model.NewWebSocketClient4("ws"+strings.TrimPrefix(baseURL, "http"), th.Client.AuthToken)
+			require.NoError(t, err)
+			t.Cleanup(client.Close)
+			client.Listen()
+			awaitWebSocketEvent(t, client, model.WebsocketEventHello)
+			return client
+		}
+		managedWS := connect(t, proxyServer.URL)
+		directWS := connect(t, th.Client.URL)
+		managedChallengeWS := connectWithChallenge(t, proxyServer.URL)
+		directChallengeWS := connectWithChallenge(t, th.Client.URL)
+
+		post := th.CreatePostInChannelWithFiles(t, th.BasicChannel, uploadFile(t))
+
+		postedOn := func(t *testing.T, client *model.WebSocketClient) *model.Post {
+			t.Helper()
+			for {
+				event := awaitWebSocketEvent(t, client, model.WebsocketEventPosted)
+				var received model.Post
+				require.NoError(t, json.Unmarshal([]byte(event.GetData()["post"].(string)), &received))
+				if received.Id == post.Id {
+					return &received
+				}
+			}
+		}
+
+		for _, client := range []*model.WebSocketClient{managedWS, managedChallengeWS} {
+			assert.Len(t, postedOn(t, client).FileIds, 1)
+		}
+
+		for _, client := range []*model.WebSocketClient{directWS, directChallengeWS} {
+			deniedPost := postedOn(t, client)
+			assert.Empty(t, deniedPost.FileIds)
+			require.NotNil(t, deniedPost.Metadata)
+			assert.Equal(t, 1, deniedPost.Metadata.RedactedFileCount)
+		}
+
+		bookmarkFile, err := th.App.Srv().Store().FileInfo().Save(th.Context, &model.FileInfo{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			CreatorId: model.BookmarkFileOwner,
+			Path:      "report.txt",
+			Name:      "report.txt",
+		})
+		require.NoError(t, err)
+		bookmark, appErr := th.App.CreateChannelBookmark(th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id}), &model.ChannelBookmark{
+			ChannelId:   th.BasicChannel.Id,
+			DisplayName: "report",
+			Type:        model.ChannelBookmarkFile,
+			FileId:      bookmarkFile.Id,
+		}, "")
+		require.Nil(t, appErr)
+
+		bookmarkCreatedOn := func(t *testing.T, client *model.WebSocketClient) *model.ChannelBookmarkWithFileInfo {
+			t.Helper()
+			for {
+				event := awaitWebSocketEvent(t, client, model.WebsocketEventChannelBookmarkCreated)
+				var received model.ChannelBookmarkWithFileInfo
+				require.NoError(t, json.Unmarshal([]byte(event.GetData()["bookmark"].(string)), &received))
+				if received.Id == bookmark.Id {
+					return &received
+				}
+			}
+		}
+
+		assert.NotNil(t, bookmarkCreatedOn(t, managedWS).FileInfo)
+		assert.NotNil(t, bookmarkCreatedOn(t, managedChallengeWS).FileInfo)
+		assert.Nil(t, bookmarkCreatedOn(t, directWS).FileInfo)
+		assert.Nil(t, bookmarkCreatedOn(t, directChallengeWS).FileInfo)
+	})
+
+	t.Run("an authentication challenge that fails device ID consistency closes the connection", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.AccessControlSettings.EnforceDeviceIDConsistency = true })
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.AccessControlSettings.EnforceDeviceIDConsistency = false })
+		})
+
+		client := th.CreateClient()
+		_, _, err := client.Login(context.Background(), th.BasicUser.Email, th.BasicUser.Password)
+		require.NoError(t, err)
+
+		viaManagedProxy := model.NewAPIv4Client(proxyServer.URL)
+		viaManagedProxy.SetToken(client.AuthToken)
+		_, _, err = viaManagedProxy.GetMe(context.Background(), "")
+		require.NoError(t, err)
+
+		otherProxy := newDeviceProxy(t, "other-device")
+		ws, err := model.NewWebSocketClient4("ws"+strings.TrimPrefix(otherProxy.URL, "http"), client.AuthToken)
+		require.NoError(t, err)
+		t.Cleanup(ws.Close)
+		ws.Listen()
+
+		timeout := time.After(5 * time.Second)
+	waitForClose:
+		for {
+			select {
+			case event, ok := <-ws.EventChannel:
+				if !ok {
+					break waitForClose
+				}
+				require.NotEqual(t, model.WebsocketEventHello, event.EventType(), "connection must not be registered")
+			case <-timeout:
+				require.FailNow(t, "timed out waiting for the websocket to close")
+			}
+		}
+
+		_, resp, err := client.GetMe(context.Background(), "")
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+	})
+
+	t.Run("a cookie-authenticated upgrade that fails device ID consistency is rejected", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.AccessControlSettings.EnforceDeviceIDConsistency = true })
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.AccessControlSettings.EnforceDeviceIDConsistency = false })
+		})
+
+		client := th.CreateClient()
+		_, _, err := client.Login(context.Background(), th.BasicUser.Email, th.BasicUser.Password)
+		require.NoError(t, err)
+
+		viaManagedProxy := model.NewAPIv4Client(proxyServer.URL)
+		viaManagedProxy.SetToken(client.AuthToken)
+		_, _, err = viaManagedProxy.GetMe(context.Background(), "")
+		require.NoError(t, err)
+
+		otherProxy := newDeviceProxy(t, "other-device")
+		wsURL := "ws" + strings.TrimPrefix(otherProxy.URL, "http") + model.APIURLSuffix + "/websocket"
+		conn, httpResp, err := websocket.DefaultDialer.Dial(wsURL, http.Header{
+			"Cookie": {model.SessionCookieToken + "=" + client.AuthToken},
+		})
+		if conn != nil {
+			t.Cleanup(func() { conn.Close() })
+		}
+		require.Error(t, err)
+		require.NotNil(t, httpResp)
+		assert.Equal(t, http.StatusUnauthorized, httpResp.StatusCode)
+
+		_, resp, err := client.GetMe(context.Background(), "")
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+	})
+}
+
+func awaitWebSocketEvent(t *testing.T, client *model.WebSocketClient, eventType model.WebsocketEventType) *model.WebSocketEvent {
+	t.Helper()
+	timeout := time.After(5 * time.Second)
+	for {
+		select {
+		case event := <-client.EventChannel:
+			if event.EventType() == eventType {
+				return event
+			}
+		case <-timeout:
+			require.FailNow(t, "timed out waiting for websocket event", eventType)
+		}
+	}
+}
+
+func TestDelegatedAdminUserCredentialsPermissions(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicense("mfa", "custom_permissions_schemes"))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableMultifactorAuthentication = true
+		*cfg.ServiceSettings.EnableUserAccessTokens = true
+		*cfg.ServiceSettings.EnableBotAccountCreation = true
+	})
+
+	defaultPerms := th.SaveDefaultRolePermissions(t)
+	defer th.RestoreDefaultRolePermissions(t, defaultPerms)
+
+	th.AddPermissionToRole(t, model.PermissionSysconsoleWriteUserManagementUsers.Id, model.SystemUserManagerRoleId)
+	th.AddPermissionToRole(t, model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
+
+	delegatedAdmin := th.CreateUser(t)
+	_, appErr := th.App.UpdateUserRoles(th.Context, delegatedAdmin.Id, model.SystemUserRoleId+" "+model.SystemUserManagerRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+	require.Nil(t, appErr)
+
+	delegatedClient := th.CreateClient()
+	_, _, err := delegatedClient.Login(context.Background(), delegatedAdmin.Email, delegatedAdmin.Password)
+	require.NoError(t, err)
+
+	systemManager := th.CreateUser(t)
+	_, appErr = th.App.UpdateUserRoles(th.Context, systemManager.Id, model.SystemUserRoleId+" "+model.SystemManagerRoleId, false)
+	require.Nil(t, appErr)
+
+	regularUser := th.CreateUser(t)
+
+	t.Run("updatePassword blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+		resp, err := delegatedClient.UpdatePassword(context.Background(), systemManager.Id, "", model.NewTestPassword())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = delegatedClient.UpdatePassword(context.Background(), regularUser.Id, "", model.NewTestPassword())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		resp, err = th.SystemAdminClient.UpdatePassword(context.Background(), systemManager.Id, "", model.NewTestPassword())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("updatePassword blocked for elevated bot even with manage_others_bots", func(t *testing.T) {
+		th.AddPermissionToRole(t, model.PermissionManageOthersBots.Id, model.SystemUserManagerRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageOthersBots.Id, model.SystemUserManagerRoleId)
+
+		bot, _, err := th.SystemAdminClient.CreateBot(context.Background(), &model.Bot{
+			Username:    GenerateTestUsername(),
+			DisplayName: "Elevated Bot",
+			Description: "bot with elevated role",
+		})
+		require.NoError(t, err)
+		defer func() {
+			assert.Nil(t, th.App.PermanentDeleteBot(th.Context, bot.UserId))
+		}()
+
+		_, appErr := th.App.UpdateUserRoles(th.Context, bot.UserId, model.SystemUserRoleId+" "+model.SystemManagerRoleId, false)
+		require.Nil(t, appErr)
+
+		resp, err := delegatedClient.UpdatePassword(context.Background(), bot.UserId, "", model.NewTestPassword())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("updateUserMfa and generateMfaSecret blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+		resp, err := delegatedClient.UpdateUserMfa(context.Background(), systemManager.Id, "", false)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = delegatedClient.GenerateMfaSecret(context.Background(), systemManager.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = delegatedClient.UpdateUserMfa(context.Background(), regularUser.Id, "", false)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		secret, resp, err := delegatedClient.GenerateMfaSecret(context.Background(), regularUser.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.NotEmpty(t, secret.Secret)
+	})
+
+	t.Run("updateUser and patchUser block email changes for higher-privileged role while allowing non-credential edits", func(t *testing.T) {
+		updatedMgr := *systemManager
+		updatedMgr.Email = th.GenerateTestEmail()
+		_, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedMgr)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = delegatedClient.PatchUser(context.Background(), systemManager.Id, &model.UserPatch{
+			Email: new(th.GenerateTestEmail()),
+		})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		patchedMgr, resp, err := delegatedClient.PatchUser(context.Background(), systemManager.Id, &model.UserPatch{
+			FirstName: new("PatchedManager"),
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "PatchedManager", patchedMgr.FirstName)
+
+		updatedMgrProfile := *patchedMgr
+		updatedMgrProfile.LastName = "UpdatedManager"
+		gotMgr, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedMgrProfile)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "UpdatedManager", gotMgr.LastName)
+
+		newEmail := th.GenerateTestEmail()
+		patched, resp, err := delegatedClient.PatchUser(context.Background(), regularUser.Id, &model.UserPatch{
+			Email: &newEmail,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, newEmail, patched.Email)
+
+		updatedRegular := *patched
+		updatedRegular.FirstName = "Updated"
+		got, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedRegular)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "Updated", got.FirstName)
+	})
+
+	t.Run("createUserAccessToken and rotateUserAccessToken blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+		_, resp, err := delegatedClient.CreateUserAccessToken(context.Background(), systemManager.Id, "escalate", 0)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		mgrToken, _, err := th.SystemAdminClient.CreateUserAccessToken(context.Background(), systemManager.Id, "mgr token", 0)
+		require.NoError(t, err)
+
+		_, resp, err = delegatedClient.RotateUserAccessToken(context.Background(), mgrToken.Id, 0)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		regToken, resp, err := delegatedClient.CreateUserAccessToken(context.Background(), regularUser.Id, "regular token", 0)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		rotated, resp, err := delegatedClient.RotateUserAccessToken(context.Background(), regToken.Id, 0)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, regToken.Id, rotated.Id)
+	})
+
+	t.Run("resetPasswordFailedAttempts blocked for higher-privileged role and allowed for regular user", func(t *testing.T) {
+		resp, err := delegatedClient.ResetFailedAttempts(context.Background(), systemManager.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = delegatedClient.ResetFailedAttempts(context.Background(), regularUser.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("updateUserActive deactivate remains allowed for delegated admin", func(t *testing.T) {
+		resp, err := delegatedClient.UpdateUserActive(context.Background(), systemManager.Id, false)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		resp, err = delegatedClient.UpdateUserActive(context.Background(), systemManager.Id, true)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
 }

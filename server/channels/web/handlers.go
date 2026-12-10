@@ -87,9 +87,32 @@ type Handler struct {
 	IsStatic                  bool
 	IsLocal                   bool
 	DisableWhenBusy           bool
-	FileAPI                   bool
+	BodyLimit                 BodyLimit
+
+	// AllowScopedSession lets scoped sessions reach this handler. Every other
+	// handler rejects them.
+	AllowScopedSession bool
 
 	cspShaDirective string
+}
+
+type BodyLimit int
+
+const (
+	BodyLimitDefault      BodyLimit = iota // ServiceSettings.MaximumPayloadSizeBytes
+	BodyLimitFile                          // FileSettings.MaxFileSize
+	BodyLimitPluginUpload                  // app.MaxPluginBundleSize
+)
+
+func (l BodyLimit) maxBytes(cfg *model.Config) int64 {
+	switch l {
+	case BodyLimitFile:
+		return *cfg.FileSettings.MaxFileSize
+	case BodyLimitPluginUpload:
+		return app.MaxPluginBundleSize(cfg)
+	default:
+		return *cfg.ServiceSettings.MaximumPayloadSizeBytes
+	}
 }
 
 func generateDevCSP(c Context) string {
@@ -144,14 +167,6 @@ func generateDevCSP(c Context) string {
 	return " " + strings.Join(devCSP, " ")
 }
 
-func (h Handler) basicSecurityChecks(c *Context, w http.ResponseWriter, r *http.Request) {
-	maxURLCharacters := *c.App.Config().ServiceSettings.MaximumURLLength
-	if len(r.RequestURI) > maxURLCharacters {
-		c.Err = model.NewAppError("basicSecurityChecks", "basic_security_check.url.too_long_error", nil, "", http.StatusRequestURITooLong)
-		return
-	}
-}
-
 func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w = newWrappedWriter(w)
 	now := time.Now()
@@ -177,6 +192,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if c.AppContext.Session().IsUserAccessToken() {
 				responseLogFields = append(responseLogFields, mlog.String("user_access_token_id", c.AppContext.Session().Props[model.SessionPropUserAccessTokenId]))
 			}
+			responseLogFields = append(responseLogFields, scopedSessionLogFields(c.AppContext.Session())...)
 		}
 
 		statusCode := strconv.Itoa(w.(*responseWriterWrapper).StatusCode())
@@ -211,22 +227,9 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c.Params = ParamsFromRequest(r)
 	c.Logger = c.App.Log()
 
-	h.basicSecurityChecks(c, w, r)
-	if c.Err != nil {
-		h.handleContextError(c, w, r)
-		return
-	}
-
-	var maxBytes int64
-	if h.FileAPI {
-		// We add a buffer of bytes.MinRead so that file sizes close to max file size
-		// do not get cut off.
-		maxBytes = *c.App.Config().FileSettings.MaxFileSize + bytes.MinRead
-	} else {
-		maxBytes = *c.App.Config().ServiceSettings.MaximumPayloadSizeBytes + bytes.MinRead
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+	// We add a buffer of bytes.MinRead so that sizes close to the limit
+	// do not get cut off.
+	r.Body = http.MaxBytesReader(w, r.Body, h.BodyLimit.maxBytes(c.App.Config())+bytes.MinRead)
 
 	subpath, _ := utils.GetSubpathFromConfig(c.App.Config())
 	siteURLHeader := app.GetProtocol(r) + "://" + r.Host + subpath
@@ -338,13 +341,19 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c.AppContext.Session().IsUserAccessToken() {
 		loggerFields = append(loggerFields, mlog.String("user_access_token_id", c.AppContext.Session().Props[model.SessionPropUserAccessTokenId]))
 	}
+	loggerFields = append(loggerFields, scopedSessionLogFields(c.AppContext.Session())...)
 	c.Logger = c.App.Log().With(loggerFields...)
 	c.AppContext = c.AppContext.WithLogger(c.Logger)
 	// Nothing reads the memo while the gates are inert, so don't allocate it.
 	if c.App.ChannelAccessEnforcementActive() {
 		c.AppContext = app.WithChannelAccessMemo(c.AppContext)
 	}
-	c.App.ProcessSessionAttributesRequest(c.AppContext, r)
+	c.AppContext = c.App.ProcessSessionAttributesRequest(c.AppContext, r)
+
+	if c.Err == nil && c.AppContext.Session().IsScoped() && !h.AllowScopedSession {
+		c.Err = NewScopedSessionOutOfScopeError("ServeHTTP")
+		c.Err.DetailedError = ScopedSessionRouteDeniedDetail
+	}
 
 	if c.Err == nil && h.RequireSession {
 		c.SessionRequired()
@@ -377,8 +386,24 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// net/http only cleans up multipart temp files for the request it created,
+	// and the router hands handlers a copy, so remove them here.
+	defer func() {
+		if r.MultipartForm != nil {
+			if err := r.MultipartForm.RemoveAll(); err != nil {
+				c.Logger.Warn("Failed to remove temporary multipart files", mlog.Err(err))
+			}
+		}
+	}()
+
 	if c.Err == nil {
 		h.HandleFunc(c, w, r)
+	}
+
+	// A scoped session gets the same error for a missing object as for one out of
+	// its scope, so it can't learn which out-of-scope IDs exist.
+	if c.Err != nil && (c.Err.Id == "api.context.permissions.app_error" || c.Err.StatusCode == http.StatusNotFound) && c.AppContext.Session().IsScoped() {
+		c.Err = NewScopedSessionOutOfScopeError(c.Err.Where).Wrap(c.Err)
 	}
 
 	// Handle errors that have occurred

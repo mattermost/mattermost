@@ -131,27 +131,35 @@ export default class CommandProvider extends Provider {
             return false;
         }
 
+        this.startNewRequest(pretext);
+
         if (appsEnabled(this.store.getState()) && this.appCommandParser.isAppCommand(pretext)) {
-            this.appCommandParser.getSuggestions(pretext).then((suggestions) => {
+            this.debounceServerRequest(() => this.appCommandParser.getSuggestions(pretext).then((suggestions) => {
                 const matches = suggestions.map((suggestion) => ({
                     ...suggestion,
                     Complete: '/' + suggestion.Complete,
                     Suggestion: '/' + suggestion.Suggestion,
                 }));
 
+                if (this.shouldCancelDispatch(pretext)) {
+                    return;
+                }
+
                 resultCallback({
                     matchedPretext: pretext,
                     groups: [commandsGroup(matches)],
                 });
-            });
+            }));
             return true;
         }
 
-        if (UserAgent.isMobile()) {
-            this.handleMobile(pretext, resultCallback);
-        } else {
-            this.handleWebapp(pretext, resultCallback);
-        }
+        this.debounceServerRequest(() => {
+            if (UserAgent.isMobile()) {
+                this.handleMobile(pretext, resultCallback);
+            } else {
+                this.handleWebapp(pretext, resultCallback);
+            }
+        });
 
         return true;
     }
@@ -200,6 +208,10 @@ export default class CommandProvider extends Provider {
                 });
 
                 matches = matches.sort((a, b) => a.Suggestion.localeCompare(b.Suggestion));
+
+                if (this.shouldCancelDispatch(pretext)) {
+                    return;
+                }
 
                 resultCallback({
                     matchedPretext: pretext,
@@ -272,6 +284,10 @@ export default class CommandProvider extends Provider {
                         IconData: EXECUTE_CURRENT_COMMAND_ITEM_ID,
                         type: Constants.Integrations.COMMAND,
                     });
+                }
+
+                if (this.shouldCancelDispatch(pretext)) {
+                    return;
                 }
 
                 resultCallback({

@@ -894,7 +894,7 @@ describe('components/BrowseChannels', () => {
         });
         expect(screen.getByText('Archived Public')).toBeInTheDocument();
 
-        await user.click(screen.getByLabelText('Channel type filter'));
+        await user.click(screen.getByRole('button', {name: 'Channel type filter'}));
         await user.click(await screen.findByText('Private channels'));
 
         await waitFor(() => {

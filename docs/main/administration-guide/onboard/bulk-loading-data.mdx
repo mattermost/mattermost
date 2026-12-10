@@ -787,7 +787,28 @@ For clarity, the object is shown using regular JSON formatting, but in the data 
   <tr class="row-odd">
     <td valign="middle">theme</td>
     <td valign="middle">string</td>
-    <td>The user’s theme. Formatted as a Mattermost theme string.</td>
+    <td>The user’s theme when OS appearance sync is off. Formatted as a Mattermost theme string.</td>
+    <td align="center" valign="middle">No</td>
+    <td align="center" valign="middle">No</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">light_theme</td>
+    <td valign="middle">string</td>
+    <td>The Mattermost theme JSON string for light mode when OS appearance sync is on.</td>
+    <td align="center" valign="middle">No</td>
+    <td align="center" valign="middle">No</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">dark_theme</td>
+    <td valign="middle">string</td>
+    <td>The Mattermost theme JSON string for dark mode when OS appearance sync is on.</td>
+    <td align="center" valign="middle">No</td>
+    <td align="center" valign="middle">No</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">sync_theme_with_os</td>
+    <td valign="middle">string</td>
+    <td><kbd>"true"</kbd> to follow the device’s appearance; <kbd>"false"</kbd> for manual selection. If omitted, import leaves the preference unset or unchanged.</td>
     <td align="center" valign="middle">No</td>
     <td align="center" valign="middle">No</td>
   </tr>
@@ -825,13 +846,6 @@ For clarity, the object is shown using regular JSON formatting, but in the data 
     <td>Where to start the user tutorial. Must be one of the following values:<br />      <kbd>"1"</kbd>, <kbd>"2"</kbd> or <kbd>"3"</kbd> - Start from the specified tutorial step.<br />      <kbd>"999"</kbd> - Skip the user tutorial.</td>
     <td align="center" valign="middle">No</td>
     <td align="center" valign="middle">No</td>
-  </tr>
-  <tr class="row-odd">
-    <td valign="middle">use_markdown_preview</td>
-    <td valign="middle">bool</td>
-    <td>Enable preview of message markdown formatting. Can have one the following values:<br />        <kbd>"True"</kbd> <br />        <kbd>"False"</kbd> </td>
-    <td align="center" valign="middle">Yes</td>
-    <td align="center" valign="middle">Yes</td>
   </tr>
   <tr class="row-odd">
     <td valign="middle">use_formatting</td>

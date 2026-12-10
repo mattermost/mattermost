@@ -3,8 +3,13 @@
 
 import type {CustomEmoji, Emoji} from '@mattermost/types/emojis';
 
-import {getEmojiMap, getRecentEmojisNames} from 'selectors/emojis';
+import {GeneralTypes} from 'mattermost-redux/action_types';
+import {Client4} from 'mattermost-redux/client';
 
+import {getEmojiMap, getRecentEmojisNames} from 'selectors/emojis';
+import store from 'stores/redux_store';
+
+import Constants from 'utils/constants';
 import EmojiMap from 'utils/emoji_map';
 
 import EmoticonProvider, {
@@ -220,5 +225,76 @@ describe('components/EmoticonProvider', () => {
             'thumbsdown',
             'thumbsdown-custom',
         ]);
+    });
+
+    describe('with custom emoji enabled', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+            store.dispatch({type: GeneralTypes.CLIENT_CONFIG_RECEIVED, data: {EnableCustomEmoji: 'true'}});
+            mockedGetEmojiMap.mockReturnValue(emojiMap);
+            mockedGetRecentEmojisNames.mockReturnValue([]);
+        });
+
+        afterEach(() => {
+            store.dispatch({type: GeneralTypes.CLIENT_CONFIG_RECEIVED, data: {EnableCustomEmoji: 'false'}});
+            jest.useRealTimers();
+        });
+
+        it('should suggest known emojis right away and only search custom emojis on the server once typing pauses', async () => {
+            const autocompleteCustomEmoji = jest.spyOn(Client4, 'autocompleteCustomEmoji').mockResolvedValue([]);
+            const provider = new EmoticonProvider();
+
+            provider.handlePretextChanged(':th', resultsCallback);
+            provider.handlePretextChanged(':thu', resultsCallback);
+
+            expect(resultsCallback).toHaveBeenCalledTimes(2);
+            expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({matchedPretext: ':thu'}));
+            expect(autocompleteCustomEmoji).not.toHaveBeenCalled();
+
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            await jest.runAllTimersAsync();
+
+            expect(autocompleteCustomEmoji).toHaveBeenCalledTimes(1);
+            expect(autocompleteCustomEmoji).toHaveBeenCalledWith('thu');
+            expect(resultsCallback).toHaveBeenCalledTimes(3);
+            expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({matchedPretext: ':thu'}));
+        });
+
+        it('should ignore custom emojis returned for a prefix the user has since typed past', async () => {
+            let resolveFirstSearch: (emojis: CustomEmoji[]) => void = () => {};
+            jest.spyOn(Client4, 'autocompleteCustomEmoji').
+                mockImplementationOnce(() => new Promise((resolve) => {
+                    resolveFirstSearch = resolve;
+                })).
+                mockResolvedValue([]);
+            const provider = new EmoticonProvider();
+
+            provider.handlePretextChanged(':thu', resultsCallback);
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            provider.handlePretextChanged(':thum', resultsCallback);
+            resolveFirstSearch([]);
+            await jest.runAllTimersAsync();
+
+            expect(resultsCallback.mock.calls.map(([results]) => results.matchedPretext)).toEqual([':thu', ':thum', ':thum']);
+        });
+
+        it('should ignore custom emojis returned after the request was cancelled', async () => {
+            let resolveSearch: (emojis: CustomEmoji[]) => void = () => {};
+            jest.spyOn(Client4, 'autocompleteCustomEmoji').mockImplementationOnce(() => new Promise((resolve) => {
+                resolveSearch = resolve;
+            }));
+            const provider = new EmoticonProvider();
+
+            provider.handlePretextChanged(':thu', resultsCallback);
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            // The user typed a space, so the provider no longer matches and the suggestion box cancels it
+            expect(provider.handlePretextChanged(':thu ', resultsCallback)).toBe(false);
+            provider.cancelServerRequest();
+            resolveSearch([]);
+            await jest.runAllTimersAsync();
+
+            expect(resultsCallback).toHaveBeenCalledTimes(1);
+        });
     });
 });
