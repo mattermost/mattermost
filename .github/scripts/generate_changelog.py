@@ -1265,6 +1265,20 @@ def plugin_restated(text: str, bumps: list[tuple[str, str]]) -> str | None:
     return None
 
 
+_GO_FILLER = {"go", "golang", "runtime", "toolchain", "version", "the", "to", "from", "v", "bump", "bumped", "bumps",
+              "update", "updated", "updates", "upgrade", "upgraded", "upgrades"}
+
+
+def go_restated(text: str) -> bool:
+    """Whether a developer's note only says the Go version changed ("Updated the Go runtime from
+    1.27.3 to 1.27.4."). The Go Version section states the version the release branch builds with."""
+    versions = r"\bv?\d+\.\d+(?:\.\d+)?\b"
+    if not re.search(versions, text):
+        return False
+    words = re.findall(r"[a-z]+", re.sub(versions, " ", text.lower()))
+    return bool({"go", "golang"} & set(words)) and all(word in _GO_FILLER for word in words)
+
+
 def _plugin_bumps(derived: list[dict]) -> list[tuple[str, str]]:
     """(package, version) of each pre-packaged plugin bump in ``derived``; removals are not bumps."""
     bumps = []
@@ -1278,7 +1292,7 @@ def _plugin_bumps(derived: list[dict]) -> list[tuple[str, str]]:
 
 def split_restated_notes(notes: list[dict], derived: list[dict]) -> tuple[list[dict], list[dict]]:
     """Split ``notes`` into those to write and those that only restate a migration or a pre-packaged
-    plugin version already listed from the release diff."""
+    plugin version already listed from the release diff, or the Go version."""
     migrations = [note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")]
     bumps = _plugin_bumps(derived)
     kept, restated = [], []
@@ -1292,6 +1306,8 @@ def split_restated_notes(notes: list[dict], derived: list[dict]) -> tuple[list[d
             restated.append({**note, "migration": name})
         elif plugin:
             restated.append({**note, "plugin": plugin})
+        elif go_restated(note["text"]):
+            restated.append({**note, "go": True})
         else:
             kept.append(note)
     return kept, restated
@@ -2375,6 +2391,13 @@ def render_status(readiness: dict) -> list[str]:
         lines += [f"- {pr(note['source'])}: `{note['plugin']}`" for note in restated_plugins]
         lines.append("")
 
+    restated_go = readiness.get("restated_go", [])
+    if restated_go:
+        lines += [f"### Notes that only restate the Go version: {len(restated_go)}", "",
+                  "No bullet was written for these, since the Go Version section states the version.", ""]
+        lines += [f"- {pr(source)}" for source in restated_go]
+        lines.append("")
+
     plugins_listed = readiness.get("plugins_listed", [])
     if plugins_listed:
         lines += [f"### Pre-packaged plugin versions the entry already announces: {len(plugins_listed)}", "",
@@ -3375,6 +3398,8 @@ def main():
     for note in restated:
         if "plugin" in note:
             print(f"ℹ️  {note['source']} only restates {note['plugin']}, which the release diff lists; no bullet written")
+        elif note.get("go"):
+            print(f"ℹ️  {note['source']} only restates the Go version, which the Go Version section states; no bullet written")
         else:
             print(f"ℹ️  {note['source']} only restates migration {note['migration']}, which is listed under Database Schema Changes; no bullet written")
 
@@ -3664,6 +3689,7 @@ def main():
     readiness["not_placed"] = not_placed
     readiness["restated"] = [{"source": n["source"], "migration": n["migration"]} for n in restated if "migration" in n]
     readiness["restated_plugins"] = [{"source": n["source"], "plugin": n["plugin"]} for n in restated if "plugin" in n]
+    readiness["restated_go"] = [n["source"] for n in restated if n.get("go")]
     readiness["plugins_listed"] = [n["source"] for n in plugins_listed]
     # proposed_before is only left set when the run proposed a list instead of updating.
     if not proposed_before:
