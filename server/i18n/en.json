@@ -4095,16 +4095,6 @@
     "description": "API error in an admin reporting endpoint when the channel whose posts were requested does not exist."
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Thread moving is disabled",
-    "description": "API error when a user tries to move a message thread to another channel while the Move Thread feature is disabled."
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "You do not have permission to move this thread.",
-    "description": "API error when a user lacks permission to move a message thread to another channel."
-  },
-  {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
     "translation": "Burn-on-read posts cannot be updated.",
     "description": "API error when editing a burn-on-read (self-destructing) post, which is not allowed."
@@ -11131,36 +11121,6 @@
     "id": "app.post.marshal.app_error",
     "translation": "Failed to marshal post.",
     "description": "Internal error when serializing a post to JSON fails; developer/log-facing."
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "This thread was moved from another channel",
-    "description": "System message shown in the destination channel atop a thread that was moved there using the move-thread feature."
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "A thread with {{.NumMessages}} messages has been moved: {{.Link}}\n",
-    "description": "System message posted in the original channel after a thread is moved; {{.NumMessages}} is the message count and {{.Link}} a permalink to the new location; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "A message has been moved: {{.Link}}\n",
-    "description": "System message posted in the original channel after a single message is moved; {{.Link}} is a permalink to its new location; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "A thread with {{.NumMessages}} messages has been moved to a Direct/Group Message\n",
-    "description": "System message posted in the original channel after a thread is moved into a Direct/Group Message; {{.NumMessages}} is the message count; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "A message has been moved to a Direct/Group Message\n",
-    "description": "System message posted in the original channel after a single message is moved into a Direct/Group Message; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Unable to remove thread",
-    "description": "Error shown when the move-thread operation fails while removing the thread from its original channel."
   },
   {
     "id": "app.post.overwrite.app_error",
@@ -18370,11 +18330,6 @@
     "description": "Configuration validation error shown to a system admin when the retired AppsEnabled feature flag is still switched on. \"AppsEnabled\" is a literal flag name and must stay in English."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "The MoveThreadsEnabled feature flag is no longer supported and must be disabled.",
-    "description": "Configuration validation error shown to a system admin when the retired MoveThreadsEnabled feature flag is still switched on. \"MoveThreadsEnabled\" is a literal flag name and must stay in English."
-  },
-  {
     "id": "model.config.is_valid.file_driver.app_error",
     "translation": "Invalid driver name for file settings. Must be 'local', 'amazons3', or 'azureblob'.",
     "description": "Config validation error shown to system admins; 'local', 'amazons3', and 'azureblob' are literal file storage driver option values and must not be translated."
@@ -18718,11 +18673,6 @@
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Invalid Offline Persistence Timer value. Must be between {{.Min}} and {{.Max}} hours.",
     "description": "Config validation error shown to system admins configuring mobile ephemeral mode; {{.Min}} and {{.Max}} are the allowed range bounds for the offline persistence timer, in hours."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Invalid domain for move thread settings",
-    "description": "Config validation error shown to system admins for the 'move thread' feature settings when an entry in the allowed domains list is not a valid domain."
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
