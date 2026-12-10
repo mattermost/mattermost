@@ -397,7 +397,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPinnedPosts
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPluginAccessControlFieldsAutocomplete
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPluginAccessControlPolicy
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPluginAccessControlVisualAST
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPluginKey
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPluginStatus
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPluginStatuses
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetPlugins
