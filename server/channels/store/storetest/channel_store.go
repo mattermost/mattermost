@@ -10766,7 +10766,7 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 		require.NotContains(t, ids, hidden.Id)
 	})
 
-	t.Run("GetMembersForUser excludes hidden", func(t *testing.T) {
+	t.Run("GetMembersForUser includes hidden", func(t *testing.T) {
 		members, gErr := ss.Channel().GetMembersForUser(teamID, userID)
 		require.NoError(t, gErr)
 		memberChannelIDs := make([]string, len(members))
@@ -10774,7 +10774,7 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 			memberChannelIDs[i] = m.ChannelId
 		}
 		require.Contains(t, memberChannelIDs, visible.Id)
-		require.NotContains(t, memberChannelIDs, hidden.Id)
+		require.Contains(t, memberChannelIDs, hidden.Id, "membership lifecycle checks must see hidden channel memberships")
 	})
 
 	t.Run("GetPublicChannelsForTeam excludes hidden", func(t *testing.T) {
@@ -10812,7 +10812,7 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 		require.True(t, ch.HiddenFromChannelList)
 	})
 
-	t.Run("GetMembersForUserWithPagination excludes hidden", func(t *testing.T) {
+	t.Run("GetMembersForUserWithPagination includes hidden", func(t *testing.T) {
 		members, gErr := ss.Channel().GetMembersForUserWithPagination(userID, 0, 100)
 		require.NoError(t, gErr)
 		memberChannelIDs := make([]string, 0, len(members))
@@ -10820,23 +10820,36 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 			memberChannelIDs = append(memberChannelIDs, m.ChannelId)
 		}
 		require.Contains(t, memberChannelIDs, visible.Id)
-		require.NotContains(t, memberChannelIDs, hidden.Id)
+		require.Contains(t, memberChannelIDs, hidden.Id)
 	})
 
-	t.Run("GetChannelsWithUnreadsAndWithMentions excludes hidden", func(t *testing.T) {
+	t.Run("GetChannelsWithUnreadsAndWithMentions includes hidden", func(t *testing.T) {
 		notifyProps := model.StringMap{model.PushNotifyProp: model.UserNotifyMention}
-		_, mentions, _, gErr := ss.Channel().GetChannelsWithUnreadsAndWithMentions(rctx, []string{visible.Id, hidden.Id}, userID, notifyProps)
+		unreads, mentions, _, gErr := ss.Channel().GetChannelsWithUnreadsAndWithMentions(rctx, []string{visible.Id, hidden.Id}, userID, notifyProps)
 		require.NoError(t, gErr)
-		require.Contains(t, mentions, visible.Id, "visible channel with mentions must appear")
-		require.NotContains(t, mentions, hidden.Id, "hidden channel must not appear")
+		require.Contains(t, mentions, visible.Id)
+		require.Contains(t, unreads, hidden.Id, "hidden channels must be markable as viewed")
+		require.Contains(t, mentions, hidden.Id, "hidden channels must have their push notifications cleared")
 	})
 
-	t.Run("GetTeamChannelsWithUnreadAndMentions excludes hidden", func(t *testing.T) {
+	t.Run("GetTeamChannelsWithUnreadAndMentions includes hidden", func(t *testing.T) {
 		notifyProps := model.StringMap{model.PushNotifyProp: model.UserNotifyMention}
-		_, mentions, _, gErr := ss.Channel().GetTeamChannelsWithUnreadAndMentions(rctx, teamID, userID, notifyProps)
+		unreads, mentions, _, gErr := ss.Channel().GetTeamChannelsWithUnreadAndMentions(rctx, teamID, userID, notifyProps)
 		require.NoError(t, gErr)
-		require.Contains(t, mentions, visible.Id, "visible channel with mentions must appear")
-		require.NotContains(t, mentions, hidden.Id, "hidden channel must not appear")
+		require.Contains(t, mentions, visible.Id)
+		require.Contains(t, unreads, hidden.Id, "marking a team read must include hidden channels")
+		require.Contains(t, mentions, hidden.Id)
+	})
+
+	t.Run("GetChannelsBatchForIndexing excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().GetChannelsBatchForIndexing(visible.CreateAt-1, "", 1000)
+		require.NoError(t, gErr)
+		ids := make([]string, len(channels))
+		for i, ch := range channels {
+			ids[i] = ch.Id
+		}
+		require.Contains(t, ids, visible.Id)
+		require.NotContains(t, ids, hidden.Id, "hidden channels must never be indexed for channel search")
 	})
 
 	t.Run("Autocomplete excludes hidden", func(t *testing.T) {

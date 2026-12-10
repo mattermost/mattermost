@@ -3166,6 +3166,10 @@ func (a *App) postLeaveChannelMessage(rctx request.CTX, user *model.User, channe
 }
 
 func (a *App) PostAddToChannelMessage(rctx request.CTX, user *model.User, addedUser *model.User, channel *model.Channel, postRootId string) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	message := fmt.Sprintf(i18n.T("api.channel.add_member.added"), addedUser.Username, user.Username)
 	postType := model.PostTypeAddToChannel
 
@@ -3217,6 +3221,10 @@ func (a *App) postAddToTeamMessage(rctx request.CTX, user *model.User, addedUser
 }
 
 func (a *App) postRemoveFromChannelMessage(rctx request.CTX, removerUserId string, removedUser *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	messageUserId := removerUserId
 	if messageUserId == "" {
 		systemBot, err := a.GetSystemBot(rctx)

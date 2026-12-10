@@ -2300,8 +2300,8 @@ func (s SqlChannelStore) GetChannelsWithUnreadsAndWithMentions(_ request.CTX, ch
 			"ChannelMembers.ChannelId": channelIDs,
 			"ChannelMembers.UserId":    userID,
 		}).
-		Where(sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes}).
-		Where(sq.Eq{"Channels.HiddenFromChannelList": false})
+		// Space backing channels are internal and carry no chat read-state.
+		Where(sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes})
 
 	queryString, args, err := query.ToSql()
 	if err != nil {
@@ -2375,8 +2375,8 @@ func (s SqlChannelStore) GetTeamChannelsWithUnreadAndMentions(rctx request.CTX, 
 			"Channels.TeamId":       teamID,
 			"ChannelMembers.UserId": userID,
 		}).
-		Where(sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes}).
-		Where(sq.Eq{"Channels.HiddenFromChannelList": false})
+		// Space backing channels are internal and carry no chat read-state.
+		Where(sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes})
 
 	var channels []struct {
 		Id            string
@@ -3380,7 +3380,6 @@ func (s SqlChannelStore) GetMembersForUser(teamID string, userID string) (model.
 				sq.Eq{"Teams.Id": nil},
 			},
 			sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes},
-			sq.Eq{"Channels.HiddenFromChannelList": false},
 		}).ToSql()
 	if err != nil {
 		return nil, errors.Wrapf(err, "GetMembersForUser_ToSql teamID=%s userID=%s", teamID, userID)
@@ -3401,7 +3400,7 @@ func (s SqlChannelStore) GetMembersForUserWithPagination(userId string, page, pe
 	notInClause, notInArgs := nonMessageBackingChannelTypesNotIn()
 	queryArgs := append([]any{userId}, notInArgs...)
 	queryArgs = append(queryArgs, perPage, offset)
-	err := s.GetReplica().Select(&dbMembers, channelMembersWithSchemeSelectQuery+"WHERE ChannelMembers.UserId = ? AND Channels.Type "+notInClause+" AND Channels.HiddenFromChannelList = false ORDER BY ChannelId ASC Limit ? Offset ?", queryArgs...)
+	err := s.GetReplica().Select(&dbMembers, channelMembersWithSchemeSelectQuery+"WHERE ChannelMembers.UserId = ? AND Channels.Type "+notInClause+" ORDER BY ChannelId ASC Limit ? Offset ?", queryArgs...)
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to find ChannelMembers data with and userId=%s", userId)
 	}
@@ -3414,7 +3413,7 @@ func (s SqlChannelStore) GetMembersForUserWithCursorPagination(userId string, pe
 	notInClause, notInArgs := nonMessageBackingChannelTypesNotIn()
 	queryArgs := append([]any{userId, fromChannelID}, notInArgs...)
 	queryArgs = append(queryArgs, perPage)
-	err := s.GetReplica().Select(&dbMembers, channelMembersWithSchemeSelectQuery+"WHERE ChannelMembers.UserId = ? AND ChannelId > ? AND Channels.Type "+notInClause+" AND Channels.HiddenFromChannelList = false ORDER BY ChannelId ASC Limit ?", queryArgs...)
+	err := s.GetReplica().Select(&dbMembers, channelMembersWithSchemeSelectQuery+"WHERE ChannelMembers.UserId = ? AND ChannelId > ? AND Channels.Type "+notInClause+" ORDER BY ChannelId ASC Limit ?", queryArgs...)
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to find ChannelMembers data with and userId=%s", userId)
 	}
@@ -4726,6 +4725,7 @@ func (s SqlChannelStore) GetChannelsBatchForIndexing(startTime int64, startChann
 		From("Channels").
 		Where("(CreateAt, Id) > (?, ?)", startTime, startChannelID).
 		Where(sq.Eq{"Type": messageChannelTypes}).
+		Where(sq.Eq{"HiddenFromChannelList": false}).
 		OrderBy("CreateAt ASC", "Id ASC").
 		Limit(uint64(limit))
 

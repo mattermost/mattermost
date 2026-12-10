@@ -4483,49 +4483,73 @@ func TestPatchChannelDefaultCategoryReapplyIsIdempotent(t *testing.T) {
 	}
 }
 
-func TestHiddenChannelSkipsJoinLeaveMessages(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := Setup(t).InitBasic(t)
-
-	hidden := &model.Channel{
+func createHiddenChannel(t *testing.T, th *TestHelper) *model.Channel {
+	t.Helper()
+	channel, appErr := th.App.CreateChannel(th.Context, &model.Channel{
 		DisplayName:           "Hidden Page Channel",
 		Name:                  "hidden-page-" + model.NewId(),
 		Type:                  model.ChannelTypeOpen,
 		TeamId:                th.BasicTeam.Id,
 		HiddenFromChannelList: true,
-	}
-	hidden, appErr := th.App.CreateChannel(th.Context, hidden, false)
+	}, false)
+	require.Nil(t, appErr)
+	return channel
+}
+
+func TestHiddenChannelSkipsMembershipMessages(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	hidden := createHiddenChannel(t, th)
+
+	require.NoError(t, th.App.postJoinChannelMessage(th.Context, th.BasicUser, hidden))
+	require.NoError(t, th.App.postLeaveChannelMessage(th.Context, th.BasicUser, hidden))
+	require.NoError(t, th.App.PostAddToChannelMessage(th.Context, th.BasicUser, th.BasicUser2, hidden, ""))
+	require.NoError(t, th.App.postRemoveFromChannelMessage(th.Context, th.BasicUser.Id, th.BasicUser2, hidden))
+
+	posts, appErr := th.App.GetPostsPage(th.Context, model.GetPostsOptions{ChannelId: hidden.Id, PerPage: 60})
+	require.Nil(t, appErr)
+	require.Empty(t, posts.Posts, "hidden channels must not get membership system posts")
+}
+
+func TestHiddenChannelCanBeMarkedViewed(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	hidden := createHiddenChannel(t, th)
+	th.AddUserToChannel(t, th.BasicUser, hidden)
+	th.AddUserToChannel(t, th.BasicUser2, hidden)
+
+	th.CreateMessagePost(t, hidden, "@"+th.BasicUser2.Username+" hello")
+
+	unread, appErr := th.App.GetChannelUnread(th.Context, hidden.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+	require.Equal(t, int64(1), unread.MsgCount)
+	require.Equal(t, int64(1), unread.MentionCount)
+
+	_, appErr = th.App.MarkChannelsAsViewed(th.Context, []string{hidden.Id}, th.BasicUser2.Id, "", false, false)
 	require.Nil(t, appErr)
 
-	t.Run("postJoinChannelMessage is a no-op for hidden channels", func(t *testing.T) {
-		err := th.App.postJoinChannelMessage(th.Context, th.BasicUser, hidden)
-		require.Nil(t, err)
+	unread, appErr = th.App.GetChannelUnread(th.Context, hidden.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+	require.Equal(t, int64(0), unread.MsgCount)
+	require.Equal(t, int64(0), unread.MentionCount)
+}
 
-		posts, appErr2 := th.App.GetPostsPage(th.Context, model.GetPostsOptions{
-			ChannelId: hidden.Id,
-			Page:      0,
-			PerPage:   60,
-		})
-		require.Nil(t, appErr2)
-		for _, post := range posts.Posts {
-			require.NotEqual(t, model.PostTypeJoinChannel, post.Type,
-				"hidden channel must not get join system posts")
-		}
-	})
+func TestLeaveLastChannelGuestStillInHiddenChannel(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
 
-	t.Run("postLeaveChannelMessage is a no-op for hidden channels", func(t *testing.T) {
-		err := th.App.postLeaveChannelMessage(th.Context, th.BasicUser, hidden)
-		require.Nil(t, err)
+	guest := th.CreateGuest(t)
+	th.LinkUserToTeam(t, guest, th.BasicTeam)
+	th.AddUserToChannel(t, guest, th.BasicChannel)
+	hidden := createHiddenChannel(t, th)
+	th.AddUserToChannel(t, guest, hidden)
 
-		posts, appErr2 := th.App.GetPostsPage(th.Context, model.GetPostsOptions{
-			ChannelId: hidden.Id,
-			Page:      0,
-			PerPage:   60,
-		})
-		require.Nil(t, appErr2)
-		for _, post := range posts.Posts {
-			require.NotEqual(t, model.PostTypeLeaveChannel, post.Type,
-				"hidden channel must not get leave system posts")
-		}
-	})
+	appErr := th.App.LeaveChannel(th.Context, th.BasicChannel.Id, guest.Id)
+	require.Nil(t, appErr)
+
+	member, appErr := th.App.GetTeamMember(th.Context, th.BasicTeam.Id, guest.Id)
+	require.Nil(t, appErr)
+	assert.Zero(t, member.DeleteAt, "guest still in a hidden channel should keep the team membership")
+	_, appErr = th.App.GetChannelMember(th.Context, hidden.Id, guest.Id)
+	assert.Nil(t, appErr, "guest should keep the hidden channel membership")
 }
