@@ -14809,6 +14809,10 @@
     "translation": "Tämä arvo ei ole sallittu tässä kentässä."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Tämän arvon voi asettaa vain, kun objekti luodaan."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Tätä arvoa muutettiin, kun muutostasi tallennettiin. Lataa arvo uudelleen ja yritä sitten uudestaan."
   },

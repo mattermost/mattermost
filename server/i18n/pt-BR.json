@@ -14809,6 +14809,10 @@
     "translation": "Este valor não é permitido para este campo."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Este valor só pode ser definido quando o objeto é criado."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Este valor foi alterado enquanto sua alteração estava sendo salva. Recarregue-o e tente novamente."
   },
