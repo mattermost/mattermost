@@ -2501,6 +2501,41 @@ func TestSupportPacketConfigHistory(t *testing.T) {
 		assert.Equal(t, "Site 0", siteName.OldValue)
 		assert.Equal(t, "Site 1", siteName.NewValue)
 	})
+
+	t.Run("lists only the configurations saved in the last 14 days", func(t *testing.T) {
+		entries, err := th.App.GetConfigHistory(0, 100)
+		require.NoError(t, err)
+		require.Greater(t, len(entries), 3)
+
+		db := th.Server.Store().GetInternalMasterDB()
+		age := func(t *testing.T, entries []*config.HistoryEntry, by time.Duration) {
+			t.Helper()
+			for _, entry := range entries {
+				_, err := db.Exec("UPDATE Configurations SET CreateAt = CreateAt - $1 WHERE Id = $2", by.Milliseconds(), entry.Id)
+				require.NoError(t, err)
+			}
+		}
+		fifteenDays := 15 * 24 * time.Hour
+
+		age(t, entries[2:], fifteenDays)
+		defer age(t, entries[2:], -fifteenDays)
+
+		history := generate(t)
+		require.Len(t, history, 2)
+		assert.Equal(t, entries[0].Id, history[0].Id)
+		assert.Equal(t, entries[1].Id, history[1].Id)
+		siteName := findConfigChange(history[1].Changes, "TeamSettings.SiteName")
+		require.NotNil(t, siteName, "the oldest configuration listed should still list its changes")
+		assert.Equal(t, "Site 8", siteName.OldValue)
+		assert.Equal(t, "Site 9", siteName.NewValue)
+
+		age(t, entries[:2], fifteenDays)
+		defer age(t, entries[:2], -fifteenDays)
+
+		history = generate(t)
+		assert.NotNil(t, history, "the file should be included when nothing was saved recently")
+		assert.Empty(t, history)
+	})
 }
 
 func TestGetHistoricalConfig(t *testing.T) {

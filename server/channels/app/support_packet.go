@@ -21,9 +21,16 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 )
 
-// supportPacketConfigHistoryLimit is the number of saved configurations the Support Packet lists.
-// The history is kept forever by default, so it can't include all of them.
-const supportPacketConfigHistoryLimit = 10
+const (
+	// supportPacketConfigHistoryMaxAge is how far back the Support Packet lists saved
+	// configurations. The history is kept forever by default, and older changes are rarely
+	// related to the problem the packet is for.
+	supportPacketConfigHistoryMaxAge = 14 * 24 * time.Hour
+
+	// supportPacketConfigHistoryLimit is the most saved configurations the Support Packet lists,
+	// in case the configuration was saved many times in that time.
+	supportPacketConfigHistoryLimit = 10
+)
 
 func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) []model.FileData {
 	functions := map[string]func(rctx request.CTX) (*model.FileData, error){
@@ -193,10 +200,13 @@ func supportPacketConfigHistoryFile(h *model.SupportPacketConfigHistory, err err
 	return platform.JSONFile(model.SupportPacketConfigHistoryFileName, h, err)
 }
 
-// getSupportPacketConfigHistory returns the most recently saved configurations, each with the
+// getSupportPacketConfigHistory returns the configurations saved in the last
+// supportPacketConfigHistoryMaxAge, at most supportPacketConfigHistoryLimit of them, each with the
 // settings that changed from the one saved before it, sanitized as sanitized_config.json is. A
 // configuration stored in a file keeps no history, so it returns nil without an error.
 func (a *App) getSupportPacketConfigHistory(rctx request.CTX) (*model.SupportPacketConfigHistory, error) {
+	since := model.GetMillisForTime(time.Now().Add(-supportPacketConfigHistoryMaxAge))
+
 	sanitize := a.ConfigSanitizer(&model.SanitizeOptions{PartiallyRedactDataSources: true})
 	entries, err := a.GetConfigHistoryChanges(rctx, 0, supportPacketConfigHistoryLimit, nil, sanitize)
 	if err != nil {
@@ -207,12 +217,17 @@ func (a *App) getSupportPacketConfigHistory(rctx request.CTX) (*model.SupportPac
 		return nil, errors.Wrap(err, "failed to get the configuration history")
 	}
 
-	history := make(model.SupportPacketConfigHistory, len(entries))
-	for i, entry := range entries {
-		history[i] = &model.SupportPacketConfigHistoryEntry{
+	// The entries are newest first, and the oldest one kept was compared with the one saved before
+	// it, so its changes are complete.
+	history := model.SupportPacketConfigHistory{}
+	for _, entry := range entries {
+		if entry.CreateAt < since {
+			break
+		}
+		history = append(history, &model.SupportPacketConfigHistoryEntry{
 			SavedAt:            timeutils.FormatMillis(entry.CreateAt),
 			ConfigHistoryEntry: entry,
-		}
+		})
 	}
 
 	return &history, nil

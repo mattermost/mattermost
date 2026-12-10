@@ -448,7 +448,7 @@ type SupportPacketPluginList struct {
 	Disabled []Manifest `json:"disabled"`
 }
 
-// SupportPacketConfigHistory lists the most recently saved configurations, newest first, as
+// SupportPacketConfigHistory lists the recently saved configurations, newest first, as
 // GET /api/v4/config/history does. It is included in the Support Packet.
 type SupportPacketConfigHistory []*SupportPacketConfigHistoryEntry
 
