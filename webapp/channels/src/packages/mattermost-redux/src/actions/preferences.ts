@@ -107,27 +107,37 @@ export function saveTheme(teamId: string, theme: Theme): ActionFuncAsync {
             value: JSON.stringify(theme),
         };
 
-        await dispatch(savePreferences(currentUserId, [preference]));
-        return {data: true};
+        return dispatch(saveThemePreferences(currentUserId, [preference]));
     };
 }
 
-export function saveSystemThemePreferences(enabled: boolean, light?: Theme, dark?: Theme): ActionFuncAsync<boolean> {
+type ThemeSelection = {enabled: true; light?: Theme; dark?: Theme} | {enabled: false; manual?: Theme; teamId?: string};
+
+export function saveSystemThemePreferences(selection: ThemeSelection): ActionFuncAsync<boolean> {
     return async (dispatch, getState) => {
         const userId = getCurrentUserId(getState());
         const preferences: PreferenceType[] = [{
             user_id: userId,
             category: Preferences.CATEGORY_DISPLAY_SETTINGS,
             name: Preferences.SYNC_THEME_WITH_OS,
-            value: String(enabled),
+            value: String(selection.enabled),
         }];
-        if (light) {
-            preferences.push({user_id: userId, category: Preferences.CATEGORY_LIGHT_THEME, name: '', value: JSON.stringify(light)});
+        if (selection.enabled && selection.light) {
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_LIGHT_THEME, name: '', value: JSON.stringify(selection.light)});
         }
-        if (dark) {
-            preferences.push({user_id: userId, category: Preferences.CATEGORY_DARK_THEME, name: '', value: JSON.stringify(dark)});
+        if (!selection.enabled && selection.manual) {
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_THEME, name: selection.teamId ?? '', value: JSON.stringify(selection.manual)});
+        }
+        if (selection.enabled && selection.dark) {
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_DARK_THEME, name: '', value: JSON.stringify(selection.dark)});
         }
 
+        return dispatch(saveThemePreferences(userId, preferences));
+    };
+}
+
+function saveThemePreferences(userId: string, preferences: PreferenceType[]): ActionFuncAsync<boolean> {
+    return async (dispatch, getState) => {
         const {error} = await dispatch(bindClientFunc({
             clientFunc: Client4.savePreferences,
             params: [userId, preferences],
@@ -136,23 +146,43 @@ export function saveSystemThemePreferences(enabled: boolean, light?: Theme, dark
             return {error};
         }
 
-        if (userId === getCurrentUserId(getState())) {
-            dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: preferences});
+        if (userId !== getCurrentUserId(getState())) {
+            return {data: false};
         }
+        dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: preferences});
         return {data: true};
     };
 }
 
-export function deleteTeamSpecificThemes(): ActionFuncAsync {
+export function deleteTeamSpecificThemes(currentUserId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
 
-        const themePreferences: PreferenceType[] = getThemePreferences(state);
-        const currentUserId = getCurrentUserId(state);
+        if (currentUserId !== getCurrentUserId(state)) {
+            return {data: false};
+        }
 
+        const themePreferences: PreferenceType[] = getThemePreferences(state);
         const toDelete = themePreferences.filter((pref) => pref.name !== '');
-        if (toDelete.length > 0) {
-            await dispatch(deletePreferences(currentUserId, toDelete));
+
+        // The preferences API accepts up to 100 entries per request.
+        const batchSize = 100;
+        for (let i = 0; i < toDelete.length; i += batchSize) {
+            const batch = toDelete.slice(i, i + batchSize);
+
+            // Stop at the first failed batch so the remaining overrides can be retried.
+            // eslint-disable-next-line no-await-in-loop
+            const {error} = await dispatch(bindClientFunc({
+                clientFunc: Client4.deletePreferences,
+                params: [currentUserId, batch],
+            }));
+            if (error) {
+                return {error};
+            }
+            if (currentUserId !== getCurrentUserId(getState())) {
+                return {data: false};
+            }
+            dispatch({type: PreferenceTypes.DELETED_PREFERENCES, data: batch});
         }
 
         return {data: true};

@@ -12392,6 +12392,11 @@
     "description": "API error when broadcasting a role update fails because the permissions scheme's scope (team or channel) is unrecognized; 'scheme' is the permissions-scheme feature term."
   },
   {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Allowed Themes must include at least one of denim, sapphire, quartz, indigo, or onyx. Leave it blank to allow all themes.",
+    "description": "Error shown to an administrator saving an Allowed Themes list with no recognized theme. The lowercase theme keys are configuration values and must not be translated."
+  },
+  {
     "id": "app.save_config.app_error",
     "translation": "An error occurred saving the configuration.",
     "description": "API error shown (e.g. in the System Console) when saving the server configuration fails."

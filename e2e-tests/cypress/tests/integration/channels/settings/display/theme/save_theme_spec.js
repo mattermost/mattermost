@@ -31,6 +31,7 @@ describe('Settings > Display > Theme > Save', () => {
         cy.get('#themeTitle', {timeout: TIMEOUTS.TWO_SEC}).should('be.visible').click();
 
         // # Change to dark theme
+        cy.get('#syncWithOSAppearance').uncheck({force: true});
         cy.get('#premadeThemeIndigo').should('not.have.class', 'active').click();
         cy.get('#premadeThemeIndigo').should('have.class', 'active');
 

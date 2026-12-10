@@ -549,10 +549,10 @@ describe('Selectors.Preferences', () => {
     });
 
     describe('system theme preferences', () => {
-        function stateWith(preferences: Record<string, {value: string}>) {
+        function stateWith(preferences: Record<string, {value: string}>, allowedThemes?: string, defaultTheme = 'quartz') {
             return {
                 entities: {
-                    general: {config: {DefaultTheme: 'quartz'}},
+                    general: {config: {DefaultTheme: defaultTheme, AllowedThemes: allowedThemes}},
                     teams: {currentTeamId: 'team1'},
                     preferences: {myPreferences: preferences},
                 },
@@ -624,6 +624,87 @@ describe('Selectors.Preferences', () => {
             });
             expect(Selectors.getLightTheme(live)).toEqual(Preferences.THEMES.quartz);
             expect(Selectors.getDarkTheme(live)).toMatchObject({type: 'custom', sidebarBg: '#ffffff', codeTheme: ''});
+        });
+
+        it('prefers an allowed dark built-in over a light one for the dark slot', () => {
+            const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}}, 'quartz,indigo');
+
+            expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.quartz);
+            expect(Selectors.getSyncedDarkTheme(state)).toBe(Preferences.THEMES.indigo);
+        });
+
+        it('never falls back to a dark theme for the light slot', () => {
+            const state = stateWith({'light_theme--': {value: '{"type":"Sapphire"}'}}, 'denim,onyx', 'onyx');
+
+            expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.denim);
+        });
+
+        it('sorts presets into schemes by their background', () => {
+            expect(Selectors.filterThemeKeysForScheme(['denim', 'indigo', 'quartz', 'onyx'], 'light')).toEqual(['denim', 'quartz']);
+            expect(Selectors.filterThemeKeysForScheme(['denim', 'indigo', 'quartz', 'onyx'], 'dark')).toEqual(['indigo', 'onyx']);
+            expect(Selectors.filterThemeKeysForScheme(['denim'], 'dark')).toEqual(['denim']);
+        });
+
+        it('keeps Onyx for the dark slot whenever it is allowed', () => {
+            const state = stateWith({'dark_theme--': {value: '{"type":"Quartz"}'}}, 'sapphire,indigo,onyx');
+
+            expect(Selectors.getSyncedDarkTheme(state)).toBe(Preferences.THEMES.onyx);
+        });
+
+        it('keeps a light theme saved in the dark slot while it is allowed', () => {
+            const state = stateWith({'dark_theme--': {value: '{"type":"Quartz"}'}}, 'quartz,onyx');
+
+            expect(Selectors.getSyncedDarkTheme(state)).toEqual(Preferences.THEMES.quartz);
+        });
+
+        it('uses an available built-in for both missing slots, including the effective theme', () => {
+            const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}});
+            state.entities.general.config.AllowedThemes = ' DeNiM, unknown, DENIM, ,';
+            expect(Selectors.getAllowedThemeKeys(state)).toEqual(['denim']);
+            expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.denim);
+            expect(Selectors.getSyncedDarkTheme(state)).toBe(Preferences.THEMES.denim);
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(state)).toBe(Preferences.THEMES.denim);
+        });
+
+        it('uses only the server default as a built-in fallback for an invalid legacy list', () => {
+            const preferences = {
+                'display_settings--sync_theme_with_os': {value: 'true'},
+                'dark_theme--': {value: '{"type":"Indigo"}'},
+            };
+            const state = stateWith(preferences, 'unknown');
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getAllowedThemeKeys(state)).toEqual(['quartz']);
+            expect(Selectors.getTheme(state)).toBe(Preferences.THEMES.quartz);
+            const correctedState = stateWith(preferences, 'INDIGO');
+            correctedState.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(correctedState)).toBe(Preferences.THEMES.indigo);
+        });
+
+        it('keeps the picker choices stable when an unused default changes', () => {
+            const allowed = Selectors.getAllowedThemeKeys(stateWith({}, 'onyx'));
+            expect(Selectors.getAllowedThemeKeys(stateWith({}, 'onyx', 'denim'))).toBe(allowed);
+        });
+
+        it('respects the allowed list and custom policy without modifying the saved manual theme', () => {
+            const preferences = {
+                'theme--': {value: JSON.stringify({sidebarBg: '#abcdef'})},
+                'dark_theme--': {value: JSON.stringify({type: 'Windows Dark'})},
+            };
+            const withPolicy = (custom: string, allowed: string) => {
+                const state = stateWith(preferences);
+                state.entities.general.config = {...state.entities.general.config, AllowCustomThemes: custom, AllowedThemes: allowed};
+                return state;
+            };
+
+            const allowed = withPolicy('true', 'quartz,onyx');
+            expect(Selectors.getSyncedLightTheme(allowed).sidebarBg).toBe('#abcdef');
+            expect(Selectors.getSyncedDarkTheme(allowed)).toBe(Preferences.THEMES.onyx);
+
+            const restricted = withPolicy('false', 'quartz');
+            expect(Selectors.getSyncedLightTheme(restricted)).toBe(Preferences.THEMES.quartz);
+            expect(Selectors.getSyncedDarkTheme(restricted)).toBe(Preferences.THEMES.quartz);
+            expect(Selectors.getTheme(restricted).sidebarBg).toBe('#abcdef');
         });
 
         it.each(['invalid JSON', 'null', '[]', '{"sidebarBg":42}', '{"type":"Indigo","image":{}}'])('falls back for a malformed slot: %s', (value) => {

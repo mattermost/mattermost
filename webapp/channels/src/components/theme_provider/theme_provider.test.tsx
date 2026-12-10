@@ -134,9 +134,12 @@ describe('ThemeProvider', () => {
             name: '',
             value: JSON.stringify({...Preferences.THEMES.sapphire, type: 'custom'}),
         };
-        const {store} = renderWithContext(app, {entities: {preferences: {myPreferences: {
-            [getPreferenceKey(preference.category, preference.name)]: preference,
-        }}}});
+        const {store} = renderWithContext(app, {entities: {
+            general: {config: {AllowCustomThemes: 'true'}},
+            preferences: {myPreferences: {
+                [getPreferenceKey(preference.category, preference.name)]: preference,
+            }},
+        }});
         jest.mocked(cssVars).mockClear();
         desktop.mockClear();
         act(() => {
