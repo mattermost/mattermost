@@ -9,6 +9,7 @@ import {
     canWriteDmGm,
     hasDeniedSessionDecision,
     isDmGmReadDenied,
+    isDmGmReadDeniedWith,
     isDmGmStartDenied,
     isDmGmStartDeniedForUsers,
     isDmGmWriteDenied,
@@ -113,6 +114,16 @@ describe('Selectors.RenderPermissions DM/GM decisions with other people', () => 
         expect(canStartDmGm(state, ['u2', 'u1'])).toBe(false);
         expect(isDmGmStartDeniedForUsers(state, ['u1', 'u2'])).toBe(true);
         expect(canStartDmGm(state, ['u3'])).toBe(true);
+    });
+
+    it('refuses starting, and opening an existing conversation, with people a Read rule about them denies', () => {
+        const state = makeState({'': {dm_gm_start: {allowed: true, evaluated: true}, dm_gm_read_access: depends}, 'users:u1': {dm_gm_read_access: denied}});
+
+        expect(canStartDmGm(state)).toBe(true);
+        expect(canStartDmGm(state, ['u1'])).toBe(false);
+        expect(isDmGmReadDeniedWith(state, ['u1'])).toBe(true);
+        expect(isDmGmReadDeniedWith(state, ['u2'])).toBe(false);
+        expect(isDmGmStartDeniedForUsers(state, ['u1'])).toBe(true);
     });
 
     it('does not blame the people for a denial of the session', () => {

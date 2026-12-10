@@ -35,6 +35,18 @@ export function invalidatedAtByResource(state: InvalidatedAtByResource = {}, act
             },
         };
     }
+    case RenderPermissionTypes.INVALIDATE_DM_GM_CONTEXT_DECISIONS: {
+        const {resourceIds, generation} = action.data as {resourceIds: string[]; generation: number};
+        const contextIds = resourceIds.filter((id) => id !== ACCESS_CONTROL_SYSTEM_RESOURCE_ID);
+        if (contextIds.length === 0) {
+            return state;
+        }
+        const stamps = {...state[ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION]};
+        for (const id of contextIds) {
+            stamps[id] = generation;
+        }
+        return {...state, [ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION]: stamps};
+    }
     case RenderPermissionTypes.CLEAR_RENDER_DECISIONS:
     case UserTypes.LOGOUT_SUCCESS:
         return {};
@@ -117,6 +129,22 @@ export function byResource(
         return {
             ...state,
             [CHANNEL_RESOURCE_TYPE]: nextChannels,
+        };
+    }
+    case RenderPermissionTypes.INVALIDATE_DM_GM_CONTEXT_DECISIONS: {
+        const resourceIds = (action.data.resourceIds as string[]).filter((id) => id !== ACCESS_CONTROL_SYSTEM_RESOURCE_ID);
+        const permissions = state[ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION];
+        if (!permissions || !resourceIds.some((id) => permissions[id])) {
+            return state;
+        }
+
+        const nextPermissions = {...permissions};
+        for (const id of resourceIds) {
+            Reflect.deleteProperty(nextPermissions, id);
+        }
+        return {
+            ...state,
+            [ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION]: nextPermissions,
         };
     }
     case RenderPermissionTypes.CLEAR_RENDER_DECISIONS: {

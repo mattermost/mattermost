@@ -8,7 +8,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {leaveChannel, markChannelAsRead, getChannel} from 'mattermost-redux/actions/channels';
 import * as PostActions from 'mattermost-redux/actions/posts';
-import {fetchDmGmDecisionWith} from 'mattermost-redux/actions/render_permissions';
+import {ensureDmGmDecisionsWith} from 'mattermost-redux/actions/render_permissions';
 import * as UserActions from 'mattermost-redux/actions/users';
 import {General, Posts, RequestStatus} from 'mattermost-redux/constants';
 
@@ -59,7 +59,7 @@ jest.mock('mattermost-redux/actions/posts');
 
 jest.mock('mattermost-redux/actions/render_permissions', () => ({
     ...jest.requireActual('mattermost-redux/actions/render_permissions'),
-    fetchDmGmDecisionWith: jest.fn(() => ({type: ''})),
+    ensureDmGmDecisionsWith: jest.fn(() => ({type: ''})),
 }));
 
 jest.mock('actions/channel_actions', () => ({
@@ -167,8 +167,8 @@ describe('channel view actions', () => {
             const bot = {id: 'botid', name: 'botname', userId: 'botid', type: General.DM_CHANNEL} as Channel & {userId: string};
 
             const decision = (allowed: boolean) => ({allowed, evaluated: true, generation: 1});
-            type StoreOptions = {flag?: boolean; startAllowed?: boolean; readAllowed?: boolean; hasDm?: boolean; dependsOnOthers?: boolean; allowedWithPerson?: boolean};
-            const makeStore = ({flag = true, startAllowed = true, readAllowed = true, hasDm = false, dependsOnOthers = false, allowedWithPerson}: StoreOptions = {}) => mockStore(mergeObjects(initialState, {
+            type StoreOptions = {flag?: boolean; startAllowed?: boolean; readAllowed?: boolean; hasDm?: boolean; dependsOnOthers?: boolean; allowedWithPerson?: boolean; readableWithPerson?: boolean};
+            const makeStore = ({flag = true, startAllowed = true, readAllowed = true, hasDm = false, dependsOnOthers = false, allowedWithPerson, readableWithPerson}: StoreOptions = {}) => mockStore(mergeObjects(initialState, {
                 entities: {
                     users: {profiles: {botid: {id: 'botid', username: 'botname', is_bot: true, roles: 'system_user'}}},
                     channels: {
@@ -179,16 +179,19 @@ describe('channel view actions', () => {
                     renderPermissions: {byResource: {permission: {
                         '': {
                             dm_gm_start: {...decision(startAllowed), depends_on_other_users: dependsOnOthers},
-                            dm_gm_read_access: decision(readAllowed),
+                            dm_gm_read_access: {...decision(readAllowed), depends_on_other_users: dependsOnOthers},
                         },
-                        ...(allowedWithPerson === undefined ? {} : {'users:userid2': {dm_gm_start: decision(allowedWithPerson)}}),
+                        'users:userid2': {
+                            ...(allowedWithPerson === undefined ? {} : {dm_gm_start: decision(allowedWithPerson)}),
+                            ...(readableWithPerson === undefined ? {} : {dm_gm_read_access: decision(readableWithPerson)}),
+                        },
                     }}},
                 },
             }));
 
             beforeEach(() => {
                 jest.mocked(openDirectChannelToUserId).mockClear();
-                jest.mocked(fetchDmGmDecisionWith).mockClear();
+                jest.mocked(ensureDmGmDecisionsWith).mockClear();
                 jest.mocked(getHistory().push).mockClear();
             });
 
@@ -218,26 +221,39 @@ describe('channel view actions', () => {
                 expect(openDirectChannelToUserId).not.toHaveBeenCalled();
             });
 
-            test('should ask whether a rule about the person allows starting when none is known yet', async () => {
+            test('should ask whether rules about the person allow starting and reading', async () => {
                 await makeStore({dependsOnOthers: true}).dispatch(Actions.switchToChannel(person));
 
-                expect(fetchDmGmDecisionWith).toHaveBeenCalledWith('dm_gm_start', {other_user_ids: ['userid2']});
+                expect(ensureDmGmDecisionsWith).toHaveBeenCalledWith(['dm_gm_start', 'dm_gm_read_access'], {other_user_ids: ['userid2']});
             });
 
             test('should refuse a person a rule about them denies, saying it is about them', async () => {
                 const result = await makeStore({dependsOnOthers: true, allowedWithPerson: false}).dispatch(Actions.switchToChannel(person));
 
                 expect(result).toEqual({error: START_DENIED_FOR_USERS_ERROR});
-                expect(fetchDmGmDecisionWith).not.toHaveBeenCalled();
                 expect(openDirectChannelToUserId).not.toHaveBeenCalled();
                 expect(getHistory().push).not.toHaveBeenCalled();
             });
 
-            test('should not ask about the person for an existing DM', async () => {
+            test('should ask only about reading for an existing DM', async () => {
                 const result = await makeStore({dependsOnOthers: true, hasDm: true}).dispatch(Actions.switchToChannel(person));
 
                 expect(result).toEqual({data: true});
-                expect(fetchDmGmDecisionWith).not.toHaveBeenCalled();
+                expect(ensureDmGmDecisionsWith).toHaveBeenCalledWith(['dm_gm_read_access'], {other_user_ids: ['userid2']});
+            });
+
+            test('should refuse an existing DM a Read rule about the person denies', async () => {
+                const result = await makeStore({dependsOnOthers: true, hasDm: true, readableWithPerson: false}).dispatch(Actions.switchToChannel(person));
+
+                expect(result).toEqual({error: START_DENIED_FOR_USERS_ERROR});
+                expect(openDirectChannelToUserId).not.toHaveBeenCalled();
+            });
+
+            test('should refuse starting a DM a Read rule about the person denies', async () => {
+                const result = await makeStore({dependsOnOthers: true, readableWithPerson: false}).dispatch(Actions.switchToChannel(person));
+
+                expect(result).toEqual({error: START_DENIED_FOR_USERS_ERROR});
+                expect(openDirectChannelToUserId).not.toHaveBeenCalled();
             });
 
             test.each([

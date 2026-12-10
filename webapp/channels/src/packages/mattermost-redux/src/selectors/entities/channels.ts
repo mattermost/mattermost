@@ -40,7 +40,7 @@ import {
     getTeammateNameDisplaySetting,
     isCollapsedThreadsEnabled,
 } from 'mattermost-redux/selectors/entities/preferences';
-import {canReadDmGm, canStartDmGm} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDeniedWith} from 'mattermost-redux/selectors/entities/render_permissions';
 import {
     getMyPermissionsByChannel,
     getMyPermissionsByTeam,
@@ -176,7 +176,7 @@ export function canOpenDmOrGmWithUsers(state: GlobalState, userIds: string[]): b
         return true;
     }
 
-    if (!canReadDmGm(state)) {
+    if (isDmGmReadDeniedWith(state, userIds)) {
         return false;
     }
 

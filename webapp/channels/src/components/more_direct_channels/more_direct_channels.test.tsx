@@ -7,6 +7,7 @@ import type {ComponentProps} from 'react';
 import type {UserProfile} from '@mattermost/types/users';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import {getProfilesInGroupChannels} from 'mattermost-redux/actions/users';
 import {General} from 'mattermost-redux/constants';
 
 import MoreDirectChannels from 'components/more_direct_channels/more_direct_channels';
@@ -17,6 +18,16 @@ import {TestHelper} from 'utils/test_helper';
 import type {GlobalState} from 'types/store';
 
 const mockedUser = TestHelper.getUserMock();
+
+// Loads a group channel's members as the server would: the current user, alice and bob.
+jest.mock('mattermost-redux/actions/users', () => ({
+    ...jest.requireActual('mattermost-redux/actions/users'),
+    getProfilesInGroupChannels: jest.fn((channelIds: string[]) => ({
+        type: 'RECEIVED_PROFILES_LIST_IN_CHANNEL',
+        id: channelIds[0],
+        data: [{id: 'current_user_id'}, {id: 'alice_id'}, {id: 'bob_id'}],
+    })),
+}));
 
 // Multiselect uses requestAnimationFrame to focus react-select, but the ref
 // may be null in the test environment causing errors during async tests.
@@ -318,13 +329,13 @@ describe('components/MoreDirectChannels', () => {
         const aliceBobGm = TestHelper.getChannelMock({id: 'gm_id', type: General.GM_CHANNEL, name: 'gm_name', last_post_at: 0});
 
         const decision = (allowed: boolean) => ({allowed, evaluated: true, generation: 1});
-        const makeState = ({readAllowed = true, gmLastPostAt = 0} = {}): DeepPartial<GlobalState> => ({
+        const makeState = ({readAllowed = true, gmLastPostAt = 0, gmMembersLoaded = true} = {}): DeepPartial<GlobalState> => ({
             entities: {
                 general: {config: {FeatureFlagPermissionPolicies: 'true'}},
                 users: {
                     currentUserId: me.id,
                     profiles: {[me.id]: me, [alice.id]: alice, [bob.id]: bob, [carol.id]: carol},
-                    profilesInChannel: {[aliceBobGm.id]: new Set([me.id, alice.id, bob.id])},
+                    profilesInChannel: gmMembersLoaded ? {[aliceBobGm.id]: new Set([me.id, alice.id, bob.id])} : {},
                 },
                 channels: {
                     channels: {[aliceDm.id]: aliceDm, [aliceBobGm.id]: {...aliceBobGm, last_post_at: gmLastPostAt}},
@@ -394,6 +405,21 @@ describe('components/MoreDirectChannels', () => {
             await add('alice');
             expect(screen.queryByRole('alert')).not.toBeInTheDocument();
             expect(screen.getByRole('button', {name: 'Go'})).toBeEnabled();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Go'}));
+            expect(actions.openGroupChannelToUserIds).toHaveBeenCalledWith([bob.id, alice.id]);
+        });
+
+        test('should load a closed GM\'s members to find it from the people picked', async () => {
+            jest.mocked(getProfilesInGroupChannels).mockClear();
+            const actions = renderModal(makeState({gmMembersLoaded: false}));
+
+            await add('bob');
+            expect(getProfilesInGroupChannels).not.toHaveBeenCalled();
+
+            await add('alice');
+            expect(getProfilesInGroupChannels).toHaveBeenCalledWith([aliceBobGm.id]);
+            await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
 
             await userEvent.click(screen.getByRole('button', {name: 'Go'}));
             expect(actions.openGroupChannelToUserIds).toHaveBeenCalledWith([bob.id, alice.id]);

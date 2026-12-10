@@ -5,6 +5,7 @@ package app
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -17,9 +18,10 @@ import (
 // other members. Here BasicUser may read the DM with BasicUser2 but not the GM, whose
 // other members include SystemAdminUser.
 func TestDMGMReadPerConversation(t *testing.T) {
-	setup := func(t *testing.T) (*dmGmFixture, *[]model.AccessRequest) {
+	// governPerConversation installs the rule on f, after anything the test needs to create
+	// while nothing is governed.
+	governPerConversation := func(t *testing.T, f *dmGmFixture) *[]model.AccessRequest {
 		t.Helper()
-		f := setupDMGMAccessTest(t)
 		mockACS := f.mockACS(t)
 		allDMGMGoverned(mockACS)
 		// Channels are ungoverned, so mixed lists keep their public channel.
@@ -32,7 +34,12 @@ func TestDMGMReadPerConversation(t *testing.T) {
 			}
 			return model.AccessDecision{Decision: true}
 		}))
-		return f, requests
+		return requests
+	}
+	setup := func(t *testing.T) (*dmGmFixture, *[]model.AccessRequest) {
+		t.Helper()
+		f := setupDMGMAccessTest(t)
+		return f, governPerConversation(t, f)
 	}
 
 	t.Run("conversations are neither all hidden nor all shown", func(t *testing.T) {
@@ -113,5 +120,55 @@ func TestDMGMReadPerConversation(t *testing.T) {
 		require.True(t, read(f.dm.Id))
 		require.False(t, read(f.gm.Id))
 		require.Len(t, *requests, evaluated, "the session's and each conversation's decisions are reused")
+	})
+	t.Run("a denied conversation's post is refused as a denial about its members", func(t *testing.T) {
+		f := setupDMGMAccessTest(t)
+		dmPost := f.th.CreatePost(t, f.dm)
+		gmPost := f.th.CreatePost(t, f.gm)
+		governPerConversation(t, f)
+		session := f.rctx.Session()
+
+		_, appErr, _ := f.th.App.GetPostIfAuthorized(f.rctx, dmPost.Id, session, false)
+		require.Nil(t, appErr)
+
+		_, appErr, _ = f.th.App.GetPostIfAuthorized(f.rctx, gmPost.Id, session, false)
+		require.NotNil(t, appErr)
+		require.Equal(t, "api.channel.dm_gm_read_access.recipient_denied.app_error", appErr.Id,
+			"the client would otherwise hide every conversation")
+	})
+
+	t.Run("mark all threads read leaves the denied conversation's threads unread", func(t *testing.T) {
+		f := setupDMGMAccessTest(t)
+		f.th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.ThreadAutoFollow = true
+			*cfg.ServiceSettings.CollapsedThreads = model.CollapsedThreadsDefaultOn
+		})
+		roots := map[string]*model.Post{}
+		for _, channel := range []*model.Channel{f.dm, f.gm, f.th.BasicChannel} {
+			root := f.th.CreatePost(t, channel)
+			// From another member, so the thread is unread for BasicUser.
+			_, _, appErr := f.th.App.CreatePost(f.th.Context, &model.Post{UserId: f.th.BasicUser2.Id, ChannelId: channel.Id, RootId: root.Id, Message: "reply"}, channel, model.CreatePostFlags{})
+			require.Nil(t, appErr)
+			roots[channel.Id] = root
+		}
+		lastViewed := func(channelID string) int64 {
+			t.Helper()
+			membership, err := f.th.App.Srv().Store().Thread().GetMembershipForUser(f.th.BasicUser.Id, roots[channelID].Id)
+			require.NoError(t, err)
+			return membership.LastViewed
+		}
+		before := map[string]int64{}
+		for channelID := range roots {
+			before[channelID] = lastViewed(channelID)
+		}
+		governPerConversation(t, f)
+		// Mark-all-read stamps the current time; make sure it differs from the replies'.
+		time.Sleep(2 * time.Millisecond)
+
+		require.Nil(t, f.th.App.UpdateThreadsReadForUser(f.rctx, f.th.BasicUser.Id, f.th.BasicTeam.Id))
+
+		require.Greater(t, lastViewed(f.dm.Id), before[f.dm.Id])
+		require.Greater(t, lastViewed(f.th.BasicChannel.Id), before[f.th.BasicChannel.Id])
+		require.Equal(t, before[f.gm.Id], lastViewed(f.gm.Id), "the denied conversation keeps its read state")
 	})
 }

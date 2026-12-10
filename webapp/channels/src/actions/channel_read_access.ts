@@ -9,6 +9,7 @@ import {ChannelTypes} from 'mattermost-redux/action_types';
 import {fetchAllMyTeamsChannels} from 'mattermost-redux/actions/channels';
 import {General} from 'mattermost-redux/constants';
 import {getCurrentChannelId, getMyChannelMemberships} from 'mattermost-redux/selectors/entities/channels';
+import {isPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {isDmGmReadDenied} from 'mattermost-redux/selectors/entities/render_permissions';
 
 import {hideDirectAndGroupChannels} from 'actions/dm_gm_access';
@@ -23,13 +24,15 @@ import {ModalIdentifiers} from 'utils/constants';
 
 import type {DispatchFunc, GetStateFunc, ThunkActionFunc} from 'types/store';
 
+function isConversation(channel: Channel): boolean {
+    return channel.type === General.DM_CHANNEL || channel.type === General.GM_CHANNEL;
+}
+
 // A channel missing from the response only means "denied" if the response could have
 // carried it. DMs and GMs are exempt from channel_read_access on the server, and the
 // channel list omits archived channels whatever the policy says.
 function isGoverned(channel: Channel): boolean {
-    return channel.type !== General.DM_CHANNEL &&
-        channel.type !== General.GM_CHANNEL &&
-        channel.delete_at === 0;
+    return !isConversation(channel) && channel.delete_at === 0;
 }
 
 /**
@@ -90,19 +93,18 @@ async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
     const stillAccessible = new Set((channels as Channel[]).map((channel) => channel.id));
 
     const after = doGetState();
-    const dropped = knownChannelIds.filter((channelId) => {
-        if (stillAccessible.has(channelId)) {
-            return false;
-        }
-        const channel = after.entities.channels.channels[channelId];
-        return Boolean(channel) && isGoverned(channel);
-    });
+    const missing = knownChannelIds.filter((channelId) => !stillAccessible.has(channelId) && after.entities.channels.channels[channelId]);
+    const dropped = missing.filter((channelId) => isGoverned(after.entities.channels.channels[channelId]));
 
     doDispatch(dropChannelsLocally(dropped));
 
-    // Conversations aren't diffed above; the session's own Read decision governs them.
+    // The session's own Read decision hides every conversation. Otherwise the server leaves out
+    // only those a Read rule about their members denies, so the ones missing go.
     if (isDmGmReadDenied(doGetState())) {
         doDispatch(hideDirectAndGroupChannels());
+    } else if (isPermissionPoliciesEnabled(doGetState())) {
+        const deniedConversations = missing.filter((channelId) => isConversation(after.entities.channels.channels[channelId]));
+        doDispatch(dropChannelsLocally(deniedConversations, {conversation: true}));
     }
 }
 

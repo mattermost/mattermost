@@ -12,7 +12,7 @@ import {RenderPermissionTypes} from 'mattermost-redux/action_types';
 import {forceLogoutIfNecessary} from 'mattermost-redux/actions/helpers';
 import {currentRenderDecisionGeneration, nextRenderDecisionGeneration} from 'mattermost-redux/actions/render_permissions_generation';
 import {Client4} from 'mattermost-redux/client';
-import {dmGmContextResourceId} from 'mattermost-redux/selectors/entities/render_permissions';
+import {dmGmContextResourceId, needsDmGmDecisionWith} from 'mattermost-redux/selectors/entities/render_permissions';
 import type {ActionFuncAsync} from 'mattermost-redux/types/actions';
 import {DelayedDataLoader} from 'mattermost-redux/utils/data_loader';
 
@@ -168,6 +168,22 @@ export function fetchDmGmDecisionWith(action: string, context: ActionSearchConte
 // Stamped with the current generation so the reducer can discard fetches already in flight.
 export function invalidateRenderDecisionsForChannel(channelId: string) {
     return {type: RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL, data: {channelId, generation: currentRenderDecisionGeneration()}};
+}
+
+// Fetches the decisions for these actions with particular people that depend on them and aren't
+// cached yet, for a check that can't wait for a hook to ask.
+export function ensureDmGmDecisionsWith(actions: string[], context: ActionSearchContext): ActionFuncAsync {
+    return async (dispatch, getState) => {
+        const needed = actions.filter((action) => needsDmGmDecisionWith(getState(), action, context));
+        await Promise.all(needed.map((action) => dispatch(fetchDmGmDecisionWith(action, context))));
+        return {data: true};
+    };
+}
+
+// Drops the decisions cached for particular conversations or people, stamped so a fetch already in
+// flight for one of them is discarded too. Whoever shows one asks again.
+export function invalidateDmGmContextDecisions(resourceIds: string[]) {
+    return {type: RenderPermissionTypes.INVALIDATE_DM_GM_CONTEXT_DECISIONS, data: {resourceIds, generation: currentRenderDecisionGeneration()}};
 }
 
 // Session decisions survive by default: the events that clear the cache refetch them, and

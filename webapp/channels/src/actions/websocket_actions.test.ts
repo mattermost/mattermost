@@ -1792,6 +1792,46 @@ describe('render permission invalidation via existing events', () => {
         expect(types).not.toContain(PostTypes.RESET_POSTS_IN_CHANNEL);
         expect(types).not.toContain('MOCK_FETCH_DM_GM_ACCESS');
     });
+
+    test('CPA value update for another user drops only the decisions cached for conversations with them', () => {
+        const state = stateWithCurrentUser();
+        const testStore = configureStore({
+            entities: {
+                ...state.entities,
+                users: {
+                    ...state.entities.users,
+                    profilesInChannel: {gm1: new Set(['user1', 'someoneElse', 'third']), gm2: new Set(['user1', 'other', 'third'])},
+                },
+                channels: {
+                    ...state.entities.channels,
+                    channels: {
+                        dm1: {id: 'dm1', type: 'D', name: 'someoneElse__user1'},
+                        dm2: {id: 'dm2', type: 'D', name: 'other__user1'},
+                        gm1: {id: 'gm1', type: 'G', name: 'gm1'},
+                        gm2: {id: 'gm2', type: 'G', name: 'gm2'},
+                    },
+                },
+                renderPermissions: {byResource: {permission: {
+                    '': {dm_gm_start: {allowed: true, evaluated: true, depends_on_other_users: true, generation: 1}},
+                    'users:someoneElse': {dm_gm_start: {allowed: false, evaluated: true, generation: 2}},
+                    'users:other,someoneElse': {dm_gm_start: {allowed: false, evaluated: true, generation: 2}},
+                    'users:other': {dm_gm_start: {allowed: false, evaluated: true, generation: 2}},
+                    dm1: {dm_gm_write_access: {allowed: false, evaluated: true, generation: 2}},
+                    dm2: {dm_gm_write_access: {allowed: false, evaluated: true, generation: 2}},
+                    gm1: {dm_gm_write_access: {allowed: false, evaluated: true, generation: 2}},
+                    gm2: {dm_gm_write_access: {allowed: false, evaluated: true, generation: 2}},
+                    gmUnloaded: {dm_gm_write_access: {allowed: false, evaluated: true, generation: 2}},
+                }}},
+            },
+        });
+
+        testStore.dispatch(handleCustomAttributeValuesUpdated({data: {user_id: 'someoneElse', values: {field1: 'v'}}} as unknown as WebSocketMessages.CPAValuesUpdated));
+
+        const invalidations = testStore.getActions().filter((a) => a.type === RenderPermissionTypes.INVALIDATE_DM_GM_CONTEXT_DECISIONS);
+        expect(invalidations).toHaveLength(1);
+        expect([...invalidations[0].data.resourceIds].sort()).toEqual(['dm1', 'gm1', 'gmUnloaded', 'users:other,someoneElse', 'users:someoneElse']);
+        expect(fetchDmGmAccess).not.toHaveBeenCalled();
+    });
 });
 
 describe('handlePermissionPolicyUpdatedEvent', () => {
@@ -1826,6 +1866,15 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
         const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
 
         testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([ACCESS_CONTROL_ACTION_UPLOAD_FILE, ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS])));
+
+        expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'});
+    });
+
+    // A Read rule about a conversation's members hides that conversation alone.
+    test('reconciles the channel list when dm_gm_read_access changed', () => {
+        const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
+
+        testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS])));
 
         expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'});
     });
@@ -2670,6 +2719,20 @@ describe('DM/GM decision refetches', () => {
         handleEvent(wsMessage<WebSocketMessages.ConfigChanged>({event: WebSocketEvents.ConfigChanged, data: {config: permissionPoliciesOn}}));
         expect(fetchDmGmAccess).toHaveBeenCalledWith({jitter: true});
         expect(dispatchedTypes()).not.toContain(RenderPermissionTypes.CLEAR_RENDER_DECISIONS);
+    });
+
+    test('another config change refetches while only a decision about particular people denies', () => {
+        withState({entities: {
+            general: {config: permissionPoliciesOn},
+            renderPermissions: {byResource: {permission: {
+                '': {dm_gm_start: {allowed: true, evaluated: true, depends_on_other_users: true, generation: 1}},
+                'users:other': {dm_gm_start: {allowed: false, evaluated: true, generation: 2}},
+            }}},
+        }});
+
+        handleEvent(wsMessage<WebSocketMessages.ConfigChanged>({event: WebSocketEvents.ConfigChanged, data: {config: permissionPoliciesOn}}));
+
+        expect(fetchDmGmAccess).toHaveBeenCalledWith({jitter: true});
     });
 
     test.each([

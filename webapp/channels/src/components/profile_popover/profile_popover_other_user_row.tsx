@@ -8,13 +8,13 @@ import {useSelector, useDispatch} from 'react-redux';
 import {SendIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
-import {ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
+import {ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
 import type {GlobalState} from '@mattermost/types/store';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {hasDirectChannelWithUser} from 'mattermost-redux/selectors/entities/channels';
 import {getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
-import {canStartDmGm, isDmGmReadDenied} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDeniedWith} from 'mattermost-redux/selectors/entities/render_permissions';
 
 import {canUserDirectMessage} from 'actions/user_actions';
 
@@ -53,7 +53,9 @@ const ProfilePopoverOtherUserRow = ({
         return getFeatureFlagValue(state, 'EnableSharedChannelsDMs') === 'true';
     });
 
-    const dmGmReadDenied = useSelector(isDmGmReadDenied);
+    // Read, the session's or a rule's about this person, decides whether there is a DM to open.
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, undefined, [user.id]);
+    const dmGmReadDenied = useSelector((state: GlobalState) => isDmGmReadDeniedWith(state, [user.id]));
 
     // Messaging someone the user has no DM with yet starts a conversation, which a Start rule about
     // them may refuse.

@@ -352,6 +352,9 @@ func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID 
 		return true
 	}
 
+	// One subject for the digest and every evaluation below, so a decision is cached under
+	// the session attributes it was evaluated from, even if one expires in between.
+	rctx = WithChannelAccessMemo(rctx)
 	inputs, err := a.dmGmReadDecisionInputs(rctx)
 	if err != nil {
 		rctx.Logger().Debug("Failed to read the inputs of the cached direct and group message decision; evaluating without the cache",
@@ -440,16 +443,18 @@ func (a *App) sessionDMGMReadScope(rctx request.CTX, inputs string) (dmGmScope, 
 
 // dmGmReadDecisionInputs digests what a session's direct and group message decision
 // is evaluated from: its session attributes as the policy sees them (TTL and grace
-// applied), the user's property values, the session roles, the user record and the
-// permission policies. Any change to them misses the cache.
+// applied, and the connection's request attributes), the user's property values, the
+// session roles, the user record and the permission policies. Any change to them misses
+// the cache. The session attributes come from the subject the evaluation uses, which
+// rctx's channel access memo keeps.
 func (a *App) dmGmReadDecisionInputs(rctx request.CTX) (string, error) {
 	session := rctx.Session()
 
-	attrs, appErr := a.GetSessionAttributes(rctx, session.Id)
-	if appErr != nil {
-		return "", appErr
+	subject, err := a.channelAccessBaseSubject(rctx, session.UserId)
+	if err != nil {
+		return "", err
 	}
-	attrsJSON, err := json.Marshal(attrs)
+	attrsJSON, err := json.Marshal(subject.Session)
 	if err != nil {
 		return "", err
 	}

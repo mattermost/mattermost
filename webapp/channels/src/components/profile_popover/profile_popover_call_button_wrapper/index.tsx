@@ -11,9 +11,10 @@ import {
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
+import {ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS} from '@mattermost/types/access_control';
 
 import {getChannelByName} from 'mattermost-redux/selectors/entities/channels';
-import {canStartDmGm, isDmGmReadDenied} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDeniedWith} from 'mattermost-redux/selectors/entities/render_permissions';
 
 import {
     isCallsEnabled as getIsCallsEnabled,
@@ -22,6 +23,7 @@ import {
 
 import type {DialablePhone} from 'components/call_options_menu';
 import CallOptionsMenu, {useCanStartCall, usePhoneCallOptions, useStartDMCall} from 'components/call_options_menu';
+import {useDmGmDecisionWith} from 'components/common/hooks/useDmGmDecisionWith';
 import type {MenuButtonComponentProps} from 'components/menu';
 import ProfilePopoverCallButton from 'components/profile_popover/profile_popover_calls_button';
 
@@ -61,7 +63,10 @@ const CallButton = ({
     const isCallsEnabled = useSelector((state: GlobalState) => getIsCallsEnabled(state));
     const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(currentUserId, userId)));
     const shouldRenderButton = useCanStartCall(dmChannel?.id ?? '', currentUserId);
-    const dmGmReadDenied = useSelector(isDmGmReadDenied);
+
+    // A call takes place in the DM, which a Read rule about this person may keep the user out of.
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, undefined, [userId]);
+    const dmGmReadDenied = useSelector((state: GlobalState) => isDmGmReadDeniedWith(state, [userId]));
 
     // A call takes place in the DM, so calling someone without one starts a conversation.
     const startDenied = useSelector((state: GlobalState) => !dmChannel && !canStartDmGm(state));

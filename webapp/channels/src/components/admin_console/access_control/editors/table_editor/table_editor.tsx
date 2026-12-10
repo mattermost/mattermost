@@ -758,11 +758,31 @@ function TableEditor({
         const newRows = [...rows];
         const current = newRows[index];
         const attributeChanged = current.attribute !== newAttribute ||
-            (current.attribute_object_type || 'user') !== newObjectType ||
-            (current.party ?? 'user') !== party;
+            (current.attribute_object_type || 'user') !== newObjectType;
+        const partyChanged = (current.party ?? 'user') !== party;
         newRows[index] = {...current, attribute: newAttribute, party: party === 'recipient' ? 'recipient' : undefined};
 
-        if (attributeChanged) {
+        if (partyChanged && !attributeChanged) {
+            // Same attribute on the other person: its values and operator still
+            // apply. A target was chosen relative to the old party (the channel
+            // or the other person), so drop it. Regenerate the expression now,
+            // or Save would submit the old party's rule.
+            const hadTarget = Boolean(current.targetAttribute);
+            newRows[index].targetAttribute = undefined;
+            newRows[index].targetParty = undefined;
+            newRows[index].targetIsNative = undefined;
+            setRows(newRows);
+            updateExpression(newRows);
+
+            // A row that compared only against a target is now empty: keep
+            // Save disabled until a value or a new target is picked.
+            if (hadTarget && current.values.length === 0 && !current.hasMaskedValues) {
+                onValidate?.(false);
+            }
+            return;
+        }
+
+        if (attributeChanged || partyChanged) {
             newRows[index].values = [];
 
             // A target is type-specific to the old attribute; drop it.
@@ -798,7 +818,7 @@ function TableEditor({
         }
         setRows(newRows);
         updateExpression(newRows);
-    }, [updateExpression, userAttributes, rows]);
+    }, [updateExpression, onValidate, userAttributes, rows]);
 
     const updateRowOperator = useCallback((index: number, newOperator: string) => {
         const oldOperator = rows[index].operator;

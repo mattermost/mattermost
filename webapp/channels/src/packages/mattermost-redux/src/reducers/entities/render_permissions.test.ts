@@ -47,6 +47,27 @@ describe('reducers.entities.renderPermissions', () => {
         expect(state.byResource.channel.chan2).toBeDefined();
     });
 
+    test('INVALIDATE_DM_GM_CONTEXT_DECISIONS drops those entries, keeps the session\'s, and discards their fetches in flight', () => {
+        const permission = (resourceId: string, allowed: boolean, generation: number) => ({
+            type: RenderPermissionTypes.RECEIVED_RENDER_DECISIONS,
+            data: {resourceType: 'permission', resourceId, actions: {dm_gm_start: {allowed, evaluated: true}}, generation},
+        });
+        let state = reducer(undefined, permission('', true, 1));
+        state = reducer(state, permission('users:a', false, 2));
+        state = reducer(state, permission('users:b', false, 3));
+
+        state = reducer(state, {type: RenderPermissionTypes.INVALIDATE_DM_GM_CONTEXT_DECISIONS, data: {resourceIds: ['users:a', ''], generation: 4}});
+        expect(state.byResource.permission['users:a']).toBeUndefined();
+        expect(state.byResource.permission['users:b']).toBeDefined();
+        expect(state.byResource.permission['']).toBeDefined();
+
+        state = reducer(state, permission('users:a', false, 4));
+        expect(state.byResource.permission['users:a']).toBeUndefined();
+
+        state = reducer(state, permission('users:a', true, 5));
+        expect(state.byResource.permission['users:a'].dm_gm_start.allowed).toBe(true);
+    });
+
     describe('session decisions', () => {
         const seeded: RenderPermissionsState = {
             byResource: {

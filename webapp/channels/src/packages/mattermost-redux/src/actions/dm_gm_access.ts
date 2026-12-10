@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import {
-    ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS,
     ACCESS_CONTROL_DM_GM_DENIAL_ERROR_IDS,
     ACCESS_CONTROL_DM_GM_RECIPIENT_DENIAL_ERROR_IDS,
     ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION,
@@ -20,7 +19,7 @@ import {nextRenderDecisionGeneration} from 'mattermost-redux/actions/render_perm
 export function dmGmDenialFromError(err: ServerError, channelId?: string) {
     const serverErrorId = err.server_error_id ?? '';
     const recipientAction = ACCESS_CONTROL_DM_GM_RECIPIENT_DENIAL_ERROR_IDS[serverErrorId];
-    if (recipientAction === ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS && channelId) {
+    if (recipientAction && channelId) {
         return denial(channelId, recipientAction);
     }
 

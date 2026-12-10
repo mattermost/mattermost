@@ -68,13 +68,23 @@ export function isDmGmStartDenied(state: GlobalState): boolean {
 }
 
 // Whether a rule about these people, rather than the session alone, refuses starting a
-// conversation with them.
+// conversation with them, or reading one, which canStartDmGm requires too.
 export function isDmGmStartDeniedForUsers(state: GlobalState, userIds: string[]): boolean {
-    return !isDmGmStartDenied(state) && isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_START, {other_user_ids: userIds});
+    if (isDmGmStartDenied(state) || isDmGmReadDenied(state)) {
+        return false;
+    }
+    const context = {other_user_ids: userIds};
+    return isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_START, context) || isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, context);
 }
 
 export function isDmGmReadDenied(state: GlobalState): boolean {
     return isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS);
+}
+
+// Whether the user can't read a conversation with these people: the session's decision, or a
+// rule about them.
+export function isDmGmReadDeniedWith(state: GlobalState, userIds: string[]): boolean {
+    return isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, {other_user_ids: userIds});
 }
 
 // Without channelId, the session's decision alone: a conversation's members can deny it further.
@@ -84,12 +94,13 @@ export function isDmGmWriteDenied(state: GlobalState, channelId?: string): boole
 
 // The server doesn't require Read to start a conversation, but starting one the user can't
 // read would only make it vanish, so the client offers it only when both are allowed. With
-// userIds, a rule about those people must allow it too.
+// userIds, a rule about those people must allow both too.
 export function canStartDmGm(state: GlobalState, userIds?: string[]): boolean {
-    if (isDmGmReadDenied(state)) {
+    const context = userIds ? {other_user_ids: userIds} : undefined;
+    if (isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, context)) {
         return false;
     }
-    return !isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_START, userIds ? {other_user_ids: userIds} : undefined);
+    return !isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_START, context);
 }
 
 export function canReadDmGm(state: GlobalState): boolean {
@@ -102,4 +113,11 @@ export function canWriteDmGm(state: GlobalState, channelId?: string): boolean {
 
 export function hasDeniedSessionDecision(state: GlobalState): boolean {
     return ACCESS_CONTROL_DM_GM_ACTIONS.some((action) => isDmGmActionDenied(state, action));
+}
+
+// Whether decisions for particular conversations or people are cached beside the session's own.
+// A session refetch drops them, so whoever shows one asks again.
+export function hasDmGmContextDecisions(state: GlobalState): boolean {
+    const forType = state.entities.renderPermissions?.byResource?.[ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION];
+    return Boolean(forType && Object.keys(forType).some((id) => id !== ACCESS_CONTROL_SYSTEM_RESOURCE_ID));
 }

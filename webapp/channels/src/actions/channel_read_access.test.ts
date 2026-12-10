@@ -32,13 +32,13 @@ const deniedChannel = {id: 'denied1', team_id: 'team1', type: 'P', display_name:
 const dm = {id: 'dm1', team_id: '', type: 'D', display_name: 'A DM', delete_at: 0};
 const archived = {id: 'arch1', team_id: 'team1', type: 'O', display_name: 'Archived', delete_at: 12345};
 
-function makeState(overrides: {currentChannelId?: string; dmGmReadDenied?: boolean} = {}) {
-    const {currentChannelId = '', dmGmReadDenied = false} = overrides;
+function makeState(overrides: {currentChannelId?: string; dmGmReadDenied?: boolean; permissionPolicies?: boolean} = {}) {
+    const {currentChannelId = '', dmGmReadDenied = false, permissionPolicies = true} = overrides;
     return () => ({
         entities: {
             general: {
                 config: {
-                    FeatureFlagPermissionPolicies: 'true',
+                    FeatureFlagPermissionPolicies: String(permissionPolicies),
                 },
                 license: {},
             },
@@ -105,14 +105,23 @@ describe('reconcileChannelReadAccess', () => {
         expect(droppedIds(dispatch)).toEqual([]);
     });
 
-    // DMs and GMs are exempt on the server, so their absence never means denied.
-    it('never drops a DM', async () => {
+    // The server leaves out a conversation only when a Read rule about its members denies it.
+    it('drops a DM the server stopped returning, as a conversation', async () => {
         (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, deniedChannel]}));
 
-        await reconcile(makeState());
+        await reconcile(makeState({currentChannelId: dm.id}));
+
+        expect(droppedIds(dispatch)).toEqual([dm.id]);
+        expect(hideDirectAndGroupChannels).not.toHaveBeenCalled();
+        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({dialogProps: {isConversation: true}}));
+    });
+
+    it('keeps a DM missing from the response while permission policies are off', async () => {
+        (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, deniedChannel]}));
+
+        await reconcile(makeState({permissionPolicies: false}));
 
         expect(droppedIds(dispatch)).toEqual([]);
-        expect(hideDirectAndGroupChannels).not.toHaveBeenCalled();
     });
 
     it('hides conversations when Read is denied', async () => {

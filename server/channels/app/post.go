@@ -3307,6 +3307,13 @@ func (a *App) GetPostIfAuthorized(rctx request.CTX, postID string, session *mode
 	// generic error without a policy evaluation. Nothing above bypasses this check, so
 	// every allowed path, the public-channel fallback included, still meets it.
 	if !a.HasChannelReadAccess(rctx, session.UserId, channel) {
+		// A rule about the conversation's other members gets its own error, as in
+		// Context.SetPermissionError, so the client doesn't treat it as a denial of
+		// every conversation.
+		if channel.IsGroupOrDirect() && !a.DirectAndGroupHidden(rctx, session.UserId) {
+			return nil, model.NewAppError("GetPostIfAuthorized", "api.channel.dm_gm_read_access.recipient_denied.app_error", nil,
+				"userId="+session.UserId+", channelId="+channel.Id, http.StatusForbidden), false
+		}
 		if channel.IsGroupOrDirect() {
 			return nil, model.NewAppError("GetPostIfAuthorized", "api.channel.dm_gm_read_access.abac_denied.app_error", nil,
 				"userId="+session.UserId+", channelId="+channel.Id, http.StatusForbidden), false

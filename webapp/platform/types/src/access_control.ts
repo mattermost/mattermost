@@ -131,6 +131,7 @@ export const ACCESS_CONTROL_SYSTEM_RESOURCE_ID = '';
 // those people only, never the session as a whole.
 export const ACCESS_CONTROL_DM_GM_RECIPIENT_DENIAL_ERROR_IDS: Record<string, string> = {
     'api.channel.dm_gm_start.recipient_denied.app_error': ACCESS_CONTROL_ACTION_DM_GM_START,
+    'api.channel.dm_gm_read_access.recipient_denied.app_error': ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS,
     'api.channel.dm_gm_write_access.recipient_denied.app_error': ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS,
 };
 

@@ -195,5 +195,17 @@ describe('components/ProfilePopoverOtherUserRow', () => {
 
             expect(screen.getByRole('button', {name: `Send message to ${baseProps.user.username}`})).toBeEnabled();
         });
+
+        test('should not offer an existing DM a Read rule about the person denies', () => {
+            const state = makeState({}, true);
+            state.entities.renderPermissions.byResource.permission = {
+                '': {dm_gm_read_access: {allowed: true, evaluated: true, depends_on_other_users: true, generation: 1}},
+                [`users:${baseProps.user.id}`]: {dm_gm_read_access: {allowed: false, evaluated: true, generation: 2}},
+            };
+
+            renderWithContext(<ProfilePopoverOtherUserRow {...baseProps}/>, state);
+
+            expect(screen.queryByText('Message')).not.toBeInTheDocument();
+        });
     });
 });

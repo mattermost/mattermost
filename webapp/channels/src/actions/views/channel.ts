@@ -4,7 +4,7 @@
 import type {AnyAction} from 'redux';
 import {batchActions} from 'redux-batched-actions';
 
-import {ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
+import {ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
 import type {UserAutocomplete} from '@mattermost/types/autocomplete';
 import type {Channel} from '@mattermost/types/channels';
 
@@ -18,7 +18,7 @@ import {
     getChannel as loadChannel,
 } from 'mattermost-redux/actions/channels';
 import * as PostActions from 'mattermost-redux/actions/posts';
-import {fetchDmGmDecisionWith} from 'mattermost-redux/actions/render_permissions';
+import {ensureDmGmDecisionsWith} from 'mattermost-redux/actions/render_permissions';
 import {selectTeam} from 'mattermost-redux/actions/teams';
 import {autocompleteUsers} from 'mattermost-redux/actions/users';
 import {Posts, RequestStatus} from 'mattermost-redux/constants';
@@ -37,7 +37,7 @@ import {
     hasDirectChannelWithUser,
 } from 'mattermost-redux/selectors/entities/channels';
 import {getMostRecentPostIdInChannel, getPost} from 'mattermost-redux/selectors/entities/posts';
-import {isDmGmStartDeniedForUsers, needsDmGmDecisionWith} from 'mattermost-redux/selectors/entities/render_permissions';
+import {isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 import {
     getCurrentRelativeTeamUrl,
     getCurrentTeam,
@@ -127,12 +127,12 @@ export function switchToChannel(channel: Channel & {userId?: string}): ActionFun
                 return {error: true};
             }
 
-            // A Start rule about the person picked is known only once asked for; without it the
-            // server would refuse with nothing to show the user.
+            // A rule about the person picked is known only once asked for: without Start the server
+            // would refuse with nothing to show the user, and without Read it would create a DM
+            // the user then couldn't open.
             const people = {other_user_ids: [user.id]};
-            if (!hasDirectChannelWithUser(state, user.id) && needsDmGmDecisionWith(state, ACCESS_CONTROL_ACTION_DM_GM_START, people)) {
-                await dispatch(fetchDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_START, people));
-            }
+            const actions = hasDirectChannelWithUser(state, user.id) ? [ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS] : [ACCESS_CONTROL_ACTION_DM_GM_START, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS];
+            await dispatch(ensureDmGmDecisionsWith(actions, people));
 
             // Unlike openDirectChannelToUserId, this also refuses an existing DM the user can't read.
             const current = getState();

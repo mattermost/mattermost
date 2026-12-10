@@ -1591,6 +1591,25 @@ func TestDMGMReadAccessBroadcastHook_Process(t *testing.T) {
 		assert.True(t, msg.IsRejected())
 		mockSuite.AssertNotCalled(t, "HasDirectAndGroupReadAccessForSession", mock.Anything, mock.Anything)
 	})
+
+	t.Run("evaluates with the connection's request session attributes", func(t *testing.T) {
+		mockSuite := &platform_mocks.SuiteIFace{}
+		mockSuite.On("HasDirectAndGroupReadAccessForSession", mock.Anything, mock.Anything).
+			Return(func(rctx request.CTX, _ string) bool {
+				return RequestSessionAttributes(rctx).ProxyDeviceID == "managed-device"
+			})
+		wc := &platform.WebConn{
+			UserId:                   userID,
+			Platform:                 &platform.PlatformService{},
+			Suite:                    mockSuite,
+			RequestSessionAttributes: &platform.RequestSessionAttributes{ProxyDeviceID: "managed-device"},
+		}
+		wc.SetSession(&model.Session{Id: model.NewId(), UserId: userID, Roles: model.SystemUserRoleId})
+
+		msg := makeMessage()
+		require.NoError(t, hook.Process(msg, wc, map[string]any{"channel_id": model.NewId()}))
+		assert.False(t, msg.IsRejected())
+	})
 }
 
 func TestOnlySessionBroadcastHook_Process(t *testing.T) {

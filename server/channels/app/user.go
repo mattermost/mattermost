@@ -9,9 +9,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -3325,10 +3327,34 @@ func (a *App) GetThreadForUser(rctx request.CTX, threadMembership *model.ThreadM
 }
 
 // sanitizeThreadResponse removes server-only data from a thread response before it is sent to clients.
-func (a *App) UpdateThreadsReadForUser(userID, teamID string, excludeDirect bool) *model.AppError {
-	nErr := a.Srv().Store().Thread().MarkAllAsReadByTeam(userID, teamID, excludeDirect)
+// UpdateThreadsReadForUser marks the user's threads in the team, and in their direct and
+// group messages, as read. A conversation the user may not read keeps its threads' read
+// state: all of them when one decision hides every conversation, and the denied ones when
+// a rule about the other members decides each conversation.
+func (a *App) UpdateThreadsReadForUser(rctx request.CTX, userID, teamID string) *model.AppError {
+	rctx = WithChannelAccessMemo(rctx)
+	scope := a.dmGmUserScope(rctx, userID, model.AccessControlPolicyActionDMGMReadAccess)
+
+	nErr := a.Srv().Store().Thread().MarkAllAsReadByTeam(userID, teamID, scope != dmGmAllowedEverywhere)
 	if nErr != nil {
 		return model.NewAppError("UpdateThreadsReadForUser", "app.user.update_threads_read_for_user.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
+	}
+
+	if scope == dmGmPerConversation {
+		user, err := a.Srv().Store().User().Get(rctx, userID)
+		if err != nil {
+			return model.NewAppError("UpdateThreadsReadForUser", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		// Lists every direct and group message the user belongs to, read or not: a thread can
+		// have unread replies in a conversation whose own counters are up to date.
+		_, _, times, err := a.Srv().Store().Channel().GetDirectMessagesWithUnreadAndMentions(rctx, userID, user.NotifyProps)
+		if err != nil {
+			return model.NewAppError("UpdateThreadsReadForUser", "app.channel.get_channels_by_team_with_unreads_and_with_mentions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		readable := a.FilterReadableConversationIDs(rctx, userID, slices.Collect(maps.Keys(times)))
+		if err = a.Srv().Store().Thread().MarkAllAsReadByChannels(userID, readable); err != nil {
+			return model.NewAppError("UpdateThreadsReadForUser", "app.thread.mark_all_as_read_by_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
 	}
 	message := model.NewWebSocketEvent(model.WebsocketEventThreadReadChanged, teamID, "", userID, nil, "")
 	a.Publish(message)

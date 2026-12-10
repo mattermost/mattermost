@@ -1066,6 +1066,25 @@ func TestDMGMReadAccessExcludesConversationsFromLists(t *testing.T) {
 	}
 }
 
+func TestDMGMChannelMembersStreamWithOnlyHiddenConversations(t *testing.T) {
+	f := setupDMGMListsAPI(t, false)
+	th := f.th
+	ctx := context.Background()
+
+	// A user on no team, whose only memberships are conversations.
+	loner := th.CreateUser(t)
+	_, appErr := th.App.GetOrCreateDirectChannel(th.Context, loner.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	client := th.CreateClient()
+	_, _, err := client.Login(ctx, loner.Email, loner.Password)
+	require.NoError(t, err)
+
+	members, resp, err := client.GetChannelMembersWithTeamData(ctx, loner.Id, -1, 0)
+	require.NoError(t, err, "every membership is hidden, so the stream is empty rather than missing")
+	CheckOKStatus(t, resp)
+	require.Empty(t, members)
+}
+
 func TestDMGMMarkAllThreadsReadLeavesHiddenConversations(t *testing.T) {
 	f := setupDMGMListsAPI(t, false)
 	th := f.th

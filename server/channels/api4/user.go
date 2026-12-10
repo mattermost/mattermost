@@ -3831,7 +3831,9 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 		if err != nil {
 			// If the page size was a perfect multiple of the total number of results,
 			// then the last query will always return zero results.
-			if fromChannelID != "" && err.Id == app.MissingChannelMemberError {
+			// The same holds for the first query when every membership is a hidden
+			// conversation: the stream is then empty, not missing.
+			if (fromChannelID != "" || hidden) && err.Id == app.MissingChannelMemberError {
 				break
 			}
 			c.Err = err
@@ -4291,8 +4293,7 @@ func updateReadStateAllThreadsByUser(c *Context, w http.ResponseWriter, r *http.
 		return
 	}
 
-	// A hidden conversation's threads keep their read state.
-	err := c.App.UpdateThreadsReadForUser(c.Params.UserId, c.Params.TeamId, c.App.DirectAndGroupHidden(c.AppContext, c.Params.UserId))
+	err := c.App.UpdateThreadsReadForUser(c.AppContext, c.Params.UserId, c.Params.TeamId)
 	if err != nil {
 		c.Err = err
 		return

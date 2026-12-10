@@ -779,9 +779,10 @@ func useDMGMReadAccessHook(message *model.WebSocketEvent, channelID string) {
 
 func (h *dmGmReadAccessBroadcastHook) Process(msg *platform.HookedWebSocketEvent, webConn *platform.WebConn, args map[string]any) error {
 	// A rule may reference the session's device or network, so the evaluation needs
-	// this connection's session; without one there is nothing to evaluate.
-	session := webConn.GetSession()
-	if session == nil {
+	// this connection's session and request attributes; without a session there is
+	// nothing to evaluate.
+	rctx, ok := webConnSessionContext(webConn)
+	if !ok {
 		msg.Reject()
 		return nil
 	}
@@ -790,7 +791,6 @@ func (h *dmGmReadAccessBroadcastHook) Process(msg *platform.HookedWebSocketEvent
 	// event about several conversations.
 	channelID, _ := getTypedArg[string](args, "channel_id")
 
-	rctx := request.EmptyContext(webConn.Platform.Log()).WithSession(session)
 	if !webConn.Suite.HasDirectAndGroupReadAccessForSession(rctx, channelID) {
 		msg.Reject()
 	}

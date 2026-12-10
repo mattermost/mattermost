@@ -4,6 +4,7 @@
 import {defineMessage} from 'react-intl';
 import {batchActions} from 'redux-batched-actions';
 
+import {ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
 import type {Channel} from '@mattermost/types/channels';
 import type {ServerError} from '@mattermost/types/errors';
 import type {UserProfile} from '@mattermost/types/users';
@@ -11,8 +12,9 @@ import type {UserProfile} from '@mattermost/types/users';
 import {PreferenceTypes} from 'mattermost-redux/action_types';
 import * as ChannelActions from 'mattermost-redux/actions/channels';
 import {savePreferences} from 'mattermost-redux/actions/preferences';
+import {ensureDmGmDecisionsWith} from 'mattermost-redux/actions/render_permissions';
 import {getChannelByName, getUnreadChannelIds, getChannel} from 'mattermost-redux/selectors/entities/channels';
-import {canStartDmGm} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDeniedWith, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 import {getCurrentTeamUrl, getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
@@ -30,6 +32,9 @@ export const START_DENIED_ERROR: ServerError = {message: 'A permission policy pr
 
 // Returned instead when a rule about the people picked, rather than the user, refuses it.
 export const START_DENIED_FOR_USERS_ERROR: ServerError = {message: 'A permission policy prevents starting a direct message with these people.'};
+
+// Returned when a rule about the people in a conversation keeps the user from reading it.
+export const READ_DENIED_FOR_USERS_ERROR: ServerError = {message: 'A permission policy prevents opening a direct message with these people.'};
 
 // Shown where the user picks people to message when that would start a conversation.
 export const startDeniedMessage = defineMessage({
@@ -50,14 +55,24 @@ export function openDirectChannelToUserId(userId: UserProfile['id']): ActionFunc
         const channelName = getDirectChannelName(currentUserId, userId);
         const channel = getChannelByName(state, channelName);
 
+        // A rule about the person may decide, and is known only once asked for.
+        const decisions = channel ? [ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS] : [ACCESS_CONTROL_ACTION_DM_GM_START, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS];
+        await dispatch(ensureDmGmDecisionsWith(decisions, {other_user_ids: [userId]}));
+        const current = getState();
+
         if (!channel) {
             // Checked here rather than left to the server, which would create the DM when only
             // Read is denied: one the user then couldn't see.
-            if (!canStartDmGm(state, [userId])) {
-                return {error: START_DENIED_ERROR};
+            if (!canStartDmGm(current, [userId])) {
+                return {error: isDmGmStartDeniedForUsers(current, [userId]) ? START_DENIED_FOR_USERS_ERROR : START_DENIED_ERROR};
             }
 
             return dispatch(ChannelActions.createDirectChannel(currentUserId, userId));
+        }
+
+        // A cached DM opens without the server, so a Read rule about the person is checked here.
+        if (isDmGmReadDeniedWith(current, [userId])) {
+            return {error: READ_DENIED_FOR_USERS_ERROR};
         }
 
         const now = Date.now();
@@ -91,6 +106,13 @@ export function openDirectChannelToUserId(userId: UserProfile['id']): ActionFunc
 
 export function openGroupChannelToUserIds(userIds: Array<UserProfile['id']>): ActionFuncAsync<Channel> {
     return async (dispatch, getState) => {
+        // The server creates or reopens a GM whatever a Read rule about its members says, which
+        // would leave the user with one they couldn't open.
+        await dispatch(ensureDmGmDecisionsWith([ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS], {other_user_ids: userIds}));
+        if (isDmGmReadDeniedWith(getState(), userIds)) {
+            return {error: READ_DENIED_FOR_USERS_ERROR};
+        }
+
         const result = await dispatch(ChannelActions.createGroupChannel(userIds));
 
         if (result.error) {
