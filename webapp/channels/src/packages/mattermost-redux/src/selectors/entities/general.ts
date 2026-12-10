@@ -16,6 +16,11 @@ export function getConfig(state: GlobalState): Partial<ClientConfig> {
     return state.entities.general.config;
 }
 
+// This window's color scheme, independent of whether the account syncs its theme.
+export function getSystemDarkMode(state: GlobalState): boolean {
+    return state.entities.general.systemDarkMode === true;
+}
+
 /**
  * Safely get value of a specific or known FeatureFlag
  */

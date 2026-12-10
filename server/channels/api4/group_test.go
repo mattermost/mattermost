@@ -2912,6 +2912,22 @@ func TestAddMembersToGroup(t *testing.T) {
 		require.Contains(t, err.Error(), fmt.Sprintf(`User with username "%s" could not be found.`, nonExistentID))
 	})
 
+	t.Run("duplicate user IDs returns bad request", func(t *testing.T) {
+		group, users := setup(t)
+
+		duplicateMembers := &model.GroupModifyMembers{
+			UserIds: []string{users[0].Id, users[1].Id, users[0].Id},
+		}
+
+		_, response, err := th.SystemAdminClient.UpsertGroupMembers(context.Background(), group.Id, duplicateMembers)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, response)
+
+		count, countErr := th.App.GetGroupMemberCount(group.Id, nil)
+		require.Nil(t, countErr)
+		require.Equal(t, int64(0), count)
+	})
+
 	t.Run("ldap group rejects adding members", func(t *testing.T) {
 		_, users := setup(t)
 

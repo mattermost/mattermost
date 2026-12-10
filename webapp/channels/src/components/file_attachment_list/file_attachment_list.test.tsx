@@ -199,6 +199,42 @@ describe('FileAttachmentList', () => {
         expect(fileAttachments[2]?.textContent?.includes('image_3.png')).toBe(true);
     });
 
+    describe('an empty image', () => {
+        const emptyImage = TestHelper.getFileInfoMock({id: 'empty_id', name: 'empty.png', extension: 'png', size: 0, has_preview_image: false, width: 0, height: 0, create_at: 1, delete_at: 0, post_id: post.id});
+        const photo = TestHelper.getFileInfoMock({id: 'photo_id', name: 'photo.jpg', extension: 'jpg', create_at: 2, delete_at: 0, post_id: post.id});
+
+        const stateWithFiles = (files: typeof fileInfos) => ({
+            ...defaultState,
+            entities: {
+                ...defaultState.entities,
+                files: {
+                    files: Object.fromEntries(files.map((f) => [f.id, f])),
+                    fileIdsByPostId: {post_id: files.map((f) => f.id)},
+                },
+            },
+        } as unknown as GlobalState);
+
+        test('should show file cards instead of a gallery with a broken tile when posted with other images', () => {
+            const props = {...baseProps, fileCount: 2, post: {...post, file_ids: [emptyImage.id, photo.id]}};
+            const {container} = renderWithContext(<FileAttachmentList {...props}/>, stateWithFiles([emptyImage, photo]));
+
+            expect(container.querySelector('[data-testid="media-gallery-tile"]')).not.toBeInTheDocument();
+            const cards = screen.getByTestId('fileAttachmentList').querySelectorAll('.post-image__column');
+            expect(cards.length).toBe(2);
+            expect(cards[0]).toHaveTextContent('empty.png');
+            expect(cards[1]).toHaveTextContent('photo.jpg');
+            expect(cards[0].querySelector('[style*="/api/v4/files/"]')).not.toBeInTheDocument();
+        });
+
+        test('should not offer a download of a lone empty image where downloads are disabled', () => {
+            const props = {...baseProps, fileCount: 1, disableDownload: true, post: {...post, file_ids: [emptyImage.id]}};
+            const {container} = renderWithContext(<FileAttachmentList {...props}/>, stateWithFiles([emptyImage]));
+
+            expect(container.querySelector('.post-image__name')).toHaveTextContent('empty.png');
+            expect(screen.queryByRole('link', {name: 'download'})).not.toBeInTheDocument();
+        });
+    });
+
     test('should render file list in edit history RHS', () => {
         const fileInfo1 = TestHelper.getFileInfoMock({id: 'file_id_1', name: 'image_1.png', extension: 'png', create_at: 1, delete_at: 4});
         const fileInfo2 = TestHelper.getFileInfoMock({id: 'file_id_2', name: 'image_2.png', extension: 'png', create_at: 2, delete_at: 4});

@@ -15,7 +15,9 @@ import * as TIMEOUTS from '@/fixtures/timeouts';
 describe('Settings > Display > Theme > Save', () => {
     before(() => {
         // # Login as new user and visit off-topic
-        cy.apiInitSetup({loginAfter: true}).then(({offTopicUrl}) => {
+        cy.apiInitSetup({loginAfter: true}).then(({user, offTopicUrl}) => {
+            // # Turn off OS appearance sync, which new users get, so the saved theme is shown
+            cy.apiSaveUserPreference([{user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'}]);
             cy.visit(offTopicUrl);
         });
     });
@@ -29,6 +31,7 @@ describe('Settings > Display > Theme > Save', () => {
         cy.get('#themeTitle', {timeout: TIMEOUTS.TWO_SEC}).should('be.visible').click();
 
         // # Change to dark theme
+        cy.get('#syncWithOSAppearance').uncheck({force: true});
         cy.get('#premadeThemeIndigo').should('not.have.class', 'active').click();
         cy.get('#premadeThemeIndigo').should('have.class', 'active');
 

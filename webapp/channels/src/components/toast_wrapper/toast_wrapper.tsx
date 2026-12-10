@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
-import type {IntlShape, WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {Preferences} from 'mattermost-redux/constants';
@@ -18,6 +18,8 @@ import Toast from 'components/toast/toast';
 import {getHistory} from 'utils/browser_history';
 import Constants from 'utils/constants';
 import {isToday} from 'utils/datetime';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {isKeyPressed} from 'utils/keyboard';
 import {isChannelPopoutWindow} from 'utils/popouts/popout_windows';
 import {isIdNotPost} from 'utils/post_utils';

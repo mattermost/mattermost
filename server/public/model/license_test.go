@@ -19,8 +19,6 @@ func TestLicenseSkuDisplayName(t *testing.T) {
 		gov  bool
 		want string
 	}{
-		{LicenseShortSkuE20, false, "Enterprise E20"},
-		{LicenseShortSkuE10, false, "Enterprise E10"},
 		{LicenseShortSkuProfessional, false, "Professional"},
 		{"starter", false, "Starter"},
 		{LicenseShortSkuEnterprise, false, "Enterprise"},
@@ -720,20 +718,6 @@ func TestMinimumProfessionalLicense(t *testing.T) {
 			true,
 		},
 		{
-			"E10 license",
-			&License{
-				SkuShortName: LicenseShortSkuE10,
-			},
-			false,
-		},
-		{
-			"E20 license",
-			&License{
-				SkuShortName: LicenseShortSkuE20,
-			},
-			false,
-		},
-		{
 			"unknown license",
 			&License{
 				SkuShortName: "unknown",
@@ -782,20 +766,6 @@ func TestMinimumEnterpriseLicense(t *testing.T) {
 			true,
 		},
 		{
-			"E10 license",
-			&License{
-				SkuShortName: LicenseShortSkuE10,
-			},
-			false,
-		},
-		{
-			"E20 license",
-			&License{
-				SkuShortName: LicenseShortSkuE20,
-			},
-			false,
-		},
-		{
 			"unknown license",
 			&License{
 				SkuShortName: "unknown",
@@ -842,20 +812,6 @@ func TestMinimumEnterpriseAdvancedLicense(t *testing.T) {
 				SkuShortName: LicenseShortSkuEnterpriseAdvanced,
 			},
 			true,
-		},
-		{
-			"E10 license",
-			&License{
-				SkuShortName: LicenseShortSkuE10,
-			},
-			false,
-		},
-		{
-			"E20 license",
-			&License{
-				SkuShortName: LicenseShortSkuE20,
-			},
-			false,
 		},
 		{
 			"unknown license",
