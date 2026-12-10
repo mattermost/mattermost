@@ -14831,6 +14831,10 @@
     "translation": "Це значення недопустиме для цього поля."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Це значення можна встановити лише під час створення об'єкта."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Це значення було змінено, поки зберігалася ваша зміна. Перезавантажте його та спробуйте ще раз."
   },

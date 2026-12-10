@@ -14793,6 +14793,10 @@
     "translation": "Ez az érték nem engedélyezett ennél a mezőnél."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Ez az érték csak az objektum létrehozásakor állítható be."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Ez az érték megváltozott az Ön módosításának mentése közben. Töltse be újra, majd próbálja meg ismét."
   },

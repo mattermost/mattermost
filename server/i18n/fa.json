@@ -14797,6 +14797,10 @@
     "translation": "این مقدار برای این فیلد مجاز نیست."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "این مقدار فقط هنگام ایجاد شیء قابل تنظیم است."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "این مقدار هنگام ذخیره تغییر شما تغییر کرد. آن را دوباره بارگیری کنید و دوباره تلاش کنید."
   },

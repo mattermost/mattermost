@@ -14809,6 +14809,10 @@
     "translation": "Тази стойност не е разрешена за това поле."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Тази стойност може да бъде зададена само при създаването на обекта."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Тази стойност беше променена, докато промяната ви се записваше. Презаредете я и опитайте отново."
   },

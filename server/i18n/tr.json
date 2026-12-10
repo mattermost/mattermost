@@ -14812,6 +14812,10 @@
     "translation": "Bu alan için bu değere izin verilmiyor."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Bu değer yalnızca nesne oluşturulurken ayarlanabilir."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Değişikliğiniz kaydedilirken bu değer değiştirildi. Değeri yeniden yükleyip yeniden deneyin."
   },
