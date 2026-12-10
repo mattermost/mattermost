@@ -11,7 +11,7 @@ import type {Post} from '@mattermost/types/posts';
 import type {UserProfile} from '@mattermost/types/users';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
-import {PostTypes, SearchTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, PostTypes, SearchTypes} from 'mattermost-redux/action_types';
 import * as SearchActions from 'mattermost-redux/actions/search';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 
@@ -282,6 +282,32 @@ describe('rhs view actions', () => {
 
             const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
             realStore.dispatch({type: PostTypes.RECEIVED_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
+        test('keeps the thread the user opened while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ActionTypes.SELECT_POST, postId: olderRoot.id, channelId, timestamp: 1});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe(olderRoot.id);
+        });
+
+        test('opens nothing when the user switches channels while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ChannelTypes.SELECT_CHANNEL, data: 'other_channel'});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
             await jest.advanceTimersByTimeAsync(100);
 
             expect(await promise).toEqual({data: false});

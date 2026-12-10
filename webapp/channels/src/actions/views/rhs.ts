@@ -166,8 +166,13 @@ export function replyToLatestPostInChannel(channelId: string): ActionFuncAsync<b
     return async (dispatch, getState) => {
         const newestPostId = getPostIdsInChannel(getState(), channelId)?.[0];
         if (newestPostId && isPostPending(getPost(getState(), newestPostId))) {
+            const startingChannelId = getCurrentChannelId(getState());
+            const startingSelectedPostId = getSelectedPostId(getState());
+
             const confirmed = await waitForPendingPostToBeConfirmed(getState, newestPostId);
-            if (!confirmed) {
+
+            const userNavigatedAway = getCurrentChannelId(getState()) !== startingChannelId || getSelectedPostId(getState()) !== startingSelectedPostId;
+            if (!confirmed || userNavigatedAway) {
                 return {data: false};
             }
         }
