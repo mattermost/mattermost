@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -35,25 +36,56 @@ func TestDownloadFromURL(t *testing.T) {
 	})
 
 	mux.HandleFunc("/fails-forever", func(w http.ResponseWriter, r *http.Request) {
+		retries++
 		http.Error(w, "This would fail forever", http.StatusInternalServerError)
+	})
+
+	mux.HandleFunc("/not-found", func(w http.ResponseWriter, r *http.Request) {
+		retries++
+		http.NotFound(w, r)
+	})
+
+	mux.HandleFunc("/rate-limited-then-succeeds", func(w http.ResponseWriter, r *http.Request) {
+		if retries < 1 {
+			retries++
+			http.Error(w, "Slow down", http.StatusTooManyRequests)
+			return
+		}
+
+		_, _ = w.Write([]byte("Your request is successful."))
 	})
 
 	testServer := httptest.NewServer(mux)
 
 	tests := []struct {
-		name        string
-		downloadURL string
-		wantErr     bool
+		name            string
+		downloadURL     string
+		wantErr         bool
+		expectedRetries int
 	}{
 		{
-			name:        "Should succeed after two retries",
-			downloadURL: fmt.Sprintf("%s/succeeds-after-retry", testServer.URL),
-			wantErr:     false,
+			name:            "Should succeed after two retries",
+			downloadURL:     fmt.Sprintf("%s/succeeds-after-retry", testServer.URL),
+			wantErr:         false,
+			expectedRetries: 2,
 		},
 		{
-			name:        "Should not retry forever",
-			downloadURL: fmt.Sprintf("%s/fails-forever", testServer.URL),
-			wantErr:     true,
+			name:            "Should not retry forever",
+			downloadURL:     fmt.Sprintf("%s/fails-forever", testServer.URL),
+			wantErr:         true,
+			expectedRetries: 6,
+		},
+		{
+			name:            "Should not retry a client error",
+			downloadURL:     fmt.Sprintf("%s/not-found", testServer.URL),
+			wantErr:         true,
+			expectedRetries: 1,
+		},
+		{
+			name:            "Should retry when rate limited",
+			downloadURL:     fmt.Sprintf("%s/rate-limited-then-succeeds", testServer.URL),
+			wantErr:         false,
+			expectedRetries: 1,
 		},
 	}
 
@@ -67,6 +99,7 @@ func TestDownloadFromURL(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 			}
+			assert.Equal(t, tt.expectedRetries, retries)
 		})
 	}
 }

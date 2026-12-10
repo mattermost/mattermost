@@ -49,16 +49,22 @@ func (s *Server) downloadFromURL(downloadURL string) ([]byte, error) {
 			return errors.Wrapf(err, "failed to fetch from %s", downloadURL)
 		}
 
-		if !(resp.StatusCode >= 200 && resp.StatusCode < 300) {
-			_, _ = io.Copy(io.Discard, resp.Body)
-			_ = resp.Body.Close()
-			return errors.Errorf("failed to fetch from %s", downloadURL)
+		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+			return nil
 		}
 
-		return nil
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+
+		statusErr := errors.Errorf("failed to fetch from %s: status %d", downloadURL, resp.StatusCode)
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests {
+			return utils.Permanent(statusErr)
+		}
+
+		return statusErr
 	})
 	if err != nil {
-		return nil, errors.Wrap(err, "download failed after multiple retries.")
+		return nil, errors.Wrap(err, "download failed")
 	}
 
 	defer resp.Body.Close()
