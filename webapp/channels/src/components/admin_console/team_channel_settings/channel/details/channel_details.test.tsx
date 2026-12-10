@@ -7,6 +7,8 @@ import type {Channel} from '@mattermost/types/channels';
 import type {Group} from '@mattermost/types/groups';
 import type {Scheme} from '@mattermost/types/schemes';
 
+import type {ActionResult} from 'mattermost-redux/types/actions';
+
 import useRequiredChannelAttributesToAsk from 'components/common/hooks/useRequiredChannelAttributesToAsk';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
@@ -603,22 +605,28 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
 
     describe('archived channels', () => {
         const renderDetails = (channel: Channel & {team_name: string}, overrides: Partial<typeof actions> = {}) => {
+            let rerender: (ui: React.ReactElement) => void = () => {};
             const mocks = {
-                updateChannelPrivacy: jest.fn().mockResolvedValue({data: {}}),
+
+                // Like the real action, a successful change updates the channel the page is given.
+                updateChannelPrivacy: jest.fn(async (channelId: string, privacy: string) => {
+                    rerender(details({...channel, type: privacy as Channel['type']}));
+                    return {data: {}};
+                }),
                 deleteChannel: jest.fn().mockResolvedValue({data: true}),
                 unarchiveChannel: jest.fn().mockResolvedValue({data: true}),
                 patchChannel: jest.fn().mockResolvedValue({data: {}}),
                 ...overrides,
             };
-            renderWithContext(
+            const details = (current: Channel & {team_name: string}) => (
                 <ChannelDetails
                     teamScheme={teamScheme}
                     groups={groups}
                     team={team}
                     totalGroups={groups.length}
                     actions={{...actions, ...mocks}}
-                    channel={channel}
-                    channelID={channel.id}
+                    channel={current}
+                    channelID={current.id}
                     allGroups={allGroups}
                     channelPermissions={[]}
                     guestAccountsEnabled={true}
@@ -626,8 +634,9 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
                     channelGroupsEnabled={false}
                     abacSupported={false}
                     isDisabled={false}
-                />,
+                />
             );
+            ({rerender} = renderWithContext(details(channel)));
             return mocks;
         };
 
@@ -688,6 +697,36 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
 
             await waitFor(() => expect(deleteChannel).toHaveBeenCalledTimes(2));
             expect(updateChannelPrivacy).toHaveBeenCalledTimes(1);
+        });
+
+        test('keeps a privacy change made while the archive is saving', async () => {
+            let failArchive: (result: ActionResult) => void = () => {};
+            const deleteChannel = jest.fn().
+                mockReturnValueOnce(new Promise((resolve) => {
+                    failArchive = resolve;
+                })).
+                mockResolvedValueOnce({data: true});
+            const {updateChannelPrivacy} = renderDetails(testChannel, {deleteChannel});
+
+            await userEvent.click(screen.getByRole('button', {name: 'Private'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+            await waitFor(() => expect(deleteChannel).toHaveBeenCalledTimes(1));
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+            await userEvent.click(screen.getByRole('button', {name: 'Public'}));
+            failArchive({error: {message: 'archive failed'}});
+            expect(await screen.findByText('archive failed')).toBeInTheDocument();
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+
+            await waitFor(() => expect(deleteChannel).toHaveBeenCalledTimes(2));
+            expect(updateChannelPrivacy).toHaveBeenCalledTimes(2);
+            expect(updateChannelPrivacy).toHaveBeenLastCalledWith(testChannel.id, 'O');
+            expect(updateChannelPrivacy.mock.invocationCallOrder[1]).toBeLessThan(deleteChannel.mock.invocationCallOrder[1]);
         });
     });
 });

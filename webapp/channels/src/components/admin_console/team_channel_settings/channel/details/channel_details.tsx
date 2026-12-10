@@ -574,12 +574,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         // Only the privacy of an archived channel can change, so archiving
         // drops every other pending change.
         if (this.state.isLocalArchived) {
-            let privacyApplied = false;
-            let result: ActionResult = {data: true};
-            if (isPrivacyChanging) {
-                result = await this.updatePrivacy(channel.id);
-                privacyApplied = !('error' in result);
-            }
+            let result: ActionResult = isPrivacyChanging ? await this.updatePrivacy(channel.id) : {data: true};
             if (!('error' in result) && this.channelToBeArchived()) {
                 result = await actions.deleteChannel(channel.id);
             }
@@ -587,7 +582,10 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 serverError = <FormError error={result.error.message}/>;
                 saveNeeded = true;
             }
-            this.setState({serverError, saving: false, saveNeeded, isPrivacyChanging: isPrivacyChanging && !privacyApplied, usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}}, () => {
+
+            // Compare the latest selection with the stored type: an applied change
+            // isn't sent again, and one made while saving stays pending.
+            this.setState((state, props) => ({serverError, saving: false, saveNeeded, isPrivacyChanging: state.isPublic !== (props.channel?.type === Constants.OPEN_CHANNEL), usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}}), () => {
                 actions.setNavigationBlocked(saveNeeded);
                 if (!saveNeeded) {
                     getHistory().push('/admin_console/user_management/channels');
