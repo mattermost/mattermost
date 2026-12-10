@@ -88,7 +88,7 @@ func add(t *testing.T, bi esutil.BulkIndexer, retrier *common.BulkRetrier, actio
 		Index:      "posts",
 		Action:     action,
 		DocumentID: id,
-		OnFailure:  onBulkFailure(retrier),
+		OnFailure:  onBulkFailure(retrier, common.NewBulkFailureTracker("test", mlog.CreateConsoleTestLogger(t), nil)),
 	}
 	if action == "index" {
 		item.Body = strings.NewReader(`{}`)
@@ -104,7 +104,7 @@ func closeInTime(t *testing.T, bi esutil.BulkIndexer, retrier *common.BulkRetrie
 	}
 	done := make(chan result, 1)
 	go func() {
-		failed, err := closeBulk(bi, retrier, mlog.CreateConsoleTestLogger(t))
+		failed, err := closeBulk(bi, retrier, common.NewBulkFailureTracker("test", mlog.CreateConsoleTestLogger(t), nil), mlog.CreateConsoleTestLogger(t))
 		done <- result{failed, err}
 	}()
 	select {

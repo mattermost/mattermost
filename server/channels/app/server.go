@@ -1289,11 +1289,15 @@ func (s *Server) Start() error {
 	// Creating a logger for logging errors from http.Server at error level
 	errStdLog := s.Log().With(mlog.String("source", "httpserver")).StdLogger(mlog.LvlError)
 
+	readTimeout := time.Duration(*s.platform.Config().ServiceSettings.ReadTimeout) * time.Second
+	writeTimeout := time.Duration(*s.platform.Config().ServiceSettings.WriteTimeout) * time.Second
+	idleTimeout := time.Duration(*s.platform.Config().ServiceSettings.IdleTimeout) * time.Second
+
 	s.Server = &http.Server{
 		Handler:      handler,
-		ReadTimeout:  time.Duration(*s.platform.Config().ServiceSettings.ReadTimeout) * time.Second,
-		WriteTimeout: time.Duration(*s.platform.Config().ServiceSettings.WriteTimeout) * time.Second,
-		IdleTimeout:  time.Duration(*s.platform.Config().ServiceSettings.IdleTimeout) * time.Second,
+		ReadTimeout:  readTimeout,
+		WriteTimeout: writeTimeout,
+		IdleTimeout:  idleTimeout,
 		ErrorLog:     errStdLog,
 	}
 
@@ -1327,9 +1331,12 @@ func (s *Server) Start() error {
 
 			if *s.platform.Config().ServiceSettings.UseLetsEncrypt {
 				server := &http.Server{
-					Addr:     httpListenAddress,
-					Handler:  limitURLLength(s.maximumURLLength, renderURLTooLongText, m.HTTPHandler(nil)),
-					ErrorLog: s.Log().With(mlog.String("source", "le_forwarder_server")).StdLogger(mlog.LvlError),
+					Addr:         httpListenAddress,
+					Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, m.HTTPHandler(nil)),
+					ReadTimeout:  readTimeout,
+					WriteTimeout: writeTimeout,
+					IdleTimeout:  idleTimeout,
+					ErrorLog:     s.Log().With(mlog.String("source", "le_forwarder_server")).StdLogger(mlog.LvlError),
 				}
 				go func() {
 					if err := server.ListenAndServe(); err != nil {
@@ -1346,8 +1353,11 @@ func (s *Server) Start() error {
 					defer redirectListener.Close()
 
 					server := &http.Server{
-						Handler:  limitURLLength(s.maximumURLLength, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect)),
-						ErrorLog: s.Log().With(mlog.String("source", "forwarder_server")).StdLogger(mlog.LvlError),
+						Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect)),
+						ReadTimeout:  readTimeout,
+						WriteTimeout: writeTimeout,
+						IdleTimeout:  idleTimeout,
+						ErrorLog:     s.Log().With(mlog.String("source", "forwarder_server")).StdLogger(mlog.LvlError),
 					}
 					if err := server.Serve(redirectListener); err != nil {
 						mlog.Error("Failed to serve redirect from port 80 to 443", mlog.Err(err))
