@@ -11,7 +11,7 @@ import type {Post} from '@mattermost/types/posts';
 import type {UserProfile} from '@mattermost/types/users';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
-import {SearchTypes} from 'mattermost-redux/action_types';
+import {PostTypes, SearchTypes} from 'mattermost-redux/action_types';
 import * as SearchActions from 'mattermost-redux/actions/search';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 
@@ -43,7 +43,10 @@ import {
     openShowEditHistory,
     updateSearchTeam,
     updateMentionFilters,
+    replyToLatestPostInChannel,
 } from 'actions/views/rhs';
+import {getSelectedPostId} from 'selectors/rhs';
+import configureStore from 'store';
 
 import mockStore from 'tests/test_store';
 import {ActionTypes, RHSStates, Constants} from 'utils/constants';
@@ -205,6 +208,98 @@ describe('rhs view actions', () => {
 
                 expect(store.getActions()[0]).toEqual(action);
             });
+        });
+    });
+
+    describe('replyToLatestPostInChannel', () => {
+        const channelId = 'channel1';
+        const olderRoot = TestHelper.getPostMock({id: 'older_root', type: '', channel_id: channelId, user_id: currentUserId, create_at: 1000});
+        const pendingPostId = `${currentUserId}:2000`;
+        const pendingRoot = TestHelper.getPostMock({id: pendingPostId, pending_post_id: pendingPostId, type: '', channel_id: channelId, user_id: currentUserId, create_at: 2000});
+        const confirmedRoot = {...pendingRoot, id: 'confirmed_root'};
+
+        function setupStore() {
+            const realStore = configureStore({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        posts: {[olderRoot.id]: olderRoot},
+                        postsInChannel: {[channelId]: [{order: [olderRoot.id], recent: true}]},
+                        postsInThread: {},
+                    },
+                },
+            });
+            realStore.dispatch({type: PostTypes.RECEIVED_NEW_POST, data: pendingRoot, features: {crtEnabled: false}});
+            return realStore;
+        }
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('opens a confirmed newest root from another user immediately', async () => {
+            const receivedRoot = TestHelper.getPostMock({id: 'received_root', type: '', channel_id: channelId, user_id: 'other_user', create_at: 3000});
+            const realStore = configureStore({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        posts: {[olderRoot.id]: olderRoot, [receivedRoot.id]: receivedRoot},
+                        postsInChannel: {[channelId]: [{order: [receivedRoot.id, olderRoot.id], recent: true}]},
+                        postsInThread: {},
+                    },
+                },
+            });
+
+            const result = await realStore.dispatch(replyToLatestPostInChannel(channelId));
+
+            expect(result).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(receivedRoot.id);
+        });
+
+        test('waits for a pending newest root to be confirmed instead of opening the previous root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(confirmedRoot.id);
+        });
+
+        test('opens nothing when the pending newest root fails', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
+        test('opens nothing when the pending newest root is not confirmed before the timeout', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(5000);
+
+            expect(await promise).toEqual({data: false});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
         });
     });
 
