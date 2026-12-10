@@ -359,11 +359,6 @@ export async function getTeamRedirectChannelIfIsAccesible(user: UserProfile, tea
     return null;
 }
 
-async function joinTeamDefaultChannel(user: UserProfile, team: Team) {
-    const {data} = await dispatch(joinChannel(user.id, team.id, '', General.DEFAULT_CHANNEL));
-    return data?.channel ?? null;
-}
-
 function historyPushWithQueryParams(path: string, queryParams?: URLSearchParams) {
     if (queryParams) {
         getHistory().push({
@@ -373,6 +368,11 @@ function historyPushWithQueryParams(path: string, queryParams?: URLSearchParams)
     } else {
         getHistory().push(path);
     }
+}
+
+function redirectToChannel(team: Team, channel: Channel, searchParams?: URLSearchParams) {
+    dispatch(selectChannel(channel.id));
+    historyPushWithQueryParams(`/${team.name}/channels/${channel.name}`, searchParams);
 }
 
 export async function redirectUserToDefaultTeam(searchParams?: URLSearchParams) {
@@ -421,8 +421,7 @@ export async function redirectUserToDefaultTeam(searchParams?: URLSearchParams) 
             if (isScheduledPostsEnabled(state)) {
                 dispatch(fetchTeamScheduledPosts(team.id, true));
             }
-            dispatch(selectChannel(channel.id));
-            historyPushWithQueryParams(`/${team.name}/channels/${channel.name}`, searchParams);
+            redirectToChannel(team, channel, searchParams);
             return;
         }
     }
@@ -433,8 +432,7 @@ export async function redirectUserToDefaultTeam(searchParams?: URLSearchParams) 
         // This should execute async behavior in a pretty limited set of situations, so shouldn't be a problem
         const channel = await getTeamRedirectChannelIfIsAccesible(user, myTeam); // eslint-disable-line no-await-in-loop
         if (channel) {
-            dispatch(selectChannel(channel.id));
-            historyPushWithQueryParams(`/${myTeam.name}/channels/${channel.name}`, searchParams);
+            redirectToChannel(myTeam, channel, searchParams);
             return;
         }
     }
@@ -444,10 +442,9 @@ export async function redirectUserToDefaultTeam(searchParams?: URLSearchParams) 
     const previousTeam = myTeams.find((myTeam) => myTeam.id === teamId);
     const teamsToJoin = previousTeam ? [previousTeam, ...myTeams.filter((myTeam) => myTeam !== previousTeam)] : myTeams;
     for (const teamToJoin of teamsToJoin) {
-        const channel = await joinTeamDefaultChannel(user, teamToJoin); // eslint-disable-line no-await-in-loop
-        if (channel) {
-            dispatch(selectChannel(channel.id));
-            historyPushWithQueryParams(`/${teamToJoin.name}/channels/${channel.name}`, searchParams);
+        const {data} = await dispatch(joinChannel(user.id, teamToJoin.id, '', General.DEFAULT_CHANNEL)); // eslint-disable-line no-await-in-loop
+        if (data) {
+            redirectToChannel(teamToJoin, data.channel, searchParams);
             return;
         }
     }

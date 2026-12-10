@@ -301,12 +301,12 @@ describe('actions/global_actions', () => {
                     persist();
             }
 
-            function mockJoin(teamId: string, status: number) {
+            function mockJoin(teamId: string, status: number, getStatus = 200) {
                 const channel = townSquare(teamId);
                 nock(Client4.getBaseRoute()).
                     get(`/teams/${teamId}/channels/name/${General.DEFAULT_CHANNEL}`).
                     query(true).
-                    reply(200, channel);
+                    reply(getStatus, getStatus === 200 ? channel : {id: 'api.context.server_error', status_code: getStatus});
                 return nock(Client4.getBaseRoute()).
                     post(`/channels/${channel.id}/members`).
                     reply(status, status === 201 ? townSquareMember(teamId) : {id: 'api.context.permissions.app_error', status_code: status});
@@ -385,13 +385,7 @@ describe('actions/global_actions', () => {
 
             it('should not join the default channel of a team when it cannot be read', async () => {
                 const store = setUpStore();
-                nock(Client4.getBaseRoute()).
-                    get(`/teams/team2/channels/name/${General.DEFAULT_CHANNEL}`).
-                    query(true).
-                    reply(500, {id: 'api.context.server_error', status_code: 500});
-                const team2Join = nock(Client4.getBaseRoute()).
-                    post(`/channels/${townSquare('team2').id}/members`).
-                    reply(201, townSquareMember('team2'));
+                const team2Join = mockJoin('team2', 201, 500);
                 const team1Join = mockJoin('team1', 201);
 
                 await redirectUserToDefaultTeam();
