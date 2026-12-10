@@ -8332,10 +8332,6 @@ func TestPatchPropertyValuesChangePolicy(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.ChannelAttributes = true
-		// A field patch that moves to raise_only adds a bounds rule, which
-		// needs both flags.
-		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
-		cfg.FeatureFlags.PropertyFieldBounds = true
 	}).InitBasic(t)
 
 	// The change policy is enforced by the attribute validation hook, which is
