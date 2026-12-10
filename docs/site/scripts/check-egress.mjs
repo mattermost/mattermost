@@ -15,9 +15,8 @@ export const DOCS_HOST = 'docs.mattermost.com';
 export const EMPTY_BUILD_MESSAGE =
   'docs/site/build is missing or empty; run npm run build first';
 
-// Hosted docs keep YouTube/Wistia players as iframes; build-offline-bundle.py
-// strips them from the airgap tarball. Allowlisted so check-egress matches the
-// public site. Only iframes are allowed: player scripts would run on the docs origin.
+// Hosted docs keep YouTube/Wistia iframes; build-offline-bundle.py strips them
+// from the airgap tarball. Allowlisted so check-egress matches the public site.
 const HOSTED_EMBED_BASES = [
   'youtube.com',
   'youtu.be',
@@ -34,9 +33,7 @@ const CSS_URL =
   /(?:@import\s+(?:url\s*\()?['"]?(?:https?:)?\/\/[^'")\s]+)|(?:url\(\s*['"]?(?:https?:)?\/\/[^'")\s]+)/gi;
 // Quoted URL, complete template literal, or template with a remote prefix
 // before ${ (e.g. fetch(`https://api.example/${path}`)).
-// <script src=...> compiled into a JS chunk, e.g. jsx("script",{src:"https://..."}).
-// React inserts these into <head> on hydration and client-side navigation, so
-// stripping the static HTML does not remove them.
+// e.g. jsx("script",{src:"https://..."}) in a page chunk.
 const JS_SCRIPT_ELEMENT =
   /\(\s*["']script["']\s*,\s*\{[^{}]*?\bsrc\s*:\s*["']((?:https?:)?\/\/[^"']+)["']/g;
 const JS_FETCH =
@@ -120,7 +117,7 @@ function isWistiaHost(host) {
   );
 }
 
-/** Allow only player iframes used by hosted docs embeds — not arbitrary host traffic. */
+/** Allow only player tags/paths used by hosted docs embeds — not arbitrary host traffic. */
 export function isAllowedHostedEmbed(url, kind) {
   let parsed;
   try {

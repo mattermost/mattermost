@@ -19,9 +19,7 @@ const (
 	// Leading underscore keeps it out of the webapp team-URL namespace.
 	DocsURLPrefix = "_documentation"
 
-	// docsContentSecurityPolicy limits docs pages to scripts shipped in the
-	// bundle. 'unsafe-inline' covers the Docusaurus color-mode bootstrap,
-	// which is inlined into every page.
+	// 'unsafe-inline' is for the Docusaurus color-mode script.
 	docsContentSecurityPolicy = "script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'"
 )
 
