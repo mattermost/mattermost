@@ -1503,7 +1503,11 @@ func (api *PluginAPI) KVSetWithExpiry(key string, value []byte, expireInSeconds 
 }
 
 func (api *PluginAPI) KVGet(key string) ([]byte, *model.AppError) {
-	return api.app.GetPluginKey(api.id, key)
+	value, err := api.app.GetPluginKey(api.id, key)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return value, nil
 }
 
 func (api *PluginAPI) KVDelete(key string) *model.AppError {
