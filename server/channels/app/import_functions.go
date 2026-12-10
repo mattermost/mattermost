@@ -2651,7 +2651,7 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 		cleanedMessage := model.RemoveObjectReplacementCharacters(*line.Post.Message)
 		var post *model.Post
 		for _, p := range posts {
-			if model.RemoveObjectReplacementCharacters(p.Message) == cleanedMessage {
+			if p.Message == *line.Post.Message || (p.UserId == user.Id && model.RemoveObjectReplacementCharacters(p.Message) == cleanedMessage) {
 				post = p
 				break
 			}
