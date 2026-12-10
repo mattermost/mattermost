@@ -1594,10 +1594,10 @@ type ReplicaLagSettings struct {
 }
 
 type SqlSettings struct {
-	DriverName                        *string               `access:"environment_database,write_restrictable,cloud_restrictable"`
-	DataSource                        *string               `access:"environment_database,write_restrictable,cloud_restrictable"` // telemetry: none
-	DataSourceReplicas                []string              `access:"environment_database,write_restrictable,cloud_restrictable"`
-	DataSourceSearchReplicas          []string              `access:"environment_database,write_restrictable,cloud_restrictable"`
+	DriverName                        *string               `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"`
+	DataSource                        *string               `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	DataSourceReplicas                []string              `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"`
+	DataSourceSearchReplicas          []string              `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"`
 	MaxIdleConns                      *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 	ConnMaxLifetimeMilliseconds       *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 	ConnMaxIdleTimeMilliseconds       *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
@@ -1607,7 +1607,7 @@ type SqlSettings struct {
 	AnalyticsQueryTimeout             *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 	DisableDatabaseSearch             *bool                 `access:"environment_database,write_restrictable,cloud_restrictable"`
 	MigrationsStatementTimeoutSeconds *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
-	ReplicaLagSettings                []*ReplicaLagSettings `access:"environment_database,write_restrictable,cloud_restrictable"` // telemetry: none
+	ReplicaLagSettings                []*ReplicaLagSettings `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
 	ReplicaMonitorIntervalSeconds     *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 }
 
@@ -1900,61 +1900,61 @@ type FileSettings struct {
 	MaxFileSize                        *int64  `access:"environment_file_storage,cloud_restrictable"`
 	MaxImageResolution                 *int64  `access:"environment_file_storage,cloud_restrictable"`
 	MaxImageDecoderConcurrency         *int64  `access:"environment_file_storage,cloud_restrictable"`
-	DriverName                         *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	Directory                          *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
+	DriverName                         *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	Directory                          *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
 	EnablePublicLink                   *bool   `access:"site_public_links,cloud_restrictable"`
 	ExtractContent                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"`                    // In seconds. 0 disables the timeout.
-	PublicLinkSalt                     *string `access:"site_public_links,cloud_restrictable"`                           // telemetry: none
-	InitialFont                        *string `access:"environment_file_storage,cloud_restrictable"`                    // telemetry: none
-	AmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3SecretAccessKey            *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3Bucket                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3PathPrefix                 *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3Region                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3Endpoint                   *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3SSL                        *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AmazonS3SignV2                     *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AmazonS3SSE                        *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AmazonS3Trace                      *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AmazonS3RequestTimeoutMilliseconds *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3UploadPartSizeBytes        *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3StorageClass               *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureStorageAccount                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureAuthMode                      *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureAccessKey                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureContainer                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzurePathPrefix                    *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureCloud                         *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AzureEndpoint                      *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureSSL                           *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
+	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"`                                        // In seconds. 0 disables the timeout.
+	PublicLinkSalt                     *string `access:"site_public_links,cloud_restrictable"`                                               // telemetry: none
+	InitialFont                        *string `access:"environment_file_storage,cloud_restrictable"`                                        // telemetry: none
+	AmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3SecretAccessKey            *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3Bucket                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3PathPrefix                 *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3Region                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3Endpoint                   *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3SSL                        *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AmazonS3SignV2                     *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AmazonS3SSE                        *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AmazonS3Trace                      *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AmazonS3RequestTimeoutMilliseconds *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"`                     // telemetry: none
+	AmazonS3UploadPartSizeBytes        *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"`                     // telemetry: none
+	AmazonS3StorageClass               *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`                     // telemetry: none
+	AzureStorageAccount                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureAuthMode                      *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureAccessKey                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureContainer                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzurePathPrefix                    *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureCloud                         *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AzureEndpoint                      *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureSSL                           *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
 	AzureRequestTimeoutMilliseconds    *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
 	// Export store settings
-	DedicatedExportStore                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportDriverName                         *string `access:"environment_file_storage,write_restrictable"`
-	ExportDirectory                          *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3SecretAccessKey            *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3Bucket                     *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3PathPrefix                 *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3Region                     *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3Endpoint                   *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3SSL                        *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportAmazonS3SignV2                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportAmazonS3SSE                        *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportAmazonS3Trace                      *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportAmazonS3RequestTimeoutMilliseconds *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3PresignExpiresSeconds      *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3UploadPartSizeBytes        *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3StorageClass               *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureStorageAccount                *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureAuthMode                      *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureAccessKey                     *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureContainer                     *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzurePathPrefix                    *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureCloud                         *string `access:"environment_file_storage,write_restrictable"`
-	ExportAzureEndpoint                      *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureSSL                           *bool   `access:"environment_file_storage,write_restrictable"`
+	DedicatedExportStore                     *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportDriverName                         *string `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportDirectory                          *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3SecretAccessKey            *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3Bucket                     *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3PathPrefix                 *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3Region                     *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3Endpoint                   *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3SSL                        *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAmazonS3SignV2                     *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAmazonS3SSE                        *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAmazonS3Trace                      *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAmazonS3RequestTimeoutMilliseconds *int64  `access:"environment_file_storage,write_restrictable"`                     // telemetry: none
+	ExportAmazonS3PresignExpiresSeconds      *int64  `access:"environment_file_storage,write_restrictable"`                     // telemetry: none
+	ExportAmazonS3UploadPartSizeBytes        *int64  `access:"environment_file_storage,write_restrictable"`                     // telemetry: none
+	ExportAmazonS3StorageClass               *string `access:"environment_file_storage,write_restrictable"`                     // telemetry: none
+	ExportAzureStorageAccount                *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureAuthMode                      *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureAccessKey                     *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureContainer                     *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzurePathPrefix                    *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureCloud                         *string `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAzureEndpoint                      *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureSSL                           *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
 	ExportAzureRequestTimeoutMilliseconds    *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
 	ExportAzurePresignExpiresSeconds         *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
 }
@@ -3316,15 +3316,15 @@ func (s *NativeAppSettings) AreDownloadLinksValid() *AppError {
 }
 
 type ElasticsearchSettings struct {
-	ConnectionURL                               *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	Backend                                     *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	Username                                    *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	Password                                    *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
+	ConnectionURL                               *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	Backend                                     *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	Username                                    *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	Password                                    *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
 	EnableIndexing                              *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	EnableSearching                             *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	EnableCJKAnalyzers                          *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	EnableAutocomplete                          *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	Sniff                                       *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
+	Sniff                                       *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
 	PostIndexReplicas                           *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	PostIndexShards                             *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	ChannelIndexReplicas                        *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
@@ -3338,10 +3338,10 @@ type ElasticsearchSettings struct {
 	LiveIndexingBatchSize                       *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	BatchSize                                   *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	RequestTimeoutSeconds                       *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	SkipTLSVerification                         *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	CA                                          *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	ClientCert                                  *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	ClientKey                                   *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
+	SkipTLSVerification                         *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	CA                                          *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	ClientCert                                  *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	ClientKey                                   *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
 	Trace                                       *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	IgnoredPurgeIndexes                         *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"` // telemetry: none
 	EnableSearchPublicChannelsWithoutMembership *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
