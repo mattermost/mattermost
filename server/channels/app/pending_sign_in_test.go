@@ -149,7 +149,7 @@ func TestStartPendingSignIn(t *testing.T) {
 		defer th.App.Srv().Platform().SetMultiAuthPolicyEnabled(true)
 		_, appErr := th.App.StartPendingSignIn(th.Context, th.BasicUser, samlSignIn(), model.PendingSignInPurposeSecondStep, webResume(), "")
 		require.Error(t, appErr)
-		assert.Equal(t, http.StatusNotImplemented, model.AsAppError(appErr).StatusCode)
+		assert.Equal(t, http.StatusNotFound, model.AsAppError(appErr).StatusCode)
 	})
 
 	t.Run("refused without a sign-in record or with a bad purpose", func(t *testing.T) {
@@ -353,7 +353,7 @@ func TestCompletePendingSignInRefusals(t *testing.T) {
 
 		appErr := complete(token, model.PendingSignInCompletion{Code: totpCode(secret)})
 		require.NotNil(t, appErr)
-		assert.Equal(t, http.StatusNotImplemented, model.AsAppError(appErr).StatusCode)
+		assert.Equal(t, http.StatusNotFound, model.AsAppError(appErr).StatusCode)
 		_, err := th.App.GetPendingSignInStatus(token)
 		require.Error(t, err)
 		assert.Zero(t, countSessions(t, th, user.Id))

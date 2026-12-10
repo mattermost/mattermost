@@ -168,7 +168,7 @@ func (s *Server) reportCopiedSettingsDrift() {
 
 func (a *App) copiedSettingsRecord(where string) (*model.SettingsCopyRecord, error) {
 	if !a.MultiAuthPolicyEnabled() {
-		return nil, model.NewAppError(where, "app.copied_settings.disabled.app_error", nil, "", http.StatusNotImplemented)
+		return nil, model.NewAppError(where, "app.copied_settings.disabled.app_error", nil, "", http.StatusNotFound)
 	}
 	record, err := a.Srv().Store().AuthenticationPolicy().GetSettingsCopyRecord(model.SettingsCopyRelease1A)
 	if err != nil {

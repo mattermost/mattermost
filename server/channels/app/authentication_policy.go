@@ -146,7 +146,7 @@ func isStoreErr[T error](err error) bool {
 
 func (a *App) checkAuthPoliciesEnabled(where string) error {
 	if !a.MultiAuthPolicyEnabled() {
-		return model.NewAppError(where, "app.authentication_policy.disabled.app_error", nil, "", http.StatusNotImplemented)
+		return model.NewAppError(where, "app.authentication_policy.disabled.app_error", nil, "", http.StatusNotFound)
 	}
 	return nil
 }

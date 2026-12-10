@@ -84,7 +84,7 @@ func (a *App) secondStepOfPolicies(rctx request.CTX, user *model.User, signIn *m
 // when the desktop app started the sign-in.
 func (a *App) StartPendingSignIn(rctx request.CTX, user *model.User, signIn *model.SignInRecord, purpose string, resume model.PendingSignInResume, clientToken string) (string, error) {
 	if !a.MultiAuthPolicyEnabled() {
-		return "", model.NewAppError("StartPendingSignIn", "app.pending_sign_in.disabled.app_error", nil, "", http.StatusNotImplemented)
+		return "", model.NewAppError("StartPendingSignIn", "app.pending_sign_in.disabled.app_error", nil, "", http.StatusNotFound)
 	}
 	if signIn == nil {
 		return "", model.NewAppError("StartPendingSignIn", "app.pending_sign_in.save.app_error", nil, "no sign-in record", http.StatusInternalServerError)
@@ -129,7 +129,7 @@ func invalidPendingSignIn(where string) error {
 // attempt.
 func (a *App) getPendingSignIn(where, token, clientToken string, checkBinding bool) (*model.PendingSignIn, error) {
 	if !a.MultiAuthPolicyEnabled() {
-		return nil, model.NewAppError(where, "app.pending_sign_in.disabled.app_error", nil, "", http.StatusNotImplemented)
+		return nil, model.NewAppError(where, "app.pending_sign_in.disabled.app_error", nil, "", http.StatusNotFound)
 	}
 	if token == "" {
 		return nil, invalidPendingSignIn(where)

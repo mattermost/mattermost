@@ -146,6 +146,6 @@ func TestCopiedSettingsAPI(t *testing.T) {
 		t.Cleanup(func() { th.App.Srv().Platform().SetMultiAuthPolicyEnabled(true) })
 		_, resp, err := th.SystemAdminClient.GetCopiedSettings(context.Background())
 		require.Error(t, err)
-		require.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+		require.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 }

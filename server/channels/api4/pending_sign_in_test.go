@@ -161,10 +161,10 @@ func TestPendingSignInAPI(t *testing.T) {
 		th.App.Srv().Platform().SetMultiAuthPolicyEnabled(false)
 		defer th.App.Srv().Platform().SetMultiAuthPolicyEnabled(true)
 
-		assert.Equal(t, http.StatusNotImplemented, call(t, http.MethodGet, "", token, "").StatusCode)
-		assert.Equal(t, http.StatusNotImplemented, call(t, http.MethodPost, "/mfa/generate", token, `{}`).StatusCode)
+		assert.Equal(t, http.StatusNotFound, call(t, http.MethodGet, "", token, "").StatusCode)
+		assert.Equal(t, http.StatusNotFound, call(t, http.MethodPost, "/mfa/generate", token, `{}`).StatusCode)
 		res := call(t, http.MethodPost, "/complete", token, `{"code":"`+code(secret)+`"}`)
-		assert.Equal(t, http.StatusNotImplemented, res.StatusCode)
+		assert.Equal(t, http.StatusNotFound, res.StatusCode)
 		assert.Nil(t, cookie(res, model.SessionCookieToken))
 	})
 }
