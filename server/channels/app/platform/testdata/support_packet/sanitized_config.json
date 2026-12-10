@@ -767,6 +767,7 @@
         "EnableBrotliCompression": false,
         "OpenIdAttributeSync": false,
         "SamlResponseXMLLimits": false,
-        "WebSocketFrameLimits": false
+        "WebSocketFrameLimits": false,
+        "ContentTypeHeaderLimit": false
     }
 }
