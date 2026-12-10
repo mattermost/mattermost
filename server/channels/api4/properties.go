@@ -868,9 +868,9 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Patch deletes nil-valued attr keys, so past this point a null
-	// change_policy is indistinguishable from leaving it out: the stored lock
-	// would silently stay while the caller gets a 200. Before mutability
-	// replaced it, a missing change_policy read as "any", so null unlocked.
+	// change_policy is indistinguishable from leaving it out and the stored
+	// lock stays. A client that reads a missing change_policy as "any" sends
+	// null to unlock, so refuse it rather than return 200 with the lock intact.
 	if group.Name == model.AccessControlPropertyGroupName && patch.Attrs != nil {
 		if value, ok := (*patch.Attrs)[model.PropertyFieldAttrChangePolicy]; ok && value == nil {
 			c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.change_policy_null.app_error", nil, "", http.StatusBadRequest)
