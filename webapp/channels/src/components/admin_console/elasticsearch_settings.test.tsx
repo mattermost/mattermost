@@ -207,4 +207,103 @@ describe('components/ElasticSearchSettings', () => {
         // After successful test, save button should be enabled
         expect(screen.getByTestId('saveSetting')).not.toBeDisabled();
     });
+
+    test('disables connection settings for non-system-admins while keeping non-connection settings enabled', () => {
+        const config = {
+            ElasticsearchSettings: {
+                ConnectionURL: 'https://es.example.com:9200',
+                Backend: 'elasticsearch',
+                SkipTLSVerification: false,
+                CA: '',
+                ClientCert: '',
+                ClientKey: '',
+                Username: 'elastic',
+                Password: 'password',
+                Sniff: false,
+                EnableIndexing: true,
+                EnableSearching: true,
+                EnableAutocomplete: false,
+                EnableSearchPublicChannelsWithoutMembership: false,
+                EnableFileIndexing: true,
+                IgnoredPurgeIndexes: '',
+            },
+        };
+
+        renderWithContext(
+            <ElasticSearchSettings
+                config={config as AdminConfig}
+                isDisabled={false}
+                isCurrentUserSystemAdmin={false}
+            />,
+        );
+
+        for (const testId of [
+            'backendinput',
+            'connectionUrlinput',
+            'cainput',
+            'clientCertinput',
+            'clientKeyinput',
+            'skipTLSVerificationtrue',
+            'usernameinput',
+            'passwordinput',
+            'snifftrue',
+        ]) {
+            expect(screen.getByTestId(testId)).toBeDisabled();
+        }
+
+        for (const testId of [
+            'enableIndexingtrue',
+            'ignoredPurgeIndexesinput',
+            'enableSearchingtrue',
+            'enableAutocompletetrue',
+            'enableSearchPublicChannelsWithoutMembershiptrue',
+            'enableFileIndexingtrue',
+        ]) {
+            expect(screen.getByTestId(testId)).toBeEnabled();
+        }
+    });
+
+    test('enables connection settings for system admins when indexing is enabled', () => {
+        const config = {
+            ElasticsearchSettings: {
+                ConnectionURL: 'https://es.example.com:9200',
+                Backend: 'elasticsearch',
+                SkipTLSVerification: false,
+                CA: '',
+                ClientCert: '',
+                ClientKey: '',
+                Username: 'elastic',
+                Password: 'password',
+                Sniff: false,
+                EnableIndexing: true,
+                EnableSearching: true,
+                EnableAutocomplete: false,
+                EnableSearchPublicChannelsWithoutMembership: false,
+                EnableFileIndexing: true,
+                IgnoredPurgeIndexes: '',
+            },
+        };
+
+        renderWithContext(
+            <ElasticSearchSettings
+                config={config as AdminConfig}
+                isDisabled={false}
+                isCurrentUserSystemAdmin={true}
+            />,
+        );
+
+        for (const testId of [
+            'backendinput',
+            'connectionUrlinput',
+            'cainput',
+            'clientCertinput',
+            'clientKeyinput',
+            'skipTLSVerificationtrue',
+            'usernameinput',
+            'passwordinput',
+            'snifftrue',
+        ]) {
+            expect(screen.getByTestId(testId)).toBeEnabled();
+        }
+    });
 });

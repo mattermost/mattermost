@@ -162,7 +162,7 @@
         "disabledInputs": [
             {
                 "path": "/admin_console/environment/file_storage",
-                "selector": "FileSettings.DriverNamedropdown"
+                "selector": "FileSettings.MaxFileSizenumber"
             }
         ]
     },
