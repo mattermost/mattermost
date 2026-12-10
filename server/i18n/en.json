@@ -4453,6 +4453,11 @@
     "description": "API error (403) when a user updates the permissions of a custom property field (e.g. a channel attribute) in a way that would leave them unable to edit or delete the field afterwards."
   },
   {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy cannot be cleared with null. To unlock the field, send \"any\" or set mutability to \"mutable\" instead.",
+    "description": "API error (400) when a request to update a channel attribute field sends change_policy as null. Clearing it would otherwise be ignored and leave the field's lock in place. 'change_policy', 'any', 'mutability' and 'mutable' are literal API field/value names; keep them in English."
+  },
+  {
     "id": "api.property_field.patch.incomplete_restrictions.app_error",
     "translation": "A submitted restrictions object must set all five permission levels: value read, value write, option read, option write and field write.",
     "description": "API error (400) when a property field update sends the restrictions part of a permissions object with some of its five permission levels left out. Leaving a level out would otherwise remove that permission, so the whole object must be sent."

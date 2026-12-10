@@ -8420,6 +8420,26 @@ func TestPatchPropertyValuesChangePolicy(t *testing.T) {
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 	})
+
+	t.Run("a field patch sending change_policy null is refused and keeps the lock", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, model.StringInterface{
+			model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever,
+		})
+
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{
+				model.PropertyFieldAttrChangePolicy: nil,
+				model.PropertyFieldAttrEditable:     nil,
+			},
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.patch.change_policy_null.app_error")
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, stored.Mutability)
+	})
 }
 
 func TestPatchPropertyValuesWriteOnce(t *testing.T) {
