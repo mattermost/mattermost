@@ -364,6 +364,7 @@ func Init(srv *app.Server) (*API, error) {
 	api.InitCopiedSettings()
 	api.InitAuthenticationPolicies()
 	api.InitSessionPolicies()
+	api.InitSignInLog()
 	api.InitWebhook()
 	api.InitPreference()
 	api.InitSaml()

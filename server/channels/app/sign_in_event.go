@@ -153,3 +153,31 @@ func SignInClientOfUserAgent(ua string, isMobile bool) string {
 	}
 	return model.SignInClientWeb
 }
+
+// GetSignInEvents returns rows of the Sign-in Log matching filter.
+func (a *App) GetSignInEvents(filter *model.SignInEventFilter) ([]*model.SignInEvent, error) {
+	if err := a.checkAuthPoliciesEnabled("GetSignInEvents"); err != nil {
+		return nil, err
+	}
+	events, err := a.Srv().Store().SignInEvent().Search(filter)
+	if err != nil {
+		return nil, model.NewAppError("GetSignInEvents", "app.sign_in_event.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return events, nil
+}
+
+// GetOIDCIDTokenWarnings returns the recorded ID-token check warning counts
+// for the given OAuth/OIDC service (defaults to OpenID Connect).
+func (a *App) GetOIDCIDTokenWarnings(service string) (*model.IdTokenCheckStats, error) {
+	if err := a.checkAuthPoliciesEnabled("GetOIDCIDTokenWarnings"); err != nil {
+		return nil, err
+	}
+	if service == "" {
+		service = model.ServiceOpenid
+	}
+	stats, err := a.GetIdTokenCheckStats(service)
+	if err != nil {
+		return nil, model.NewAppError("GetOIDCIDTokenWarnings", "app.sign_in_event.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return stats, nil
+}
