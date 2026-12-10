@@ -45,7 +45,7 @@ test.afterEach(async () => {
  * access control enabled.
  */
 test(
-    'offers no way to start a conversation while Start is denied, and keeps existing ones',
+    'refuses starting a conversation while Start is denied, and keeps existing ones',
     {tag: '@abac_dm_gm'},
     async ({pw}) => {
         await prepareDmGmTest(pw);
@@ -97,10 +97,9 @@ test(
         await directChannelsModal.toBeVisible();
         await directChannelsModal.selectUser(stranger);
 
-        // * Verify the pick is refused and explained, and Go does nothing
+        // * Verify the pick is refused and explained, and Go is disabled
         await expect(directChannelsModal.container.getByText(START_DENIED_MESSAGE)).toBeVisible();
-        await directChannelsModal.goButton.click();
-        await directChannelsModal.toBeVisible();
+        await expect(directChannelsModal.goButton).toBeDisabled();
         await page.keyboard.press('Escape');
         await expect(directChannelsModal.container).not.toBeVisible();
 
