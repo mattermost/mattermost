@@ -30,7 +30,7 @@ func (a *App) DownloadFromURL(downloadURL string, maxBytes int64) (file *os.File
 	return a.Srv().downloadFromURL(downloadURL, maxBytes)
 }
 
-func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File, _ func(), err error) {
+func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File, _ func(), retErr error) {
 	if !model.IsValidHTTPURL(downloadURL) {
 		return nil, nil, errors.Errorf("invalid url %s", downloadURL)
 	}
@@ -55,14 +55,14 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File
 		_ = os.Remove(file.Name())
 	}
 	defer func() {
-		if err != nil {
+		if retErr != nil {
 			cleanup()
 		}
 	}()
 
 	// Retrying would only download the same oversized response again.
 	tooLarge := false
-	err = utils.ProgressiveRetry(func() error {
+	retryErr := utils.ProgressiveRetry(func() error {
 		if err := file.Truncate(0); err != nil {
 			return errors.Wrap(err, "failed to reset download file")
 		}
@@ -97,14 +97,14 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File
 
 		return nil
 	})
-	if err != nil {
-		return nil, nil, errors.Wrap(err, "download failed after multiple retries.")
+	if retryErr != nil {
+		return nil, nil, errors.Wrap(retryErr, "download failed after multiple retries.")
 	}
 	if tooLarge {
 		return nil, nil, ErrDownloadTooLarge
 	}
 
-	if _, err = file.Seek(0, io.SeekStart); err != nil {
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return nil, nil, errors.Wrap(err, "failed to rewind download file")
 	}
 
