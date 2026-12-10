@@ -3819,6 +3819,11 @@
     "description": "API error shown to a system admin when downloading a plugin from a URL or the Marketplace fails."
   },
   {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Plugin bundle is too large. Plugins installed from a URL are limited to 1 GB, or to Maximum File Size when that is set higher.",
+    "description": "API error shown to a system admin when a plugin bundle downloaded from a URL exceeds the plugin size limit, which is 1 GB or the System Console 'Maximum File Size' setting, whichever is larger."
+  },
+  {
     "id": "api.plugin.public_key.no_file.app_error",
     "translation": "Exactly one plugin public key file must be uploaded in the public_key field.",
     "description": "Error returned by the local-mode API when a plugin-signing public key upload is missing its file; 'public_key' is the literal form field name and must not be translated."
