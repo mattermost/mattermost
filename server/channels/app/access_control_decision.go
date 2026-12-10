@@ -236,18 +236,19 @@ func renderDecisionOnError(action string) model.RenderPermissionDecision {
 }
 
 // GetDelegatedAdminActionsForCurrentUser evaluates every registered admin
-// action's permissions through AccessEvaluation for the current session user
-// and returns the actions for which at least one permission is allowed.
+// action through AccessEvaluation for the current session user and returns an
+// ActionSearchResponse for System Console visibility.
 //
 // NOTE: This will be replaced with Action Search once it supports combined
 // RBAC + ABAC evaluation.
-func (a *App) GetDelegatedAdminActionsForCurrentUser(rctx request.CTX) *model.DelegatedActionsResponse {
-	resp := &model.DelegatedActionsResponse{
+func (a *App) GetDelegatedAdminActionsForCurrentUser(rctx request.CTX) *model.ActionSearchResponse {
+	resp := &model.ActionSearchResponse{
 		Resource: model.Resource{
 			Type: model.AccessControlPolicyTypePermission,
 			ID:   "",
 		},
-		Results: []model.DelegatedAction{},
+		Results:   []model.ActionSearchResult{},
+		Decisions: map[string]model.RenderPermissionDecision{},
 	}
 
 	for _, entry := range model.AccessControlActions {
@@ -255,7 +256,7 @@ func (a *App) GetDelegatedAdminActionsForCurrentUser(rctx request.CTX) *model.De
 			continue
 		}
 
-		var allowed []string
+		allowed := len(entry.Permissions) > 0
 		for _, permID := range entry.Permissions {
 			decision, err := a.AccessEvaluation(rctx, model.AccessRequest{
 				Resource: resp.Resource,
@@ -267,17 +268,22 @@ func (a *App) GetDelegatedAdminActionsForCurrentUser(rctx request.CTX) *model.De
 					mlog.String("permission", permID),
 					mlog.Err(err),
 				)
-				continue
+				allowed = false
+				break
 			}
-			if decision.Decision {
-				allowed = append(allowed, permID)
+			if !decision.Decision {
+				allowed = false
+				break
 			}
 		}
 
-		if len(allowed) > 0 {
-			resp.Results = append(resp.Results, model.DelegatedAction{
-				Name:        entry.Name,
-				Permissions: allowed,
+		resp.Decisions[entry.Name] = model.RenderPermissionDecision{
+			Allowed:   allowed,
+			Evaluated: true,
+		}
+		if allowed {
+			resp.Results = append(resp.Results, model.ActionSearchResult{
+				Action: model.ActionSearchResultAction{Name: entry.Name},
 			})
 		}
 	}

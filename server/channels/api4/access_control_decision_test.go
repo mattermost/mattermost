@@ -252,7 +252,7 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		CheckUnauthorizedStatus(t, resp)
 	})
 
-	t.Run("empty registry returns empty results slice and omits decisions", func(t *testing.T) {
+	t.Run("empty registry returns empty results slice and decisions map", func(t *testing.T) {
 		setActions(t, nil)
 
 		out, resp, err := th.Client.GetDelegatedAdminActions(context.Background())
@@ -261,6 +261,8 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		require.Equal(t, model.Resource{Type: model.AccessControlPolicyTypePermission, ID: ""}, out.Resource)
 		require.NotNil(t, out.Results)
 		require.Empty(t, out.Results)
+		require.NotNil(t, out.Decisions)
+		require.Empty(t, out.Decisions)
 
 		r, err := th.Client.DoAPIGet(context.Background(), "/access_control/decisions/actions/admin", "")
 		require.NoError(t, err)
@@ -268,10 +270,10 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		var raw map[string]json.RawMessage
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&raw))
 		require.Contains(t, raw, "results")
-		require.NotContains(t, raw, "decisions")
+		require.Contains(t, raw, "decisions")
 	})
 
-	t.Run("ABAC inactive returns only RBAC-permitted admin actions and permissions", func(t *testing.T) {
+	t.Run("ABAC inactive requires all action permissions under RBAC", func(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = false
 		})
@@ -292,7 +294,14 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 
 		setActions(t, []model.ActionEntry{
 			{
-				Name:         "delegable_jobs",
+				Name:         "read_jobs_admin",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        true,
+				Permissions:  []string{model.PermissionReadJobs.Id},
+			},
+			{
+				Name:         "manage_jobs_admin",
 				ResourceType: model.AccessControlPolicyTypePermission,
 				Grantable:    true,
 				Admin:        true,
@@ -317,22 +326,25 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		userOut, resp, err := th.Client.GetDelegatedAdminActions(context.Background())
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
-		require.Equal(t, []model.DelegatedAction{
-			{
-				Name:        "delegable_jobs",
-				Permissions: []string{model.PermissionReadJobs.Id},
-			},
+		require.Equal(t, []model.ActionSearchResult{
+			{Action: model.ActionSearchResultAction{Name: "read_jobs_admin"}},
 		}, userOut.Results)
+		require.Equal(t, map[string]model.RenderPermissionDecision{
+			"read_jobs_admin":   {Allowed: true, Evaluated: true},
+			"manage_jobs_admin": {Allowed: false, Evaluated: true},
+		}, userOut.Decisions)
 
 		adminOut, resp, err := th.SystemAdminClient.GetDelegatedAdminActions(context.Background())
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
-		require.Equal(t, []model.DelegatedAction{
-			{
-				Name:        "delegable_jobs",
-				Permissions: []string{model.PermissionReadJobs.Id, model.PermissionManageJobs.Id},
-			},
+		require.Equal(t, []model.ActionSearchResult{
+			{Action: model.ActionSearchResultAction{Name: "read_jobs_admin"}},
+			{Action: model.ActionSearchResultAction{Name: "manage_jobs_admin"}},
 		}, adminOut.Results)
+		require.Equal(t, map[string]model.RenderPermissionDecision{
+			"read_jobs_admin":   {Allowed: true, Evaluated: true},
+			"manage_jobs_admin": {Allowed: true, Evaluated: true},
+		}, adminOut.Decisions)
 	})
 
 	t.Run("ABAC inactive fails closed only for actions governed by a stored permission policy", func(t *testing.T) {
@@ -383,12 +395,13 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		adminOut, resp, err := th.SystemAdminClient.GetDelegatedAdminActions(context.Background())
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
-		require.Equal(t, []model.DelegatedAction{
-			{
-				Name:        "ungoverned_admin_action",
-				Permissions: []string{model.PermissionCreateComplianceExportJob.Id},
-			},
+		require.Equal(t, []model.ActionSearchResult{
+			{Action: model.ActionSearchResultAction{Name: "ungoverned_admin_action"}},
 		}, adminOut.Results)
+		require.Equal(t, map[string]model.RenderPermissionDecision{
+			model.AccessControlPolicyActionUploadFileAttachment: {Allowed: false, Evaluated: true},
+			"ungoverned_admin_action":                           {Allowed: true, Evaluated: true},
+		}, adminOut.Decisions)
 	})
 
 	t.Run("ABAC active uses ServeHTTP Subject middleware to delegate, restrict, and fail closed", func(t *testing.T) {
@@ -453,15 +466,14 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		delegatedOut, resp, err := th.Client.GetDelegatedAdminActions(context.Background())
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
-		require.Equal(t, []model.DelegatedAction{
-			{
-				Name: "run_compliance_export",
-				Permissions: []string{
-					model.PermissionCreateComplianceExportJob.Id,
-					model.PermissionReadComplianceExportJob.Id,
-				},
-			},
+		require.Equal(t, []model.ActionSearchResult{
+			{Action: model.ActionSearchResultAction{Name: "run_compliance_export"}},
 		}, delegatedOut.Results)
+		require.Equal(t, map[string]model.RenderPermissionDecision{
+			"run_compliance_export": {Allowed: true, Evaluated: true},
+			"restrict_only_admin":   {Allowed: false, Evaluated: true},
+			"errored_action":        {Allowed: false, Evaluated: true},
+		}, delegatedOut.Decisions)
 		require.Equal(t, th.BasicUser.Id, capturedSubject.ID)
 		require.Equal(t, th.BasicUser.Email, capturedSubject.Email)
 		require.Equal(t, model.SystemUserRoleId, capturedSubject.RoleForScope(model.AccessControlSubjectScopeSystem))
@@ -469,11 +481,13 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 		restrictedAdminOut, resp, err := th.SystemAdminClient.GetDelegatedAdminActions(context.Background())
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
-		require.Equal(t, []model.DelegatedAction{
-			{
-				Name:        "restrict_only_admin",
-				Permissions: []string{model.PermissionManageJobs.Id},
-			},
+		require.Equal(t, []model.ActionSearchResult{
+			{Action: model.ActionSearchResultAction{Name: "restrict_only_admin"}},
 		}, restrictedAdminOut.Results)
+		require.Equal(t, map[string]model.RenderPermissionDecision{
+			"run_compliance_export": {Allowed: false, Evaluated: true},
+			"restrict_only_admin":   {Allowed: true, Evaluated: true},
+			"errored_action":        {Allowed: false, Evaluated: true},
+		}, restrictedAdminOut.Decisions)
 	})
 }

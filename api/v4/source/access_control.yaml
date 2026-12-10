@@ -979,8 +979,8 @@
         - access control
       summary: Get delegated admin actions for the current user
       description: |
-        Returns the registered admin actions and permissions the current user is
-        permitted to use for System Console visibility.
+        Returns the registered admin actions the current user is permitted to
+        use for System Console visibility.
 
         __Minimum server version__: 12.3
 
@@ -993,7 +993,7 @@
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DelegatedActionsResponse"
+                $ref: "#/components/schemas/ActionSearchResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "500":
