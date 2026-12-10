@@ -97,6 +97,43 @@ describe('a project other than the monorepo', () => {
         assert.deepEqual(JSON.parse(repo.read('i18n/baseline.json')), {app: {de: base, 'nb-NO': base}});
     });
 
+    test('reads a path\'s labels from the project\'s catalogs and the monorepo webapp\'s', () => {
+        const paths = makeRepo();
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-project-paths-'));
+        writeConfig(paths.root, {upstream: 'origin/main', surfaces: {app: {dir: 'i18n', format: 'icu'}}, checks: []});
+        paths.write('i18n/en.json', source({
+            Qr12St: ['Settings', 'Title of the settings window'],
+            Uv34Wx: ['Noise suppression', 'Setting that filters background noise from the microphone'],
+            Yz56Ab: ['Turn it on in Settings > Noise suppression, or ask an admin to enable it in System Console > Plugins.', 'Hint shown when noise suppression is off'],
+        }));
+        paths.write('i18n/de.json', json({Qr12St: 'Einstellungen', Uv34Wx: 'Rauschunterdrückung'}));
+        paths.write('i18n/baseline.json', '{}\n');
+        const start = paths.commit('project');
+
+        const r = paths.run('plan_translations.mjs', dir, '--base', start);
+        assert.equal(r.status, 0, r.stderr);
+        const {labels} = JSON.parse(fs.readFileSync(path.join(dir, 'remaining/de/01.json'), 'utf8')).app.Yz56Ab;
+        assert.deepEqual(labels.Settings, {Qr12St: 'Einstellungen'});
+        assert.deepEqual(labels['Noise suppression'], {Uv34Wx: 'Rauschunterdrückung'});
+        assert.ok(Object.keys(labels['System Console']).every((k) => k.startsWith('mattermost:')));
+        assert.ok(Object.values(labels['System Console']).includes('Systemkonsole'));
+
+        const answer = (value) => {
+            const file = path.join(dir, 'translations', 'de', 'all.json');
+            fs.mkdirSync(path.dirname(file), {recursive: true});
+            fs.writeFileSync(file, JSON.stringify({app: {Yz56Ab: value}}));
+            return file;
+        };
+        const good = paths.run('validate_locale.mjs', dir, answer('Aktiviere sie unter Einstellungen > Rauschunterdrückung, oder bitte einen Admin, sie unter Systemkonsole > Plugins zu aktivieren.'));
+        assert.equal(good.status, 0, good.stdout + good.stderr);
+        const bad = paths.run('validate_locale.mjs', dir, answer('Aktiviere sie unter Optionen > Geräuschfilter, oder bitte einen Admin, sie unter Systemkonsole > Plugins zu aktivieren.'));
+        assert.notEqual(bad.status, 0);
+        assert.match(bad.stdout + bad.stderr, /"Settings" uses none of this locale's labels/);
+
+        fs.rmSync(paths.root, {recursive: true, force: true});
+        fs.rmSync(dir, {recursive: true, force: true});
+    });
+
     test('check_glossary holds the project to the monorepo\'s locales, and its terms apart from the core\'s', () => {
         repo.write('i18n/glossary/en.json', json({
             'noise suppression': {definition: 'Filtering background noise from the microphone during a call.', partOfSpeech: 'noun', doNotTranslate: false},

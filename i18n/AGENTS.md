@@ -202,7 +202,9 @@ the product already says.
 `labels` is for a string that points the user through the UI, as in "Settings >
 Display > Rich text editing". For each step it gives the locale's translations
 of the webapp labels with that English, such as `user.settings.modal.display`
-for "Display". The path only works if each step reads as the label the user
+for "Display". In another project, such as the desktop app or a plugin, they
+are its own labels first, then the webapp's, whose keys start with
+`mattermost:`. The path only works if each step reads as the label the user
 sees, so use one of them, inflected if the sentence needs it, rather than
 translating the step afresh. Where a step's English is several labels, pick
 the one the description or the rest of the path points to. If the label itself
