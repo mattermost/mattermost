@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestGlobalAttributeSortOrderFieldWriteExemption(t *testing.T) {
+func TestGlobalAttributeSortOrderAccess(t *testing.T) {
 	th := Setup(t).RegisterCPAPropertyGroup(t)
 	th.service.setLadderCheckerForTests(sysadminLadderCheckerForTests)
 	t.Cleanup(func() { th.service.setLadderCheckerForTests(defaultLadderCheckerForTests) })
