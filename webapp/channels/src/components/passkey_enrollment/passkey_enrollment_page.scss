@@ -25,6 +25,11 @@
     width: 100%;
 }
 
+// Pushes the other buttons to the right edge; stacked below 700px the full-width buttons leave it no room to act.
+.PasskeyEnrollmentPage__skip {
+    margin-right: auto;
+}
+
 // Same breakpoint as ColumnLayout; the mobile app opens this page in a phone browser.
 @media screen and (max-width: 699px) {
     .PasskeyEnrollmentPage {

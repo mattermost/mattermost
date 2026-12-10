@@ -369,8 +369,28 @@ export default function PasskeyEnrollmentPage() {
                                     />
                                 </div>
                             )}
+                            {/* Never disabled: it is the way out of a ceremony that hangs, and of an error that ends the page. */}
+                            {afterLogin && loaded && (
+                                <Button
+                                    className='PasskeyEnrollmentPage__skip'
+                                    emphasis='tertiary'
+                                    size='large'
+                                    onClick={skip}
+                                >
+                                    {formatMessage(messages.skip)}
+                                </Button>
+                            )}
                             {canAct && (
                                 <>
+                                    <Button
+                                        emphasis='tertiary'
+                                        size='large'
+                                        loading={busy === 'verify'}
+                                        disabled={busy !== null}
+                                        onClick={verifyExisting}
+                                    >
+                                        {formatMessage(sharedMessages.useExisting)}
+                                    </Button>
                                     {!addBlocked && (
                                         <Button
                                             emphasis='primary'
@@ -392,27 +412,7 @@ export default function PasskeyEnrollmentPage() {
                                             {formatMessage(messages.logInAgain)}
                                         </Button>
                                     )}
-                                    <Button
-                                        emphasis='tertiary'
-                                        size='large'
-                                        loading={busy === 'verify'}
-                                        disabled={busy !== null}
-                                        onClick={verifyExisting}
-                                    >
-                                        {formatMessage(sharedMessages.useExisting)}
-                                    </Button>
                                 </>
-                            )}
-
-                            {/* Never disabled: it is the way out of a ceremony that hangs, and of an error that ends the page. */}
-                            {afterLogin && loaded && (
-                                <Button
-                                    emphasis='tertiary'
-                                    size='large'
-                                    onClick={skip}
-                                >
-                                    {formatMessage(messages.skip)}
-                                </Button>
                             )}
                         </div>
                     )}

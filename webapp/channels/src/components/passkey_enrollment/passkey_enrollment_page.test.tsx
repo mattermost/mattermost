@@ -103,6 +103,7 @@ describe('PasskeyEnrollmentPage', () => {
     const isEnrolled = () => !LocalStorageStore.isPasskeyPromptDue('u1', 'any-login');
     const addButton = () => screen.queryByRole('button', {name: 'Add passkey'});
     const existingButton = () => screen.queryByRole('button', {name: 'I already have a passkey'});
+    const buttonNames = () => screen.getAllByRole('button').map((button) => button.textContent);
 
     // compass Button renders its spinner in an aria-hidden slot; it sets no aria-busy outside asChild.
     const hasSpinner = (button: HTMLElement | null) => Boolean(button?.querySelector('[aria-hidden="true"]'));
@@ -188,6 +189,13 @@ describe('PasskeyEnrollmentPage', () => {
         expect(actions).toContainElement(screen.getByRole('button', {name: 'Add passkey'}));
         expect(actions).toContainElement(screen.getByRole('button', {name: 'I already have a passkey'}));
         expect(alert.querySelector('.AlertBanner.danger')).not.toBeNull();
+    });
+
+    test('the primary button comes last', async () => {
+        renderPage();
+        await screen.findByRole('button', {name: 'Add passkey'});
+
+        expect(buttonNames()).toEqual(['I already have a passkey', 'Add passkey']);
     });
 
     test('removes the ticket from the address bar but keeps using it', async () => {
@@ -587,6 +595,13 @@ describe('PasskeyEnrollmentPage', () => {
             expect(beginRegistration).not.toHaveBeenCalled();
         });
 
+        test('skip comes first and the primary button last', async () => {
+            renderAfterLogin();
+            await screen.findByRole('button', {name: 'Add passkey'});
+
+            expect(buttonNames()).toEqual(['Skip', 'I already have a passkey', 'Add passkey']);
+        });
+
         test.each([
             ['older than 10 minutes', session({login_method: 'standard'}, 11 * 60 * 1000)],
             ['started by a passkey', session({login_method: 'passkey'})],
@@ -748,6 +763,7 @@ describe('PasskeyEnrollmentPage', () => {
             expect(existingButton()).toBeEnabled();
             expect(skipButton()).toBeEnabled();
             expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+            expect(buttonNames()).toEqual(['Skip', 'I already have a passkey', 'Log in again']);
 
             await userEvent.click(screen.getByRole('button', {name: 'Log in again'}));
             expect(logout).toHaveBeenCalledWith('/login?redirect_to=' + encodeURIComponent(`/login/passkey/enroll?redirect_to=${encodeURIComponent(DEST)}`));
