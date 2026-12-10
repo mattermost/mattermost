@@ -57,14 +57,11 @@ export default function ImagePreview({fileInfo, canDownloadFiles, scale, transla
         return () => node.removeEventListener('wheel', onWheel);
     }, [onWheel]);
 
-    let fileUrl;
     let previewUrl;
     if (isExternalFile) {
-        fileUrl = fileInfo.link;
         previewUrl = fileInfo.link;
     } else {
-        fileUrl = getFileUrl(fileInfo.id);
-        previewUrl = fileInfo.has_preview_image ? getFilePreviewUrl(fileInfo.id) : fileUrl;
+        previewUrl = fileInfo.has_preview_image ? getFilePreviewUrl(fileInfo.id) : getFileUrl(fileInfo.id);
     }
 
     const transform = buildTransform(scale, translate);
