@@ -38,6 +38,7 @@ const (
 	DialogElementSelectMaxLength      = 3000
 	DialogElementBoolMaxLength        = 150
 	DefaultTimeIntervalMinutes        = 60 // Default time interval for DateTime fields
+	MaxDialogElements                 = 200
 
 	// Go date/time format constants
 	ISODateFormat                 = "2006-01-02"                // YYYY-MM-DD
