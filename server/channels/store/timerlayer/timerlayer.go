@@ -12286,6 +12286,22 @@ func (s *TimerLayerSessionStore) Get(rctx request.CTX, sessionIDOrToken string) 
 	return result, err
 }
 
+func (s *TimerLayerSessionStore) GetActiveSignInSessions(userID string) ([]*model.Session, error) {
+	start := time.Now()
+
+	result, err := s.SessionStore.GetActiveSignInSessions(userID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.GetActiveSignInSessions", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerSessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.Session, error) {
 	start := time.Now()
 
@@ -12460,6 +12476,22 @@ func (s *TimerLayerSessionStore) Save(rctx request.CTX, session *model.Session) 
 		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.Save", success, elapsed)
 	}
 	return result, err
+}
+
+func (s *TimerLayerSessionStore) SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (*model.Session, []*model.Session, error) {
+	start := time.Now()
+
+	result, resultVar1, err := s.SessionStore.SaveWithinLimit(rctx, session, limit, refuseAtLimit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.SaveWithinLimit", success, elapsed)
+	}
+	return result, resultVar1, err
 }
 
 func (s *TimerLayerSessionStore) UpdateAuthPolicies(sessionID string, authPolicyID string, sessionPolicyID string) error {

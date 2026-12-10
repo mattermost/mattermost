@@ -6438,6 +6438,11 @@
     "description": "Login error when a remote user (an account synchronized from another Mattermost server via shared channels) tries to log in locally."
   },
   {
+    "id": "api.user.login.session_limit_reached.app_error",
+    "translation": "You have reached the maximum number of active sessions. Sign out on another device and try again.",
+    "description": "Error shown when a sign-in is refused because the user has reached their session policy's maximum number of concurrent sessions."
+  },
+  {
     "id": "api.user.login.use_auth_service.app_error",
     "translation": "Please sign in using {{.AuthService}}.",
     "description": "Login error telling the user to sign in with their configured authentication provider instead of a password; {{.AuthService}} is the provider name, e.g. GitLab, SAML, LDAP."

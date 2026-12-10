@@ -91,6 +91,36 @@ func (_m *SessionStore) Get(rctx request.CTX, sessionIDOrToken string) (*model.S
 	return r0, r1
 }
 
+// GetActiveSignInSessions provides a mock function with given fields: userID
+func (_m *SessionStore) GetActiveSignInSessions(userID string) ([]*model.Session, error) {
+	ret := _m.Called(userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetActiveSignInSessions")
+	}
+
+	var r0 []*model.Session
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string) ([]*model.Session, error)); ok {
+		return rf(userID)
+	}
+	if rf, ok := ret.Get(0).(func(string) []*model.Session); ok {
+		r0 = rf(userID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.Session)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string) error); ok {
+		r1 = rf(userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetAllSessionsWithActiveDeviceIds provides a mock function with no fields
 func (_m *SessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.Session, error) {
 	ret := _m.Called()
@@ -383,6 +413,45 @@ func (_m *SessionStore) Save(rctx request.CTX, session *model.Session) (*model.S
 	}
 
 	return r0, r1
+}
+
+// SaveWithinLimit provides a mock function with given fields: rctx, session, limit, refuseAtLimit
+func (_m *SessionStore) SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (*model.Session, []*model.Session, error) {
+	ret := _m.Called(rctx, session, limit, refuseAtLimit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SaveWithinLimit")
+	}
+
+	var r0 *model.Session
+	var r1 []*model.Session
+	var r2 error
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Session, int, bool) (*model.Session, []*model.Session, error)); ok {
+		return rf(rctx, session, limit, refuseAtLimit)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Session, int, bool) *model.Session); ok {
+		r0 = rf(rctx, session, limit, refuseAtLimit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Session)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.Session, int, bool) []*model.Session); ok {
+		r1 = rf(rctx, session, limit, refuseAtLimit)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).([]*model.Session)
+		}
+	}
+
+	if rf, ok := ret.Get(2).(func(request.CTX, *model.Session, int, bool) error); ok {
+		r2 = rf(rctx, session, limit, refuseAtLimit)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
 }
 
 // UpdateAuthPolicies provides a mock function with given fields: sessionID, authPolicyID, sessionPolicyID

@@ -71,18 +71,98 @@ func newSqlSessionStore(sqlStore *SqlStore) store.SessionStore {
 }
 
 func (me SqlSessionStore) Save(rctx request.CTX, session *model.Session) (*model.Session, error) {
+	if err := me.insertSession(me.GetMaster(), session); err != nil {
+		return nil, err
+	}
+	if err := me.addTeamMembers(rctx, session); err != nil {
+		return nil, err
+	}
+	return session, nil
+}
+
+func (me SqlSessionStore) SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (_ *model.Session, _ []*model.Session, err error) {
+	tx, err := me.GetMaster().Begin()
+	if err != nil {
+		return nil, nil, errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	// The lock is held until the transaction ends, so two sign-ins of one
+	// person, on any node, cannot both count room for themselves.
+	if _, err = tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "Sessions.limit:"+session.UserId); err != nil {
+		return nil, nil, errors.Wrapf(err, "failed to lock the sessions of userId=%s", session.UserId)
+	}
+	active, err := me.activeSignInSessions(tx, session.UserId)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var ended []*model.Session
+	if over := len(active) - limit + 1; over > 0 {
+		if refuseAtLimit {
+			return nil, nil, store.NewErrLimitExceeded("Sessions", len(active), "userId="+session.UserId)
+		}
+		ended = active[:over]
+		ids := make([]string, 0, len(ended))
+		for _, s := range ended {
+			ids = append(ids, s.Id)
+		}
+		if _, err = tx.ExecBuilder(me.getQueryBuilder().Delete("Sessions").Where(sq.Eq{"Id": ids})); err != nil {
+			return nil, nil, errors.Wrapf(err, "failed to end the least recently used Sessions of userId=%s", session.UserId)
+		}
+	}
+
+	if err = me.insertSession(tx, session); err != nil {
+		return nil, nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, nil, errors.Wrap(err, "commit_transaction")
+	}
+
+	if err = me.addTeamMembers(rctx, session); err != nil {
+		return nil, nil, err
+	}
+	return session, ended, nil
+}
+
+func (me SqlSessionStore) GetActiveSignInSessions(userID string) ([]*model.Session, error) {
+	return me.activeSignInSessions(me.GetMaster(), userID)
+}
+
+// activeSignInSessions reads the sessions a concurrent session limit counts.
+// Token and emergency access sessions are told apart by their props.
+func (me SqlSessionStore) activeSignInSessions(db sqlxExecutor, userID string) ([]*model.Session, error) {
+	query := me.sessionSelectQuery.
+		Where(sq.Eq{"UserId": userID, "IsOAuth": false}).
+		Where(sq.Or{sq.LtOrEq{"ExpiresAt": 0}, sq.Gt{"ExpiresAt": model.GetMillis()}}).
+		OrderBy("LastActivityAt", "CreateAt", "Id")
+
+	var sessions []*model.Session
+	if err := db.SelectBuilder(&sessions, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find the active Sessions of userId=%s", userID)
+	}
+	active := sessions[:0]
+	for _, s := range sessions {
+		if !s.IsUserAccessToken() && s.Props[model.SessionPropEmergencyAccess] != "true" {
+			active = append(active, s)
+		}
+	}
+	return active, nil
+}
+
+func (me SqlSessionStore) insertSession(db sqlxExecutor, session *model.Session) error {
 	if session.Id != "" {
-		return nil, store.NewErrInvalidInput("Session", "id", session.Id)
+		return store.NewErrInvalidInput("Session", "id", session.Id)
 	}
 
 	session.PreSave()
 
 	if err := session.IsValid(); err != nil {
-		return nil, err
+		return err
 	}
 	jsonProps, err := json.Marshal(session.Props)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed marshalling session props")
+		return errors.Wrap(err, "failed marshalling session props")
 	}
 
 	if me.IsBinaryParamEnabled() {
@@ -98,15 +178,18 @@ func (me SqlSessionStore) Save(rctx request.CTX, session *model.Session) (*model
 			nullIfEmpty(session.IdTokenCheck), nullIfEmpty(session.AuthPolicyId), nullIfEmpty(session.SessionPolicyId), nullIfEmpty(session.ProviderSessionId), nullIfZero(session.ConfirmedAt)).
 		ToSql()
 	if err != nil {
-		return nil, errors.Wrap(err, "sessions_tosql")
+		return errors.Wrap(err, "sessions_tosql")
 	}
-	if _, err = me.GetMaster().Exec(query, args...); err != nil {
-		return nil, errors.Wrapf(err, "failed to save Session with id=%s", session.Id)
+	if _, err = db.Exec(query, args...); err != nil {
+		return errors.Wrapf(err, "failed to save Session with id=%s", session.Id)
 	}
+	return nil
+}
 
+func (me SqlSessionStore) addTeamMembers(rctx request.CTX, session *model.Session) error {
 	teamMembers, err := me.Team().GetTeamsForUser(rctx, session.UserId, "", true)
 	if err != nil {
-		return nil, errors.Wrapf(err, "failed to find TeamMembers for Session with userId=%s", session.UserId)
+		return errors.Wrapf(err, "failed to find TeamMembers for Session with userId=%s", session.UserId)
 	}
 
 	session.TeamMembers = make([]*model.TeamMember, 0, len(teamMembers))
@@ -115,8 +198,7 @@ func (me SqlSessionStore) Save(rctx request.CTX, session *model.Session) (*model
 			session.TeamMembers = append(session.TeamMembers, tm)
 		}
 	}
-
-	return session, nil
+	return nil
 }
 
 func (me SqlSessionStore) Get(rctx request.CTX, sessionIdOrToken string) (*model.Session, error) {

@@ -11,6 +11,9 @@ import (
 
 const (
 	SignInEventTypeSignIn = "sign_in"
+	// SignInEventTypeSessionEvicted is a session ended to make room for a new
+	// sign-in when a concurrent session limit is reached.
+	SignInEventTypeSessionEvicted = "session_evicted"
 	// The life of an emergency setup link. UserId is the account it is for.
 	SignInEventTypeEmergencySetupIssued    = "emergency_setup_issued"
 	SignInEventTypeEmergencySetupRedeemed  = "emergency_setup_redeemed"

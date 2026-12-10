@@ -256,10 +256,9 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 	a.stampSignInRecord(rctx, session, opts.SignIn)
 	admission.stamp(session)
 
-	var err *model.AppError
-	if session, err = a.CreateSession(rctx, session); err != nil {
-		err.StatusCode = http.StatusInternalServerError
-		return nil, err
+	var createErr error
+	if session, createErr = a.createSignInSession(rctx, r, user, opts, admission, session); createErr != nil {
+		return nil, model.AsAppError(createErr)
 	}
 
 	event := model.SignInEvent{
