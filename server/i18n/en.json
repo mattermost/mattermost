@@ -10693,6 +10693,11 @@
     "description": "API error when enabling or disabling attribute-based access control policies fails; admin-facing."
   },
   {
+    "id": "app.pap.visual_ast.app_error",
+    "translation": "Could not generate visual AST from expression.",
+    "description": "API error (400) returned to a plugin when a policy expression cannot be converted into the visual rule-editor representation; AST means abstract syntax tree."
+  },
+  {
     "id": "app.pdp.access_evaluation.app_error",
     "translation": "Failed to evaluate access control policy.",
     "description": "Error when the server fails to evaluate an attribute-based access control policy while deciding whether a user may access a resource."
