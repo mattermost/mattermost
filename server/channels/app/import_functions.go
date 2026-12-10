@@ -13,6 +13,7 @@ import (
 	"os"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -907,9 +908,17 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 			report.UnmatchedUsers.Add(*pendingUnmatched)
 		}
 
-		pref := model.Preference{UserId: savedUser.Id, Category: model.PreferenceCategoryTutorialSteps, Name: savedUser.Id, Value: "0"}
-		if err := a.Srv().Store().Preference().Save(model.Preferences{pref}); err != nil {
-			rctx.Logger().Warn("Encountered error saving tutorial preference", mlog.Err(err))
+		prefs := model.Preferences{
+			{UserId: savedUser.Id, Category: model.PreferenceCategoryTutorialSteps, Name: savedUser.Id, Value: "0"},
+			{
+				UserId:   savedUser.Id,
+				Category: model.PreferenceCategoryDisplaySettings,
+				Name:     model.PreferenceNameWysiwygEditor,
+				Value:    strconv.FormatBool(*a.Config().ServiceSettings.DefaultMessageEditor == model.DefaultMessageEditorRichText),
+			},
+		}
+		if err := a.Srv().Store().Preference().Save(prefs); err != nil {
+			rctx.Logger().Warn("Encountered error saving initial preferences", mlog.Err(err))
 		}
 	} else {
 		var appErr *model.AppError
@@ -1062,15 +1071,6 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 			Category: model.PreferenceCategoryTutorialSteps,
 			Name:     savedUser.Id,
 			Value:    *data.TutorialStep,
-		})
-	}
-
-	if data.UseMarkdownPreview != nil {
-		preferences = append(preferences, model.Preference{
-			UserId:   savedUser.Id,
-			Category: model.PreferenceCategoryAdvancedSettings,
-			Name:     "feature_enabled_markdown_preview",
-			Value:    *data.UseMarkdownPreview,
 		})
 	}
 

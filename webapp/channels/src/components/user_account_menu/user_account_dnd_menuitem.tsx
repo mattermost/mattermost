@@ -7,7 +7,8 @@ import type {MouseEvent, KeyboardEvent} from 'react';
 import {FormattedDate, FormattedMessage, FormattedTime, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
-import {CheckIcon, ChevronRightIcon, MinusCircleIcon} from '@mattermost/compass-icons/components';
+import {CheckIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
+import {StatusBadge} from '@mattermost/compass-ui/components/status-badge';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {setStatus} from 'mattermost-redux/actions/users';
@@ -21,6 +22,7 @@ import * as Menu from 'components/menu';
 import ResetStatusModal from 'components/reset_status_modal';
 
 import {ModalIdentifiers, Preferences, UserStatuses} from 'utils/constants';
+import {getStatusBadgeProps} from 'utils/status_badge';
 import {getCurrentMomentForTimezone, getBrowserTimezone, getCurrentDateTimeForTimezone} from 'utils/timezone';
 
 import type {GlobalState} from 'types/store';
@@ -34,6 +36,7 @@ interface Props {
 
 export default function UserAccountDndMenuItem(props: Props) {
     const {formatMessage} = useIntl();
+    const statusBadgeProps = getStatusBadgeProps(UserStatuses.DND, formatMessage, 'icon');
     const dispatch = useDispatch();
 
     const dndEndTime = useSelector((state: GlobalState) => getDndEndTimeForUserId(state, props.userId));
@@ -180,10 +183,14 @@ export default function UserAccountDndMenuItem(props: Props) {
             menuId='userAccountMenu.dndSubMenu'
             menuAriaDescribedBy='userAccountMenu_dndSubMenuTitle'
             leadingElement={
-                <MinusCircleIcon
-                    size='18'
-                    className='userAccountMenu_dndMenuItem_icon'
-                />
+                statusBadgeProps && (
+                    <span
+                        className='userAccountMenu_dndMenuItem_icon'
+                        aria-hidden='true'
+                    >
+                        <StatusBadge {...statusBadgeProps}/>
+                    </span>
+                )
             }
             labels={
                 <>

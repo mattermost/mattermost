@@ -85,6 +85,24 @@ func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Ses
 	return nil, model.NewAppError("GetRemoteClusterSession", "api.context.invalid_session.error", nil, detail, http.StatusUnauthorized)
 }
 
+func (a *App) isSessionIdleTimedOut(session *model.Session) bool {
+	if session == nil {
+		return true
+	}
+
+	if *a.Config().ServiceSettings.SessionIdleTimeoutInMinutes > 0 &&
+		!session.IsOAuth && !session.IsMobileApp() &&
+		session.Props[model.SessionPropType] != model.SessionTypeUserAccessToken &&
+		!*a.Config().ServiceSettings.ExtendSessionLengthWithActivity {
+		timeout := int64(*a.Config().ServiceSettings.SessionIdleTimeoutInMinutes) * 1000 * 60
+		if (model.GetMillis() - session.LastActivityAt) > timeout {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 	// Create a context as GetSession is used in a lot of places where no context is current present.
 	// Once more of the codebase is migrated to use a context, GetSession should accept one.
@@ -117,27 +135,21 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session is either nil or expired, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
-	if *a.Config().ServiceSettings.SessionIdleTimeoutInMinutes > 0 &&
-		!session.IsOAuth && !session.IsMobileApp() &&
-		session.Props[model.SessionPropType] != model.SessionTypeUserAccessToken &&
-		!*a.Config().ServiceSettings.ExtendSessionLengthWithActivity {
-		timeout := int64(*a.Config().ServiceSettings.SessionIdleTimeoutInMinutes) * 1000 * 60
-		if (model.GetMillis() - session.LastActivityAt) > timeout {
-			// Revoking the session is an asynchronous task anyways since we are not checking
-			// for the return value of the call before returning the error.
-			// So moving this to a goroutine has 2 advantages:
-			// 1. We are treating this as a proper asynchronous task.
-			// 2. This also fixes a race condition in the web hub, where GetSession
-			// gets called from (*WebConn).isMemberOfTeam and revoking a session involves
-			// clearing the webconn cache, which needs the hub again.
-			a.Srv().Go(func() {
-				err := a.RevokeSessionById(rctx, session.Id)
-				if err != nil {
-					rctx.Logger().Warn("Error while revoking session", mlog.Err(err))
-				}
-			})
-			return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "idle timeout, session_id="+session.Id, http.StatusUnauthorized)
-		}
+	if a.isSessionIdleTimedOut(session) {
+		// Revoking the session is an asynchronous task anyways since we are not checking
+		// for the return value of the call before returning the error.
+		// So moving this to a goroutine has 2 advantages:
+		// 1. We are treating this as a proper asynchronous task.
+		// 2. This also fixes a race condition in the web hub, where GetSession
+		// gets called from (*WebConn).isMemberOfTeam and revoking a session involves
+		// clearing the webconn cache, which needs the hub again.
+		a.Srv().Go(func() {
+			err := a.RevokeSessionById(rctx, session.Id)
+			if err != nil {
+				rctx.Logger().Warn("Error while revoking session", mlog.Err(err))
+			}
+		})
+		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "idle timeout, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
 	return session, nil

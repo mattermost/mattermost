@@ -54,7 +54,6 @@ import Audits from './audits';
 import {searchableStrings as auditSearchableStrings} from './audits/audits';
 import BillingSubscriptions, {searchableStrings as billingSubscriptionSearchableStrings} from './billing/billing_subscriptions';
 import CompanyInfo, {searchableStrings as billingCompanyInfoSearchableStrings} from './billing/company_info';
-import BoardAttributes, {searchableStrings as boardAttributesSearchableStrings} from './board_attributes';
 import BrandImageSetting from './brand_image_setting/brand_image_setting';
 import ClassificationMarkings, {searchableStrings as classificationMarkingsSearchableStrings} from './classification_markings';
 import ClientSideUserIdsSetting from './client_side_userids_setting';
@@ -682,19 +681,6 @@ const AdminDefinition: AdminDefinitionType = {
                 schema: {
                     id: 'UserAttributesRedirect',
                     component: UserAttributesRedirect,
-                },
-            },
-            board_attributes: {
-                url: 'system_attributes/board_attributes',
-                title: defineMessage({id: 'admin.sidebar.board_attributes', defaultMessage: 'Board Attributes'}),
-                searchableStrings: boardAttributesSearchableStrings,
-                isHidden: it.not(it.all(
-                    it.minLicenseTier(LicenseSkus.Enterprise),
-                    it.configIsTrue('FeatureFlags', 'IntegratedBoards'),
-                )),
-                schema: {
-                    id: 'BoardAttributes',
-                    component: BoardAttributes,
                 },
             },
             classification_attribute: {
@@ -1399,16 +1385,6 @@ const AdminDefinition: AdminDefinitionType = {
                             ),
                         },
                         {
-                            type: 'bool',
-                            key: 'FileSettings.ArchiveRecursion',
-                            label: defineMessage({id: 'admin.image.archiveRecursionTitle', defaultMessage: 'Enable searching content of documents within ZIP files:'}),
-                            help_text: defineMessage({id: 'admin.image.archiveRecursionDescription', defaultMessage: 'When enabled, content of documents within ZIP files will be returned in search results. This may have an impact on server performance for large files.'}),
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.FILE_STORAGE)),
-                                it.configIsFalse('FileSettings', 'ExtractContent'),
-                            ),
-                        },
-                        {
                             type: 'text',
                             key: 'FileSettings.AmazonS3Bucket',
                             label: defineMessage({id: 'admin.image.amazonS3BucketTitle', defaultMessage: 'Amazon S3 Bucket:'}),
@@ -1851,6 +1827,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'button',
                             action: testSmtp,
                             key: 'TestSmtpConnection',
+                            skipSaveNeeded: true,
                             label: defineMessage({id: 'admin.environment.smtp.connectionSmtpTest', defaultMessage: 'Test Connection'}),
                             loading: defineMessage({id: 'admin.environment.smtp.testing', defaultMessage: 'Testing...'}),
                             error_message: defineMessage({id: 'admin.environment.smtp.smtpFail', defaultMessage: 'Connection unsuccessful: {error}'}), // eslint-disable-line formatjs/enforce-placeholders -- placeholders provided
@@ -3676,6 +3653,31 @@ const AdminDefinition: AdminDefinitionType = {
                                         },
                                     ],
                                     isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.EXPERIMENTAL.FEATURES)),
+                                },
+                            ],
+                        },
+                        {
+                            key: 'PostSettings.MessageEditor',
+                            title: defineMessage({id: 'admin.posts.sections.messageEditor.title', defaultMessage: 'Message Editor'}),
+                            description: defineMessage({id: 'admin.posts.sections.messageEditor.description', defaultMessage: 'Choose how the message editor works for new users.'}),
+                            settings: [
+                                {
+                                    type: 'dropdown',
+                                    key: 'ServiceSettings.DefaultMessageEditor',
+                                    label: defineMessage({id: 'admin.posts.defaultMessageEditor.title', defaultMessage: 'Default message editor for new users:'}),
+                                    help_text: defineMessage({id: 'admin.posts.defaultMessageEditor.desc', defaultMessage: 'Sets the editor new users start with. Rich text shows formatting as users type; Markdown shows raw Markdown syntax. Existing users keep their current editor, and anyone can change theirs in Settings > Display > Rich text editing.'}),
+                                    help_text_markdown: false,
+                                    options: [
+                                        {
+                                            value: 'rich_text',
+                                            display_name: defineMessage({id: 'admin.posts.defaultMessageEditor.richText', defaultMessage: 'Rich text'}),
+                                        },
+                                        {
+                                            value: 'markdown',
+                                            display_name: defineMessage({id: 'admin.posts.defaultMessageEditor.markdown', defaultMessage: 'Markdown'}),
+                                        },
+                                    ],
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.POSTS)),
                                 },
                             ],
                         },
@@ -6844,7 +6846,7 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.experimental.experimentalEnableAuthenticationTransfer.title', defaultMessage: 'Allow Authentication Transfer:'}),
                             help_text: defineMessage({id: 'admin.experimental.experimentalEnableAuthenticationTransfer.desc', defaultMessage: 'When true, users can change their sign-in method to any that is enabled on the server, either via their Profile or the APIs. When false, Users cannot change their sign-in method, regardless of which authentication options are enabled.'}),
                             help_text_markdown: false,
-                            isHidden: it.any( // documented as E20 and higher, but only E10 in the code
+                            isHidden: it.any( // documented as Enterprise and higher, but shown for any non-Starter license
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),
                             ),

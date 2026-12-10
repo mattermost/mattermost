@@ -146,7 +146,7 @@ func TestStartHealthCheckRun(t *testing.T) {
 
 	for name, license := range map[string]*model.License{
 		"refused without a license":            nil,
-		"refused below a Professional license": model.NewTestLicenseSKU(model.LicenseShortSkuE20),
+		"refused below a Professional license": model.NewTestLicense(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			th := setup(t)

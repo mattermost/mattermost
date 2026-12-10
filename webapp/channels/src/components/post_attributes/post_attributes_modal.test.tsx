@@ -31,6 +31,9 @@ type UserSelectorStubProps = {
     id: string;
     isMulti: boolean;
     disabled?: boolean;
+    menuPlacement?: string;
+    menuPosition?: string;
+    menuShouldScrollIntoView?: boolean;
     singleSelectInitialValue?: string;
     singleSelectOnChange?: (userId: string) => void;
     multiSelectInitialValue?: string[];
@@ -39,11 +42,16 @@ type UserSelectorStubProps = {
 
 jest.mock('components/admin_console/content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, isMulti, disabled, singleSelectInitialValue, singleSelectOnChange, multiSelectInitialValue, multiSelectOnChange}: UserSelectorStubProps) => {
+    UserSelector: ({id, isMulti, disabled, menuPlacement, menuPosition, menuShouldScrollIntoView, singleSelectInitialValue, singleSelectOnChange, multiSelectInitialValue, multiSelectOnChange}: UserSelectorStubProps) => {
         const stored = isMulti ? (multiSelectInitialValue ?? []) : [singleSelectInitialValue ?? ''];
 
         return (
-            <div data-testid={`user-selector-${id}`}>
+            <div
+                data-testid={`user-selector-${id}`}
+                data-menu-placement={menuPlacement}
+                data-menu-position={menuPosition}
+                data-menu-should-scroll-into-view={menuShouldScrollIntoView === undefined ? undefined : String(menuShouldScrollIntoView)}
+            >
                 <span data-testid={`${id}-value`}>{stored.filter(Boolean).join(',')}</span>
                 <button
                     data-testid={`${id}-pick`}
@@ -807,6 +815,15 @@ describe('PostAttributesModal', () => {
                 POST_ID,
                 [{field_id: 'field_user', value: 'user_carol'}],
             );
+        });
+
+        test("the modal's user picker passes react-select no menu placement, position or scroll setting", () => {
+            renderModal([multiuserField], [makeValue({field_id: 'field_multiuser', value: ['user_alice']})]);
+
+            const selector = screen.getByTestId('user-selector-postAttributeValueUser-field_multiuser');
+            expect(selector).not.toHaveAttribute('data-menu-placement');
+            expect(selector).not.toHaveAttribute('data-menu-position');
+            expect(selector).not.toHaveAttribute('data-menu-should-scroll-into-view');
         });
 
         test('picking a user for a multiuser field writes one item carrying the whole array', async () => {

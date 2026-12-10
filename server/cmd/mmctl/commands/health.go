@@ -84,11 +84,11 @@ var HealthRunCmd = &cobra.Command{
 func init() {
 	HealthCheckCmd.Flags().Bool("include-resolved", false, "Include resolved findings")
 	HealthCheckCmd.Flags().Bool("include-muted", false, "Include muted findings")
-	HealthCheckCmd.Flags().String("packet", "", "Path to a Support Packet zip to evaluate without a server")
+	HealthCheckCmd.Flags().String("packet", "", "Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server")
 	HealthRunCmd.Flags().Bool("include-resolved", false, "Include resolved findings")
 	HealthRunCmd.Flags().Bool("include-muted", false, "Include muted findings")
 	HealthExportCmd.Flags().StringP("output", "o", "", "File to write the report to, instead of stdout")
-	HealthExportCmd.Flags().String("packet", "", "Path to a Support Packet zip to evaluate without a server")
+	HealthExportCmd.Flags().String("packet", "", "Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server")
 
 	HealthCmd.AddCommand(HealthCheckCmd, HealthRunCmd, HealthExportCmd)
 	RootCmd.AddCommand(HealthCmd)
@@ -412,6 +412,11 @@ func formatHealthReport(r *report.Report) string {
 				detail(finding.Message)
 				if finding.Remediation != "" {
 					detail("→ " + finding.Remediation)
+				}
+				if finding.Unknown {
+					for _, field := range finding.Details {
+						detail(field.Label + ": " + field.Value)
+					}
 				}
 			case report.SectionResolved:
 				lines = append(lines, "  "+finding.Title)

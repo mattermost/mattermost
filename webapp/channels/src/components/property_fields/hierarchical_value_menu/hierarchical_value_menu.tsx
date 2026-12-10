@@ -39,7 +39,7 @@ export type {GraphFieldRef};
 const messages = defineMessages({
     selectValues: {
         id: 'property_fields.hierarchical_value_menu.select_values',
-        defaultMessage: 'Select values...',
+        defaultMessage: 'Select values…',
     },
     alsoUnder: {
         id: 'property_fields.hierarchical_value_menu.also_under',

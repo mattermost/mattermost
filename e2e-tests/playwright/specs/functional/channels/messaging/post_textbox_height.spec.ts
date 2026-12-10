@@ -27,7 +27,7 @@ test('MM-T212 keeps a long draft expanded in the reply input', {tag: '@messaging
     await (await channelsPage.centerView.getPostById(secondPost.id)).reply();
     await channelsPage.sidebarRight.toBeVisible();
     const replyInput = channelsPage.sidebarRight.postCreate.input;
-    await expect(replyInput).toHaveCSS('height', '46px');
+    await expect(replyInput).toHaveCSS('height', '37px');
     const initialBox = await replyInput.boundingBox();
     expect(initialBox).not.toBeNull();
 

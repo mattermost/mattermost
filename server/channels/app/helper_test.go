@@ -185,22 +185,7 @@ func setupTestHelper(dbStore store.Store, sqlStore *sqlstore.SqlStore, sqlSettin
 
 	th.observeUntaggedPropertyCalls()
 
-	tb.Cleanup(func() {
-		if th.IncludeCacheLayer {
-			// Clean all the caches
-			appErr := th.App.Srv().InvalidateAllCaches()
-			require.Nil(tb, appErr)
-		}
-
-		th.ShutdownApp()
-
-		th.checkNoUntaggedPropertyCaller(tb)
-
-		if th.tempWorkspace != "" {
-			err := os.RemoveAll(th.tempWorkspace)
-			require.NoError(tb, err)
-		}
-	})
+	tb.Cleanup(func() { th.tearDown(tb) })
 
 	return th
 }
@@ -643,6 +628,28 @@ func (th *TestHelper) AddReactionToPost(tb testing.TB, post *model.Post, user *m
 	})
 	require.Nil(tb, err)
 	return reaction
+}
+
+func (th *TestHelper) tearDown(tb testing.TB) {
+	if th.IncludeCacheLayer {
+		// Clean all the caches
+		appErr := th.App.Srv().InvalidateAllCaches()
+		require.Nil(tb, appErr)
+	}
+
+	th.ShutdownApp()
+
+	th.checkNoUntaggedPropertyCaller(tb)
+
+	if th.tempWorkspace != "" {
+		err := os.RemoveAll(th.tempWorkspace)
+		require.NoError(tb, err)
+	}
+
+	// The testing package keeps a parallel test's cleanups, and whatever they
+	// capture, reachable until every test in the package finishes. Drop the
+	// shut-down server so it doesn't stay in memory for the rest of the run.
+	*th = TestHelper{}
 }
 
 func (th *TestHelper) ShutdownApp() {

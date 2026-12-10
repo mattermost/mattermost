@@ -1420,7 +1420,7 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Allows users to add up to 6000 emojis through a <strong>Custom Emoji</strong> option in the emoji picker. Emojis can be GIF, PNG, or JPG files up to 512 KB in size.</li><li><strong>false</strong>: Disables custom emojis.</li></ul></td>
+<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Allows users to add custom emojis through a <strong>Custom Emoji</strong> option in the emoji picker. Emojis can be GIF, PNG, or JPG files up to 512 KB in size.</li><li><strong>false</strong>: Disables custom emojis.</li></ul></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Emoji</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>EnableCustomEmoji</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_ENABLECUSTOMEMOJI</code></li></ul></td>
 </tr>
 </tbody>
@@ -1428,7 +1428,7 @@ Access the following configuration settings in the System Console by going to **
 
 <Note>
 
-While Mattermost supports up to 6000 custom emojis, an increase in custom emojis can slow your server's performance.
+Mattermost doesn't enforce a limit on the number of custom emojis, but a large number of custom emojis can slow your server's performance.
 
 </Note>
 
@@ -1832,6 +1832,21 @@ This limit applies to all Mattermost clients, including web, desktop app, and mo
 - This key is used in client-side Javascript, and must have the YouTube Data API added as a service.
 
 </Note>
+
+### Default message editor for new users
+
+<table>
+<colgroup>
+<col style={{width: '37%'}} />
+<col style={{width: '62%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>From Mattermost v12.3, choose which message editor users start with. This applies only to users created after the setting is saved; existing users keep their current editor. Users added through shared channel remote servers don't receive this default and start with the Markdown editor. Users can change their own editor at any time by going to <strong>Settings &gt; Display &gt; Rich text editing</strong>.</p><ul><li><strong>rich_text</strong>: <strong>(Default)</strong> New users start with the <a href={useBaseUrl('/end-user-guide/collaborate/format-messages#use-the-rich-text-editor')}>rich text editor</a>, which shows formatting as they type.</li><li><strong>markdown</strong>: New users start with the Markdown editor, which shows plain Markdown syntax.</li></ul></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Posts</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>DefaultMessageEditor</code> &gt; <code>rich_text</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_DEFAULTMESSAGEEDITOR</code></li></ul></td>
+</tr>
+</tbody>
+</table>
 
 ### Enable server syncing of message drafts
 

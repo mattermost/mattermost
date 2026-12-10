@@ -303,6 +303,7 @@ func NewServer(options ...Option) (*Server, error) {
 		RequestOptionsExtractor: func(rctx request.CTX) model.PropertyRequestOptions {
 			return model.PropertyRequestOptionsFromContext(rctx.Context())
 		},
+		License: func() *model.License { return s.License() },
 	})
 	if err != nil {
 		return nil, errors.Wrapf(err, "unable to create properties service")
@@ -313,7 +314,6 @@ func NewServer(options ...Option) (*Server, error) {
 		{Name: model.AccessControlPropertyGroupName, Version: model.PropertyGroupVersionV3, SchemaVersion: model.AccessControlPropertyGroupSchemaVersion},
 		{Name: model.SessionAttributesPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.ContentFlaggingGroupName, Version: model.PropertyGroupVersionV1},
-		{Name: model.BoardsPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.BulkImportPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.PostAttributesPropertyGroupName, Version: model.PropertyGroupVersionV2, SchemaVersion: model.PostAttributesPropertyGroupSchemaVersion},
 	}); err != nil {
@@ -357,7 +357,7 @@ func NewServer(options ...Option) (*Server, error) {
 
 	// License check hook — must run before other hooks so unlicensed
 	// operations are rejected early.
-	licenseCheckHook := properties.NewLicenseCheckHook(func() *model.License {
+	licenseCheckHook := properties.NewLicenseCheckHook(s.propertyService, func() *model.License {
 		return s.License()
 	}, cpaGroup.ID)
 	s.propertyService.AddHook(licenseCheckHook)
@@ -401,12 +401,32 @@ func NewServer(options ...Option) (*Server, error) {
 	}
 
 	directChannelChecker := func(rctx request.CTX, channelID string) (bool, error) {
+		if store.HasMaster(rctx.Context()) {
+			return app.isDirectChannelOnMaster(rctx, channelID)
+		}
 		channel, appErr := app.GetChannel(rctx, channelID)
 		if appErr != nil {
 			return false, appErr
 		}
 		return channel.IsGroupOrDirect(), nil
 	}
+
+	postChannelResolver := func(rctx request.CTX, postID string) (string, error) {
+		// Read the row directly: GetSinglePost answers for the writer's session
+		// (burn-on-read, cloud limits), and bounds compare against the real data.
+		post, postErr := s.Store().Post().GetSingle(rctx, postID, false)
+		if postErr != nil {
+			return "", postErr
+		}
+		return post.ChannelId, nil
+	}
+
+	// Generic property value audit hook — groups opt in with RegisterGroup.
+	// The CPA group registers a content-level audit sink here. Built ahead of
+	// the bounds hook, which audits the bounds breaks it finds through it;
+	// it is added after, so its write records follow the validation.
+	valueAuditHook := properties.NewPropertyValueAuditHook()
+	valueAuditHook.RegisterGroup(cpaGroup.ID, app.auditCPAValueChange)
 
 	attrValidationHook := properties.NewAccessControlAttributeValidationHook(s.propertyService,
 		properties.AccessControlAttributeValidationHookConfig{
@@ -421,18 +441,16 @@ func NewServer(options ...Option) (*Server, error) {
 			},
 		}, cpaGroup.ID)
 	s.propertyService.AddHook(attrValidationHook)
+	s.propertyService.SetRequiredFillableEnforcement(func() bool {
+		return s.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() && model.MinimumEnterpriseAdvancedLicense(s.License())
+	})
 
 	// Registered for every group, acting on v3 groups only, as the access control
 	// hook does. After the CPA hook, so it judges the field as that hook leaves it.
 	s.propertyService.AddHook(properties.NewBoundsHook(s.propertyService, func() bool {
 		ff := s.Config().FeatureFlags
 		return ff.PropertyFieldBounds && ff.PropertyFieldPermissionsV3
-	}))
-
-	// Generic property value audit hook — groups opt in with RegisterGroup.
-	// The CPA group registers a content-level audit sink here.
-	valueAuditHook := properties.NewPropertyValueAuditHook()
-	valueAuditHook.RegisterGroup(cpaGroup.ID, app.auditCPAValueChange)
+	}, postChannelResolver, valueAuditHook))
 	s.propertyService.AddHook(valueAuditHook)
 
 	// Field limit hook — enforces per-object-type and global field limits.
@@ -1042,6 +1060,51 @@ var corsAllowedMethods = []string{
 	"DELETE",
 }
 
+func (s *Server) maximumURLLength() int {
+	return *s.platform.Config().ServiceSettings.MaximumURLLength
+}
+
+func (s *Server) renderURLTooLong(w http.ResponseWriter, r *http.Request) {
+	if metrics := s.platform.Metrics(); metrics != nil {
+		metrics.IncrementHTTPRequest()
+		metrics.IncrementHTTPError()
+	}
+
+	cfg := s.platform.Config()
+	appErr := model.NewAppError("ServeHTTP", "basic_security_check.url.too_long_error", nil, "", http.StatusRequestURITooLong)
+	t, _ := i18n.GetTranslationsAndLocaleFromRequest(r)
+	appErr.Translate(t)
+
+	subpath, _ := utils.GetSubpathFromConfig(cfg)
+	if strings.HasPrefix(r.URL.Path, path.Join(subpath, "api")+"/") {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(appErr.StatusCode)
+		if _, err := w.Write([]byte(appErr.ToJSON())); err != nil {
+			mlog.Warn("Error writing URL too long response", mlog.Err(err))
+		}
+		return
+	}
+
+	utils.RenderWebAppError(cfg, w, r, appErr, s.platform.AsymmetricSigningKey())
+}
+
+func renderURLTooLongText(w http.ResponseWriter, _ *http.Request) {
+	http.Error(w, http.StatusText(http.StatusRequestURITooLong), http.StatusRequestURITooLong)
+}
+
+// limitURLLength rejects an over-length request URI or Host header, both of which can be
+// echoed into redirects, before next runs. It must wrap the router itself, since mux
+// redirects unclean paths before any route handler is reached.
+func limitURLLength(maxURLLength func() int, tooLong http.HandlerFunc, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if maxLength := maxURLLength(); len(r.RequestURI) > maxLength || len(r.Host) > maxLength {
+			tooLong(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // golang.org/x/crypto/acme/autocert/autocert.go
 func handleHTTPRedirect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" && r.Method != "HEAD" {
@@ -1186,6 +1249,8 @@ func (s *Server) Start() error {
 	case model.ServiceEnvironmentDev:
 	}
 
+	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
+
 	if allowedOrigins := *s.platform.Config().ServiceSettings.AllowCorsFrom; allowedOrigins != "" {
 		exposedCorsHeaders := *s.platform.Config().ServiceSettings.CorsExposedHeaders
 		allowCredentials := *s.platform.Config().ServiceSettings.CorsAllowCredentials
@@ -1223,11 +1288,15 @@ func (s *Server) Start() error {
 	// Creating a logger for logging errors from http.Server at error level
 	errStdLog := s.Log().With(mlog.String("source", "httpserver")).StdLogger(mlog.LvlError)
 
+	readTimeout := time.Duration(*s.platform.Config().ServiceSettings.ReadTimeout) * time.Second
+	writeTimeout := time.Duration(*s.platform.Config().ServiceSettings.WriteTimeout) * time.Second
+	idleTimeout := time.Duration(*s.platform.Config().ServiceSettings.IdleTimeout) * time.Second
+
 	s.Server = &http.Server{
 		Handler:      handler,
-		ReadTimeout:  time.Duration(*s.platform.Config().ServiceSettings.ReadTimeout) * time.Second,
-		WriteTimeout: time.Duration(*s.platform.Config().ServiceSettings.WriteTimeout) * time.Second,
-		IdleTimeout:  time.Duration(*s.platform.Config().ServiceSettings.IdleTimeout) * time.Second,
+		ReadTimeout:  readTimeout,
+		WriteTimeout: writeTimeout,
+		IdleTimeout:  idleTimeout,
 		ErrorLog:     errStdLog,
 	}
 
@@ -1261,9 +1330,12 @@ func (s *Server) Start() error {
 
 			if *s.platform.Config().ServiceSettings.UseLetsEncrypt {
 				server := &http.Server{
-					Addr:     httpListenAddress,
-					Handler:  m.HTTPHandler(nil),
-					ErrorLog: s.Log().With(mlog.String("source", "le_forwarder_server")).StdLogger(mlog.LvlError),
+					Addr:         httpListenAddress,
+					Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, m.HTTPHandler(nil)),
+					ReadTimeout:  readTimeout,
+					WriteTimeout: writeTimeout,
+					IdleTimeout:  idleTimeout,
+					ErrorLog:     s.Log().With(mlog.String("source", "le_forwarder_server")).StdLogger(mlog.LvlError),
 				}
 				go func() {
 					if err := server.ListenAndServe(); err != nil {
@@ -1280,8 +1352,11 @@ func (s *Server) Start() error {
 					defer redirectListener.Close()
 
 					server := &http.Server{
-						Handler:  http.HandlerFunc(handleHTTPRedirect),
-						ErrorLog: s.Log().With(mlog.String("source", "forwarder_server")).StdLogger(mlog.LvlError),
+						Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect)),
+						ReadTimeout:  readTimeout,
+						WriteTimeout: writeTimeout,
+						IdleTimeout:  idleTimeout,
+						ErrorLog:     s.Log().With(mlog.String("source", "forwarder_server")).StdLogger(mlog.LvlError),
 					}
 					if err := server.Serve(redirectListener); err != nil {
 						mlog.Error("Failed to serve redirect from port 80 to 443", mlog.Err(err))
@@ -1342,19 +1417,21 @@ func (s *Server) Start() error {
 				tlsConfig.CipherSuites = cipherSuites
 			}
 
-			certFile := ""
-			keyFile := ""
-
 			if *s.platform.Config().ServiceSettings.UseLetsEncrypt {
 				tlsConfig.GetCertificate = m.GetCertificate
 				tlsConfig.NextProtos = append(tlsConfig.NextProtos, "h2")
 			} else {
-				certFile = *s.platform.Config().ServiceSettings.TLSCertFile
-				keyFile = *s.platform.Config().ServiceSettings.TLSKeyFile
+				// Loaded here rather than by ServeTLS so that the Support Packet can report the certificate being served.
+				var cert tls.Certificate
+				cert, err = tls.LoadX509KeyPair(*s.platform.Config().ServiceSettings.TLSCertFile, *s.platform.Config().ServiceSettings.TLSKeyFile)
+				tlsConfig.Certificates = []tls.Certificate{cert}
+				s.platform.SetTLSCertificate(cert.Leaf)
 			}
 
-			s.Server.TLSConfig = tlsConfig
-			err = s.Server.ServeTLS(listener, certFile, keyFile)
+			if err == nil {
+				s.Server.TLSConfig = tlsConfig
+				err = s.Server.ServeTLS(listener, "", "")
+			}
 		} else {
 			err = s.Server.Serve(listener)
 		}
@@ -1377,6 +1454,8 @@ func (s *Server) Start() error {
 }
 
 func (s *Server) startLocalModeServer() error {
+	// The URL length limit is deliberately not applied here: the socket is only reachable
+	// by an administrator with host access, and no browser consumes these responses.
 	s.localModeServer = &http.Server{
 		Handler: s.LocalRouter,
 	}
@@ -1733,7 +1812,7 @@ func (ch *Channels) ClientConfigHash() string {
 }
 
 func (s *Server) initJobs() {
-	s.Jobs = jobs.NewJobServer(s.platform, s.Store(), s.GetMetrics(), s.Log(), s.platform.Publish)
+	s.Jobs = jobs.NewJobServer(s.platform, s.Store(), s.GetMetrics(), s.Log(), s.platform.Publish, jobReadPermission)
 
 	if jobsDataRetentionJobInterface != nil {
 		builder := jobsDataRetentionJobInterface(s)

@@ -33,6 +33,7 @@ server:
   go_memory_limit_mb: 6500 # Go runtime memory limit in MB; omitted when no limit is set
   open_file_descriptors: 120 # current open FDs for this process
   max_file_descriptors: 65536 # system limit (ulimit -n)
+  running_as_root: false # effective UID is 0; omitted on Windows
   # Software
   version: 11.0.4
   build_hash: 0123456789abcdef0123456789abcdef01234567

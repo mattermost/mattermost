@@ -4,6 +4,8 @@
 package model
 
 import (
+	"cmp"
+	"crypto/x509"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/utils/timeutils"
@@ -45,6 +47,11 @@ func (l *SupportPacketLicense) MinimumEnterprise() bool {
 	return l != nil && MinimumEnterpriseLicense(&License{SkuShortName: l.SkuShortName})
 }
 
+// MinimumEnterpriseAdvanced reports whether the license is at least Enterprise Advanced, as MinimumEnterpriseAdvancedLicense does for a License.
+func (l *SupportPacketLicense) MinimumEnterpriseAdvanced() bool {
+	return l != nil && MinimumEnterpriseAdvancedLicense(&License{SkuShortName: l.SkuShortName})
+}
+
 // SupportPacketDiagnostics reports one node's diagnostics. A nil pointer field was not collected, which is not the same as zero.
 type SupportPacketDiagnostics struct {
 	Version int `yaml:"version"`
@@ -53,10 +60,13 @@ type SupportPacketDiagnostics struct {
 
 	Server struct {
 		// Machine
-		OS               string  `yaml:"os"`
-		Architecture     string  `yaml:"architecture"`
-		Hostname         *string `yaml:"hostname,omitempty"`
-		InstallationType string  `yaml:"installation_type"`
+		OS                 string                  `yaml:"os"`
+		Architecture       string                  `yaml:"architecture"`
+		OSRelease          *SupportPacketOSRelease `yaml:"os_release,omitempty"`
+		KernelRelease      *string                 `yaml:"kernel_release,omitempty"`
+		RunningInContainer *bool                   `yaml:"running_in_container,omitempty"`
+		Hostname           *string                 `yaml:"hostname,omitempty"`
+		InstallationType   string                  `yaml:"installation_type"`
 
 		// Capacity
 		CPUCores                     int      `yaml:"cpu_cores"`
@@ -85,6 +95,7 @@ type SupportPacketDiagnostics struct {
 		GoMemoryLimitMB     *uint64   `yaml:"go_memory_limit_mb,omitempty"`
 		OpenFileDescriptors *int64    `yaml:"open_file_descriptors,omitempty"`
 		MaxFileDescriptors  *int64    `yaml:"max_file_descriptors,omitempty"`
+		RunningAsRoot       *bool     `yaml:"running_as_root,omitempty"`
 
 		// Software
 		Version   string `yaml:"version"`
@@ -172,13 +183,27 @@ type SupportPacketDiagnostics struct {
 		Error         string `yaml:"error,omitempty"`
 		ServerName    string `yaml:"server_name,omitempty"`
 		ServerVersion string `yaml:"server_version,omitempty"`
+		// ClientCertificate is collected when both PublicCertificateFile and PrivateKeyFile are set. It is
+		// valid even when the ldap_probe section has an error, which the vendor lookup sets after a
+		// passing test, so read it through Diag rather than SectionDiag.
+		ClientCertificate *SupportPacketCertificate `yaml:"client_certificate,omitempty"`
 	} `yaml:"ldap"`
 
 	SAML struct {
-		ProviderType string `yaml:"provider_type,omitempty"`
-		Status       string `yaml:"status,omitempty"`
-		Error        string `yaml:"error,omitempty"`
+		ProviderType   string                    `yaml:"provider_type,omitempty"`
+		Status         string                    `yaml:"status,omitempty"`
+		Error          string                    `yaml:"error,omitempty"`
+		IdpCertificate *SupportPacketCertificate `yaml:"idp_certificate,omitempty"`
+		// SPCertificate is collected when Encrypt or SignRequest is on.
+		SPCertificate *SupportPacketCertificate `yaml:"sp_certificate,omitempty"`
 	} `yaml:"saml"`
+
+	TLS struct {
+		// Certificate is the one the HTTPS listener loaded from TLSCertFile at startup, which is what it
+		// serves until a restart, even if the file has been renewed since. It is nil with Let's Encrypt or
+		// without an HTTPS listener.
+		Certificate *SupportPacketCertificate `yaml:"certificate,omitempty"`
+	} `yaml:"tls,omitempty"`
 
 	ElasticSearch struct {
 		Status        string   `yaml:"status,omitempty"`
@@ -189,6 +214,15 @@ type SupportPacketDiagnostics struct {
 	} `yaml:"elastic"`
 
 	OAuthProviders OAuthProviders `yaml:"oauth_providers,omitempty"`
+}
+
+// SupportPacketOSRelease holds the identifying fields of os-release(5). Fields other than ID are empty
+// when the file doesn't set them.
+type SupportPacketOSRelease struct {
+	ID         string `yaml:"id"`
+	VersionID  string `yaml:"version_id,omitempty"`
+	PlatformID string `yaml:"platform_id,omitempty"`
+	PrettyName string `yaml:"pretty_name,omitempty"`
 }
 
 // OAuthProviderStatus reports the connectivity status of a single OAuth2/OpenID Connect provider.
@@ -205,7 +239,37 @@ type OAuthProviders struct {
 	OpenID    OAuthProviderStatus `yaml:"openid,omitempty"`
 }
 
+// SupportPacketCertificate identifies a certificate and its expiry, for a chain its leaf, without
+// the certificate itself. Error is set instead when the certificate couldn't be read or parsed.
+type SupportPacketCertificate struct {
+	CommonName string    `yaml:"common_name,omitempty"`
+	Issuer     string    `yaml:"issuer,omitempty"`
+	NotAfter   time.Time `yaml:"not_after,omitempty"`
+	Error      string    `yaml:"error,omitempty"`
+}
+
+// NewSupportPacketCertificate describes cert, or err if it is set. A missing certificate with no
+// error returns nil.
+func NewSupportPacketCertificate(cert *x509.Certificate, err error) *SupportPacketCertificate {
+	switch {
+	case err != nil:
+		return &SupportPacketCertificate{Error: err.Error()}
+	case cert == nil:
+		return nil
+	}
+
+	return &SupportPacketCertificate{
+		CommonName: cmp.Or(cert.Subject.CommonName, cert.Subject.String()),
+		Issuer:     cmp.Or(cert.Issuer.CommonName, cert.Issuer.String()),
+		NotAfter:   cert.NotAfter.UTC(),
+	}
+}
+
 // SupportPacketStats reports workspace-scale analytics. Every field is a pointer: a nil value means the underlying query failed, which is not the same as zero.
+//
+// Posts is an estimate from the database's table statistics, not necessarily an exact count. It is
+// also nil when the statistics of a large Posts table are missing or out of date. Packets from older
+// servers hold an exact count.
 type SupportPacketStats struct {
 	RegisteredUsers     *int64 `yaml:"registered_users,omitempty"`
 	ActiveUsers         *int64 `yaml:"active_users,omitempty"`

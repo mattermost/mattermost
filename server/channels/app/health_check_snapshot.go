@@ -23,14 +23,13 @@ const healthCollectTimeout = 3 * time.Minute
 // failing the call; the error return is for a snapshot that cannot be built at all.
 func (a *App) BuildHealthSnapshot(rctx request.CTX) (*healthcheck.Snapshot, error) {
 	collectCtx, cancel := context.WithTimeout(rctx.Context(), healthCollectTimeout)
-	nodes, err := a.Srv().Platform().CollectHealthNodes(rctx.WithContext(collectCtx))
+	snapshot, err := a.Srv().Platform().CollectHealthSnapshot(rctx.WithContext(collectCtx))
 	cancel()
 	if err != nil {
 		return nil, err
 	}
 
 	sections := map[model.WorkspaceSection]error{}
-	snapshot := healthcheck.NewSnapshot(nodes)
 	snapshot.Sections = sections
 	snapshot.CollectedAt = time.Now().UTC()
 

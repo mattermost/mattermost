@@ -76,21 +76,20 @@ type Avatar struct {
 
 type UserImportData struct {
 	Avatar
-	Username           *string `json:"username"`
-	Email              *string `json:"email"`
-	AuthService        *string `json:"auth_service"`
-	AuthData           *string `json:"auth_data,omitempty"`
-	Password           *string `json:"password,omitempty"`
-	Nickname           *string `json:"nickname"`
-	FirstName          *string `json:"first_name"`
-	LastName           *string `json:"last_name"`
-	Position           *string `json:"position"`
-	Roles              *string `json:"roles"`
-	Locale             *string `json:"locale"`
-	UseMarkdownPreview *string `json:"feature_enabled_markdown_preview,omitempty"`
-	UseFormatting      *string `json:"formatting,omitempty"`
-	ShowUnreadSection  *string `json:"show_unread_section,omitempty"`
-	DeleteAt           *int64  `json:"delete_at,omitempty"`
+	Username          *string `json:"username"`
+	Email             *string `json:"email"`
+	AuthService       *string `json:"auth_service"`
+	AuthData          *string `json:"auth_data,omitempty"`
+	Password          *string `json:"password,omitempty"`
+	Nickname          *string `json:"nickname"`
+	FirstName         *string `json:"first_name"`
+	LastName          *string `json:"last_name"`
+	Position          *string `json:"position"`
+	Roles             *string `json:"roles"`
+	Locale            *string `json:"locale"`
+	UseFormatting     *string `json:"formatting,omitempty"`
+	ShowUnreadSection *string `json:"show_unread_section,omitempty"`
+	DeleteAt          *int64  `json:"delete_at,omitempty"`
 
 	SendOnCtrlEnter          *string `json:"send_on_ctrl_enter,omitempty"`
 	CodeBlockCtrlEnter       *string `json:"code_block_ctrl_enter,omitempty"`

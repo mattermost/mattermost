@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React, {type JSX} from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {
@@ -48,6 +48,7 @@ import PostAttributesModal from 'components/post_attributes/post_attributes_moda
 import {createBurnOnReadDeleteModalHandlers} from 'hooks/useBurnOnReadDeleteModal';
 import {Locations, ModalIdentifiers, Constants} from 'utils/constants';
 import DelayedAction from 'utils/delayed_action';
+import {injectIntl} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
 import * as PostUtils from 'utils/post_utils';
 import * as Utils from 'utils/utils';
@@ -275,11 +276,11 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
     };
 
     copyLink = () => {
-        Utils.copyToClipboard(`${this.props.teamUrl}/pl/${this.props.post.id}`);
+        Utils.copyToClipboard(`${this.props.teamUrl}/pl/${this.props.post.id}`).catch(() => {});
     };
 
     copyText = () => {
-        Utils.copyToClipboard(getMessageToCopy(this.props.post, this.props.isChannelAutotranslated, this.props.intl.locale));
+        Utils.copyToClipboard(getMessageToCopy(this.props.post, this.props.isChannelAutotranslated, this.props.intl.locale)).catch(() => {});
     };
 
     handleQuote = (): void => {

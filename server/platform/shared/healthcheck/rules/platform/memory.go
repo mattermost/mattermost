@@ -83,7 +83,7 @@ func nodeMemoryDiagnostics(n *healthcheck.NodeSnapshot) (*model.SupportPacketDia
 func evalNodeContainerMemoryPressure(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := nodeMemoryDiagnostics(n)
 	if !ok {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerMemory)
 	}
 	if diag.Server.ContainerMemoryLimitMB == 0 {
 		return healthcheck.Resolved()
@@ -106,7 +106,7 @@ func evalNodeContainerMemoryPressure(_ *healthcheck.Snapshot, n *healthcheck.Nod
 func evalNodeContainerOOMKills(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := nodeMemoryDiagnostics(n)
 	if !ok {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerMemory)
 	}
 	// A nil count means cgroup v2 memory stats do not apply to this process.
 	if diag.Server.ContainerOOMKills != nil && *diag.Server.ContainerOOMKills > 0 {
@@ -119,13 +119,16 @@ func evalNodeContainerOOMKills(_ *healthcheck.Snapshot, n *healthcheck.NodeSnaps
 func evalNodeHostMemoryLow(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := nodeMemoryDiagnostics(n)
 	if !ok {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerMemory)
 	}
 	if diag.Server.ContainerMemoryLimitMB > 0 {
 		return healthcheck.Resolved()
 	}
 	available, total := diag.Server.AvailableMemoryMB, diag.Server.TotalMemoryMB
-	if available == nil || total == nil || *total == 0 {
+	if total == nil || *total == 0 {
+		return n.Unavailable(model.SectionServerHost)
+	}
+	if available == nil {
 		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	}
 
@@ -142,7 +145,7 @@ func evalNodeHostMemoryLow(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot)
 func evalNodeGoMemoryLimitAboveContainer(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := nodeMemoryDiagnostics(n)
 	if !ok {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerMemory)
 	}
 	// A nil Go limit means none is set.
 	if diag.Server.ContainerMemoryLimitMB == 0 || diag.Server.GoMemoryLimitMB == nil {

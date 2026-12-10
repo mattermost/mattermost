@@ -4,6 +4,7 @@
 package model
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -671,86 +672,7 @@ func TestChannelBookmarkPatch(t *testing.T) {
 	require.Equal(t, ChannelBookmarkLink, b.Type)
 }
 
-func validBoardChannelBookmark() *ChannelBookmark {
-	boardID := NewId()
-	return &ChannelBookmark{
-		Id:          NewId(),
-		CreateAt:    GetMillis(),
-		UpdateAt:    GetMillis(),
-		DeleteAt:    0,
-		ChannelId:   NewId(),
-		OwnerId:     NewId(),
-		FileId:      "",
-		DisplayName: "Board tab",
-		SortOrder:   0,
-		LinkUrl:     "/teamname/boards/" + boardID,
-		ImageUrl:    "",
-		Emoji:       "",
-		Type:        ChannelBookmarkBoard,
-		TargetId:    boardID,
-	}
-}
-
-func TestChannelBookmarkIsValidBoard(t *testing.T) {
-	t.Run("valid board bookmark", func(t *testing.T) {
-		require.Nil(t, validBoardChannelBookmark().IsValid())
-	})
-	t.Run("missing target id", func(t *testing.T) {
-		b := validBoardChannelBookmark()
-		b.TargetId = ""
-		err := b.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel_bookmark.is_valid.board.target_id.app_error", err.Id)
-	})
-	t.Run("invalid target id", func(t *testing.T) {
-		b := validBoardChannelBookmark()
-		b.TargetId = "notaulid"
-		err := b.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel_bookmark.is_valid.board.target_id.app_error", err.Id)
-	})
-	t.Run("link url without leading slash", func(t *testing.T) {
-		b := validBoardChannelBookmark()
-		b.LinkUrl = "team/boards/" + b.TargetId
-		err := b.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel_bookmark.is_valid.board.link_url.app_error", err.Id)
-	})
-	t.Run("link url contains scheme", func(t *testing.T) {
-		b := validBoardChannelBookmark()
-		b.LinkUrl = "http://x/" + b.TargetId
-		err := b.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel_bookmark.is_valid.board.link_url.app_error", err.Id)
-	})
-	t.Run("link url is protocol-relative", func(t *testing.T) {
-		b := validBoardChannelBookmark()
-		b.LinkUrl = "//evil.com/" + b.TargetId
-		err := b.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel_bookmark.is_valid.board.link_url.app_error", err.Id)
-	})
-	t.Run("link url exceeds max runes", func(t *testing.T) {
-		b := validBoardChannelBookmark()
-		b.LinkUrl = "/" + strings.Repeat("a", LinkMaxRunes)
-		err := b.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel_bookmark.is_valid.board.link_url.app_error", err.Id)
-	})
-	t.Run("non-empty file id", func(t *testing.T) {
-		b := validBoardChannelBookmark()
-		b.FileId = NewId()
-		err := b.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel_bookmark.is_valid.board.file_id.app_error", err.Id)
-	})
-	t.Run("non-empty image url", func(t *testing.T) {
-		b := validBoardChannelBookmark()
-		b.ImageUrl = "https://example.com/x.png"
-		err := b.IsValid()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel_bookmark.is_valid.board.image_url.app_error", err.Id)
-	})
+func TestChannelBookmarkIsValidTargetID(t *testing.T) {
 	t.Run("link type with target id", func(t *testing.T) {
 		b := &ChannelBookmark{
 			Id:          NewId(),
@@ -785,9 +707,35 @@ func TestChannelBookmarkIsValidBoard(t *testing.T) {
 	})
 }
 
-func TestIsExternallyManagedChannelBookmarkType(t *testing.T) {
-	assert.True(t, IsExternallyManagedChannelBookmarkType(ChannelBookmarkBoard))
-	assert.False(t, IsExternallyManagedChannelBookmarkType(ChannelBookmarkLink))
-	assert.False(t, IsExternallyManagedChannelBookmarkType(ChannelBookmarkFile))
-	assert.False(t, IsExternallyManagedChannelBookmarkType(ChannelBookmarkType("unknown")))
+func TestChannelBookmarkIsValidDisplayName(t *testing.T) {
+	newLinkBookmark := func(displayName string) *ChannelBookmark {
+		return &ChannelBookmark{
+			Id:          NewId(),
+			CreateAt:    GetMillis(),
+			UpdateAt:    GetMillis(),
+			ChannelId:   NewId(),
+			OwnerId:     NewId(),
+			DisplayName: displayName,
+			LinkUrl:     "https://mattermost.com",
+			Type:        ChannelBookmarkLink,
+		}
+	}
+
+	t.Run("empty display name is reported as missing", func(t *testing.T) {
+		err := newLinkBookmark("").IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.channel_bookmark.is_valid.display_name.app_error", err.Id)
+		require.Equal(t, http.StatusBadRequest, err.StatusCode)
+	})
+
+	t.Run("display name at the limit counted in runes is valid", func(t *testing.T) {
+		require.Nil(t, newLinkBookmark(strings.Repeat("a", DisplayNameMaxRunes-1)+"😀").IsValid())
+	})
+
+	t.Run("display name over the limit is reported as too long", func(t *testing.T) {
+		err := newLinkBookmark(strings.Repeat("a", DisplayNameMaxRunes) + "😀").IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.channel_bookmark.is_valid.display_name.too_long.app_error", err.Id)
+		require.Equal(t, http.StatusBadRequest, err.StatusCode)
+	})
 }

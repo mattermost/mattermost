@@ -148,6 +148,12 @@ func (s *Snapshot) LeaderDiag(section model.NodeSection) (*model.SupportPacketDi
 	return leader.SectionDiag(section)
 }
 
+// LeaderUnavailable is [NodeSnapshot.Unavailable] for the leader's section.
+func (s *Snapshot) LeaderUnavailable(section model.NodeSection) Result {
+	leader, _ := s.Leader()
+	return leader.Unavailable(section)
+}
+
 // License reads the leader's diagnostics so live and packet snapshots see the same license fields.
 func (s *Snapshot) License() (*model.SupportPacketLicense, bool) {
 	diag, ok := s.LeaderDiag(model.SectionLicense)

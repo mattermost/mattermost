@@ -12,7 +12,7 @@ import {Client4} from 'mattermost-redux/client';
 
 import type TextboxClass from 'components/textbox/textbox';
 
-import {act, renderHookWithContext, waitFor} from 'tests/react_testing_utils';
+import {act, renderHookWithContext, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import {Preferences} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
@@ -32,6 +32,7 @@ jest.mock('mattermost-redux/actions/preferences', () => ({
 jest.mock('mattermost-redux/client', () => ({
     Client4: {
         getAIRewrittenMessage: jest.fn(),
+        getProfilePictureUrl: jest.fn(() => ''),
     },
 }));
 
@@ -573,43 +574,6 @@ describe('useRewrite', () => {
     });
 
     describe('effects', () => {
-        it('should add overlay when processing', async () => {
-            const {result} = renderHookWithProps();
-            const slowPromise = new Promise<string>((resolve) => {
-                setTimeout(() => resolve('Response'), 100);
-            });
-            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(slowPromise);
-
-            const props = result.current.rewriteMenuProps;
-            const actionHandler = props.onMenuAction(RewriteAction.SHORTEN);
-            actionHandler();
-
-            await waitFor(() => {
-                expect(result.current.isProcessing).toBe(true);
-            });
-
-            await waitFor(() => {
-                const overlay = document.querySelector('.rewrite-overlay');
-                expect(overlay).not.toBeNull();
-            }, {timeout: 2000});
-
-            await slowPromise;
-        });
-
-        it('should remove overlay when processing stops', async () => {
-            const {result} = renderHookWithProps();
-            const props = result.current.rewriteMenuProps;
-            const actionHandler = props.onMenuAction(RewriteAction.SHORTEN);
-            actionHandler();
-
-            await waitFor(() => {
-                expect(result.current.isProcessing).toBe(false);
-            });
-
-            const overlay = document.querySelector('.rewrite-overlay');
-            expect(overlay).not.toBeInTheDocument();
-        });
-
         it('should reset state when draft message becomes empty', async () => {
             let currentDraft = mockDraft;
             const {result, rerender} = renderHookWithContext(
@@ -642,6 +606,233 @@ describe('useRewrite', () => {
 
             props = result.current.rewriteMenuProps;
             expect(props.originalMessage).toBe('');
+        });
+    });
+
+    describe('rewrite popover anchor', () => {
+        function setRect(element: HTMLElement, top: number, left: number) {
+            element.getBoundingClientRect = () => ({
+                top,
+                left,
+                right: left + 32,
+                bottom: top + 32,
+                width: 32,
+                height: 32,
+                x: left,
+                y: top,
+                toJSON: () => '',
+            });
+        }
+
+        function popoverPaper(): HTMLElement {
+            const paper = document.querySelector<HTMLElement>('.MuiPopover-paper');
+            if (!paper) {
+                throw new Error('rewrite popover paper was not rendered');
+            }
+            return paper;
+        }
+
+        it('shows Drafting while a new message is in flight and anchors to plusAnchor', async () => {
+            const root = document.createElement('div');
+            root.className = 'AdvancedTextEditor';
+            const plusWrapper = document.createElement('div');
+            setRect(plusWrapper, 200, 40);
+            root.appendChild(plusWrapper);
+            document.body.appendChild(root);
+
+            let resolveRewrite: (value: string) => void = () => {};
+            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(new Promise((resolve) => {
+                resolveRewrite = resolve;
+            }));
+
+            let currentDraft: PostDraft = {...mockDraft, message: ''};
+            const {result, rerender} = renderHookWithContext(
+                () => useRewrite(
+                    currentDraft,
+                    mockHandleDraftChange,
+                    mockTextboxRef,
+                    mockFocusTextbox,
+                    mockSetServerError,
+                    plusWrapper,
+                ),
+                getBaseState(),
+            );
+
+            act(() => {
+                result.current.rewriteMenuProps.openMenu(null);
+            });
+
+            let props = result.current.rewriteMenuProps;
+            act(() => {
+                props.setPrompt('Write a hello');
+            });
+            rerender();
+
+            props = result.current.rewriteMenuProps;
+            act(() => {
+                props.onCustomPromptKeyDown({
+                    key: 'Enter',
+                    nativeEvent: {isComposing: false},
+                    stopPropagation: jest.fn(),
+                } as unknown as React.KeyboardEvent<HTMLInputElement>);
+            });
+
+            await waitFor(() => {
+                expect(result.current.isProcessing).toBe(true);
+            });
+
+            const view = renderWithContext(result.current.rewritePopover);
+
+            expect(screen.getByText('Drafting')).toBeInTheDocument();
+            expect(screen.queryByText('Rewriting')).not.toBeInTheDocument();
+            await waitFor(() => {
+                expect(popoverPaper().style.top).toBe('200px');
+                expect(popoverPaper().style.left).toBe('40px');
+            });
+
+            // When the composer grows, re-measure in place against the stable anchor.
+            setRect(plusWrapper, 360, 40);
+            currentDraft = {...currentDraft, message: 'Hello there'};
+            rerender();
+            await waitFor(() => {
+                expect(popoverPaper().style.top).toBe('360px');
+            });
+
+            await act(async () => {
+                resolveRewrite('Hello there');
+            });
+            view.unmount();
+            root.remove();
+        });
+
+        it('stays on the AI Actions button it was opened from instead of moving to the plus', async () => {
+            const root = document.createElement('div');
+            root.className = 'AdvancedTextEditor';
+            const plus = document.createElement('button');
+            plus.id = 'agentComposerMenuButton';
+            setRect(plus, 200, 40);
+            const aiButton = document.createElement('button');
+            aiButton.id = 'ai-actions-button';
+            setRect(aiButton, 200, 400);
+            root.append(plus, aiButton);
+            document.body.appendChild(root);
+
+            const {result} = renderHookWithProps();
+
+            act(() => {
+                result.current.rewriteMenuProps.openMenu(aiButton);
+            });
+
+            const view = renderWithContext(result.current.rewritePopover);
+
+            await waitFor(() => {
+                expect(popoverPaper().style.left).toBe('400px');
+                expect(popoverPaper().style.top).toBe('200px');
+            });
+            view.unmount();
+        });
+
+        it('does not overwrite newer draft edits when an in-flight rewrite resolves', async () => {
+            let resolveRewrite!: (v: string) => void;
+            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(
+                new Promise<string>((r) => {
+                    resolveRewrite = r;
+                }),
+            );
+
+            let currentDraft: PostDraft = {...mockDraft, message: 'Original text'};
+            const handleDraftChange = jest.fn();
+            const {result, rerender} = renderHookWithContext(
+                () => useRewrite(
+                    currentDraft,
+                    handleDraftChange,
+                    mockTextboxRef,
+                    mockFocusTextbox,
+                    mockSetServerError,
+                ),
+                getBaseState(),
+            );
+
+            act(() => {
+                result.current.rewriteMenuProps.openMenu(null);
+            });
+
+            act(() => {
+                result.current.rewriteMenuProps.onMenuAction(RewriteAction.IMPROVE_WRITING)();
+            });
+
+            await waitFor(() => {
+                expect(result.current.isProcessing).toBe(true);
+            });
+
+            // User closes popover and keeps editing the draft while the request is still in flight.
+            act(() => {
+                result.current.rewritePopover.props.onClose();
+            });
+            currentDraft = {...currentDraft, message: 'User kept typing something newer'};
+            rerender();
+
+            await act(async () => {
+                resolveRewrite('Stale rewritten text');
+            });
+
+            expect(handleDraftChange).not.toHaveBeenCalled();
+            expect(result.current.isProcessing).toBe(false);
+        });
+
+        it('applies regenerated response when regenerateMessage restores originalMessage before rewrite completes', async () => {
+            let resolveSecond!: (v: string) => void;
+            (Client4.getAIRewrittenMessage as jest.Mock).
+                mockResolvedValueOnce('First rewrite').
+                mockReturnValueOnce(new Promise<string>((r) => {
+                    resolveSecond = r;
+                }));
+
+            let currentDraft: PostDraft = {...mockDraft, message: 'Original text'};
+            const handleDraftChange = jest.fn((next: PostDraft) => {
+                currentDraft = next;
+            });
+            const {result, rerender} = renderHookWithContext(
+                () => useRewrite(
+                    currentDraft,
+                    handleDraftChange,
+                    mockTextboxRef,
+                    mockFocusTextbox,
+                    mockSetServerError,
+                ),
+                getBaseState(),
+            );
+
+            await act(async () => {
+                result.current.rewriteMenuProps.onMenuAction(RewriteAction.IMPROVE_WRITING)();
+            });
+            rerender();
+
+            expect(currentDraft.message).toBe('First rewrite');
+
+            // Clicking Regenerate restores originalMessage and starts a new request in the same tick.
+            act(() => {
+                result.current.rewriteMenuProps.onRegenerateMessage();
+            });
+            rerender();
+
+            expect(currentDraft.message).toBe('Original text');
+            expect(Client4.getAIRewrittenMessage).toHaveBeenLastCalledWith(
+                'agent1',
+                'Original text',
+                RewriteAction.IMPROVE_WRITING,
+                undefined,
+                '',
+            );
+
+            await act(async () => {
+                resolveSecond('Second rewrite');
+            });
+
+            expect(handleDraftChange).toHaveBeenLastCalledWith(
+                expect.objectContaining({message: 'Second rewrite'}),
+                {instant: true},
+            );
         });
     });
 });

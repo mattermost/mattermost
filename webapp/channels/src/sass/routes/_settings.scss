@@ -227,13 +227,13 @@
                 }
 
                 .section-max {
-                    @include mixins.pie-clearfix;
-
                     display: flex;
                     flex-direction: column;
                     padding: 12px;
                     margin-bottom: 0;
                     background: rgba(var(--center-channel-color-rgb), 0.04);
+
+                    @include mixins.pie-clearfix;
 
                     .section-title {
                         padding: 0;
@@ -372,15 +372,15 @@
                         }
 
                         svg {
-                            &:hover {
-                                cursor: pointer;
-                            }
-
                             overflow: hidden;
                             width: 100%;
                             height: auto;
                             border: solid 2px rgba(var(--center-channel-color-rgb), 0.16);
                             border-radius: 4px;
+
+                            &:hover {
+                                cursor: pointer;
+                            }
                         }
 
                         .active {
