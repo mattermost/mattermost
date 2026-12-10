@@ -39,6 +39,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     NotificationMonitoring: 'true',
     OpenIdAttributeSync: 'true',
     PermissionPolicies: 'true',
+    PluginAccessControlAllTiers: 'true',
     PolicySimulation: 'true',
     PostAttributes: 'false',
     PostDeliveryTracking: 'false',
