@@ -14765,6 +14765,10 @@
     "translation": "Denne værdi er ikke tilladt for dette felt."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "Denne værdi kan kun angives, når objektet oprettes."
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "Denne værdi blev ændret, mens din ændring blev gemt. Genindlæs den, og prøv igen."
   },

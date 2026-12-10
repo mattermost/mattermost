@@ -14786,6 +14786,10 @@
     "translation": "この値はこのフィールドでは許可されていません。"
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "この値はオブジェクトの作成時にのみ設定できます。"
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "変更の保存中にこの値が変更されました。再読み込みしてから、もう一度お試しください。"
   },

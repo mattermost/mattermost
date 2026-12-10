@@ -14798,6 +14798,10 @@
     "translation": "此欄位不允許此值。"
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "此值只能在建立物件時設定。"
+  },
+  {
     "id": "app.property_value.write_conflict.app_error",
     "translation": "儲存您的變更時，此值已被其他變更修改。請重新載入後再試一次。"
   },
