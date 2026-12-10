@@ -1146,10 +1146,6 @@
     "translation": "有効なライセンスIDが正常に保存できませんでした。"
   },
   {
-    "id": "api.license.add_license.unique_users.app_error",
-    "translation": "あなたのシステムは{{.Count}}の重複のないユーザーが使ってます。このライセンスは{{.Users}}ユーザーのみサポートしています。重複のないユーザー数は、電子メールアドレスによって決められます。全ユーザー数は、サイトリポート->統計を見るを参照してください。"
-  },
-  {
     "id": "api.marshal_error",
     "translation": "変換できませんでした。"
   },
@@ -5672,14 +5668,6 @@
   {
     "id": "ent.message_export.run_export.app_error",
     "translation": "メッセージエクスポートデータを選択できませんでした。"
-  },
-  {
-    "id": "app.compliance.save.saving.app_error",
-    "translation": "コンプライアンスリポート保存する際にエラーが発生しました。"
-  },
-  {
-    "id": "app.compliance.get.finding.app_error",
-    "translation": "コンプライアンスリポートを取得する際にエラーが発生しました。"
   },
   {
     "id": "app.preference.save.updating.app_error",
@@ -15132,10 +15120,6 @@
   {
     "id": "health.rule.compliance_no_dir.message",
     "translation": "`ComplianceSettings.Directory` が空のため、コンプライアンスレポートはサーバーの作業ディレクトリ配下のコンプライアンス用フォルダーに書き込まれます。サーバーのアップグレードやコンテナの再構築を行うと、これらのレポートは失われます。"
-  },
-  {
-    "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "システムコンソール > コンプライアンス > コンプライアンスモニタリング の「コンプライアンスリポートディレクトリー」(`ComplianceSettings.Directory`) に、永続的で書き込み可能なパスを設定してください。"
   },
   {
     "id": "health.rule.compliance_no_dir.title",

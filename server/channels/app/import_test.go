@@ -1114,16 +1114,24 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
 		require.NotNil(t, appErr)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		assert.Equal(t, "app.import.preflight.auth_provider_not_enabled.error", appErr.Id)
+		assert.Equal(t, "The export contains AD/LDAP users, but AD/LDAP sign-in is not enabled on this server.", appErr.Message)
 	})
 
+	// Config validation refuses LDAP enabled with an empty IdAttribute, so
+	// UpdateConfig cannot set it up; the check is exercised on a config built here.
 	t.Run("LDAP enabled but IdAttribute empty — error", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.LdapSettings.Enable = model.NewPointer(true)
-			cfg.LdapSettings.IdAttribute = model.NewPointer("")
-		})
-		zr := makeZipWithJSONL(t, makeJSONL(model.UserAuthServiceLdap))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr)
+		cfg := &model.Config{}
+		cfg.SetDefaults()
+		cfg.LdapSettings.Enable = model.NewPointer(true)
+		cfg.LdapSettings.IdAttribute = model.NewPointer("")
+
+		err := ssoProviderPreflight(th.Context, cfg, model.UserAuthServiceLdap)
+		appErr, ok := errors.AsType[*model.AppError](err)
+		require.True(t, ok)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		assert.Equal(t, "app.import.preflight.ldap_id_attribute_empty.error", appErr.Id)
+		assert.Equal(t, "The export contains AD/LDAP users, but the AD/LDAP ID Attribute is not set on this server, so they cannot be matched to their directory accounts.", appErr.Message)
 	})
 
 	t.Run("SAML enabled — no error", func(t *testing.T) {
