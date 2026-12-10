@@ -171,7 +171,20 @@ func (a *App) deduplicateCreatePost(rctx request.CTX, post *model.Post) (foundPo
 	return actualPost, nil
 }
 
+// removeObjectReplacementCharacters strips U+FFFC from the message before mentions, hashtags
+// and plugin hooks read it, and reports whether the message contained nothing else.
+func removeObjectReplacementCharacters(post *model.Post) bool {
+	stripped := model.RemoveObjectReplacementCharacters(post.Message)
+	onlyObjectReplacementCharacters := post.Message != "" && stripped == ""
+	post.Message = stripped
+	return onlyObjectReplacementCharacters
+}
+
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
+	if removeObjectReplacementCharacters(post) && len(post.FileIds) == 0 {
+		return nil, false, model.NewAppError("CreatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	if !a.Config().FeatureFlags.EnableSharedChannelsDMs && channel.IsShared() && (channel.Type == model.ChannelTypeDirect || channel.Type == model.ChannelTypeGroup) {
 		return nil, false, model.NewAppError("CreatePost", "app.post.create_post.shared_dm_or_gm.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -1001,6 +1014,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	}
 
 	receivedUpdatedPost.SanitizeProps()
+	onlyObjectReplacementCharacters := removeObjectReplacementCharacters(receivedUpdatedPost)
 
 	// Read the row we are about to mutate from master. The post may have been written
 	// milliseconds ago, so a replica that has not caught up yet would report it missing
@@ -1152,6 +1166,10 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	// Avoid deep-equal checks if EditAt was already modified through message change
 	if newPost.EditAt == oldPost.EditAt && (!oldPost.FileIds.Equals(newPost.FileIds) || !oldPost.AttachmentsEqual(newPost)) {
 		newPost.EditAt = model.GetMillis()
+	}
+
+	if onlyObjectReplacementCharacters && len(newPost.FileIds) == 0 {
+		return nil, false, model.NewAppError("UpdatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if appErr = a.FillInPostProps(rctx, newPost, nil); appErr != nil {

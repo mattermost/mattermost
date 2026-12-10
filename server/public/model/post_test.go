@@ -137,6 +137,16 @@ func TestPostPreSave(t *testing.T) {
 	require.LessOrEqual(t, o.CreateAt, past)
 
 	o.Etag()
+
+	o = Post{Message: "\uFFFCstart, mid\uFFFCdle, end\uFFFC\uFFFC"}
+	o.PreSave()
+	require.Equal(t, "start, middle, end", o.Message)
+}
+
+func TestPostPreCommitRemovesObjectReplacementCharacters(t *testing.T) {
+	o := Post{Message: "\uFFFC\uFFFCedited\uFFFC \U0001F468\u200D\U0001F469 \u202Bשלום\u202C\n"}
+	o.PreCommit()
+	require.Equal(t, "edited \U0001F468\u200D\U0001F469 \u202Bשלום\u202C\n", o.Message)
 }
 
 func TestIsSystemMessagePostType(t *testing.T) {

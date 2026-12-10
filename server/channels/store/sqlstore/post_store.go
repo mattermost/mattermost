@@ -490,6 +490,7 @@ func (s *SqlPostStore) OverwriteMultiple(rctx request.CTX, posts []*model.Post) 
 	maxPostSize := s.GetMaxPostSize()
 	for idx, post := range posts {
 		post.UpdateAt = updateAt
+		post.Message = model.RemoveObjectReplacementCharacters(post.Message)
 
 		if appErr := post.IsValid(maxPostSize); appErr != nil {
 			return nil, idx, appErr

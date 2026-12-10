@@ -4251,6 +4251,17 @@ func testPostStoreOverwrite(t *testing.T, rctx request.CTX, ss store.Store) {
 		require.Empty(t, ro4a.Filenames, "Failed to clear Filenames")
 		require.Len(t, ro4a.FileIds, 1, "Failed to set FileIds")
 	})
+
+	t.Run("overwrite removes object replacement characters", func(t *testing.T) {
+		o3a := ro3.Clone()
+		o3a.Message = "\uFFFCimported\uFFFC message\uFFFC"
+		_, err = ss.Post().Overwrite(rctx, o3a)
+		require.NoError(t, err)
+
+		stored, err := ss.Post().GetSingle(rctx, o3.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, "imported message", stored.Message)
+	})
 }
 
 func testPostStoreGetPostsByIds(t *testing.T, rctx request.CTX, ss store.Store) {

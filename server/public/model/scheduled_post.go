@@ -108,11 +108,13 @@ func (s *ScheduledPost) PreSave() {
 
 	s.ProcessedAt = 0
 	s.ErrorCode = ""
+	s.Message = RemoveObjectReplacementCharacters(s.Message)
 
 	s.Draft.PreSave()
 }
 
 func (s *ScheduledPost) PreUpdate() {
+	s.Message = RemoveObjectReplacementCharacters(s.Message)
 	s.Draft.UpdateAt = GetMillis()
 	s.Draft.PreCommit()
 }

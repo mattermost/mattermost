@@ -900,6 +900,12 @@ func SanitizeUnicode(s string) string {
 	return strings.Map(filterBlocklist, s)
 }
 
+// RemoveObjectReplacementCharacters removes U+FFFC, which iOS leaves in plain text where an
+// inline object was. Unlike SanitizeUnicode, it leaves every other character and byte untouched.
+func RemoveObjectReplacementCharacters(s string) string {
+	return strings.ReplaceAll(s, "\uFFFC", "")
+}
+
 // filterBlocklist returns `r` if it is not in the blocklist, otherwise drop (-1).
 // Blocklist is taken from https://www.w3.org/TR/unicode-xml/#Charlist
 func filterBlocklist(r rune) rune {

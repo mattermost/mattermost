@@ -830,6 +830,8 @@ func (o *Post) PreCommit() {
 		o.FileIds = []string{}
 	}
 
+	o.Message = RemoveObjectReplacementCharacters(o.Message)
+
 	o.GenerateActionIds()
 
 	// There's a rare bug where the client sends up duplicate FileIds so protect against that
