@@ -504,5 +504,8 @@
   "message options": {
     "target": "opciones del mensaje",
     "note": "Feminine plural; as a label \"Opciones del mensaje\". No precedent; built like \"prioridad del mensaje\" (message priority) with the catalog's \"opciones\". Keep distinct from \"Acciones de mensajes\" (message actions) on a posted message."
+  },
+  "revoke": {
+    "target": "revocar"
   }
 }
