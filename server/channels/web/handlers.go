@@ -101,19 +101,15 @@ type BodyLimit int
 const (
 	BodyLimitDefault      BodyLimit = iota // ServiceSettings.MaximumPayloadSizeBytes
 	BodyLimitFile                          // FileSettings.MaxFileSize
-	BodyLimitPluginUpload                  // max(1 GiB, FileSettings.MaxFileSize)
+	BodyLimitPluginUpload                  // app.MaxPluginBundleSize
 )
-
-// minPluginUploadBodySize keeps typical plugin bundles installable when
-// FileSettings.MaxFileSize is set low to restrict post attachments.
-const minPluginUploadBodySize = 1024 * 1024 * 1024
 
 func (l BodyLimit) maxBytes(cfg *model.Config) int64 {
 	switch l {
 	case BodyLimitFile:
 		return *cfg.FileSettings.MaxFileSize
 	case BodyLimitPluginUpload:
-		return max(*cfg.FileSettings.MaxFileSize, minPluginUploadBodySize)
+		return app.MaxPluginBundleSize(cfg)
 	default:
 		return *cfg.ServiceSettings.MaximumPayloadSizeBytes
 	}
