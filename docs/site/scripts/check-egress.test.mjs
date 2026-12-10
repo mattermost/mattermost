@@ -251,14 +251,57 @@ describe('scanSources', () => {
     });
   });
 
-  it('allows YouTube iframes and Wistia scripts/images/preload', () => {
+  it('allows YouTube and Wistia iframes', () => {
     const hits = scanSources({
       html: {
         'index.html': `<iframe src="https://www.youtube.com/embed/abc"></iframe>
-<script src="https://fast.wistia.com/assets/external/E-v1.js"></script>
-<script src="https://fast.wistia.com/embed/medias/5gjgi10rr0.jsonp"></script>
+<iframe src="https://fast.wistia.net/embed/iframe/5gjgi10rr0?videoFoam=true"></iframe>`,
+      },
+    });
+    assert.equal(hits.length, 0);
+  });
+
+  it('flags Wistia player scripts, images and preload', () => {
+    const hits = scanSources({
+      html: {
+        'index.html': `<script src="https://fast.wistia.com/assets/external/E-v1.js"></script>
+<script src=https://fast.wistia.com/embed/medias/5gjgi10rr0.jsonp async></script>
 <img src="https://fast.wistia.com/embed/medias/x/swatch">
 <link rel="preload" href="https://fast.wistia.com/embed/medias/5gjgi10rr0/swatch" as="image">`,
+      },
+    });
+    assert.deepEqual(kinds(hits), [
+      'script[src]',
+      'script[src]',
+      'img[src]',
+      'link[rel=preload]',
+    ]);
+  });
+
+  it('flags remote script elements compiled into js chunks', () => {
+    const hits = scanSources({
+      html: {'index.html': stubHtml()},
+      js: {
+        'assets/js/page.js':
+          '(0,a.jsx)("script",{src:"https://fast.wistia.com/assets/external/E-v1.js",async:!0}),' +
+          'React.createElement(\'script\', {async: true, src: \'//cdn.example.com/x.js\'})',
+      },
+    });
+    assert.deepEqual(kinds(hits), ['script element in js', 'script element in js']);
+    assert.deepEqual(found(hits), [
+      'https://fast.wistia.com/assets/external/E-v1.js',
+      'https://cdn.example.com/x.js',
+    ]);
+  });
+
+  it('ignores local script elements and remote iframes in js chunks', () => {
+    const hits = scanSources({
+      html: {'index.html': stubHtml()},
+      js: {
+        'assets/js/page.js':
+          '(0,a.jsx)("script",{src:"/_documentation/assets/js/x.js"}),' +
+          '(0,a.jsx)("iframe",{src:"https://www.youtube.com/embed/abc"}),' +
+          'document.createElement("script")',
       },
     });
     assert.equal(hits.length, 0);
@@ -308,24 +351,31 @@ describe('isAllowedHostedEmbed', () => {
     );
     assert.equal(
       isAllowedHostedEmbed(
+        'https://fast.wistia.net/embed/iframe/x',
+        'iframe[src]',
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedHostedEmbed(
         'https://fast.wistia.com/assets/external/E-v1.js',
         'script[src]',
       ),
-      true,
+      false,
     );
     assert.equal(
       isAllowedHostedEmbed(
         'https://fast.wistia.com/embed/medias/x/swatch',
         'img[src]',
       ),
-      true,
+      false,
     );
     assert.equal(
       isAllowedHostedEmbed(
         'https://fast.wistia.com/embed/medias/x/swatch',
         'link[rel=preload]',
       ),
-      true,
+      false,
     );
     assert.equal(
       isAllowedHostedEmbed('https://www.youtube.com/embed/x', 'fetch()'),
