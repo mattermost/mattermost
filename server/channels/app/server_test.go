@@ -661,3 +661,66 @@ func TestHTTPRedirectURLLength(t *testing.T) {
 		})
 	}
 }
+
+func TestLimitContentTypeLength(t *testing.T) {
+	testCases := []struct {
+		name           string
+		disabled       bool
+		contentType    string
+		expectedStatus int
+		expectNext     bool
+	}{
+		{
+			name:           "no content type passes through",
+			contentType:    "",
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
+		{
+			name:           "normal content type passes through",
+			contentType:    "application/x-www-form-urlencoded",
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
+		{
+			name:           "content type at the limit passes through",
+			contentType:    "text/plain;x=" + strings.Repeat("a", maxContentTypeHeaderBytes-len("text/plain;x=")),
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
+		{
+			name:           "over-length content type is rejected before next runs",
+			contentType:    "application/x-www-form-urlencoded" + strings.Repeat(";a*=1", maxContentTypeHeaderBytes),
+			expectedStatus: http.StatusRequestHeaderFieldsTooLarge,
+			expectNext:     false,
+		},
+		{
+			name:           "over-length content type passes through when the feature flag is off",
+			disabled:       true,
+			contentType:    "application/x-www-form-urlencoded" + strings.Repeat(";a*=1", maxContentTypeHeaderBytes),
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var nextCalled bool
+			enabled := func() bool { return !tc.disabled }
+			handler := limitContentTypeLength(enabled, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				nextCalled = true
+				w.WriteHeader(http.StatusOK)
+			}))
+
+			req := httptest.NewRequest(http.MethodPost, "/oauth/access_token", nil)
+			if tc.contentType != "" {
+				req.Header.Set("Content-Type", tc.contentType)
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expectedStatus, rec.Code)
+			assert.Equal(t, tc.expectNext, nextCalled)
+		})
+	}
+}
