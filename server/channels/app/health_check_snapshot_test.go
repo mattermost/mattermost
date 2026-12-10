@@ -12,7 +12,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"slices"
-	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -454,7 +453,7 @@ func TestHealthSnapshotLiveOfflineParity(t *testing.T) {
 		stripped := false
 		for i, file := range olderFiles {
 			if file.Filename == model.SupportPacketDiagnosticsFileName {
-				expiresAt := []byte("  expires_at: " + strconv.FormatInt(license.ExpiresAt, 10) + "\n")
+				expiresAt := []byte("  expires_at: " + time.UnixMilli(license.ExpiresAt).Format(time.RFC3339Nano) + "\n")
 				require.Contains(t, string(file.Body), string(expiresAt))
 				olderFiles[i].Body = bytes.Replace(file.Body, expiresAt, nil, 1)
 				stripped = true

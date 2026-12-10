@@ -233,7 +233,7 @@
   },
   "mute": {
     "target": "a pune pe silențios",
-    "note": "Channel notification muting. Existing renderings are inconsistent and poor ('Canal mut', 'muțește') — prefer 'a pune pe silențios' / 'silențios'. Distinct from muting a microphone in Calls ('a dezactiva microfonul')."
+    "note": "Channel notification muting. Existing renderings are inconsistent and poor ('Canal mut', 'muțește') — prefer 'a pune pe silențios' / 'silențios'. Distinct from muting a microphone in Calls ('a dezactiva microfonul'). For a Site health finding the dashboard says 'Ignorați' ('ignorați această constatare'); muted = 'ignorată'; unmute = 'Anulați ignorarea'. Not 'a pune pe silențios'."
   },
   "follow": {
     "target": "a urmări",
@@ -548,6 +548,9 @@
   "message options": {
     "target": "opțiuni pentru mesaj",
     "note": "Feminine plural; as a label \"Opțiuni pentru mesaj\", articulated \"opțiunile pentru mesaj\". No precedent; built like the catalog's \"Acțiuni pentru mesaj\" (message actions) with its \"opțiuni\". Keep the two menus distinct: this one is the composer + menu."
+  },
+  "Support Packet": {
+    "target": "pachet de asistență"
   },
   "revoke": {
     "target": "a revoca",
