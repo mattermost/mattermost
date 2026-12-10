@@ -526,6 +526,14 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 			}
 			return userByEmail, false, nil
 		}
+		// Admins need the incoming auth data to relink the account, e.g. when the
+		// identity provider issued a new ID to a returning user.
+		rctx.Logger().Warn("SSO login rejected: the email belongs to an existing user with different auth data",
+			mlog.String("user_id", userByEmail.Id),
+			mlog.String("existing_auth_service", userByEmail.AuthService),
+			mlog.String("auth_service", user.AuthService),
+			mlog.String("auth_data", *user.AuthData),
+		)
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.already_attached.app_error", map[string]any{"Service": service, "Auth": userByEmail.AuthService}, "email="+user.Email+" authData="+*user.AuthData, http.StatusBadRequest)
 	}
 
