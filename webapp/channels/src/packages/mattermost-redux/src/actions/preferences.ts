@@ -112,6 +112,37 @@ export function saveTheme(teamId: string, theme: Theme): ActionFuncAsync {
     };
 }
 
+export function saveSystemThemePreferences(enabled: boolean, light?: Theme, dark?: Theme): ActionFuncAsync<boolean> {
+    return async (dispatch, getState) => {
+        const userId = getCurrentUserId(getState());
+        const preferences: PreferenceType[] = [{
+            user_id: userId,
+            category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+            name: Preferences.SYNC_THEME_WITH_OS,
+            value: String(enabled),
+        }];
+        if (light) {
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_LIGHT_THEME, name: '', value: JSON.stringify(light)});
+        }
+        if (dark) {
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_DARK_THEME, name: '', value: JSON.stringify(dark)});
+        }
+
+        const {error} = await dispatch(bindClientFunc({
+            clientFunc: Client4.savePreferences,
+            params: [userId, preferences],
+        }));
+        if (error) {
+            return {error};
+        }
+
+        if (userId === getCurrentUserId(getState())) {
+            dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: preferences});
+        }
+        return {data: true};
+    };
+}
+
 export function deleteTeamSpecificThemes(): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
