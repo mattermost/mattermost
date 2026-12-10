@@ -155,9 +155,9 @@ func TestDMGMAccessEvaluation(t *testing.T) {
 		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
 			Return(model.AccessDecision{Decision: true}, model.NewAppError("AccessEvaluation", "boom", nil, "", http.StatusInternalServerError))
 
-		allowed, appErr := f.th.App.evaluateDMGMAccess(f.rctx, f.th.BasicUser.Id, model.AccessControlPolicyActionDMGMReadAccess)
+		allowed, err := f.th.App.evaluateDMGMAccess(f.rctx, f.th.BasicUser.Id, model.AccessControlPolicyActionDMGMReadAccess)
 		require.False(t, allowed)
-		require.NotNil(t, appErr)
+		require.Error(t, err)
 		require.False(t, f.th.App.HasChannelReadAccess(f.rctx, f.th.BasicUser.Id, f.dm))
 	})
 
@@ -166,9 +166,9 @@ func TestDMGMAccessEvaluation(t *testing.T) {
 		mockACS := f.mockACS(t)
 		allDMGMGoverned(mockACS)
 
-		allowed, appErr := f.th.App.evaluateDMGMAccess(f.rctx, model.NewId(), model.AccessControlPolicyActionDMGMReadAccess)
+		allowed, err := f.th.App.evaluateDMGMAccess(f.rctx, model.NewId(), model.AccessControlPolicyActionDMGMReadAccess)
 		require.False(t, allowed)
-		require.NotNil(t, appErr)
+		require.Error(t, err)
 		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
 	})
 
@@ -544,11 +544,11 @@ func TestDMGMStartAllowedForSession(t *testing.T) {
 func TestDMGMGetDirectOrGroupChannelByName(t *testing.T) {
 	f := setupDMGMAccessTest(t)
 
-	channel, appErr := f.th.App.GetDirectOrGroupChannelByName(f.rctx, f.dm.Name)
-	require.Nil(t, appErr)
+	channel, err := f.th.App.GetDirectOrGroupChannelByName(f.rctx, f.dm.Name)
+	require.NoError(t, err)
 	require.Equal(t, f.dm.Id, channel.Id)
 
-	channel, appErr = f.th.App.GetDirectOrGroupChannelByName(f.rctx, model.GetDMNameFromIds(f.th.BasicUser.Id, model.NewId()))
-	require.Nil(t, appErr)
+	channel, err = f.th.App.GetDirectOrGroupChannelByName(f.rctx, model.GetDMNameFromIds(f.th.BasicUser.Id, model.NewId()))
+	require.NoError(t, err)
 	require.Nil(t, channel)
 }

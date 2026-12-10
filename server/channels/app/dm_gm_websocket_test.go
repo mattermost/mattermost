@@ -260,10 +260,10 @@ func TestDMGMEventsCarryTheReadAccessHook(t *testing.T) {
 			},
 			run: func(t *testing.T, f *dmGmFixture) []string {
 				post := createDMGMPost(t, f.th, f.dm, f.th.BasicUser2.Id, "")
-				require.Nil(t, f.th.App.publishPostRevealedEventToAuthor(f.rctx, post, f.th.BasicUser.Id, ""))
-				require.Nil(t, f.th.App.publishPostRevealedEventToUser(f.rctx, post, f.th.BasicUser.Id, ""))
-				require.Nil(t, f.th.App.publishPostBurnedEvent(post.Id, f.dm.Id, f.th.BasicUser.Id, ""))
-				require.Nil(t, f.th.App.publishAllRecipientsRevealedEvent(f.rctx, post, 0))
+				require.NoError(t, f.th.App.publishPostRevealedEventToAuthor(f.rctx, post, f.th.BasicUser.Id, ""))
+				require.NoError(t, f.th.App.publishPostRevealedEventToUser(f.rctx, post, f.th.BasicUser.Id, ""))
+				require.NoError(t, f.th.App.publishPostBurnedEvent(post.Id, f.dm.Id, f.th.BasicUser.Id, ""))
+				require.NoError(t, f.th.App.publishAllRecipientsRevealedEvent(f.rctx, post, 0))
 				return nil
 			},
 		},

@@ -60,7 +60,7 @@ func (a *App) HasDMGMAccess(rctx request.CTX, userID, action string) bool {
 // those users denied it. It records nothing for the error contract.
 func (a *App) DMGMAccessWithUsers(rctx request.CTX, userID, action string, otherUserIDs []string) (allowed, byOtherUser bool) {
 	key := dmGmUsersKey(userID, action, otherUserIDs)
-	allowed = a.hasDMGMAccess(rctx, key, func(request.CTX) ([]string, *model.AppError) { return otherUserIDs, nil })
+	allowed = a.hasDMGMAccess(rctx, key, func(request.CTX) ([]string, error) { return otherUserIDs, nil })
 	if !allowed {
 		if memo := getChannelAccessMemo(rctx); memo != nil {
 			byOtherUser = memo.isOtherUserDenial(key)
@@ -141,7 +141,7 @@ func (a *App) hasConversationAccess(rctx request.CTX, userID string, channel *mo
 		return false
 	}
 
-	return a.hasDMGMAccess(rctx, channelAccessKey{userID: userID, channelID: channel.Id, action: action}, func(rctx request.CTX) ([]string, *model.AppError) {
+	return a.hasDMGMAccess(rctx, channelAccessKey{userID: userID, channelID: channel.Id, action: action}, func(rctx request.CTX) ([]string, error) {
 		return a.conversationOtherUserIDs(rctx, userID, channel)
 	})
 }
@@ -149,7 +149,7 @@ func (a *App) hasConversationAccess(rctx request.CTX, userID string, channel *mo
 // hasDMGMAccess memoises a direct and group message decision under key. otherUserIDs,
 // when set, supplies whom context.other_user is paired with; it is called only when a
 // policy governs the action.
-func (a *App) hasDMGMAccess(rctx request.CTX, key channelAccessKey, otherUserIDs func(request.CTX) ([]string, *model.AppError)) bool {
+func (a *App) hasDMGMAccess(rctx request.CTX, key channelAccessKey, otherUserIDs func(request.CTX) ([]string, error)) bool {
 	if key.userID == "" || !a.ChannelAccessEnforcementActive() {
 		return true
 	}
@@ -174,7 +174,7 @@ func (a *App) hasDMGMAccess(rctx request.CTX, key channelAccessKey, otherUserIDs
 // conversationOtherUserIDs returns the members of channel other than userID: the other
 // user of a DM, userID itself for a self-DM, and every other member of a GM. The PDP
 // drops userID and any deactivated GM member itself.
-func (a *App) conversationOtherUserIDs(rctx request.CTX, userID string, channel *model.Channel) ([]string, *model.AppError) {
+func (a *App) conversationOtherUserIDs(rctx request.CTX, userID string, channel *model.Channel) ([]string, error) {
 	if channel.Type == model.ChannelTypeDirect {
 		if other := channel.GetOtherUserIdForDM(userID); other != "" {
 			return []string{other}, nil
@@ -247,7 +247,7 @@ func (a *App) DMGMStartAllowedForSession(rctx request.CTX, userID string, otherU
 // GetDirectOrGroupChannelByName returns the conversation with the given name, or nil
 // when there is none. Start applies only when a conversation would be created, so
 // callers use it to tell reopening from starting.
-func (a *App) GetDirectOrGroupChannelByName(rctx request.CTX, name string) (*model.Channel, *model.AppError) {
+func (a *App) GetDirectOrGroupChannelByName(rctx request.CTX, name string) (*model.Channel, error) {
 	channel, err := a.Srv().Store().Channel().GetByName("", name, true)
 	if err != nil {
 		var nfErr *store.ErrNotFound
@@ -361,8 +361,8 @@ func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID 
 		inputs = ""
 	}
 
-	scope, appErr := a.sessionDMGMReadScope(rctx, inputs)
-	if appErr != nil {
+	scope, err := a.sessionDMGMReadScope(rctx, inputs)
+	if err != nil {
 		return false
 	}
 	switch scope {
@@ -392,10 +392,10 @@ func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID 
 		)
 		return false
 	}
-	decision, appErr := a.evaluateDMGMDecision(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess, func(rctx request.CTX) ([]string, *model.AppError) {
+	decision, err := a.evaluateDMGMDecision(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess, func(rctx request.CTX) ([]string, error) {
 		return a.conversationOtherUserIDs(rctx, session.UserId, channel)
 	})
-	if appErr != nil {
+	if err != nil {
 		// Denied, and not cached, so the next event evaluates again.
 		return false
 	}
@@ -410,7 +410,7 @@ func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID 
 // sessionDMGMReadScope is the session's own dm_gm_read_access decision, cached under the
 // session id while inputs are unchanged. Empty inputs skip the cache. An evaluation error
 // is returned and not cached.
-func (a *App) sessionDMGMReadScope(rctx request.CTX, inputs string) (dmGmScope, *model.AppError) {
+func (a *App) sessionDMGMReadScope(rctx request.CTX, inputs string) (dmGmScope, error) {
 	session := rctx.Session()
 	var cached dmGmReadDecision
 	if inputs != "" && a.ch.dmGmReadDecisions.Get(session.Id, &cached) == nil && cached.Inputs == inputs {
@@ -424,9 +424,9 @@ func (a *App) sessionDMGMReadScope(rctx request.CTX, inputs string) (dmGmScope, 
 		}
 	}
 
-	decision, appErr := a.evaluateDMGMDecision(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess, nil)
-	if appErr != nil {
-		return dmGmDeniedEverywhere, appErr
+	decision, err := a.evaluateDMGMDecision(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess, nil)
+	if err != nil {
+		return dmGmDeniedEverywhere, err
 	}
 	scope := dmGmScopeOf(decision)
 	if inputs != "" {
@@ -544,9 +544,9 @@ func (a *App) dmGmActionGoverned(rctx request.CTX, action string) bool {
 
 // evaluateDMGMAccess evaluates a direct and group message action for userID on their
 // own; see evaluateDMGMDecision.
-func (a *App) evaluateDMGMAccess(rctx request.CTX, userID, action string) (bool, *model.AppError) {
-	decision, appErr := a.evaluateDMGMDecision(rctx, userID, action, nil)
-	return decision.Decision, appErr
+func (a *App) evaluateDMGMAccess(rctx request.CTX, userID, action string) (bool, error) {
+	decision, err := a.evaluateDMGMDecision(rctx, userID, action, nil)
+	return decision.Decision, err
 }
 
 // evaluateDMGMDecision evaluates a direct and group message action for userID
@@ -556,21 +556,21 @@ func (a *App) evaluateDMGMAccess(rctx request.CTX, userID, action string) (bool,
 // a session. otherUserIDs, when set and the action's rules may read
 // context.other_user, supplies whom it is paired with. A subject-build, member
 // read or PDP error denies and is returned.
-func (a *App) evaluateDMGMDecision(rctx request.CTX, userID, action string, otherUserIDs func(request.CTX) ([]string, *model.AppError)) (model.AccessDecision, *model.AppError) {
+func (a *App) evaluateDMGMDecision(rctx request.CTX, userID, action string, otherUserIDs func(request.CTX) ([]string, error)) (model.AccessDecision, error) {
 	if !a.dmGmActionGoverned(rctx, action) {
 		return model.AccessDecision{Decision: true}, nil
 	}
 
 	var requestContext *model.AccessRequestContext
 	if otherUserIDs != nil && model.ActionAllowsContextOtherUser(action) {
-		ids, appErr := otherUserIDs(rctx)
-		if appErr != nil {
+		ids, err := otherUserIDs(rctx)
+		if err != nil {
 			rctx.Logger().Info("Failed to read the other users of a direct and group message evaluation; denying",
 				mlog.String("action", action),
 				mlog.String("user_id", userID),
-				mlog.Err(appErr),
+				mlog.Err(err),
 			)
-			return model.AccessDecision{Decision: false}, appErr
+			return model.AccessDecision{Decision: false}, err
 		}
 		requestContext = &model.AccessRequestContext{OtherUserIDs: ids}
 	}
@@ -582,11 +582,7 @@ func (a *App) evaluateDMGMDecision(rctx request.CTX, userID, action string, othe
 			mlog.String("user_id", userID),
 			mlog.Err(err),
 		)
-		var appErr *model.AppError
-		if !errors.As(err, &appErr) {
-			appErr = model.NewAppError("evaluateDMGMAccess", model.NoTranslation, nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-		return model.AccessDecision{Decision: false}, appErr
+		return model.AccessDecision{Decision: false}, err
 	}
 
 	return a.evaluateDMGMSubject(rctx, *subject, action, requestContext)
@@ -595,7 +591,7 @@ func (a *App) evaluateDMGMDecision(rctx request.CTX, userID, action string, othe
 // evaluateDMGMSubject evaluates a direct and group message action for subject against the
 // system permission resource, with requestContext naming the other users when there are
 // any. A PDP error denies and is returned.
-func (a *App) evaluateDMGMSubject(rctx request.CTX, subject model.Subject, action string, requestContext *model.AccessRequestContext) (model.AccessDecision, *model.AppError) {
+func (a *App) evaluateDMGMSubject(rctx request.CTX, subject model.Subject, action string, requestContext *model.AccessRequestContext) (model.AccessDecision, error) {
 	decision, appErr := a.Srv().Channels().AccessControl.AccessEvaluation(rctx, model.AccessRequest{
 		Subject: subject,
 		Resource: model.Resource{
@@ -726,12 +722,12 @@ func (a *App) dmGmDecisionsChanged(rctx request.CTX, before, after map[string]an
 		if !a.dmGmActionGoverned(rctx, action) {
 			continue
 		}
-		was, appErr := a.evaluateDMGMSubject(rctx, withSession(before), action, nil)
-		if appErr != nil || dependsOnOtherUsers(was) {
+		was, err := a.evaluateDMGMSubject(rctx, withSession(before), action, nil)
+		if err != nil || dependsOnOtherUsers(was) {
 			return true
 		}
-		is, appErr := a.evaluateDMGMSubject(rctx, withSession(after), action, nil)
-		if appErr != nil || dependsOnOtherUsers(is) || was.Decision != is.Decision {
+		is, err := a.evaluateDMGMSubject(rctx, withSession(after), action, nil)
+		if err != nil || dependsOnOtherUsers(is) || was.Decision != is.Decision {
 			return true
 		}
 	}

@@ -379,10 +379,14 @@ func testSearchPostsExcludingDirectAndGroupChannels(t *testing.T, th *SearchTest
 	})
 
 	// This user is in no channel of the team, so only conversations are left to search;
-	// an engine must not take the empty channel list to mean every channel.
+	// an engine must not take the empty channel list to mean every channel. Without the
+	// flag, an engine that searches public channels without membership may also find the
+	// channel post, so only the conversations are checked.
 	t.Run("nothing is found when only conversations remain", func(t *testing.T) {
 		require.Empty(t, search(t, th.UserAnotherTeam.Id, true))
-		require.Len(t, search(t, th.UserAnotherTeam.Id, false), 2)
+		results := search(t, th.UserAnotherTeam.Id, false)
+		th.checkPostInSearchResults(t, dmPost.Id, results)
+		th.checkPostInSearchResults(t, gmPost.Id, results)
 	})
 }
 

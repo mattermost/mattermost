@@ -571,8 +571,8 @@ func requireAppErrorID(t *testing.T, err error, wantID string) {
 
 func requireNoConversation(t *testing.T, th *TestHelper, name string) {
 	t.Helper()
-	channel, appErr := th.App.GetDirectOrGroupChannelByName(th.Context, name)
-	require.Nil(t, appErr)
+	channel, err := th.App.GetDirectOrGroupChannelByName(th.Context, name)
+	require.NoError(t, err)
 	require.Nil(t, channel, "nothing may be created when Start is denied")
 }
 
@@ -888,8 +888,8 @@ func TestDMGMStartSearchInUser(t *testing.T) {
 			installDMGMDecisions(t, th, map[string]bool{model.AccessControlPolicyActionDMGMStart: true})
 
 			require.NoError(t, tc.search(th, "hello in:@"+other.Username))
-			channel, appErr := th.App.GetDirectOrGroupChannelByName(th.Context, model.GetDMNameFromIds(th.BasicUser.Id, other.Id))
-			require.Nil(t, appErr)
+			channel, err := th.App.GetDirectOrGroupChannelByName(th.Context, model.GetDMNameFromIds(th.BasicUser.Id, other.Id))
+			require.NoError(t, err)
 			require.NotNil(t, channel)
 		})
 	}

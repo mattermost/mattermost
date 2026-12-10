@@ -251,11 +251,11 @@ func (a *App) SearchAllowedActionsForCurrentUser(rctx request.CTX, req model.Act
 // conversation or recipient, and enforcement evaluates live with the real ones.
 func (a *App) searchAllowedDMGMActions(rctx request.CTX, searchContext *model.ActionSearchContext, candidates []string, record func(string, model.RenderPermissionDecision)) {
 	userID := rctx.Session().UserId
-	var otherUserIDs func(request.CTX) ([]string, *model.AppError)
+	var otherUserIDs func(request.CTX) ([]string, error)
 	switch {
 	case searchContext == nil:
 	case searchContext.ChannelID != "":
-		otherUserIDs = func(rctx request.CTX) ([]string, *model.AppError) {
+		otherUserIDs = func(rctx request.CTX) ([]string, error) {
 			channel, appErr := a.GetChannel(rctx, searchContext.ChannelID)
 			if appErr != nil {
 				return nil, appErr
@@ -263,7 +263,7 @@ func (a *App) searchAllowedDMGMActions(rctx request.CTX, searchContext *model.Ac
 			return a.conversationOtherUserIDs(rctx, userID, channel)
 		}
 	default:
-		otherUserIDs = func(request.CTX) ([]string, *model.AppError) { return searchContext.OtherUserIDs, nil }
+		otherUserIDs = func(request.CTX) ([]string, error) { return searchContext.OtherUserIDs, nil }
 	}
 
 	active := a.ChannelAccessEnforcementActive()
@@ -276,8 +276,8 @@ func (a *App) searchAllowedDMGMActions(rctx request.CTX, searchContext *model.Ac
 			continue
 		}
 
-		decision, appErr := a.evaluateDMGMDecision(rctx, userID, action, otherUserIDs)
-		if appErr != nil {
+		decision, err := a.evaluateDMGMDecision(rctx, userID, action, otherUserIDs)
+		if err != nil {
 			record(action, renderDecisionOnError(action))
 			continue
 		}

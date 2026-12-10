@@ -1203,9 +1203,9 @@ func requireDMGMAccess(c *Context, action string, rbacPermission *model.Permissi
 // starting it, with the members other than the session user as context.other_user.
 // Both are evaluated on the session, whoever the conversation is for.
 func requireConversationOpenOrStart(c *Context, name string, memberIDs []string, rbacPermission *model.Permission) bool {
-	existing, appErr := c.App.GetDirectOrGroupChannelByName(c.AppContext, name)
-	if appErr != nil {
-		c.Err = appErr
+	existing, err := c.App.GetDirectOrGroupChannelByName(c.AppContext, name)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return false
 	}
 	if existing != nil {
