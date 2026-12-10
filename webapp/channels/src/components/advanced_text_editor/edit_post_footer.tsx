@@ -12,6 +12,8 @@ import {isSendOnCtrlEnter} from 'selectors/preferences';
 
 import type {GlobalState} from 'types/store';
 
+import {refocusAfterEdit} from './refocus_after_edit';
+
 type Props = {
     onSave: () => void;
     onCancel?: () => void;
@@ -27,11 +29,7 @@ export default function EditPostFooter(props: Props) {
 
     function handleCancel() {
         props.onCancel?.();
-
-        // Refocus the textbox the edit started from, as saving the edit does
-        if (editingPostRefocusId) {
-            document.getElementById(editingPostRefocusId)?.focus();
-        }
+        refocusAfterEdit(editingPostRefocusId);
         dispatch(unsetEditingPost());
     }
 

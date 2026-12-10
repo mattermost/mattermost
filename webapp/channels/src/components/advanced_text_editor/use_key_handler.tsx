@@ -28,6 +28,8 @@ import * as Utils from 'utils/utils';
 import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
 
+import {refocusAfterEdit} from './refocus_after_edit';
+
 const KeyCodes = Constants.KeyCodes;
 
 const useKeyHandler = (
@@ -190,11 +192,7 @@ const useKeyHandler = (
             textboxRef.current?.blur();
             if (isInEditMode) {
                 onCancel?.();
-
-                // Refocus the textbox the edit started from, as saving the edit does
-                if (editingPostRefocusId) {
-                    document.getElementById(editingPostRefocusId)?.focus();
-                }
+                refocusAfterEdit(editingPostRefocusId);
                 dispatch(unsetEditingPost());
             }
         }
