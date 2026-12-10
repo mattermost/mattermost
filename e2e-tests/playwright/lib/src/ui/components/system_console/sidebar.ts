@@ -152,7 +152,7 @@ class ReportingCategory extends SidebarCategory {
 
     constructor(container: Locator) {
         super(container);
-        this.siteHealth = this.section('Site health');
+        this.siteHealth = this.section('Site Health');
         this.workspaceOptimization = this.section('Workspace Optimization');
         this.siteStatistics = this.section('System Statistics');
         this.teamStatistics = this.section('Team Statistics');
@@ -183,7 +183,6 @@ class SystemAttributesCategory extends SidebarCategory {
     readonly userAttributes: SidebarSection;
     readonly attributeManagement: SidebarSection;
     readonly sessionAttributes: SidebarSection;
-    readonly boardAttributes: SidebarSection;
     readonly attributeBasedAccess: SidebarSection;
     readonly membershipPolicies: SidebarSection;
     readonly permissionPolicies: SidebarSection;
@@ -193,7 +192,6 @@ class SystemAttributesCategory extends SidebarCategory {
         this.userAttributes = this.section('User Attributes');
         this.attributeManagement = this.section('Attribute Management');
         this.sessionAttributes = this.section('Session Attributes');
-        this.boardAttributes = this.section('Board Attributes');
         this.attributeBasedAccess = this.section('Attribute-Based Access');
         this.membershipPolicies = this.section('Membership Policies');
         this.permissionPolicies = this.section('Permission Policies');

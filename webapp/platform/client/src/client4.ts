@@ -22,6 +22,7 @@ import type {
     ChannelMembership,
     ChannelModeration,
     ChannelModerationPatch,
+    ChannelPropertyValuePatchItems,
     ChannelStats,
     ChannelsWithTotalCount,
     ChannelUnread,
@@ -1853,10 +1854,10 @@ export default class Client4 {
         );
     };
 
-    unarchiveChannel = (channelId: string) => {
+    unarchiveChannel = (channelId: string, propertyValues?: ChannelPropertyValuePatchItems) => {
         return this.doFetch<ServerChannel>(
             `${this.getChannelRoute(channelId)}/restore`,
-            {method: 'post'},
+            {method: 'post', body: propertyValues?.length ? JSON.stringify({property_values: propertyValues}) : undefined},
         );
     };
 
@@ -1867,10 +1868,10 @@ export default class Client4 {
         );
     };
 
-    updateChannelPrivacy = (channelId: string, privacy: any) => {
+    updateChannelPrivacy = (channelId: string, privacy: any, propertyValues?: ChannelPropertyValuePatchItems) => {
         return this.doFetch<ServerChannel>(
             `${this.getChannelRoute(channelId)}/privacy`,
-            {method: 'put', body: JSON.stringify({privacy})},
+            {method: 'put', body: JSON.stringify(propertyValues?.length ? {privacy, property_values: propertyValues} : {privacy})},
         );
     };
 
@@ -2603,6 +2604,16 @@ export default class Client4 {
         );
     };
 
+    // getPropertyFieldOptionsInUse reports which of optionIds are held by a
+    // channel value, on the field or any channel field linking to it. Only the
+    // verdict is returned, never counts.
+    getPropertyFieldOptionsInUse = async (groupName: string, objectType: string, fieldId: string, optionIds: string[]) => {
+        return this.doFetch<{option_ids: string[]}>(
+            `${this.getPropertyFieldOptionsRoute(groupName, objectType, fieldId)}/in_use`,
+            {method: 'POST', body: JSON.stringify(optionIds)},
+        );
+    };
+
     searchGlobalAttributes = async (search: GlobalAttributeListingSearch) => {
         return this.doFetch<GlobalAttributeListing>(
             `${this.getBaseRoute()}/properties/groups/access_control/attributes/search`,
@@ -3119,37 +3130,6 @@ export default class Client4 {
         }>(
             `${this.getBaseRoute()}/system/ping${buildQueryString({get_server_status: getServerStatus, device_id: deviceId, use_rest_semantics: true})}`,
             {method: 'get'},
-        );
-    };
-
-    upgradeToEnterprise = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise`,
-            {method: 'post'},
-        );
-    };
-
-    upgradeToEnterpriseStatus = async () => {
-        return this.doFetch<{
-            percentage: number;
-            error: string | null;
-        }>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise/status`,
-            {method: 'get'},
-        );
-    };
-
-    isAllowedToUpgradeToEnterprise = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise/allowed`,
-            {method: 'get'},
-        );
-    };
-
-    restartServer = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/restart`,
-            {method: 'post'},
         );
     };
 
@@ -5126,12 +5106,13 @@ export default class Client4 {
         );
     };
 
-    convertGroupMessageToPrivateChannel = (channelId: string, teamId: string, displayName: string, name: string) => {
+    convertGroupMessageToPrivateChannel = (channelId: string, teamId: string, displayName: string, name: string, propertyValues?: ChannelPropertyValuePatchItems) => {
         const body = {
             channel_id: channelId,
             team_id: teamId,
             display_name: displayName,
             name,
+            ...(propertyValues?.length ? {property_values: propertyValues} : {}),
         };
         return this.doFetchWithResponse<Channel>(
             `${this.getChannelRoute(channelId)}/convert_to_channel?team_id=${teamId}`,
@@ -5610,8 +5591,10 @@ export default class Client4 {
         return `${this.getContentFlaggingRoute()}/post/${postId}/report`;
     };
 
-    generateFlaggedPostReport = (postId: string, comment: string, action?: 'keep' | 'remove', signal?: AbortSignal): Promise<Blob> => {
-        return this.doFetch<Blob>(
+    // The filename comes from the server's Content-Disposition header so it matches the name
+    // the server posts to reviewers alongside the report's checksum.
+    generateFlaggedPostReport = async (postId: string, comment: string, action?: 'keep' | 'remove', signal?: AbortSignal): Promise<{blob: Blob; filename: string}> => {
+        const {data, headers} = await this.doFetchWithResponse<Blob>(
             this.getFlaggedPostReportUrl(postId),
             {
                 method: 'post',
@@ -5619,6 +5602,14 @@ export default class Client4 {
                 signal,
             },
         );
+
+        return {
+            blob: data,
+            filename: extractFilenameFromContentDisposition(
+                headers.get('Content-Disposition'),
+                `flagged-post-${postId}-${Date.now()}.zip`,
+            ),
+        };
     };
 
     getPostExposureReportUrl = (postId: string) => {

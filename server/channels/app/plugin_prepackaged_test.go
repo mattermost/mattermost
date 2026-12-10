@@ -30,8 +30,8 @@ func TestBuildPrepackagedPlugin(t *testing.T) {
 		th := Setup(t)
 
 		// Import development public key for signature verification
-		appErr := th.App.AddPublicKey("development-public-key.asc", bytes.NewBuffer(publicKeyData))
-		require.Nil(t, appErr)
+		err := th.App.AddPublicKey("development-public-key.asc", bytes.NewBuffer(publicKeyData))
+		require.NoError(t, err)
 
 		// Create test plugin path
 		pluginPath := &pluginSignaturePath{
@@ -116,8 +116,8 @@ func TestBuildPrepackagedPlugin(t *testing.T) {
 		th := Setup(t)
 
 		// Import development public key
-		appErr := th.App.AddPublicKey("development-public-key.asc", bytes.NewBuffer(publicKeyData))
-		require.Nil(t, appErr)
+		err := th.App.AddPublicKey("development-public-key.asc", bytes.NewBuffer(publicKeyData))
+		require.NoError(t, err)
 
 		// Create empty signature file
 		tmpSig, err := os.CreateTemp("", "*.sig")

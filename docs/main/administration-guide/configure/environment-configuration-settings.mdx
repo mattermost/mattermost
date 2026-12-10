@@ -306,6 +306,21 @@ Enabling this feature makes these connections susceptible to man-in-the-middle a
 
 </Warning>
 
+<Note>
+
+The following outgoing connections pick up a change to this setting only after a server restart:
+
+- Push notifications, including the push notification server health check.
+- Outgoing webhooks and slash commands.
+- Amazon S3 and Azure file storage.
+  - A [dedicated export file store](#enable-dedicated-export-filestore-target) ignores this setting, even after a restart.
+- The local image proxy, unless its settings or the Site URL also change.
+- Outgoing OAuth connections.
+
+Other outgoing connections, such as OAuth and OpenID Connect sign-in, SAML metadata, link previews, and plugin downloads, use the new value right away.
+
+</Note>
+
 ### Enable hardened mode
 
 <table>
@@ -1822,7 +1837,7 @@ With self-hosted deployments, you can configure file storage settings by going t
 
 <Note>
 
-Mattermost supports storing files on the local filesystem, Amazon S3 or S3-compatible containers, and Azure Blob Storage. We have tested Mattermost with [Digital Ocean Spaces](https://docs.digitalocean.com/products/spaces/), but not all S3-compatible containers on the market. If you are looking to use other S3-compatible containers, we recommend completing your own testing. You can also use local storage or a network drive using NFS.
+Mattermost supports storing files on the local filesystem, Amazon S3 or S3-compatible object storage, and Azure Blob Storage. Mattermost is tested with Amazon S3, MinIO, and [Digital Ocean Spaces](https://docs.digitalocean.com/products/spaces/). Other S3-compatible services, such as Google Cloud Storage, are supported on a best-effort basis only, and you should test them before production use. See [supported S3-compatible services](/deployment-guide/server/prepare-file-storage#supported-s3-compatible-services) for details. You can also use local storage or a network drive using NFS.
 
 </Note>
 <Tip>
@@ -1840,7 +1855,7 @@ For a step-by-step walk-through covering Azure resource provisioning, System Con
 </colgroup>
 <tbody>
 <tr>
-<td><p>The type of file storage system used. Can be Local File System, Amazon S3, or Azure Blob Storage.</p><ul><li><strong>local</strong>: <strong>(Default)</strong> Files and images are stored in the specified local file directory.</li><li><strong>amazons3</strong>: Files and images are stored on Amazon S3 based on the access key, bucket, and region fields provided. The driver is compatible with other S3-compatible services, such as Digital Ocean Spaces.</li><li><strong>azureblob</strong>: Files and images are stored on Azure Blob Storage based on the storage account name, shared key, and container fields provided.</li></ul></td>
+<td><p>The type of file storage system used. Can be Local File System, Amazon S3, or Azure Blob Storage.</p><ul><li><strong>local</strong>: <strong>(Default)</strong> Files and images are stored in the specified local file directory.</li><li><strong>amazons3</strong>: Files and images are stored on Amazon S3 based on the access key, bucket, and region fields provided. The driver also works with other S3-compatible services, such as MinIO and Digital Ocean Spaces. See <a href={useBaseUrl('/deployment-guide/server/prepare-file-storage#supported-s3-compatible-services')}>supported S3-compatible services</a>.</li><li><strong>azureblob</strong>: Files and images are stored on Azure Blob Storage based on the storage account name, shared key, and container fields provided.</li></ul></td>
 <td><ul><li>System Config path: <strong>Environment &gt; File Storage</strong></li><li><code>config.json</code> setting: <code>FileSettings</code> &gt; <code>DriverName</code> &gt; <code>"local"</code></li><li>Environment variable: <code>MM_FILESETTINGS_DRIVERNAME</code></li></ul></td>
 </tr>
 </tbody>
@@ -1878,7 +1893,7 @@ When **File storage system** is set to **amazons3**, this setting has no effect.
 </colgroup>
 <tbody>
 <tr>
-<td><p>The maximum file size for message attachments and plugin uploads. This value must be specified in mebibytes in the System Console, and in bytes in the <code>config.json</code> file.</p><p>The default is <code>104857600</code> bytes (<strong>100</strong> mebibytes).</p></td>
+<td><p>The maximum file size for message attachments. From Mattermost v12.3, this setting no longer limits plugin uploads below 1 GiB: plugin uploads are limited to 1 GiB, or to this value when it is set higher. This value must be specified in mebibytes in the System Console, and in bytes in the <code>config.json</code> file. This value also limits how much of each file is read when extracting document content for search.</p><p>The default is <code>104857600</code> bytes (<strong>100</strong> mebibytes).</p></td>
 <td><ul><li>System Config path: <strong>Environment &gt; File Storage</strong></li><li><code>config.json</code> setting: <code>FileSettings</code> &gt; <code>MaxFileSize</code> &gt; <code>104857600</code></li><li>Environment variable: <code>MM_FILESETTINGS_MAXFILESIZE</code></li></ul></td>
 </tr>
 </tbody>
@@ -1887,7 +1902,7 @@ When **File storage system** is set to **amazons3**, this setting has no effect.
 <Note>
 
 - Verify server memory can support your setting choice. Large file sizes increase the risk of server crashes and failed uploads due to network disruptions.
-- When [uploading plugin files](/administration-guide/configure/plugins-configuration-settings#upload-plugin), a `Received invalid response from the server` error typically indicates that `MaxFileSize` isn't large enough to support the plugin file upload, and/or that proxy settings may not be sufficient.
+- When [uploading plugin files](/administration-guide/configure/plugins-configuration-settings#upload-plugin), a `Received invalid response from the server` error typically indicates that proxy settings aren't sufficient for the plugin file upload. Increase `MaxFileSize` only for plugin bundles larger than 1 GiB.
 - If you use a proxy or load balancer in front of Mattermost, the following proxy settings must be adjusted accordingly:
   - For NGINX, use `client_max_body_size`.
   - For Apache, use `LimitRequestBody`.
@@ -1913,39 +1928,15 @@ When **File storage system** is set to **amazons3**, this setting has no effect.
 
 Enabling document search by content is required when extracting content from files. Both Mattermost [file search](/end-user-guide/collaborate/search-for-messages) and [Mattermost Agents](/end-user-guide/agents) can access files and their content, when enabled with the necessary dependencies. Document content search results for files shared before upgrading to Mattermost Server v5.35 may be incomplete until an extraction command is executed using the [mmctl](/administration-guide/manage/mmctl-command-line-tool#mmctl-extract). If this command is not run, users can search older files based on file name only.
 
-You can optionally install the following [dependencies](https://github.com/sajari/docconv#dependencies) to extend content searching support in Mattermost to include file formats beyond PDF, DOCX, and ODT, such as DOC, RTF, XML, and HTML:
+You can optionally install the following [dependencies](https://github.com/sajari/docconv#dependencies) to extend content searching support in Mattermost to file formats such as DOC, RTF, and HTML, and to extract PDF content outside the Mattermost server process:
 
 - **tidy**: Used to search the contents of HTML documents.
 - **wv**: Used to search the contents of DOC documents.
-- **poppler-utils**: Used to significantly improve server performance when extracting the contents of PDF documents.
+- **poppler-utils**: Recommended. Used to extract the contents of PDF documents in a separate process. Without it, PDFs are parsed inside the Mattermost server process.
 - **unrtf**: Used to search the contents of RTF documents.
 - **JusText**: Used to search HTML documents. See the [JusText Python package](https://pypi.org/project/jusText/) for deployment information.
 
-If you choose not to install these dependencies, you’ll see log entries for documents that couldn’t be extracted. Any documents that can’t be extracted are skipped and logged so that content extraction can proceed.
-
-</Note>
-
-### Enable searching content of documents within ZIP files
-
-<table>
-<colgroup>
-<col style={{width: '41%'}} />
-<col style={{width: '58%'}} />
-</colgroup>
-<tbody>
-<tr>
-<td><p>Enables users to search the contents of compressed ZIP files attached to messages.</p><ul><li><strong>true</strong>: Contents of documents within ZIP files are returned in search results. This may have an impact on server performance for large files. the specified local file directory.</li><li><strong>false</strong>: <strong>(Default)</strong> The contents of documents within ZIP files aren’t returned in search results.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; File Storage</strong></li><li><code>config.json</code> setting: <code>FileSettings</code> &gt; <code>ArchiveRecursion</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_FILESETTINGS_ARCHIVERECURSION</code></li></ul></td>
-</tr>
-</tbody>
-</table>
-
-<Note>
-
-- You can search for document content within ZIP files when using Mattermost in a web browser or the desktop app.
-- Searching document contents adds load to your server.
-- This setting applies only to standard ZIP files. 7zip (`.7z`) files are blocked for security reasons and are not searchable.
-- For large deployments, or teams that share many large, text-heavy documents, we recommend you review our [hardware requirements](/deployment-guide/software-hardware-requirements#hardware-requirements), and test enabling this feature in a staging environment before enabling it in a production environment.
+If a dependency isn't installed, Mattermost logs a warning and falls back to its built-in extraction: PDFs are parsed inside the server process, and HTML and RTF files are indexed as plain text, including markup. Only the first 1 MB of extracted text per file is searchable. `FileSettings` > `ExtractContentTimeout` (default `10` seconds; `0` disables it) limits how long Mattermost waits for each extraction. A file that times out isn't indexed, but its extraction may continue in the background.
 
 </Note>
 
@@ -2452,7 +2443,7 @@ With self-hosted deployments, you can configure SMTP email server settings by go
 </colgroup>
 <tbody>
 <tr>
-<td>The location of the SMTP email server used for email notifications.</td>
+<td><p>The location of the SMTP email server used for email notifications.</p><p>String input. No default: password resets, invitations and email notifications don't work until it's set.</p></td>
 <td><ul><li>System Config path: <strong>Environment &gt; SMTP</strong></li><li><code>config.json</code> setting: <code>EmailSettings</code> &gt; <code>SMTPServer</code></li><li>Environment variable: <code>MM_EMAILSETTINGS_SMTPSERVER</code></li></ul></td>
 </tr>
 </tbody>
@@ -2467,7 +2458,7 @@ With self-hosted deployments, you can configure SMTP email server settings by go
 </colgroup>
 <tbody>
 <tr>
-<td><p>The port of SMTP email server.</p><p>String input. Must be a port number between 1 and 65535.</p></td>
+<td><p>The port of SMTP email server.</p><p>String input. A port number between 1 and 65535. No default: if left empty, email isn't configured.</p></td>
 <td><ul><li>System Config path: <strong>Environment &gt; SMTP</strong></li><li><code>config.json</code> setting: <code>EmailSettings</code> &gt; <code>"SMTPPort"</code></li><li>Environment variable: <code>MM_EMAILSETTINGS_SMTPPORT</code></li></ul></td>
 </tr>
 </tbody>

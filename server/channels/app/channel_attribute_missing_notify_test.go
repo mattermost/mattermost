@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
@@ -32,7 +33,9 @@ func setupMissingAttributes(t *testing.T) *TestHelper {
 // createMissingAttributesField seeds a channel field through the property
 // service, because App.CreatePropertyField refuses a field created already
 // required while an active channel lacks a value, and these tests are about
-// that state.
+// that state. Required is then set in the store, because the service also
+// refuses a required field channel creators can't set, while one that already
+// exists is kept.
 func createMissingAttributesField(t *testing.T, th *TestHelper, displayName string, required bool, valueWrite model.PermissionLevel) *model.PropertyField {
 	t.Helper()
 	return createMissingAttributesFieldOfType(t, th, model.PropertyFieldTypeText, displayName, required, valueWrite)
@@ -56,13 +59,19 @@ func createMissingAttributesFieldOfType(t *testing.T, th *TestHelper, fieldType 
 		PermissionOptions: &sysadmin,
 		Attrs: model.StringInterface{
 			model.PropertyFieldAttrDisplayName: displayName,
-			model.PropertyFieldAttrRequired:    required,
 		},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
 	})
+
+	if required {
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		updated, err := th.App.Srv().Store().PropertyField().Update(group.ID, []*model.PropertyField{field}, nil)
+		require.NoError(t, err)
+		field = updated[0]
+	}
 	return field
 }
 
@@ -184,13 +193,11 @@ func TestMissingRequiredChannelAttributes(t *testing.T) {
 		createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
 
 		for name, channel := range map[string]*model.Channel{
-			"archived":      {Id: model.NewId(), Type: model.ChannelTypeOpen, DeleteAt: model.GetMillis()},
-			"direct":        {Id: model.NewId(), Type: model.ChannelTypeDirect},
-			"group":         {Id: model.NewId(), Type: model.ChannelTypeGroup},
-			"open board":    {Id: model.NewId(), Type: model.ChannelTypeOpenBoard},
-			"private board": {Id: model.NewId(), Type: model.ChannelTypePrivateBoard},
-			"space":         {Id: model.NewId(), Type: model.ChannelTypeSpace},
-			"nil":           nil,
+			"archived": {Id: model.NewId(), Type: model.ChannelTypeOpen, DeleteAt: model.GetMillis()},
+			"direct":   {Id: model.NewId(), Type: model.ChannelTypeDirect},
+			"group":    {Id: model.NewId(), Type: model.ChannelTypeGroup},
+			"space":    {Id: model.NewId(), Type: model.ChannelTypeSpace},
+			"nil":      nil,
 		} {
 			t.Run(name, func(t *testing.T) {
 				missing, err := th.App.missingRequiredChannelAttributes(th.Context, channel)
@@ -901,7 +908,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		assert.Contains(t, posts[0].Message, `[Safe\](https://evil.example)\[x](`+th.App.GetSiteURL()+"/"+team.Name+"/channels/"+channel.Name+")")
 	})
 
-	t.Run("a locale without translations falls back to English", func(t *testing.T) {
+	t.Run("the DM is in the admin's locale", func(t *testing.T) {
 		th := setupMissingAttributes(t)
 		bot, appErr := th.App.GetSystemBot(th.Context)
 		require.Nil(t, appErr)
@@ -917,7 +924,10 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 
 		posts := missingAttributesPosts(t, th, bot.UserId, admin.Id)
 		require.Len(t, posts, 1)
-		assert.Contains(t, posts[0].Message, "Channel attribute values are missing in:")
+		// Whether es translates the DM depends on the catalog, so expect
+		// whatever es renders: its own words, or the English fallback.
+		header, _, _ := strings.Cut(i18n.GetUserTranslations("es")("app.channel_attributes.new_admin_missing_value.dm", model.StringInterface{"ChannelList": ""}), "\n")
+		assert.Contains(t, posts[0].Message, header)
 		assert.NotContains(t, posts[0].Message, "app.channel_attributes")
 	})
 

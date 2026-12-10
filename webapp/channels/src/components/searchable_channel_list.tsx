@@ -2,18 +2,20 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {type JSX} from 'react';
-import {FormattedMessage, defineMessage, defineMessages, injectIntl, type WrappedComponentProps} from 'react-intl';
+import React, {type ReactNode} from 'react';
+import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 import {connect, shallowEqual} from 'react-redux';
 
 import {ArchiveOutlineIcon, CheckIcon, ChevronDownIcon, GlobeIcon, LockOutlineIcon, AccountOutlineIcon, GlobeCheckedIcon, AccountPlusOutlineIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
+import type {ButtonProps} from '@mattermost/compass-ui/components/button';
+import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
+import SearchIllustration from '@mattermost/compass-ui/illustrations/search';
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
 import type {Channel, ChannelJoinRequest, ChannelMembership} from '@mattermost/types/channels';
 import type {RelationOneToOne} from '@mattermost/types/utilities';
 
 import {ChannelIcon} from 'components/channel_type_icon';
-import MagnifyingGlassSVG from 'components/common/svg_images_components/magnifying_glass_svg';
 import LoadingScreen from 'components/loading_screen';
 import * as Menu from 'components/menu';
 import QuickInput from 'components/quick_input';
@@ -22,6 +24,8 @@ import CheckboxCheckedIcon from 'components/widgets/icons/checkbox_checked_icon'
 
 import {getChannelKind, type KindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {isKeyPressed} from 'utils/keyboard';
 
 import type {GlobalState} from 'types/store';
@@ -109,7 +113,8 @@ interface Props extends WrappedComponentProps {
     isSearch: boolean;
     search: (term: string) => void;
     handleJoin: (channel: Channel, done: () => void) => void;
-    noResultsText: JSX.Element;
+    noResultsDescription?: ReactNode;
+    noResultsAction?: ButtonProps;
     changeFilter: (filter: FilterType) => void;
     filter: FilterType;
     myChannelMemberships: RelationOneToOne<Channel, ChannelMembership>;
@@ -549,7 +554,6 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     id='more_channels.noMore'
-                    tagName='strong'
                     defaultMessage='No results for "{text}"'
                     values={{text: this.state.channelSearchValue}}
                 />
@@ -560,28 +564,24 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     {...listMessages.noArchived[this.listKind()]}
-                    tagName='strong'
                 />
             );
         case Filter.Private:
             return (
                 <FormattedMessage
                     {...listMessages.noPrivate[this.listKind()]}
-                    tagName='strong'
                 />
             );
         case Filter.Public:
             return (
                 <FormattedMessage
                     {...listMessages.noPublic[this.listKind()]}
-                    tagName='strong'
                 />
             );
         case Filter.Recommended:
             return (
                 <FormattedMessage
                     id={'more_channels.noRecommended'}
-                    tagName='strong'
                     defaultMessage={'No recommended channels'}
                 />
             );
@@ -589,7 +589,6 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     id={'more_channels.noDiscoverable'}
-                    tagName='strong'
                     defaultMessage={'No discoverable private channels'}
                 />
             );
@@ -597,7 +596,6 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     id={'more_channels.noPendingRequests'}
-                    tagName='strong'
                     defaultMessage={'You have no pending join requests'}
                 />
             );
@@ -605,7 +603,6 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     {...listMessages.noChannels[this.listKind()]}
-                    tagName='strong'
                 />
             );
         }
@@ -663,15 +660,19 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         } else if (channels.length === 0) {
             listContent = (
                 <div
-                    className='no-channel-message'
+                    className='browse-channels-empty-state'
                     aria-label={this.state.channelSearchValue.length > 0 ? this.props.intl.formatMessage(messages.noMore, {text: this.state.channelSearchValue}) : this.props.intl.formatMessage({id: 'widgets.channels_input.empty', defaultMessage: 'No channels found'})
                     }
                 >
-                    <MagnifyingGlassSVG/>
-                    <h3 className='primary-message'>
-                        {this.getEmptyStateMessage()}
-                    </h3>
-                    {this.props.noResultsText}
+                    <EmptyState
+                        illustration={{
+                            'aria-label': '',
+                            children: <SearchIllustration/>,
+                        }}
+                        title={this.getEmptyStateMessage()}
+                        description={this.props.noResultsDescription}
+                        action={this.props.noResultsAction}
+                    />
                 </div>
             );
         } else {
@@ -748,6 +749,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <Menu.Item
                 key='channelsMoreDropdownAll'
                 id='channelsMoreDropdownAll'
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={this.props.filter === Filter.All}
                 onClick={() => this.filterChange(Filter.All)}
                 leadingElement={<GlobeCheckedIcon size={16}/>}
                 labels={<FormattedMessage {...listMessages.typeAll[this.listKind()]}/>}
@@ -757,6 +761,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <Menu.Item
                 key='channelsMoreDropdownPublic'
                 id='channelsMoreDropdownPublic'
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={this.props.filter === Filter.Public}
                 onClick={() => this.filterChange(Filter.Public)}
                 leadingElement={<GlobeIcon size={16}/>}
                 labels={<FormattedMessage {...listMessages.typePublic[this.listKind()]}/>}
@@ -766,6 +773,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <Menu.Item
                 key='channelsMoreDropdownPrivate'
                 id='channelsMoreDropdownPrivate'
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={this.props.filter === Filter.Private}
                 onClick={() => this.filterChange(Filter.Private)}
                 leadingElement={<LockOutlineIcon size={16}/>}
                 labels={<FormattedMessage {...listMessages.typePrivate[this.listKind()]}/>}
@@ -780,6 +790,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 <Menu.Item
                     key='channelsMoreDropdownRecommended'
                     id='channelsMoreDropdownRecommended'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={this.props.filter === Filter.Recommended}
                     onClick={() => this.filterChange(Filter.Recommended)}
                     leadingElement={<GlobeCheckedIcon size={16}/>}
                     labels={
@@ -803,6 +816,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 <Menu.Item
                     key='channelsMoreDropdownDiscoverable'
                     id='channelsMoreDropdownDiscoverable'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={this.props.filter === Filter.Discoverable}
                     onClick={() => this.filterChange(Filter.Discoverable)}
                     leadingElement={<AccountPlusOutlineIcon size={16}/>}
                     labels={
@@ -817,6 +833,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 <Menu.Item
                     key='channelsMoreDropdownMyPending'
                     id='channelsMoreDropdownMyPending'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={this.props.filter === Filter.MyPendingRequests}
                     onClick={() => this.filterChange(Filter.MyPendingRequests)}
                     leadingElement={<ClockOutlineIcon size={16}/>}
                     labels={
@@ -836,6 +855,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <Menu.Item
                 key='channelsMoreDropdownArchived'
                 id='channelsMoreDropdownArchived'
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={this.props.filter === Filter.Archived}
                 onClick={() => this.filterChange(Filter.Archived)}
                 leadingElement={<ArchiveOutlineIcon size={16}/>}
                 labels={<FormattedMessage {...listMessages.typeArchived[this.listKind()]}/>}

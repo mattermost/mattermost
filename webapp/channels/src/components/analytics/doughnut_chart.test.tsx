@@ -8,11 +8,11 @@ import DoughnutChart from 'components/analytics/doughnut_chart';
 
 import {renderWithContext} from 'tests/react_testing_utils';
 
-jest.mock('chart.js');
+jest.mock('chart.js/auto');
 
 describe('components/analytics/doughnut_chart.tsx', () => {
     test('should render loaded without data', () => {
-        const Chart = jest.requireMock('chart.js');
+        const Chart = jest.requireMock('chart.js/auto');
         const data: ChartData | undefined = undefined;
 
         renderWithContext(
@@ -28,7 +28,7 @@ describe('components/analytics/doughnut_chart.tsx', () => {
     });
 
     test('should render loaded with data', () => {
-        const Chart = jest.requireMock('chart.js');
+        const Chart = jest.requireMock('chart.js/auto');
         const data: ChartData = {
             datasets: [
                 {data: [1, 2, 3]},
@@ -48,7 +48,7 @@ describe('components/analytics/doughnut_chart.tsx', () => {
     });
 
     test('should create and destroy the chart on mount and unmount with data', () => {
-        const Chart = jest.requireMock('chart.js');
+        const Chart = jest.requireMock('chart.js/auto');
 
         const data: ChartData = {
             datasets: [
@@ -71,7 +71,7 @@ describe('components/analytics/doughnut_chart.tsx', () => {
     });
 
     test('should update the chart on data change', () => {
-        const Chart = jest.requireMock('chart.js');
+        const Chart = jest.requireMock('chart.js/auto');
 
         const oldData: ChartData = {
             datasets: [

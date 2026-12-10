@@ -518,6 +518,13 @@ func (api *apiTimerLayer) GetPublicChannelsForTeam(teamID string, page, perPage 
 	return _returnsA, _returnsB
 }
 
+func (api *apiTimerLayer) GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB := api.apiImpl.GetPublicChannelsByIdsForTeamForUser(teamID, userID, channelIDs)
+	api.recordTime(startTime, "GetPublicChannelsByIdsForTeamForUser", _returnsB == nil)
+	return _returnsA, _returnsB
+}
+
 func (api *apiTimerLayer) GetChannel(channelId string) (*model.Channel, *model.AppError) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := api.apiImpl.GetChannel(channelId)
@@ -948,6 +955,13 @@ func (api *apiTimerLayer) HasPermissionToFileAction(sessionID, fileID, action st
 	startTime := timePkg.Now()
 	_returnsA := api.apiImpl.HasPermissionToFileAction(sessionID, fileID, action)
 	api.recordTime(startTime, "HasPermissionToFileAction", true)
+	return _returnsA
+}
+
+func (api *apiTimerLayer) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.HasPermissionToChannelAction(sessionID, channelID, action)
+	api.recordTime(startTime, "HasPermissionToChannelAction", true)
 	return _returnsA
 }
 

@@ -31,6 +31,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/users"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mfa"
 )
 
@@ -362,6 +363,12 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 		return nil, err
 	}
 
+	if err := a.isUniqueToUserIDs(rctx, user.Username); err != nil {
+		appErr := model.AsAppError(err)
+		appErr.Where = "createUserOrGuest"
+		return nil, appErr
+	}
+
 	ruser, nErr := a.ch.srv.userService.CreateUser(rctx, user, users.UserCreateOptions{Guest: guest})
 	if nErr != nil {
 		var appErr *model.AppError
@@ -417,7 +424,22 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	tutorialStepPref := model.Preference{UserId: ruser.Id, Category: model.PreferenceCategoryTutorialSteps, Name: ruser.Id, Value: "0"}
 	gmASdmPref := model.Preference{UserId: ruser.Id, Category: model.PreferenceCategorySystemNotice, Name: "GMasDM", Value: "true"}
 
-	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref}
+	wysiwygEditorPref := model.Preference{
+		UserId:   ruser.Id,
+		Category: model.PreferenceCategoryDisplaySettings,
+		Name:     model.PreferenceNameWysiwygEditor,
+		Value:    strconv.FormatBool(*a.Config().ServiceSettings.DefaultMessageEditor == model.DefaultMessageEditorRichText),
+	}
+
+	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref, wysiwygEditorPref}
+	if !ruser.IsBot && !ruser.IsRemote() {
+		preferences = append(preferences, model.Preference{
+			UserId:   ruser.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     model.PreferenceNameSyncThemeWithOS,
+			Value:    "true",
+		})
+	}
 	if err := a.Srv().Store().Preference().Save(preferences); err != nil {
 		rctx.Logger().Warn("Encountered error saving user preferences", mlog.Err(err))
 	}
@@ -1563,6 +1585,22 @@ func (a *App) isUniqueToGroupNames(val string) *model.AppError {
 	return nil
 }
 
+func (a *App) isUniqueToUserIDs(rctx request.CTX, val string) error {
+	normalized := model.NormalizeUsername(model.SanitizeUnicode(val))
+	if normalized == "" || !model.IsValidId(normalized) {
+		return nil
+	}
+	var notFoundErr *store.ErrNotFound
+	user, err := a.Srv().Store().User().Get(rctx, normalized)
+	if err != nil && !errors.As(err, &notFoundErr) {
+		return model.NewAppError("isUniqueToUserIDs", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if user != nil {
+		return model.NewAppError("isUniqueToUserIDs", "app.user.save.username_exists.app_error", nil, fmt.Sprintf("user id %s exists", val), http.StatusBadRequest)
+	}
+	return nil
+}
+
 func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications bool) (*model.User, *model.AppError) {
 	prev, err := a.ch.srv.userService.GetUser(rctx, user.Id)
 	if err != nil {
@@ -1583,6 +1621,12 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 		if err := a.isUniqueToGroupNames(user.Username); err != nil {
 			err.Where = "UpdateUser"
 			return nil, err
+		}
+
+		if err = a.isUniqueToUserIDs(rctx, user.Username); err != nil {
+			appErr := model.AsAppError(err)
+			appErr.Where = "UpdateUser"
+			return nil, appErr
 		}
 
 		// Blocks renaming a bot's user into a protected username; see CreateBot/PatchBot.
@@ -1945,6 +1989,11 @@ func (a *App) resetPasswordFromToken(rctx request.CTX, userSuppliedTokenString, 
 }
 
 func (a *App) SendPasswordReset(rctx request.CTX, email string, siteURL string) (bool, *model.AppError) {
+	// Checked before the user lookup, so every address gets the same answer and no unusable token is created.
+	if !a.Srv().MailServiceConfig().IsConfigured() {
+		return false, model.NewAppError("SendPasswordReset", "api.user.send_password_reset.smtp_not_configured.app_error", nil, "", http.StatusNotImplemented).Wrap(mail.ErrSMTPNotConfigured)
+	}
+
 	user, err := a.GetUserByEmail(email)
 	if err != nil {
 		return false, nil
@@ -3210,8 +3259,11 @@ func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, option
 
 	// The store reads a zero PageSize as its own default; FetchUntil would read it as
 	// "no results", so the two have to agree.
-	want := cmp.Or(int(options.PageSize), defaultThreadsPageSize)
-	threads, truncated, err := putils.FetchUntil(options, want, fetch,
+	want := int(options.PageSize)
+	if want == 0 {
+		want = defaultThreadsPageSize
+	}
+	threads, _, truncated, err := putils.FetchUntil(options, want, fetch,
 		func(thread *model.ThreadResponse) bool {
 			return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
 		},

@@ -479,5 +479,64 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "Board",
+    "note": "Neuter: das Board, Plural Boards. Compounds hyphenate as the catalog does: Board-Kanal, Board-Lesezeichen, Board-Attribut. Translated as the ordinary noun, not the product name Boards."
+  },
+  "post attribute": {
+    "target": "Nachrichtenattribut",
+    "note": "Neuter: das Nachrichtenattribut, Plural Nachrichtenattribute. Follows post = Nachricht and attribute = Attribut; no precedent in the catalogs. Do not use Beitragsattribut."
+  },
+  "holdings": {
+    "target": "eigene Werte",
+    "note": "Plural noun phrase, inflect the adjective: die eigenen Werte, ihre eigenen Werte. No precedent in the catalogs; avoid Bestände and Eigenwerte, which mean stock and eigenvalues."
+  },
+  "Manage Channel": {
+    "target": "Kanal verwalten",
+    "note": "Follows the catalog pattern for permission names (Kanalrollen verwalten, Kanalbanner verwalten). Quote it as a name in running text: die Aktion „Kanal verwalten“."
+  },
+  "Channel Read Access": {
+    "target": "Kanal-Lesezugriff",
+    "note": "Masculine: der Kanal-Lesezugriff. Built on the catalog rendering Lesezugriff; no precedent for the action name. Quote it as a name in running text: die Aktion „Kanal-Lesezugriff“."
+  },
+  "Channel Write Access": {
+    "target": "Kanal-Schreibzugriff",
+    "note": "Masculine: der Kanal-Schreibzugriff. Built on the catalog rendering Schreibzugriff; no precedent for the action name. Quote it as a name in running text: die Aktion „Kanal-Schreibzugriff“."
+  },
+  "Extended Support Release": {
+    "target": "Extended Support Release",
+    "note": "Neuter: das Extended Support Release, Plural Extended Support Releases; abbreviation ESR. No precedent in the catalogs; kept in English as the established name of the Mattermost release type, as the catalogs keep Release Notes."
+  },
+  "release line": {
+    "target": "Versionsreihe",
+    "note": "Feminine: die Versionsreihe, Plural Versionsreihen. No precedent in the catalogs."
+  },
+  "bounds": {
+    "target": "Wertbeschränkungen",
+    "note": "Feminine plural: die Wertbeschränkungen. No precedent; built like the catalog's Exportbeschränkungen and Gruppenbeschränkungen. Wert- keeps it apart from mutability (Änderbarkeit), which also restricts changes. A bounds rule: Regel zur Wertbeschränkung."
+  },
+  "mutability": {
+    "target": "Änderbarkeit",
+    "note": "Feminine: die Änderbarkeit. No precedent. The System Console shows this setting as „Änderung des Werts“; use that label when referring to the UI, and Änderbarkeit in API and server errors."
+  },
+  "parent rule": {
+    "target": "übergeordnete Regel",
+    "note": "Feminine: die übergeordnete Regel, Plural übergeordnete Regeln. Follows the catalog's übergeordnete Richtlinie (parent policy) and übergeordneter Wert, with Regel for rule."
+  },
+  "app node": {
+    "target": "App-Knoten",
+    "note": "Masculine: der App-Knoten, Plural App-Knoten. The catalog is inconsistent about node: older cluster strings keep Node/Nodes, newer ones (Alle Knoten, the health rules) use Knoten; follow Knoten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "Nachrichtenoptionen",
+    "note": "Compound like Anrufoptionen (call options). Not Nachrichten-Aktionen, the actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "zurückziehen",
+    "note": "Button 'Zurückziehen', 'Zugriffs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
   }
 }

@@ -24,6 +24,10 @@ import {useStagedPostAttributes} from './use_staged_post_attributes';
 type UserSelectorStubProps = {
     id: string;
     isMulti: boolean;
+    ariaLabel?: string;
+    menuPlacement?: string;
+    menuPosition?: string;
+    menuShouldScrollIntoView?: boolean;
     singleSelectOnChange?: (userId: string) => void;
     multiSelectInitialValue?: string[];
     multiSelectOnChange?: (userIds: string[]) => void;
@@ -31,10 +35,17 @@ type UserSelectorStubProps = {
 
 jest.mock('components/admin_console/content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, isMulti, singleSelectOnChange, multiSelectOnChange, multiSelectInitialValue}: UserSelectorStubProps) => (
-        <div data-testid={`user-selector-${id}`}>
+    UserSelector: ({id, isMulti, ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView, singleSelectOnChange, multiSelectOnChange, multiSelectInitialValue}: UserSelectorStubProps) => (
+        <div
+            data-testid={`user-selector-${id}`}
+            data-menu-placement={menuPlacement}
+            data-menu-position={menuPosition}
+            data-menu-should-scroll-into-view={menuShouldScrollIntoView === undefined ? undefined : String(menuShouldScrollIntoView)}
+        >
             <input
                 id={`${id}_input`}
+                role='combobox'
+                aria-label={ariaLabel}
                 data-testid={`${id}-input`}
             />
             <button
@@ -174,6 +185,27 @@ async function addAttribute(fieldName: string) {
     await waitFor(() => expect(screen.getByTestId(`post-attribute-chip-${fieldName}`)).toBeInTheDocument());
 }
 
+/*
+ * jsdom has no layout, so the popover is given one: the trigger sits at y=500,
+ * 20px tall, and any popover paper is 100px tall. The menu then ends at the
+ * trigger's top edge (top 400) when it opens above and starts at its bottom
+ * edge (top 520) when it opens below.
+ */
+function mockLayout() {
+    const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+        const isTrigger = this.getAttribute('data-testid')?.startsWith('post-attribute-trigger-');
+        return {x: 0, y: isTrigger ? 500 : 0, top: isTrigger ? 500 : 0, bottom: isTrigger ? 520 : 0, left: 0, right: 100, width: 100, height: isTrigger ? 20 : 0, toJSON: () => ({})};
+    });
+    const height = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function(this: HTMLElement) {
+        return this.classList.contains('MuiPaper-root') ? 100 : 0;
+    });
+
+    return () => {
+        rect.mockRestore();
+        height.mockRestore();
+    };
+}
+
 describe('PostAttributesComposer', () => {
     test('renders nothing with nothing staged, even if the channel has fields', () => {
         renderComposer([makeField(), spareField()]);
@@ -233,6 +265,40 @@ describe('PostAttributesComposer', () => {
 
         expect(screen.getByTestId('post-attribute-trigger-spare')).toHaveAttribute('aria-expanded', 'true');
         expect(screen.getByRole('menuitemradio', {name: /SECRET/})).toBeInTheDocument();
+    });
+
+    test('a composer option menu opens above its chip, and caps its height', async () => {
+        const restore = mockLayout();
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+
+        const menu = screen.getByRole('menu', {name: 'Classification: SECRET'});
+        expect(menu.closest('.MuiPaper-root')).toHaveStyle({top: '400px'});
+        expect(menu).toHaveClass('PostAttributesComposerChip__menu');
+        restore();
+    });
+
+    test('the chip stays visible, and its trigger expanded, while its menu is open', async () => {
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+
+        expect(screen.getByTestId('post-attribute-chip-classification')).toBeVisible();
+        expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test.each([
+        ['multiselect', 'multiselect', ['opt_secret']],
+        ['rank', 'rank', 'opt_secret'],
+    ])('a %s menu opens above its chip too', async (_name, type, stored) => {
+        const restore = mockLayout();
+        renderComposer([makeField({type: type as FieldType})], [{field_id: 'field_1', value: stored}]);
+
+        await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+
+        expect(screen.getByRole('menu').closest('.MuiPaper-root')).toHaveStyle({top: '400px'});
+        restore();
     });
 
     test('clicking a staged chip reopens its value menu', async () => {
@@ -361,18 +427,97 @@ describe('PostAttributesComposer', () => {
         expect(screen.getByTestId('post-attribute-add-classification')).toBeInTheDocument();
     });
 
-    test('removing a picked text chip with no value yet drops the chip', async () => {
+    test('a picked text chip left with no value is un-staged, and offered again', async () => {
         const field = makeField({type: 'text', attrs: {display_name: 'Note'}});
 
         renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
 
         await addAttribute('classification');
+        await waitFor(() => expect(screen.getByTestId('post-attribute-input-classification')).toHaveFocus());
 
-        // An option chip with no value can't be reached this way: its open
-        // menu covers the ×, and closing the menu un-stages it on its own.
-        await userEvent.click(screen.getByRole('button', {name: 'Remove Note'}));
+        // Nothing typed: it has no × to remove it with, so leaving it does.
+        await userEvent.tab();
 
-        expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument());
+        expect(stagedValues()).toEqual([{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await userEvent.click(screen.getByTestId('post-attributes-add'));
+        expect(screen.getByTestId('post-attribute-add-classification')).toBeInTheDocument();
+    });
+
+    test('a picked user chip left with no value is un-staged', async () => {
+        const field = makeField({type: 'user', attrs: {display_name: 'Owner'}});
+
+        renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await addAttribute('classification');
+        await waitFor(() => expect(screen.getByTestId('postAttributeValueUser-field_1-input')).toHaveFocus());
+
+        // The stubbed picker has a second control after its input.
+        await userEvent.tab();
+        await userEvent.tab();
+
+        await waitFor(() => expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument());
+    });
+
+    test('a text chip left with a value is kept', async () => {
+        const field = makeField({type: 'text', attrs: {display_name: 'Note'}});
+
+        renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await addAttribute('classification');
+        await userEvent.type(screen.getByTestId('post-attribute-input-classification'), 'hello');
+        await userEvent.tab();
+
+        await waitFor(() => expect(stagedValues()).toContainEqual({field_id: 'field_1', value: 'hello'}));
+        expect(screen.getByTestId('post-attribute-chip-classification')).toBeInTheDocument();
+    });
+
+    test('a just-added chip has no × and is outlined as empty; the × appears with the first pick', async () => {
+        renderComposer(
+            [makeField({type: 'multiselect', attrs: {options: OPTIONS, display_name: 'Classification', visibility: 'when_set'}}), spareField()],
+            [{field_id: 'f_spare', value: 'opt_secret'}],
+        );
+
+        await addAttribute('classification');
+
+        const chip = screen.getByTestId('post-attribute-chip-classification');
+        expect(chip).toHaveClass('PostAttributesComposerChip--empty');
+        expect(screen.queryByTestId('post-attribute-remove-classification')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('menuitemcheckbox', {name: /^SECRET/}));
+        await waitFor(() => expect(screen.getByTestId('post-attribute-remove-classification')).toBeInTheDocument());
+        expect(chip).not.toHaveClass('PostAttributesComposerChip--empty');
+
+        // Toggled back to empty, the × goes again.
+        await userEvent.click(screen.getByRole('menuitemcheckbox', {name: /^SECRET/}));
+        await waitFor(() => expect(screen.queryByTestId('post-attribute-remove-classification')).not.toBeInTheDocument());
+        expect(chip).toHaveClass('PostAttributesComposerChip--empty');
+    });
+
+    test('the × is a button of its own beside the value trigger, not inside it', () => {
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        const trigger = screen.getByTestId('post-attribute-trigger-classification');
+        const remove = screen.getByRole('button', {name: 'Remove Classification'});
+        expect(trigger).not.toContainElement(remove);
+        expect(screen.getByTestId('post-attribute-chip-classification')).toContainElement(remove);
+    });
+
+    test('Tab reaches the value trigger, then the ×', async () => {
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        await userEvent.tab();
+        expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveFocus();
+
+        await userEvent.tab();
+        expect(screen.getByRole('button', {name: 'Remove Classification'})).toHaveFocus();
+    });
+
+    test('the composer\'s add control reads "+ Add"', () => {
+        renderComposer([makeField(), spareField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        expect(screen.getByTestId('post-attributes-add')).toHaveTextContent(/^Add$/);
     });
 
     test('a picked option chip with no value shows the field name and has its own accessible name', async () => {
@@ -469,7 +614,7 @@ describe('PostAttributesComposer', () => {
         expect(stagedValues()).toEqual([{field_id: 'f_spare', value: 'opt_secret'}]);
     });
 
-    test('an emptied text value is dropped from the staged values, and the picked chip stays', async () => {
+    test('an emptied text value is dropped from the staged values, and its chip with it', async () => {
         const field = makeField({type: 'text', attrs: {display_name: 'Note'}});
 
         renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
@@ -486,10 +631,9 @@ describe('PostAttributesComposer', () => {
         await userEvent.tab();
 
         await waitFor(() => expect(stagedValues()).toEqual([{field_id: 'f_spare', value: 'opt_secret'}]));
-        expect(screen.getByTestId('post-attribute-chip-classification')).toBeInTheDocument();
 
-        // An emptied text chip rests as the field's name.
-        expect(screen.getByTestId('post-attribute-rest-classification')).toHaveTextContent('Note');
+        // With no value it has no ×, so leaving it empty un-stages it.
+        await waitFor(() => expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument());
     });
 
     test('picking a text field focuses its input', async () => {
@@ -510,6 +654,47 @@ describe('PostAttributesComposer', () => {
         await addAttribute('classification');
 
         await waitFor(() => expect(screen.getByTestId('postAttributeValueUser-field_1-input')).toHaveFocus());
+    });
+
+    test.each([
+        ['user', 'Owner'],
+        ['multiuser', 'Owners'],
+    ])("a %s chip's picker combobox is named after the field", async (type, display) => {
+        renderComposer([makeField({type: type as FieldType, attrs: {display_name: display}}), spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await addAttribute('classification');
+
+        expect(screen.getByRole('combobox', {name: display})).toBeInTheDocument();
+    });
+
+    test('a staged multiselect with two options is one chip inside its trigger, still named "{field}: {value}"', () => {
+        renderComposer([makeField({type: 'multiselect'})], [{field_id: 'field_1', value: ['opt_secret', 'opt_unclassified']}]);
+
+        const trigger = screen.getByTestId('post-attribute-trigger-classification');
+        const chips = within(trigger).getAllByTestId('select-property');
+        expect(chips).toHaveLength(1);
+        expect(chips[0]).toHaveTextContent('SECRET, UNCLASSIFIED');
+        expect(trigger).toHaveAccessibleName('Classification: SECRET and UNCLASSIFIED');
+    });
+
+    test('a staged multiuser with two people is one chip with no button inside the trigger', () => {
+        renderComposer([makeField({type: 'multiuser', attrs: {display_name: 'Owners'}})], [{field_id: 'field_1', value: [CURRENT_USER_ID, 'user_other']}]);
+
+        const rest = screen.getByTestId('post-attribute-rest-classification');
+        expect(within(rest).getAllByTestId('multiuser-property')).toHaveLength(1);
+        expect(within(rest).getByTestId('multiuser-property')).toHaveTextContent('+ 1 more');
+        expect(within(rest).queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test.each(['user', 'multiuser'])("a %s chip's picker opens its menu above, fixed to the window, without scrolling the page", async (type) => {
+        renderComposer([makeField({type: type as FieldType, attrs: {display_name: 'Owner'}}), spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await addAttribute('classification');
+
+        const selector = screen.getByTestId('user-selector-postAttributeValueUser-field_1');
+        expect(selector).toHaveAttribute('data-menu-placement', 'top');
+        expect(selector).toHaveAttribute('data-menu-position', 'fixed');
+        expect(selector).toHaveAttribute('data-menu-should-scroll-into-view', 'false');
     });
 
     test('a staged text field that was not just picked rests as a chip and does not take focus', () => {

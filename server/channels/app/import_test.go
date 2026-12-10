@@ -249,6 +249,24 @@ func TestImportBulkImport(t *testing.T) {
 		require.Equal(t, 2, line, "Should have failed due to invalid type on line 2.")
 	})
 
+	t.Run("User fields the server no longer reads are ignored", func(t *testing.T) {
+		legacyUsername := model.NewUsername()
+		legacyKey := "feature" + "_enabled_" + "markdown_preview"
+		data := `{"type": "version", "version": 1}
+{"type": "user", "user": {"username": "` + legacyUsername + `", "email": "` + legacyUsername + `@example.com", "formatting": "true", "` + legacyKey + `": "not-a-bool"}}`
+		line, err := th.App.BulkImport(th.Context, strings.NewReader(data), nil, false, 2)
+		require.Nil(t, err, "BulkImport should have succeeded")
+		require.Equal(t, 0, line, "BulkImport line should be 0")
+
+		user, appErr := th.App.GetUserByUsername(legacyUsername)
+		require.Nil(t, appErr)
+		preferences, storeErr := th.App.Srv().Store().Preference().GetCategory(user.Id, model.PreferenceCategoryAdvancedSettings)
+		require.NoError(t, storeErr)
+		require.Len(t, preferences, 1)
+		assert.Equal(t, "formatting", preferences[0].Name)
+		assert.Equal(t, "true", preferences[0].Value)
+	})
+
 	t.Run("Posts with prop information", func(t *testing.T) {
 		data6 := `{"type": "version", "version": 1}
 {"type": "team", "team": {"type": "O", "display_name": "lskmw2d7a5ao7ppwqh5ljchvr4", "name": "` + teamName + `"}}
@@ -1096,16 +1114,24 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
 		require.NotNil(t, appErr)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		assert.Equal(t, "app.import.preflight.auth_provider_not_enabled.error", appErr.Id)
+		assert.Equal(t, "The export contains AD/LDAP users, but AD/LDAP sign-in is not enabled on this server.", appErr.Message)
 	})
 
+	// Config validation refuses LDAP enabled with an empty IdAttribute, so
+	// UpdateConfig cannot set it up; the check is exercised on a config built here.
 	t.Run("LDAP enabled but IdAttribute empty — error", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.LdapSettings.Enable = model.NewPointer(true)
-			cfg.LdapSettings.IdAttribute = model.NewPointer("")
-		})
-		zr := makeZipWithJSONL(t, makeJSONL(model.UserAuthServiceLdap))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr)
+		cfg := &model.Config{}
+		cfg.SetDefaults()
+		cfg.LdapSettings.Enable = model.NewPointer(true)
+		cfg.LdapSettings.IdAttribute = model.NewPointer("")
+
+		err := ssoProviderPreflight(th.Context, cfg, model.UserAuthServiceLdap)
+		appErr, ok := errors.AsType[*model.AppError](err)
+		require.True(t, ok)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		assert.Equal(t, "app.import.preflight.ldap_id_attribute_empty.error", appErr.Id)
+		assert.Equal(t, "The export contains AD/LDAP users, but the AD/LDAP ID Attribute is not set on this server, so they cannot be matched to their directory accounts.", appErr.Message)
 	})
 
 	t.Run("SAML enabled — no error", func(t *testing.T) {

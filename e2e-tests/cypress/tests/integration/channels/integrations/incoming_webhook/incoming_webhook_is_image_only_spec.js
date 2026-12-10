@@ -56,34 +56,34 @@ describe('Incoming webhook', () => {
         // * Verify that it redirects to incoming webhook confirmation URL
         cy.url().should('include', `${testTeam.name}/integrations/confirm?type=incoming_webhooks&id=`).
             invoke('toString').then((hookConfirmationUrl) => {
-                const hookId = hookConfirmationUrl.split('id=')[1];
-                const hookUrl = `${Cypress.config('baseUrl')}/hooks/${hookId}`;
+            const hookId = hookConfirmationUrl.split('id=')[1];
+            const hookUrl = `${Cypress.config('baseUrl')}/hooks/${hookId}`;
 
-                // * Verify that the hook ID in the URL matches with the one shown in a page
-                // * Verify that the copy link is shown.
-                cy.findByText(hookUrl).should('be.visible').
-                    parent().siblings('[data-testid="copyText"]').should('be.visible');
+            // * Verify that the hook ID in the URL matches with the one shown in a page
+            // * Verify that the copy link is shown.
+            cy.findByText(hookUrl).should('be.visible').
+                parent().siblings('[data-testid="copyText"]').should('be.visible');
 
-                // # Click "Done" and verify that it redirects to incoming webhooks URL
-                cy.findByText('Done').click();
-                cy.url().should('include', `${testTeam.name}/integrations/incoming_webhooks`);
+            // # Click "Done" and verify that it redirects to incoming webhooks URL
+            cy.findByText('Done').click();
+            cy.url().should('include', `${testTeam.name}/integrations/incoming_webhooks`);
 
-                // # Click back to site name and verify that it redirects to test team/channel
-                cy.findByText(`Back to ${siteName}`).click();
-                cy.url().should('include', `${testTeam.name}/channels/off-topic`);
+            // # Click back to site name and verify that it redirects to test team/channel
+            cy.findByText(`Back to ${siteName}`).click();
+            cy.url().should('include', `${testTeam.name}/channels/off-topic`);
 
-                // # Post an incoming webhook and verify that it is posted in the channel
-                const payload = {
-                    channel: 'off-topic',
-                    username: 'new-username',
-                    attachments: [{image_url: 'https://cdn.pixabay.com/photo/2017/10/10/22/24/wide-format-2839089_960_720.jpg'}],
-                };
-                cy.postIncomingWebhook({url: hookUrl, data: payload});
-                cy.getLastPostId().then((postId) => {
-                    cy.get(`#post_${postId}`).within(() => {
-                        cy.get('.mm-blocks-image').should('be.visible');
-                    });
+            // # Post an incoming webhook and verify that it is posted in the channel
+            const payload = {
+                channel: 'off-topic',
+                username: 'new-username',
+                attachments: [{image_url: 'https://cdn.pixabay.com/photo/2017/10/10/22/24/wide-format-2839089_960_720.jpg'}],
+            };
+            cy.postIncomingWebhook({url: hookUrl, data: payload});
+            cy.getLastPostId().then((postId) => {
+                cy.get(`#post_${postId}`).within(() => {
+                    cy.get('.mm-blocks-image').should('be.visible');
                 });
             });
+        });
     });
 });

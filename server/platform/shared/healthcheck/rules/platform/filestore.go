@@ -194,13 +194,13 @@ func formatFilestorePercent(totalMB, availableMB uint64) string {
 func evalFilestoreDisk(n *healthcheck.NodeSnapshot, messageID string, fires func(totalMB, availableMB uint64) bool) healthcheck.Result {
 	diag, ok := n.Diag()
 	if !ok || diag.FileStore.Driver == "" {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionFilestoreDisk)
 	}
 	if diag.FileStore.Driver != model.ImageDriverLocal {
 		return healthcheck.Resolved()
 	}
 	if !n.Has(model.SectionFilestoreDisk) || diag.FileStore.TotalMB == nil || diag.FileStore.AvailableMB == nil || *diag.FileStore.TotalMB == 0 {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionFilestoreDisk)
 	}
 
 	totalMB, availableMB := *diag.FileStore.TotalMB, *diag.FileStore.AvailableMB

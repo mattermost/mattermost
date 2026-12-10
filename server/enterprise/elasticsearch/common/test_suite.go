@@ -24,6 +24,8 @@ type CommonTestSuite struct {
 	CreateIndexFn  func(index string) error
 	GetIndexFn     func(indexPattern string) ([]string, error)
 	RefreshIndexFn func() error
+
+	CreateIndexWithBodyFn func(index, body string) error
 }
 
 func (c *CommonTestSuite) TestSearchStore() {
@@ -173,6 +175,32 @@ func (c *CommonTestSuite) TestSearchPosts() {
 	c.Nil(err)
 	c.Len(ids, 0)
 	c.Len(matches, 0)
+}
+
+func (c *CommonTestSuite) TestSearchPostsURLsInIndexWithCaseSensitiveAnalyzer() {
+	post := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, "see https://Docs.Example.org/Guides for details")
+
+	esSettings := c.TH.App.Config().ElasticsearchSettings
+	prefix := *esSettings.IndexPrefix
+	indexName := BuildPostIndexName(*esSettings.AggregatePostsAfterDays, prefix+IndexBasePosts, prefix+IndexBasePosts_MONTH, time.Now(), post.CreateAt)
+
+	// Indexes created by older versions keep the original case of URL tokens until they are rebuilt.
+	c.NoError(c.CreateIndexWithBodyFn(indexName, `{
+		"settings": {"analysis": {"analyzer": {"mm_url_case_sensitive": {"tokenizer": "pattern"}}}},
+		"mappings": {"properties": {"urls": {"type": "text", "analyzer": "mm_url_case_sensitive"}}}
+	}`))
+	c.Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.NoError(c.RefreshIndexFn())
+
+	channels := model.ChannelList{c.TH.BasicChannel}
+
+	ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "docs"}}, 0, 20)
+	c.Nil(err)
+	c.Equal([]string{post.Id}, ids)
+
+	ids, _, err = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "details", ExcludedTerms: "docs"}}, 0, 20)
+	c.Nil(err)
+	c.Empty(ids)
 }
 
 func (c *CommonTestSuite) TestSearchPostsWithIllegalXMLCharacters() {

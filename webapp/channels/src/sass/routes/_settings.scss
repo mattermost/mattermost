@@ -227,13 +227,13 @@
                 }
 
                 .section-max {
-                    @include mixins.pie-clearfix;
-
                     display: flex;
                     flex-direction: column;
                     padding: 12px;
                     margin-bottom: 0;
                     background: rgba(var(--center-channel-color-rgb), 0.04);
+
+                    @include mixins.pie-clearfix;
 
                     .section-title {
                         padding: 0;
@@ -350,8 +350,6 @@
                     }
 
                     .premade-themes {
-                        margin-bottom: 10px;
-
                         .theme-label {
                             overflow: hidden;
                             margin-top: 5px;
@@ -365,6 +363,10 @@
                             border: none;
                             background: none;
                             text-align: start;
+
+                            label {
+                                margin-bottom: 0;
+                            }
                         }
 
                         label {
@@ -372,15 +374,15 @@
                         }
 
                         svg {
-                            &:hover {
-                                cursor: pointer;
-                            }
-
                             overflow: hidden;
                             width: 100%;
                             height: auto;
                             border: solid 2px rgba(var(--center-channel-color-rgb), 0.16);
                             border-radius: 4px;
+
+                            &:hover {
+                                cursor: pointer;
+                            }
                         }
 
                         .active {
@@ -392,6 +394,10 @@
 
                     .theme-elements {
                         padding-left: 16px;
+
+                        &:first-child .theme-elements__header {
+                            margin-top: 0;
+                        }
 
                         .element {
                             margin-right: 10px;

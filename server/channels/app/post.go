@@ -225,6 +225,9 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 		if !a.Config().FeatureFlags.PostAttributes {
 			return nil, false, model.NewAppError("CreatePost", "api.post.create_post.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
 		}
+		if !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+			return nil, false, model.NewAppError("CreatePost", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+		}
 		// Readers get a post's values from property_values_updated and the property value API,
 		// and neither knows whether a reader has revealed a burn-on-read post.
 		if post.Type == model.PostTypeBurnOnRead {
@@ -1632,39 +1635,6 @@ func (a *App) GetPostsPage(rctx request.CTX, options model.GetPostsOptions) (*mo
 	return postList, nil
 }
 
-// GetPostsForView returns posts for a specific view. Currently returns all channel posts.
-// TODO: In the future, this will filter posts based on the view's configuration (e.g., property values, sort order).
-func (a *App) GetPostsForView(rctx request.CTX, options model.GetPostsOptions) (*model.PostList, *model.AppError) {
-	if appErr := a.populateGetPostsOptionsMembershipFilter(rctx, &options); appErr != nil {
-		return nil, appErr
-	}
-
-	postList, err := a.Srv().Store().Post().GetPosts(rctx, options, false, a.Config().GetSanitizeOptions())
-	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
-			return nil, model.NewAppError("GetPostsForView", "app.post.get_posts.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsForView", "app.post.get_posts_for_view.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-	}
-
-	var appErr *model.AppError
-	postList, appErr = a.revealBurnOnReadPostsForUser(rctx, postList, options.UserId)
-	if appErr != nil {
-		return nil, appErr
-	}
-
-	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
-		return nil, appErr
-	}
-
-	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
-
-	return postList, nil
-}
-
 func (a *App) GetPosts(rctx request.CTX, channelID string, offset int, limit int) (*model.PostList, *model.AppError) {
 	options := model.GetPostsOptions{ChannelId: channelID, Page: offset, PerPage: limit}
 	if appErr := a.populateGetPostsOptionsMembershipFilter(rctx, &options); appErr != nil {
@@ -1749,6 +1719,18 @@ func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) st
 			a.Log().Warn("ABAC ETag: failed to get session attribute epoch; session component will be unknown",
 				mlog.String("session_id", sessionID),
 				mlog.Err(err))
+		}
+
+		// Request-scoped attributes are never cached, so the epoch above doesn't move when they change.
+		if a.sessionAttributesEnabled() {
+			if requestAttrs, err := a.requestScopedSessionAttributes(rctx); err != nil {
+				a.Log().Warn("ABAC ETag: failed to validate request session attributes; session component will be unknown",
+					mlog.String("session_id", sessionID),
+					mlog.Err(err))
+				sessionEpoch = degradedABACEtagEpoch()
+			} else if fingerprint := requestScopedSessionAttributesFingerprint(requestAttrs); fingerprint != "" {
+				sessionEpoch += "-" + fingerprint
+			}
 		}
 	}
 
@@ -1951,7 +1933,7 @@ func (a *App) fillFlaggedPostPage(rctx request.CTX, userID string, offset, limit
 		return fetch(offset, limit)
 	}
 
-	kept, truncated, err := putils.FetchUntil(offset, limit,
+	kept, _, truncated, err := putils.FetchUntil(offset, limit,
 		func(from int) ([]*model.Post, error) {
 			page, fetchErr := fetch(from, limit)
 			if fetchErr != nil {
@@ -4735,7 +4717,51 @@ func (a *App) publishPostRevealedEventToAuthor(rctx request.CTX, post *model.Pos
 		connectionID,
 	)
 
-	postJSON, err := post.ToJSON()
+	// Prepare a copy for this author-addressed event. The post returned to the
+	// revealing user stays as it was.
+	authorPost := post.Clone()
+	if post.Metadata != nil {
+		metadataCopy := *post.Metadata
+		if len(post.Metadata.Embeds) > 0 {
+			embeds := make([]*model.PostEmbed, len(post.Metadata.Embeds))
+			for i, embed := range post.Metadata.Embeds {
+				if embed == nil {
+					continue
+				}
+				embedCopy := *embed
+				if previewPost, ok := embed.Data.(*model.PreviewPost); ok && previewPost != nil && previewPost.Post != nil {
+					previewPostCopy := *previewPost
+					previewPostCopy.Post = previewPost.Post.Clone()
+					if previewPost.Post.Metadata != nil {
+						previewMetadataCopy := *previewPost.Post.Metadata
+						previewPostCopy.Post.Metadata = &previewMetadataCopy
+					}
+					embedCopy.Data = &previewPostCopy
+				}
+				embeds[i] = &embedCopy
+			}
+			metadataCopy.Embeds = embeds
+		}
+		authorPost.Metadata = &metadataCopy
+	}
+
+	if sanitized, _, sanitizeErr := a.SanitizePostMetadataForUser(rctx, authorPost, post.UserId); sanitizeErr != nil {
+		rctx.Logger().Warn("Failed to prepare revealed post for author event",
+			mlog.String("post_id", post.Id),
+			mlog.String("user_id", post.UserId),
+			mlog.Err(sanitizeErr),
+		)
+		// The channel lookup returns before the later sanitizers run.
+		removePermalinkMetadataFromPost(authorPost)
+		authorPost = a.sanitizeChannelMentionsForUser(rctx, authorPost, post.UserId, newChannelMentionResolver(a.Srv().Store()))
+		if authorPost.Metadata != nil {
+			a.sanitizeFileAttachmentsForUser(rctx, authorPost, post.UserId)
+		}
+	} else {
+		authorPost = sanitized
+	}
+
+	postJSON, err := authorPost.ToJSON()
 	if err != nil {
 		return model.NewAppError("RevealPost", "app.post.marshal.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}

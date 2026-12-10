@@ -284,12 +284,10 @@ func testBulkInsertChunking(t *testing.T, rctx request.CTX, ss store.Store) {
 		}
 
 		group := &model.GroupWithUserIds{
-			Group: model.Group{
-				DisplayName: "AtomicGroup",
-				Name:        new("atomic-group-" + model.NewId()),
-				Source:      model.GroupSourceCustom,
-			},
-			UserIds: []string{users[0].Id, users[1].Id, users[1].Id}, // duplicate
+			DisplayName: "AtomicGroup",
+			Name:        new("atomic-group-" + model.NewId()),
+			Source:      model.GroupSourceCustom,
+			UserIds:     []string{users[0].Id, users[1].Id, users[1].Id}, // duplicate
 		}
 
 		_, err := ss.Group().CreateWithUserIds(group)
@@ -339,12 +337,10 @@ func testBulkInsertChunking(t *testing.T, rctx request.CTX, ss store.Store) {
 		}
 
 		group := &model.GroupWithUserIds{
-			Group: model.Group{
-				DisplayName: "ChunkGroup",
-				Name:        new("chunk-group-" + model.NewId()),
-				Source:      model.GroupSourceCustom,
-			},
-			UserIds: userIDs,
+			DisplayName: "ChunkGroup",
+			Name:        new("chunk-group-" + model.NewId()),
+			Source:      model.GroupSourceCustom,
+			UserIds:     userIDs,
 		}
 
 		created, err := ss.Group().CreateWithUserIds(group)
@@ -363,11 +359,9 @@ func testBulkInsertChunking(t *testing.T, rctx request.CTX, ss store.Store) {
 
 		// Create a group first (with no members).
 		group := &model.GroupWithUserIds{
-			Group: model.Group{
-				DisplayName: "UpsertGroup",
-				Name:        new("upsert-group-" + model.NewId()),
-				Source:      model.GroupSourceCustom,
-			},
+			DisplayName: "UpsertGroup",
+			Name:        new("upsert-group-" + model.NewId()),
+			Source:      model.GroupSourceCustom,
 		}
 		created, err := ss.Group().CreateWithUserIds(group)
 		require.NoError(t, err)

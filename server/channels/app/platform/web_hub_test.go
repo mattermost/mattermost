@@ -26,6 +26,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	platform_mocks "github.com/mattermost/mattermost/server/v8/channels/app/platform/mocks"
+	smocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
@@ -1245,6 +1246,23 @@ func TestServeWebSocketAuthenticationChallenge(t *testing.T) {
 		assert.False(t, websocketClosed(t, wc))
 	})
 
+	t.Run("first challenge closes without binding when resolveRequestAttributes revokes the session", func(t *testing.T) {
+		session := createUserSession(t, th, th.BasicUser.Id)
+		wc := newChallengeWebConn(t, th, s.Listener.Addr(), &model.Session{})
+		wc.resolveRequestAttributes = func(s *model.Session) *RequestSessionAttributes {
+			require.NoError(t, th.Service.RevokeSession(th.Context, s))
+			return nil
+		}
+
+		serveChallenge(th, wc, 1, session.Token)
+
+		assert.True(t, websocketClosed(t, wc))
+		assert.Empty(t, wc.UserId)
+		assert.Empty(t, wc.GetSessionToken())
+		assert.Empty(t, wc.GetSession().Id)
+		assert.False(t, th.Service.SessionIsRegistered(*session))
+	})
+
 	t.Run("first challenge on an authenticated connection keeps it open and unchanged", func(t *testing.T) {
 		session := createUserSession(t, th, th.BasicUser.Id)
 		other := createUserSession(t, th, th.BasicUser2.Id)
@@ -1409,4 +1427,41 @@ func TestCloseAndRemoveConnClosesOnce(t *testing.T) {
 	assert.False(t, connIndex.Has(wc))
 	_, open := <-wc.send
 	assert.False(t, open)
+}
+
+func TestInvalidateCacheForChannel(t *testing.T) {
+	t.Run("uses empty team ID for DM and GM channels", func(t *testing.T) {
+		mockStore := &smocks.Store{}
+		mockChannelStore := &smocks.ChannelStore{}
+		mockStore.On("Channel").Return(mockChannelStore)
+		mockChannelStore.On("InvalidateChannel", "dm-channel-id").Once()
+		mockChannelStore.On("InvalidateChannelByName", "", "user1__user2").Once()
+
+		ps := &PlatformService{Store: mockStore}
+		ps.InvalidateCacheForChannel(&model.Channel{
+			Id:   "dm-channel-id",
+			Name: "user1__user2",
+			Type: model.ChannelTypeDirect,
+		})
+
+		mockChannelStore.AssertExpectations(t)
+	})
+
+	t.Run("preserves team ID for team channels", func(t *testing.T) {
+		mockStore := &smocks.Store{}
+		mockChannelStore := &smocks.ChannelStore{}
+		mockStore.On("Channel").Return(mockChannelStore)
+		mockChannelStore.On("InvalidateChannel", "team-channel-id").Once()
+		mockChannelStore.On("InvalidateChannelByName", "team-1", "town-square").Once()
+
+		ps := &PlatformService{Store: mockStore}
+		ps.InvalidateCacheForChannel(&model.Channel{
+			Id:     "team-channel-id",
+			TeamId: "team-1",
+			Name:   "town-square",
+			Type:   model.ChannelTypeOpen,
+		})
+
+		mockChannelStore.AssertExpectations(t)
+	})
 }

@@ -468,6 +468,16 @@ type API interface {
 	// Minimum server version: 5.2
 	GetPublicChannelsForTeam(teamID string, page, perPage int) ([]*model.Channel, *model.AppError)
 
+	// GetPublicChannelsByIdsForTeamForUser returns the team's active public channels among channelIDs that
+	// userID may read under access control policies. It does not check team membership, channel
+	// membership or the read_public_channel permission; callers check those themselves. It returns
+	// an empty list when none match.
+	//
+	// @tag Channel
+	// @tag Team
+	// Minimum server version: 12.2
+	GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError)
+
 	// GetChannel gets a channel.
 	//
 	// @tag Channel
@@ -892,10 +902,38 @@ type API interface {
 	GetFile(fileId string) ([]byte, *model.AppError)
 
 	// HasPermissionToFileAction evaluates the applicable policy for a session and file.
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny.
 	//
 	// @tag File
 	// Minimum server version: 11.7
 	HasPermissionToFileAction(sessionID, fileID, action string) bool
+
+	// HasPermissionToChannelAction evaluates the applicable attribute-based permission policy
+	// and its built-in enforcement rules for a session and channel.
+	//
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny; cached client-provided session attributes are included.
+	//
+	// Direct and group message channels are exempt for channel_read_access, channel_write_access,
+	// and channel_management_access (always allowed), whereas file and burn-on-read actions are
+	// still evaluated on direct and group channels. System admins (manage_system) are exempt for
+	// channel_management_access.
+	//
+	// Only standard message channels (open, private, direct, group) resolve; unknown or opaque
+	// backing channel IDs return false. Archived message channels (DeleteAt != 0) are still
+	// evaluated, so callers must check archive status and ordinary RBAC permissions
+	// (HasPermissionToChannel) separately. Fails closed on invalid, expired, idle-timed-out, or
+	// revoked sessions, deactivated users, unrecognized actions, evaluation errors, or RPC errors
+	// (including servers older than 12.3; plugins targeting older servers should check
+	// GetServerVersion).
+	//
+	// @tag Channel
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToChannelAction(sessionID, channelID, action string) bool
 
 	// GetFileLink gets the public link to a file by fileId.
 	//

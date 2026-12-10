@@ -418,6 +418,10 @@ func (a *App) clearPushNotificationSync(rctx request.CTX, currentSessionId, user
 }
 
 func (a *App) clearPushNotification(currentSessionId, userID, channelID, rootID string) {
+	if !a.canSendPushNotifications() {
+		return
+	}
+
 	select {
 	case a.Srv().PushNotificationsHub.notificationsChan <- PushNotification{
 		notificationType: notificationTypeClear,
@@ -448,6 +452,10 @@ func (a *App) updateMobileAppBadgeSync(rctx request.CTX, userID string) *model.A
 }
 
 func (a *App) UpdateMobileAppBadge(userID string) {
+	if !a.canSendPushNotifications() {
+		return
+	}
+
 	select {
 	case a.Srv().PushNotificationsHub.notificationsChan <- PushNotification{
 		notificationType: notificationTypeUpdateBadge,

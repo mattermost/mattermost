@@ -122,7 +122,7 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Enables the <strong>Display &gt; Theme</strong> tab in <strong>Settings</strong> so users can select their theme.</li><li><strong>false</strong>: Users can't select a different theme. The <strong>Display &gt; Theme</strong> tab is hidden in <strong>Settings</strong>.</li></ul></td>
+<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Enables the <strong>Display &gt; Theme</strong> tab in <strong>Settings</strong> so users can select their theme.</li><li><strong>false</strong>: Hides <strong>Display &gt; Theme</strong> and disables OS appearance sync without clearing users’ saved choices.</li></ul></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>EnableThemeSelection</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_THEMESETTINGS_ENABLETHEMESELECTION</code></li></ul></td>
 </tr>
 </tbody>
@@ -156,7 +156,7 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><p>Restrict the themes users can select in <strong>Display &gt; Theme</strong> to a comma-separated list of theme names. Requires <a href="#enable-theme-selection">Enable theme selection</a> to be set to <strong>true</strong>.</p><p>String array input consisting of the options <code>denim</code>, <code>sapphire</code>, <code>quartz</code>, <code>indigo</code>, and <code>onyx</code>. Default is an empty array, which allows all themes.</p></td>
+<td><p>Restrict the built-in themes available in <strong>Display &gt; Theme</strong>. Requires <a href="#enable-theme-selection">Enable theme selection</a>.</p><p>Leave the list empty to allow all presets, or include at least one of <code>denim</code>, <code>sapphire</code>, <code>quartz</code>, <code>indigo</code>, or <code>onyx</code> (case-insensitive). An older list with no recognized names offers only the <a href="#default-theme">default preset</a>.</p><p>Users who <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>sync their theme with their OS appearance</a> choose both a light and a dark theme, so include at least one light preset (<code>denim</code>, <code>sapphire</code>, or <code>quartz</code>) and one dark preset (<code>indigo</code> or <code>onyx</code>). If the list contains presets of only one kind, users choose their light and dark themes from those same presets.</p></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>AllowedThemes</code> &gt; <code>[]</code></li><li>Environment variable: <code>MM_THEMESETTINGS_ALLOWEDTHEMES</code></li></ul></td>
 </tr>
 </tbody>
@@ -1420,7 +1420,7 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Allows users to add up to 6000 emojis through a <strong>Custom Emoji</strong> option in the emoji picker. Emojis can be GIF, PNG, or JPG files up to 512 KB in size.</li><li><strong>false</strong>: Disables custom emojis.</li></ul></td>
+<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Allows users to add custom emojis through a <strong>Custom Emoji</strong> option in the emoji picker. Emojis can be GIF, PNG, or JPG files up to 512 KB in size.</li><li><strong>false</strong>: Disables custom emojis.</li></ul></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Emoji</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>EnableCustomEmoji</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_ENABLECUSTOMEMOJI</code></li></ul></td>
 </tr>
 </tbody>
@@ -1428,7 +1428,7 @@ Access the following configuration settings in the System Console by going to **
 
 <Note>
 
-While Mattermost supports up to 6000 custom emojis, an increase in custom emojis can slow your server's performance.
+Mattermost doesn't enforce a limit on the number of custom emojis, but a large number of custom emojis can slow your server's performance.
 
 </Note>
 
@@ -1832,6 +1832,21 @@ This limit applies to all Mattermost clients, including web, desktop app, and mo
 - This key is used in client-side Javascript, and must have the YouTube Data API added as a service.
 
 </Note>
+
+### Default message editor for new users
+
+<table>
+<colgroup>
+<col style={{width: '37%'}} />
+<col style={{width: '62%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>From Mattermost v12.3, choose which message editor users start with. This applies only to users created after the setting is saved; existing users keep their current editor. Users added through shared channel remote servers don't receive this default and start with the Markdown editor. Users can change their own editor at any time by going to <strong>Settings &gt; Display &gt; Rich text editing</strong>.</p><ul><li><strong>rich_text</strong>: <strong>(Default)</strong> New users start with the <a href={useBaseUrl('/end-user-guide/collaborate/format-messages#use-the-rich-text-editor')}>rich text editor</a>, which shows formatting as they type.</li><li><strong>markdown</strong>: New users start with the Markdown editor, which shows plain Markdown syntax.</li></ul></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Posts</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>DefaultMessageEditor</code> &gt; <code>rich_text</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_DEFAULTMESSAGEEDITOR</code></li></ul></td>
+</tr>
+</tbody>
+</table>
 
 ### Enable server syncing of message drafts
 

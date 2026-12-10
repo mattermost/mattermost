@@ -5,6 +5,7 @@ package model
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -55,4 +56,59 @@ func TestAccessDecisionIsNoPolicy(t *testing.T) {
 			require.Equal(t, tc.want, tc.decision.IsNoPolicy())
 		})
 	}
+}
+
+func TestAccessDecisionError(t *testing.T) {
+	t.Run("plain error", func(t *testing.T) {
+		d := NewErrorAccessDecision(errors.New("store unavailable"))
+		require.False(t, d.Decision)
+		require.True(t, d.IsError())
+		require.False(t, d.IsNoPolicy())
+		require.Equal(t, AccessDecisionReasonError, d.Reason())
+		require.Equal(t, "store unavailable", d.Context[AccessDecisionContextKeyError])
+	})
+
+	t.Run("nil error and contradictory allow", func(t *testing.T) {
+		d := NewErrorAccessDecision(nil)
+		require.False(t, d.Decision)
+		require.True(t, d.IsError())
+		require.NotContains(t, d.Context, AccessDecisionContextKeyError)
+
+		contradictory := AccessDecision{
+			Decision: true,
+			Context:  map[string]any{AccessDecisionContextKeyReason: string(AccessDecisionReasonError)},
+		}
+		require.False(t, contradictory.IsError())
+	})
+}
+
+func TestSubjectClone(t *testing.T) {
+	var nilSubj *Subject
+	require.Nil(t, nilSubj.Clone())
+
+	orig := &Subject{
+		ID:   "user-1",
+		Type: "user",
+		Role: SystemUserRoleId,
+		ScopedRoles: []ScopedRole{
+			{Scope: AccessControlSubjectScopeSystem, Role: SystemUserRoleId},
+		},
+		Attributes: map[string]any{"department": "security"},
+		Session:    map[string]any{"mdm_enrolled": true},
+		Email:      "user@example.com",
+	}
+
+	cloned := orig.Clone()
+	require.Equal(t, orig, cloned)
+	require.NotSame(t, orig, cloned)
+
+	cloned.Role = SystemAdminRoleId
+	cloned.ScopedRoles[0].Role = SystemAdminRoleId
+	cloned.Attributes["department"] = "hr"
+	cloned.Session["mdm_enrolled"] = false
+
+	require.Equal(t, SystemUserRoleId, orig.Role)
+	require.Equal(t, SystemUserRoleId, orig.ScopedRoles[0].Role)
+	require.Equal(t, "security", orig.Attributes["department"])
+	require.Equal(t, true, orig.Session["mdm_enrolled"])
 }

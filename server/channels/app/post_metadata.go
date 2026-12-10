@@ -918,6 +918,10 @@ func (a *App) getImagesForPost(rctx request.CTX, post *model.Post, isNewPost boo
 			continue
 		}
 
+		if !a.isLinkAllowedForPreview(rctx, resolvedURL) {
+			continue
+		}
+
 		if _, image, _, err := a.getLinkMetadata(rctx, imageURL, post.CreateAt, isNewPost, post.GetPreviewedPostProp()); err != nil {
 			appErr, ok := err.(*model.AppError)
 			isNotFound := ok && appErr.StatusCode == http.StatusNotFound

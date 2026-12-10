@@ -6,7 +6,7 @@ import {defineMessage, FormattedMessage} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
-import type {ButtonEmphasis, ButtonSize} from '@mattermost/compass-ui/components/button';
+import type {ButtonEmphasis, ButtonProps, ButtonSize} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {GenericModal} from '@mattermost/components';
 import type {Channel, ChannelJoinRequest, ChannelMembership, ChannelSearchOpts, ChannelsWithTotalCount, GetChannelJoinRequestsOptions} from '@mattermost/types/channels';
@@ -35,7 +35,6 @@ import './browse_channels.scss';
 
 const CHANNELS_CHUNK_SIZE = 50;
 const CHANNELS_PER_PAGE = 50;
-const SEARCH_TIMEOUT_MILLISECONDS = 100;
 /* eslint-disable formatjs/enforce-placeholders -- no placeholders */
 const kindMessages: Record<'title' | 'create', KindMessages> = {
     title: {
@@ -102,6 +101,7 @@ export type Props = {
     currentUserId: string;
     teamId: string;
     teamName?: string;
+    canCreatePublicChannel: boolean;
     channelsRequestStarted?: boolean;
     myChannelMemberships: RelationOneToOne<Channel, ChannelMembership>;
     shouldHideJoinedChannels: boolean;
@@ -375,7 +375,7 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
                     this.setState({searchedChannels: [], searching: false});
                 }
             },
-            SEARCH_TIMEOUT_MILLISECONDS,
+            Constants.SEARCH_TIMEOUT_MILLISECONDS,
         );
 
         this.searchTimeoutId = searchTimeoutId;
@@ -610,17 +610,23 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
             );
         };
 
-        const noResultsText = (
-            <>
-                <p className='secondary-message'>
-                    <FormattedMessage
-                        id='more_channels.searchError'
-                        defaultMessage='Try searching different keywords, checking for typos or adjusting the filters.'
-                    />
-                </p>
-                {createNewChannelButton('primary', 'medium', true)}
-            </>
+        const noResultsDescription = (
+            <FormattedMessage
+                id='more_channels.searchError'
+                defaultMessage='Try searching different keywords, checking for typos or adjusting the filters.'
+            />
         );
+
+        const canCreateFromEmptyState = this.props.canCreatePublicChannel && (kind !== 'board' || Boolean(this.props.boardCreateItem));
+        const noResultsAction: ButtonProps | undefined = canCreateFromEmptyState ? {
+            type: 'button',
+            id: 'createNewChannelButton',
+            emphasis: 'primary',
+            onClick: this.handleNewChannel,
+            'aria-label': localizeMessage(kindMessages.create[kind]),
+            leadingIcon: <Icon glyph={<PlusIcon/>}/>,
+            children: <FormattedMessage {...kindMessages.create[kind]}/>,
+        } : undefined;
 
         const body = this.state.loading ? <LoadingScreen/> : (
             <>
@@ -633,7 +639,8 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
                     handleJoin={this.handleJoin}
                     handleRequestToJoin={this.handleRequestToJoin}
                     handleWithdrawRequest={this.handleWithdrawRequest}
-                    noResultsText={noResultsText}
+                    noResultsDescription={noResultsDescription}
+                    noResultsAction={noResultsAction}
                     loading={search ? searching : channelsRequestStarted}
                     showRecommendedFilter={this.props.accessControlEnabled && kind === 'channel'}
                     showDiscoverableFilters={this.props.discoverableFeatureEnabled && kind === 'channel'}

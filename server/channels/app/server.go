@@ -13,12 +13,10 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path"
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/getsentry/sentry-go"
@@ -80,7 +78,6 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
 	"github.com/mattermost/mattermost/server/v8/platform/services/sharedchannel"
 	"github.com/mattermost/mattermost/server/v8/platform/services/telemetry"
-	"github.com/mattermost/mattermost/server/v8/platform/services/upgrader"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/releases"
@@ -306,6 +303,7 @@ func NewServer(options ...Option) (*Server, error) {
 		RequestOptionsExtractor: func(rctx request.CTX) model.PropertyRequestOptions {
 			return model.PropertyRequestOptionsFromContext(rctx.Context())
 		},
+		License: func() *model.License { return s.License() },
 	})
 	if err != nil {
 		return nil, errors.Wrapf(err, "unable to create properties service")
@@ -316,7 +314,7 @@ func NewServer(options ...Option) (*Server, error) {
 		{Name: model.AccessControlPropertyGroupName, Version: model.PropertyGroupVersionV3, SchemaVersion: model.AccessControlPropertyGroupSchemaVersion},
 		{Name: model.SessionAttributesPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.ContentFlaggingGroupName, Version: model.PropertyGroupVersionV1},
-		{Name: model.BoardsPropertyGroupName, Version: model.PropertyGroupVersionV2},
+		{Name: model.BulkImportPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.PostAttributesPropertyGroupName, Version: model.PropertyGroupVersionV2, SchemaVersion: model.PostAttributesPropertyGroupSchemaVersion},
 	}); err != nil {
 		return nil, errors.Wrap(err, "failed to register builtin property groups")
@@ -359,7 +357,7 @@ func NewServer(options ...Option) (*Server, error) {
 
 	// License check hook — must run before other hooks so unlicensed
 	// operations are rejected early.
-	licenseCheckHook := properties.NewLicenseCheckHook(func() *model.License {
+	licenseCheckHook := properties.NewLicenseCheckHook(s.propertyService, func() *model.License {
 		return s.License()
 	}, cpaGroup.ID)
 	s.propertyService.AddHook(licenseCheckHook)
@@ -403,12 +401,32 @@ func NewServer(options ...Option) (*Server, error) {
 	}
 
 	directChannelChecker := func(rctx request.CTX, channelID string) (bool, error) {
+		if store.HasMaster(rctx.Context()) {
+			return app.isDirectChannelOnMaster(rctx, channelID)
+		}
 		channel, appErr := app.GetChannel(rctx, channelID)
 		if appErr != nil {
 			return false, appErr
 		}
 		return channel.IsGroupOrDirect(), nil
 	}
+
+	postChannelResolver := func(rctx request.CTX, postID string) (string, error) {
+		// Read the row directly: GetSinglePost answers for the writer's session
+		// (burn-on-read, cloud limits), and bounds compare against the real data.
+		post, postErr := s.Store().Post().GetSingle(rctx, postID, false)
+		if postErr != nil {
+			return "", postErr
+		}
+		return post.ChannelId, nil
+	}
+
+	// Generic property value audit hook — groups opt in with RegisterGroup.
+	// The CPA group registers a content-level audit sink here. Built ahead of
+	// the bounds hook, which audits the bounds breaks it finds through it;
+	// it is added after, so its write records follow the validation.
+	valueAuditHook := properties.NewPropertyValueAuditHook()
+	valueAuditHook.RegisterGroup(cpaGroup.ID, app.auditCPAValueChange)
 
 	attrValidationHook := properties.NewAccessControlAttributeValidationHook(s.propertyService,
 		properties.AccessControlAttributeValidationHookConfig{
@@ -423,11 +441,16 @@ func NewServer(options ...Option) (*Server, error) {
 			},
 		}, cpaGroup.ID)
 	s.propertyService.AddHook(attrValidationHook)
+	s.propertyService.SetRequiredFillableEnforcement(func() bool {
+		return s.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() && model.MinimumEnterpriseAdvancedLicense(s.License())
+	})
 
-	// Generic property value audit hook — groups opt in with RegisterGroup.
-	// The CPA group registers a content-level audit sink here.
-	valueAuditHook := properties.NewPropertyValueAuditHook()
-	valueAuditHook.RegisterGroup(cpaGroup.ID, app.auditCPAValueChange)
+	// Registered for every group, acting on v3 groups only, as the access control
+	// hook does. After the CPA hook, so it judges the field as that hook leaves it.
+	s.propertyService.AddHook(properties.NewBoundsHook(s.propertyService, func() bool {
+		ff := s.Config().FeatureFlags
+		return ff.PropertyFieldBounds && ff.PropertyFieldPermissionsV3
+	}, postChannelResolver, valueAuditHook))
 	s.propertyService.AddHook(valueAuditHook)
 
 	// Field limit hook — enforces per-object-type and global field limits.
@@ -629,6 +652,15 @@ func NewServer(options ...Option) (*Server, error) {
 		}
 	})
 
+	s.platform.AddConfigListener(func(oldCfg, newCfg *model.Config) {
+		if model.SafeDereference(oldCfg.ServiceSettings.MaxEmailInvitationsPerUserPerHour) == model.SafeDereference(newCfg.ServiceSettings.MaxEmailInvitationsPerUserPerHour) {
+			return
+		}
+		if limitErr := s.EmailService.UpdateInviteRateLimit(); limitErr != nil {
+			mlog.Error("Failed to update the invitation email rate limit", mlog.Err(limitErr))
+		}
+	})
+
 	pwd, _ := os.Getwd()
 	mlog.Info("Printing current working", mlog.String("directory", pwd))
 	mlog.Info("Loaded config", mlog.String("source", s.platform.DescribeConfig()))
@@ -724,6 +756,12 @@ func NewServer(options ...Option) (*Server, error) {
 		if appErr := appInstance.DeactivateMagicLinkGuests(c); appErr != nil {
 			mlog.Error("Unable to deactivate guest magic link accounts", mlog.Err(appErr))
 		}
+	}
+
+	// Import workers mark the accounts they create, so the marker field must be
+	// known before any worker can claim a job.
+	if err = s.doSetupImportMarkerProperties(); err != nil {
+		return nil, err
 	}
 
 	if s.runEssentialJobs {
@@ -993,45 +1031,6 @@ func (s *Server) Shutdown() {
 	}
 }
 
-func (s *Server) Restart() error {
-	percentage, err := s.UpgradeToE0Status()
-	if err != nil || percentage != 100 {
-		return errors.Wrap(err, "unable to restart because the system has not been upgraded")
-	}
-	s.Shutdown()
-
-	argv0, err := exec.LookPath(os.Args[0])
-	if err != nil {
-		return err
-	}
-
-	if _, err = os.Stat(argv0); err != nil {
-		return err
-	}
-
-	mlog.Info("Restarting server")
-	return syscall.Exec(argv0, os.Args, os.Environ())
-}
-
-func (s *Server) CanIUpgradeToE0() error {
-	return upgrader.CanIUpgradeToE0()
-}
-
-func (s *Server) UpgradeToE0() error {
-	if err := upgrader.UpgradeToE0(); err != nil {
-		return err
-	}
-	upgradedFromTE := &model.System{Name: model.SystemUpgradedFromTeId, Value: "true"}
-	if err := s.Store().System().Save(upgradedFromTE); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (s *Server) UpgradeToE0Status() (int64, error) {
-	return upgrader.UpgradeToE0Status()
-}
-
 // Go creates a goroutine, but maintains a record of it to ensure that execution completes before
 // the server is shutdown.
 func (s *Server) Go(f func()) {
@@ -1059,6 +1058,51 @@ var corsAllowedMethods = []string{
 	"PUT",
 	"PATCH",
 	"DELETE",
+}
+
+func (s *Server) maximumURLLength() int {
+	return *s.platform.Config().ServiceSettings.MaximumURLLength
+}
+
+func (s *Server) renderURLTooLong(w http.ResponseWriter, r *http.Request) {
+	if metrics := s.platform.Metrics(); metrics != nil {
+		metrics.IncrementHTTPRequest()
+		metrics.IncrementHTTPError()
+	}
+
+	cfg := s.platform.Config()
+	appErr := model.NewAppError("ServeHTTP", "basic_security_check.url.too_long_error", nil, "", http.StatusRequestURITooLong)
+	t, _ := i18n.GetTranslationsAndLocaleFromRequest(r)
+	appErr.Translate(t)
+
+	subpath, _ := utils.GetSubpathFromConfig(cfg)
+	if strings.HasPrefix(r.URL.Path, path.Join(subpath, "api")+"/") {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(appErr.StatusCode)
+		if _, err := w.Write([]byte(appErr.ToJSON())); err != nil {
+			mlog.Warn("Error writing URL too long response", mlog.Err(err))
+		}
+		return
+	}
+
+	utils.RenderWebAppError(cfg, w, r, appErr, s.platform.AsymmetricSigningKey())
+}
+
+func renderURLTooLongText(w http.ResponseWriter, _ *http.Request) {
+	http.Error(w, http.StatusText(http.StatusRequestURITooLong), http.StatusRequestURITooLong)
+}
+
+// limitURLLength rejects an over-length request URI or Host header, both of which can be
+// echoed into redirects, before next runs. It must wrap the router itself, since mux
+// redirects unclean paths before any route handler is reached.
+func limitURLLength(maxURLLength func() int, tooLong http.HandlerFunc, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if maxLength := maxURLLength(); len(r.RequestURI) > maxLength || len(r.Host) > maxLength {
+			tooLong(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // golang.org/x/crypto/acme/autocert/autocert.go
@@ -1205,6 +1249,8 @@ func (s *Server) Start() error {
 	case model.ServiceEnvironmentDev:
 	}
 
+	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
+
 	if allowedOrigins := *s.platform.Config().ServiceSettings.AllowCorsFrom; allowedOrigins != "" {
 		exposedCorsHeaders := *s.platform.Config().ServiceSettings.CorsExposedHeaders
 		allowCredentials := *s.platform.Config().ServiceSettings.CorsAllowCredentials
@@ -1242,11 +1288,15 @@ func (s *Server) Start() error {
 	// Creating a logger for logging errors from http.Server at error level
 	errStdLog := s.Log().With(mlog.String("source", "httpserver")).StdLogger(mlog.LvlError)
 
+	readTimeout := time.Duration(*s.platform.Config().ServiceSettings.ReadTimeout) * time.Second
+	writeTimeout := time.Duration(*s.platform.Config().ServiceSettings.WriteTimeout) * time.Second
+	idleTimeout := time.Duration(*s.platform.Config().ServiceSettings.IdleTimeout) * time.Second
+
 	s.Server = &http.Server{
 		Handler:      handler,
-		ReadTimeout:  time.Duration(*s.platform.Config().ServiceSettings.ReadTimeout) * time.Second,
-		WriteTimeout: time.Duration(*s.platform.Config().ServiceSettings.WriteTimeout) * time.Second,
-		IdleTimeout:  time.Duration(*s.platform.Config().ServiceSettings.IdleTimeout) * time.Second,
+		ReadTimeout:  readTimeout,
+		WriteTimeout: writeTimeout,
+		IdleTimeout:  idleTimeout,
 		ErrorLog:     errStdLog,
 	}
 
@@ -1280,9 +1330,12 @@ func (s *Server) Start() error {
 
 			if *s.platform.Config().ServiceSettings.UseLetsEncrypt {
 				server := &http.Server{
-					Addr:     httpListenAddress,
-					Handler:  m.HTTPHandler(nil),
-					ErrorLog: s.Log().With(mlog.String("source", "le_forwarder_server")).StdLogger(mlog.LvlError),
+					Addr:         httpListenAddress,
+					Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, m.HTTPHandler(nil)),
+					ReadTimeout:  readTimeout,
+					WriteTimeout: writeTimeout,
+					IdleTimeout:  idleTimeout,
+					ErrorLog:     s.Log().With(mlog.String("source", "le_forwarder_server")).StdLogger(mlog.LvlError),
 				}
 				go func() {
 					if err := server.ListenAndServe(); err != nil {
@@ -1299,8 +1352,11 @@ func (s *Server) Start() error {
 					defer redirectListener.Close()
 
 					server := &http.Server{
-						Handler:  http.HandlerFunc(handleHTTPRedirect),
-						ErrorLog: s.Log().With(mlog.String("source", "forwarder_server")).StdLogger(mlog.LvlError),
+						Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect)),
+						ReadTimeout:  readTimeout,
+						WriteTimeout: writeTimeout,
+						IdleTimeout:  idleTimeout,
+						ErrorLog:     s.Log().With(mlog.String("source", "forwarder_server")).StdLogger(mlog.LvlError),
 					}
 					if err := server.Serve(redirectListener); err != nil {
 						mlog.Error("Failed to serve redirect from port 80 to 443", mlog.Err(err))
@@ -1361,19 +1417,21 @@ func (s *Server) Start() error {
 				tlsConfig.CipherSuites = cipherSuites
 			}
 
-			certFile := ""
-			keyFile := ""
-
 			if *s.platform.Config().ServiceSettings.UseLetsEncrypt {
 				tlsConfig.GetCertificate = m.GetCertificate
 				tlsConfig.NextProtos = append(tlsConfig.NextProtos, "h2")
 			} else {
-				certFile = *s.platform.Config().ServiceSettings.TLSCertFile
-				keyFile = *s.platform.Config().ServiceSettings.TLSKeyFile
+				// Loaded here rather than by ServeTLS so that the Support Packet can report the certificate being served.
+				var cert tls.Certificate
+				cert, err = tls.LoadX509KeyPair(*s.platform.Config().ServiceSettings.TLSCertFile, *s.platform.Config().ServiceSettings.TLSKeyFile)
+				tlsConfig.Certificates = []tls.Certificate{cert}
+				s.platform.SetTLSCertificate(cert.Leaf)
 			}
 
-			s.Server.TLSConfig = tlsConfig
-			err = s.Server.ServeTLS(listener, certFile, keyFile)
+			if err == nil {
+				s.Server.TLSConfig = tlsConfig
+				err = s.Server.ServeTLS(listener, "", "")
+			}
 		} else {
 			err = s.Server.Serve(listener)
 		}
@@ -1396,6 +1454,8 @@ func (s *Server) Start() error {
 }
 
 func (s *Server) startLocalModeServer() error {
+	// The URL length limit is deliberately not applied here: the socket is only reachable
+	// by an administrator with host access, and no browser consumes these responses.
 	s.localModeServer = &http.Server{
 		Handler: s.LocalRouter,
 	}
@@ -1612,7 +1672,7 @@ func (s *Server) HandleMetrics(route string, h http.Handler) {
 	s.platform.HandleMetrics(route, h)
 }
 
-func (s *Server) sendLicenseUpForRenewalEmail(users map[string]*model.User, license *model.License) *model.AppError {
+func (s *Server) sendLicenseUpForRenewalEmail(users map[string]*model.User, license *model.License) error {
 	key := model.LicenseUpForRenewalEmailSent + license.Id
 	if _, err := s.Store().System().GetByName(key); err == nil {
 		// return early because the key already exists and that means we already executed the code below to send email successfully
@@ -1696,9 +1756,9 @@ func (s *Server) doLicenseExpirationCheck() {
 	}
 
 	if license.IsWithinExpirationPeriod() {
-		appErr := s.sendLicenseUpForRenewalEmail(users, license)
-		if appErr != nil {
-			mlog.Debug(appErr.Error())
+		err = s.sendLicenseUpForRenewalEmail(users, license)
+		if err != nil {
+			mlog.Debug(err.Error())
 		}
 		return
 	}
@@ -1727,7 +1787,7 @@ func (s *Server) doLicenseExpirationCheck() {
 	}
 }
 
-func (s *Server) SendRemoveExpiredLicenseEmail(email, locale string) *model.AppError {
+func (s *Server) SendRemoveExpiredLicenseEmail(email, locale string) error {
 	if err := s.EmailService.SendRemoveExpiredLicenseEmail(email, locale); err != nil {
 		return model.NewAppError("SendRemoveExpiredLicenseEmail", "api.license.remove_expired_license.failed.error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -1752,7 +1812,7 @@ func (ch *Channels) ClientConfigHash() string {
 }
 
 func (s *Server) initJobs() {
-	s.Jobs = jobs.NewJobServer(s.platform, s.Store(), s.GetMetrics(), s.Log(), s.platform.Publish)
+	s.Jobs = jobs.NewJobServer(s.platform, s.Store(), s.GetMetrics(), s.Log(), s.platform.Publish, jobReadPermission)
 
 	if jobsDataRetentionJobInterface != nil {
 		builder := jobsDataRetentionJobInterface(s)
@@ -2110,12 +2170,13 @@ func (s *Server) ReadFile(path string) ([]byte, *model.AppError) {
 type clusterTask struct {
 	mut     sync.Mutex
 	task    *model.ScheduledTask
+	cancel  context.CancelFunc
 	stopped bool
 }
 
 // start schedules fn, guarded by isLeader and the mutex named key, unless the task has been
-// stopped or started.
-func (t *clusterTask) start(api cluster.MutexPluginAPI, isLeader func() bool, key string, fn func(), schedule func(run func()) *model.ScheduledTask) error {
+// stopped or started. fn's context is canceled when the task stops.
+func (t *clusterTask) start(api cluster.MutexPluginAPI, isLeader func() bool, key string, fn func(ctx context.Context), schedule func(run func()) *model.ScheduledTask) error {
 	mutex, err := cluster.NewMutex(api, key)
 	if err != nil {
 		return err
@@ -2126,19 +2187,25 @@ func (t *clusterTask) start(api cluster.MutexPluginAPI, isLeader func() bool, ke
 	if t.stopped || t.task != nil {
 		return nil
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.cancel = cancel
 	t.task = schedule(func() {
 		if isLeader() {
-			runLocked(api, key, mutex, fn)
+			runLocked(api, key, mutex, func() { fn(ctx) })
 		}
 	})
 	return nil
 }
 
-// stop cancels the task for good, waiting for a run in progress to finish.
+// stop cancels the task for good, canceling the context of a run in progress and waiting for it
+// to return.
 func (t *clusterTask) stop() {
 	t.mut.Lock()
 	defer t.mut.Unlock()
 	t.stopped = true
+	if t.cancel != nil {
+		t.cancel()
+	}
 	if t.task != nil {
 		t.task.Cancel()
 		t.task = nil
@@ -2164,26 +2231,30 @@ func runClusterTasks(a *App) {
 	rctx := request.EmptyContext(a.Log())
 	api := serverMutexAPI{a: a}
 
-	startTask := func(t *clusterTask, key string, fn func(), schedule func(run func()) *model.ScheduledTask) {
+	startTask := func(t *clusterTask, key string, fn func(ctx context.Context), schedule func(run func()) *model.ScheduledTask) {
 		if err := t.start(api, a.IsLeader, key, fn, schedule); err != nil {
 			a.Log().Error("Failed to start cluster task", mlog.String("key", key), mlog.Err(err))
 		}
 	}
 
-	startTask(&a.ch.dndTask, "cluster_task_unset_dnd_statuses", a.UpdateDNDStatusOfUsers, func(run func()) *model.ScheduledTask {
+	startTask(&a.ch.dndTask, "cluster_task_unset_dnd_statuses", func(context.Context) { a.UpdateDNDStatusOfUsers() }, func(run func()) *model.ScheduledTask {
 		return model.CreateRecurringTaskFromNextIntervalTime("Unset DND Statuses", run, model.DNDExpiryInterval)
 	})
 
-	startTask(&a.ch.postReminderTask, "cluster_task_post_reminders", func() { a.CheckPostReminders(rctx) }, func(run func()) *model.ScheduledTask {
+	startTask(&a.ch.postReminderTask, "cluster_task_post_reminders", func(context.Context) { a.CheckPostReminders(rctx) }, func(run func()) *model.ScheduledTask {
 		return model.CreateRecurringTaskFromNextIntervalTime("Check Post reminders", run, 5*time.Minute)
 	})
 
-	startTask(&a.ch.scheduledPostTask, "cluster_task_scheduled_posts", func() { a.ProcessScheduledPosts(rctx) }, func(run func()) *model.ScheduledTask {
+	startTask(&a.ch.scheduledPostTask, "cluster_task_scheduled_posts", func(context.Context) { a.ProcessScheduledPosts(rctx) }, func(run func()) *model.ScheduledTask {
 		jobInterval := scheduledPostJobInterval
 		if *a.Config().ServiceSettings.EnableTesting {
 			jobInterval = debugScheduledPostJobInterval
 		}
 		return model.CreateRecurringTaskFromNextIntervalTime("Process Scheduled Posts", run, jobInterval)
+	})
+
+	startTask(&a.ch.inviteReminderTask, "cluster_task_invite_reminders", func(ctx context.Context) { a.SendDueInviteReminders(rctx.WithContext(ctx)) }, func(run func()) *model.ScheduledTask {
+		return model.CreateRecurringTaskFromNextIntervalTime("Send Invite Reminders", run, inviteReminderCheckInterval)
 	})
 }
 

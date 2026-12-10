@@ -76,21 +76,20 @@ type Avatar struct {
 
 type UserImportData struct {
 	Avatar
-	Username           *string `json:"username"`
-	Email              *string `json:"email"`
-	AuthService        *string `json:"auth_service"`
-	AuthData           *string `json:"auth_data,omitempty"`
-	Password           *string `json:"password,omitempty"`
-	Nickname           *string `json:"nickname"`
-	FirstName          *string `json:"first_name"`
-	LastName           *string `json:"last_name"`
-	Position           *string `json:"position"`
-	Roles              *string `json:"roles"`
-	Locale             *string `json:"locale"`
-	UseMarkdownPreview *string `json:"feature_enabled_markdown_preview,omitempty"`
-	UseFormatting      *string `json:"formatting,omitempty"`
-	ShowUnreadSection  *string `json:"show_unread_section,omitempty"`
-	DeleteAt           *int64  `json:"delete_at,omitempty"`
+	Username          *string `json:"username"`
+	Email             *string `json:"email"`
+	AuthService       *string `json:"auth_service"`
+	AuthData          *string `json:"auth_data,omitempty"`
+	Password          *string `json:"password,omitempty"`
+	Nickname          *string `json:"nickname"`
+	FirstName         *string `json:"first_name"`
+	LastName          *string `json:"last_name"`
+	Position          *string `json:"position"`
+	Roles             *string `json:"roles"`
+	Locale            *string `json:"locale"`
+	UseFormatting     *string `json:"formatting,omitempty"`
+	ShowUnreadSection *string `json:"show_unread_section,omitempty"`
+	DeleteAt          *int64  `json:"delete_at,omitempty"`
 
 	SendOnCtrlEnter          *string `json:"send_on_ctrl_enter,omitempty"`
 	CodeBlockCtrlEnter       *string `json:"code_block_ctrl_enter,omitempty"`
@@ -103,6 +102,9 @@ type UserImportData struct {
 	Teams *[]UserTeamImportData `json:"teams,omitempty"`
 
 	Theme               *string `json:"theme,omitempty"`
+	LightTheme          *string `json:"light_theme,omitempty"`
+	DarkTheme           *string `json:"dark_theme,omitempty"`
+	SyncThemeWithOS     *string `json:"sync_theme_with_os,omitempty"`
 	UseMilitaryTime     *string `json:"military_time,omitempty"`
 	CollapsePreviews    *string `json:"link_previews,omitempty"`
 	MessageDisplay      *string `json:"message_display,omitempty"`
