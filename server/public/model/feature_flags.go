@@ -89,6 +89,12 @@ type FeatureFlags struct {
 	// many elements or attributes, or too many encrypted assertions, is rejected
 	// before it is parsed.
 	SamlResponseXMLLimits bool
+
+	// FEATURE_FLAG_REMOVAL: ContentTypeHeaderLimit - Remove this kill switch once
+	// the bound on the Content-Type header is proven in production (MM-72884).
+	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
+	// 431 before any handler parses it.
+	ContentTypeHeaderLimit bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -122,6 +128,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnforceLogPathRoot = false
 
 	f.SamlResponseXMLLimits = true
+
+	f.ContentTypeHeaderLimit = true
 }
 
 // ToMap returns the feature flags as a map[string]string
