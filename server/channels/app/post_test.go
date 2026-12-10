@@ -1853,12 +1853,15 @@ func TestSearchPostsForUser(t *testing.T) {
 	setup := func(t *testing.T, enableElasticsearch bool) (*TestHelper, []*model.Post) {
 		th := Setup(t).InitBasic()
 
+		// distinct timestamps keep the CreateAt sort deterministic
+		createAt := model.GetMillis()
 		posts := make([]*model.Post, 7)
 		for i := 0; i < cap(posts); i++ {
 			post, _, err := th.App.CreatePost(th.Context, &model.Post{
 				UserId:    th.BasicUser.Id,
 				ChannelId: th.BasicChannel.Id,
 				Message:   searchTerm,
+				CreateAt:  createAt + int64(i),
 			}, th.BasicChannel, model.CreatePostFlags{SetOnline: true})
 
 			require.Nil(t, err)
