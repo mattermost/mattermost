@@ -177,3 +177,22 @@ describe('PostOptions - plugin post actions (MM-68323)', () => {
         expect(screen.getByRole('button', {name: 'AI Actions'})).toBeInTheDocument();
     });
 });
+
+describe('PostOptions - reply icon', () => {
+    test.each([
+        [true, 1],
+        [false, 0],
+    ])('in the center, with canReply %s, shows %i reply buttons on hover', (canReply, count) => {
+        renderWithContext(
+            <PostOptions
+                {...baseProps}
+                location={Locations.CENTER}
+                hover={true}
+                canReply={canReply}
+            />,
+            baseState,
+        );
+
+        expect(screen.queryAllByRole('button', {name: 'reply'})).toHaveLength(count);
+    });
+});

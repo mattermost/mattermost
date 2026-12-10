@@ -61,7 +61,7 @@ test(
         await channelsPage.toBeVisible();
 
         const sidebar = channelsPage.sidebarLeft;
-        const dmCategory = sidebar.container.getByRole('button', {name: 'Direct Messages', exact: true});
+        const dmCategory = sidebar.container.getByRole('button', {name: 'DIRECT MESSAGES', exact: true});
 
         // * Verify the category and both conversations show before the policy
         await expect(dmCategory).toBeVisible();
@@ -188,7 +188,7 @@ test('shows no conversations to a user denied Read before logging in', {tag: '@a
     // * Verify there is no Direct Messages category, while the channels are there
     await expect(channelsPage.sidebarLeft.item('town-square')).toBeVisible();
     await expect(
-        channelsPage.sidebarLeft.container.getByRole('button', {name: 'Direct Messages', exact: true}),
+        channelsPage.sidebarLeft.container.getByRole('button', {name: 'DIRECT MESSAGES', exact: true}),
     ).not.toBeVisible();
 
     // # Follow a link to the DM

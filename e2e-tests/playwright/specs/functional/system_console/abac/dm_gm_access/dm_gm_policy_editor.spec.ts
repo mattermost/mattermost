@@ -212,9 +212,11 @@ test('does not offer the DM/GM actions in Channel Settings', {tag: '@abac_dm_gm'
     await channelSettings.container.getByTestId('permissions-policy-editor-add-permission').click();
 
     // * Verify the file actions are offered and the DM/GM ones are not
-    await expect(page.getByTestId('cpp-add-permission-upload_file_attachment')).toBeVisible();
+    // The items carry their action in an id, like the System Console editor's.
+    const menu = page.locator('#cpp-add-permission-menu');
+    await expect(menu.locator('#cpp-add-permission-upload_file_attachment')).toBeVisible();
     for (const action of [DM_GM_START, DM_GM_READ_ACCESS, DM_GM_WRITE_ACCESS]) {
-        await expect(page.getByTestId(`cpp-add-permission-${action}`)).toHaveCount(0);
+        await expect(menu.locator(`#cpp-add-permission-${action}`)).toHaveCount(0);
     }
     await expect(page.getByText('Direct and Group Messages', {exact: true})).toHaveCount(0);
 });

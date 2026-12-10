@@ -2,10 +2,11 @@
 // See LICENSE.txt for license information.
 
 /**
- * Start Direct and Group Messages (dm_gm_start): a denied session is offered no way to
- * start a new conversation, while existing ones keep working.
+ * Start Direct and Group Messages (dm_gm_start): a denied session can't start a new
+ * conversation, while existing ones keep working. The ways in stay offered, since they also
+ * reach existing conversations; the pick itself is refused and explained.
  *
- * The test first proves the affordances work, so the absences asserted after the denial
+ * The test first proves the affordances work, so the refusals asserted after the denial
  * aren't vacuous. It denies one user only (denyOnly).
  */
 
@@ -21,6 +22,9 @@ import {
     upsertDmGmPolicy,
 } from './helpers';
 
+// The direct messages modal and the switcher show this under the people picked.
+const START_DENIED_MESSAGE = "You can't start a conversation with this person.";
+
 let policyId = '';
 let savedAdminClient: any;
 
@@ -32,8 +36,9 @@ test.afterEach(async () => {
 });
 
 /**
- * @objective Verify a Start denial removes every way to start a conversation (the +, the
- * shortcut, the menus, the switcher and DM links) while an existing DM stays reachable.
+ * @objective Verify a Start denial refuses every way to start a conversation (the direct
+ * messages modal reached by the +, the shortcut and the menus, the profile popover, the switcher
+ * and DM links) while an existing DM stays reachable.
  *
  * @precondition
  * PermissionPolicies and ChannelPermissionActions feature flags on, an Enterprise Advanced licence, and attribute-based
@@ -87,27 +92,39 @@ test(
         await page.reload();
         await channelsPage.toBeVisible();
 
-        // * Verify the + is gone and the shortcut does nothing
-        await expect(sidebar.openDirectMessageButton).not.toBeVisible();
+        // # Open the direct messages modal with the +, and pick the stranger
+        await sidebar.openDirectMessageButton.click();
+        await directChannelsModal.toBeVisible();
+        await directChannelsModal.selectUser(stranger);
+
+        // * Verify the pick is refused and explained, and Go does nothing
+        await expect(directChannelsModal.container.getByText(START_DENIED_MESSAGE)).toBeVisible();
+        await directChannelsModal.goButton.click();
+        await directChannelsModal.toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(directChannelsModal.container).not.toBeVisible();
+
+        // * Verify the shortcut still opens the modal, which also reaches existing conversations
         await channelsPage.centerView.postCreate.input.focus();
         await page.keyboard.press('ControlOrMeta+Shift+K');
+        await directChannelsModal.toBeVisible();
+        await page.keyboard.press('Escape');
         await expect(directChannelsModal.container).not.toBeVisible();
 
         // # Open the browse-or-create menu
         await sidebar.browseOrCreateChannelButton.click();
 
-        // * Verify it lacks "Open a direct message" while still offering to browse channels
-        await expect(page.getByRole('menuitem', {name: /Browse channels/})).toBeVisible();
-        await expect(page.getByRole('menuitem', {name: /Open a direct message/})).not.toBeVisible();
+        // * Verify it still offers "Open a direct message"
+        await expect(page.getByRole('menuitem', {name: /Open a direct message/})).toBeVisible();
         await page.keyboard.press('Escape');
 
-        // # Open the Direct Messages category menu, whose button shows on hover
-        await sidebar.container.getByRole('button', {name: 'Direct Messages', exact: true}).hover();
+        // # Open the Direct Messages category menu, whose button shows on hover. The header's
+        // accessible name is its upper-case display name.
+        await sidebar.container.getByRole('button', {name: 'DIRECT MESSAGES', exact: true}).hover();
         await sidebar.container.getByRole('button', {name: 'Direct Messages category options'}).click();
 
-        // * Verify it lacks "Open a direct message" too
-        await expect(page.getByRole('menuitem', {name: /Sort/}).first()).toBeVisible();
-        await expect(page.getByRole('menuitem', {name: /Open a direct message/})).not.toBeVisible();
+        // * Verify it still offers "Open a direct message" too
+        await expect(page.getByRole('menuitem', {name: /Open a direct message/})).toBeVisible();
         await page.keyboard.press('Escape');
 
         // # Mention both people in town-square and open the stranger's profile popover
@@ -144,11 +161,13 @@ test(
         // * Verify the partner is found, so the search itself works
         await expect(switcher.container.getByText(partner.username).first()).toBeVisible();
 
+        // # Pick the stranger
         await switcher.input.fill(stranger.username);
-        await page.waitForLoadState('networkidle');
+        await switcher.searchList.filter({hasText: stranger.username}).first().click();
 
-        // * Verify the stranger is not offered
-        await expect(switcher.container.getByText(stranger.username)).toHaveCount(0);
+        // * Verify the switcher stays open and explains the refusal
+        await expect(switcher.container.getByText(START_DENIED_MESSAGE)).toBeVisible();
+        await switcher.toBeVisible();
         await page.keyboard.press('Escape');
 
         // # Follow a link to a DM with the stranger
@@ -156,5 +175,15 @@ test(
 
         // * Verify it falls back to town-square instead of creating the DM
         await channelsPage.expectOnTeamChannel(team.name, 'town-square');
+
+        // # Pick the partner in the direct messages modal
+        await sidebar.openDirectMessageButton.click();
+        await directChannelsModal.toBeVisible();
+        await directChannelsModal.selectUser(partner);
+
+        // * Verify the existing DM opens
+        await expect(directChannelsModal.container.getByText(START_DENIED_MESSAGE)).toHaveCount(0);
+        await directChannelsModal.goToChannel();
+        await expect(page).toHaveURL(new RegExp(`/${team.name}/messages/@${partner.username}(?:[/?#]|$)`));
     },
 );
