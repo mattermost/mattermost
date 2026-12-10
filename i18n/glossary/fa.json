@@ -526,5 +526,9 @@
   "message options": {
     "target": "گزینه‌های پیام",
     "note": "No precedent. Built from اولویت پیام (message priority) and گزینه‌های قالب‌بندی (formatting options). Not عملیات پیام or اقدامات پیام, which render the Message actions menu on a posted message."
+  },
+  "revoke": {
+    "target": "لغو کردن",
+    "note": "Cancel is انصراف; 'باطل کردن' also appears for tokens."
   }
 }

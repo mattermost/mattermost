@@ -548,6 +548,133 @@ describe('Selectors.Preferences', () => {
         });
     });
 
+    describe('system theme preferences', () => {
+        function stateWith(preferences: Record<string, {value: string}>) {
+            return {
+                entities: {
+                    general: {config: {DefaultTheme: 'quartz'}},
+                    teams: {currentTeamId: 'team1'},
+                    preferences: {myPreferences: preferences},
+                },
+            } as GlobalState;
+        }
+
+        it('resolves the light and dark slots independently of the manual themes', () => {
+            const state = stateWith({
+                'theme--': {value: JSON.stringify({type: 'Onyx'})},
+                'theme--team1': {value: JSON.stringify({type: 'Sapphire'})},
+                'light_theme--': {value: JSON.stringify({sidebarBg: '#ABCDEF'})},
+                'dark_theme--': {value: JSON.stringify({type: 'Mattermost Dark'})},
+            });
+
+            expect(Selectors.getLightTheme(state).sidebarBg).toBe('#abcdef');
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.indigo);
+            expect(Selectors.getGlobalTheme(state)).toEqual(Preferences.THEMES.onyx);
+            expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.sapphire);
+        });
+
+        it('uses the server default and Onyx when nothing is saved', () => {
+            const state = stateWith({'theme--team1': {value: JSON.stringify({type: 'Indigo'})}});
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('carries a light manual theme into the light slot only', () => {
+            const state = stateWith({'theme--': {value: JSON.stringify({type: 'Sapphire'})}});
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.sapphire);
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('carries a dark manual theme into the dark slot only', () => {
+            const state = stateWith({'theme--': {value: JSON.stringify({type: 'Indigo'})}});
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.indigo);
+        });
+
+        it('sorts a custom manual theme by its background', () => {
+            const dark = {...Preferences.THEMES.onyx, type: 'custom', sidebarBg: '#123456'};
+            const light = {...Preferences.THEMES.denim, type: 'custom', sidebarBg: '#654321'};
+
+            expect(Selectors.getDarkTheme(stateWith({'theme--': {value: JSON.stringify(dark)}}))).toEqual(dark);
+            expect(Selectors.getLightTheme(stateWith({'theme--': {value: JSON.stringify(dark)}}))).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getLightTheme(stateWith({'theme--': {value: JSON.stringify(light)}}))).toEqual(light);
+            expect(Selectors.getDarkTheme(stateWith({'theme--': {value: JSON.stringify(light)}}))).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('uses Denim for the light slot when the server default is dark', () => {
+            const state = stateWith({'theme--': {value: JSON.stringify({type: 'Indigo'})}});
+            state.entities.general.config.DefaultTheme = 'onyx';
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.denim);
+        });
+
+        it('treats a legacy null team theme as unset', () => {
+            const state = stateWith({'theme--team1': {value: 'null'}, 'theme--': {value: '{"type":"Sapphire"}'}});
+
+            expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.sapphire);
+        });
+
+        it('normalizes null properties in live theme preferences as the server does on save', () => {
+            const live = stateWith({
+                'light_theme--': {value: '{"type":"Quartz","image":null}'},
+                'dark_theme--': {value: '{"type":"custom","sidebarBg":null,"codeTheme":null}'},
+            });
+            expect(Selectors.getLightTheme(live)).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getDarkTheme(live)).toMatchObject({type: 'custom', sidebarBg: '#ffffff', codeTheme: ''});
+        });
+
+        it.each(['invalid JSON', 'null', '[]', '{"sidebarBg":42}', '{"type":"Indigo","image":{}}'])('falls back for a malformed slot: %s', (value) => {
+            const state = stateWith({'theme--': {value}, 'light_theme--': {value}, 'dark_theme--': {value}});
+
+            expect(Selectors.getGlobalTheme(state)).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('enables system theme only for an explicitly true flag', () => {
+            expect(Selectors.getIsSystemThemeEnabled(stateWith({}))).toBe(false);
+            for (const value of ['false', '', '1', 'TRUE', 'true']) {
+                const state = stateWith({'display_settings--sync_theme_with_os': {value}});
+                expect(Selectors.getIsSystemThemeEnabled(state)).toBe(value === 'true');
+            }
+        });
+
+        it('uses the device scheme only while sync is enabled and restores the team override', () => {
+            const state = stateWith({
+                'theme--team1': {value: JSON.stringify({type: 'Indigo'})},
+                'display_settings--sync_theme_with_os': {value: 'true'},
+            });
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.quartz);
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.onyx);
+            delete state.entities.preferences.myPreferences['display_settings--sync_theme_with_os'];
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.indigo);
+        });
+
+        it('turning sync on keeps a dark manual theme for dark mode and the default light theme for light mode', () => {
+            const state = stateWith({
+                'theme--': {value: JSON.stringify({type: 'Onyx'})},
+                'display_settings--sync_theme_with_os': {value: 'true'},
+            });
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.quartz);
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('keeps the configured theme when administrators disable theme selection', () => {
+            const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}});
+            state.entities.general.config.EnableThemeSelection = 'false';
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getIsSystemThemeEnabled(state)).toBe(false);
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.quartz);
+            state.entities.general.config.EnableThemeSelection = 'true';
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+    });
+
     it('get theme from style', () => {
         const theme = {themeColor: '#ffffff'};
         const currentTeamId = '1234';
