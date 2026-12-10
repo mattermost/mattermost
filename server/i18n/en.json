@@ -17530,6 +17530,11 @@
     "description": "Validation error when a channel's header text fails validation (e.g. too long); 'header' is the text shown at the top of a channel."
   },
   {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Only open or private channels can be hidden from the channel list.",
+    "description": "Channel validation error when HiddenFromChannelList is set on a non-O/P channel type."
+  },
+  {
     "id": "model.channel.is_valid.id.app_error",
     "translation": "Invalid Id.",
     "description": "API validation error when saving a channel whose ID field is malformed."
