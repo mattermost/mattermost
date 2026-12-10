@@ -1232,14 +1232,34 @@ def migration_restated(text: str, migrations: list[str]) -> str | None:
     return None
 
 
+_GO_FILLER = {"go", "golang", "runtime", "toolchain", "version", "the", "to", "from", "v", "bump", "bumped", "bumps",
+              "update", "updated", "updates", "upgrade", "upgraded", "upgrades"}
+
+
+def go_restated(text: str) -> bool:
+    """Whether a developer's note only says the Go version changed ("Updated the Go runtime from
+    1.27.3 to 1.27.4."). The Go Version section states the version the release branch builds with."""
+    versions = r"\bv?\d+\.\d+(?:\.\d+)?\b"
+    if not re.search(versions, text):
+        return False
+    words = re.findall(r"[a-z]+", re.sub(versions, " ", text.lower()))
+    return bool({"go", "golang"} & set(words)) and all(word in _GO_FILLER for word in words)
+
+
 def split_restated_notes(notes: list[dict], derived: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Split ``notes`` into those to write and those that only restate a migration already listed."""
+    """Split ``notes`` into those to write and those that only restate a migration already listed,
+    or the Go version."""
     migrations = [note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")]
     kept, restated = [], []
     for note in notes:
-        name = None if note.get("derived") or note["source"].startswith(_DIFF_DERIVED) else migration_restated(note["text"], migrations)
+        if note.get("derived") or note["source"].startswith(_DIFF_DERIVED):
+            kept.append(note)
+            continue
+        name = migration_restated(note["text"], migrations)
         if name:
             restated.append({**note, "migration": name})
+        elif go_restated(note["text"]):
+            restated.append({**note, "go": True})
         else:
             kept.append(note)
     return kept, restated
@@ -2244,6 +2264,13 @@ def render_status(readiness: dict) -> list[str]:
         lines += [f"- {pr(note['source'])}: migration `{note['migration']}`" for note in restated]
         lines.append("")
 
+    restated_go = readiness.get("restated_go", [])
+    if restated_go:
+        lines += [f"### Notes that only restate the Go version: {len(restated_go)}", "",
+                  "No bullet was written for these, since the Go Version section states the version.", ""]
+        lines += [f"- {pr(source)}" for source in restated_go]
+        lines.append("")
+
     blocking = [check for check in readiness["preflight"] if check["status"] == "fail" and check["blocking"]]
     lines += [f"**Generator status: {'NOT READY (preflight failing)' if blocking else 'ready to run'}**", ""]
     return lines
@@ -3224,7 +3251,10 @@ def main():
         if pr_details.get(note["source"], {}).get("webapp") is False and not is_plugin_change(note["text"]):
             note["context"] = "\n".join(filter(None, [note.get("context"), NO_WEBAPP_CONTEXT]))
     for note in restated:
-        print(f"ℹ️  {note['source']} only restates migration {note['migration']}, which is listed under Database Schema Changes; no bullet written")
+        if note.get("go"):
+            print(f"ℹ️  {note['source']} only restates the Go version, which the Go Version section states; no bullet written")
+        else:
+            print(f"ℹ️  {note['source']} only restates migration {note['migration']}, which is listed under Database Schema Changes; no bullet written")
 
     for number, note in enumerate(all_notes, start=1):
         note["id"] = f"N{number}"
@@ -3483,7 +3513,8 @@ def main():
         row["placed"] = placed_at.get(fact_ids[id(fact)])
         fact_rows.append(row)
     readiness["facts"] = sorted(fact_rows, key=lambda row: (row["kind"], row["ident"]))
-    readiness["restated"] = [{"source": n["source"], "migration": n["migration"]} for n in restated]
+    readiness["restated"] = [{"source": n["source"], "migration": n["migration"]} for n in restated if "migration" in n]
+    readiness["restated_go"] = [n["source"] for n in restated if n.get("go")]
     # proposed_before is only left set when the run proposed a list instead of updating.
     if not proposed_before:
         pr_body = render_pr_body(pr_body, included)

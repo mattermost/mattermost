@@ -1235,6 +1235,27 @@ New setting options were added to ``config.json``.
                          [{"source": "mattermost/mattermost#2", "migration": "000238_add_number_to_property_field_type"}])
         self.assertIn("### Notes that only restate a migration: 1", (self.out / "summary.md").read_text())
 
+    def test_a_note_that_only_restates_the_go_version_gets_no_bullet(self):
+        # #40741's note became a "#### Compatibility" bullet beside the Go Version section on #40345.
+        self.prs[1] = self._pr(2, NOTE_BODY.replace("Added a thing.", "Updated the Go runtime from 1.27.0 to 1.27.1."),
+                               "2026-10-21T10:00:00Z")
+        sent = []
+
+        def polish(notes):
+            sent.extend(note["source"] for note in notes)
+            return gc._raw_bullets(notes), False
+        gc.polish_with_ai = polish
+        gc.main()
+        self.assertNotIn("mattermost/mattermost#2", sent)
+        content = self.changelog.read_text()
+        self.assertIn("v12.1 is built with Go ``v1.27.1``.", content)
+        self.assertNotIn("Go runtime", content)
+        self.assertIn("mattermost/mattermost#2", self._recorded())
+        readiness = self._payload()["readiness"]
+        self.assertEqual(readiness["restated_go"], ["mattermost/mattermost#2"])
+        self.assertEqual(readiness["restated"], [])
+        self.assertIn("### Notes that only restate the Go version: 1", (self.out / "summary.md").read_text())
+
     def test_a_note_whose_pr_added_a_listed_migration_tells_the_model_so(self):
         migration = {"source": "migration:000241_move_access_control_group_to_v3", "derived": True,
                      "text": "Database schema migration 000241.", "fallback": "Added database migration ``000241``."}
@@ -1601,6 +1622,17 @@ class GeneratedTextCleanupTest(unittest.TestCase):
         self.assertNotIn("One again", cleaned)
         self.assertIn("Two.", cleaned)
         self.assertEqual(cleaned.count("[[N1]]"), 1)
+
+
+class GoRestatedTest(unittest.TestCase):
+    def test_a_note_restates_the_go_version_only_when_it_says_nothing_more(self):
+        for note in ("Updated the Go runtime from 1.27.3 to 1.27.4.", "Upgraded Go runtime to 1.26.3.",
+                     "Go runtime updated from 1.26.4 to 1.26.7.", "Bumped Go version to v1.27.5", "Upgraded to Golang 1.27."):
+            self.assertTrue(gc.go_restated(note), note)
+        for note in ("Updated the Go runtime to 1.27.4. TLS 1.0 connections are now rejected.",
+                     "Updated the Go runtime.", "Upgraded the AWS SDK to 1.27.4.",
+                     "Updated go-crypto to v0.5.0."):
+            self.assertFalse(gc.go_restated(note), note)
 
 
 class MigrationRestatedTest(unittest.TestCase):
