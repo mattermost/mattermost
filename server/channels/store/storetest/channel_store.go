@@ -10908,11 +10908,10 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 	})
 
 	t.Run("SearchMore excludes hidden", func(t *testing.T) {
-		otherUserID := model.NewId()
 		u2 := &model.User{Email: MakeEmail(), Nickname: model.NewId()}
 		_, err2 := ss.User().Save(rctx, u2)
 		require.NoError(t, err2)
-		otherUserID = u2.Id
+		otherUserID := u2.Id
 		_, nErr2 := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: otherUserID}, -1)
 		require.NoError(t, nErr2)
 
