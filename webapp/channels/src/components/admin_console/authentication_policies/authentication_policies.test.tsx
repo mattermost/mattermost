@@ -1,0 +1,149 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import React from 'react';
+import {IntlProvider} from 'react-intl';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+
+import type {AuthenticationPolicy, SessionPolicy} from '@mattermost/types/authentication_policies';
+
+import {Client4} from 'mattermost-redux/client';
+
+import AuthenticationPoliciesList, {orderPoliciesForDisplay} from './authentication_policies_list';
+import AuthenticationPolicyEditor from './authentication_policy_editor';
+
+const wrap = (ui: React.ReactElement) => (
+    <IntlProvider locale='en'>
+        {ui}
+    </IntlProvider>
+);
+
+describe('AuthenticationPoliciesList', () => {
+    const policies: AuthenticationPolicy[] = [
+        {id: 'def', name: 'Default', built_in: 'default', mode: 'enforced', position: 99, mfa_required: false},
+        {id: 'p2', name: 'Contractors', mode: 'report_only', position: 2, mfa_required: true},
+        {id: 'emerg', name: 'Emergency access', built_in: 'emergency_access', mode: 'enforced', position: 0, mfa_required: true},
+        {id: 'p1', name: 'Admins', mode: 'enforced', position: 1, mfa_required: true},
+    ];
+
+    beforeEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test('orders Emergency access first, custom policies by position, Default last', () => {
+        const ordered = orderPoliciesForDisplay(policies);
+        expect(ordered.map((p) => p.id)).toEqual(['emerg', 'p1', 'p2', 'def']);
+    });
+
+    test('renders ordered list, report-only summary, and supports reorder', async () => {
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue(policies);
+        const reorderSpy = jest.spyOn(Client4, 'reorderAuthenticationPolicies').mockResolvedValue([
+            policies[2],
+            {...policies[1], position: 1},
+            {...policies[3], position: 2},
+            policies[0],
+        ]);
+
+        render(wrap(
+            <AuthenticationPoliciesList
+                licensed={true}
+                onEditPolicy={jest.fn()}
+                onCreatePolicy={jest.fn()}
+            />,
+        ));
+
+        await waitFor(() => {
+            expect(screen.getByText('Admins')).toBeInTheDocument();
+        });
+
+        expect(screen.getByRole('region', {name: 'Report-only summary'})).toHaveTextContent('1 policy is currently in report-only mode');
+
+        fireEvent.click(screen.getByRole('button', {name: 'Move Contractors up'}));
+        await waitFor(() => {
+            expect(reorderSpy).toHaveBeenCalledWith(['p2', 'p1']);
+        });
+    });
+
+    test('licence-drop Option A disables Add but allows Turn off and Delete', async () => {
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue(policies);
+        const updateSpy = jest.spyOn(Client4, 'updateAuthenticationPolicy').mockResolvedValue({...policies[3], mode: 'off'});
+        const deleteSpy = jest.spyOn(Client4, 'deleteAuthenticationPolicy').mockResolvedValue({status: 'OK'});
+
+        render(wrap(
+            <AuthenticationPoliciesList
+                licensed={false}
+                onEditPolicy={jest.fn()}
+                onCreatePolicy={jest.fn()}
+            />,
+        ));
+
+        await waitFor(() => {
+            expect(screen.getByText('Admins')).toBeInTheDocument();
+        });
+
+        expect(screen.getByRole('button', {name: 'Add policy'})).toBeDisabled();
+        expect(screen.getByRole('status')).toHaveTextContent('view, turn off, or delete');
+
+        const turnOffButtons = screen.getAllByRole('button', {name: 'Turn off'});
+        fireEvent.click(turnOffButtons[0]);
+        await waitFor(() => {
+            expect(updateSpy).toHaveBeenCalledWith('p1', expect.objectContaining({mode: 'off'}));
+        });
+
+        const deleteButtons = screen.getAllByRole('button', {name: 'Delete'});
+        fireEvent.click(deleteButtons[0]);
+        await waitFor(() => {
+            expect(deleteSpy).toHaveBeenCalledWith('p1');
+        });
+    });
+});
+
+describe('AuthenticationPolicyEditor', () => {
+    const sessionPolicies: SessionPolicy[] = [
+        {id: 'sp1', name: 'Admin sessions', web_length_hours: 12, mobile_length_hours: 0},
+    ];
+
+    test('shows single-provider warning, session policy summary, and Test-with-users simulation', async () => {
+        const simSpy = jest.spyOn(Client4, 'simulateAuthenticationPolicies').mockResolvedValue({
+            users: [{user_id: 'u1', verdict: {policy_id: 'p1'}}],
+        });
+        const createSpy = jest.spyOn(Client4, 'createAuthenticationPolicy').mockResolvedValue({
+            id: 'new1',
+            name: 'New Policy',
+            mode: 'report_only',
+            position: 1,
+            mfa_required: false,
+        });
+        const onSaved = jest.fn();
+
+        render(wrap(
+            <AuthenticationPolicyEditor
+                sessionPolicies={sessionPolicies}
+                licensed={true}
+                enterpriseAdvanced={true}
+                onSaved={onSaved}
+                onCancel={jest.fn()}
+            />,
+        ));
+
+        expect(screen.getByRole('note')).toHaveTextContent('Only one sign-in method is allowed');
+        expect(screen.getByLabelText('Attribute expression')).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText('Policy name'), {target: {value: 'New Policy'}});
+        fireEvent.change(screen.getByLabelText('Session policy'), {target: {value: 'sp1'}});
+        expect(screen.getByTestId('session-policy-summary')).toHaveTextContent('Web: 12h, Mobile: 0h');
+
+        fireEvent.change(screen.getByLabelText('User IDs to test'), {target: {value: 'u1'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Test'}));
+        await waitFor(() => {
+            expect(simSpy).toHaveBeenCalledWith({user_ids: ['u1']});
+            expect(screen.getByTestId('simulation-results')).toHaveTextContent('u1: p1');
+        });
+
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await waitFor(() => {
+            expect(createSpy).toHaveBeenCalled();
+            expect(onSaved).toHaveBeenCalled();
+        });
+    });
+});

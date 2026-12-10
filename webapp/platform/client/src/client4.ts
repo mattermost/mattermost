@@ -8,6 +8,21 @@ import type {ClusterInfo, AnalyticsRow, SchemaMigration, LogFilterQuery, LogsByN
 import type {Agent, LLMService} from '@mattermost/types/agents';
 import type {AppBinding, AppCallRequest, AppCallResponse} from '@mattermost/types/apps';
 import type {Audit} from '@mattermost/types/audits';
+import type {
+    AuthenticationPolicy,
+    AuthenticationPolicySimulation,
+    AuthenticationPolicySimulationRequest,
+    CopiedSettingsStatus,
+    EmergencyAccessAccount,
+    EmergencyAccessPolicyPatch,
+    EmergencySetupLinkIssue,
+    IdTokenCheckStats,
+    PendingSignInStatus,
+    SessionPolicy,
+    SessionPolicyCheck,
+    SignInEvent,
+    SignInEventFilter,
+} from '@mattermost/types/authentication_policies';
 import type {UserAutocomplete, AutocompleteSuggestion} from '@mattermost/types/autocomplete';
 import type {Bot, BotPatch} from '@mattermost/types/bots';
 import type {ChannelBookmark, ChannelBookmarkCreate, ChannelBookmarkPatch, UpdateChannelBookmarkResponse} from '@mattermost/types/channel_bookmarks';
@@ -5632,6 +5647,193 @@ export default class Client4 {
                 `post-exposure-${postId}-${Date.now()}.csv`,
             ),
         };
+    };
+
+    getAuthenticationPolicies = () => {
+        return this.doFetch<AuthenticationPolicy[]>(
+            `${this.getBaseRoute()}/authentication_policies`,
+            {method: 'get'},
+        );
+    };
+
+    getAuthenticationPolicy = (policyId: string) => {
+        return this.doFetch<AuthenticationPolicy>(
+            `${this.getBaseRoute()}/authentication_policies/${policyId}`,
+            {method: 'get'},
+        );
+    };
+
+    createAuthenticationPolicy = (policy: Partial<AuthenticationPolicy>) => {
+        return this.doFetch<AuthenticationPolicy>(
+            `${this.getBaseRoute()}/authentication_policies`,
+            {method: 'post', body: JSON.stringify(policy)},
+        );
+    };
+
+    updateAuthenticationPolicy = (policyId: string, policy: Partial<AuthenticationPolicy>) => {
+        return this.doFetch<AuthenticationPolicy>(
+            `${this.getBaseRoute()}/authentication_policies/${policyId}`,
+            {method: 'put', body: JSON.stringify(policy)},
+        );
+    };
+
+    deleteAuthenticationPolicy = (policyId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getBaseRoute()}/authentication_policies/${policyId}`,
+            {method: 'delete'},
+        );
+    };
+
+    reorderAuthenticationPolicies = (ids: string[]) => {
+        return this.doFetch<AuthenticationPolicy[]>(
+            `${this.getBaseRoute()}/authentication_policies/order`,
+            {method: 'put', body: JSON.stringify({ids})},
+        );
+    };
+
+    simulateAuthenticationPolicies = (req: AuthenticationPolicySimulationRequest) => {
+        return this.doFetch<AuthenticationPolicySimulation>(
+            `${this.getBaseRoute()}/authentication_policies/simulate`,
+            {method: 'post', body: JSON.stringify(req)},
+        );
+    };
+
+    getEmergencyAccessAccounts = () => {
+        return this.doFetch<EmergencyAccessAccount[]>(
+            `${this.getBaseRoute()}/authentication_policies/emergency_access/accounts`,
+            {method: 'get'},
+        );
+    };
+
+    updateEmergencyAccessPolicy = (patch: EmergencyAccessPolicyPatch) => {
+        return this.doFetch<AuthenticationPolicy>(
+            `${this.getBaseRoute()}/authentication_policies/emergency_access`,
+            {method: 'put', body: JSON.stringify(patch)},
+        );
+    };
+
+    issueEmergencySetupLink = (userId: string) => {
+        return this.doFetch<EmergencySetupLinkIssue>(
+            `${this.getBaseRoute()}/authentication_policies/emergency_access/accounts/${userId}/setup_link`,
+            {method: 'post'},
+        );
+    };
+
+    redeemEmergencySetupLink = (token: string) => {
+        return this.doFetch<{secret: string; qr_code: string; confirm_token: string}>(
+            `${this.getUsersRoute()}/login/emergency/setup/redeem`,
+            {method: 'post', body: JSON.stringify({token})},
+        );
+    };
+
+    confirmEmergencySetup = (confirmToken: string, code: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/login/emergency/setup/confirm`,
+            {method: 'post', body: JSON.stringify({confirm_token: confirmToken, code})},
+        );
+    };
+
+    loginEmergency = (loginId: string, password: string, token: string, deviceId = '') => {
+        return this.doFetch<UserProfile>(
+            `${this.getUsersRoute()}/login/emergency`,
+            {method: 'post', body: JSON.stringify({login_id: loginId, password, token, device_id: deviceId})},
+        );
+    };
+
+    getSessionPolicies = () => {
+        return this.doFetch<SessionPolicy[]>(
+            `${this.getBaseRoute()}/session_policies`,
+            {method: 'get'},
+        );
+    };
+
+    getSessionPolicy = (policyId: string) => {
+        return this.doFetch<SessionPolicy>(
+            `${this.getBaseRoute()}/session_policies/${policyId}`,
+            {method: 'get'},
+        );
+    };
+
+    createSessionPolicy = (policy: Partial<SessionPolicy>) => {
+        return this.doFetch<SessionPolicy>(
+            `${this.getBaseRoute()}/session_policies`,
+            {method: 'post', body: JSON.stringify(policy)},
+        );
+    };
+
+    updateSessionPolicy = (policyId: string, policy: Partial<SessionPolicy>) => {
+        return this.doFetch<SessionPolicy>(
+            `${this.getBaseRoute()}/session_policies/${policyId}`,
+            {method: 'put', body: JSON.stringify(policy)},
+        );
+    };
+
+    deleteSessionPolicy = (policyId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getBaseRoute()}/session_policies/${policyId}`,
+            {method: 'delete'},
+        );
+    };
+
+    checkSessionPolicy = (policy: Partial<SessionPolicy>) => {
+        return this.doFetch<SessionPolicyCheck>(
+            `${this.getBaseRoute()}/session_policies/check`,
+            {method: 'post', body: JSON.stringify(policy)},
+        );
+    };
+
+    getSignInLog = (filter: SignInEventFilter = {}) => {
+        return this.doFetch<SignInEvent[]>(
+            `${this.getBaseRoute()}/auth/signin_log${buildQueryString(filter)}`,
+            {method: 'get'},
+        );
+    };
+
+    getUserSignInLog = (userId: string, filter: SignInEventFilter = {}) => {
+        return this.doFetch<SignInEvent[]>(
+            `${this.getUserRoute(userId)}/signin_log${buildQueryString(filter)}`,
+            {method: 'get'},
+        );
+    };
+
+    getSignInLogCsvUrl = (filter: SignInEventFilter = {}) => {
+        return `${this.getBaseRoute()}/auth/signin_log${buildQueryString({...filter, format: 'csv'})}`;
+    };
+
+    getOIDCIDTokenWarnings = (service = '') => {
+        const query = service ? buildQueryString({service}) : '';
+        return this.doFetch<IdTokenCheckStats>(
+            `${this.getBaseRoute()}/auth/openid/id_token_warnings${query}`,
+            {method: 'get'},
+        );
+    };
+
+    getCopiedSettingsStatus = () => {
+        return this.doFetch<CopiedSettingsStatus>(
+            `${this.getBaseRoute()}/config/copied_settings`,
+            {method: 'get'},
+        );
+    };
+
+    getPendingSignIn = () => {
+        return this.doFetch<PendingSignInStatus>(
+            `${this.getUsersRoute()}/login/pending`,
+            {method: 'get'},
+        );
+    };
+
+    generatePendingSignInMfaSecret = (clientToken = '') => {
+        return this.doFetch<{secret: string; qr_code: string}>(
+            `${this.getUsersRoute()}/login/pending/mfa/generate`,
+            {method: 'post', body: JSON.stringify({client_token: clientToken})},
+        );
+    };
+
+    completePendingSignIn = (code: string, clientToken = '') => {
+        return this.doFetch<UserProfile>(
+            `${this.getUsersRoute()}/login/pending/complete`,
+            {method: 'post', body: JSON.stringify({code, client_token: clientToken})},
+        );
     };
 }
 
