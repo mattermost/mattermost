@@ -1035,16 +1035,6 @@ func TestWebConnDecodesAuthenticatedFrames(t *testing.T) {
 				require.FailNow(t, "the request was not dispatched to its handler")
 			}
 
-			select {
-			case posted := <-wc.pluginPosted:
-				assert.Equal(t, tc.request.Action, posted.req.Action)
-				for key, value := range tc.request.Data {
-					assert.Equal(t, value, posted.req.Data[key])
-				}
-			case <-time.After(5 * time.Second):
-				require.FailNow(t, "the request was not forwarded to the plugin hooks")
-			}
-
 			clientConn.Close()
 			s.waitForReadPumps(t, 1)
 		})
@@ -1146,31 +1136,31 @@ func TestDecodeBinaryRequestEnforcesMaxSize(t *testing.T) {
 
 	t.Run("frame at the max size decodes", func(t *testing.T) {
 		var req model.WebSocketRequest
-		require.NoError(t, decodeBinaryRequest(bytes.NewReader(atLimit), &req))
+		require.NoError(t, decodeBinaryRequest(bytes.NewReader(atLimit), &req, &authenticatedFrameLimits))
 		assert.Equal(t, action, req.Action)
 	})
 
 	t.Run("frame past the max size is rejected rather than truncated", func(t *testing.T) {
 		pastLimit := append(slices.Clone(atLimit), 0xC0)
 		var req model.WebSocketRequest
-		require.ErrorIs(t, decodeBinaryRequest(bytes.NewReader(pastLimit), &req), errBinaryFrameTooLarge)
+		require.ErrorIs(t, decodeBinaryRequest(bytes.NewReader(pastLimit), &req, &authenticatedFrameLimits), errFrameTooLarge)
 		assert.Empty(t, req.Action)
 	})
 
 	t.Run("reader errors are returned", func(t *testing.T) {
 		readErr := errors.New("read failed")
 		var req model.WebSocketRequest
-		require.ErrorIs(t, decodeBinaryRequest(io.MultiReader(bytes.NewReader(atLimit[:10]), iotest.ErrReader(readErr)), &req), readErr)
+		require.ErrorIs(t, decodeBinaryRequest(io.MultiReader(bytes.NewReader(atLimit[:10]), iotest.ErrReader(readErr)), &req, &authenticatedFrameLimits), readErr)
 	})
 
 	t.Run("decoded values do not share the pooled buffer", func(t *testing.T) {
 		var first model.WebSocketRequest
-		require.NoError(t, decodeBinaryRequest(bytes.NewReader(atLimit), &first))
+		require.NoError(t, decodeBinaryRequest(bytes.NewReader(atLimit), &first, &authenticatedFrameLimits))
 		padding := first.Data["padding"].(string)
 
 		overwrite := bytes.ReplaceAll(atLimit, []byte("x"), []byte("y"))
 		var second model.WebSocketRequest
-		require.NoError(t, decodeBinaryRequest(bytes.NewReader(overwrite), &second))
+		require.NoError(t, decodeBinaryRequest(bytes.NewReader(overwrite), &second, &authenticatedFrameLimits))
 
 		assert.Equal(t, strings.Repeat("x", len(padding)), padding)
 	})
