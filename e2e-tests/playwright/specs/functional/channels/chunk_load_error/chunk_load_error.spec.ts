@@ -5,6 +5,8 @@ import {expect, test} from '@mattermost/playwright-lib';
 
 const CHUNK_PATTERN = '**/static/**/*.js';
 
+type MarkedWindow = Window & {notReloaded?: boolean};
+
 /**
  * @objective Verify a code download that keeps failing shows a reload prompt instead of a blank page, and that Reload recovers the app.
  */
@@ -68,7 +70,7 @@ test('MM-72827 retries a failed code download without showing an error', {tag: '
 
     // # Mark the page so a reload would be noticed, then open Integrations, whose code has not been downloaded yet
     await page.evaluate(() => {
-        (window as Window & {notReloaded?: boolean}).notReloaded = true;
+        (window as MarkedWindow).notReloaded = true;
     });
     const menu = await channelsPage.globalHeader.openSwitchProductMenu();
     await menu.openIntegrations();
@@ -77,5 +79,5 @@ test('MM-72827 retries a failed code download without showing an error', {tag: '
     await expect(page.getByRole('link', {name: 'Incoming Webhooks'}).first()).toBeVisible();
     expect(failedOnce.size).toBeGreaterThan(0);
     await expect(page.getByRole('heading', {name: "The app couldn't finish loading"})).not.toBeVisible();
-    expect(await page.evaluate(() => (window as Window & {notReloaded?: boolean}).notReloaded)).toBe(true);
+    expect(await page.evaluate(() => (window as MarkedWindow).notReloaded)).toBe(true);
 });

@@ -58,8 +58,8 @@ export function getVersionAndBuild(versionId: string) {
 
 export async function fetchServerVersionAndBuild() {
     try {
-        const response = await fetch(`${Client4.getBaseRoute()}/system/ping`, {cache: 'no-store'});
-        return getVersionAndBuild(response.headers.get('X-Version-Id') ?? '');
+        await Client4.ping();
+        return getVersionAndBuild(Client4.getServerVersion());
     } catch {
         return '';
     }

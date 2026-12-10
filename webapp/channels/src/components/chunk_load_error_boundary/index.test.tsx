@@ -41,6 +41,7 @@ function makeChunkLoadError(): ChunkLoadError {
 function mockServerVersion(versionId: string) {
     nock(Client4.getBaseRoute()).
         get('/system/ping').
+        query(true).
         reply(200, {status: 'OK'}, {'X-Version-Id': versionId});
 }
 
@@ -132,6 +133,7 @@ describe('ChunkLoadErrorBoundary', () => {
 
         expect(await screen.findByRole('heading', {name: errorTitle})).toBeVisible();
         expect(screen.getByRole('alert')).toHaveTextContent('Part of the app failed to download. Reload the page to try again.');
+        expect(InitialLoadingScreen.stop).toHaveBeenCalledWith('chunk_load_error');
 
         await waitFor(() => expect(messages).toEqual([`chunk_load_failed url=${chunkUrl} action=reload_button retry=failed`]));
 
@@ -140,17 +142,6 @@ describe('ChunkLoadErrorBoundary', () => {
 
         await userEvent.setup({advanceTimers: jest.advanceTimersByTime}).click(screen.getByRole('button', {name: 'Reload'}));
         expect(reloadPage).toHaveBeenCalledTimes(1);
-    });
-
-    test('stops the initial loading screen before the server version is known', async () => {
-        mockServerVersion(PAGE_VERSION_ID);
-        captureLoggedMessages();
-
-        renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
-        await advanceTimers(1000);
-
-        expect(await screen.findByRole('heading', {name: errorTitle})).toBeVisible();
-        expect(InitialLoadingScreen.stop).toHaveBeenCalledWith('chunk_load_error');
     });
 
     test('lets other errors through to the next error boundary', async () => {
@@ -196,37 +187,26 @@ describe('ChunkLoadErrorBoundary', () => {
         expect(reloadPage).toHaveBeenCalledTimes(1);
     });
 
-    test('does not reload automatically when the server version cannot be read', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/system/ping').
-            reply(502, 'Bad Gateway');
-        const messages = captureLoggedMessages();
-
-        renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
-        await advanceTimers(1000);
-
-        await waitFor(() => expect(messages).toEqual([`chunk_load_failed url=${chunkUrl} action=reload_button retry=failed`]));
-        await advanceTimers(60000);
-
-        expect(reloadPage).not.toHaveBeenCalled();
-    });
-
-    test('does not reload automatically when the version at page load is unknown', async () => {
-        Client4.serverVersion = '';
-        mockServerVersion('12.3.0.1001.0123456789abcdef.true');
-        const messages = captureLoggedMessages();
-
-        renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
-        await advanceTimers(1000);
-
-        await waitFor(() => expect(messages).toEqual([`chunk_load_failed url=${chunkUrl} action=reload_button retry=failed`]));
-        await advanceTimers(60000);
-
-        expect(reloadPage).not.toHaveBeenCalled();
-    });
-
-    test('does not reload automatically when only the config or license changed', async () => {
-        mockServerVersion('12.2.0.1000.fedcba9876543210.false');
+    test.each([
+        ['the server version cannot be read', () => {
+            nock(Client4.getBaseRoute()).
+                get('/system/ping').
+                query(true).
+                reply(502, 'Bad Gateway');
+        }],
+        ['the version at page load is unknown', () => {
+            Client4.serverVersion = '';
+            mockServerVersion('12.3.0.1001.0123456789abcdef.true');
+        }],
+        ['only the config or license changed', () => {
+            mockServerVersion('12.2.0.1000.fedcba9876543210.false');
+        }],
+        ['it already reloaded automatically within 10 minutes', () => {
+            claimAutoReload(Date.now() - (9 * 60 * 1000));
+            mockServerVersion('12.3.0.1001.0123456789abcdef.true');
+        }],
+    ])('does not reload automatically when %s', async (_, setup) => {
+        setup();
         const messages = captureLoggedMessages();
 
         renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
@@ -237,19 +217,5 @@ describe('ChunkLoadErrorBoundary', () => {
 
         expect(reloadPage).not.toHaveBeenCalled();
         expect(screen.getByRole('button', {name: 'Reload'})).toBeVisible();
-    });
-
-    test('does not reload automatically again within 10 minutes', async () => {
-        claimAutoReload(Date.now() - (9 * 60 * 1000));
-        mockServerVersion('12.3.0.1001.0123456789abcdef.true');
-        const messages = captureLoggedMessages();
-
-        renderAsyncComponent(() => Promise.reject(makeChunkLoadError()));
-        await advanceTimers(1000);
-
-        await waitFor(() => expect(messages).toEqual([`chunk_load_failed url=${chunkUrl} action=reload_button retry=failed`]));
-        await advanceTimers(60000);
-
-        expect(reloadPage).not.toHaveBeenCalled();
     });
 });

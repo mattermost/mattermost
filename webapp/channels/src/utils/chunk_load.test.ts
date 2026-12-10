@@ -134,6 +134,7 @@ describe('fetchServerVersionAndBuild', () => {
     test('reads the version and build number from the ping response', async () => {
         nock(Client4.getBaseRoute()).
             get('/system/ping').
+            query(true).
             reply(200, {status: 'OK'}, {'X-Version-Id': '12.3.0.9999.0123456789abcdef.true'});
 
         await expect(fetchServerVersionAndBuild()).resolves.toBe('12.3.0.9999');
@@ -142,6 +143,7 @@ describe('fetchServerVersionAndBuild', () => {
     test('returns an empty string when a proxy answers without the version header', async () => {
         nock(Client4.getBaseRoute()).
             get('/system/ping').
+            query(true).
             reply(502, 'Bad Gateway');
 
         await expect(fetchServerVersionAndBuild()).resolves.toBe('');
@@ -150,6 +152,7 @@ describe('fetchServerVersionAndBuild', () => {
     test('returns an empty string when the server cannot be reached', async () => {
         nock(Client4.getBaseRoute()).
             get('/system/ping').
+            query(true).
             replyWithError('connection refused');
 
         await expect(fetchServerVersionAndBuild()).resolves.toBe('');
