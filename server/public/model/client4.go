@@ -8548,6 +8548,9 @@ func (c *Client4) SearchAccessControlDecisionActions(ctx context.Context, req Ac
 	return DecodeJSONFromResponse[*ActionSearchResponse](r)
 }
 
+// GetDelegatedAdminActions returns the registered admin actions the current
+// session user is permitted to exercise, each with the subset of its
+// permissions they hold.
 func (c *Client4) GetDelegatedAdminActions(ctx context.Context) (*DelegatedActionsResponse, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.accessControlDecisionsRoute().Join("actions", "admin"), "")
 	if err != nil {

@@ -973,6 +973,36 @@
           $ref: "#/components/responses/InternalServerError"
         "501":
           $ref: "#/components/responses/NotImplemented"
+  /api/v4/access_control/decisions/actions/admin:
+    get:
+      tags:
+        - access control
+      summary: Get delegated admin actions for the current user
+      description: |
+        Returns the registered admin actions the current session user is
+        permitted to exercise, along with the subset of each action's
+        permissions they hold. Each permission is evaluated through
+        `AccessEvaluation` (combining role grants with permission policies when
+        attribute-based access control is active). Results are for rendering
+        System Console visibility only; protected endpoints re-evaluate on each
+        request.
+
+        __Minimum server version__: 12.3
+
+        ##### Permissions
+        Must be authenticated (any logged-in user).
+      operationId: GetDelegatedAdminActions
+      responses:
+        "200":
+          description: Delegated admin actions returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DelegatedActionsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /api/v4/access_control/decisions/actions/search:
     post:
       tags:
