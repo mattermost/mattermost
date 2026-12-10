@@ -1105,6 +1105,26 @@ func limitURLLength(maxURLLength func() int, tooLong http.HandlerFunc, next http
 	})
 }
 
+// maxContentTypeHeaderBytes caps the Content-Type header well above any legitimate value
+// (a multipart boundary is at most a few hundred bytes) while staying far below the size an
+// attacker needs to amplify memory in mime.ParseMediaType, which allocates a nested map for
+// every distinct RFC 2231 starred parameter.
+const maxContentTypeHeaderBytes = 8 * 1024
+
+// limitContentTypeLength rejects an over-length Content-Type header before next runs. Form
+// parsing (r.ParseForm/r.FormValue) feeds this header to mime.ParseMediaType, so an
+// unauthenticated request to a sessionless endpoint that parses a form (such as the OAuth
+// token and SAML login endpoints) can otherwise exhaust server memory.
+func limitContentTypeLength(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(r.Header.Get("Content-Type")) > maxContentTypeHeaderBytes {
+			http.Error(w, http.StatusText(http.StatusRequestHeaderFieldsTooLarge), http.StatusRequestHeaderFieldsTooLarge)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // golang.org/x/crypto/acme/autocert/autocert.go
 func handleHTTPRedirect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" && r.Method != "HEAD" {
@@ -1249,6 +1269,7 @@ func (s *Server) Start() error {
 	case model.ServiceEnvironmentDev:
 	}
 
+	handler = limitContentTypeLength(handler)
 	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
 
 	if allowedOrigins := *s.platform.Config().ServiceSettings.AllowCorsFrom; allowedOrigins != "" {
