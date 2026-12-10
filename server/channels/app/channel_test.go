@@ -4553,3 +4553,37 @@ func TestLeaveLastChannelGuestStillInHiddenChannel(t *testing.T) {
 	_, appErr = th.App.GetChannelMember(th.Context, hidden.Id, guest.Id)
 	assert.Nil(t, appErr, "guest should keep the hidden channel membership")
 }
+
+func TestUpdateChannelPreservesHiddenFromChannelList(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	t.Run("cannot unhide a hidden channel", func(t *testing.T) {
+		hidden := createHiddenChannel(t, th)
+		update := hidden.DeepCopy()
+		update.HiddenFromChannelList = false
+		update.Header = "new header"
+
+		updated, appErr := th.App.UpdateChannel(th.Context, update)
+		require.Nil(t, appErr)
+		require.True(t, updated.HiddenFromChannelList)
+
+		stored, appErr := th.App.GetChannel(th.Context, hidden.Id)
+		require.Nil(t, appErr)
+		require.True(t, stored.HiddenFromChannelList)
+		require.Equal(t, "new header", stored.Header)
+	})
+
+	t.Run("cannot hide an existing channel", func(t *testing.T) {
+		update := th.BasicChannel.DeepCopy()
+		update.HiddenFromChannelList = true
+
+		updated, appErr := th.App.UpdateChannel(th.Context, update)
+		require.Nil(t, appErr)
+		require.False(t, updated.HiddenFromChannelList)
+
+		stored, appErr := th.App.GetChannel(th.Context, th.BasicChannel.Id)
+		require.Nil(t, appErr)
+		require.False(t, stored.HiddenFromChannelList)
+	})
+}

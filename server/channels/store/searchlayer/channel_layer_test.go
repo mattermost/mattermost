@@ -17,32 +17,36 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine/mocks"
 )
 
+func setupHiddenChannelSearchLayer(t *testing.T) (*searchlayer.SearchStore, *storemocks.ChannelStore, *mocks.SearchEngineInterface) {
+	t.Helper()
+	cfg := &model.Config{}
+	cfg.SetDefaults()
+
+	channelStore := &storemocks.ChannelStore{}
+	baseStore := &storemocks.Store{}
+	baseStore.On("Channel").Return(channelStore)
+	baseStore.On("FileInfo").Return(&storemocks.FileInfoStore{})
+	baseStore.On("Post").Return(&storemocks.PostStore{})
+	baseStore.On("Team").Return(&storemocks.TeamStore{})
+	baseStore.On("User").Return(&storemocks.UserStore{})
+
+	es := &mocks.SearchEngineInterface{}
+	es.On("IsActive").Return(true)
+	es.On("IsHealthy").Return(true)
+	es.On("IsIndexingEnabled").Return(true).Maybe()
+	es.On("IsSearchEnabled").Return(true).Maybe()
+	es.On("IsIndexingSync").Return(true).Maybe()
+	es.On("RefreshIndexes", mock.Anything).Return(nil).Maybe()
+	es.On("GetName").Return("mock").Maybe()
+
+	broker := searchengine.NewBroker(cfg)
+	broker.ElasticsearchEngine = es
+
+	return searchlayer.NewSearchLayer(baseStore, broker, cfg), channelStore, es
+}
+
 func TestChannelIndexingSkipsHiddenFromChannelList(t *testing.T) {
-	setup := func(t *testing.T) (*searchlayer.SearchStore, *storemocks.ChannelStore, *mocks.SearchEngineInterface) {
-		cfg := &model.Config{}
-		cfg.SetDefaults()
-
-		channelStore := &storemocks.ChannelStore{}
-		baseStore := &storemocks.Store{}
-		baseStore.On("Channel").Return(channelStore)
-		baseStore.On("FileInfo").Return(&storemocks.FileInfoStore{})
-		baseStore.On("Post").Return(&storemocks.PostStore{})
-		baseStore.On("Team").Return(&storemocks.TeamStore{})
-		baseStore.On("User").Return(&storemocks.UserStore{})
-
-		es := &mocks.SearchEngineInterface{}
-		es.On("IsActive").Return(true)
-		es.On("IsHealthy").Return(true)
-		es.On("IsIndexingEnabled").Return(true).Maybe()
-		es.On("IsIndexingSync").Return(true).Maybe()
-		es.On("RefreshIndexes", mock.Anything).Return(nil).Maybe()
-		es.On("GetName").Return("mock").Maybe()
-
-		broker := searchengine.NewBroker(cfg)
-		broker.ElasticsearchEngine = es
-
-		return searchlayer.NewSearchLayer(baseStore, broker, cfg), channelStore, es
-	}
+	setup := setupHiddenChannelSearchLayer
 
 	t.Run("does not index a hidden channel on save", func(t *testing.T) {
 		layer, channelStore, es := setup(t)
@@ -66,5 +70,34 @@ func TestChannelIndexingSkipsHiddenFromChannelList(t *testing.T) {
 		require.NoError(t, err)
 
 		es.AssertCalled(t, "IndexChannel", mock.Anything, channel, mock.Anything, mock.Anything)
+	})
+}
+
+func TestContentSearchIncludesHiddenChannels(t *testing.T) {
+	teamID := model.NewId()
+	userID := model.NewId()
+	includesHidden := mock.MatchedBy(func(opts *model.ChannelSearchOpts) bool { return opts.IncludeHidden })
+	params := []*model.SearchParams{{Terms: "term"}}
+
+	t.Run("post search", func(t *testing.T) {
+		layer, channelStore, es := setupHiddenChannelSearchLayer(t)
+		channelStore.On("GetChannels", teamID, userID, includesHidden).Return(model.ChannelList{}, nil)
+		es.On("SearchPosts", model.ChannelList{}, params, 0, 20).Return([]string{}, model.PostSearchMatches{}, nil)
+
+		_, err := layer.Post().SearchPostsForUser(request.TestContext(t), params, userID, teamID, 0, 20)
+		require.NoError(t, err)
+
+		channelStore.AssertExpectations(t)
+	})
+
+	t.Run("file search", func(t *testing.T) {
+		layer, channelStore, es := setupHiddenChannelSearchLayer(t)
+		channelStore.On("GetChannels", teamID, userID, includesHidden).Return(model.ChannelList{}, nil)
+		es.On("SearchFiles", model.ChannelList{}, params, 0, 20).Return([]string{}, nil)
+
+		_, err := layer.FileInfo().Search(request.TestContext(t), params, userID, teamID, 0, 20)
+		require.NoError(t, err)
+
+		channelStore.AssertExpectations(t)
 	})
 }

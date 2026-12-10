@@ -887,8 +887,7 @@ func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *mod
 			DefaultCategoryName=:DefaultCategoryName,
 			AutoTranslation=:AutoTranslation,
 			Discoverable=:Discoverable,
-			DisableJoinLeaveMessages=:DisableJoinLeaveMessages,
-			HiddenFromChannelList=:HiddenFromChannelList
+			DisableJoinLeaveMessages=:DisableJoinLeaveMessages
 		WHERE Id=:Id`, channel)
 	if err != nil {
 		if IsUniqueConstraintError(err, []string{"Name", "channels_name_teamid_key"}) {

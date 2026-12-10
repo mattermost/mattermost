@@ -10742,6 +10742,17 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 		require.False(t, got.HiddenFromChannelList)
 	})
 
+	t.Run("Update does not change HiddenFromChannelList", func(t *testing.T) {
+		toggled := hidden.DeepCopy()
+		toggled.HiddenFromChannelList = false
+		_, uErr := ss.Channel().Update(rctx, toggled)
+		require.NoError(t, uErr)
+
+		got, gErr := ss.Channel().Get(hidden.Id, false)
+		require.NoError(t, gErr)
+		require.True(t, got.HiddenFromChannelList)
+	})
+
 	t.Run("GetChannels excludes hidden", func(t *testing.T) {
 		channels, gErr := ss.Channel().GetChannels(teamID, userID, &model.ChannelSearchOpts{})
 		require.NoError(t, gErr)
