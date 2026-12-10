@@ -385,6 +385,6 @@ func TestCopiedSettingsImportAndWriteBack(t *testing.T) {
 		th.App.Srv().platform.SetMultiAuthPolicyEnabled(false)
 		_, err = th.App.GetCopiedSettingsStatus()
 		assert.Equal(t, "app.copied_settings.disabled.app_error", appErrorId(t, err))
-		assert.Equal(t, http.StatusNotImplemented, model.AsAppError(err).StatusCode)
+		assert.Equal(t, http.StatusNotFound, model.AsAppError(err).StatusCode)
 	})
 }

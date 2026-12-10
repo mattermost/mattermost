@@ -41,17 +41,17 @@ func TestSessionPoliciesNeedTheFlag(t *testing.T) {
 	resetAuthSettings(t, th)
 
 	_, err := th.App.GetSessionPolicies()
-	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 	_, err = th.App.GetSessionPolicy(model.NewId())
-	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 	_, err = th.App.CreateSessionPolicy(th.Context, newAppTestSessionPolicy("Contractors"))
-	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 	_, err = th.App.UpdateSessionPolicy(th.Context, &model.SessionPolicy{Id: model.NewId()})
-	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 	err = th.App.DeleteSessionPolicy(th.Context, model.NewId())
-	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 	_, err = th.App.CheckSessionPolicy(th.Context, newAppTestSessionPolicy("Contractors"))
-	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+	requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 }
 
 func TestSessionPolicies(t *testing.T) {

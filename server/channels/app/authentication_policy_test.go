@@ -373,7 +373,7 @@ func TestAuthenticationPolicyFlagOff(t *testing.T) {
 
 	_, err = th.App.GetAuthenticationPolicies()
 	assert.Equal(t, "app.authentication_policy.disabled.app_error", appErrorId(t, err))
-	assert.Equal(t, http.StatusNotImplemented, model.AsAppError(err).StatusCode)
+	assert.Equal(t, http.StatusNotFound, model.AsAppError(err).StatusCode)
 	_, err = th.App.GetAuthenticationPolicy(saved.Id)
 	assert.Equal(t, "app.authentication_policy.disabled.app_error", appErrorId(t, err))
 	_, err = th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("New"))

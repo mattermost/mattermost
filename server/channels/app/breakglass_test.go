@@ -241,9 +241,9 @@ func TestUpdateEmergencyAccessPolicy(t *testing.T) {
 		th.App.Srv().platform.SetMultiAuthPolicyEnabled(false)
 		defer th.App.Srv().platform.SetMultiAuthPolicyEnabled(true)
 		_, err := th.App.UpdateEmergencyAccessPolicy(th.Context, &model.EmergencyAccessPolicyPatch{Mode: model.AuthenticationPolicyModeOff})
-		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 		_, err = th.App.GetEmergencyAccessAccounts(th.Context)
-		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 	})
 }
 
@@ -454,7 +454,7 @@ func TestEmergencySignIn(t *testing.T) {
 		th.App.Srv().platform.SetMultiAuthPolicyEnabled(false)
 		defer th.App.Srv().platform.SetMultiAuthPolicyEnabled(true)
 		_, err := emergencySignIn(th, "198.51.100.12", "anyone", "anything", "")
-		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 	})
 }
 
@@ -643,11 +643,11 @@ func TestEmergencySetupLink(t *testing.T) {
 		defer th.App.Srv().platform.SetMultiAuthPolicyEnabled(true)
 		r := emergencyRequest("203.0.113.10")
 		_, err := th.App.IssueEmergencySetupLink(th.Context, r, model.NewId(), admin)
-		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 		_, err = th.App.RedeemEmergencySetupLink(th.Context, r, "token")
-		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 		err = th.App.ConfirmEmergencySetup(th.Context, r, "token", "123456")
-		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotImplemented)
+		requireAppErrorID(t, err, "app.authentication_policy.disabled.app_error", http.StatusNotFound)
 	})
 }
 
