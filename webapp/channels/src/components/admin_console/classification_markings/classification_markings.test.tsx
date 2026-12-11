@@ -3080,15 +3080,15 @@ describe('Server level guards', () => {
     };
 
     // Server level CONFIDENTIAL with the banner off, so "None" is offered.
-    async function renderPage({channelField = makeChannelLinkedField({bounds: AT_OR_BELOW_PARENT}), state = RULES_STATE}: {channelField?: PropertyField; state?: typeof BASE_STATE} = {}) {
+    async function renderPage({channelField = makeChannelLinkedField({bounds: AT_OR_BELOW_PARENT}), state = RULES_STATE, levels = LEVELS}: {channelField?: PropertyField; state?: typeof BASE_STATE; levels?: typeof LEVELS} = {}) {
         mockFieldsByObjectType({
-            [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [makePropertyField({attrs: {options: LEVELS}})],
+            [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [makePropertyField({attrs: {options: levels}})],
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [makeLinkedField({attrs: {actions: []}})],
             [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [channelField],
         });
         jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([makeSystemValue('linked_field1', 'lvl2')]);
         jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
-            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: LEVELS}}) : makeLinkedField({attrs: patch.attrs})
+            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: levels}}) : makeLinkedField({attrs: patch.attrs})
         ));
 
         renderWithContext(
@@ -3177,6 +3177,32 @@ describe('Server level guards', () => {
         expect(await within(modal).findByText('Ops')).toBeInTheDocument();
         expect(within(modal).getByText('CONFIDENTIAL')).toBeInTheDocument();
         expect(within(modal).queryByText('Deleted level')).not.toBeInTheDocument();
+    });
+
+    test('should name a level renamed only in the draft by its stored name in the channels-above list', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+            total_count: 1,
+            target_type_counts: {channel: 1},
+            breaches: [{field_id: 'channel_field1', target_type: 'channel', target_id: 'c1', value: 'lvl3'}],
+            targets: {c1: {name: 'ops', display_name: 'Ops', type: 'P', team_id: 't1', team_display_name: 'Team One'}},
+        } as never);
+
+        // The refused write stops the save before the levels PATCH, so SECRET keeps its stored name.
+        const user = await renderPage({levels: [...LEVELS, {id: 'lvl3', name: 'SECRET', color: '#C8102E', rank: 3}]});
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        const secretInput = screen.getAllByRole('textbox', {name: /Classification level name/i})[1];
+        await user.clear(secretInput);
+        await user.type(secretInput, 'RESTRICTED');
+        await user.tab();
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+        await user.click(await screen.findByRole('button', {name: 'Review channels'}));
+
+        const modal = await screen.findByRole('dialog');
+        expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+        expect(within(modal).getByText('SECRET')).toBeInTheDocument();
+        expect(within(modal).queryByText('RESTRICTED')).not.toBeInTheDocument();
     });
 
     test('should call a level the levels PATCH deleted a deleted level in the channels-above list', async () => {
