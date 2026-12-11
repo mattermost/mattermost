@@ -3019,6 +3019,8 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         const alwaysField = makeField({id: 'f_always', name: 'classification', attrs: {options, display_name: 'Classification', visibility: 'always'}});
         const pickedField = makeField({id: 'f_picked', name: 'priority', attrs: {options, display_name: 'Priority', visibility: 'when_set'}});
 
+        // These tests exercise the + menu without the plus tour tip. Leaving
+        // that tip active co-opens it with the menu and steals Escape.
         const withAttributes = mergeObjects(initialState, {
             entities: {
                 general: {
@@ -3026,6 +3028,16 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                         FeatureFlagPostAttributes: 'true',
                     },
                     license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+                },
+                preferences: {
+                    myPreferences: {
+                        [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                            category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                            name: currentUserId,
+                            user_id: currentUserId,
+                            value: '1',
+                        },
+                    },
                 },
                 properties: {
                     fields: {
