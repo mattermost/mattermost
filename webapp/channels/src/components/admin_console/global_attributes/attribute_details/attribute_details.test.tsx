@@ -2658,7 +2658,6 @@ describe('AttributeDetails', () => {
                         display_name: 'Department',
                         required: true,
                         change_policy: expect.any(String),
-                        editable: null,
                         actions: expect.any(Array),
                     }),
                 }));
@@ -4408,6 +4407,28 @@ describe('AttributeDetails', () => {
                 expect(calls).toEqual(['patch template', 'patch post', 'delete channel']);
             });
 
+            it('keeps the stored post channel limit when Channels is removed and added back before saving', async () => {
+                const bounds = [{operator: 'at_or_below', reference: 'parent'}];
+                mockLoadedField(rankTemplate(), [
+                    makeLinked('channel', 'channel-field', {type: 'rank'}),
+                    makeLinked('post', 'post-field', {type: 'rank', bounds}),
+                ]);
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                    Promise.resolve(objectType === 'template' ? rankTemplate() : makeLinked(objectType as 'channel' | 'post', id, {type: 'rank'}))
+                ));
+
+                renderEdit(rulesState);
+                await waitForForm();
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-remove'));
+                await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-channel')).not.toBeInTheDocument());
+                await addResource('Channels', 'channel');
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'post', 'post-field', {bounds, mutability: 'mutable'});
+            });
+
             it('deletes a post field with a channel limit before the channel field when both are removed', async () => {
                 mockLoadedField(rankTemplate(), [
                     makeLinked('channel', 'channel-field', {type: 'rank'}),
@@ -4831,6 +4852,28 @@ describe('AttributeDetails', () => {
                     expect(patchPropertyField.mock.calls.find((call) => call[1] === 'channel')?.[3]).toMatchObject({bounds: []});
                 });
 
+                it('keeps the stored Channels limit when System is removed and added back before saving', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-1'}]);
+                    const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                        Promise.resolve(objectType === 'template' ? rankTemplateWithLevels() : makeLinked('channel', id, {type: 'rank'}))
+                    ));
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-remove'));
+                    await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-system')).not.toBeInTheDocument());
+                    await addResource('System', 'system');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                    expect(patchPropertyField.mock.calls.find((call) => call[1] === 'channel')?.[3]).toMatchObject({bounds: atOrBelowParent});
+                });
+
                 it('writes a lowered value only after the stored Channels limit is dropped', async () => {
                     mockLoadedField(rankTemplateWithLevels(), [
                         makeLinked('system', 'system-field', {type: 'rank'}),
@@ -4891,6 +4934,57 @@ describe('AttributeDetails', () => {
                     expect(calls).toEqual(['write value', 'patch template', 'patch channel']);
                     expect(patchSystemPropertyValues).toHaveBeenCalledWith('access_control', [{field_id: 'system-field', value: 'opt-1'}]);
                     expect(patchPropertyField.mock.calls[0][3].attrs?.options).toEqual([expect.objectContaining({id: 'opt-1'})]);
+                });
+
+                const removeSecondOption = async () => {
+                    await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[1]);
+                    await waitFor(() => expect(screen.getAllByRole('button', {name: 'Remove option'})).toHaveLength(1));
+                };
+
+                it('clears a value held by a deleted option when no Channels limit reads it', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [makeLinked('system', 'system-field', {type: 'rank'})]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-2'}]);
+                    const calls: string[] = [];
+                    jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType) => {
+                        calls.push(`patch ${objectType}`);
+                        return Promise.resolve(rankTemplateWithLevels());
+                    });
+                    const patchSystemPropertyValues = jest.spyOn(Client4, 'patchSystemPropertyValues').mockImplementation(() => {
+                        calls.push('write value');
+                        return Promise.resolve([]);
+                    });
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await removeSecondOption();
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                    expect(patchSystemPropertyValues).toHaveBeenCalledWith('access_control', [{field_id: 'system-field', value: null}]);
+                    expect(calls).toEqual(['write value', 'patch template']);
+                });
+
+                it('leaves a value held by a deleted option alone when a stored Channels limit reads it', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-2'}]);
+
+                    // The template is applied to channels, so removing an option asks the server first.
+                    jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockResolvedValue({option_ids: []});
+                    jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                        Promise.resolve(objectType === 'template' ? rankTemplateWithLevels() : makeLinked('channel', id, {type: 'rank'}))
+                    ));
+                    const patchSystemPropertyValues = jest.spyOn(Client4, 'patchSystemPropertyValues').mockResolvedValue([]);
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await removeSecondOption();
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                    expect(patchSystemPropertyValues).not.toHaveBeenCalled();
                 });
 
                 it('says nothing was saved when the value write before the template PATCH fails', async () => {

@@ -91,7 +91,7 @@ func (s *MmctlE2ETestSuite) TestNukeUsersCmd() {
 			userData := model.User{
 				Username: "fakeuser" + model.NewRandomString(10),
 				Password: model.NewTestPassword(),
-				Email:    s.th.GenerateTestEmail(),
+				Email:    model.NewTestEmail(),
 			}
 			_, err := s.th.App.CreateUser(s.th.Context, &userData)
 			s.Require().Nil(err)
