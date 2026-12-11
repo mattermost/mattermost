@@ -3,10 +3,11 @@
 
 // The rules a new or changed translation has to pass before it lands.
 //
-// Webapp messages go through webapp/channels/scripts/icu_rules.mjs, the same code
-// check_icu.mjs runs in CI. Server messages get the checks mmgotool i18n verify
-// makes per string, so that a translation fails here, key by key, before its
-// catalog is written.
+// ICU messages, the webapp's and any other surface whose format is icu, go
+// through webapp/channels/scripts/icu_rules.mjs, the same code check_icu.mjs runs
+// in CI. Go messages, the server's, get the checks mmgotool i18n verify makes per
+// string, so that a translation fails here, key by key, before its catalog is
+// written.
 //
 // New work is held to more than the catalogs as they stand. Every finding has a
 // severity:
@@ -19,7 +20,7 @@ import fs from 'fs';
 import path from 'path';
 import {fileURLToPath, pathToFileURL} from 'url';
 
-import {flatten} from './catalogs.mjs';
+import {flatten, formatOf} from './catalogs.mjs';
 import {droppedNames, PLACEHOLDER} from './glossary.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -70,7 +71,7 @@ function literalText(ast, out = []) {
 
 function proseOf(value, surface) {
     let text;
-    if (surface === 'webapp') {
+    if (formatOf(surface) === 'icu') {
         try {
             text = literalText(icu.parse(value, icu.PARSE_OPTIONS)).join(' ').replaceAll(`${PLACEHOLDER} `, PLACEHOLDER);
         } catch {
@@ -235,10 +236,11 @@ function pathFindings(item, value, labels) {
  * names should use. Returns findings of {rule, severity, message}.
  */
 export function checkTranslation({item, value, locale, surface, glossary, style = null, labels = null}) {
-    const isPluralMap = surface === 'server' && value && typeof value === 'object' && !Array.isArray(value) &&
+    const isGo = formatOf(surface) === 'go';
+    const isPluralMap = isGo && value && typeof value === 'object' && !Array.isArray(value) &&
         Object.values(value).every((form) => typeof form === 'string');
     if (typeof value !== 'string' && !isPluralMap) {
-        return [finding('type', 'error', surface === 'server' ? 'not a string or a map of plural forms' : 'not a string')];
+        return [finding('type', 'error', isGo ? 'not a string or a map of plural forms' : 'not a string')];
     }
     if (flatten(value).trim() === '' || (isPluralMap && Object.values(value).some((f) => f.trim() === ''))) {
         return [finding('empty', 'error', 'empty')];
@@ -249,7 +251,9 @@ export function checkTranslation({item, value, locale, surface, glossary, style 
     if ((/[\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/).test(flatten(value))) {
         out.push(finding('encoding', 'error', 'contains a replacement character (U+FFFD) or a control character, the mark of text that went through the wrong encoding'));
     }
-    if (surface === 'webapp') {
+    if (isGo) {
+        out.push(...checkServer(item, value, locale));
+    } else {
         let source;
         try {
             source = sourceFor(item.english);
@@ -259,8 +263,6 @@ export function checkTranslation({item, value, locale, surface, glossary, style 
         for (const f of checkMessage(source, value, locale)) {
             out.push({...f, severity: WEBAPP_SEVERITY[f.rule] || f.severity});
         }
-    } else {
-        out.push(...checkServer(item, value, locale));
     }
     out.push(...softChecks(item, value, locale, surface, glossary, style));
     out.push(...pathFindings(item, value, labels));
@@ -268,16 +270,20 @@ export function checkTranslation({item, value, locale, surface, glossary, style 
 }
 
 /**
- * Defects in an existing translation that a run may repair: a webapp plural
- * missing a form its locale uses, and the wrong form of address.
+ * Defects in an existing translation that a run may repair: one that breaks
+ * the message, such as an invented or dropped variable or a message that does
+ * not parse, an ICU plural missing a form its locale uses, and the wrong form
+ * of address. The monorepo's checkers keep its catalogs free of the first kind,
+ * so there they are only ever the other two.
  */
 export function repairProblems({english, value, locale, surface, style}) {
     const problems = [];
-    if (surface === 'webapp') {
-        try {
-            problems.push(...checkMessage(sourceFor(english), value, locale).filter((f) => f.rule === 'plural-category').map((f) => f.message));
-        } catch {
-            return [];
+    if (typeof value === 'string' || formatOf(surface) === 'go') {
+        const item = {english, description: ''};
+        for (const f of checkTranslation({item, value, locale, surface, glossary: [], style: null})) {
+            if (f.severity === 'error' && f.rule !== 'identical-to-english' && f.rule !== 'plural-unused-category' && f.rule !== 'source') {
+                problems.push(f.message);
+            }
         }
     }
     problems.push(...addressFindings(value, locale, surface, style).map((f) => f.message));

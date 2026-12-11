@@ -2,14 +2,30 @@
 // See LICENSE.txt for license information.
 
 // i18n/glossary/: en.json is the term inventory, and <locale>.json holds each
-// term's target in that locale. See i18n/glossary/README.md.
+// term's target in that locale. See i18n/glossary/README.md. The core project's
+// glossary applies to every project; another project's own i18n/glossary/, if
+// it has one, adds the terms only it uses.
 //
 // i18n/style.json: how each locale's catalogs address the user, formally or
 // informally (address), the pronouns that say so (use), and the pronouns that
 // would mean the other (avoid). matchCase matches avoid only as written, for a
 // formal pronoun that is an ordinary one capitalized: German "Sie" is "you",
-// "sie" is "she" or "they".
-import {flatten, GLOSSARY_DIR, STYLE} from './catalogs.mjs';
+// "sie" is "she" or "they". Only the core project has one, and it applies to
+// every project.
+import {flatten, GLOSSARY_DIR, PROJECT, STYLE, TOOLKIT_ROOT} from './catalogs.mjs';
+import {workingTree} from './repo.mjs';
+
+// Where the shared glossary and style.json are read: tree itself in the core
+// project, so a run there is judged by them as of its base, and otherwise the
+// monorepo these scripts are in, as it stands.
+let toolkit;
+export function coreTree(tree) {
+    if (PROJECT.core) {
+        return tree;
+    }
+    toolkit ||= workingTree(TOOLKIT_ROOT);
+    return toolkit;
+}
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -30,7 +46,7 @@ function parseObject(text, file) {
     return body;
 }
 
-export function readGlossary(tree, locale) {
+function readTerms(tree, locale) {
     const read = (name) => {
         const file = `${GLOSSARY_DIR}/${name}.json`;
         const text = tree.read(file);
@@ -50,6 +66,12 @@ export function readGlossary(tree, locale) {
         // capitalizes at the start of a sentence and in title case.
         patterns: [term, ...(entry.aliases || [])].map((form) => ({form, re: wordPattern(form, entry.doNotTranslate ? '' : 'i')})),
     }));
+}
+
+/** The core glossary's terms, then the project's own, with locale's targets. */
+export function readGlossary(tree, locale) {
+    const core = readTerms(coreTree(tree), locale);
+    return PROJECT.core ? core : [...core, ...readTerms(tree, locale)];
 }
 
 /**
@@ -90,7 +112,7 @@ export const PLACEHOLDER = '\uE000';
  * The rules put PLACEHOLDER where a placeholder was.
  */
 export function readStyle(tree, locale) {
-    const text = tree.read(STYLE);
+    const text = coreTree(tree).read(STYLE);
     const entry = text === null ? null : parseObject(text, STYLE)[locale];
     if (!entry) {
         return null;

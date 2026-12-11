@@ -9,6 +9,8 @@ import path from 'node:path';
 import {afterEach, beforeEach, describe, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
+import {writeConfig} from './lib/fixture.mjs';
+
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fill_empty_descriptions.mjs');
 const json = (body) => JSON.stringify(body, null, 2) + '\n';
 
@@ -24,6 +26,7 @@ describe('fill_empty_descriptions.mjs', () => {
 
     beforeEach(() => {
         root = fs.mkdtempSync(path.join(os.tmpdir(), 'fill-descriptions-'));
+        writeConfig(root);
         fs.mkdirSync(path.dirname(webapp()), {recursive: true});
         fs.mkdirSync(path.dirname(server()), {recursive: true});
         fs.writeFileSync(webapp(), json({

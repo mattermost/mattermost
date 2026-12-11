@@ -136,6 +136,7 @@ holds the locale's whole plan in the same shape, for reference:
   "base": "<commit>",
   "slice": "3 of 12",
   "answers": "translations/ru/r1-03.json",
+  "catalogs": {"webapp": "<path>/webapp/channels/src/i18n/ru.json", "server": "<path>/server/i18n/ru.json"},
   "language": {
     "direction": "ltr",
     "script": "Cyrl",
@@ -155,6 +156,15 @@ holds the locale's whole plan in the same shape, for reference:
 A field with nothing in it is left out: `terms`, `siblings` and `labels` on an item, a
 surface with no items, and `address` for a locale `style.json` has no entry for.
 
+The surfaces are this repository's `webapp` and `server`, or, in a run for
+another project, the surfaces its `i18n/config.json` names, such as desktop's
+`app`. Each is written in the format of one of these two: an `icu` surface
+like the webapp, a `go` surface like the server, and `pluralForms` gives each
+surface's forms in its format. `catalogs` is the locale's catalog for each
+surface, the one to match. On a surface whose keys are hashes, each item also
+has `source`, the file that shows it, and its `siblings` are the other strings
+of that file.
+
 Each item has a `kind`:
 
 - **`new`**: nothing to start from.
@@ -170,8 +180,9 @@ Each item has a `kind`:
   - with `sameAs`, another key's that translates the identical English. Its
     description is in `previous`: the same English can mean different things.
 - **`repair`**: an existing translation that breaks a rule, listed in
-  `problems`: a webapp plural missing a form the locale uses, or the wrong form
-  of address. It is your judgement call. A missing plural form is a real bug:
+  `problems`: a broken message, such as a dropped or invented variable, an ICU
+  plural missing a form the locale uses, or the wrong form of address. It is
+  your judgement call. A broken message or a missing plural form is a real bug:
   fix it. A pronoun inside a quotation, or a register the surrounding strings
   share, can be right: return the translation unchanged, and nothing is done.
   An unchanged repair is not checked against the rules. While you are in the
@@ -191,13 +202,16 @@ the product already says.
 `labels` is for a string that points the user through the UI, as in "Settings >
 Display > Rich text editing". For each step it gives the locale's translations
 of the webapp labels with that English, such as `user.settings.modal.display`
-for "Display". The path only works if each step reads as the label the user
-sees, so use one of them, inflected if the sentence needs it, rather than
-translating the step afresh. Where a step's English is several labels, pick
-the one the description or the rest of the path points to. If the label itself
-is wrong, such as a verb where the tab names a noun, write the path with the
-right word, acknowledge the `ui-path` finding, and report the label in a
-`catalog` note.
+for "Display". In another project, such as the desktop app or a plugin, they
+are its own labels first, then the webapp's, whose keys start with
+`mattermost:`; where the project has several surfaces, its own keys start with
+their surface's name, such as `standalone:`. The path only works if each step
+reads as the label the user sees, so use one of them, inflected if the
+sentence needs it, rather than translating the step afresh. Where a step's
+English is several labels, pick the one the description or the rest of the
+path points to. If the label itself is wrong, such as a verb where the tab
+names a noun, write the path with the right word, acknowledge the `ui-path`
+finding, and report the label in a `catalog` note.
 
 The answers go in `translations/<locale>/`, one file per slice, named by the
 slice, so several translators can work on one locale side by side. Each file
@@ -212,7 +226,9 @@ answers some of the worklist:
 }
 ```
 
-A file answers only worklist items, and no item is answered in two files.
+Its top-level fields are the worklist's surfaces, plus `acknowledge` and
+`notes`. A file answers only worklist items, and no item is answered in two
+files.
 `acknowledge` refers to items the same file answers. Acknowledge only a
 finding validation reports: an acknowledgment with nothing to acknowledge is an
 error. `notes` can refer to any item in the locale's worklist, answered or not:
@@ -251,9 +267,12 @@ renames carry their translations.
 ## The rules
 
 Every translation a run writes, and every translation any PR adds or changes,
-is checked by `i18n/scripts/lib/rules.mjs`. The webapp's per-message rules are
-`webapp/channels/scripts/icu_rules.mjs`, the code `check_icu.mjs` runs in CI.
-The server's mirror `mmgotool i18n verify` string by string.
+is checked by `i18n/scripts/lib/rules.mjs`, in this repository and in every
+other project the pipeline translates. The per-message rules for an ICU
+surface, such as the webapp, are `webapp/channels/scripts/icu_rules.mjs`, the
+code `check_icu.mjs` runs in CI. Those for a Go surface, such as the server,
+mirror `mmgotool i18n verify` string by string. Below, "webapp" and "server"
+stand for any ICU and any Go surface.
 
 **Errors** never land:
 

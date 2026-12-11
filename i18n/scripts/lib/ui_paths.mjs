@@ -9,9 +9,94 @@
 // A step is matched to a label by its English, ignoring case: "Display" to
 // user.settings.modal.display, and to every other key whose English is
 // "Display". Any of their translations will do; where none appears, either the
-// path or the label is wrong. Server strings name webapp screens too, so labels
-// always come from the webapp's catalogs.
-import {catalogPath, flatten, isBlank, parseCatalog, readSource} from './catalogs.mjs';
+// path or the label is wrong. Server strings name webapp screens too, so in the
+// monorepo labels come from the webapp's catalogs. Another project's paths name
+// its own screens and the webapp's, "System Console > Plugins", so its labels
+// come from its ICU catalogs and, where the monorepo checkout holds them, the
+// webapp's, whose keys are given a CORE prefix.
+import fs from 'fs';
+import path from 'path';
+
+import {PROJECT, SURFACES, TOOLKIT_ROOT, catalogPath, flatten, formatOf, isBlank, parseCatalog, readConfig, readSource} from './catalogs.mjs';
+
+export const CORE = 'mattermost:';
+
+// The surfaces of the project whose catalogs hold its labels.
+const labelSurfaces = () => (PROJECT.core ? ['webapp'] : Object.keys(SURFACES).filter((s) => formatOf(s) === 'icu'));
+
+// A label's key. Two surfaces can share a key, as hashed ids do, and translate
+// it apart, so where there are several each key names its surface.
+const labelKey = (surface, k) => (labelSurfaces().length > 1 ? `${surface}:${k}` : k);
+
+/** The answers a run gives for the label surfaces, as one {key: translation}. */
+export function labelAnswers(payload) {
+    return Object.fromEntries(labelSurfaces().flatMap((s) => Object.entries(payload?.[s] && typeof payload[s] === 'object' ? payload[s] : {}).map(([k, v]) => [labelKey(s, k), v])));
+}
+
+// The monorepo's webapp catalogs, read from the checkout the scripts run from,
+// for a project other than the monorepo: {dir, files}, or null where the
+// checkout leaves them out.
+let coreWebapp;
+function coreWebappCatalogs() {
+    if (coreWebapp === undefined) {
+        coreWebapp = null;
+        if (!PROJECT.core) {
+            try {
+                const {dir, files} = readConfig(TOOLKIT_ROOT).surfaces.webapp;
+                if (fs.existsSync(path.join(TOOLKIT_ROOT, dir, 'en.json'))) {
+                    coreWebapp = {dir: path.join(TOOLKIT_ROOT, dir), files};
+                }
+            } catch {
+                // No monorepo config beside the scripts: the project's own labels only.
+            }
+        }
+    }
+    return coreWebapp;
+}
+
+const readCore = (file) => {
+    try {
+        return JSON.parse(fs.readFileSync(path.join(coreWebappCatalogs().dir, file), 'utf8'));
+    } catch {
+        return null;
+    }
+};
+
+// key -> English for every label source, the project's own first, so that
+// where it and the webapp agree a hint names the project's key.
+function labelSources(tree) {
+    const out = new Map();
+    for (const surface of labelSurfaces()) {
+        for (const [k, {english}] of readSource(tree, surface)) {
+            out.set(labelKey(surface, k), english);
+        }
+    }
+    const core = coreWebappCatalogs();
+    if (core) {
+        for (const [k, v] of Object.entries(readCore('en.json') || {})) {
+            out.set(CORE + k, typeof v === 'string' ? v : v?.defaultMessage);
+        }
+    }
+    return out;
+}
+
+// key -> translation for every label source, in locale.
+function labelCatalog(tree, locale) {
+    const out = new Map();
+    const core = coreWebappCatalogs();
+    if (core) {
+        for (const [k, v] of Object.entries(readCore(`${core.files[locale] || locale}.json`) || {})) {
+            out.set(CORE + k, v);
+        }
+    }
+    for (const surface of labelSurfaces()) {
+        const text = tree.read(catalogPath(surface, locale));
+        for (const [k, v] of text === null ? [] : parseCatalog(text, surface).map) {
+            out.set(labelKey(surface, k), v);
+        }
+    }
+    return out;
+}
 
 // " > " is how the English writes a path; "→", "->" and "›" turn up too.
 const SEPARATOR = /\s+(?:>|→|->|›)\s+/u;
@@ -33,15 +118,15 @@ const labelText = (text) => normal(text.trim().replace(/(?:\.\.\.|…|:|：)$/u,
 const indexes = new WeakMap();
 
 /**
- * The webapp's labels: normalized English -> [key, ...], for every message that
- * is only a few words of plain text.
+ * The labels: normalized English -> [key, ...], for every message that is only
+ * a few words of plain text.
  */
 export function labelIndex(tree) {
     if (indexes.has(tree)) {
         return indexes.get(tree);
     }
     const index = new Map();
-    for (const [k, {english}] of readSource(tree, 'webapp')) {
+    for (const [k, english] of labelSources(tree)) {
         if (typeof english !== 'string' || (/[{}<>]/).test(english) || (/[.!?]\s/).test(english)) {
             continue;
         }
@@ -184,21 +269,21 @@ function borders({text, end}, label) {
 }
 
 /**
- * A locale's webapp labels, read from tree's catalog, with answers, {key:
- * translation}, in place of the catalog's own: a run that corrects a label
+ * A locale's labels, read from tree's catalogs, with answers, {key:
+ * translation}, in place of the catalogs' own: a run that corrects a label
  * checks its paths against the correction.
  */
 export class Labels {
     constructor(tree, locale, answers = {}) {
         this.index = labelIndex(tree);
-        const text = tree.read(catalogPath('webapp', locale));
-        this.catalog = text === null ? new Map() : parseCatalog(text, 'webapp').map;
+        this.catalog = labelCatalog(tree, locale);
         for (const [k, v] of Object.entries(answers && typeof answers === 'object' ? answers : {})) {
             this.catalog.set(k, v);
         }
     }
 
-    // [[translation, [key, ...]], ...] for keys, the most used first.
+    // [[translation, [key, ...]], ...] for keys: the project's own labels
+    // first, then the most used.
     translations(keys) {
         const byText = new Map();
         for (const k of keys) {
@@ -207,13 +292,14 @@ export class Labels {
                 byText.set(value.trim(), [...(byText.get(value.trim()) || []), k]);
             }
         }
-        return [...byText].sort((a, b) => b[1].length - a[1].length);
+        const core = ([, ks]) => ks.every((k) => k.startsWith(CORE));
+        return [...byText].sort((a, b) => core(a) - core(b) || b[1].length - a[1].length);
     }
 
     /**
      * The steps of english's paths the locale has labels for, as {step,
      * labels: {key: translation}}: one key for each distinct translation, the
-     * most used first.
+     * project's own first, then the most used.
      */
     of(english) {
         return pathSteps(english, this.index).

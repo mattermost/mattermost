@@ -9,6 +9,8 @@ import path from 'node:path';
 import {afterEach, beforeEach, describe, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
+import {writeConfig} from './lib/fixture.mjs';
+
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'find_empty_descriptions.mjs');
 const json = (body) => JSON.stringify(body, null, 2) + '\n';
 
@@ -21,6 +23,7 @@ describe('find_empty_descriptions.mjs', () => {
 
     beforeEach(() => {
         root = fs.mkdtempSync(path.join(os.tmpdir(), 'find-descriptions-'));
+        writeConfig(root);
         fs.mkdirSync(path.dirname(webapp()), {recursive: true});
         fs.mkdirSync(path.dirname(server()), {recursive: true});
         fs.writeFileSync(webapp(), json({
@@ -62,7 +65,7 @@ describe('find_empty_descriptions.mjs', () => {
         git('add', '-A');
         git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'A');
         const A = git('rev-parse', 'HEAD');
-        fs.mkdirSync(path.join(root, 'i18n'));
+        fs.mkdirSync(path.join(root, 'i18n'), {recursive: true});
         fs.writeFileSync(path.join(root, 'i18n/baseline.json'), json({webapp: {de: A}, server: {de: A}}));
         fs.writeFileSync(webapp(), json({
             'app.remove_member': {defaultMessage: 'Remove member', description: ''},
@@ -75,6 +78,25 @@ describe('find_empty_descriptions.mjs', () => {
         assert.deepEqual(found().webapp, {
             'app.remove_member': {english: 'Remove member', suggested: {description: 'Button that removes a member from the channel', from: 'app.old'}},
             'policy.cancel': {english: 'Cancel'},
+        });
+    });
+
+    test('suggests a description offered with --suggest only while the English is what it was written for', () => {
+        fs.writeFileSync(webapp(), json({
+            'app.plain': {defaultMessage: 'OK', description: ''},
+            'app.reworded': {defaultMessage: 'Save the changes', description: ''},
+        }));
+        fs.writeFileSync(path.join(root, 'earlier.json'), JSON.stringify({
+            webapp: {
+                'app.plain': {english: 'OK', description: 'Button that closes the dialog'},
+                'app.reworded': {english: 'Save changes', description: 'Button that saves the form'},
+            },
+        }));
+        const r = spawnSync(process.execPath, [script, 'run', '--suggest', 'earlier.json'], {cwd: root, encoding: 'utf8'});
+        assert.equal(r.status, 0, r.stderr);
+        assert.deepEqual(found().webapp, {
+            'app.plain': {english: 'OK', suggested: {description: 'Button that closes the dialog', from: 'app.plain'}},
+            'app.reworded': {english: 'Save the changes'},
         });
     });
 });

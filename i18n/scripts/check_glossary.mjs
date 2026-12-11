@@ -6,7 +6,11 @@
 //
 //   node i18n/scripts/check_glossary.mjs
 //
-// Run from the repository root. Exits 1 on any problem:
+// Run from the root of the repository being checked. In the monorepo, which
+// holds the core glossary and style.json, it checks both. In another project,
+// it checks the project's own glossary, if it has one, and that the project's
+// catalogs are for exactly the locales the monorepo's are, since every project
+// ships the same languages. Exits 1 on any problem:
 //
 //   - every file is canonical JSON: 2-space indent, trailing newline
 //   - en.json entries hold definition, partOfSpeech and doNotTranslate, and
@@ -14,14 +18,20 @@
 //   - partOfSpeech is noun, verb, adjective or noun/verb
 //   - commonWord appears only on a doNotTranslate term
 //   - no form, term or alias, belongs to two terms
+//   - every catalog is named by a locale, or mapped to one in i18n/config.json
 //   - there is a <locale>.json for exactly the locales with catalogs, with the
 //     same keys as en.json in the same order
 //   - each holds a non-empty target, and optionally a note; a doNotTranslate
 //     term's target is the term itself
+//   - a project's own glossary has no form that is a form of a core term, in
+//     any case
 //   - style.json entries are for locales with catalogs, and hold address
 //     (formal or informal), use and avoid, and optionally matchCase and
 //     skipSentenceStart; no word is in both use and avoid
-import {GLOSSARY_DIR, localesOf, STYLE, SURFACES} from './lib/catalogs.mjs';
+import './lib/select_project.mjs';
+
+import {CONFIG, GLOSSARY_DIR, localesOf, PROJECT, STYLE, strayFiles, SURFACES} from './lib/catalogs.mjs';
+import {coreTree} from './lib/glossary.mjs';
 import {workingTree} from './lib/repo.mjs';
 
 const EN_FIELDS = new Set(['definition', 'partOfSpeech', 'doNotTranslate', 'aliases', 'commonWord']);
@@ -30,7 +40,7 @@ const PARTS_OF_SPEECH = new Set(['noun', 'verb', 'adjective', 'noun/verb']);
 const LOCALE_FIELDS = new Set(['target', 'note']);
 const STYLE_FIELDS = new Set(['address', 'use', 'avoid', 'matchCase', 'skipSentenceStart']);
 
-const tree = workingTree(process.cwd());
+const tree = workingTree(PROJECT.root);
 const problems = [];
 const problem = (file, message) => problems.push(`${file}: ${message}`);
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
@@ -58,11 +68,50 @@ function load(file) {
     return body;
 }
 
+const catalogLocales = new Set(Object.keys(SURFACES).flatMap((surface) => localesOf(tree, surface)));
+const listLocales = (t) => new Set(t.list(GLOSSARY_DIR).filter((f) => f.endsWith('.json') && f !== 'en.json').map((f) => f.slice(0, -'.json'.length)));
+
+for (const surface of Object.keys(SURFACES)) {
+    for (const file of strayFiles(tree, surface)) {
+        problem(file, `not a locale; name it a locale tag, or map the tag to it in ${CONFIG} "files"`);
+    }
+}
+
+// Every project ships the monorepo's languages: the core glossary has a file
+// for each of them.
+if (!PROJECT.core) {
+    const core = listLocales(coreTree(tree));
+    for (const surface of Object.keys(SURFACES)) {
+        const have = new Set(localesOf(tree, surface));
+        const missing = [...core].filter((l) => !have.has(l));
+        const extra = [...have].filter((l) => !core.has(l));
+        if (missing.length || extra.length) {
+            problems.push(`${SURFACES[surface].dir}: the monorepo ships ${[...core].sort().join(', ')}${missing.length ? `; missing ${missing.join(', ')}` : ''}${extra.length ? `; not shipped by the monorepo: ${extra.join(', ')}` : ''}`);
+        }
+    }
+}
+
 const enFile = `${GLOSSARY_DIR}/en.json`;
 const en = load(enFile);
 if (!en) {
-    console.error(`${enFile} is missing or unreadable`);
-    process.exit(1);
+    if (PROJECT.core || problems.length) {
+        console.error(PROJECT.core ? `${enFile} is missing or unreadable` : problems.join('\n'));
+        process.exit(1);
+    }
+    console.log('no glossary of its own; the core glossary applies');
+    process.exit(0);
+}
+
+// A project's terms are read after the core's, so one that shares a form with
+// a core term would quietly give a string two targets.
+const coreForms = new Map();
+if (!PROJECT.core) {
+    const text = coreTree(tree).read(enFile);
+    for (const [term, entry] of Object.entries(text ? JSON.parse(text) : {})) {
+        for (const form of [term, ...(entry.aliases || [])]) {
+            coreForms.set(form.toLowerCase(), term);
+        }
+    }
 }
 
 const owner = new Map();
@@ -101,6 +150,9 @@ for (const [term, entry] of Object.entries(en)) {
         problems.push(`${where}: aliases is not a non-empty list of non-empty strings`);
     }
     for (const form of [term, ...(isTextList(entry.aliases) ? entry.aliases : [])]) {
+        if (coreForms.has(form.toLowerCase())) {
+            problems.push(`${where}: "${form}" is a form of the core glossary's "${coreForms.get(form.toLowerCase())}"`);
+        }
         if (owner.has(form) && owner.get(form) !== term) {
             problems.push(`${where}: "${form}" is also "${owner.get(form)}"`);
         } else if (owner.has(form)) {
@@ -110,8 +162,7 @@ for (const [term, entry] of Object.entries(en)) {
     }
 }
 
-const catalogLocales = new Set(Object.keys(SURFACES).flatMap((surface) => localesOf(tree, surface)));
-const glossaryLocales = new Set(tree.list(GLOSSARY_DIR).filter((f) => f.endsWith('.json') && f !== 'en.json').map((f) => f.slice(0, -'.json'.length)));
+const glossaryLocales = listLocales(tree);
 for (const locale of catalogLocales) {
     if (!glossaryLocales.has(locale)) {
         problem(`${GLOSSARY_DIR}/${locale}.json`, 'missing; every locale with a catalog has one');
@@ -162,7 +213,7 @@ for (const locale of [...glossaryLocales].sort()) {
     }
 }
 
-const style = load(STYLE) || {};
+const style = (PROJECT.core && load(STYLE)) || {};
 for (const [locale, entry] of Object.entries(style)) {
     const where = `${STYLE}: ${locale}`;
     if (!catalogLocales.has(locale)) {
