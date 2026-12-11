@@ -6,6 +6,7 @@ package model
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"math"
 	"strings"
 	"testing"
@@ -2381,9 +2382,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			},
 		},
 	}
-	for key, def := range testDefs {
-		systemSettingDefinitions[key] = def
-	}
+	maps.Copy(systemSettingDefinitions, testDefs)
 	t.Cleanup(func() {
 		for key := range testDefs {
 			delete(systemSettingDefinitions, key)
