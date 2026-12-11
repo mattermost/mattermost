@@ -879,3 +879,44 @@ describe('Menu — compass surface and above-trigger margin', () => {
         expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
 });
+
+describe('Menu — submenu keyboard navigation', () => {
+    test('a letter typed in a submenu moves focus within the submenu, not the parent menu', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'submenu-keys-button',
+                    'aria-label': 'submenu keys button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'submenu-keys-menu',
+                    'aria-label': 'submenu keys menu',
+                }}
+            >
+                <MenuItem labels={<span>{'Mute'}</span>}/>
+                <SubMenu
+                    id='submenu-keys-trigger'
+                    menuId='submenu-keys-submenu'
+                    labels={<span>{'Move to'}</span>}
+                >
+                    <MenuItem labels={<span>{'Favorites'}</span>}/>
+                    <MenuItem labels={<span>{'New Category'}</span>}/>
+                </SubMenu>
+                <MenuItem labels={<span>{'Notification Preferences'}</span>}/>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('submenu keys button'));
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Mute'})).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Favorites'})).toHaveFocus());
+
+        await userEvent.keyboard('n');
+        expect(screen.getByRole('menuitem', {name: 'New Category'})).toHaveFocus();
+
+        await userEvent.keyboard('{End}{Home}');
+        expect(screen.getByRole('menuitem', {name: 'Favorites'})).toHaveFocus();
+    });
+});
