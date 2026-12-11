@@ -34,6 +34,30 @@ var (
 	wildCardRegex      = regexp.MustCompile(`\*($| )`)
 )
 
+// postSearchTextExpr is the text database search matches a post against: the
+// message body plus incoming-webhook attachment titles. Attachment titles render
+// on the post but live in Props, so matching Message alone never found them.
+//
+// The two are concatenated into a single tsvector rather than matched as two OR'd
+// conditions because excluded terms are folded into the tsquery as `&!(...)`: with
+// two conditions, a post whose Message satisfies the negation matches even when the
+// excluded term does appear in its attachment title.
+//
+// Both COALESCEs matter: Message and Props are each nullable, and concatenating a
+// NULL nulls out the whole expression. An attachment-only post (no message body, as
+// incoming webhooks commonly send) would otherwise stay unsearchable.
+//
+// LEFT bounds the Props contribution. Props may hold up to PostPropsMaxRunes of text,
+// which is far more than a tsvector can represent: without the bound, a post whose
+// attachment titles are large but still within that limit makes to_tsvector raise
+// "string is too long for tsvector", failing the INSERT and so the post itself. The
+// bound is generous for real titles, and Message keeps its existing exposure rather
+// than gaining a new truncation point.
+//
+// Must stay textually in sync with idx_posts_search_txt (migration 000247), as
+// Postgres only uses an expression index when the query expression matches it.
+const postSearchTextExpr = `(COALESCE(Message, '') || ' ' || LEFT(COALESCE(jsonb_path_query_array(Props, '$.attachments[*].title')::text, ''), 65536))`
+
 func membershipSystemPostTypesSQLList() string {
 	types := model.MembershipSystemPostTypes()
 	quoted := make([]string, len(types))
@@ -2373,7 +2397,7 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 	terms := params.Terms
 	excludedTerms := params.ExcludedTerms
 
-	searchType := "Message"
+	searchType := postSearchTextExpr
 	if params.IsHashtag {
 		searchType = "Hashtags"
 		for term := range strings.SplitSeq(terms, " ") {

@@ -51,6 +51,11 @@ var searchPostStoreTests = []searchTest{
 		Tags: []string{EnginePostgres, EngineElasticSearch},
 	},
 	{
+		Name: "Should be able to search posts by incoming-webhook attachment title",
+		Fn:   testSearchPostsByAttachmentTitle,
+		Tags: []string{EnginePostgres},
+	},
+	{
 		Name: "Should be able to search for non-latin words",
 		Fn:   testSearchNonLatinWords,
 		Tags: []string{EngineElasticSearch},
@@ -552,6 +557,80 @@ func testSearchMarkdownUnderscores(t *testing.T, th *SearchTestHelper) {
 
 		require.Len(t, results.Posts, 1)
 		th.checkPostInSearchResults(t, p1.Id, results.Posts)
+	})
+}
+
+// Attachment titles render on the post but live in Props, so database search did not
+// match them (MM-58198). Postgres only: Elasticsearch indexes every attachment field
+// via model.Post.AllStrings, so it does not share the scope asserted here.
+func testSearchPostsByAttachmentTitle(t *testing.T, th *SearchTestHelper) {
+	p1 := th.createPostModel(th.User.Id, th.ChannelBasic.Id, "bodyvaluealpha", "", model.PostTypeDefault, 1000000, false)
+	p1.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{
+		{Title: "titlevaluebravo", Text: "textvaluecharlie"},
+	})
+	p1, err := th.Store.Post().Save(th.Context, p1)
+	require.NoError(t, err)
+
+	p2, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "plainpostdelta", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+
+	// Incoming webhooks commonly post an attachment with no message body at all.
+	p3 := th.createPostModel(th.User.Id, th.ChannelBasic.Id, "", "", model.PostTypeDefault, 1000000, false)
+	p3.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{{Title: "titlevalueecho"}})
+	p3, err = th.Store.Post().Save(th.Context, p3)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+
+	t.Run("Should find a post by its attachment title", func(t *testing.T) {
+		params := &model.SearchParams{Terms: "titlevaluebravo"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+
+		require.Len(t, results.Posts, 1)
+		th.checkPostInSearchResults(t, p1.Id, results.Posts)
+	})
+
+	t.Run("Should find the same post by its message body", func(t *testing.T) {
+		params := &model.SearchParams{Terms: "bodyvaluealpha"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+
+		require.Len(t, results.Posts, 1)
+		th.checkPostInSearchResults(t, p1.Id, results.Posts)
+	})
+
+	t.Run("Should still find a post that has no attachments", func(t *testing.T) {
+		params := &model.SearchParams{Terms: "plainpostdelta"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+
+		require.Len(t, results.Posts, 1)
+		th.checkPostInSearchResults(t, p2.Id, results.Posts)
+	})
+
+	t.Run("Should exclude a post when the excluded term is in its attachment title", func(t *testing.T) {
+		params := &model.SearchParams{Terms: "bodyvaluealpha", ExcludedTerms: "titlevaluebravo"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+
+		require.Len(t, results.Posts, 0)
+	})
+
+	t.Run("Should find an attachment-only post with no message body", func(t *testing.T) {
+		params := &model.SearchParams{Terms: "titlevalueecho"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+
+		require.Len(t, results.Posts, 1)
+		th.checkPostInSearchResults(t, p3.Id, results.Posts)
+	})
+
+	t.Run("Should not match attachment text, which stays out of scope", func(t *testing.T) {
+		params := &model.SearchParams{Terms: "textvaluecharlie"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+
+		require.Len(t, results.Posts, 0)
 	})
 }
 
