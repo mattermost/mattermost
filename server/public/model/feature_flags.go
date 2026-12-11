@@ -90,6 +90,14 @@ type FeatureFlags struct {
 	// before it is parsed.
 	SamlResponseXMLLimits bool
 
+	// FEATURE_FLAG_REMOVAL: WebSocketFrameLimits - Remove this kill switch once
+	// the bound on websocket request frames is proven in production (MM-72315).
+	// When on, a websocket request whose nesting depth or value count exceeds the
+	// limits for its connection is rejected before it is decoded, msgpack
+	// extension values are rejected, and frames from unauthenticated connections
+	// are not passed to plugins.
+	WebSocketFrameLimits bool
+
 	// FEATURE_FLAG_REMOVAL: ContentTypeHeaderLimit - Remove this kill switch once
 	// the bound on the Content-Type header is proven in production (MM-72884).
 	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
@@ -128,6 +136,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnforceLogPathRoot = false
 
 	f.SamlResponseXMLLimits = true
+
+	f.WebSocketFrameLimits = true
 
 	f.ContentTypeHeaderLimit = true
 }
