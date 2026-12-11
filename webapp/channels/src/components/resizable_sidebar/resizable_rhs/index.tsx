@@ -7,9 +7,8 @@ import {useSelector} from 'react-redux';
 
 import {getIsRhsExpanded, getRhsSize} from 'selectors/rhs';
 
-import {CssVarKeyForResizable, RHS_MIN_MAX_WIDTH, ResizeDirection} from '../constants';
+import {CssVarKeyForResizable, RHS_MIN_MAX_WIDTH, ResizeDirection, SidebarSize} from '../constants';
 import ResizableDivider from '../resizable_divider';
-import {shouldRhsOverlapChannelView} from '../utils';
 
 interface Props extends HTMLAttributes<'div'> {
     children: React.ReactNode;
@@ -36,18 +35,11 @@ function ResizableRhs({
 
     const defaultWidth = RHS_MIN_MAX_WIDTH[rhsSize].default;
 
-    const shouldRhsOverlap = shouldRhsOverlapChannelView(rhsSize);
+    // The RHS has a fixed width at this size so that it never covers the center channel
+    const isResizeDisabled = isRhsExpanded || rhsSize === SidebarSize.MEDIUM;
 
     const handleResize = (_: number, cssVarProp: string, cssVarValue: string) => {
-        const rightWidthHolderRefElement = rightWidthHolderRef.current;
-
-        if (!rightWidthHolderRefElement) {
-            return;
-        }
-
-        if (!shouldRhsOverlap) {
-            rightWidthHolderRefElement.style.setProperty(cssVarProp, cssVarValue);
-        }
+        rightWidthHolderRef.current?.style.setProperty(cssVarProp, cssVarValue);
     };
 
     const handleResizeEnd = (_: number, cssVarProp: string) => {
@@ -104,7 +96,7 @@ function ResizableRhs({
                 globalCssVar={CssVarKeyForResizable.RHS}
                 defaultWidth={defaultWidth}
                 dir={ResizeDirection.RIGHT}
-                disabled={isRhsExpanded}
+                disabled={isResizeDisabled}
                 containerRef={containerRef}
                 onResize={handleResize}
                 onResizeEnd={handleResizeEnd}
