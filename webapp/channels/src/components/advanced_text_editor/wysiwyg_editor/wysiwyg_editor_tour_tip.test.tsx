@@ -71,4 +71,53 @@ describe('WysiwygEditorTourTip', () => {
             {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
         ]);
     });
+
+    it('shows Done on the last series step and only marks the tip seen', async () => {
+        renderWithContext(
+            <WysiwygEditorTourTip
+                anchorId='plus-1'
+                series={{
+                    tourSteps: {plus: 0, wysiwyg: 1, FINISHED: 999},
+                    step: 1,
+                    singleTip: false,
+                    isLastStep: true,
+                    startOpen: true,
+                }}
+            />,
+            makeState(),
+        );
+
+        expect(screen.getByText('Try the rich text editor')).toBeInTheDocument();
+        expect(document.getElementById('tipNextButton')).toHaveTextContent('Done');
+
+        await userEvent.click(document.getElementById('tipNextButton')!);
+        expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
+            {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
+        ]);
+    });
+
+    it('shows Next mid-series without enabling rich text', async () => {
+        const onAdvance = jest.fn();
+        renderWithContext(
+            <WysiwygEditorTourTip
+                anchorId='plus-1'
+                series={{
+                    tourSteps: {plus: 0, wysiwyg: 1, burn: 2, FINISHED: 999},
+                    step: 1,
+                    singleTip: false,
+                    isLastStep: false,
+                    startOpen: true,
+                    onAdvance,
+                }}
+            />,
+            makeState(),
+        );
+
+        expect(document.getElementById('tipNextButton')).toHaveTextContent('Next');
+        await userEvent.click(document.getElementById('tipNextButton')!);
+        expect(onAdvance).toHaveBeenCalledTimes(1);
+        expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
+            {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
+        ]);
+    });
 });

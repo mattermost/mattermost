@@ -106,17 +106,30 @@ const ComposerPlusTourTip = ({
         onDismiss();
     }, [onDismiss, series, singleTip]);
 
-    const nextBtn = singleTip ? (
-        <FormattedMessage
-            id='tutorial_tip.got_it'
-            defaultMessage='Got it'
-        />
-    ) : (
+    let nextBtn: React.JSX.Element = (
         <FormattedMessage
             id='tutorial_tip.ok'
             defaultMessage='Next'
         />
     );
+    let nextTrailingGlyph: React.ReactNode = <ChevronRightIcon/>;
+    if (singleTip) {
+        nextBtn = (
+            <FormattedMessage
+                id='tutorial_tip.got_it'
+                defaultMessage='Got it'
+            />
+        );
+        nextTrailingGlyph = undefined;
+    } else if (series?.isLastStep) {
+        nextBtn = (
+            <FormattedMessage
+                id='tutorial_tip.done'
+                defaultMessage='Done'
+            />
+        );
+        nextTrailingGlyph = undefined;
+    }
 
     const prevBtn = singleTip ? undefined : (
         <FormattedMessage
@@ -153,7 +166,7 @@ const ComposerPlusTourTip = ({
                 prevBtn={prevBtn}
                 prevLeadingGlyph={singleTip ? undefined : <ChevronLeftIcon/>}
                 nextBtn={nextBtn}
-                nextTrailingGlyph={singleTip ? undefined : <ChevronRightIcon/>}
+                nextTrailingGlyph={nextTrailingGlyph}
                 width={352}
                 tippyBlueStyle={true}
                 hideBackdrop={true}
