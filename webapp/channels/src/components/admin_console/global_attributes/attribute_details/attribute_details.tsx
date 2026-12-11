@@ -539,7 +539,6 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // successful DELETE/POST so a retry does not repeat a completed step.
     const persistedLinkedFieldsRef = useRef<Partial<Record<ResourceObjectType, PropertyField>>>({});
 
-    // The draft's post limit as it was when Channels was last removed.
     const postLimitAtChannelRemoveRef = useRef<LimitChoice>('none');
 
     // Required as stored on the channel field, restored when a save is refused.
