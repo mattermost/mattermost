@@ -2735,12 +2735,54 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(burnControl).toBeInTheDocument();
             expect(within(burnControl as HTMLElement).getByTestId('pulsating_dot')).toBeInTheDocument();
 
-            // Only one tip remains in the active sequence — no series chrome.
+            // Plus remains in the eligible path, so burn keeps series chrome (Previous back to plus).
             await userEvent.click(within(burnControl as HTMLElement).getByTestId('pulsating_dot'));
             expect(await screen.findByText('Burn-on-read messages')).toBeInTheDocument();
             expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
-            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
-            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(2);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
+        });
+
+        it('keeps Previous on burn after Next advances through the series', async () => {
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
+                dispatch({
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: preferences,
+                });
+                return {data: true};
+            }) as unknown as typeof PreferenceActions.savePreferences);
+
+            const seenPlusAndWysiwygPending = mergeObjects(chromeState, {
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlusAndWysiwygPending,
+            );
+
+            const wysiwygTour = screen.getByTestId('wysiwyg-editor-tour');
+            await userEvent.click(within(wysiwygTour).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
+            await userEvent.click(document.getElementById('tipNextButton')!);
+
+            expect(await screen.findByText('Burn-on-read messages')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(3);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
+
+            savePreferences.mockRestore();
         });
 
         it('omits burn-on-read while editing', async () => {
