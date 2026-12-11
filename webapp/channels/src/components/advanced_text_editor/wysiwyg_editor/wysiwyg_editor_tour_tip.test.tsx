@@ -49,11 +49,11 @@ describe('WysiwygEditorTourTip', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it('should enable the rich text editor and mark the tip seen on Try it out', async () => {
+    it('should enable the rich text editor and mark the tip seen on Try now', async () => {
         const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='plus-1'/>, makeState());
 
         await openTip(container);
-        await userEvent.click(screen.getByRole('button', {name: 'Try it out'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Try now'}));
 
         expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
             {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
@@ -61,11 +61,11 @@ describe('WysiwygEditorTourTip', () => {
         ]);
     });
 
-    it('should only mark the tip seen on Not now', async () => {
+    it('should only mark the tip seen on Dismiss', async () => {
         const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='plus-1'/>, makeState());
 
         await openTip(container);
-        await userEvent.click(screen.getByRole('button', {name: 'Not now'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Dismiss'}));
 
         expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
             {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},

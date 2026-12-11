@@ -2642,28 +2642,16 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 return {data: true};
             }) as unknown as typeof PreferenceActions.savePreferences);
 
-            const seenPlus = mergeObjects(chromeState, {
-                entities: {
-                    preferences: {
-                        myPreferences: {
-                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
-                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-                                name: currentUserId,
-                                user_id: currentUserId,
-                                value: '1',
-                            },
-                        },
-                    },
-                },
-            });
-
             renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
-                seenPlus,
+                chromeState,
             );
 
-            const wysiwygTour = screen.getByTestId('wysiwyg-editor-tour');
-            await userEvent.click(within(wysiwygTour).getByTestId('pulsating_dot'));
+            // Start at plus so the multi-tip series is active, then Next to rich-text.
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            await userEvent.click(document.getElementById('tipNextButton')!);
+
             expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
             expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
 
@@ -2743,7 +2731,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
         });
 
-        it('keeps Try it out when rich-text is the only remaining tip', async () => {
+        it('keeps Try now / Dismiss when rich-text is the only remaining tip', async () => {
             const seenPlusNoBurn = mergeObjects(chromeState, {
                 entities: {
                     general: {
@@ -2772,9 +2760,38 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const wysiwygTour = screen.getByTestId('wysiwyg-editor-tour');
             await userEvent.click(within(wysiwygTour).getByTestId('pulsating_dot'));
             expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
-            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try now');
             expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
-            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Not now');
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
+        });
+
+        it('keeps Try now / Dismiss for rich-text even when burn still follows after plus was seen', async () => {
+            const seenPlus = mergeObjects(chromeState, {
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlus,
+            );
+
+            const wysiwygTour = screen.getByTestId('wysiwyg-editor-tour');
+            await userEvent.click(within(wysiwygTour).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try now');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
         });
 
         it('holds the burn-on-read tour while the Send Message onboarding tip is active', () => {
@@ -2831,28 +2848,14 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 return {data: true};
             }) as unknown as typeof PreferenceActions.savePreferences);
 
-            const seenPlusAndWysiwygPending = mergeObjects(chromeState, {
-                entities: {
-                    preferences: {
-                        myPreferences: {
-                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
-                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-                                name: currentUserId,
-                                user_id: currentUserId,
-                                value: '1',
-                            },
-                        },
-                    },
-                },
-            });
-
             renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
-                seenPlusAndWysiwygPending,
+                chromeState,
             );
 
-            const wysiwygTour = screen.getByTestId('wysiwyg-editor-tour');
-            await userEvent.click(within(wysiwygTour).getByTestId('pulsating_dot'));
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            await userEvent.click(document.getElementById('tipNextButton')!);
             expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
             await userEvent.click(document.getElementById('tipNextButton')!);
 
