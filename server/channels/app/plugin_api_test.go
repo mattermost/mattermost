@@ -221,7 +221,7 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -233,33 +233,13 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	require.Len(t, preferences, 4)
-
-	prefByCategory := make(map[string]model.Preference, len(preferences))
-	for _, p := range preferences {
-		prefByCategory[p.Category] = p
-	}
-	require.Len(t, prefByCategory, 4, "default user preferences should use distinct categories")
-
-	nextSteps, ok := prefByCategory[model.PreferenceRecommendedNextSteps]
-	require.True(t, ok, "expected default preference for category %q", model.PreferenceRecommendedNextSteps)
-	assert.Equal(t, user1.Id, nextSteps.UserId)
-	assert.Equal(t, "hide", nextSteps.Name)
-	assert.Equal(t, "false", nextSteps.Value)
-
-	_, ok = prefByCategory[model.PreferenceCategorySystemNotice]
-	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategorySystemNotice)
-
-	tutorial, ok := prefByCategory[model.PreferenceCategoryTutorialSteps]
-	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryTutorialSteps)
-	assert.Equal(t, user1.Id, tutorial.UserId)
-	assert.Equal(t, user1.Id, tutorial.Name)
-	assert.Equal(t, "0", tutorial.Value)
-
-	editor, ok := prefByCategory[model.PreferenceCategoryDisplaySettings]
-	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryDisplaySettings)
-	assert.Equal(t, model.PreferenceNameWysiwygEditor, editor.Name)
-	assert.Equal(t, "true", editor.Value)
+	assert.ElementsMatch(t, model.Preferences{
+		{UserId: user1.Id, Category: model.PreferenceRecommendedNextSteps, Name: "hide", Value: "false"},
+		{UserId: user1.Id, Category: model.PreferenceCategorySystemNotice, Name: "GMasDM", Value: "true"},
+		{UserId: user1.Id, Category: model.PreferenceCategoryTutorialSteps, Name: user1.Id, Value: "0"},
+		{UserId: user1.Id, Category: model.PreferenceCategoryDisplaySettings, Name: model.PreferenceNameWysiwygEditor, Value: "true"},
+		{UserId: user1.Id, Category: model.PreferenceCategoryDisplaySettings, Name: model.PreferenceNameSyncThemeWithOS, Value: "true"},
+	}, preferences)
 }
 
 func TestPluginAPIDeleteUserPreferences(t *testing.T) {
@@ -269,7 +249,7 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -281,16 +261,16 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 4, len(preferences))
+	require.NotEmpty(t, preferences)
 
 	err = api.DeletePreferencesForUser(user1.Id, preferences)
 	require.Nil(t, err)
 	preferences, err = api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 0, len(preferences))
+	assert.Empty(t, preferences)
 
 	user2, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user2" + model.NewId(),
 	})
@@ -300,6 +280,8 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 		require.Nil(t, appErr)
 	}()
 
+	originalPreferences, err := api.GetPreferencesForUser(user2.Id)
+	require.Nil(t, err)
 	preference := model.Preference{
 		Name:     user2.Id,
 		UserId:   user2.Id,
@@ -311,20 +293,13 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 
 	preferences, err = api.GetPreferencesForUser(user2.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 5, len(preferences))
+	assert.Len(t, preferences, len(originalPreferences)+1)
 
 	err = api.DeletePreferencesForUser(user2.Id, []model.Preference{preference})
 	require.Nil(t, err)
 	preferences, err = api.GetPreferencesForUser(user2.Id)
 	require.Nil(t, err)
-	categories := make([]string, 0, len(preferences))
-	for _, p := range preferences {
-		categories = append(categories, p.Category)
-	}
-	assert.ElementsMatch(t,
-		[]string{model.PreferenceRecommendedNextSteps, model.PreferenceCategoryTutorialSteps, model.PreferenceCategorySystemNotice, model.PreferenceCategoryDisplaySettings},
-		categories,
-	)
+	assert.ElementsMatch(t, originalPreferences, preferences)
 }
 
 func TestPluginAPIUpdateUserPreferences(t *testing.T) {
@@ -334,7 +309,7 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -344,53 +319,22 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 		require.Nil(t, appErr)
 	}()
 
-	preferences, err := api.GetPreferencesForUser(user1.Id)
+	originalPreferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	require.Len(t, preferences, 4)
-
-	prefByCategory := make(map[string]model.Preference, len(preferences))
-	for _, p := range preferences {
-		prefByCategory[p.Category] = p
-	}
-	require.Len(t, prefByCategory, 4, "default user preferences should use distinct categories")
-
-	nextSteps, ok := prefByCategory[model.PreferenceRecommendedNextSteps]
-	require.True(t, ok, "expected default preference for category %q", model.PreferenceRecommendedNextSteps)
-	assert.Equal(t, user1.Id, nextSteps.UserId)
-	assert.Equal(t, "hide", nextSteps.Name)
-	assert.Equal(t, "false", nextSteps.Value)
-
-	_, ok = prefByCategory[model.PreferenceCategorySystemNotice]
-	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategorySystemNotice)
-
-	tutorial, ok := prefByCategory[model.PreferenceCategoryTutorialSteps]
-	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryTutorialSteps)
-	assert.Equal(t, user1.Id, tutorial.UserId)
-	assert.Equal(t, user1.Id, tutorial.Name)
-	assert.Equal(t, "0", tutorial.Value)
-
-	_, ok = prefByCategory[model.PreferenceCategoryDisplaySettings]
-	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryDisplaySettings)
 
 	preference := model.Preference{
 		Name:     user1.Id,
 		UserId:   user1.Id,
 		Category: model.PreferenceCategoryTheme,
-		Value:    `{"color": "#ff0000", "color2": "#faf"}`,
+		Value:    `{"color":"#ff0000","color2":"#faf"}`,
 	}
 
 	err = api.UpdatePreferencesForUser(user1.Id, []model.Preference{preference})
 	require.Nil(t, err)
 
-	preferences, err = api.GetPreferencesForUser(user1.Id)
+	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-
-	assert.Equal(t, 5, len(preferences))
-	expectedCategories := []string{model.PreferenceCategoryTutorialSteps, model.PreferenceCategoryTheme, model.PreferenceRecommendedNextSteps, model.PreferenceCategorySystemNotice, model.PreferenceCategoryDisplaySettings}
-	for _, pref := range preferences {
-		assert.Contains(t, expectedCategories, pref.Category)
-		assert.Equal(t, user1.Id, pref.UserId)
-	}
+	assert.ElementsMatch(t, append(originalPreferences, preference), preferences)
 }
 
 func TestPluginAPIGetUsers(t *testing.T) {
@@ -400,7 +344,7 @@ func TestPluginAPIGetUsers(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -411,7 +355,7 @@ func TestPluginAPIGetUsers(t *testing.T) {
 	}()
 
 	user2, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user2" + model.NewId(),
 	})
@@ -422,7 +366,7 @@ func TestPluginAPIGetUsers(t *testing.T) {
 	}()
 
 	user3, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user3" + model.NewId(),
 	})
@@ -433,7 +377,7 @@ func TestPluginAPIGetUsers(t *testing.T) {
 	}()
 
 	user4, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user4" + model.NewId(),
 	})
@@ -500,7 +444,7 @@ func TestPluginAPIGetUsersByIds(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -511,7 +455,7 @@ func TestPluginAPIGetUsersByIds(t *testing.T) {
 	}()
 
 	user2, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user2" + model.NewId(),
 	})
@@ -522,7 +466,7 @@ func TestPluginAPIGetUsersByIds(t *testing.T) {
 	}()
 
 	user3, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user3" + model.NewId(),
 	})
@@ -568,7 +512,7 @@ func TestPluginAPIGetUsersInTeam(t *testing.T) {
 	team2 := th.CreateTeam(t)
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -579,7 +523,7 @@ func TestPluginAPIGetUsersInTeam(t *testing.T) {
 	}()
 
 	user2, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user2" + model.NewId(),
 	})
@@ -590,7 +534,7 @@ func TestPluginAPIGetUsersInTeam(t *testing.T) {
 	}()
 
 	user3, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user3" + model.NewId(),
 	})
@@ -601,7 +545,7 @@ func TestPluginAPIGetUsersInTeam(t *testing.T) {
 	}()
 
 	user4, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user4" + model.NewId(),
 	})
@@ -694,7 +638,7 @@ func TestPluginAPIUserCustomStatus(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Username: "user_" + model.NewId(),
 		Password: model.NewTestPassword(),
 	})
@@ -2096,7 +2040,7 @@ func pluginAPIHookTest(t *testing.T, th *TestHelper, fileName string, id string,
 	}
 
 	// SendMail + Inbucket delivery is async; under CI load the plugin's internal
-	// RetryInbucket window can expire before the message is visible.
+	// WaitForMailbox window can expire before the message is visible.
 	if id == "test_send_mail_plugin" {
 		require.Eventually(t, func() bool {
 			return runHook() == nil
@@ -4163,7 +4107,7 @@ func TestAPIMetrics(t *testing.T) {
 		require.True(t, th.App.GetPluginsEnvironment().IsActive(pluginID))
 
 		user1 := &model.User{
-			Email:       model.NewId() + "success+test@example.com",
+			Email:       model.NewTestEmail(),
 			Nickname:    "Darth Vader1",
 			Username:    "vader" + model.NewId(),
 			Password:    model.NewTestPassword(),

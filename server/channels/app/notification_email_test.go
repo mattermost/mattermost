@@ -864,7 +864,7 @@ func TestGetNotificationEmailBodyPublicChannelMention(t *testing.T) {
 	id := model.NewId()
 	recipient := &model.User{
 		Id:            "test-recipient-id",
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),
@@ -981,7 +981,7 @@ func TestGetNotificationEmailBodyPrivateChannelMention(t *testing.T) {
 	id := model.NewId()
 	recipient := &model.User{
 		Id:            "test-recipient-id",
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),

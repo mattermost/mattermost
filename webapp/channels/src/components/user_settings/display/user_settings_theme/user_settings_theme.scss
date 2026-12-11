@@ -1,0 +1,40 @@
+.ThemeSetting {
+    &__description {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: var(--font-size-75);
+        margin-block: var(--spacing-xxs) var(--spacing-l);
+        margin-inline-start: var(--spacing-xl);
+    }
+
+    .ThemePicker {
+        min-width: 0;
+        padding-top: var(--spacing-l);
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+
+        + .ThemePicker {
+            margin-top: var(--spacing-l);
+        }
+    }
+
+    .ThemePicker__otherThemes {
+        margin-top: var(--spacing-l);
+    }
+
+    .ThemePicker__heading {
+        margin-bottom: var(--spacing-m);
+        color: inherit;
+        font-size: inherit;
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .premade-themes-grid {
+        display: grid;
+        gap: var(--spacing-l) var(--spacing-xxl);
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        padding-inline: var(--spacing-l);
+    }
+
+    .settings-radio-group-inline + .appearance-section {
+        margin-top: var(--spacing-l);
+    }
+}

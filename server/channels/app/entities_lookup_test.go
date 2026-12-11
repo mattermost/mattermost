@@ -124,8 +124,8 @@ func TestEntityLookupHook(t *testing.T) {
 
 	recorded := func(t *testing.T, value string) *model.EntityLookupRequest {
 		t.Helper()
-		raw, appErr := th.App.GetPluginKey(pluginID, "lookup-"+value)
-		require.Nil(t, appErr)
+		raw, err := th.App.GetPluginKey(pluginID, "lookup-"+value)
+		require.NoError(t, err)
 		require.NotEmpty(t, raw)
 		var req model.EntityLookupRequest
 		require.NoError(t, json.Unmarshal(raw, &req))
@@ -187,8 +187,8 @@ func TestEntityLookupHook(t *testing.T) {
 		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
 		require.NotContains(t, appErr.Id+appErr.Message+appErr.DetailedError, "Mattermost leadership team")
 
-		raw, keyErr := th.App.GetPluginKey(pluginID, "lookup-MLT")
-		require.Nil(t, keyErr)
+		raw, err := th.App.GetPluginKey(pluginID, "lookup-MLT")
+		require.NoError(t, err)
 		require.Empty(t, raw)
 
 		unknown, err := th.App.GetEntityCard(reader, typeID, "ZZZ")
@@ -227,8 +227,8 @@ func TestEntityLookupHook(t *testing.T) {
 		require.NotNil(t, appErr)
 		require.Equal(t, "api.context.permissions.app_error", appErr.Id)
 		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
-		raw, keyErr := th.App.GetPluginKey(pluginID, "lookup-ZONE-100")
-		require.Nil(t, keyErr)
+		raw, err := th.App.GetPluginKey(pluginID, "lookup-ZONE-100")
+		require.NoError(t, err)
 		require.Empty(t, raw)
 
 		require.NoError(t, th.App.RegisterPluginEntityMatcher(pluginID, &model.EntityMatcher{

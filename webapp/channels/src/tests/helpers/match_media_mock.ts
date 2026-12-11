@@ -25,8 +25,6 @@ Object.defineProperty(window, 'matchMedia', {
         },
         media: query,
         onchange: null,
-        addListener: (listener: Listener) => addListener(query, listener),
-        removeListener: (listener: Listener) => removeListener(query, listener),
         addEventListener: (type: string, listener: Listener) => {
             if (type === 'change') {
                 addListener(query, listener);

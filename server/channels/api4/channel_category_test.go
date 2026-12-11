@@ -109,7 +109,7 @@ func TestCreateCategoryForTeamForUser(t *testing.T) {
 		// Create a user
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -119,7 +119,7 @@ func TestCreateCategoryForTeamForUser(t *testing.T) {
 		team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 			DisplayName: "Team for testing",
 			Name:        "test-team-" + model.NewId(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.Nil(t, appErr)
@@ -497,7 +497,7 @@ func TestUpdateCategoryForTeamForUser(t *testing.T) {
 		// Create a user
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -507,7 +507,7 @@ func TestUpdateCategoryForTeamForUser(t *testing.T) {
 		team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 			DisplayName: "Team for testing",
 			Name:        "test-team-" + model.NewId(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.Nil(t, appErr)
@@ -647,7 +647,7 @@ func TestUpdateCategoriesForTeamForUser(t *testing.T) {
 		// Create a user
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -657,7 +657,7 @@ func TestUpdateCategoriesForTeamForUser(t *testing.T) {
 		team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 			DisplayName: "Team for testing",
 			Name:        "test-team-" + model.NewId(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.Nil(t, appErr)
@@ -716,7 +716,7 @@ func TestGetCategoriesForTeamForUser(t *testing.T) {
 		// Create a new user that's not on the team
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -736,7 +736,7 @@ func TestGetCategoriesForTeamForUser(t *testing.T) {
 		// Create a new user and team
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -745,7 +745,7 @@ func TestGetCategoriesForTeamForUser(t *testing.T) {
 		team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 			DisplayName: "Team for testing",
 			Name:        "test-team-" + model.NewId(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.Nil(t, appErr)
@@ -804,7 +804,7 @@ func TestGetCategoryOrderForTeamForUser(t *testing.T) {
 		// Create a new user that's not on the team
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -843,7 +843,7 @@ func TestGetCategoryOrderForTeamForUser(t *testing.T) {
 		// Create a user
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -853,7 +853,7 @@ func TestGetCategoryOrderForTeamForUser(t *testing.T) {
 		team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 			DisplayName: "Team for testing",
 			Name:        "test-team-" + model.NewId(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.Nil(t, appErr)
@@ -913,7 +913,7 @@ func TestUpdateCategoryOrderForTeamForUser(t *testing.T) {
 		// Create a new user that's not on the team
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -1002,7 +1002,7 @@ func TestUpdateCategoryOrderForTeamForUser(t *testing.T) {
 		// Create a user
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -1012,7 +1012,7 @@ func TestUpdateCategoryOrderForTeamForUser(t *testing.T) {
 		team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 			DisplayName: "Team for testing",
 			Name:        "test-team-" + model.NewId(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.Nil(t, appErr)
@@ -1066,7 +1066,7 @@ func TestGetCategoryForTeamForUser(t *testing.T) {
 		// Create a new user that's not on the team
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -1142,7 +1142,7 @@ func TestGetCategoryForTeamForUser(t *testing.T) {
 		// Create a user
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -1152,7 +1152,7 @@ func TestGetCategoryForTeamForUser(t *testing.T) {
 		team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 			DisplayName: "Team for testing",
 			Name:        "test-team-" + model.NewId(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.Nil(t, appErr)
@@ -1483,7 +1483,7 @@ func TestDeleteCategoryForTeamForUser(t *testing.T) {
 		// Create a new user that's not on the team
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -1565,7 +1565,7 @@ func TestDeleteCategoryForTeamForUser(t *testing.T) {
 		// Create a user
 		password := model.NewTestPassword()
 		user, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "user_" + model.NewId(),
 			Password: password,
 		})
@@ -1575,7 +1575,7 @@ func TestDeleteCategoryForTeamForUser(t *testing.T) {
 		team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 			DisplayName: "Team for testing",
 			Name:        "test-team-" + model.NewId(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.Nil(t, appErr)
@@ -1613,7 +1613,7 @@ func TestDeleteCategoryForTeamForUser(t *testing.T) {
 func setupUserForSubtest(t *testing.T, th *TestHelper) (*model.User, *model.Client4) {
 	password := model.NewTestPassword()
 	user, appErr := th.App.CreateUser(th.Context, &model.User{
-		Email:    th.GenerateTestEmail(),
+		Email:    model.NewTestEmail(),
 		Username: "user_" + model.NewId(),
 		Password: password,
 	})
