@@ -80,9 +80,11 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
     }, [currentUserId, dispatch, seenPreference]);
 
     const handleNext = useCallback((e: React.MouseEvent) => {
-        // Mid-series Next continues without enabling rich text; last/single keeps Try it out.
-        if (!singleTip && !series?.isLastStep) {
-            series?.onAdvance?.();
+        // Series: mid-step advances; last step Done only marks seen. Single tip keeps Try it out.
+        if (!singleTip) {
+            if (!series?.isLastStep) {
+                series?.onAdvance?.();
+            }
             handleDismiss(e);
             return;
         }
@@ -145,8 +147,8 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
         if (series?.isLastStep) {
             nextBtn = (
                 <FormattedMessage
-                    id='wysiwyg_editor.tour_tip.try_it_out'
-                    defaultMessage='Try it out'
+                    id='tutorial_tip.done'
+                    defaultMessage='Done'
                 />
             );
         } else {
