@@ -515,7 +515,26 @@
     "target": "opções da mensagem",
     "note": "Opções follows the catalog (Opções, opções de formatação); da mensagem matches the glossary's prioridade da mensagem. Feminine plural. Not ações de mensagem, which is the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "Pacote de Suporte",
+    "note": "Capitalized as in the catalog."
+  },
   "revoke": {
     "target": "revogar"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

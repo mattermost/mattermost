@@ -111,7 +111,9 @@ export default class DisplaySettings {
     async selectPremadeTheme(theme: 'Denim' | 'Sapphire' | 'Quartz' | 'Indigo' | 'Onyx') {
         await this.themeEditButton.click();
         await this.verifySectionIsExpanded('theme');
+        await this.container.getByRole('checkbox', {name: 'Sync with OS appearance'}).uncheck();
         await this.container.getByRole('button', {name: theme}).click();
         await this.container.getByRole('button', {name: 'Save', exact: true}).click();
+        await expect(this.themeEditButton).toBeVisible();
     }
 }

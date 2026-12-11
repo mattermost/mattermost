@@ -496,8 +496,26 @@
     "target": "訊息選項",
     "note": "Follows 頻道選項 (Channel options) and 訊息. Keep distinct from 訊息動作, the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "支援套件"
+  },
   "revoke": {
     "target": "廢除",
     "note": "Button 廢除; tokens also use 撤銷. Not 取消 (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

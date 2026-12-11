@@ -99,7 +99,7 @@ func updateCommand(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	oldCmd, err := c.App.GetCommand(c.Params.CommandId)
 	if err != nil {
-		model.AddEventParameterToAuditRec(auditRec, "command_id", c.Params.CommandId)
+		auditRec.AddEventParameter("command_id", c.Params.CommandId)
 		c.SetCommandNotFoundError()
 		return
 	}
@@ -153,7 +153,7 @@ func moveCommand(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventMoveCommand, model.AuditStatusFail)
-	model.AddEventParameterToAuditRec(auditRec, "command_move_request", cmr.TeamId)
+	auditRec.AddEventParameter("command_move_request", cmr.TeamId)
 	defer c.LogAuditRec(auditRec)
 	c.LogAudit("attempt")
 
@@ -219,7 +219,7 @@ func deleteCommand(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDeleteCommand, model.AuditStatusFail)
-	model.AddEventParameterToAuditRec(auditRec, "command_id", c.Params.CommandId)
+	auditRec.AddEventParameter("command_id", c.Params.CommandId)
 	defer c.LogAuditRec(auditRec)
 	c.LogAudit("attempt")
 

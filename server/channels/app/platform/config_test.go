@@ -335,6 +335,14 @@ func TestSaveConfigDuplicateLogFileTargets(t *testing.T) {
 	})
 }
 
+func TestSaveNilConfig(t *testing.T) {
+	ps := &PlatformService{configStore: config.NewTestMemoryStore()}
+	// PluginAPI.SaveConfig can pass nil, which the store treats as an empty config.
+	_, cfg, appErr := ps.SaveConfig(nil, false)
+	require.Nil(t, appErr)
+	require.Empty(t, cfg.ThemeSettings.AllowedThemes)
+}
+
 func TestSaveConfigLogPathEnforcement(t *testing.T) {
 	// root and outside are siblings so neither is a path prefix of the other
 	base := t.TempDir()

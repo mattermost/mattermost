@@ -60,9 +60,6 @@ export default keyMirror({
 
     DELETE_ACK_POST_SUCCESS: null,
 
-    MOVE_POST_SUCCESS: null,
-    MOVE_POST_FAILURE: null,
-
     REVEAL_BURN_ON_READ_SUCCESS: null,
     POST_RECIPIENTS_UPDATED: null,
     BURN_ON_READ_ALL_REVEALED: null,

@@ -1011,6 +1011,33 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 		})
 	}
 
+	if data.LightTheme != nil {
+		preferences = append(preferences, model.Preference{
+			UserId:   savedUser.Id,
+			Category: model.PreferenceCategoryLightTheme,
+			Name:     "",
+			Value:    *data.LightTheme,
+		})
+	}
+
+	if data.DarkTheme != nil {
+		preferences = append(preferences, model.Preference{
+			UserId:   savedUser.Id,
+			Category: model.PreferenceCategoryDarkTheme,
+			Name:     "",
+			Value:    *data.DarkTheme,
+		})
+	}
+
+	if data.SyncThemeWithOS != nil {
+		preferences = append(preferences, model.Preference{
+			UserId:   savedUser.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     model.PreferenceNameSyncThemeWithOS,
+			Value:    *data.SyncThemeWithOS,
+		})
+	}
+
 	if data.UseMilitaryTime != nil {
 		preferences = append(preferences, model.Preference{
 			UserId:   savedUser.Id,
