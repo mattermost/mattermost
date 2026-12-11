@@ -29,6 +29,25 @@ import * as Utils from 'utils/utils';
 import type {RhsState} from 'types/store/rhs';
 
 const CHANNEL_MODE = 'channel';
+const QUICK_SWITCH_SUGGESTION_LIST_MAX_HEIGHT = Constants.SUGGESTION_LIST_MAXHEIGHT + 300;
+const QUICK_SWITCH_SUGGESTION_LIST_MIN_HEIGHT = 40;
+const QUICK_SWITCH_MODAL_HEADER_INPUT_HEIGHT = 185;
+const QUICK_SWITCH_MODAL_MAX_VIEWPORT_RATIO = 0.7;
+
+export function getQuickSwitchSuggestionListMaxHeight(): number {
+    const viewportMaxHeight = Math.floor((window.innerHeight * QUICK_SWITCH_MODAL_MAX_VIEWPORT_RATIO) - QUICK_SWITCH_MODAL_HEADER_INPUT_HEIGHT);
+
+    return Math.min(QUICK_SWITCH_SUGGESTION_LIST_MAX_HEIGHT, Math.max(QUICK_SWITCH_SUGGESTION_LIST_MIN_HEIGHT, viewportMaxHeight));
+}
+
+function QuickSwitchSuggestionList(props: React.ComponentProps<typeof SuggestionList>) {
+    return (
+        <SuggestionList
+            {...props}
+            maxHeight={getQuickSwitchSuggestionListMaxHeight()}
+        />
+    );
+}
 
 export type Props = WrappedComponentProps & {
     onExited: () => void;
@@ -226,6 +245,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
                 show={true}
                 bodyPadding={false}
                 enforceFocus={false}
+                modalLocation='top'
                 onExited={this.hideOnCancel}
                 onHide={this.hideOnCancel}
                 ariaLabel={this.props.intl.formatMessage({id: 'quick_switch_modal.switchChannels', defaultMessage: 'Find Channels'})}
@@ -245,7 +265,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
                         onChange={this.onChange}
                         value={this.state.text}
                         onItemSelected={this.handleSubmit}
-                        listComponent={SuggestionList}
+                        listComponent={QuickSwitchSuggestionList}
                         listPosition='bottom'
                         maxLength={64}
                         providers={providers}

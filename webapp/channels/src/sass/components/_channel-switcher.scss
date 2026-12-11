@@ -1,12 +1,14 @@
 @use "utils/functions";
 
 .modal {
-    .channel-switcher,
     .channel-invite {
         &.modal-dialog {
             margin-top: calc(50vh - 240px);
         }
+    }
 
+    .channel-switcher,
+    .channel-invite {
         .modal-header {
             padding-top: 26px;
             padding-right: 32px;
@@ -17,6 +19,11 @@
             max-height: 100%;
             padding: 2px 0 0;
         }
+    }
+
+    .channel-switcher.modal-dialog.GenericModal {
+        // Reduce the inset only when needed to fit the minimum modal height.
+        margin-top: max(0px, min(max(24px, 15vh), calc(50vh - 112.5px)));
     }
 
     .channel-switcher {
@@ -32,7 +39,8 @@
 
     .channel-switcher__suggestion-box {
         position: relative;
-        height: 362px;
+        min-height: clamp(104px, calc(70vh - 113px), 362px);
+        max-height: clamp(112px, calc(70vh - 113px), 664px);
         padding: 0;
 
         // Center the empty state in the space below the input.
@@ -87,11 +95,13 @@
         }
 
         .suggestion-list__content {
+            position: relative;
             overflow: auto;
             width: 100%;
             height: auto;
             padding: 0;
             border: none;
+            border-radius: 0 0 11px 11px;
             box-shadow: none;
         }
 
@@ -125,6 +135,23 @@
 
         .suggestion-list__icon {
             height: auto;
+        }
+    }
+
+}
+
+@media screen and (min-height: 240px) and (max-height: 367px) {
+    body.app__body .modal .channel-switcher.modal-dialog.GenericModal .modal-content {
+        max-height: none;
+    }
+
+    .modal .channel-switcher__suggestion-box {
+        .suggestion-list__content {
+            min-height: 40px;
+        }
+
+        .suggestion-list__divider:first-child {
+            display: none;
         }
     }
 }
