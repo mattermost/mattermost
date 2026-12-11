@@ -88,7 +88,7 @@ The mmctl tool comes bundled with Mattermost package. For customers that want to
 <Tabs>
 <TabItem value="release-package" label="Release package">
 
-If you're using a release page for Linux, macOS, or Windows, we recommend downloading the mmctl builds through their release URL: `https://releases.mattermost.com/mmctl/$&#123;MATTERMOST_VERSION&#125;/$&#123;PLATFORM&#125;_$&#123;ARCHITECTURE&#125;.tar` (for windows, substitute the `.tar` suffix with `.zip`)
+If you're using a release page for Linux, macOS, or Windows, we recommend downloading the mmctl builds through their release URL: `https://releases.mattermost.com/mmctl/${MATTERMOST_VERSION}/${PLATFORM}_${ARCHITECTURE}.tar` (for windows, substitute the `.tar` suffix with `.zip`)
 
 E.g. to download version `v10.7.0` of the mmctl amd64 build for linux, you can run the following:
 
@@ -833,6 +833,10 @@ Manage channels.
 > Child Commands  
 > - [mmctl channel add](#mmctl-channel-add) - (Deprecated) Add a user to a channel
 > - [mmctl channel archive](#mmctl-channel-archive) - Archive a channel
+> - [mmctl channel attributes](#mmctl-channel-attributes) - Manage channel attribute values
+> - [mmctl channel attributes fields](#mmctl-channel-attributes-fields) - List the channel attributes
+> - [mmctl channel attributes list](#mmctl-channel-attributes-list) - List a channel's attribute values
+> - [mmctl channel attributes set](#mmctl-channel-attributes-set) - Set attribute values on a channel
 > - [mmctl channel create](#mmctl-channel-create) - Create a channel
 > - [mmctl channel delete](#mmctl-channel-delete) - Delete a channel
 > - [mmctl channel list](#mmctl-channel-list) - List all channels on specified teams
@@ -932,11 +936,169 @@ mmctl channel add myteam:mychannel user@example.com username
 --suppress-warnings            disables printing warning messages
 ```
 
+### mmctl channel attributes
+
+**Description**
+
+Show the channel attributes defined on the server and list or set the values a channel holds. See [Channel attributes](/administration-guide/manage/admin/channel-attributes) for how attributes are defined.
+
+> Child Commands  
+> - [mmctl channel attributes fields](#mmctl-channel-attributes-fields) - List the channel attributes
+> - [mmctl channel attributes list](#mmctl-channel-attributes-list) - List a channel's attribute values
+> - [mmctl channel attributes set](#mmctl-channel-attributes-set) - Set attribute values on a channel
+
+**Options**
+
+``` sh
+-h, --help   help for attributes
+```
+
+**Options inherited from parent commands**
+
+``` sh
+--config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+--disable-pager                disables paged output
+--insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
+--insecure-tls-version         allows to use TLS versions 1.0 and 1.1
+--json                         the output format will be in json format
+--local                        allows communicating with the server through a unix socket
+--quiet                        prevent mmctl to generate output for the commands
+--strict                       will only run commands if the mmctl version matches the server one
+--suppress-warnings            disables printing warning messages
+```
+
+### mmctl channel attributes fields
+
+**Description**
+
+List the channel attributes you can see, with their type, whether they're required, and their options. Use these names and options with `--attribute`.
+
+**Format**
+
+``` sh
+mmctl channel attributes fields [flags]
+```
+
+**Examples**
+
+``` sh
+mmctl channel attributes fields
+mmctl channel attributes fields --json
+```
+
+**Options**
+
+``` sh
+-h, --help   help for fields
+```
+
+**Options inherited from parent commands**
+
+``` sh
+--config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+--disable-pager                disables paged output
+--insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
+--insecure-tls-version         allows to use TLS versions 1.0 and 1.1
+--json                         the output format will be in json format
+--local                        allows communicating with the server through a unix socket
+--quiet                        prevent mmctl to generate output for the commands
+--strict                       will only run commands if the mmctl version matches the server one
+--suppress-warnings            disables printing warning messages
+```
+
+### mmctl channel attributes list
+
+**Description**
+
+List the attribute values a channel holds. Channel can be specified by `[team]:[channel]` (e.g., `myteam:mychannel`), or by channel ID.
+
+**Format**
+
+``` sh
+mmctl channel attributes list [channel] [flags]
+```
+
+**Examples**
+
+``` sh
+mmctl channel attributes list myteam:mychannel
+mmctl channel attributes list myteam:mychannel --json
+```
+
+**Options**
+
+``` sh
+-h, --help   help for list
+```
+
+**Options inherited from parent commands**
+
+``` sh
+--config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+--disable-pager                disables paged output
+--insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
+--insecure-tls-version         allows to use TLS versions 1.0 and 1.1
+--json                         the output format will be in json format
+--local                        allows communicating with the server through a unix socket
+--quiet                        prevent mmctl to generate output for the commands
+--strict                       will only run commands if the mmctl version matches the server one
+--suppress-warnings            disables printing warning messages
+```
+
+### mmctl channel attributes set
+
+**Description**
+
+Set attribute values on a channel. Channel can be specified by `[team]:[channel]` (e.g., `myteam:mychannel`), or by channel ID.
+
+Pass each value with `--attribute "<attribute>=<value>"`. The attribute can be its name or its ID, and a select value can be an option name or option ID. Quote the argument when it contains spaces. The text splits on the first `=`, so a value may contain `=` and commas.
+
+An attribute that holds one value (select, text) can be passed only once. Repeat `--attribute` to set several values on a multiselect or graph attribute. A graph value is the name or ID of one of its nodes. The values you pass replace any value the channel already holds for those attributes. Run [mmctl channel attributes fields](#mmctl-channel-attributes-fields) to see the attributes and their options.
+
+**Format**
+
+``` sh
+mmctl channel attributes set [channel] [flags]
+```
+
+**Examples**
+
+``` sh
+mmctl channel attributes set myteam:mychannel --attribute "Classification=Secret"
+mmctl channel attributes set myteam:mychannel --attribute "Region=EMEA" --attribute "Region=APAC"
+mmctl channel attributes set myteam:mychannel --attribute "Notes=Review in Q3, then archive"
+```
+
+**Options**
+
+``` sh
+--attribute stringArray   Attribute value to set, as "<attribute>=<value>". Repeat the flag to set several attributes or several values of a multiselect or graph attribute
+-h, --help                help for set
+```
+
+**Options inherited from parent commands**
+
+``` sh
+--config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+--disable-pager                disables paged output
+--insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
+--insecure-tls-version         allows to use TLS versions 1.0 and 1.1
+--json                         the output format will be in json format
+--local                        allows communicating with the server through a unix socket
+--quiet                        prevent mmctl to generate output for the commands
+--strict                       will only run commands if the mmctl version matches the server one
+--suppress-warnings            disables printing warning messages
+```
+
 ### mmctl channel create
 
 **Description**
 
 Create a channel.
+
+When the server requires channel attributes, pass their values with `--attribute`. Pass each value with `--attribute "<attribute>=<value>"`. The attribute can be its name or its ID, and a select value can be an option name or option ID. Quote the argument when it contains spaces. The text splits on the first `=`, so a value may contain `=` and commas.
+
+An attribute that holds one value (select, text) can be passed only once. Repeat `--attribute` to set several values on a multiselect or graph attribute. A graph value is the name or ID of one of its nodes. The values you pass replace any value the channel already holds for those attributes. Run [mmctl channel attributes fields](#mmctl-channel-attributes-fields) to see the attributes and their options.
 
 **Format**
 
@@ -949,11 +1111,13 @@ mmctl channel create [flags]
 ``` sh
 mmctl channel create --team myteam --name mynewchannel --display-name "My New Channel"
 mmctl channel create --team myteam --name mynewprivatechannel --display-name "My New Private Channel" --private
+mmctl channel create --team myteam --name ops --display-name "Ops" --attribute "Classification=Secret" --attribute "Region=EMEA" --attribute "Region=APAC"
 ```
 
 **Options**
 
 ``` sh
+--attribute stringArray   Attribute value to set, as "<attribute>=<value>". Repeat the flag to set several attributes or several values of a multiselect or graph attribute
 --display-name string   Channel Display Name
 --header string         Channel header
 -h, --help              help for create
@@ -1112,6 +1276,10 @@ mmctl channel make-private myteam:mychannel
 
 Change the Public/Private type of a channel. Channel can be specified by `[team]:[channel]` (e.g., `myteam:mychannel`), or by channel ID.
 
+When the server requires channel attributes, pass their values with `--attribute`, which can be used only together with `--private`. Pass each value with `--attribute "<attribute>=<value>"`. The attribute can be its name or its ID, and a select value can be an option name or option ID. Quote the argument when it contains spaces. The text splits on the first `=`, so a value may contain `=` and commas.
+
+An attribute that holds one value (select, text) can be passed only once. Repeat `--attribute` to set several values on a multiselect or graph attribute. A graph value is the name or ID of one of its nodes. The values you pass replace any value the channel already holds for those attributes. Run [mmctl channel attributes fields](#mmctl-channel-attributes-fields) to see the attributes and their options.
+
 **Format**
 
 ``` sh
@@ -1122,12 +1290,14 @@ mmctl channel modify [channel] [flags]
 
 ``` sh
 mmctl channel modify myteam:mychannel --private
+mmctl channel modify myteam:mychannel --private --attribute "Classification=Secret"
 mmctl channel modify channelId --public
 ```
 
 **Options**
 
 ``` sh
+--attribute stringArray   Attribute value to set, as "<attribute>=<value>". Repeat the flag to set several attributes or several values of a multiselect or graph attribute
 -h, --help  help for modify
 --private   Convert the channel to a private channel
 --public    Convert the channel to a public channel
@@ -1350,6 +1520,10 @@ mmctl channel search --team myteam mychannel
 
 Unarchive a previously archived channel. Channels can be specified by `[team]:[channel]` (e.g., `myteam:mychannel`), or by channel ID.
 
+When the server requires channel attributes, pass their values with `--attribute`. The values are applied to every channel listed. Pass each value with `--attribute "<attribute>=<value>"`. The attribute can be its name or its ID, and a select value can be an option name or option ID. Quote the argument when it contains spaces. The text splits on the first `=`, so a value may contain `=` and commas.
+
+An attribute that holds one value (select, text) can be passed only once. Repeat `--attribute` to set several values on a multiselect or graph attribute. A graph value is the name or ID of one of its nodes. The values you pass replace any value the channel already holds for those attributes. Run [mmctl channel attributes fields](#mmctl-channel-attributes-fields) to see the attributes and their options.
+
 **Format**
 
 ``` sh
@@ -1360,11 +1534,13 @@ mmctl channel unarchive [channels] [flags]
 
 ``` sh
 mmctl channel unarchive myteam:mychannel
+mmctl channel unarchive myteam:mychannel myteam:otherchannel --attribute "Classification=Secret"
 ```
 
 **Options**
 
 ``` sh
+--attribute stringArray   Attribute value to set, as "<attribute>=<value>". Repeat the flag to set several attributes or several values of a multiselect or graph attribute
 -h, --help   help for unarchive
 ```
 
@@ -3574,12 +3750,14 @@ Inspect workspace health findings.
 
 <Note>
 
-Requires a Mattermost Enterprise license and the `HealthDashboard` feature flag, which is disabled by default. If either requirement isn't met, these commands fail.
+Server-backed commands require a Mattermost Entry, Professional, Enterprise, or Enterprise Advanced license and the `HealthDashboard` feature flag, which is enabled by default from Mattermost v12.3. If either requirement isn't met, these server-backed commands fail. `mmctl health check --packet` and `mmctl health export --packet` evaluate a Support Packet locally and don't require either one.
 
 </Note>
 
 > Child Commands  
 > - [mmctl health check](#mmctl-health-check) - Report current health findings
+> - [mmctl health export](#mmctl-health-export) - Export health findings as an HTML or Markdown report
+> - [mmctl health run](#mmctl-health-run) - Run the health check now and report its findings
 
 **Options**
 
@@ -3591,7 +3769,7 @@ Requires a Mattermost Enterprise license and the `HealthDashboard` feature flag,
 
 **Description**
 
-Report the findings of the server's latest health evaluation. By default only firing findings and findings that could not be evaluated are shown.
+Report the findings of the server's latest health evaluation. By default only open findings and checks that couldn't run are shown.
 
 With --packet, evaluate a Support Packet on this machine instead. No server connection is needed, and findings meant for support engineers are included. --packet can't be combined with --include-muted, because findings evaluated from a packet are never muted.
 
@@ -3615,7 +3793,91 @@ mmctl health check --packet mm_support_packet.zip
 -h, --help               help for check
 --include-muted          Include muted findings
 --include-resolved       Include resolved findings
---packet string          Path to a Support Packet zip to evaluate offline, without a server
+--packet string          Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
+```
+
+**Options inherited from parent commands**
+
+``` sh
+--config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+--disable-pager                disables paged output
+--insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
+--insecure-tls-version         allows to use TLS versions 1.0 and 1.1
+--json                         the output format will be in json format
+--local                        allows communicating with the server through a unix socket
+--quiet                        prevent mmctl to generate output for the commands
+--strict                       will only run commands if the mmctl version matches the server one
+--suppress-warnings            disables printing warning messages
+```
+
+### mmctl health export
+
+**Description**
+
+Export the server's latest health findings as an HTML or Markdown report to share, written to stdout or to the file given with -o or --output. The report includes resolved and muted findings. --json can't be used with this command.
+
+With --packet, evaluate a Support Packet on this machine instead. No server connection is needed.
+
+**Format**
+
+``` sh
+mmctl health export <html|md> [flags]
+```
+
+**Examples**
+
+``` sh
+mmctl health export html --output health-report.html
+mmctl health export md --packet mm_support_packet.zip
+```
+
+**Options**
+
+``` sh
+-h, --help               help for export
+-o, --output string      File to write the report to, instead of stdout
+--packet string          Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
+```
+
+**Options inherited from parent commands**
+
+``` sh
+--config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+--disable-pager                disables paged output
+--insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
+--insecure-tls-version         allows to use TLS versions 1.0 and 1.1
+--json                         the output format will be in json format
+--local                        allows communicating with the server through a unix socket
+--quiet                        prevent mmctl to generate output for the commands
+--strict                       will only run commands if the mmctl version matches the server one
+--suppress-warnings            disables printing warning messages
+```
+
+### mmctl health run
+
+**Description**
+
+Run the health check now, wait for it to finish, then report its findings as health check does. If a run is already pending or in progress, wait for that one instead of starting another.
+
+**Format**
+
+``` sh
+mmctl health run [flags]
+```
+
+**Examples**
+
+``` sh
+mmctl health run
+mmctl health run --include-resolved --include-muted
+```
+
+**Options**
+
+``` sh
+-h, --help               help for run
+--include-muted          Include muted findings
+--include-resolved       Include resolved findings
 ```
 
 **Options inherited from parent commands**
@@ -4546,19 +4808,60 @@ license upload-string "mylicensestring"
 
 Display logs in a human-readable format. As the log format depends on the server, the `--format` flag cannot be used with this command.
 
+From Mattermost v12.2, mmctl reads the logs of every node in the cluster, and can filter them by level, node, plugin, text, and time. With `--follow`, it keeps printing new log entries until you stop it with `Ctrl+C`, polling the server at the `--interval` you set. Search for a request ID with `--search` to follow a single request.
+
+Use `--plugin` with a plugin ID, such as `com.mattermost.calls`, to show only the entries of that plugin: the plugin's own logs, including its standard output and errors, and the server's entries about the plugin, such as its activation and health checks. `--plugin` takes plugin IDs, not plugin names. You can list several IDs, separated by commas or by repeating `--plugin`, to show the entries of any of them. With [shell completions](#installing-shell-completions) installed, press `Tab` after `--plugin` to list the IDs of the installed plugins.
+
+Each entry shows the time the server logged it. When printed to a terminal, the level of each entry is colored. Set the `NO_COLOR` environment variable to turn the colors off, or `CLICOLOR_FORCE` to keep them when the output is piped to another command. When the logs come from more than one node, each line starts with the name of its node.
+
+<Note>
+
+Filtering and following the logs requires the server to write its log file in JSON format. See the [Output file logs as JSON](/administration-guide/configure/environment-configuration-settings#output-file-logs-as-json) configuration setting. With plain-text log files, mmctl prints the log lines of every node unfiltered, and `--follow`, `--level`, `--node`, `--plugin`, `--search`, and `--since` aren't available.
+
+The `--follow`, `--level`, `--node`, `--plugin`, `--search`, and `--since` options also require a Mattermost v12.2 or later server, and mmctl refuses them with older servers. Older servers ignore `--plugin` and `--search`, don't filter the logs of other nodes, don't match the node mmctl connects to by its name, and read their whole log file on every `--follow` poll.
+
+</Note>
+
 **Format**
 
 ``` sh
 mmctl logs [flags]
 ```
 
+**Examples**
+
+``` sh
+# print the last 200 entries of each node
+mmctl logs
+
+# keep printing new error and warning entries until interrupted
+mmctl logs --follow --level error,warn
+
+# follow the entries of the Calls plugin
+mmctl logs -f --plugin com.mattermost.calls
+
+# follow the entries of a single request, by its request ID
+mmctl logs -f --search 8xyz7gqnfjb1jrkpd5xnqk5mbo
+
+# print up to 10000 entries a node logged in the last 15 minutes
+mmctl logs --node node-1 --since 15m -n 10000
+```
+
 **Options**
 
 ``` sh
--h, --help         help for logs
--l, --logrus       Use logrus for formatting
--n, --number int   Number of log lines to retrieve (default 200)
+-f, --follow              Keep polling the server and print new log entries until interrupted.
+-h, --help                help for logs
+    --interval duration   How often to poll for new log entries with --follow. At least 2s. (default 5s)
+    --level strings       Only show entries of these level groups: error, warn, info, debug.
+    --node stringArray    Only show the logs of this cluster node. Can be repeated.
+-n, --number int          Number of log entries to retrieve initially, per node. At most 10000. (default 200)
+    --plugin strings      Only show entries logged by or about these plugins, by plugin ID. At most 20.
+-s, --search string       Only show entries with a value, other than the level and timestamp, that contains this text, ignoring case.
+    --since duration      Only show entries logged within this duration, e.g. 15m.
 ```
+
+From Mattermost v12.2, the `-l, --logrus` option is deprecated, as the logrus format is now the default. It's still accepted, and will be removed in a future version.
 
 **Options inherited from parent commands**
 
@@ -7194,7 +7497,7 @@ mmctl user edit testuser --help
 
 **Description**
 
-Edit user authentication data. This command addresses the common customer pain point where SAML-authenticated users need to change their authentication information when SAML configuration uses email as the ID attribute, eliminating the need for direct database manipulation.
+Edit user authentication data, the ID that links a Mattermost account to the user's account in an SSO provider. Use it when that ID changes, for example when SAML uses email as the ID attribute and the user's email changes, or when a returning user's Entra ID account has a new object ID. See [Why can't a returning user log in with Entra ID?](/administration-guide/onboard/sso-entraid#why-cant-a-returning-user-log-in-with-entra-id)
 
 **Format**
 
@@ -7207,6 +7510,9 @@ mmctl user edit authdata [user] [authdata] [flags]
 ``` sh
 # Update SAML authentication data for a user
 mmctl user edit authdata john.doe newsamlid@example.com
+
+# Link a user to a new Entra ID object ID
+mmctl user edit authdata john.doe 6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b
 
 # Clear authentication data for a user
 mmctl user edit authdata john.doe ""

@@ -46,6 +46,8 @@ type want struct {
 	state     healthcheck.State
 	messageID string
 	value     *float64
+	// err is the error detail; empty when the result must have none.
+	err string
 }
 
 var (
@@ -76,6 +78,13 @@ func (w want) withValue(v float64) want {
 	return w
 }
 
+// withError expects the result of a failed section, which carries its error.
+func (w want) withError(err string) want {
+	w.messageID = healthcheck.ReasonDiagnosticsFailed
+	w.err = err
+	return w
+}
+
 func assertResult(t *testing.T, rule healthcheck.Rule, s *healthcheck.Snapshot, expected want) {
 	t.Helper()
 	assertResults(t, rule.Eval(s), expected, rule.Code)
@@ -88,6 +97,7 @@ func assertResults(t *testing.T, results []healthcheck.Result, expected want, ms
 	assert.Equal(t, expected.state, results[0].State, msgAndArgs...)
 	assert.Equal(t, expected.messageID, results[0].MessageID, msgAndArgs...)
 	assert.Equal(t, expected.value, results[0].Value, msgAndArgs...)
+	assert.Equal(t, expected.err, results[0].Details["error"], msgAndArgs...)
 }
 
 func TestRegistered(t *testing.T) {
@@ -107,7 +117,9 @@ func TestRegistered(t *testing.T) {
 		{"DB_QUERY_TIMEOUT_HIGH", healthcheck.SeverityWarning, healthcheck.VolatilityStable, "SqlSettings.QueryTimeout", false},
 		{"DB_HA_FAILOVER_STORM_RISK", healthcheck.SeverityWarning, healthcheck.VolatilityTopology, "SqlSettings.MaxOpenConns", false},
 		{"DB_POSTGRES_UNSUPPORTED", healthcheck.SeverityWarning, healthcheck.VolatilityStable, "Database.Version", false},
+		{"DB_MYSQL_UNSUPPORTED", healthcheck.SeverityCritical, healthcheck.VolatilityStable, "Database.Type", false},
 		{"DB_POOL_SATURATED", healthcheck.SeverityCritical, healthcheck.VolatilityThreshold, "SqlSettings.MaxOpenConns", true},
+		{"DB_POSTS_DEAD_TUPLES", healthcheck.SeverityWarning, healthcheck.VolatilityThreshold, "Database.PostsDeadTuples", false},
 		{"DB_REPLICA_UNUSED", healthcheck.SeverityWarning, healthcheck.VolatilityProbe, "SqlSettings.DataSourceReplicas", false},
 		{"DB_IDLE_EXCEEDS_OPEN", healthcheck.SeverityInfo, healthcheck.VolatilityStable, "SqlSettings.MaxIdleConns", false},
 	}

@@ -24,6 +24,8 @@ type CommonTestSuite struct {
 	CreateIndexFn  func(index string) error
 	GetIndexFn     func(indexPattern string) ([]string, error)
 	RefreshIndexFn func() error
+
+	CreateIndexWithBodyFn func(index, body string) error
 }
 
 func (c *CommonTestSuite) TestSearchStore() {
@@ -173,6 +175,32 @@ func (c *CommonTestSuite) TestSearchPosts() {
 	c.Nil(err)
 	c.Len(ids, 0)
 	c.Len(matches, 0)
+}
+
+func (c *CommonTestSuite) TestSearchPostsURLsInIndexWithCaseSensitiveAnalyzer() {
+	post := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, "see https://Docs.Example.org/Guides for details")
+
+	esSettings := c.TH.App.Config().ElasticsearchSettings
+	prefix := *esSettings.IndexPrefix
+	indexName := BuildPostIndexName(*esSettings.AggregatePostsAfterDays, prefix+IndexBasePosts, prefix+IndexBasePosts_MONTH, time.Now(), post.CreateAt)
+
+	// Indexes created by older versions keep the original case of URL tokens until they are rebuilt.
+	c.NoError(c.CreateIndexWithBodyFn(indexName, `{
+		"settings": {"analysis": {"analyzer": {"mm_url_case_sensitive": {"tokenizer": "pattern"}}}},
+		"mappings": {"properties": {"urls": {"type": "text", "analyzer": "mm_url_case_sensitive"}}}
+	}`))
+	c.Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.NoError(c.RefreshIndexFn())
+
+	channels := model.ChannelList{c.TH.BasicChannel}
+
+	ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "docs"}}, 0, 20)
+	c.Nil(err)
+	c.Equal([]string{post.Id}, ids)
+
+	ids, _, err = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "details", ExcludedTerms: "docs"}}, 0, 20)
+	c.Nil(err)
+	c.Empty(ids)
 }
 
 func (c *CommonTestSuite) TestSearchPostsWithIllegalXMLCharacters() {
@@ -559,6 +587,28 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 		c.Nil(err)
 		c.Len(ids, 1, "should only find the post in teamA's public channel")
 		c.Equal(postA.Id, ids[0])
+	})
+
+	c.Run("Should not widen a scoped search to other public channels", func() {
+		publicChannel := createChannel(c.TH.BasicTeam.Id, "scoped-pub-"+model.NewId(), "Scoped Public", model.ChannelTypeOpen)
+
+		searchTerm := "scopedwidening" + model.NewId()
+		post := createPost(c.TH.BasicUser.Id, publicChannel.Id, searchTerm)
+		c.Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, "O"))
+		c.NoError(c.RefreshIndexFn())
+
+		channels := model.ChannelList{c.TH.BasicChannel}
+		ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: searchTerm}}, 0, 20)
+		c.Nil(err)
+		c.Len(ids, 1, "an unscoped search reaches the public channel")
+
+		scoped := []*model.SearchParams{{
+			Terms:          searchTerm,
+			ScopedChannels: &model.SessionScopeResources{ChannelIDs: []string{c.TH.BasicChannel.Id}},
+		}}
+		ids, _, err = c.ESImpl.SearchPosts(channels, scoped, 0, 20)
+		c.Nil(err)
+		c.Len(ids, 0, "a scoped search stays on the channels it is given")
 	})
 
 	c.Run("Should not return public channel posts when compliance mode is enabled", func() {

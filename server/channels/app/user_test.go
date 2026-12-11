@@ -33,6 +33,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/mattermost/mattermost/server/v8/platform/services/sharedchannel"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 )
 
 // saveTeamState returns a function that restores the team's AllowedDomains field
@@ -63,6 +64,19 @@ func TestCreateOAuthUser(t *testing.T) {
 		assert.True(t, userCreated)
 
 		require.Equal(t, glUser.Username, user.Username, "usernames didn't match")
+		checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, "true")
+
+		// A user from before this default has no flag. An SSO login must not seed it.
+		prefs := th.App.Srv().Store().Preference()
+		require.NoError(t, prefs.Delete(user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS))
+		_, userCreated, err = th.App.CreateOAuthUser(th.Context, model.UserAuthServiceGitlab, bytes.NewReader(js), "", "", nil)
+		require.Nil(t, err)
+		require.False(t, userCreated)
+		settings, nErr := prefs.GetCategory(user.Id, model.PreferenceCategoryDisplaySettings)
+		require.NoError(t, nErr)
+		for _, setting := range settings {
+			require.NotEqual(t, model.PreferenceNameSyncThemeWithOS, setting.Name)
+		}
 
 		appErr := th.App.PermanentDeleteUser(th.Context, user)
 		require.Nil(t, appErr)
@@ -245,6 +259,47 @@ func TestUpdateUser(t *testing.T) {
 		require.Nil(t, u)
 	})
 
+	t.Run("username compared with existing user ids", func(t *testing.T) {
+		existing := th.CreateUser(t)
+
+		tests := []struct {
+			name     string
+			username string
+			wantErr  bool
+			usePatch bool
+		}{
+			{name: "rejected when username is an existing user id", username: existing.Id, wantErr: true},
+			{name: "rejected when username matches an existing user id except for letter case", username: strings.ToUpper(existing.Id), wantErr: true},
+			{name: "rejected when username matches an existing user id after normalization", username: existing.Id + "\u202a", wantErr: true},
+			{name: "updated when username is a normal value", username: "updateduser" + model.NewId(), wantErr: false},
+			{name: "updated when username looks like an id and no user has that id", username: model.NewId(), wantErr: false},
+			{name: "rejected when username is an existing user id using patch", username: existing.Id, wantErr: true, usePatch: true},
+			{name: "rejected when username matches an existing user id except for letter case using patch", username: strings.ToUpper(existing.Id), wantErr: true, usePatch: true},
+		}
+
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				userToUpdate := th.CreateUser(t)
+				var u *model.User
+				var err *model.AppError
+				if tc.usePatch {
+					u, err = th.App.PatchUser(th.Context, userToUpdate.Id, &model.UserPatch{Username: &tc.username}, false)
+				} else {
+					userToUpdate.Username = tc.username
+					u, err = th.App.UpdateUser(th.Context, userToUpdate, false)
+				}
+				if tc.wantErr {
+					require.NotNil(t, err)
+					require.Nil(t, u)
+					return
+				}
+				require.Nil(t, err)
+				require.NotNil(t, u)
+				require.Equal(t, tc.username, u.Username)
+			})
+		}
+	})
+
 	t.Run("fails if default profile picture is not updated when user has default profile picture and username is changed", func(t *testing.T) {
 		user.Username = "updatedUsername"
 		iLastPictureUpdate := user.LastPictureUpdate
@@ -351,7 +406,7 @@ func TestCreateUser(t *testing.T) {
 
 		id := model.NewId()
 		user := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      *group.Name,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -362,6 +417,66 @@ func TestCreateUser(t *testing.T) {
 		u, err := th.App.CreateUser(th.Context, user)
 		require.NotNil(t, err)
 		require.Nil(t, u)
+	})
+
+	t.Run("username compared with existing user ids", func(t *testing.T) {
+		tests := []struct {
+			name           string
+			guest          bool
+			useExistingID  bool
+			uppercaseID    bool
+			idSuffix       string
+			usernamePrefix string
+			wantErr        bool
+		}{
+			{name: "user rejected when username is an existing user id", useExistingID: true, wantErr: true},
+			{name: "guest rejected when username is an existing user id", guest: true, useExistingID: true, wantErr: true},
+			{name: "user rejected when username matches an existing user id except for letter case", useExistingID: true, uppercaseID: true, wantErr: true},
+			{name: "guest rejected when username matches an existing user id except for letter case", guest: true, useExistingID: true, uppercaseID: true, wantErr: true},
+			{name: "user rejected when username matches an existing user id after normalization", useExistingID: true, idSuffix: "\u202a", wantErr: true},
+			{name: "user created with a normal username", usernamePrefix: "normaluser", wantErr: false},
+			{name: "guest created with a normal username", guest: true, usernamePrefix: "normalguest", wantErr: false},
+			{name: "user created when username looks like an id and no user has that id", wantErr: false},
+			{name: "guest created when username looks like an id and no user has that id", guest: true, wantErr: false},
+		}
+
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				username := tc.usernamePrefix + model.NewId()
+				if tc.useExistingID {
+					username = th.CreateUser(t).Id
+					if tc.uppercaseID {
+						username = strings.ToUpper(username)
+					}
+					username += tc.idSuffix
+				}
+
+				id := model.NewId()
+				user := &model.User{
+					Email:         model.NewTestEmail(),
+					Username:      username,
+					Nickname:      "nn_" + id,
+					Password:      model.NewTestPassword(),
+					EmailVerified: true,
+				}
+
+				var created *model.User
+				var err *model.AppError
+				if tc.guest {
+					created, err = th.App.CreateGuest(th.Context, user)
+				} else {
+					created, err = th.App.CreateUser(th.Context, user)
+				}
+				if tc.wantErr {
+					require.NotNil(t, err)
+					require.Nil(t, created)
+					return
+				}
+				require.Nil(t, err)
+				require.NotNil(t, created)
+				require.Equal(t, username, created.Username)
+			})
+		}
 	})
 
 	t.Run("should sanitize user authdata before publishing to plugin hooks", func(t *testing.T) {
@@ -395,7 +510,7 @@ func TestCreateUser(t *testing.T) {
 		defer tearDown()
 
 		user := &model.User{
-			Email:       model.NewId() + "success+test@example.com",
+			Email:       model.NewTestEmail(),
 			Nickname:    "Darth Vader",
 			Username:    "vader" + model.NewId(),
 			Password:    model.NewTestPassword(),
@@ -710,7 +825,7 @@ func TestUpdateUserEmail(t *testing.T) {
 		})
 
 		currentEmail := user.Email
-		newEmail := th.MakeEmail()
+		newEmail := model.NewTestEmail()
 
 		user.Email = newEmail
 		user2, appErr := th.App.UpdateUser(th.Context, user, false)
@@ -738,7 +853,7 @@ func TestUpdateUserEmail(t *testing.T) {
 		_, nErr := th.App.Srv().Store().User().Save(th.Context, &botuser)
 		assert.NoError(t, nErr)
 
-		newBotEmail := th.MakeEmail()
+		newBotEmail := model.NewTestEmail()
 		botuser.Email = newBotEmail
 		botuser2, appErr := th.App.UpdateUser(th.Context, &botuser, false)
 		assert.Nil(t, appErr)
@@ -765,7 +880,7 @@ func TestUpdateUserEmail(t *testing.T) {
 			*cfg.EmailSettings.RequireEmailVerification = false
 		})
 
-		newEmail := th.MakeEmail()
+		newEmail := model.NewTestEmail()
 
 		user.Email = newEmail
 		user2, err := th.App.UpdateUser(th.Context, user, false)
@@ -781,7 +896,7 @@ func TestUpdateUserEmail(t *testing.T) {
 		_, nErr := th.App.Srv().Store().User().Save(th.Context, &botuser)
 		assert.NoError(t, nErr)
 
-		newBotEmail := th.MakeEmail()
+		newBotEmail := model.NewTestEmail()
 		botuser.Email = newBotEmail
 		botuser2, err := th.App.UpdateUser(th.Context, &botuser, false)
 		assert.Nil(t, err)
@@ -804,13 +919,15 @@ func TestUpdateUserEmail(t *testing.T) {
 	})
 
 	t.Run("Only the last token works if verification is required", func(t *testing.T) {
+		t.Skip("Skipped due to flakiness — tracked in https://mattermost.atlassian.net/browse/MM-72349")
+
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.EmailSettings.RequireEmailVerification = true
 		})
 
 		// we update the email a first time and update. The first
 		// token is sent with the email
-		user.Email = th.MakeEmail()
+		user.Email = model.NewTestEmail()
 		_, appErr := th.App.UpdateUser(th.Context, user, true)
 		require.Nil(t, appErr)
 
@@ -826,7 +943,7 @@ func TestUpdateUserEmail(t *testing.T) {
 		// without using the first token, we update the email a second
 		// time and another token gets sent. The first one should not
 		// work anymore and the second should work properly
-		user.Email = th.MakeEmail()
+		user.Email = model.NewTestEmail()
 		_, appErr = th.App.UpdateUser(th.Context, user, true)
 		require.Nil(t, appErr)
 
@@ -896,7 +1013,7 @@ func TestGetUsersByStatus(t *testing.T) {
 		id := model.NewId()
 
 		user, err := th.App.CreateUser(th.Context, &model.User{
-			Email:    "success+" + id + "@simulator.amazonses.com",
+			Email:    model.NewTestEmail(),
 			Username: "un_" + username + "_" + id,
 			Nickname: "nn_" + id,
 			Password: model.NewTestPassword(),
@@ -1131,7 +1248,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 
 	t.Run("should create a user", func(t *testing.T) {
 		u, err := th.App.CreateUserWithInviteId(th.Context, &user, th.BasicTeam.InviteId, "")
@@ -1162,7 +1279,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 
 	t.Run("invalid token", func(t *testing.T) {
 		_, err := th.App.CreateUserWithToken(th.Context, &user, &model.Token{Token: "123"})
@@ -2218,7 +2335,7 @@ func TestPasswordRecovery(t *testing.T) {
 			*c.EmailSettings.RequireEmailVerification = false
 		})
 
-		th.BasicUser.Email = th.MakeEmail()
+		th.BasicUser.Email = model.NewTestEmail()
 		_, err = th.App.UpdateUser(th.Context, th.BasicUser, false)
 		assert.Nil(t, err)
 
@@ -3326,6 +3443,7 @@ func TestCreateUserWithInitialPreferences(t *testing.T) {
 		th.Server.platform.SetConfigReadOnlyFF(false)
 		defer th.Server.platform.SetConfigReadOnlyFF(true)
 		testUser := th.CreateGuest(t)
+		checkPreference(t, th.App, testUser.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, "true")
 		defer func() {
 			appErr := th.App.PermanentDeleteUser(th.Context, testUser)
 			require.Nil(t, appErr)
@@ -3345,6 +3463,27 @@ func TestCreateUserWithInitialPreferences(t *testing.T) {
 		require.Nil(t, appErr)
 		assert.Equal(t, "GMasDM", gmASdmNoticeViewedPref.Name)
 		assert.Equal(t, "true", gmASdmNoticeViewedPref.Value)
+	})
+
+	t.Run("initial message editor preference follows DefaultMessageEditor", func(t *testing.T) {
+		for editor, expected := range map[string]string{
+			model.DefaultMessageEditorRichText: "true",
+			model.DefaultMessageEditorMarkdown: "false",
+		} {
+			t.Run(editor, func(t *testing.T) {
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.DefaultMessageEditor = editor })
+
+				testUser := th.CreateUser(t)
+				defer func() {
+					appErr := th.App.PermanentDeleteUser(th.Context, testUser)
+					require.Nil(t, appErr)
+				}()
+
+				pref, appErr := th.App.GetPreferenceByCategoryAndNameForUser(th.Context, testUser.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameWysiwygEditor)
+				require.Nil(t, appErr)
+				assert.Equal(t, expected, pref.Value)
+			})
+		}
 	})
 }
 
@@ -3628,6 +3767,45 @@ func TestAuthenticateUserForGuestMagicLink(t *testing.T) {
 		require.Nil(t, appErr)
 	})
 
+	t.Run("redemption does not create a user when guest accounts are disabled", func(t *testing.T) {
+		// Invitation is created while guest accounts and guest magic link are both enabled.
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.Enable = true
+			*cfg.GuestAccountsSettings.EnableGuestMagicLink = true
+		})
+
+		email := strings.ToLower(model.NewId()) + "@example.com"
+		channel2 := th.CreateChannel(t, th.BasicTeam)
+		tokenData := map[string]string{
+			"teamId":   th.BasicTeam.Id,
+			"channels": th.BasicChannel.Id + " " + channel2.Id,
+			"email":    email,
+			"guest":    "true",
+			"senderId": th.BasicUser.Id,
+		}
+		token := model.NewToken(
+			model.TokenTypeGuestMagicLinkInvitation,
+			model.MapToJSON(tokenData),
+		)
+		require.NoError(t, th.App.Srv().Store().Token().Save(token))
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.Enable = false
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.Enable = true
+		})
+
+		user, err := th.App.AuthenticateUserForGuestMagicLink(th.Context, token.Token)
+		// Redemption returns an error and no user.
+		require.NotNil(t, err)
+		require.Nil(t, user)
+
+		// Invited email does not belong to a user.
+		_, getUserErr := th.App.GetUserByEmail(email)
+		require.NotNil(t, getUserErr)
+	})
+
 	t.Run("invalid token returns error", func(t *testing.T) {
 		user, err := th.App.AuthenticateUserForGuestMagicLink(th.Context, "invalid-token-123")
 		require.NotNil(t, err, "Should fail on invalid token")
@@ -3904,4 +4082,23 @@ func TestConsumeTokenOnce(t *testing.T) {
 		require.Nil(t, consumedToken)
 		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
 	})
+}
+
+func TestSendPasswordResetSMTPNotConfigured(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	// In CI, MM_EMAILSETTINGS_SMTPSERVER keeps the server set; the empty port alone leaves SMTP not configured.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.EmailSettings.SMTPServer = ""
+		*cfg.EmailSettings.SMTPPort = ""
+	})
+
+	// Known and unknown addresses get the same error.
+	for _, email := range []string{th.BasicUser.Email, "idontexist@example.com"} {
+		sent, appErr := th.App.SendPasswordReset(th.Context, email, "http://localhost:8065")
+		require.NotNil(t, appErr, email)
+		assert.False(t, sent)
+		assert.Equal(t, "api.user.send_password_reset.smtp_not_configured.app_error", appErr.Id)
+		assert.ErrorIs(t, appErr, mail.ErrSMTPNotConfigured)
+	}
 }

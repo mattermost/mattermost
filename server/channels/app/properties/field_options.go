@@ -11,6 +11,7 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
@@ -54,10 +55,12 @@ import (
 // has to be able to act on which one -- there is no fixing a payload from "the
 // options are not valid" -- and a detail does not reach a caller at all: the HTTP
 // layer strips it from the response unless the server is in developer mode. So
-// the reason is a message parameter, alongside the position of the item at fault.
+// each reason is a message of its own, translated like any other, with the
+// position of the item at fault and the names it refers to as parameters.
 //
-// It is passed as the detail as well, which is what puts it in the server log and
-// what a test can assert against without translating it first.
+// The same reason is written in English as the detail as well, which is what puts
+// it in the server log and what a test can assert against without translating it
+// first.
 //
 // It follows that these do not wrap ErrInvalidFieldAttrs, whose mapping would
 // discard the shaped error and put the reason back in the detail alone. Anything
@@ -65,18 +68,34 @@ import (
 // through optionsChangeFromValidation.
 const optionsChangeWhere = "PropertyFieldOptions"
 
+// ErrInvalidOptionItem is wrapped by every refusal of one item in an options
+// payload, whatever its reason, so a caller can recognize the kind of refusal
+// without matching message ids. It is not mapped to an error of its own, so the
+// shaped refusal reaches the caller unchanged.
+var ErrInvalidOptionItem = errors.New("invalid option item")
+
 // optionsChangeError reports something wrong with the item at the given position
-// of an options payload.
-func optionsChangeError(index int, format string, args ...any) error {
-	reason := fmt.Sprintf(format, args...)
-	return model.NewAppError(optionsChangeWhere, "app.property_field.options.invalid_item.app_error",
-		map[string]any{"Index": index, "Reason": reason}, fmt.Sprintf("options[%d] %s", index, reason), http.StatusBadRequest)
+// of an options payload, as the message id with params, and in English as the
+// detail.
+func optionsChangeError(index int, id string, params map[string]any, format string, args ...any) error {
+	if params == nil {
+		params = map[string]any{}
+	}
+	params["Index"] = index
+	return model.NewAppError(optionsChangeWhere, id, params,
+		fmt.Sprintf("options[%d] %s", index, fmt.Sprintf(format, args...)), http.StatusBadRequest).Wrap(ErrInvalidOptionItem)
 }
 
 // optionsChangeRefused reports something wrong with an options payload as a
-// whole, or with the field it is aimed at.
-func optionsChangeRefused(format string, args ...any) error {
-	reason := fmt.Sprintf(format, args...)
+// whole, or with the field it is aimed at, as the message id with params, and in
+// English as the detail.
+func optionsChangeRefused(id string, params map[string]any, format string, args ...any) error {
+	return model.NewAppError(optionsChangeWhere, id, params, fmt.Sprintf(format, args...), http.StatusBadRequest)
+}
+
+// optionsChangeRejected reports a reason another layer wrote, in English only:
+// that layer reports its rejections as error text, not as messages.
+func optionsChangeRejected(reason string) error {
 	return model.NewAppError(optionsChangeWhere, "app.property_field.options.invalid.app_error",
 		map[string]any{"Reason": reason}, reason, http.StatusBadRequest)
 }
@@ -94,7 +113,7 @@ func optionsChangeFromValidation(err error) error {
 	if err == nil || !errors.Is(err, ErrInvalidFieldAttrs) {
 		return err
 	}
-	return optionsChangeRefused("%s", strings.TrimSuffix(err.Error(), ": "+ErrInvalidFieldAttrs.Error()))
+	return optionsChangeRejected(strings.TrimSuffix(err.Error(), ": "+ErrInvalidFieldAttrs.Error()))
 }
 
 // writableField reads the field a change is aimed at and checks that its
@@ -132,7 +151,7 @@ func (ps *PropertyService) writableField(rctx request.CTX, groupID, fieldID stri
 // time through this seam.
 func requireWritableOptions(field *model.PropertyField) error {
 	if field == nil || field.UpdateAt == 0 {
-		return optionsChangeRefused("a field's options can only be changed through a field read from the store")
+		return optionsChangeRefused(i18n.TranslationId("app.property_field.options.not_from_store.app_error"), nil, "a field's options can only be changed through a field read from the store")
 	}
 	if err := requireOptionsAddressable(field); err != nil {
 		return err
@@ -144,7 +163,7 @@ func requireWritableOptions(field *model.PropertyField) error {
 	// field is already refused deeper down, and one shape of a request answering
 	// differently from another is worse than either answer.
 	if field.DeleteAt != 0 {
-		return optionsChangeRefused("field %s has been deleted", field.ID)
+		return optionsChangeRefused(i18n.TranslationId("app.property_field.options.field_deleted.app_error"), map[string]any{"FieldId": field.ID}, "field %s has been deleted", field.ID)
 	}
 
 	// A rank field's options are the one kind this cannot write; they are authored
@@ -155,7 +174,7 @@ func requireWritableOptions(field *model.PropertyField) error {
 	// state the rank validation exists to keep it out of -- unwritable through its
 	// own option list, and read as covering nothing where a policy clamps against it.
 	if field.Type == model.PropertyFieldTypeRank {
-		return optionsChangeRefused("the options of a rank field carry an order that is set by writing them as the field's option list")
+		return optionsChangeRefused(i18n.TranslationId("app.property_field.options.rank_order.app_error"), nil, "the options of a rank field carry an order that is set by writing them as the field's option list")
 	}
 	return nil
 }
@@ -170,10 +189,10 @@ func requireWritableOptions(field *model.PropertyField) error {
 // written.
 func requireOptionsAddressable(field *model.PropertyField) error {
 	if field.IsPSAv1() {
-		return optionsChangeRefused("field %s predates addressable options; its option list is part of the field", field.ID)
+		return optionsChangeRefused(i18n.TranslationId("app.property_field.options.not_addressable.app_error"), map[string]any{"FieldId": field.ID}, "field %s predates addressable options; its option list is part of the field", field.ID)
 	}
 	if !field.Type.SupportsOptions() {
-		return optionsChangeRefused("a %s field has no options", field.Type)
+		return optionsChangeRefused(i18n.TranslationId("app.property_field.options.type_has_no_options.app_error"), map[string]any{"Type": field.Type}, "a %s field has no options", field.Type)
 	}
 	return nil
 }
@@ -182,10 +201,11 @@ func requireOptionsAddressable(field *model.PropertyField) error {
 // call may carry.
 func requireOptionCount(count int, verb string) error {
 	if count == 0 {
-		return optionsChangeRefused("no options to %s", verb)
+		return optionsChangeRefused(i18n.TranslationId("app.property_field.options.none_named.app_error"), nil, "no options to %s", verb)
 	}
 	if count > model.PropertyFieldOptionsMaxPerRequest {
-		return optionsChangeRefused("names %d options to %s, and no more than %d may be named in one call", count, verb, model.PropertyFieldOptionsMaxPerRequest)
+		return optionsChangeRefused(i18n.TranslationId("app.property_field.options.too_many_named.app_error"), map[string]any{"Count": count, "Max": model.PropertyFieldOptionsMaxPerRequest},
+			"names %d options to %s, and no more than %d may be named in one call", count, verb, model.PropertyFieldOptionsMaxPerRequest)
 	}
 	return nil
 }
@@ -203,17 +223,18 @@ func requireOptionCount(count int, verb string) error {
 // and the listing ends only when HasMore is false.
 func (ps *PropertyService) GetFieldOptions(rctx request.CTX, groupID, fieldID string, cursorCreateAt int64, cursorID string, perPage int) (*model.PropertyFieldOptionPage, error) {
 	if perPage <= 0 {
-		return nil, optionsChangeRefused("a page of options has to be asked for with a positive page size")
+		return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.page_size_not_positive.app_error"), nil, "a page of options has to be asked for with a positive page size")
 	}
 	if perPage > model.PropertyFieldOptionsMaxPerRequest {
-		return nil, optionsChangeRefused("asks for %d options, and no page may be larger than %d", perPage, model.PropertyFieldOptionsMaxPerRequest)
+		return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.page_too_large.app_error"), map[string]any{"Count": perPage, "Max": model.PropertyFieldOptionsMaxPerRequest},
+			"asks for %d options, and no page may be larger than %d", perPage, model.PropertyFieldOptionsMaxPerRequest)
 	}
 	// Both halves of the cursor or neither: a page continues after one particular
 	// option, and an option's place in the order is its creation time as well as
 	// its identifier. Half a cursor would quietly start from the beginning again,
 	// which for a caller paging until a short page is a loop that never ends.
 	if (cursorID == "") != (cursorCreateAt == 0) {
-		return nil, optionsChangeRefused("a cursor names the option a page continues after, by its identifier and its creation time together")
+		return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.cursor_incomplete.app_error"), nil, "a cursor names the option a page continues after, by its identifier and its creation time together")
 	}
 
 	// Read from the store: which rows the store pages, whether they may be listed
@@ -285,7 +306,7 @@ func (ps *PropertyService) CreateFieldOptions(rctx request.CTX, groupID, fieldID
 	// exists to serve, covered by nothing but itself and granting nothing. But the
 	// rule holds for every type a field can link with, not only graph.
 	if field.LinkSourceID() != "" {
-		return nil, optionsChangeRefused(
+		return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.linked_field_owns_none.app_error"), map[string]any{"FieldId": field.ID, "SourceFieldId": field.LinkSourceID()},
 			"field %s serves the option hierarchy of the template it links to and cannot own options of its own; change them on field %s instead",
 			field.ID, field.LinkSourceID())
 	}
@@ -304,7 +325,8 @@ func (ps *PropertyService) CreateFieldOptions(rctx request.CTX, groupID, fieldID
 			return nil, errors.Wrap(cErr, "failed to count a property field's options")
 		}
 		if held+len(options) > model.PropertyGraphMaxOptions {
-			return nil, optionsChangeRefused("the field would hold %d options, and no field may hold more than %d", held+len(options), model.PropertyGraphMaxOptions)
+			return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.field_too_many.app_error"), map[string]any{"Count": held + len(options), "Max": model.PropertyGraphMaxOptions},
+				"the field would hold %d options, and no field may hold more than %d", held+len(options), model.PropertyGraphMaxOptions)
 		}
 	}
 
@@ -330,7 +352,8 @@ func (ps *PropertyService) CreateFieldOptions(rctx request.CTX, groupID, fieldID
 	byName := optionsByName(taken)
 	for i, option := range options {
 		if existing := byName[option.Name]; existing != nil {
-			return nil, optionsChangeError(i, "names option %q, which field %s already has", option.Name, ownerOf(field, existing))
+			return nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.name_taken.app_error"), map[string]any{"Name": option.Name, "FieldId": ownerOf(field, existing)},
+				"names option %q, which field %s already has", option.Name, ownerOf(field, existing))
 		}
 		option.SetID(model.NewId())
 	}
@@ -394,10 +417,12 @@ func (ps *PropertyService) UpdateFieldOptions(rctx request.CTX, groupID, fieldID
 	for i, option := range options {
 		current := byID[option.ID]
 		if current == nil {
-			return nil, nil, optionsChangeError(i, "names option %q, which field %s does not have", option.ID, field.ID)
+			return nil, nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.not_on_field.app_error"), map[string]any{"OptionId": option.ID, "FieldId": field.ID},
+				"names option %q, which field %s does not have", option.ID, field.ID)
 		}
 		if current.ReadOnly {
-			return nil, nil, optionsChangeError(i, "names option %q, which field %s inherits from field %s; change it there instead", option.ID, field.ID, field.LinkSourceID())
+			return nil, nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.inherited_change.app_error"), map[string]any{"OptionId": option.ID, "FieldId": field.ID, "SourceFieldId": field.LinkSourceID()},
+				"names option %q, which field %s inherits from field %s; change it there instead", option.ID, field.ID, field.LinkSourceID())
 		}
 		if option.Color == nil {
 			option.Color = current.Color
@@ -420,7 +445,8 @@ func (ps *PropertyService) UpdateFieldOptions(rctx request.CTX, groupID, fieldID
 		for i, option := range options {
 			existing := byName[option.Name]
 			if existing != nil && existing.ID != option.ID {
-				return nil, nil, optionsChangeError(i, "renames option %q to %q, which field %s already has", option.ID, option.Name, ownerOf(field, existing))
+				return nil, nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.rename_taken.app_error"), map[string]any{"OptionId": option.ID, "Name": option.Name, "FieldId": ownerOf(field, existing)},
+					"renames option %q to %q, which field %s already has", option.ID, option.Name, ownerOf(field, existing))
 			}
 		}
 		if err := ps.requireNamesFreeOfDependents(field, renamed); err != nil {
@@ -476,10 +502,10 @@ func (ps *PropertyService) DeleteFieldOptions(rctx request.CTX, groupID, fieldID
 	seen := make(map[string]bool, len(optionIDs))
 	for i, optionID := range optionIDs {
 		if optionID == "" {
-			return nil, optionsChangeError(i, "names no option")
+			return nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.no_option.app_error"), nil, "names no option")
 		}
 		if seen[optionID] {
-			return nil, optionsChangeError(i, "names option %q, which is already in the list", optionID)
+			return nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.duplicate.app_error"), map[string]any{"OptionId": optionID}, "names option %q, which is already in the list", optionID)
 		}
 		seen[optionID] = true
 	}
@@ -495,10 +521,12 @@ func (ps *PropertyService) DeleteFieldOptions(rctx request.CTX, groupID, fieldID
 	for i, optionID := range optionIDs {
 		option := byID[optionID]
 		if option == nil {
-			return nil, optionsChangeError(i, "names option %q, which field %s does not have", optionID, field.ID)
+			return nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.not_on_field.app_error"), map[string]any{"OptionId": optionID, "FieldId": field.ID},
+				"names option %q, which field %s does not have", optionID, field.ID)
 		}
 		if option.ReadOnly {
-			return nil, optionsChangeError(i, "names option %q, which field %s inherits from field %s; delete it there instead", optionID, field.ID, field.LinkSourceID())
+			return nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.inherited_delete.app_error"), map[string]any{"OptionId": optionID, "FieldId": field.ID, "SourceFieldId": field.LinkSourceID()},
+				"names option %q, which field %s inherits from field %s; delete it there instead", optionID, field.ID, field.LinkSourceID())
 		}
 	}
 
@@ -507,7 +535,8 @@ func (ps *PropertyService) DeleteFieldOptions(rctx request.CTX, groupID, fieldID
 		return nil, cErr
 	}
 	if at >= 0 {
-		return nil, optionsChangeError(at, "names option %q, which option %q is still below; remove that one too or move it first", optionIDs[at], childID)
+		return nil, optionsChangeError(at, i18n.TranslationId("app.property_field.options.item.has_child.app_error"), map[string]any{"OptionId": optionIDs[at], "ChildId": childID},
+			"names option %q, which option %q is still below; remove that one too or move it first", optionIDs[at], childID)
 	}
 
 	if err := ps.fieldStore.DeleteOptions(field.GroupID, field.ID, field.UpdateAt, optionIDs); err != nil {
@@ -562,31 +591,33 @@ func prepareOptionPayload(field *model.PropertyField, options []*model.PropertyF
 	seen := make(map[string]bool, len(options))
 	for i, option := range options {
 		if option == nil {
-			return optionsChangeError(i, "is not an option")
+			return optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.not_an_option.app_error"), nil, "is not an option")
 		}
 		option.Name = strings.TrimSpace(option.Name)
 
 		switch {
 		case requireID && option.ID == "":
-			return optionsChangeError(i, "names no option")
+			return optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.no_option.app_error"), nil, "names no option")
 		case !requireID && option.ID != "":
-			return optionsChangeError(i, "carries the id %q; an option's identifier is assigned when it is created", option.ID)
+			return optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.id_supplied.app_error"), map[string]any{"OptionId": option.ID},
+				"carries the id %q; an option's identifier is assigned when it is created", option.ID)
 		}
 		if requireID {
 			if seen[option.ID] {
-				return optionsChangeError(i, "names option %q, which is already in the list", option.ID)
+				return optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.duplicate.app_error"), map[string]any{"OptionId": option.ID}, "names option %q, which is already in the list", option.ID)
 			}
 			seen[option.ID] = true
 		}
 
 		if option.Parents != nil && field.Type != model.PropertyFieldTypeGraph {
-			return optionsChangeError(i, "carries parents, and the options of a %s field form no hierarchy", field.Type)
+			return optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.parents_without_hierarchy.app_error"), map[string]any{"Type": field.Type},
+				"carries parents, and the options of a %s field form no hierarchy", field.Type)
 		}
 
 		// Reported here rather than by the shape check below so the answer carries
 		// the position, which is the whole point of failing on one item.
 		if err := option.IsValid(); err != nil {
-			return optionsChangeError(i, "is not a valid option: %s", err.Error())
+			return optionsChangeError(i, i18n.TranslationId("app.property_field.options.invalid_item.app_error"), map[string]any{"Reason": err.Error()}, "is not a valid option: %s", err.Error())
 		}
 	}
 
@@ -594,7 +625,7 @@ func prepareOptionPayload(field *model.PropertyField, options []*model.PropertyF
 	// a field is written with. Its empty-payload check is reached only through the
 	// count above, which answers first and says which verb was asked for.
 	if err := model.PropertyOptions[*model.PropertyFieldOption](options).IsValid(); err != nil {
-		return optionsChangeRefused("%s", err.Error())
+		return optionsChangeRejected(err.Error())
 	}
 	return nil
 }
@@ -647,11 +678,13 @@ func (ps *PropertyService) resolveOptionParents(field *model.PropertyField, opti
 			parent := byName[name]
 			switch {
 			case parent == nil:
-				return nil, optionsChangeError(i, "puts option %q under %q, which field %s has no option called", option.Name, name, field.ID)
+				return nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.parent_missing.app_error"), map[string]any{"Name": option.Name, "ParentName": name, "FieldId": field.ID},
+					"puts option %q under %q, which field %s has no option called", option.Name, name, field.ID)
 			case parent.ReadOnly:
-				return nil, optionsChangeError(i, "puts option %q under %q, which field %s inherits from field %s; an option can only sit under one of the same field's options", option.Name, name, field.ID, field.LinkSourceID())
+				return nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.parent_inherited.app_error"), map[string]any{"Name": option.Name, "ParentName": name, "FieldId": field.ID, "SourceFieldId": field.LinkSourceID()},
+					"puts option %q under %q, which field %s inherits from field %s; an option can only sit under one of the same field's options", option.Name, name, field.ID, field.LinkSourceID())
 			case parent.ID == option.ID:
-				return nil, optionsChangeError(i, "puts option %q under itself", option.Name)
+				return nil, optionsChangeError(i, i18n.TranslationId("app.property_field.options.item.parent_self.app_error"), map[string]any{"Name": option.Name}, "puts option %q under itself", option.Name)
 			}
 			add = append(add, &model.PropertyOptionEdge{
 				FieldID:        field.ID,
@@ -844,7 +877,7 @@ func (ps *PropertyService) requireDroppedOptionsAreLeaves(submitted, stored *mod
 		return err
 	}
 	if at >= 0 {
-		return optionsChangeRefused(
+		return optionsChangeRefused(i18n.TranslationId("app.property_field.options.leaves_out_parent.app_error"), map[string]any{"OptionId": dropped[at], "ChildId": childID},
 			"the option list leaves out option %q, which option %q is still below; leave that one out as well or move it first",
 			dropped[at], childID)
 	}
@@ -880,7 +913,7 @@ func (ps *PropertyService) validateOptionBlobLinks(submitted, stored *model.Prop
 
 	add, replacing, err := submitted.OptionParentLinks()
 	if err != nil {
-		return optionsChangeRefused("%s", err)
+		return optionsChangeRejected(err.Error())
 	}
 	if len(add) == 0 && len(replacing) == 0 {
 		return nil
@@ -937,7 +970,8 @@ func (ps *PropertyService) requireNamesFreeOfDependents(field *model.PropertyFie
 	// told about is the same run after run.
 	for _, name := range names {
 		if owner, ok := taken[name]; ok {
-			return optionsChangeRefused("names option %q, which field %s already has as a local option of its own; that field serves this field's options as well, so the name would answer to two options there", name, owner)
+			return optionsChangeRefused(i18n.TranslationId("app.property_field.options.name_held_by_dependent.app_error"), map[string]any{"Name": name, "FieldId": owner},
+				"names option %q, which field %s already has as a local option of its own; that field serves this field's options as well, so the name would answer to two options there", name, owner)
 		}
 	}
 	return nil

@@ -4,8 +4,6 @@
 package app
 
 import (
-	"encoding/json"
-	"maps"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -888,6 +886,34 @@ func TestPropertyPermissionsBackfill_Idempotent(t *testing.T) {
 	require.Equal(t, firstUpdateAt, unchanged.UpdateAt, "second run must not re-write the field row")
 }
 
+func TestChangePolicyConversion_Idempotent(t *testing.T) {
+	th := Setup(t)
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	// Past the hooks: an upgraded database holds change_policy and no mutability.
+	seeded, storeErr := th.Store.PropertyField().Create(&model.PropertyField{
+		GroupID:    group.ID,
+		Name:       "locked_" + model.NewId()[:8],
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeChannel,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Attrs:      model.StringInterface{model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever},
+	})
+	require.NoError(t, storeErr)
+
+	require.NoError(t, th.Server.doSetupChangePolicyConversion(th.Context))
+	stored, storeErr := th.Store.PropertyField().Get(th.Context, group.ID, seeded.ID)
+	require.NoError(t, storeErr)
+	require.Equal(t, model.PropertyFieldMutabilityWriteOnce, stored.Mutability)
+
+	require.NoError(t, th.Server.doSetupChangePolicyConversion(th.Context))
+	again, storeErr := th.Store.PropertyField().Get(th.Context, group.ID, seeded.ID)
+	require.NoError(t, storeErr)
+	require.Equal(t, stored.UpdateAt, again.UpdateAt, "second run must not re-write the field row")
+}
+
 func TestPropertyPermissionsBackfillStoredColumns(t *testing.T) {
 	th := Setup(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
@@ -1258,221 +1284,78 @@ func TestDoSetupSessionAttributesProperties(t *testing.T) {
 	})
 }
 
-func TestDoSetupBoardsProperties(t *testing.T) {
-	t.Run("should register property group and fields", func(t *testing.T) {
+func TestDoSessionAttributesMinDurationMigration(t *testing.T) {
+	setDurations := func(t *testing.T, th *TestHelper, groupID, name string, ttl, grace int) {
+		t.Helper()
+		field := sessionAttributeFieldByName(t, th, groupID, name)
+		field.Attrs[model.SAAttrTTLSeconds] = ttl
+		field.Attrs[model.SAAttrGracePeriodSeconds] = grace
+		_, _, _, err := th.Server.propertyService.UpdatePropertyFields(RequestContextWithCallerID(th.Context, model.CallerIDSessionAttributesSystem), groupID, []*model.PropertyField{field})
+		require.NoError(t, err)
+	}
+
+	getDurations := func(t *testing.T, th *TestHelper, groupID, name string) (int, int) {
+		t.Helper()
+		saField, err := model.SAFieldFromPropertyField(sessionAttributeFieldByName(t, th, groupID, name))
+		require.NoError(t, err)
+		return saField.Attrs.TTLSeconds, saField.Attrs.GracePeriodSeconds
+	}
+
+	t.Run("raises sub-minute TTLs and grace periods to one minute and leaves the rest alone", func(t *testing.T) {
 		th := Setup(t)
 
-		group, appErr := th.App.GetPropertyGroup(th.Context, model.BoardsPropertyGroupName)
+		group, appErr := th.App.GetPropertyGroup(th.Context, model.SessionAttributesPropertyGroupName)
 		require.Nil(t, appErr)
-		require.NotNil(t, group)
-		require.Equal(t, model.BoardsPropertyGroupName, group.Name)
 
-		propertyFields, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{PerPage: 100})
-		require.Nil(t, appErr)
-		require.Len(t, propertyFields, 2)
-
-		fieldsByName := map[string]*model.PropertyField{}
-		for _, f := range propertyFields {
-			fieldsByName[f.Name] = f
-		}
-
-		assignee := fieldsByName[model.BoardsPropertyFieldAssignee]
-		require.NotNil(t, assignee)
-		require.Equal(t, model.PropertyFieldTypeUser, assignee.Type)
-		require.True(t, assignee.Protected)
-
-		status := fieldsByName[model.BoardsPropertyFieldStatus]
-		require.NotNil(t, status)
-		require.Equal(t, model.PropertyFieldTypeSelect, status.Type)
-		require.True(t, status.Protected)
-		require.NotNil(t, status.Attrs["options"])
-
-		// v2 seeds a default colour per status option. Verify the three seeded
-		// options carry the expected colours so kanban columns render with
-		// their intended palette out of the box.
-		assertStatusColors(t, status.Attrs, map[string]string{
-			model.BoardsStatusOptionTodo:       model.BoardsStatusColorTodo,
-			model.BoardsStatusOptionInProgress: model.BoardsStatusColorInProgress,
-			model.BoardsStatusOptionComplete:   model.BoardsStatusColorComplete,
-		})
-
-		data, sysErr := th.Store.System().GetByName(boardsPropertySetupDoneKey)
-		require.NoError(t, sysErr)
-		require.Equal(t, boardsPropertyMigrationVersion, data.Value)
-	})
-
-	t.Run("the migration is idempotent", func(t *testing.T) {
-		th := Setup(t)
-
-		_, err := th.Store.System().PermanentDeleteByName(boardsPropertySetupDoneKey)
+		_, err := th.Store.System().PermanentDeleteByName(sessionAttributesMinDurationMigrationKey)
 		require.NoError(t, err)
 
-		err = th.Server.doSetupBoardsProperties()
-		require.NoError(t, err)
+		setDurations(t, th, group.ID, model.SessionAttributesPropertyFieldIPAddress, 15, 15)
+		setDurations(t, th, group.ID, model.SessionAttributesPropertyFieldVPNActive, 30, 3600)
+		setDurations(t, th, group.ID, model.SessionAttributesPropertyFieldSSID, 3600, 30)
+		setDurations(t, th, group.ID, model.SessionAttributesPropertyFieldOSVersion, 3600, 300)
 
-		group, appErr := th.App.GetPropertyGroup(th.Context, model.BoardsPropertyGroupName)
-		require.Nil(t, appErr)
-		require.Equal(t, model.BoardsPropertyGroupName, group.Name)
+		require.NoError(t, th.Server.doSessionAttributesMinDurationMigration())
 
-		propertyFields, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{PerPage: 100})
-		require.Nil(t, appErr)
-		require.Len(t, propertyFields, 2)
+		ttl, grace := getDurations(t, th, group.ID, model.SessionAttributesPropertyFieldIPAddress)
+		require.Equal(t, model.SessionAttributeMinDurationSeconds, ttl)
+		require.Equal(t, model.SessionAttributeMinDurationSeconds, grace)
 
-		data, sysErr := th.Store.System().GetByName(boardsPropertySetupDoneKey)
+		ttl, grace = getDurations(t, th, group.ID, model.SessionAttributesPropertyFieldVPNActive)
+		require.Equal(t, model.SessionAttributeMinDurationSeconds, ttl)
+		require.Equal(t, 3600, grace)
+
+		ttl, grace = getDurations(t, th, group.ID, model.SessionAttributesPropertyFieldSSID)
+		require.Equal(t, 3600, ttl)
+		require.Equal(t, model.SessionAttributeMinDurationSeconds, grace)
+
+		ttl, grace = getDurations(t, th, group.ID, model.SessionAttributesPropertyFieldOSVersion)
+		require.Equal(t, 3600, ttl)
+		require.Equal(t, 300, grace)
+
+		ttl, grace = getDurations(t, th, group.ID, model.SessionAttributesPropertyFieldHardwareID)
+		require.Equal(t, model.SessionAttributeDefaultTTLIdentity, ttl)
+		require.Equal(t, model.SessionAttributeDefaultGraceIdentity, grace)
+
+		data, sysErr := th.Store.System().GetByName(sessionAttributesMinDurationMigrationKey)
 		require.NoError(t, sysErr)
-		require.Equal(t, boardsPropertyMigrationVersion, data.Value)
+		require.Equal(t, "true", data.Value)
 	})
 
-	t.Run("upgrading v1 → v2 layers colours onto existing options without rewriting their IDs", func(t *testing.T) {
-		// Setup() already runs v2 cleanly. Simulate a workspace that was
-		// previously seeded with v1 (no colours) by stripping every colour
-		// from the Status options and rolling the system flag back to v1.
+	t.Run("does not run again once marked complete", func(t *testing.T) {
 		th := Setup(t)
 
-		group, appErr := th.App.GetPropertyGroup(th.Context, model.BoardsPropertyGroupName)
+		group, appErr := th.App.GetPropertyGroup(th.Context, model.SessionAttributesPropertyGroupName)
 		require.Nil(t, appErr)
 
-		fields, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{PerPage: 100})
-		require.Nil(t, appErr)
+		setDurations(t, th, group.ID, model.SessionAttributesPropertyFieldIPAddress, 15, 15)
 
-		var statusBefore *model.PropertyField
-		for _, f := range fields {
-			if f.Name == model.BoardsPropertyFieldStatus {
-				statusBefore = f
-				break
-			}
-		}
-		require.NotNil(t, statusBefore)
+		require.NoError(t, th.Server.doSessionAttributesMinDurationMigration())
 
-		// Snapshot the option IDs assigned by the v1 seed run so we can verify
-		// they survive the v2 upgrade.
-		idsBefore := optionIDsByName(t, statusBefore.Attrs)
-		require.Len(t, idsBefore, 3)
-		for _, id := range idsBefore {
-			require.NotEmpty(t, id)
-		}
-
-		// Strip colours to simulate the v1 shape, then rewind the version flag.
-		stripped := stripStatusColors(t, statusBefore.Attrs)
-		statusBefore.Attrs = stripped
-		_, _, _, updateErr := th.Server.propertyService.UpdatePropertyFields(th.Context, group.ID, []*model.PropertyField{statusBefore})
-		require.NoError(t, updateErr)
-
-		sysErr := th.Store.System().SaveOrUpdate(&model.System{Name: boardsPropertySetupDoneKey, Value: "v1"})
-		require.NoError(t, sysErr)
-
-		// Run the migration again — should layer colours back on without
-		// changing option IDs.
-		require.NoError(t, th.Server.doSetupBoardsProperties())
-
-		fields, appErr = th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{PerPage: 100})
-		require.Nil(t, appErr)
-		var statusAfter *model.PropertyField
-		for _, f := range fields {
-			if f.Name == model.BoardsPropertyFieldStatus {
-				statusAfter = f
-				break
-			}
-		}
-		require.NotNil(t, statusAfter)
-
-		assertStatusColors(t, statusAfter.Attrs, map[string]string{
-			model.BoardsStatusOptionTodo:       model.BoardsStatusColorTodo,
-			model.BoardsStatusOptionInProgress: model.BoardsStatusColorInProgress,
-			model.BoardsStatusOptionComplete:   model.BoardsStatusColorComplete,
-		})
-
-		idsAfter := optionIDsByName(t, statusAfter.Attrs)
-		require.Equal(t, idsBefore, idsAfter, "v2 upgrade must preserve every existing option ID")
+		ttl, grace := getDurations(t, th, group.ID, model.SessionAttributesPropertyFieldIPAddress)
+		require.Equal(t, 15, ttl)
+		require.Equal(t, 15, grace)
 	})
-
-	t.Run("upgrading a field written before the permissions object existed", func(t *testing.T) {
-		th := Setup(t)
-
-		group, appErr := th.App.GetPropertyGroup(th.Context, model.BoardsPropertyGroupName)
-		require.Nil(t, appErr)
-
-		fields, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{PerPage: 100})
-		require.Nil(t, appErr)
-		require.Len(t, fields, 2)
-
-		// Roll every field back to the shape a pre-effort install's row is in:
-		// legacy columns only, no permissions object at all. The hook refuses
-		// that outright regardless of caller, so doSetupBoardsProperties' own
-		// subsequent search and update would fail here without
-		// ConvertSystemOwnedFields running ahead of them.
-		expectedUpdateAts := make(map[string]int64, len(fields))
-		for _, f := range fields {
-			expectedUpdateAts[f.ID] = f.UpdateAt
-			f.Permissions = nil
-		}
-		_, err := th.Store.PropertyField().Update(group.ID, fields, expectedUpdateAts)
-		require.NoError(t, err)
-
-		sysErr := th.Store.System().SaveOrUpdate(&model.System{Name: boardsPropertySetupDoneKey, Value: "v1"})
-		require.NoError(t, sysErr)
-
-		require.NoError(t, th.Server.doSetupBoardsProperties())
-
-		after, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{PerPage: 100})
-		require.Nil(t, appErr)
-		require.Len(t, after, 2)
-		for _, f := range after {
-			require.NotNil(t, f.Permissions, "field %q must be converted", f.Name)
-			require.NotNil(t,
-				f.Permissions.MatchingGrant(model.PropertyOwnerTypeService, model.BoardsPropertyGroupName, "", model.PropertyActionFieldWrite),
-				"field %q must carry the boards service grant", f.Name)
-		}
-	})
-}
-
-func assertStatusColors(t *testing.T, attrs model.StringInterface, want map[string]string) {
-	t.Helper()
-	got := map[string]string{}
-	encoded, err := json.Marshal(attrs["options"])
-	require.NoError(t, err)
-	var options []map[string]any
-	require.NoError(t, json.Unmarshal(encoded, &options))
-	for _, opt := range options {
-		name, _ := opt["name"].(string)
-		color, _ := opt["color"].(string)
-		if name != "" {
-			got[name] = color
-		}
-	}
-	require.Equal(t, want, got)
-}
-
-func optionIDsByName(t *testing.T, attrs model.StringInterface) map[string]string {
-	t.Helper()
-	out := map[string]string{}
-	encoded, err := json.Marshal(attrs["options"])
-	require.NoError(t, err)
-	var options []map[string]any
-	require.NoError(t, json.Unmarshal(encoded, &options))
-	for _, opt := range options {
-		name, _ := opt["name"].(string)
-		id, _ := opt["id"].(string)
-		if name != "" {
-			out[name] = id
-		}
-	}
-	return out
-}
-
-func stripStatusColors(t *testing.T, attrs model.StringInterface) model.StringInterface {
-	t.Helper()
-	encoded, err := json.Marshal(attrs["options"])
-	require.NoError(t, err)
-	var options []map[string]any
-	require.NoError(t, json.Unmarshal(encoded, &options))
-	for _, opt := range options {
-		delete(opt, "color")
-	}
-	out := make(model.StringInterface, len(attrs))
-	maps.Copy(out, attrs)
-	out["options"] = options
-	return out
 }
 
 // lockToMasterSpyStore records when doAppMigrations locks and unlocks the store
@@ -1590,4 +1473,79 @@ func TestDoAppMigrationsRunsLockedToMaster(t *testing.T) {
 	require.Equal(t, "lock", events[0], "migrations must lock to master before touching the store")
 	require.Equal(t, "unlock", events[len(events)-1], "migrations must release the lock once finished")
 	require.Contains(t, events[1:len(events)-1], "system", "migration store access must happen while locked to master")
+}
+
+func TestChangePolicyRemoval_RunsOnce(t *testing.T) {
+	th := Setup(t)
+	group, regErr := th.Server.propertyService.RegisterPropertyGroup(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV2})
+	require.NoError(t, regErr)
+	seed := func() *model.PropertyField {
+		field, err := th.Store.PropertyField().Create(&model.PropertyField{
+			GroupID: group.ID, Name: "f" + model.NewId()[:8], Type: model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeChannel, TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever},
+		})
+		require.NoError(t, err)
+		return field
+	}
+	_, err := th.Store.System().PermanentDeleteByName(changePolicyRemovalKey)
+	require.NoError(t, err)
+	first := seed()
+
+	require.NoError(t, th.Server.doSetupChangePolicyRemoval(th.Context))
+	got, err := th.Store.PropertyField().Get(th.Context, group.ID, first.ID)
+	require.NoError(t, err)
+	require.NotContains(t, got.Attrs, model.PropertyFieldAttrChangePolicy)
+	data, err := th.Store.System().GetByName(changePolicyRemovalKey)
+	require.NoError(t, err)
+	require.Equal(t, "true", data.Value)
+
+	second := seed()
+	require.NoError(t, th.Server.doSetupChangePolicyRemoval(th.Context))
+	got, err = th.Store.PropertyField().Get(th.Context, group.ID, second.ID)
+	require.NoError(t, err)
+	require.Equal(t, model.PropertyFieldChangePolicyNever, got.Attrs[model.PropertyFieldAttrChangePolicy], "a second call must not read fields")
+}
+
+func TestDoFirstAdminSetupCompleteMigration(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	runMigration := func(t *testing.T) bool {
+		t.Helper()
+		_, err := th.App.Srv().Store().System().PermanentDeleteByName(FirstAdminSetupCompleteKey)
+		require.NoError(t, err)
+
+		require.NoError(t, th.Server.doFirstAdminSetupCompleteMigration())
+
+		_, err = th.App.Srv().Store().System().GetByName(FirstAdminSetupCompleteKey)
+		return err == nil
+	}
+
+	// createPostsUntil adds posts until Posts holds total rows.
+	createPostsUntil := func(t *testing.T, total int64) {
+		t.Helper()
+		count, err := th.App.Srv().Store().Post().AnalyticsPostCount(&model.PostCountOptions{})
+		require.NoError(t, err)
+		require.LessOrEqual(t, count, total)
+		for ; count < total; count++ {
+			th.CreatePost(t, th.BasicChannel)
+		}
+	}
+
+	t.Run("no teams", func(t *testing.T) {
+		assert.False(t, runMigration(t))
+	})
+
+	th.InitBasic(t)
+
+	t.Run("fewer posts than an existing installation has", func(t *testing.T) {
+		createPostsUntil(t, 9)
+		assert.False(t, runMigration(t))
+	})
+
+	t.Run("as many posts as an existing installation has", func(t *testing.T) {
+		createPostsUntil(t, 10)
+		assert.True(t, runMigration(t))
+	})
 }

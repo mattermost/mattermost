@@ -16,20 +16,20 @@
         display: flex;
         flex-direction: row;
         align-items: center;
-        gap: 10px;
-        padding-block: 2px;
+        gap: var(--spacing-s);
+        padding-block: var(--spacing-xxxxs);
     }
 
     .GenericModal__header h1 {
-        font-size: 22px;
-        font-weight: 600;
-        line-height: 28px;
+        font-size: var(--font-size-500);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--line-height-500);
     }
 
     .modal-subheading-container {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: var(--spacing-s);
 
         &::before {
             width: 1px;
@@ -41,22 +41,22 @@
 
     .modal-subheading {
         color: rgba(var(--center-channel-color-rgb), 0.72);
-        font-size: 14px;
-        font-weight: 400;
-        line-height: 24px;
+        font-size: var(--font-size-100);
+        font-weight: var(--font-weight-regular);
+        line-height: var(--line-height-200);
     }
 
     &__body {
         display: flex;
         flex-direction: column;
-        padding: 16px 20px 20px;
-        gap: 16px;
+        padding: var(--spacing-l) var(--spacing-xl) var(--spacing-xl);
+        gap: var(--spacing-l);
     }
 
     &__reprise {
         display: flex;
         align-items: flex-start;
-        gap: 12px;
+        gap: var(--spacing-m);
     }
 
     &__rows,
@@ -69,26 +69,26 @@
         display: flex;
         min-width: 0;
         flex-direction: column;
-        gap: 2px;
+        gap: var(--spacing-xxxxs);
     }
 
     &__repriseHeader {
         display: flex;
         align-items: baseline;
-        gap: 8px;
+        gap: var(--spacing-xs);
     }
 
     &__repriseAuthor {
         color: var(--center-channel-color);
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 20px;
+        font-size: var(--font-size-100);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--line-height-100);
     }
 
     &__repriseTime {
         color: rgba(var(--center-channel-color-rgb), 0.64);
-        font-size: 12px;
-        line-height: 16px;
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
     }
 
     &__repriseMessage {
@@ -96,9 +96,9 @@
         overflow: hidden;
         -webkit-box-orient: vertical;
         color: var(--center-channel-color);
-        font-size: 14px;
+        font-size: var(--font-size-100);
         -webkit-line-clamp: 3;
-        line-height: 20px;
+        line-height: var(--line-height-100);
         white-space: pre-wrap;
         word-break: break-word;
     }
@@ -110,35 +110,20 @@
 
     &__empty {
         color: rgba(var(--center-channel-color-rgb), 0.64);
-        font-size: 14px;
-        line-height: 20px;
+        font-size: var(--font-size-100);
+        line-height: var(--line-height-100);
     }
 
     &__error {
-        padding: 2px 0 6px 152px;
+        padding: var(--spacing-xxxxs) 0 var(--spacing-xxs) 152px;
         color: var(--error-text);
-        font-size: 12px;
-        line-height: 16px;
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
     }
 
+    // A Compass `Button`, which draws itself; this only places it.
     &__add {
-        display: flex;
-        align-items: center;
         align-self: flex-start;
-        padding: 6px 8px;
-        border: none;
-        border-radius: var(--radius-s);
-        background: transparent;
-        color: rgba(var(--center-channel-color-rgb), 0.64);
-        font-size: 12px;
-        font-weight: 600;
-        gap: 6px;
-        line-height: 16px;
-
-        &:hover,
-        &:focus-visible {
-            background: rgba(var(--center-channel-color-rgb), 0.08);
-        }
     }
 }
 
@@ -146,18 +131,32 @@
     display: grid;
     min-height: 32px;
     align-items: center;
-    padding: 2px 0;
+    padding: var(--spacing-xxxxs) 0;
     grid-template-columns: 152px minmax(0, 1fr) 28px;
+
+    // A user control's chips wrap onto more lines as people are added, so the
+    // label and the clear button follow its first line rather than its middle.
+    // They are as tall as a one-line row (28px, which is the row's 32px minus
+    // its padding), so a one-line row lays out as it did when everything was
+    // centred.
+    &:has(.PostAttributesModalRow__users) {
+        align-items: start;
+
+        .PostAttributesModalRow__label,
+        .PostAttributesModalRow__trailing {
+            min-height: 28px;
+        }
+    }
 
     &__label {
         display: flex;
         align-items: center;
         color: rgba(var(--center-channel-color-rgb), 0.64);
-        font-size: 12px;
-        font-weight: 600;
-        gap: 4px;
-        line-height: 16px;
-        padding-inline-end: 8px;
+        font-size: var(--font-size-75);
+        font-weight: var(--font-weight-semibold);
+        gap: var(--spacing-xxxs);
+        line-height: var(--line-height-75);
+        padding-inline-end: var(--spacing-xs);
     }
 
     &__labelText {
@@ -177,27 +176,27 @@
         min-width: 0;
         align-items: center;
         color: var(--center-channel-color);
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 16px;
+        font-size: var(--font-size-75);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--line-height-75);
     }
 
     &__trigger,
     &__input {
         width: 100%;
         height: 28px;
-        padding: 0 8px;
+        padding: 0 var(--spacing-xs);
         border: none;
         border-radius: var(--radius-s);
         background: transparent;
         color: var(--center-channel-color);
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 16px;
+        font-size: var(--font-size-75);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--line-height-75);
         text-align: start;
 
         &:hover:not(:disabled) {
-            background: rgba(var(--center-channel-color-rgb), 0.08);
+            background: rgba(var(--center-channel-color-rgb), 0.04);
         }
 
         &:disabled {
@@ -208,6 +207,12 @@
     &__trigger {
         display: flex;
         align-items: center;
+
+        // Tinted while its menu is open too, so the value being changed stays
+        // marked.
+        &[aria-expanded='true'] {
+            background: rgba(var(--center-channel-color-rgb), 0.04);
+        }
     }
 
     &__input {
@@ -221,7 +226,7 @@
     }
 
     &__readOnly {
-        padding: 0 8px;
+        padding: 0 var(--spacing-xs);
     }
 
     &__users {
@@ -229,21 +234,49 @@
         min-width: 0;
 
         .UserMultiSelector {
+            // The control grows with its chips; its dropdown indicator stays on
+            // the first line.
             .UserMultiSelector__control {
                 min-height: 28px;
+                align-items: flex-start;
                 border: none !important;
                 background: transparent;
                 box-shadow: none !important;
                 color: var(--center-channel-color);
             }
 
+            // `min-height` rather than the control's, so a one-line value is
+            // centred in the 28px as before and a wrapped one grows.
             .UserMultiSelector__value-container {
-                padding: 0 8px;
-                gap: 4px;
+                min-height: 28px;
+                padding: 0 var(--spacing-xs);
+                gap: var(--spacing-xxxs);
             }
 
             .UserMultiSelector__indicators {
                 height: 28px;
+            }
+
+            // react-select gives the (empty) search box its own margin and
+            // padding, which makes its line taller than the chips' and pushes
+            // it onto a second line after them.
+            .UserMultiSelector__input-container {
+                padding: 0;
+                margin: 0;
+            }
+
+            // The chips shrink to fill their line exactly, so even a search
+            // box of no width needs room that is not there, plus the gap, and
+            // wraps onto a line of its own, which makes the row taller.
+            // Unfocused it leaves the flow (the value container is
+            // positioned), still focusable at zero width; focused it comes
+            // back, so there is room to type even if that wraps.
+            .UserMultiSelector__control:not(.UserMultiSelector__control--is-focused) .UserMultiSelector__input-container {
+                position: absolute;
+                overflow: hidden;
+                width: 0;
+                inset-block-start: 0;
+                inset-inline-end: 0;
             }
 
             .UserMultiSelector__single-value,
@@ -263,7 +296,7 @@
         display: flex;
         align-items: center;
         color: rgba(var(--center-channel-color-rgb), 0.56);
-        gap: 6px;
+        gap: var(--spacing-xxs);
 
         i.icon.icon-account-outline {
             width: 20px;
@@ -273,7 +306,7 @@
             border-radius: 50%;
             margin: 0;
             background: rgba(var(--center-channel-color-rgb), 0.12);
-            font-size: 12px;
+            font-size: var(--font-size-75);
         }
     }
 
@@ -283,23 +316,10 @@
         justify-content: center;
     }
 
+    // A Compass `IconButton`; hidden until the row is hovered or the button
+    // has keyboard focus.
     &__clear {
-        display: flex;
-        width: 24px;
-        height: 24px;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        border: none;
-        border-radius: var(--radius-s);
-        background: transparent;
-        color: rgba(var(--center-channel-color-rgb), 0.64);
         opacity: 0;
-
-        &:hover:not(:disabled) {
-            background: rgba(var(--center-channel-color-rgb), 0.08);
-            color: var(--error-text);
-        }
 
         &:focus-visible {
             opacity: 1;
@@ -314,7 +334,7 @@
 .app__body .modal .GenericModal.PostAttributesModal {
     .modal-header {
         align-items: center;
-        padding: 24px 32px;
+        padding: var(--spacing-xxl) var(--spacing-xxxl);
         border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
 
         .close {
@@ -327,8 +347,8 @@
         }
 
         div#genericModalSubheading {
-            font-size: 14px;
-            line-height: 24px;
+            font-size: var(--font-size-100);
+            line-height: var(--line-height-200);
             margin-block: 0;
         }
     }

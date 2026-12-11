@@ -13,6 +13,27 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestLicenseSkuDisplayName(t *testing.T) {
+	for _, tc := range []struct {
+		sku  string
+		gov  bool
+		want string
+	}{
+		{LicenseShortSkuProfessional, false, "Professional"},
+		{"starter", false, "Starter"},
+		{LicenseShortSkuEnterprise, false, "Enterprise"},
+		{LicenseShortSkuMattermostEntry, false, "Entry"},
+		{LicenseShortSkuEnterpriseAdvanced, false, "Enterprise Advanced"},
+		{LicenseShortSkuEnterpriseAdvanced, true, "Enterprise Advanced Gov"},
+		{"unknown", false, "unknown"},
+		{"unknown", true, "unknown Gov"},
+		{"", false, ""},
+		{"", true, ""},
+	} {
+		assert.Equal(t, tc.want, LicenseSkuDisplayName(tc.sku, tc.gov), "%s gov=%t", tc.sku, tc.gov)
+	}
+}
+
 func TestLicenseFeaturesToMap(t *testing.T) {
 	f := Features{}
 	f.SetDefaults()
@@ -697,20 +718,6 @@ func TestMinimumProfessionalLicense(t *testing.T) {
 			true,
 		},
 		{
-			"E10 license",
-			&License{
-				SkuShortName: LicenseShortSkuE10,
-			},
-			false,
-		},
-		{
-			"E20 license",
-			&License{
-				SkuShortName: LicenseShortSkuE20,
-			},
-			false,
-		},
-		{
 			"unknown license",
 			&License{
 				SkuShortName: "unknown",
@@ -759,20 +766,6 @@ func TestMinimumEnterpriseLicense(t *testing.T) {
 			true,
 		},
 		{
-			"E10 license",
-			&License{
-				SkuShortName: LicenseShortSkuE10,
-			},
-			false,
-		},
-		{
-			"E20 license",
-			&License{
-				SkuShortName: LicenseShortSkuE20,
-			},
-			false,
-		},
-		{
 			"unknown license",
 			&License{
 				SkuShortName: "unknown",
@@ -819,20 +812,6 @@ func TestMinimumEnterpriseAdvancedLicense(t *testing.T) {
 				SkuShortName: LicenseShortSkuEnterpriseAdvanced,
 			},
 			true,
-		},
-		{
-			"E10 license",
-			&License{
-				SkuShortName: LicenseShortSkuE10,
-			},
-			false,
-		},
-		{
-			"E20 license",
-			&License{
-				SkuShortName: LicenseShortSkuE20,
-			},
-			false,
 		},
 		{
 			"unknown license",

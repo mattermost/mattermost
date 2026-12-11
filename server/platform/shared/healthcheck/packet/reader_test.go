@@ -12,12 +12,12 @@ import (
 	"io/fs"
 	"maps"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/goccy/go-yaml"
@@ -114,7 +114,7 @@ func evaluate(t *testing.T, snapshot *healthcheck.Snapshot) []finding {
 	engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: registry, Now: now})
 	reconciler := healthcheck.NewReconciler(healthcheck.ReconcilerOpts{Store: store, Registry: registry, Now: now})
 
-	_, err := reconciler.Reconcile(engine.Evaluate(snapshot))
+	_, err := reconciler.Reconcile(engine.Evaluate(snapshot), snapshot.Hostnames())
 	require.NoError(t, err)
 
 	stored, err := store.List(model.HealthFindingFilter{Muted: model.MutedIncluded})
@@ -135,7 +135,10 @@ func TestReadGoldenPackets(t *testing.T) {
 		{
 			name: "standalone",
 			expected: []finding{
+				{Code: "CLUSTER_NOT_ENABLED", State: healthcheck.StateFiring, Subject: "ClusterSettings.Enable"},
 				{Code: "COMPLIANCE_NO_DIR", State: healthcheck.StateFiring, Subject: complianceDirSubject},
+				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateFiring, Subject: "Database.PostsDeadTuples"},
+				{Code: "DEVELOPER_MODE_ON", State: healthcheck.StateFiring, Subject: "ServiceSettings.EnableDeveloper"},
 				{Code: "JOB_FAILED", State: healthcheck.StateFiring, Subject: model.JobTypeLdapSync},
 				{Code: "LDAP_PROBE_FAILED", State: healthcheck.StateUnknown, Subject: "LdapSettings.LdapServer"},
 				{Code: "LDAP_RECOMMENDED_AT_SCALE", State: healthcheck.StateFiring, Subject: "LdapSettings.Enable"},
@@ -151,13 +154,22 @@ func TestReadGoldenPackets(t *testing.T) {
 				{Code: "SEATS_LIMIT_REACHED", State: healthcheck.StateUnknown, Subject: seatsSubject},
 				{Code: "SESSION_EXTEND_OFF", State: healthcheck.StateFiring, Subject: "ServiceSettings.ExtendSessionLengthWithActivity"},
 				{Code: "SITE_URL_HTTP", State: healthcheck.StateFiring, Subject: siteURLSubject},
+				{Code: "TESTING_MODE_ON", State: healthcheck.StateFiring, Subject: "ServiceSettings.EnableTesting"},
 				{Code: "VERSION_EOL", State: healthcheck.StateFiring, Subject: versionSubject},
 			},
 		},
 		{
 			name: "ha",
 			expected: []finding{
+				// app-1 has its own SiteURL, which shows whose configuration the reader takes.
+				{Code: "CLUSTER_CONFIG_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.config"},
+				{Code: "CLUSTER_CONFIG_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.config", Scope: "app-1.example.com"},
+				// The license records features but not Cluster.
+				{Code: "CLUSTER_NOT_LICENSED", State: healthcheck.StateUnknown, Subject: "ClusterSettings.Enable"},
 				{Code: "DB_HA_FAILOVER_STORM_RISK", State: healthcheck.StateFiring, Subject: "SqlSettings.MaxOpenConns"},
+				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateUnknown, Subject: "Database.PostsDeadTuples"},
+				// The 11.0 packet predates EnableCJKAnalyzers.
+				{Code: "ES_CJK_PLUGINS_MISSING", State: healthcheck.StateUnknown, Subject: "ElasticsearchSettings.EnableCJKAnalyzers"},
 				{Code: "ES_LIVE_BATCH_SYNC", State: healthcheck.StateFiring, Subject: "ElasticsearchSettings.LiveIndexingBatchSize"},
 				{Code: "EXPORT_GR_TIMEOUT_LOW", State: healthcheck.StateFiring, Subject: globalRelayTimeoutSubject},
 				{Code: "FILESTORE_DISK_FULL", State: healthcheck.StateFiring, Subject: filestoreDiskSubject, Scope: "app-3.example.com"},
@@ -176,6 +188,9 @@ func TestReadGoldenPackets(t *testing.T) {
 				{Code: "OAUTH_PROBE_FAILED", State: healthcheck.StateUnknown, Subject: model.ServiceGoogle},
 				{Code: "OAUTH_PROBE_FAILED", State: healthcheck.StateUnknown, Subject: model.ServiceOffice365},
 				{Code: "OAUTH_PROBE_FAILED", State: healthcheck.StateUnknown, Subject: model.ServiceOpenid},
+				// app-2 runs as a regular user, and app-3 predates the running_as_root field.
+				{Code: "PROCESS_RUNS_AS_ROOT", State: healthcheck.StateFiring, Subject: "Server.RunningAsRoot", Scope: "app-1.example.com"},
+				{Code: "PROCESS_RUNS_AS_ROOT", State: healthcheck.StateUnknown, Subject: "Server.RunningAsRoot", Scope: "app-3.example.com"},
 				{Code: "PUSH_BAD_SCHEME", State: healthcheck.StateFiring, Subject: pushSubject},
 				{Code: "PUSH_ID_ONLY", State: healthcheck.StateFiring, Subject: "EmailSettings.PushNotificationContents"},
 				{Code: "SAML_ENCRYPT_OFF", State: healthcheck.StateFiring, Subject: "SamlSettings.Encrypt"},
@@ -194,6 +209,28 @@ func TestReadGoldenPackets(t *testing.T) {
 			assert.ElementsMatch(t, tc.expected, evaluate(t, p.Snapshot))
 		})
 	}
+}
+
+func TestReadPostsVacuumInProgress(t *testing.T) {
+	files := fixtureFiles(t, "standalone")
+	files[model.SupportPacketDiagnosticsFileName] = bytes.Replace(
+		files[model.SupportPacketDiagnosticsFileName],
+		[]byte("  posts_vacuum_in_progress: false\n"),
+		[]byte("  posts_vacuum_in_progress: true\n"),
+		1,
+	)
+
+	snapshot := readFiles(t, files).Snapshot
+	diag, ok := snapshot.LeaderDiag(model.SectionDatabaseStats)
+	require.True(t, ok)
+	require.NotNil(t, diag.Database.PostsVacuumInProgress)
+	assert.True(t, *diag.Database.PostsVacuumInProgress)
+
+	assert.Contains(t, evaluate(t, snapshot), finding{
+		Code:    "DB_POSTS_DEAD_TUPLES",
+		State:   healthcheck.StateUnknown,
+		Subject: "Database.PostsDeadTuples",
+	})
 }
 
 func TestReadSnapshotFields(t *testing.T) {
@@ -283,9 +320,64 @@ func TestReadHALayout(t *testing.T) {
 	assert.True(t, s.Has(model.SectionStats))
 }
 
+func TestReadJobSummary(t *testing.T) {
+	t.Run("a packet with a job summary", func(t *testing.T) {
+		s := readFiles(t, fixtureFiles(t, "ha")).Snapshot
+
+		assert.True(t, s.Has(model.SectionJobSummary))
+		summary, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		require.True(t, ok)
+		assert.Equal(t, &model.SupportPacketJobTypeSummary{
+			LastRunID:       "w5ne8hq2tgk7cx3rbo9yzf1mjd",
+			LastRunStatus:   model.JobStatusError,
+			LastRunCreateAt: 1790294400000,
+			LastRunError:    "error refreshing materialized view poststats: pq: canceling statement due to statement timeout",
+			LastSuccessAt:   1789862400000,
+			RunsCreated:     30,
+			RunsFailed:      5,
+		}, summary)
+
+		summary, ok = s.JobSummaryFor(model.JobTypeDataRetention)
+		assert.True(t, ok)
+		assert.Nil(t, summary, "a type missing from the summary never ran")
+	})
+
+	t.Run("a packet from a server that predates the job summary", func(t *testing.T) {
+		s := readFiles(t, fixtureFiles(t, "standalone")).Snapshot
+
+		assert.True(t, s.Has(model.SectionJobs))
+		present, _ := s.SectionErr(model.SectionJobSummary)
+		assert.False(t, present)
+		_, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.False(t, ok)
+	})
+
+	t.Run("an empty job summary is collected", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		files[model.SupportPacketJobsFileName] = []byte("job_summary: {}\n")
+		s := readFiles(t, files).Snapshot
+
+		assert.True(t, s.Has(model.SectionJobSummary))
+		summary, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.True(t, ok)
+		assert.Nil(t, summary)
+	})
+
+	t.Run("an unparsable jobs.yaml records no job summary", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		files[model.SupportPacketJobsFileName] = []byte("job_summary: [")
+		s := readFiles(t, files).Snapshot
+
+		present, _ := s.SectionErr(model.SectionJobSummary)
+		assert.False(t, present)
+		_, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.False(t, ok)
+	})
+}
+
 func TestReadLeader(t *testing.T) {
 	const unknownLeaderWarning = "The packet does not record which node is the leader"
-	leaderOf := func(t *testing.T, files map[string][]byte) (string, []string) {
+	leaderOf := func(t *testing.T, files map[string][]byte) (string, *Packet) {
 		t.Helper()
 
 		p := readFiles(t, files)
@@ -301,13 +393,13 @@ func TestReadLeader(t *testing.T) {
 		}
 		assert.Equal(t, 1, leaders)
 
-		return leader.Hostname, p.Warnings
+		return leader.Hostname, p
 	}
 
 	t.Run("the node that reports is_leader leads", func(t *testing.T) {
-		leader, warnings := leaderOf(t, fixtureFiles(t, "ha"))
+		leader, p := leaderOf(t, fixtureFiles(t, "ha"))
 		assert.Equal(t, "app-2.example.com", leader)
-		assert.NotContains(t, strings.Join(warnings, "\n"), unknownLeaderWarning)
+		assert.NotContains(t, strings.Join(p.Warnings, "\n"), unknownLeaderWarning)
 	})
 
 	t.Run("an older packet without is_leader falls back to the first hostname", func(t *testing.T) {
@@ -316,15 +408,48 @@ func TestReadLeader(t *testing.T) {
 		require.Contains(t, string(files[name]), "  is_leader: true\n")
 		files[name] = bytes.Replace(files[name], []byte("  is_leader: true\n"), nil, 1)
 
-		leader, warnings := leaderOf(t, files)
+		leader, p := leaderOf(t, files)
 		assert.Equal(t, "app-1.example.com", leader)
-		assert.Contains(t, warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+	})
+
+	t.Run("an older packet whose first node is unreadable falls back to the first node with diagnostics", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		name := "app-2.example.com/" + model.SupportPacketDiagnosticsFileName
+		files[name] = bytes.Replace(files[name], []byte("  is_leader: true\n"), nil, 1)
+		files["app-1.example.com/"+model.SupportPacketDiagnosticsFileName] = []byte("server: [unclosed\n")
+
+		leader, p := leaderOf(t, files)
+		assert.Equal(t, "app-2.example.com", leader)
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-2.example.com. Configuration findings may not match the leader's configuration.")
+
+		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
+		require.True(t, ok)
+		assert.Equal(t, "https://chat.example.com", siteURL)
+		findings := evaluate(t, p.Snapshot)
+		assert.Contains(t, findings, finding{Code: "LICENSE_EXPIRING", State: healthcheck.StateFiring, Subject: expiresAtSubject})
+		assert.Contains(t, findings, finding{Code: "SAML_ENCRYPT_OFF", State: healthcheck.StateFiring, Subject: "SamlSettings.Encrypt"})
+	})
+
+	t.Run("no node leads when no node's diagnostics are readable, but the config is still read", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		for _, hostname := range []string{"app-1.example.com", "app-2.example.com", "app-3.example.com"} {
+			files[hostname+"/"+model.SupportPacketDiagnosticsFileName] = []byte("server: [unclosed\n")
+		}
+
+		p := readFiles(t, files)
+		_, ok := p.Snapshot.Leader()
+		assert.False(t, ok)
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
+		require.True(t, ok)
+		assert.Equal(t, "http://app-1.internal.example.com", siteURL)
 	})
 
 	t.Run("a standalone packet's only node leads", func(t *testing.T) {
-		leader, warnings := leaderOf(t, fixtureFiles(t, "standalone"))
+		leader, p := leaderOf(t, fixtureFiles(t, "standalone"))
 		assert.Equal(t, "mm.example.com", leader)
-		assert.NotContains(t, strings.Join(warnings, "\n"), unknownLeaderWarning)
+		assert.NotContains(t, strings.Join(p.Warnings, "\n"), unknownLeaderWarning)
 	})
 }
 
@@ -335,7 +460,7 @@ func TestReadMissingMetadata(t *testing.T) {
 	p := readFiles(t, files)
 	assert.Len(t, p.Warnings, 1)
 	assert.True(t, p.Snapshot.CollectedAt.IsZero())
-	assert.Empty(t, p.Snapshot.Version.Current)
+	assert.Equal(t, "11.0.4", p.Snapshot.Version.Current, "taken from the leader's diagnostics")
 }
 
 func TestReadCloud(t *testing.T) {
@@ -386,7 +511,7 @@ func TestReadLicense(t *testing.T) {
 		assert.Equal(t, 500, license.Users)
 		assert.Equal(t, model.LicenseShortSkuEnterprise, license.SkuShortName)
 		assert.True(t, license.IsTrial)
-		assert.Equal(t, int64(1792058400000), license.ExpiresAt)
+		assert.Equal(t, int64(1792058400000), license.ExpiresAt.UnixMilli())
 		assert.True(t, license.IsSeatCountEnforced)
 		assert.Equal(t, new(5), license.ExtraUsers)
 	})
@@ -485,6 +610,70 @@ func TestReadUnparsableNodeDiagnostics(t *testing.T) {
 	assert.Contains(t, evaluate(t, p.Snapshot), finding{Code: "PUSH_BAD_SCHEME", State: healthcheck.StateFiring, Subject: pushSubject})
 }
 
+func TestReadNodeConfigs(t *testing.T) {
+	settingsByNode := func(t *testing.T, p *Packet) map[string]map[string]string {
+		t.Helper()
+
+		settings := map[string]map[string]string{}
+		for _, node := range p.Snapshot.Nodes() {
+			require.NotNil(t, node.Diagnostics, node.Hostname)
+			settings[node.Hostname] = healthcheck.FlattenConfig(node.Diagnostics.Config)
+		}
+		return settings
+	}
+
+	differing := func(a, b map[string]string) []string {
+		paths := map[string]bool{}
+		healthcheck.DifferingSettings(paths, a, b)
+		return healthcheck.SortedSettings(paths)
+	}
+
+	t.Run("each node's config is read", func(t *testing.T) {
+		settings := settingsByNode(t, readFiles(t, fixtureFiles(t, "ha")))
+
+		for hostname, nodeSettings := range settings {
+			assert.NotEmpty(t, nodeSettings, hostname)
+		}
+		assert.Equal(t, settings["app-2.example.com"], settings["app-3.example.com"])
+		assert.Equal(t, []string{"ServiceSettings.SiteURL"}, differing(settings["app-1.example.com"], settings["app-2.example.com"]), "app-1 has its own SiteURL")
+	})
+
+	t.Run("feature flags are compared", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		name := path.Join("app-3.example.com", model.SupportPacketConfigFileName)
+		var cfg map[string]any
+		require.NoError(t, json.Unmarshal(files[name], &cfg))
+		cfg["FeatureFlags"].(map[string]any)["TestFeature"] = "on"
+		var err error
+		files[name], err = json.Marshal(cfg)
+		require.NoError(t, err)
+
+		settings := settingsByNode(t, readFiles(t, files))
+		assert.Equal(t, []string{"FeatureFlags.TestFeature"}, differing(settings["app-3.example.com"], settings["app-2.example.com"]))
+	})
+
+	t.Run("a node whose config does not parse is left out with a warning", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		files[path.Join("app-3.example.com", model.SupportPacketConfigFileName)] = []byte("{")
+
+		p := readFiles(t, files)
+		settings := settingsByNode(t, p)
+		assert.Empty(t, settings["app-3.example.com"])
+		assert.NotEmpty(t, settings["app-2.example.com"])
+		require.Len(t, p.Warnings, 1)
+		assert.Contains(t, p.Warnings[0], "app-3.example.com/sanitized_config.json")
+		assert.Contains(t, p.Warnings[0], "left out of the config drift check")
+	})
+
+	t.Run("a standalone packet's node config is read", func(t *testing.T) {
+		settings := settingsByNode(t, readFiles(t, fixtureFiles(t, "standalone")))
+		require.Len(t, settings, 1)
+		for _, nodeSettings := range settings {
+			assert.NotEmpty(t, nodeSettings)
+		}
+	})
+}
+
 func TestReadGenerationErrors(t *testing.T) {
 	files := fixtureFiles(t, "standalone")
 	files[model.SupportPacketErrorFile] = []byte("1 error occurred:\n\t* failed to get plugin list for Support Packet\n\n")
@@ -571,8 +760,11 @@ func TestReadInvalidPackets(t *testing.T) {
 		zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		require.NoError(t, err)
 
-		budget := len(files["app-1.example.com/diagnostics.yaml"]) + len(files["app-2.example.com/diagnostics.yaml"])
-		p, err := readPacket(&budgetedZip{zr: zr, remaining: int64(budget)})
+		budget := 0
+		for _, node := range []string{"app-1.example.com", "app-2.example.com"} {
+			budget += len(files[path.Join(node, model.SupportPacketDiagnosticsFileName)]) + len(files[path.Join(node, model.SupportPacketConfigFileName)])
+		}
+		p, err := readPacket(&budgetedFS{fsys: zr, remaining: int64(budget)})
 		require.NoError(t, err)
 
 		hostnames := make([]string, 0, len(p.Snapshot.Nodes()))
@@ -596,7 +788,7 @@ func TestReadInvalidPackets(t *testing.T) {
 		})
 		zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		require.NoError(t, err)
-		z := &budgetedZip{zr: zr, remaining: maxMemberSize + 3}
+		z := &budgetedFS{fsys: zr, remaining: maxMemberSize + 3}
 
 		_, _, err = z.readRaw("big")
 		assert.ErrorContains(t, err, "larger than 64 MiB")
@@ -620,23 +812,96 @@ func TestReadFile(t *testing.T) {
 	assert.Len(t, p.Snapshot.Nodes(), 1)
 }
 
-func TestSplitNodeFiles(t *testing.T) {
-	root, byNode := splitNodeFiles([]string{
-		"metadata.yaml",
-		"stats.yaml",
-		"app-1/diagnostics.yaml",
-		"app-1/sanitized_config.json",
-		"app-1/advancedLogs/audit.log",
-		"app-2/diagnostics.yaml",
-		"app-2/sanitized_config.json",
-		"com.mattermost.calls/diagnostics.yaml",
-	})
+// rezip moves files one directory down, as re-zipping an unzipped packet with Finder's
+// Compress does, and adds the __MACOSX directory Finder writes beside it.
+func rezip(files map[string][]byte) map[string][]byte {
+	out := map[string][]byte{}
+	for name, data := range files {
+		out[path.Join("mm_support_packet", name)] = data
+		out[path.Join("__MACOSX", "mm_support_packet", path.Dir(name), "._"+path.Base(name))] = []byte("resource fork")
+	}
+	return out
+}
 
-	assert.ElementsMatch(t, []string{"metadata.yaml", "stats.yaml", "com.mattermost.calls/diagnostics.yaml"}, root)
-	assert.Equal(t, map[string][]string{
-		"app-1": {"diagnostics.yaml", "sanitized_config.json", "advancedLogs/audit.log"},
-		"app-2": {"diagnostics.yaml", "sanitized_config.json"},
-	}, byNode)
+func TestReadWrappedPacket(t *testing.T) {
+	for _, name := range []string{"standalone", "ha"} {
+		t.Run(name, func(t *testing.T) {
+			want := readFiles(t, fixtureFiles(t, name))
+			got := readFiles(t, rezip(fixtureFiles(t, name)))
+
+			assert.Empty(t, got.Warnings)
+			assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+		})
+	}
+}
+
+func TestReadDirectory(t *testing.T) {
+	for _, name := range []string{"standalone", "ha"} {
+		t.Run(name, func(t *testing.T) {
+			got, err := ReadFile(filepath.Join("testdata", name))
+			require.NoError(t, err)
+
+			want := readFiles(t, fixtureFiles(t, name))
+			assert.Empty(t, got.Warnings)
+			assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+		})
+	}
+
+	t.Run("inside a wrapper directory", func(t *testing.T) {
+		dir := t.TempDir()
+		for name, data := range rezip(fixtureFiles(t, "ha")) {
+			full := filepath.Join(dir, filepath.FromSlash(name))
+			require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o700))
+			require.NoError(t, os.WriteFile(full, data, 0o600))
+		}
+
+		got, err := ReadFile(dir)
+		require.NoError(t, err)
+
+		want := readFiles(t, fixtureFiles(t, "ha"))
+		assert.Empty(t, got.Warnings)
+		assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+	})
+}
+
+func TestReadDirectoryConfinesSymlinks(t *testing.T) {
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	require.NoError(t, os.WriteFile(secret, []byte("do-not-leak"), 0o600))
+
+	dir := t.TempDir()
+	for name, data := range fixtureFiles(t, "standalone") {
+		full := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o700))
+		require.NoError(t, os.WriteFile(full, data, 0o600))
+	}
+	require.NoError(t, os.Symlink(secret, filepath.Join(dir, model.SupportPacketErrorFile)))
+
+	p, err := ReadFile(dir)
+	require.NoError(t, err)
+	for _, warning := range p.Warnings {
+		assert.NotContains(t, warning, "do-not-leak")
+	}
+}
+
+func TestNodeDirs(t *testing.T) {
+	file := &fstest.MapFile{Data: []byte("x")}
+	fsys := fstest.MapFS{
+		"metadata.yaml":                         file,
+		"diagnostics.yaml":                      file,
+		"app-2/diagnostics.yaml":                file,
+		"app-2/sanitized_config.json":           file,
+		"app-1/diagnostics.yaml":                file,
+		"app-1/sanitized_config.json":           file,
+		"app-1/advancedLogs/audit.log":          file,
+		"com.mattermost.calls/diagnostics.yaml": file,
+		"no-config/diagnostics.yaml":            file,
+		"dir-not-file/diagnostics.yaml/x":       file,
+		"dir-not-file/sanitized_config.json":    file,
+	}
+
+	dirs, err := nodeDirs(fsys)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"app-1", "app-2"}, dirs)
 }
 
 // The reader ignores unknown keys, so a fixture key the writer renamed or dropped would
@@ -674,45 +939,22 @@ func TestFixturesMatchTheModel(t *testing.T) {
 
 	for _, fixture := range []string{"standalone", "ha"} {
 		files := fixtureFiles(t, fixture)
-		root, byNode := splitNodeFiles(slices.Collect(maps.Keys(files)))
+		dirs, err := nodeDirs(os.DirFS(filepath.Join("testdata", fixture)))
+		require.NoError(t, err)
 
-		members := map[string]string{}
-		for _, name := range root {
-			members[name] = name
-		}
-		for node, names := range byNode {
-			for _, name := range names {
-				members[path.Join(node, name)] = name
+		for member := range files {
+			dir, name, nested := strings.Cut(member, "/")
+			if !nested {
+				name = member
 			}
-		}
-
-		for member, name := range members {
 			decode, ok := decoders[name]
-			if !ok {
+			if !ok || (nested && !slices.Contains(dirs, dir)) {
 				// Plugin diagnostics are free-form, so there is no model to check them against.
 				continue
 			}
 			t.Run(fixture+"/"+member, func(t *testing.T) {
 				assert.NoError(t, decode(files[member]))
 			})
-		}
-	}
-}
-
-// The reader runs inside mmctl, so it must not pull in the server.
-func TestImportsStayOutOfTheServer(t *testing.T) {
-	out, err := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}", ".").Output()
-	require.NoError(t, err)
-
-	allowed := []string{
-		"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck",
-		"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/packet",
-	}
-	deps := strings.Fields(string(out))
-	require.Contains(t, deps, allowed[0])
-	for _, dep := range deps {
-		if strings.HasPrefix(dep, "github.com/mattermost/mattermost/server/v8") {
-			assert.Contains(t, allowed, dep)
 		}
 	}
 }

@@ -44,19 +44,24 @@ const (
 var diagnosticsYAMLComments = yaml.CommentMap{
 	// server: — grouped into Machine / Capacity / Process lifecycle / Software
 	"$.server.os":                              {yaml.HeadComment(" Machine")},
+	"$.server.os_release":                      {yaml.LineComment(" /etc/os-release or /usr/lib/os-release on Linux, describing the container image when running_in_container is true; kern.osproductversion on macOS")},
+	"$.server.os_release.version_id":           {yaml.LineComment(" RHEL includes the minor version, Debian only the major")},
+	"$.server.os_release.platform_id":          {yaml.LineComment(" RHEL and Fedora family only; platform:el8 matches RHEL 8 and its clones")},
+	"$.server.kernel_release":                  {yaml.LineComment(" uname -r; the host's kernel, also inside a container; Linux and macOS")},
+	"$.server.running_in_container":            {yaml.LineComment(" from MM_INSTALL_TYPE, KUBERNETES_SERVICE_HOST, /.dockerenv, /run/.containerenv or cgroup paths on Linux; always false on macOS")},
 	"$.server.cpu_cores":                       {yaml.HeadComment(" Capacity (hardware → effective quota)"), yaml.LineComment(" logical CPUs visible to the OS")},
 	"$.server.total_memory_mb":                 {yaml.LineComment(" host/VM total RAM; may exceed container limit")},
-	"$.server.available_memory_mb":             {yaml.LineComment(" host/VM MemAvailable from /proc/meminfo; Linux only")},
-	"$.server.swap_total_mb":                   {yaml.LineComment(" host/VM total swap; Linux only")},
-	"$.server.swap_used_mb":                    {yaml.LineComment(" host/VM used swap; Linux only")},
+	"$.server.available_memory_mb":             {yaml.LineComment(" host/VM MemAvailable from /proc/meminfo on Linux; free plus cached file and purgeable pages on macOS")},
+	"$.server.swap_total_mb":                   {yaml.LineComment(" host/VM total swap; Linux and macOS")},
+	"$.server.swap_used_mb":                    {yaml.LineComment(" host/VM used swap; Linux and macOS")},
 	"$.server.container_cpu_limit":             {yaml.LineComment(" cgroup v2 CPU quota in CPUs; Linux only, omitted if no limit set")},
 	"$.server.container_memory_limit_mb":       {yaml.LineComment(" cgroup v2 memory quota in MB; Linux only, omitted if no limit set")},
 	"$.server.container_memory_usage_mb":       {yaml.LineComment(" cgroup v2 memory.current in MB, including page cache; Linux only")},
 	"$.server.container_memory_working_set_mb": {yaml.LineComment(" cgroup v2 memory.current minus inactive file cache in MB; Linux only")},
 	"$.server.container_oom_kills":             {yaml.LineComment(" cgroup v2 OOM kills since the cgroup was created; Linux only")},
-	"$.server.load_average_1m":                 {yaml.LineComment(" host-wide runnable and uninterruptible tasks averaged over 1 minute; Linux only")},
-	"$.server.load_average_5m":                 {yaml.LineComment(" host-wide runnable and uninterruptible tasks averaged over 5 minutes; Linux only")},
-	"$.server.load_average_15m":                {yaml.LineComment(" host-wide runnable and uninterruptible tasks averaged over 15 minutes; Linux only")},
+	"$.server.load_average_1m":                 {yaml.LineComment(" host-wide runnable (and on Linux, uninterruptible) tasks averaged over 1 minute; Linux and macOS")},
+	"$.server.load_average_5m":                 {yaml.LineComment(" host-wide runnable (and on Linux, uninterruptible) tasks averaged over 5 minutes; Linux and macOS")},
+	"$.server.load_average_15m":                {yaml.LineComment(" host-wide runnable (and on Linux, uninterruptible) tasks averaged over 15 minutes; Linux and macOS")},
 	"$.server.container_cpu_periods":           {yaml.LineComment(" cgroup v2 CPU scheduling periods since the cgroup was created; Linux only")},
 	"$.server.container_cpu_throttled_periods": {yaml.LineComment(" throttled periods divided by total periods is the CPU throttling ratio")},
 	"$.server.container_cpu_throttled_seconds": {yaml.LineComment(" total cgroup v2 CPU throttling time since the cgroup was created")},
@@ -68,6 +73,7 @@ var diagnosticsYAMLComments = yaml.CommentMap{
 	"$.server.go_memory_limit_mb":              {yaml.LineComment(" Go runtime memory limit in MB; omitted when no limit is set")},
 	"$.server.open_file_descriptors":           {yaml.LineComment(" current open FDs for this process")},
 	"$.server.max_file_descriptors":            {yaml.LineComment(" system limit (ulimit -n)")},
+	"$.server.running_as_root":                 {yaml.LineComment(" effective UID is 0; omitted on Windows")},
 	"$.server.version":                         {yaml.HeadComment(" Software")},
 
 	"$.config.audit_logging_configured": {yaml.LineComment(" this server's audit check of its current config and license; offline health checks use it")},
@@ -92,6 +98,9 @@ var diagnosticsYAMLComments = yaml.CommentMap{
 	"$.database.longest_query_duration_seconds": {yaml.LineComment(" point-in-time; max age of any active query right now")},
 	"$.database.waiting_for_lock_count":         {yaml.LineComment(" point-in-time count of backends waiting on a Lock wait_event_type")},
 	"$.database.posts_dead_tuples":              {yaml.LineComment(" n_dead_tup for the posts table from pg_stat_user_tables")},
+	"$.database.posts_estimated_rows":           {yaml.LineComment(" pg_class.reltuples for the posts table; an estimate kept by VACUUM and ANALYZE")},
+	"$.database.posts_vacuum_in_progress":       {yaml.LineComment(" whether a VACUUM, VACUUM FULL or CLUSTER of posts is running")},
+	"$.database.posts_last_vacuum":              {yaml.LineComment(" last manual vacuum on posts; null if never manually vacuumed (then omitted)")},
 	"$.database.posts_last_autovacuum":          {yaml.LineComment(" last autovacuum on posts; null if never autovacuumed (then omitted)")},
 
 	// file_store: local driver only fields
@@ -104,7 +113,7 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 	functions := map[string]func(request.CTX) (*model.FileData, error){
 		"diagnostics": func(rctx request.CTX) (*model.FileData, error) {
 			nodeDiagnostics, err := ps.GetSupportPacketDiagnostics(rctx)
-			return supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, err)
+			return supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, err, time.Local)
 		},
 		"config": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketConfigFile(ps.GetSupportPacketConfig(rctx))
@@ -162,8 +171,14 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 	return fileDatas, rErr.ErrorOrNil()
 }
 
-func supportPacketDiagnosticsFile(d *model.SupportPacketDiagnostics, err error) (*model.FileData, error) {
-	return YAMLFile(model.SupportPacketDiagnosticsFileName, d, err, yaml.WithComment(diagnosticsYAMLComments))
+// supportPacketDiagnosticsFile writes every time in loc, the server's time zone in a packet, so
+// that diagnostics.yaml agrees with jobs.yaml and the server log.
+func supportPacketDiagnosticsFile(d *model.SupportPacketDiagnostics, err error, loc *time.Location) (*model.FileData, error) {
+	return YAMLFile(model.SupportPacketDiagnosticsFileName, d, err,
+		yaml.WithComment(diagnosticsYAMLComments),
+		yaml.CustomMarshaler[time.Time](func(t time.Time) ([]byte, error) { return t.In(loc).MarshalText() }),
+		yaml.CustomMarshaler[*time.Time](func(t *time.Time) ([]byte, error) { return t.In(loc).MarshalText() }),
+	)
 }
 
 func supportPacketConfigFile(c *model.SupportPacketConfig, err error) (*model.FileData, error) {
@@ -186,7 +201,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	}
 	fail := func(section model.NodeSection, failure error) {
 		rErr = multierror.Append(rErr, failure)
-		sectionErrors[section] = multierror.Append(sectionErrors[section], failure)
+		sectionErr := multierror.Append(sectionErrors[section], failure)
+		sectionErr.ErrorFormat = formatSectionErrors
+		sectionErrors[section] = sectionErr
 	}
 	// Start the network probes first so that they overlap with the local collection below.
 	collectProbes := startNetworkProbes(rctx.Context(), ps.networkProbes(rctx, &d), fail)
@@ -202,7 +219,7 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.License.IsGovSKU = license.IsGovSku
 		d.License.IsNonProduction = license.IsNonProduction
 		d.License.IsCloud = license.IsCloud()
-		d.License.ExpiresAt = license.ExpiresAt
+		d.License.ExpiresAt = model.SupportPacketTimeFromMillis(license.ExpiresAt)
 		d.License.IsSeatCountEnforced = license.IsSeatCountEnforced
 		d.License.ExtraUsers = license.ExtraUsers
 		d.License.Features = license.Features
@@ -269,6 +286,7 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.Server.Hostname = new(serverHostname)
 	}
 	d.Server.ProcessID = os.Getpid()
+	d.Server.RunningAsRoot = runningAsRoot(os.Geteuid())
 	d.Server.StartedAt = ps.startTime.UTC()
 	if hostUptimeSeconds, hostUptimeErr := getHostUptimeSeconds(); hostUptimeErr == nil {
 		d.Server.HostStartedAt = time.Now().Add(-time.Duration(hostUptimeSeconds) * time.Second).UTC()
@@ -284,6 +302,21 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		installationType = unknownDataPoint
 	}
 	d.Server.InstallationType = installationType
+	osRelease, err := getOSRelease()
+	if err != nil {
+		fail(model.SectionServerHost, errors.Wrap(err, "error while reading os-release"))
+	}
+	d.Server.OSRelease = osRelease
+	kernelRelease, err := getKernelRelease()
+	if err != nil {
+		fail(model.SectionServerHost, errors.Wrap(err, "error while getting kernel release"))
+	}
+	d.Server.KernelRelease = kernelRelease
+	runningInContainer, err := getRunningInContainer(installationType)
+	if err != nil {
+		fail(model.SectionServerHost, errors.Wrap(err, "error while detecting container"))
+	}
+	d.Server.RunningInContainer = runningInContainer
 	openFileDescriptors, err := getOpenFileDescriptors()
 	if err != nil {
 		fail(model.SectionServerFDs, errors.Wrap(err, "error while getting open file descriptor count"))
@@ -328,10 +361,7 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	/* File store */
 	d.FileStore.Driver = ps.FileBackend().DriverName()
 	if d.FileStore.Driver == model.ImageDriverLocal {
-		dir := model.SafeDereference(ps.Config().FileSettings.Directory)
-		if dir == "" {
-			dir = model.FileSettingsDefaultDirectory
-		}
+		dir := cmp.Or(model.SafeDereference(ps.Config().FileSettings.Directory), model.FileSettingsDefaultDirectory)
 		di, diskErr := getDiskInfo(dir)
 		if diskErr != nil {
 			fail(model.SectionFilestoreDisk, errors.Wrap(diskErr, "error while getting disk space info"))
@@ -366,7 +396,8 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.SAML.ProviderType = detectSAMLProviderType(idpDescriptorURL)
 	}
 	if samlDiagnostic := ps.SamlDiagnostic(); samlDiagnostic != nil && model.SafeDereference(ps.Config().SamlSettings.Enable) {
-		if err = samlDiagnostic.RunSupportPacketTest(rctx, ps.Config().SamlSettings); err != nil {
+		d.SAML.IdpCertificate, d.SAML.SPCertificate, err = samlDiagnostic.RunSupportPacketTest(rctx, ps.Config().SamlSettings)
+		if err != nil {
 			d.SAML.Status = model.StatusFail
 			d.SAML.Error = err.Error()
 		} else {
@@ -375,6 +406,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	} else {
 		d.SAML.Status = model.StatusDisabled
 	}
+
+	/* TLS */
+	d.TLS.Certificate = model.NewSupportPacketCertificate(ps.tlsCertificate.Load(), nil)
 
 	/* Elastic Search */
 	if se := ps.SearchEngine.ElasticsearchEngine; se != nil {
@@ -385,7 +419,28 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 
 	collectProbes()
 
-	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors}, rErr.ErrorOrNil()
+	spConfig, _ := ps.GetSupportPacketConfig(rctx)
+
+	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors, Config: spConfig}, rErr.ErrorOrNil()
+}
+
+// runningAsRoot returns nil for a negative euid, which os.Geteuid reports on Windows.
+func runningAsRoot(euid int) *bool {
+	if euid < 0 {
+		return nil
+	}
+	return new(euid == 0)
+}
+
+// formatSectionErrors puts a section's errors on one line, as the health check shows them in a
+// finding's details. Whitespace inside each error is collapsed too, since a wrapped multierror
+// formats as a list.
+func formatSectionErrors(errs []error) string {
+	messages := make([]string, len(errs))
+	for i, err := range errs {
+		messages[i] = strings.Join(strings.Fields(err.Error()), " ")
+	}
+	return strings.Join(messages, "; ")
 }
 
 // networkProbe checks one external service on its own goroutine, so that a service that doesn't answer
@@ -425,10 +480,13 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 	ldap := ps.LdapDiagnostic()
 	var serverName, serverVersion string
 	var vendorErr error
+	var clientCert *model.SupportPacketCertificate
 	add(ldap != nil && (model.SafeDereference(cfg.LdapSettings.Enable) || model.SafeDereference(cfg.LdapSettings.EnableSync)), networkProbe{
 		name: "ldap", section: model.SectionLDAPProbe, status: &d.LDAP.Status, errMsg: &d.LDAP.Error,
 		run: func(context.Context) error {
-			if appErr := ldap.RunTest(rctx); appErr != nil {
+			var appErr *model.AppError
+			clientCert, appErr = ldap.RunSupportPacketTest(rctx)
+			if appErr != nil {
 				return appErr
 			}
 			// Only if the LDAP test was successful, try to get the LDAP server info
@@ -436,6 +494,7 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 			return nil
 		},
 		record: func() error {
+			d.LDAP.ClientCertificate = clientCert
 			d.LDAP.ServerName = cmp.Or(serverName, unknownDataPoint)
 			d.LDAP.ServerVersion = cmp.Or(serverVersion, unknownDataPoint)
 			return errors.Wrap(vendorErr, "error while getting LDAP vendor info")
@@ -454,16 +513,19 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 	})
 
 	// Invitations, verification and password reset emails go through SMTP even with notification emails off.
+	// Nothing to probe without a server. The old default localhost:10025 is still probed for SMTP_NOT_CONFIGURED.
 	mailCfg := supportPacketSMTPConfig(cfg)
-	add(model.SafeDereference(cfg.EmailSettings.SendEmailNotifications) ||
-		model.SafeDereference(cfg.EmailSettings.RequireEmailVerification) ||
-		model.SafeDereference(cfg.ServiceSettings.EnableEmailInvitations) ||
-		model.SafeDereference(cfg.EmailSettings.EnableSignInWithEmail) ||
-		model.SafeDereference(cfg.EmailSettings.EnableSignInWithUsername), networkProbe{
+	add(model.SafeDereference(cfg.EmailSettings.SMTPServer) != "" &&
+		(model.SafeDereference(cfg.EmailSettings.SendEmailNotifications) ||
+			model.SafeDereference(cfg.EmailSettings.RequireEmailVerification) ||
+			model.SafeDereference(cfg.ServiceSettings.EnableEmailInvitations) ||
+			model.SafeDereference(cfg.EmailSettings.EnableSignInWithEmail) ||
+			model.SafeDereference(cfg.EmailSettings.EnableSignInWithUsername)), networkProbe{
 		name: "smtp", section: model.SectionSMTPProbe, status: &d.Notifications.Email.Status, errMsg: &d.Notifications.Email.Error,
 		run: func(ctx context.Context) error { return mail.TestConnection(ctx, mailCfg) },
 	})
 
+	oauthClient := ps.HTTPService().MakeClient(false)
 	for _, provider := range []struct {
 		name   string
 		sso    *model.SSOSettings
@@ -476,7 +538,7 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 	} {
 		add(model.SafeDereference(provider.sso.Enable), networkProbe{
 			name: provider.name, section: model.SectionOAuthProbes, status: &provider.status.Status, errMsg: &provider.status.Error,
-			run: func(ctx context.Context) error { return probeOAuthProvider(ctx, provider.sso) },
+			run: func(ctx context.Context) error { return probeOAuthProvider(ctx, oauthClient, provider.sso) },
 		})
 	}
 
@@ -608,6 +670,9 @@ func (ps *PlatformService) applyStoreDiagnostics(rctx request.CTX, diagnostics *
 	diagnostics.Database.LongestQueryDurationSeconds = storeDiagnostics.LongestQueryDurationSeconds
 	diagnostics.Database.WaitingForLockCount = storeDiagnostics.WaitingForLockCount
 	diagnostics.Database.PostsDeadTuples = storeDiagnostics.PostsDeadTuples
+	diagnostics.Database.PostsEstimatedRows = storeDiagnostics.PostsEstimatedRows
+	diagnostics.Database.PostsVacuumInProgress = storeDiagnostics.PostsVacuumInProgress
+	diagnostics.Database.PostsLastVacuum = storeDiagnostics.PostsLastVacuum
 	diagnostics.Database.PostsLastAutovacuum = storeDiagnostics.PostsLastAutovacuum
 
 	if err != nil {
@@ -623,25 +688,25 @@ func (ps *PlatformService) applyStoreDiagnostics(rctx request.CTX, diagnostics *
 // Otherwise it probes the TokenEndpoint host: any HTTP response (including
 // 4xx/5xx) is treated as reachable, since token endpoints typically reject GETs.
 // Callers only probe enabled providers.
-func probeOAuthProvider(ctx context.Context, sso *model.SSOSettings) error {
+func probeOAuthProvider(ctx context.Context, client *http.Client, sso *model.SSOSettings) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
 	if discoveryEndpoint := model.SafeDereference(sso.DiscoveryEndpoint); discoveryEndpoint != "" {
-		return probeOIDCDiscovery(ctx, discoveryEndpoint)
+		return probeOIDCDiscovery(ctx, client, discoveryEndpoint)
 	}
 	if tokenEndpoint := model.SafeDereference(sso.TokenEndpoint); tokenEndpoint != "" {
-		return probeOAuthTokenEndpoint(ctx, tokenEndpoint)
+		return probeOAuthTokenEndpoint(ctx, client, tokenEndpoint)
 	}
 	return errors.New("no discovery or token endpoint configured")
 }
 
-func probeOIDCDiscovery(ctx context.Context, discoveryURL string) error {
+func probeOIDCDiscovery(ctx context.Context, client *http.Client, discoveryURL string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, discoveryURL, nil)
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -666,12 +731,12 @@ func probeOIDCDiscovery(ctx context.Context, discoveryURL string) error {
 	return nil
 }
 
-func probeOAuthTokenEndpoint(ctx context.Context, tokenURL string) error {
+func probeOAuthTokenEndpoint(ctx context.Context, client *http.Client, tokenURL string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, tokenURL, nil)
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -688,7 +753,7 @@ func drainAndCloseBody(body io.ReadCloser) {
 	_ = body.Close()
 }
 
-// TODO: move this into its own push proxy package once one exists (see also pushNotificationClient in server.go)
+// TODO: move this into its own push proxy package once one exists, together with PushNotificationClient
 func (ps *PlatformService) testPushProxyConnection(ctx context.Context, serverURL string) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -700,7 +765,7 @@ func (ps *PlatformService) testPushProxyConnection(ctx context.Context, serverUR
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := ps.PushNotificationClient().Do(req)
 	if err != nil {
 		return err
 	}

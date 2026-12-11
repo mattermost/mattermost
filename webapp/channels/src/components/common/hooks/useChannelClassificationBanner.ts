@@ -20,9 +20,10 @@ import {
     SYSTEM_TARGET_TYPE,
 } from 'mattermost-redux/constants/properties';
 import {getChannelBanner} from 'mattermost-redux/selectors/entities/channels';
-import {getFeatureFlagValue, getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getFeatureFlagValue, getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
 import {getChannelAttributeFields, getChannelBannerFields, getPropertyValueForTargetField, makeGetResolvedChannelAttributes} from 'mattermost-redux/selectors/entities/properties';
+import {isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import {CLASSIFICATIONS_CHANNEL_FIELD_NAME, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE} from 'components/admin_console/classification_markings/utils';
 import {hasAttributeToken, renderBannerTemplate} from 'components/channel_attributes/banner_template';
@@ -105,6 +106,7 @@ export default function useChannelClassificationBanner(channelId: string): Chann
 
     const attributesEnabled = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'ChannelAttributes') === 'true');
     const hasAdvancedLicense = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const requiredAttributesEnforced = useSelector(isChannelAttributesRequiredEnabled);
     const channelFields = useSelector(getChannelAttributeFields);
 
     // All of them, in sort_order: designation is the admin's default for what a
@@ -173,7 +175,7 @@ export default function useChannelClassificationBanner(channelId: string): Chann
             ACCESS_CONTROL_PROPERTY_GROUP,
             CHANNEL_OBJECT_TYPE,
             {targetType: SYSTEM_TARGET_TYPE, targetId: SYSTEM_TARGET_ID},
-        ));
+        )).catch(() => {});
     }, [attributesEnabled, hasAdvancedLicense, channelFields.length, dispatch]);
 
     // Returns every access_control value on the channel, so this also feeds the
@@ -226,7 +228,11 @@ export default function useChannelClassificationBanner(channelId: string): Chann
         if (designated) {
             const classificationIsBannerDesignated = designatedFields.some((field) => field.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME);
 
-            if (channelBannerInfo?.attribute_banner_disabled) {
+            // A required attribute mandates the banner, overriding any opt-out the
+            // channel saved before the attribute became required.
+            const bannerRequired = requiredAttributesEnforced && designatedFields.some(isPropertyFieldRequired);
+
+            if (channelBannerInfo?.attribute_banner_disabled && !bannerRequired) {
                 return {...noBanner, classificationIsBannerDesignated};
             }
 
@@ -256,7 +262,7 @@ export default function useChannelClassificationBanner(channelId: string): Chann
             let bannerText: string;
             if (authoredText) {
                 bannerText = renderBannerTemplate(authoredText, templateAttributes);
-            } else if (channelBannerInfo?.enabled === false && typeof authoredText === 'string') {
+            } else if (channelBannerInfo?.enabled === false && typeof authoredText === 'string' && !bannerRequired) {
                 // Empty string + explicitly disabled banner = intentional authored suppression.
                 return {...noBanner, classificationIsBannerDesignated};
             } else if (contributions.length === 0) {
@@ -339,5 +345,5 @@ export default function useChannelClassificationBanner(channelId: string): Chann
             bannerText,
             position,
         };
-    }, [propertyValue, classification.levels, channelBannerInfo, designatedFields, position, namedAttributes]);
+    }, [propertyValue, classification.levels, channelBannerInfo, designatedFields, requiredAttributesEnforced, position, namedAttributes]);
 }

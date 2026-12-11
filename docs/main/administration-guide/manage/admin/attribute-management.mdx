@@ -180,6 +180,22 @@ Removing a resource from **Applies to** permanently deletes every value stored f
 
 </Warning>
 
+## Duplicate an attribute
+
+From Mattermost v12.3, you can duplicate an existing attribute template to use it as the starting point for a new one.
+
+1.  In the attribute's row, select **More actions** \> **Duplicate attribute**. The create-attribute page opens prefilled with the source attribute's type, options, and **Applies to** settings.
+2.  The **Display name** is set to *Copy of \<source name\>* and is focused so you can rename it immediately. The **Unique name** is generated from the prefilled display name and updates as you type.
+3.  Make any changes, then select **Save** to create the new attribute. Nothing is saved until you select **Save**, and the prefilled state is lost if you navigate away before saving. The source attribute is unchanged.
+
+<Note>
+
+- For hierarchical attributes, the full parent-child graph is copied with new option IDs generated when you save, so the copy's options are independent of the source's.
+- AD/LDAP, SAML, and OpenID Connect sync links and plugin or integration ownership are not copied to the duplicate.
+- **Duplicate attribute** is not available for plugin-owned attributes, the [Classification attribute](#review-attributes), or when viewing a read-only attribute listing (such as on pages where editing is disabled).
+
+</Note>
+
 ## Delete an attribute
 
 1.  In the attribute's row, select **More actions** \> **Delete attribute**.

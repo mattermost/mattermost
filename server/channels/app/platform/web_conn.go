@@ -22,6 +22,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/vmihailenco/msgpack/v5"
+	"github.com/vmihailenco/msgpack/v5/msgpcode"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -40,6 +41,7 @@ const (
 	pingInterval                   = (pongWaitTime * 6) / 10
 	authCheckInterval              = 5 * time.Second
 	webConnMemberCacheTime         = 1000 * 60 * 30 // 30 minutes
+	webConnViewRestrictionsTime    = 1000 * 30      // 30 seconds
 	deadQueueSize                  = 128            // Approximated from /proc/sys/net/core/wmem_default / 2048 (avg msg size)
 	websocketSuppressWarnThreshold = time.Minute
 )
@@ -80,19 +82,37 @@ type pluginWSPostedHook struct {
 	req          *model.WebSocketRequest
 }
 
+// RequestSessionAttributes holds what a request offered for the session attributes that
+// are taken from the request itself rather than from the session cache. The values are
+// checked against the session attribute schema when a policy is evaluated, not when the
+// request arrives, so a long-lived websocket connection follows schema changes.
+type RequestSessionAttributes struct {
+	// Platform is the session attribute platform the request came from.
+	Platform string
+	// ServerDerived are the IP address and user agent values, not yet validated.
+	ServerDerived map[string]any
+	// ProxyDeviceID is the proxy's device ID header, only recorded while that header is trusted.
+	ProxyDeviceID string
+}
+
 type WebConnConfig struct {
-	WebSocket         *websocket.Conn
-	Session           model.Session
-	TFunc             i18n.TranslateFunc
-	Locale            string
-	ConnectionID      string
-	Active            bool
-	ReuseCount        int
-	OriginClient      string
-	PostedAck         bool
-	RemoteAddress     string
-	XForwardedFor     string
-	DisconnectErrCode string
+	WebSocket                *websocket.Conn
+	Session                  model.Session
+	TFunc                    i18n.TranslateFunc
+	Locale                   string
+	ConnectionID             string
+	Active                   bool
+	ReuseCount               int
+	OriginClient             string
+	PostedAck                bool
+	RemoteAddress            string
+	XForwardedFor            string
+	DisconnectErrCode        string
+	RequestSessionAttributes *RequestSessionAttributes
+	// ResolveRequestAttributes processes the upgrade request's session attributes
+	// for the session an authentication challenge supplies. Only set when the
+	// upgrade request had no session.
+	ResolveRequestAttributes func(session *model.Session) *RequestSessionAttributes
 
 	// These aren't necessary to be exported to api layer.
 	sequence         int64
@@ -116,11 +136,20 @@ type WebConn struct {
 	UserId            string
 	PostedAck         bool
 	DisconnectErrCode string
+	// RequestSessionAttributes are the request-scoped session attribute inputs of the
+	// websocket upgrade request.
+	RequestSessionAttributes *RequestSessionAttributes
+	resolveRequestAttributes func(session *model.Session) *RequestSessionAttributes
 
 	allChannelMembers         channelSet
 	lastAllChannelMembersTime int64
-	lastUserActivityAt        int64
-	send                      chan model.WebSocketMessage
+	// viewRestrictions caches which users this connection's user may see, so that
+	// per-event visibility checks do not hit the database for every event.
+	viewRestrictions        *model.ViewUsersRestrictions
+	viewRestrictionChannels map[string]struct{}
+	viewRestrictionsTime    int64
+	lastUserActivityAt      int64
+	send                    chan model.WebSocketMessage
 	// deadQueue behaves like a queue of a finite size
 	// which is used to store all messages that are sent via the websocket.
 	// It basically acts as the user-space socket buffer, and is used
@@ -133,6 +162,10 @@ type WebConn struct {
 	// active indicates whether there is an open websocket connection attached
 	// to this webConn or not.
 	Active atomic.Bool
+
+	sendClosed           atomic.Bool
+	authChallengeHandled atomic.Bool
+
 	// reuseCount indicates how many times this connection has been reused.
 	// This is used to differentiate between a fresh connection and
 	// a reused connection.
@@ -262,29 +295,31 @@ func (ps *PlatformService) NewWebConn(cfg *WebConnConfig, suite SuiteIFace, runn
 	}
 
 	wc := &WebConn{
-		Platform:           ps,
-		Suite:              suite,
-		HookRunner:         runner,
-		send:               cfg.activeQueue,
-		deadQueue:          cfg.deadQueue,
-		deadQueuePointer:   cfg.deadQueuePointer,
-		Sequence:           cfg.sequence,
-		WebSocket:          cfg.WebSocket,
-		lastUserActivityAt: model.GetMillis(),
-		UserId:             cfg.Session.UserId,
-		T:                  cfg.TFunc,
-		Locale:             cfg.Locale,
-		PostedAck:          cfg.PostedAck,
-		DisconnectErrCode:  cfg.DisconnectErrCode,
-		reuseCount:         cfg.ReuseCount,
-		endWritePump:       make(chan struct{}),
-		pumpFinished:       make(chan struct{}),
-		pluginPosted:       make(chan pluginWSPostedHook, 10),
-		lastLogTimeSlow:    time.Now(),
-		lastLogTimeFull:    time.Now(),
-		originClient:       cfg.OriginClient,
-		remoteAddress:      cfg.RemoteAddress,
-		xForwardedFor:      cfg.XForwardedFor,
+		Platform:                 ps,
+		Suite:                    suite,
+		HookRunner:               runner,
+		send:                     cfg.activeQueue,
+		deadQueue:                cfg.deadQueue,
+		deadQueuePointer:         cfg.deadQueuePointer,
+		Sequence:                 cfg.sequence,
+		WebSocket:                cfg.WebSocket,
+		lastUserActivityAt:       model.GetMillis(),
+		UserId:                   cfg.Session.UserId,
+		T:                        cfg.TFunc,
+		Locale:                   cfg.Locale,
+		PostedAck:                cfg.PostedAck,
+		DisconnectErrCode:        cfg.DisconnectErrCode,
+		RequestSessionAttributes: cfg.RequestSessionAttributes,
+		resolveRequestAttributes: cfg.ResolveRequestAttributes,
+		reuseCount:               cfg.ReuseCount,
+		endWritePump:             make(chan struct{}),
+		pumpFinished:             make(chan struct{}),
+		pluginPosted:             make(chan pluginWSPostedHook, 10),
+		lastLogTimeSlow:          time.Now(),
+		lastLogTimeFull:          time.Now(),
+		originClient:             cfg.OriginClient,
+		remoteAddress:            cfg.RemoteAddress,
+		xForwardedFor:            cfg.XForwardedFor,
 	}
 	wc.Active.Store(cfg.Active)
 
@@ -486,20 +521,23 @@ func (wc *WebConn) Pump() {
 	wg.Add(1)
 	go wc.pluginPostedConsumer(&wg)
 
-	wc.readPump()
-	close(wc.endWritePump)
-	close(wc.pluginPosted)
-	wg.Wait()
-	wc.Platform.HubUnregister(wc)
-	close(wc.pumpFinished)
+	defer func() {
+		close(wc.endWritePump)
+		close(wc.pluginPosted)
+		wg.Wait()
+		wc.Platform.HubUnregister(wc)
+		close(wc.pumpFinished)
 
-	userID := wc.UserId
-	wc.Platform.Go(func() {
-		wc.HookRunner.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
-			hooks.OnWebSocketDisconnect(wc.GetConnectionID(), userID)
-			return true
-		}, plugin.OnWebSocketDisconnectID)
-	})
+		userID := wc.UserId
+		wc.Platform.Go(func() {
+			wc.HookRunner.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
+				hooks.OnWebSocketDisconnect(wc.GetConnectionID(), userID)
+				return true
+			}, plugin.OnWebSocketDisconnectID)
+		})
+	}()
+
+	wc.readPump()
 }
 
 func (wc *WebConn) readPump() {
@@ -539,20 +577,30 @@ func (wc *WebConn) readPump() {
 			return
 		}
 
+		authenticated := wc.IsAuthenticated()
+
 		// Reject binary frames from unauthenticated connections. See MM-68222.
-		if msgType != websocket.TextMessage && !wc.IsAuthenticated() {
+		if msgType != websocket.TextMessage && !authenticated {
 			wc.logSocketErr("websocket.UnauthBinary", errors.New("binary frames require authentication"))
 			return
 		}
 
+		var limits *frameLimits
+		if wc.Platform.Config().FeatureFlags.WebSocketFrameLimits {
+			limits = &unauthenticatedFrameLimits
+			if authenticated {
+				limits = &authenticatedFrameLimits
+			}
+		}
+
 		var req model.WebSocketRequest
 		if msgType == websocket.TextMessage {
-			err = json.NewDecoder(rd).Decode(&req)
+			err = decodeTextRequest(rd, &req, limits)
 		} else {
-			err = decodeBinaryRequest(rd, &req)
+			err = decodeBinaryRequest(rd, &req, limits)
 		}
 		if err != nil {
-			wc.logSocketErr("websocket.Decode", err)
+			wc.logDecodeErr(authenticated, err)
 			return
 		}
 
@@ -560,6 +608,14 @@ func (wc *WebConn) readPump() {
 		// should only be dispatched to the plugins
 		if !strings.HasPrefix(req.Action, websocketMessagePluginPrefix) {
 			wc.Platform.WebSocketRouter.ServeWebSocket(wc, &req)
+		}
+
+		// Don't pass the request to plugins when none implements the hook, or
+		// when the connection hadn't authenticated before this frame arrived.
+		// A plugin would get an empty user ID it can't act on, and an
+		// authentication challenge would give every plugin the session token.
+		if limits != nil && (!authenticated || !wc.hasWebSocketMessageHooks()) {
+			continue
 		}
 
 		clonedReq, err := req.Clone()
@@ -582,38 +638,227 @@ func (wc *WebConn) readPump() {
 	}
 }
 
-var errBinaryFrameTooLarge = errors.New("websocket frame exceeds max size")
+func (wc *WebConn) hasWebSocketMessageHooks() bool {
+	if wc.HookRunner == nil {
+		return false
+	}
+	env := wc.HookRunner.GetPluginsEnvironment()
+	return env != nil && env.HasPluginImplementing(plugin.WebSocketMessageHasBeenPostedID)
+}
 
-// binaryFramePool holds buffers one byte larger than the max frame size, so a
+// frameLimits bounds the structure of a websocket request, whichever encoding
+// it uses. A token is a value, a map key, or the opening of a map or array.
+type frameLimits struct {
+	depth  int
+	tokens int
+}
+
+// The only request a client sends before authenticating is the authentication
+// challenge, which nests two deep and holds fewer than ten tokens. The largest
+// request core clients and pre-packaged plugins send after authenticating is
+// get_statuses_by_ids, which nests three deep and, within the frame size limit,
+// holds under 300 tokens.
+var (
+	unauthenticatedFrameLimits = frameLimits{depth: 4, tokens: 32}
+	authenticatedFrameLimits   = frameLimits{depth: 16, tokens: 512}
+)
+
+var (
+	errFrameTooLarge      = errors.New("websocket frame exceeds max size")
+	errFrameTooDeep       = errors.New("websocket frame exceeds max nesting depth")
+	errFrameTooManyTokens = errors.New("websocket frame exceeds max token count")
+	errFrameExtension     = errors.New("websocket frame contains a msgpack extension value")
+)
+
+func isFrameLimitError(err error) bool {
+	return errors.Is(err, errFrameTooLarge) ||
+		errors.Is(err, errFrameTooDeep) ||
+		errors.Is(err, errFrameTooManyTokens) ||
+		errors.Is(err, errFrameExtension)
+}
+
+// logDecodeErr logs a frame that could not be decoded. A frame an authenticated
+// client sends past the limits most likely comes from a client or plugin that
+// needs more room, so it is logged where an admin will see it, and the client
+// is told why it is being disconnected.
+func (wc *WebConn) logDecodeErr(authenticated bool, err error) {
+	if !authenticated || !isFrameLimitError(err) {
+		wc.logSocketErr("websocket.Decode", err)
+		return
+	}
+
+	wc.Platform.logger.Warn("Rejected websocket frame exceeding limits; disable the WebSocketFrameLimits feature flag if a legitimate client is affected",
+		mlog.String("user_id", wc.UserId),
+		mlog.String("conn_id", wc.GetConnectionID()),
+		mlog.String("origin_client", wc.originClient),
+		mlog.Err(err))
+
+	msg := websocket.FormatCloseMessage(websocket.ClosePolicyViolation, err.Error())
+	if writeErr := wc.WebSocket.WriteControl(websocket.CloseMessage, msg, time.Now().Add(time.Second)); writeErr != nil {
+		wc.logSocketErr("websocket.WriteControl", writeErr)
+	}
+}
+
+// framePool holds buffers one byte larger than the max frame size, so a
 // completely filled buffer means the frame is too large.
-var binaryFramePool = sync.Pool{
+var framePool = sync.Pool{
 	New: func() any {
 		b := make([]byte, model.SocketMaxMessageSizeKb+1)
 		return &b
 	},
 }
 
-// decodeBinaryRequest reads a binary frame into memory and walks its structure
-// before decoding it, so that the lengths its headers declare are matched
-// against the bytes the frame carries.
-func decodeBinaryRequest(rd io.Reader, req *model.WebSocketRequest) error {
-	bp := binaryFramePool.Get().(*[]byte)
-	defer binaryFramePool.Put(bp)
-
-	n, err := io.ReadFull(rd, *bp)
+func readFrame(rd io.Reader, buf []byte) ([]byte, error) {
+	n, err := io.ReadFull(rd, buf)
 	switch {
 	case err == nil:
-		return errBinaryFrameTooLarge
+		return nil, errFrameTooLarge
 	case err != io.EOF && err != io.ErrUnexpectedEOF:
+		return nil, err
+	}
+	return buf[:n], nil
+}
+
+// decodeTextRequest decodes a text frame as JSON. With limits, it reads the
+// frame into memory and walks its structure first. Decoded strings are copies,
+// so they do not share the pooled buffer.
+func decodeTextRequest(rd io.Reader, req *model.WebSocketRequest, limits *frameLimits) error {
+	if limits == nil {
+		return json.NewDecoder(rd).Decode(req)
+	}
+
+	bp := framePool.Get().(*[]byte)
+	defer framePool.Put(bp)
+
+	frame, err := readFrame(rd, *bp)
+	if err != nil {
 		return err
 	}
-	frame := (*bp)[:n]
 
-	if err := msgpack.NewDecoder(bytes.NewReader(frame)).Skip(); err != nil {
+	if err := checkJSONStructure(frame, limits); err != nil {
+		return err
+	}
+
+	return json.NewDecoder(bytes.NewReader(frame)).Decode(req)
+}
+
+// checkJSONStructure walks the first JSON value in frame, the one Decode
+// reads, and enforces limits on it.
+func checkJSONStructure(frame []byte, limits *frameLimits) error {
+	dec := json.NewDecoder(bytes.NewReader(frame))
+	depth, tokens := 0, 0
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return err
+		}
+
+		switch tok {
+		case json.Delim('}'), json.Delim(']'):
+			depth--
+		case json.Delim('{'), json.Delim('['):
+			depth++
+			if depth > limits.depth {
+				return errFrameTooDeep
+			}
+			fallthrough
+		default:
+			tokens++
+			if tokens > limits.tokens {
+				return errFrameTooManyTokens
+			}
+		}
+
+		if depth == 0 {
+			return nil
+		}
+	}
+}
+
+// decodeBinaryRequest reads a binary frame into memory and walks its structure
+// before decoding it, so that the lengths its headers declare are matched
+// against the bytes the frame carries. With limits, the walk also enforces them.
+func decodeBinaryRequest(rd io.Reader, req *model.WebSocketRequest, limits *frameLimits) error {
+	bp := framePool.Get().(*[]byte)
+	defer framePool.Put(bp)
+
+	frame, err := readFrame(rd, *bp)
+	if err != nil {
+		return err
+	}
+
+	r := bytes.NewReader(frame)
+	if limits == nil {
+		err = msgpack.NewDecoder(r).Skip()
+	} else {
+		tokens := 0
+		err = checkMsgpackValue(msgpack.NewDecoder(r), r, 1, &tokens, limits)
+	}
+	if err != nil {
 		return err
 	}
 
 	return msgpack.NewDecoder(bytes.NewReader(frame)).Decode(req)
+}
+
+// checkMsgpackValue walks the next msgpack value read by dec, which sits at the
+// given nesting depth, and enforces limits on it. r is the reader dec reads
+// from directly, so its length is the bytes left to walk.
+func checkMsgpackValue(dec *msgpack.Decoder, r *bytes.Reader, depth int, tokens *int, limits *frameLimits) error {
+	*tokens++
+	if *tokens > limits.tokens {
+		return errFrameTooManyTokens
+	}
+
+	c, err := dec.PeekCode()
+	if err != nil {
+		return err
+	}
+
+	var entries, values int
+	switch {
+	case msgpcode.IsExt(c):
+		// Requests carry no extension types, and the decoder reads past an
+		// extension header in places where it expects a map.
+		return errFrameExtension
+	case msgpcode.IsString(c) || msgpcode.IsBin(c):
+		var n int
+		n, err = dec.DecodeBytesLen()
+		if err != nil {
+			return err
+		}
+		if n > r.Len() {
+			return io.ErrUnexpectedEOF
+		}
+		_, err = r.Seek(int64(n), io.SeekCurrent)
+		return err
+	case msgpcode.IsFixedArray(c) || c == msgpcode.Array16 || c == msgpcode.Array32:
+		entries, err = dec.DecodeArrayLen()
+		values = entries
+	case msgpcode.IsFixedMap(c) || c == msgpcode.Map16 || c == msgpcode.Map32:
+		entries, err = dec.DecodeMapLen()
+		values = 2 * entries
+	default:
+		return dec.Skip()
+	}
+	if err != nil {
+		return err
+	}
+
+	if depth > limits.depth {
+		return errFrameTooDeep
+	}
+	// Every value takes at least one byte.
+	if entries < 0 || entries > r.Len() || values > r.Len() {
+		return io.ErrUnexpectedEOF
+	}
+
+	for range values {
+		if err := checkMsgpackValue(dec, r, depth+1, tokens, limits); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (wc *WebConn) writePump() {
@@ -885,8 +1130,22 @@ func (wc *WebConn) drainDeadQueue(index int) error {
 func (wc *WebConn) InvalidateCache() {
 	wc.allChannelMembers = nil
 	wc.lastAllChannelMembersTime = 0
+	wc.viewRestrictions = nil
+	wc.viewRestrictionChannels = nil
+	wc.viewRestrictionsTime = 0
 	wc.SetSession(nil)
 	wc.SetSessionExpiresAt(0)
+}
+
+func (wc *WebConn) sessionLogFields(err error) []mlog.Field {
+	fields := []mlog.Field{
+		mlog.String("user_id", wc.UserId),
+		mlog.String("connection_id", wc.GetConnectionID()),
+	}
+	if session := wc.GetSession(); session != nil {
+		fields = append(fields, mlog.String("session_id", session.Id))
+	}
+	return append(fields, mlog.Err(err))
 }
 
 // IsBasicAuthenticated returns whether the given WebConn has a valid session.
@@ -902,7 +1161,7 @@ func (wc *WebConn) IsBasicAuthenticated() bool {
 			if err.StatusCode >= http.StatusBadRequest && err.StatusCode < http.StatusInternalServerError {
 				wc.Platform.logger.Debug("Invalid session.", mlog.Err(err))
 			} else {
-				wc.Platform.logger.Error("Could not get session", mlog.String("session_token", wc.GetSessionToken()), mlog.Err(err))
+				wc.Platform.logger.Error("Could not get session", wc.sessionLogFields(err)...)
 			}
 
 			wc.SetSessionToken("")
@@ -971,6 +1230,9 @@ func (wc *WebConn) createHelloMessage() *model.WebSocketEvent {
 func (wc *WebConn) ShouldSendEventToGuest(msg *model.WebSocketEvent) bool {
 	var userID string
 	var canSee bool
+	// Property events can be published once per synced user, so they use the
+	// cached visibility check instead of a store round trip per guest connection.
+	cachedCheck := false
 
 	switch msg.EventType() {
 	case model.WebsocketEventUserUpdated:
@@ -982,6 +1244,36 @@ func (wc *WebConn) ShouldSendEventToGuest(msg *model.WebSocketEvent) bool {
 		userID = user.Id
 	case model.WebsocketEventNewUser:
 		userID = msg.GetData()["user_id"].(string)
+	case model.WebsocketEventCPAValuesUpdated:
+		id, ok := msg.GetData()["user_id"].(string)
+		if !ok || id == "" {
+			wc.Platform.logger.Debug("webhub.shouldSendEvent: user_id not found in message", mlog.Any("user_id", msg.GetData()["user_id"]))
+			return false
+		}
+		userID = id
+		cachedCheck = true
+	case model.WebsocketEventPropertyValuesUpdated:
+		// Field-wide clears (a field deleted or its values reset) carry no
+		// object_type or target_id and an empty values list, so they reveal
+		// nothing about any user and every client needs them to drop its cache.
+		if isPropertyFieldValuesClearedEvent(msg) {
+			return true
+		}
+		objectType, ok := msg.GetData()["object_type"].(string)
+		if !ok || objectType == "" {
+			wc.Platform.logger.Debug("webhub.shouldSendEvent: object_type not found in message", mlog.Any("object_type", msg.GetData()["object_type"]))
+			return false
+		}
+		if objectType != model.PropertyFieldObjectTypeUser {
+			return true
+		}
+		id, ok := msg.GetData()["target_id"].(string)
+		if !ok || id == "" {
+			wc.Platform.logger.Debug("webhub.shouldSendEvent: target_id not found in message", mlog.Any("target_id", msg.GetData()["target_id"]))
+			return false
+		}
+		userID = id
+		cachedCheck = true
 	default:
 		return true
 	}
@@ -990,13 +1282,99 @@ func (wc *WebConn) ShouldSendEventToGuest(msg *model.WebSocketEvent) bool {
 	// For now, it's fine to create it here.
 	c := request.EmptyContext(wc.Platform.logger)
 
-	canSee, err := wc.Suite.UserCanSeeOtherUser(c, wc.UserId, userID)
+	var err *model.AppError
+	if cachedCheck {
+		canSee, err = wc.canSeeUserCached(c, userID)
+	} else {
+		canSee, err = wc.Suite.UserCanSeeOtherUser(c, wc.UserId, userID)
+	}
 	if err != nil {
 		mlog.Error("webhub.shouldSendEvent.", mlog.Err(err))
 		return false
 	}
 
 	return canSee
+}
+
+// canSeeUserCached answers the same question as Suite.UserCanSeeOtherUser, but
+// reuses the connection user's view restrictions for webConnViewRestrictionsTime
+// (they are also dropped by InvalidateCache when memberships change) and
+// compares channel memberships in memory, so it costs no store query per
+// guest connection once the restrictions are loaded.
+func (wc *WebConn) canSeeUserCached(rctx request.CTX, otherUserID string) (bool, *model.AppError) {
+	if wc.UserId == otherUserID {
+		return true, nil
+	}
+
+	if wc.viewRestrictionsTime == 0 || model.GetMillis()-wc.viewRestrictionsTime > webConnViewRestrictionsTime {
+		restrictions, err := wc.Suite.GetViewUsersRestrictions(rctx, wc.UserId)
+		if err != nil {
+			return false, err
+		}
+		channels := make(map[string]struct{})
+		if restrictions != nil {
+			for _, id := range restrictions.Channels {
+				channels[id] = struct{}{}
+			}
+		}
+		wc.viewRestrictions = restrictions
+		wc.viewRestrictionChannels = channels
+		wc.viewRestrictionsTime = model.GetMillis()
+	}
+
+	if wc.viewRestrictions == nil {
+		return true, nil
+	}
+
+	// Team-wide visibility is rare; keep its exact semantics.
+	if len(wc.viewRestrictions.Teams) > 0 {
+		return wc.Suite.UserCanSeeOtherUser(rctx, wc.UserId, otherUserID)
+	}
+
+	if len(wc.viewRestrictionChannels) == 0 {
+		return false, nil
+	}
+
+	// The store caches this per user and drops it, cluster-wide, on membership changes.
+	otherChannels, err := wc.Platform.Store.Channel().GetAllChannelMembersForUser(rctx, otherUserID, true, true)
+	if err != nil {
+		return false, model.NewAppError("canSeeUserCached", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	return sharesChannel(otherChannels, wc.viewRestrictionChannels), nil
+}
+
+// sharesChannel reports whether the two channel sets intersect, walking the smaller one.
+func sharesChannel(a map[string]string, b map[string]struct{}) bool {
+	if len(b) < len(a) {
+		for id := range b {
+			if _, ok := a[id]; ok {
+				return true
+			}
+		}
+		return false
+	}
+	for id := range a {
+		if _, ok := b[id]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// isPropertyFieldValuesClearedEvent reports whether msg is the field-wide
+// property_values_updated event published when a field's values are cleared.
+func isPropertyFieldValuesClearedEvent(msg *model.WebSocketEvent) bool {
+	data := msg.GetData()
+	if _, ok := data["object_type"]; ok {
+		return false
+	}
+	if _, ok := data["target_id"]; ok {
+		return false
+	}
+	fieldID, _ := data["field_id"].(string)
+	values, _ := data["values"].(string)
+	return fieldID != "" && values == "[]"
 }
 
 // ShouldSendEvent returns whether the message should be sent or not. channelKey
@@ -1110,7 +1488,7 @@ func (wc *WebConn) ShouldSendEvent(msg *model.WebSocketEvent, channelKey [16]byt
 			return false
 		}
 
-		if *wc.Platform.Config().ServiceSettings.EnableWebHubChannelIteration {
+		if wc.Platform.hubChannelIteration {
 			// We don't need to do any further checks because this is already scoped
 			// to channel members from web_hub.
 			return true
@@ -1171,7 +1549,7 @@ func (wc *WebConn) isMemberOfTeam(teamID string) bool {
 			if err.StatusCode >= http.StatusBadRequest && err.StatusCode < http.StatusInternalServerError {
 				wc.Platform.logger.Debug("Invalid session.", mlog.Err(err))
 			} else {
-				wc.Platform.logger.Error("Could not get session", mlog.String("session_token", wc.GetSessionToken()), mlog.Err(err))
+				wc.Platform.logger.Error("Could not get session", wc.sessionLogFields(err)...)
 			}
 			return false
 		}

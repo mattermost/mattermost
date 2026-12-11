@@ -651,18 +651,6 @@ func (c *Client4) bookmarkRoute(channelId, bookmarkId string) clientRoute {
 	return c.bookmarksRoute(channelId).Join(bookmarkId)
 }
 
-func (c *Client4) boardsRoute() clientRoute {
-	return newClientRoute("boards")
-}
-
-func (c *Client4) viewsRoute(channelId string) clientRoute {
-	return c.channelRoute(channelId).Join("views")
-}
-
-func (c *Client4) viewRoute(channelId, viewId string) clientRoute {
-	return c.viewsRoute(channelId).Join(viewId)
-}
-
 func (c *Client4) clientPerfMetricsRoute() clientRoute {
 	return newClientRoute("client_perf")
 }
@@ -697,6 +685,17 @@ func (c *Client4) propertyFieldOptionsRoute(groupName, objectType, fieldID strin
 
 func (c *Client4) propertyFieldsSearchRoute(groupName string) clientRoute {
 	return newClientRoute("properties").Join("groups", groupName, "fields", "search")
+}
+
+// channelAttributeMissingValuesRoute builds the route for the required-channel-
+// attribute compliance endpoints. An empty fieldID targets the field-less
+// "create mode" form, used before the attribute has been saved and thus has no
+// ID yet.
+func (c *Client4) channelAttributeMissingValuesRoute(groupName, fieldID string) clientRoute {
+	if fieldID == "" {
+		return c.propertyFieldsRoute(groupName, PropertyFieldObjectTypeChannel).Join("missing_values")
+	}
+	return c.propertyFieldRoute(groupName, PropertyFieldObjectTypeChannel, fieldID).Join("missing_values")
 }
 
 func (c *Client4) propertyValuesRoute(groupName, objectType, targetID string) clientRoute {
@@ -745,13 +744,13 @@ func (c *Client4) integrityRoute() clientRoute {
 
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIGet(ctx context.Context, url string, etag string) (*http.Response, error) {
-	return c.doAPIRequest(ctx, http.MethodGet, c.APIURL+url, "", etag)
+	return c.DoAPIRequest(ctx, http.MethodGet, c.APIURL+url, "", etag)
 }
 
 // DoAPIPost makes a POST request to the specified URL with optional string data.
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIPost(ctx context.Context, url, data string) (*http.Response, error) {
-	return c.doAPIRequest(ctx, http.MethodPost, c.APIURL+url, data, "")
+	return c.DoAPIRequest(ctx, http.MethodPost, c.APIURL+url, data, "")
 }
 
 // DoAPIPostJSON marshals the provided data to JSON and makes a POST request to the specified URL.
@@ -761,13 +760,13 @@ func (c *Client4) DoAPIPostJSON(ctx context.Context, url string, data any) (*htt
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestBytes(ctx, http.MethodPost, c.APIURL+url, buf, "")
+	return c.DoAPIRequestBytes(ctx, http.MethodPost, c.APIURL+url, buf, "")
 }
 
 // DoAPIPut makes a PUT request to the specified URL with optional string data.
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIPut(ctx context.Context, url, data string) (*http.Response, error) {
-	return c.doAPIRequest(ctx, http.MethodPut, c.APIURL+url, data, "")
+	return c.DoAPIRequest(ctx, http.MethodPut, c.APIURL+url, data, "")
 }
 
 // DoAPIPutJSON marshals the provided data to JSON and makes a PUT request to the specified URL.
@@ -777,7 +776,7 @@ func (c *Client4) DoAPIPutJSON(ctx context.Context, url string, data any) (*http
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestBytes(ctx, http.MethodPut, c.APIURL+url, buf, "")
+	return c.DoAPIRequestBytes(ctx, http.MethodPut, c.APIURL+url, buf, "")
 }
 
 // DoAPIPatchJSON marshals the provided data to JSON and makes a PATCH request to the specified URL.
@@ -787,13 +786,13 @@ func (c *Client4) DoAPIPatchJSON(ctx context.Context, url string, data any) (*ht
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestBytes(ctx, http.MethodPatch, c.APIURL+url, buf, "")
+	return c.DoAPIRequestBytes(ctx, http.MethodPatch, c.APIURL+url, buf, "")
 }
 
 // DoAPIDelete makes a DELETE request to the specified URL.
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIDelete(ctx context.Context, url string) (*http.Response, error) {
-	return c.doAPIRequest(ctx, http.MethodDelete, c.APIURL+url, "", "")
+	return c.DoAPIRequest(ctx, http.MethodDelete, c.APIURL+url, "", "")
 }
 
 // DoAPIDeleteJSON marshals the provided data to JSON and makes a DELETE request to the specified URL.
@@ -803,13 +802,13 @@ func (c *Client4) DoAPIDeleteJSON(ctx context.Context, url string, data any) (*h
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestBytes(ctx, http.MethodDelete, c.APIURL+url, buf, "")
+	return c.DoAPIRequestBytes(ctx, http.MethodDelete, c.APIURL+url, buf, "")
 }
 
 // DoAPIRequestWithHeaders makes an HTTP request with the specified method, URL, and custom headers.
 // Returns the HTTP response or any error that occurred during the request.
 func (c *Client4) DoAPIRequestWithHeaders(ctx context.Context, method, url, data string, headers map[string]string) (*http.Response, error) {
-	return c.doAPIRequestReader(ctx, method, c.APIURL+url, "", strings.NewReader(data), headers)
+	return c.DoAPIRequestReader(ctx, method, c.APIURL+url, "", strings.NewReader(data), headers)
 }
 
 func (c *Client4) doAPIRequestWithHeadersRoute(ctx context.Context, method string, route clientRoute, data string, headers map[string]string) (*http.Response, error) {
@@ -820,12 +819,16 @@ func (c *Client4) doAPIRequestWithHeadersRoute(ctx context.Context, method strin
 	return c.DoAPIRequestWithHeaders(ctx, method, routePath, data, headers)
 }
 
-func (c *Client4) doAPIRequest(ctx context.Context, method, url, data, etag string) (*http.Response, error) {
-	return c.doAPIRequestReader(ctx, method, url, "", strings.NewReader(data), map[string]string{HeaderEtagClient: etag})
+// DoAPIRequest makes an HTTP request with the specified method to a fully-qualified URL, with optional string data and ETag.
+// Returns the HTTP response or any error that occurred during the request.
+func (c *Client4) DoAPIRequest(ctx context.Context, method, url, data, etag string) (*http.Response, error) {
+	return c.DoAPIRequestReader(ctx, method, url, "", strings.NewReader(data), map[string]string{HeaderEtagClient: etag})
 }
 
-func (c *Client4) doAPIRequestBytes(ctx context.Context, method, url string, data []byte, etag string) (*http.Response, error) {
-	return c.doAPIRequestReader(ctx, method, url, "", bytes.NewReader(data), map[string]string{HeaderEtagClient: etag})
+// DoAPIRequestBytes makes an HTTP request with the specified method to a fully-qualified URL, with optional byte data and ETag.
+// Returns the HTTP response or any error that occurred during the request.
+func (c *Client4) DoAPIRequestBytes(ctx context.Context, method, url string, data []byte, etag string) (*http.Response, error) {
+	return c.DoAPIRequestReader(ctx, method, url, "", bytes.NewReader(data), map[string]string{HeaderEtagClient: etag})
 }
 
 func (c *Client4) doAPIGet(ctx context.Context, route clientRoute, etag string) (*http.Response, error) {
@@ -928,10 +931,10 @@ func (c *Client4) doAPIDeleteJSON(ctx context.Context, route clientRoute, data a
 	return c.DoAPIDeleteJSON(ctx, routePath, data)
 }
 
-// doAPIRequestReader makes an HTTP request using an io.Reader for the request body and custom headers.
+// DoAPIRequestReader makes an HTTP request to a fully-qualified URL using an io.Reader for the request body, with an optional content type and custom headers.
 // This is the most flexible DoAPI method, supporting streaming data and custom headers.
 // Returns the HTTP response or any error that occurred during the request.
-func (c *Client4) doAPIRequestReader(ctx context.Context, method, url, contentType string, data io.Reader, headers map[string]string) (*http.Response, error) {
+func (c *Client4) DoAPIRequestReader(ctx context.Context, method, url, contentType string, data io.Reader, headers map[string]string) (*http.Response, error) {
 	rq, err := http.NewRequestWithContext(ctx, method, url, data)
 	if err != nil {
 		return nil, err
@@ -973,7 +976,7 @@ func (c *Client4) doAPIRequestReader(ctx context.Context, method, url, contentTy
 }
 
 func (c *Client4) DoUploadFile(ctx context.Context, url string, data []byte, contentType string) (*FileUploadResponse, *Response, error) {
-	r, err := c.doAPIRequestReader(ctx, http.MethodPost, c.APIURL+url, contentType, bytes.NewReader(data), nil)
+	r, err := c.DoAPIRequestReader(ctx, http.MethodPost, c.APIURL+url, contentType, bytes.NewReader(data), nil)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -1004,7 +1007,7 @@ func (c *Client4) doAPIRequestReaderRoute(ctx context.Context, method string, ro
 	if err != nil {
 		return nil, err
 	}
-	return c.doAPIRequestReader(ctx, method, c.APIURL+routeStr, contentType, data, headers)
+	return c.DoAPIRequestReader(ctx, method, c.APIURL+routeStr, contentType, data, headers)
 }
 
 // Authentication Section
@@ -2861,18 +2864,6 @@ func (c *Client4) CreateChannelWithPropertyValues(ctx context.Context, req *Chan
 	return DecodeJSONFromResponse[*Channel](r)
 }
 
-// CreateBoard creates a board channel. The channel.Type must be ChannelTypeOpenBoard
-// or ChannelTypePrivateBoard. Requires the IntegratedBoards feature flag to be enabled
-// on the server; otherwise the route is not registered and returns 404.
-func (c *Client4) CreateBoard(ctx context.Context, channel *Channel) (*Channel, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.boardsRoute(), channel)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*Channel](r)
-}
-
 // UpdateChannel updates a channel based on the provided channel struct.
 func (c *Client4) UpdateChannel(ctx context.Context, channel *Channel) (*Channel, *Response, error) {
 	r, err := c.doAPIPutJSON(ctx, c.channelRoute(channel.Id), channel)
@@ -2904,9 +2895,31 @@ func (c *Client4) UpdateChannelPrivacy(ctx context.Context, channelId string, pr
 	return DecodeJSONFromResponse[*Channel](r)
 }
 
+// UpdateChannelPrivacyWithPropertyValues updates channel privacy and stores the given channel attribute values.
+func (c *Client4) UpdateChannelPrivacyWithPropertyValues(ctx context.Context, channelId string, privacy ChannelType, values []PropertyValuePatchItem) (*Channel, *Response, error) {
+	requestBody := &ChannelPrivacyUpdateRequest{Privacy: string(privacy), PropertyValues: values}
+	r, err := c.doAPIPutJSON(ctx, c.channelRoute(channelId).Join("privacy"), requestBody)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Channel](r)
+}
+
 // RestoreChannel restores a previously deleted channel. Any missing fields are not updated.
 func (c *Client4) RestoreChannel(ctx context.Context, channelId string) (*Channel, *Response, error) {
 	r, err := c.doAPIPost(ctx, c.channelRoute(channelId).Join("restore"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Channel](r)
+}
+
+// RestoreChannelWithPropertyValues restores a previously deleted channel and stores the given channel attribute values.
+func (c *Client4) RestoreChannelWithPropertyValues(ctx context.Context, channelId string, values []PropertyValuePatchItem) (*Channel, *Response, error) {
+	requestBody := &ChannelRestoreRequest{PropertyValues: values}
+	r, err := c.doAPIPostJSON(ctx, c.channelRoute(channelId).Join("restore"), requestBody)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -3900,16 +3913,6 @@ func (c *Client4) GetPostsBefore(ctx context.Context, channelId, postId string, 
 	return DecodeJSONFromResponse[*PostList](r)
 }
 
-// MoveThread moves a thread based on provided post id, and channel id string.
-func (c *Client4) MoveThread(ctx context.Context, postId string, params *MoveThreadParams) (*Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.postRoute(postId).Join("move"), params)
-	if err != nil {
-		return BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return BuildResponse(r), nil
-}
-
 // GetPostsAroundLastUnread gets a list of posts around last unread post by a user in a channel.
 func (c *Client4) GetPostsAroundLastUnread(ctx context.Context, userId, channelId string, limitBefore, limitAfter int, collapsedThreads bool) (*PostList, *Response, error) {
 	values := url.Values{}
@@ -4593,6 +4596,47 @@ func (c *Client4) GetConfigWithOptions(ctx context.Context, options GetConfigOpt
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[map[string]any](r)
+}
+
+// GetConfigHistory returns a page of the configurations saved by a database-backed
+// config store, newest first, each with the settings changed from the one before it.
+func (c *Client4) GetConfigHistory(ctx context.Context, page, perPage int) ([]*ConfigHistoryEntry, *Response, error) {
+	values := url.Values{}
+	values.Set("page", strconv.Itoa(page))
+	values.Set("per_page", strconv.Itoa(perPage))
+	r, err := c.doAPIGetWithQuery(ctx, c.configRoute().Join("history"), values, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*ConfigHistoryEntry](r)
+}
+
+// GetHistoricalConfig returns a configuration saved by a database-backed config store,
+// with the same items sanitized as GetConfig.
+func (c *Client4) GetHistoricalConfig(ctx context.Context, configID string) (*Config, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.configRoute().Join("history", configID), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Config](r)
+}
+
+// RestoreHistoricalConfig replaces the server configuration with one saved by a database-backed
+// config store, and returns the settings it changed. With dryRun, it returns the settings it
+// would change without saving anything.
+func (c *Client4) RestoreHistoricalConfig(ctx context.Context, configID string, dryRun bool) ([]*ConfigChange, *Response, error) {
+	values := url.Values{}
+	if dryRun {
+		values.Set("dry_run", "true")
+	}
+	r, err := c.doAPIPostWithQuery(ctx, c.configRoute().Join("history", configID, "restore"), values, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*ConfigChange](r)
 }
 
 // ReloadConfig will reload the server configuration.
@@ -5709,7 +5753,7 @@ func (c *Client4) AuthorizeOAuthApp(ctx context.Context, authRequest *AuthorizeR
 		return "", nil, err
 	}
 	// The request doesn't go to the /api/v4 subpath, so we can't use the usual helper methods
-	r, err := c.doAPIRequestBytes(ctx, http.MethodPost, c.URL+"/oauth/authorize", buf, "")
+	r, err := c.DoAPIRequestBytes(ctx, http.MethodPost, c.URL+"/oauth/authorize", buf, "")
 	if err != nil {
 		return "", BuildResponse(r), err
 	}
@@ -5730,7 +5774,7 @@ func (c *Client4) DeauthorizeOAuthApp(ctx context.Context, appId string) (*Respo
 		return nil, err
 	}
 	// The request doesn't go to the /api/v4 subpath, so we can't use the usual helper methods
-	r, err := c.doAPIRequestBytes(ctx, http.MethodPost, c.URL+"/oauth/deauthorize", buf, "")
+	r, err := c.DoAPIRequestBytes(ctx, http.MethodPost, c.URL+"/oauth/deauthorize", buf, "")
 	if err != nil {
 		return BuildResponse(r), err
 	}
@@ -5741,7 +5785,7 @@ func (c *Client4) DeauthorizeOAuthApp(ctx context.Context, appId string) (*Respo
 // GetOAuthAccessToken is a test helper function for the OAuth access token endpoint.
 func (c *Client4) GetOAuthAccessToken(ctx context.Context, data url.Values) (*AccessResponse, *Response, error) {
 	// The request doesn't go to the /api/v4 subpath, so we can't use the usual helper methods
-	r, err := c.doAPIRequestReader(ctx, http.MethodPost, c.URL+"/oauth/access_token", "application/x-www-form-urlencoded", strings.NewReader(data.Encode()), nil)
+	r, err := c.DoAPIRequestReader(ctx, http.MethodPost, c.URL+"/oauth/access_token", "application/x-www-form-urlencoded", strings.NewReader(data.Encode()), nil)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -8039,112 +8083,6 @@ func (c *Client4) ListChannelBookmarksForChannel(ctx context.Context, channelId 
 	return DecodeJSONFromResponse[[]*ChannelBookmarkWithFileInfo](r)
 }
 
-// CreateView creates a view for a channel.
-func (c *Client4) CreateView(ctx context.Context, channelId string, view *View) (*View, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.viewsRoute(channelId), view)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// GetView gets a single view by ID.
-func (c *Client4) GetView(ctx context.Context, channelId, viewId string) (*View, *Response, error) {
-	r, err := c.doAPIGet(ctx, c.viewRoute(channelId, viewId), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// GetViewsForChannel lists views for a channel with page-based pagination.
-func (c *Client4) GetViewsForChannel(ctx context.Context, channelId string, opts ...ViewQueryOpts) ([]*View, *Response, error) {
-	r, err := c.doAPIGetWithQuery(ctx, c.viewsRoute(channelId), c.viewQueryValues(opts...), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*View](r)
-}
-
-// GetViewsForChannelWithCount lists views for a channel with page-based pagination and total count.
-func (c *Client4) GetViewsForChannelWithCount(ctx context.Context, channelId string, opts ...ViewQueryOpts) ([]*View, int64, *Response, error) {
-	query := c.viewQueryValues(opts...)
-	query.Set("include_total_count", c.boolString(true))
-
-	r, err := c.doAPIGetWithQuery(ctx, c.viewsRoute(channelId), query, "")
-	if err != nil {
-		return nil, 0, BuildResponse(r), err
-	}
-	defer closeBody(r)
-
-	vwc, resp, err := DecodeJSONFromResponse[*ViewsWithCount](r)
-	if err != nil {
-		return nil, 0, resp, err
-	}
-	return vwc.Views, vwc.TotalCount, resp, nil
-}
-
-func (c *Client4) viewQueryValues(opts ...ViewQueryOpts) url.Values {
-	query := url.Values{}
-	if len(opts) > 0 {
-		o := opts[0]
-		if o.PerPage > 0 {
-			query.Set("per_page", strconv.Itoa(o.PerPage))
-		}
-		if o.Page > 0 {
-			query.Set("page", strconv.Itoa(o.Page))
-		}
-	}
-	return query
-}
-
-// GetPostsForView gets a page of posts for a specific view (board) in a channel.
-// TODO: Pagination will change once we support filtering/sorting by property values.
-func (c *Client4) GetPostsForView(ctx context.Context, channelId, viewId string, page, perPage int) (*PostList, *Response, error) {
-	values := url.Values{}
-	values.Set("page", strconv.Itoa(page))
-	values.Set("per_page", strconv.Itoa(perPage))
-	r, err := c.doAPIGetWithQuery(ctx, c.viewRoute(channelId, viewId).Join("posts"), values, "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*PostList](r)
-}
-
-// UpdateView patches a view.
-func (c *Client4) UpdateView(ctx context.Context, channelId, viewId string, patch *ViewPatch) (*View, *Response, error) {
-	r, err := c.doAPIPatchJSON(ctx, c.viewRoute(channelId, viewId), patch)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// DeleteView soft-deletes a view.
-func (c *Client4) DeleteView(ctx context.Context, channelId, viewId string) (*Response, error) {
-	r, err := c.doAPIDelete(ctx, c.viewRoute(channelId, viewId))
-	if err != nil {
-		return BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return BuildResponse(r), nil
-}
-
-// UpdateViewSortOrder moves a view to a new position within its channel.
-func (c *Client4) UpdateViewSortOrder(ctx context.Context, channelId, viewId string, sortOrder int64) ([]*View, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.viewRoute(channelId, viewId).Join("sort_order"), sortOrder)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*View](r)
-}
-
 func (c *Client4) SubmitClientMetrics(ctx context.Context, report *PerformanceReport) (*Response, error) {
 	res, err := c.doAPIPostJSON(ctx, c.clientPerfMetricsRoute(), report)
 	if err != nil {
@@ -8351,6 +8289,21 @@ func (c *Client4) GetPropertyFieldOptions(ctx context.Context, groupName, object
 	return DecodeJSONFromResponse[*PropertyFieldOptionPage](r)
 }
 
+// GetPropertyFieldOptionsInUse returns which of optionIDs are held by a channel
+// value, on the field or any channel field linking to it.
+func (c *Client4) GetPropertyFieldOptionsInUse(ctx context.Context, groupName, objectType, fieldID string, optionIDs []string) ([]string, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.propertyFieldOptionsRoute(groupName, objectType, fieldID).Join("in_use"), optionIDs)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	result, resp, err := DecodeJSONFromResponse[*PropertyFieldOptionsInUse](r)
+	if err != nil {
+		return nil, resp, err
+	}
+	return result.OptionIDs, resp, nil
+}
+
 // CreatePropertyFieldOptions adds options to a property field. Each option may
 // name the options it sits below, by name, including others in the same call.
 func (c *Client4) CreatePropertyFieldOptions(ctx context.Context, groupName, objectType, fieldID string, options []*PropertyFieldOption) ([]*PropertyFieldOption, *Response, error) {
@@ -8384,6 +8337,43 @@ func (c *Client4) DeletePropertyFieldOptions(ctx context.Context, groupName, obj
 	}
 	defer closeBody(r)
 	return BuildResponse(r), nil
+}
+
+// GetChannelsMissingAttributeValue returns a paginated list of active, local
+// channels that lack a value for the given channel attribute field.
+func (c *Client4) GetChannelsMissingAttributeValue(ctx context.Context, groupName, fieldID string, page, perPage int) (*ChannelsMissingAttributeValueList, *Response, error) {
+	values := url.Values{}
+	values.Set("page", strconv.Itoa(page))
+	values.Set("per_page", strconv.Itoa(perPage))
+	r, err := c.doAPIGetWithQuery(ctx, c.propertyFieldRoute(groupName, PropertyFieldObjectTypeChannel, fieldID).Join("missing_values"), values, "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*ChannelsMissingAttributeValueList](r)
+}
+
+// GetChannelAttributeComplianceSummary returns the compliance counts used by
+// the Required toggle's banner. An empty fieldID reports the count for every
+// active, local channel (create mode).
+func (c *Client4) GetChannelAttributeComplianceSummary(ctx context.Context, groupName, fieldID string) (*ChannelAttributeComplianceSummary, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.channelAttributeMissingValuesRoute(groupName, fieldID).Join("summary"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*ChannelAttributeComplianceSummary](r)
+}
+
+// NotifyChannelAdminsOfMissingAttributeValue sends a batched system-bot DM to
+// every unique channel admin of a channel missing a value for fieldID.
+func (c *Client4) NotifyChannelAdminsOfMissingAttributeValue(ctx context.Context, groupName, fieldID string) (*ChannelAttributeNotifyResult, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.channelAttributeMissingValuesRoute(groupName, fieldID).Join("notify"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*ChannelAttributeNotifyResult](r)
 }
 
 func (c *Client4) GetPropertyValues(ctx context.Context, groupName, objectType, targetID string, search PropertyValueSearch) ([]*PropertyValue, *Response, error) {
@@ -8669,6 +8659,27 @@ func (c *Client4) GetHealthFindings(ctx context.Context, filter HealthFindingFil
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[*HealthFindingList](r)
+}
+
+// ExportHealthFindings returns the health report in format, "html" or "md", rendered in the
+// client's locale, and the filename the server suggests for it.
+func (c *Client4) ExportHealthFindings(ctx context.Context, format string) ([]byte, string, *Response, error) {
+	r, err := c.doAPIGetWithQuery(ctx, c.healthFindingsRoute().Join("export"), url.Values{"format": {format}}, "")
+	if err != nil {
+		return nil, "", BuildResponse(r), err
+	}
+	defer closeBody(r)
+
+	_, params, err := mime.ParseMediaType(r.Header.Get("Content-Disposition"))
+	if err != nil {
+		return nil, "", BuildResponse(r), fmt.Errorf("could not parse Content-Disposition header: %w", err)
+	}
+
+	data, resp, err := ReadBytesFromResponse(r)
+	if err != nil {
+		return nil, "", resp, err
+	}
+	return data, SanitizeFilename(params["filename"]), resp, nil
 }
 
 func (c *Client4) MuteHealthFinding(ctx context.Context, fingerprint string) (*Response, error) {

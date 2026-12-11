@@ -4,7 +4,7 @@
 import React from 'react';
 import {Modal} from 'react-bootstrap';
 import type {IntlShape} from 'react-intl';
-import {injectIntl, FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 
 import type {Team} from '@mattermost/types/teams';
 
@@ -16,6 +16,7 @@ import type {Value} from 'components/multiselect/multiselect';
 import TeamIcon from 'components/widgets/team_icon/team_icon';
 
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import {imageURLForTeam} from 'utils/utils';
 
 const TEAMS_PER_PAGE = 50;

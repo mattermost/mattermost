@@ -26,6 +26,10 @@ func userCreatePostPermissionCheckWithContext(c *Context, channelId string) {
 		c.SetPermissionError(model.PermissionCreatePost)
 		return
 	}
+
+	if !requireChannelWriteAccessByID(c, channelId) {
+		return
+	}
 }
 
 func postHardenedModeCheckWithContext(where string, c *Context, props model.StringInterface) {
@@ -38,13 +42,6 @@ func postHardenedModeCheckWithContext(where string, c *Context, props model.Stri
 func postPriorityCheckWithContext(where string, c *Context, priority *model.PostPriority, rootId string) {
 	appErr := app.PostPriorityCheckWithApp(where, c.App, c.AppContext, c.AppContext.Session().UserId, priority, rootId)
 	if appErr != nil {
-		appErr.Where = where
-		c.Err = appErr
-	}
-}
-
-func postCardTypeCheckWithContext(where string, c *Context, postType string) {
-	if appErr := app.PostCardTypeCheckWithApp(where, c.App, postType); appErr != nil {
 		appErr.Where = where
 		c.Err = appErr
 	}
@@ -127,4 +124,44 @@ func checkEditFileAttachmentPermission(c *Context, newFileIds []string, original
 	if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), originalPost.ChannelId, model.PermissionEditFileAttachment); !ok {
 		c.SetPermissionError(model.PermissionEditFileAttachment)
 	}
+}
+
+// postAttributeValuesForCreate turns the submitted metadata values into PropertyValues to
+// write with the post.
+//
+// When nothing was submitted this returns (nil, nil) before any lookup, channel or property,
+// which is what keeps createPost byte-identical to its pre-feature behaviour — the reason
+// this is safe to add to the most-used endpoint in the product.
+func postAttributeValuesForCreate(c *Context, post *model.Post) ([]*model.PropertyValue, *model.AppError) {
+	items := post.Metadata.GetPropertyValues()
+	if len(items) == 0 {
+		return nil, nil
+	}
+
+	if !c.App.Config().FeatureFlags.PostAttributes {
+		return nil, model.NewAppError("Api4.createPost", "api.post.create_post.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
+	}
+	if !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
+		return nil, model.NewAppError("Api4.createPost", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+	}
+
+	// Fetched only once there are values to check: the team ID decides which team-scoped
+	// fields apply. CreatePostAsUserWithFlags reads the same channel again a moment later.
+	channel, appErr := c.App.GetChannel(c.AppContext, post.ChannelId)
+	if appErr != nil {
+		return nil, appErr
+	}
+
+	values, fields, err := c.App.PreparePostPropertyValuesForCreate(c.AppContext, items, channel)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+
+	for _, field := range fields {
+		if !c.App.CanSetPostPropertyValueOnCreate(c.AppContext, c.AppContext.Session().UserId, field, channel) {
+			return nil, model.NewAppError("Api4.createPost", "api.post.create_post.attribute_no_permission.app_error", nil, "", http.StatusForbidden)
+		}
+	}
+
+	return values, nil
 }

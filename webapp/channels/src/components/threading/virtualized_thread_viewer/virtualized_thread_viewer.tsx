@@ -44,8 +44,16 @@ type Props = {
     isThreadView: boolean;
     newMessagesSeparatorActions: NewMessagesSeparatorActionComponent[];
     inputPlaceholder?: string;
+    agentMode?: boolean;
+    onStop?: () => void;
     measureRhsOpened: () => void;
     isChannelAutotranslated: boolean;
+
+    /** When false, hides the reply composer. Defaults to true. */
+    canReply?: boolean;
+
+    /** Text shown in place of the composer when canReply is false. */
+    replyDisabledPlaceholder?: string;
 };
 
 type State = {
@@ -469,6 +477,10 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
                     isThreadView={this.props.isThreadView}
                     teammate={this.props.directTeammate}
                     threadId={this.props.selected.id}
+                    agentMode={this.props.agentMode}
+                    onStop={this.props.onStop}
+                    canReply={this.props.canReply}
+                    replyDisabledPlaceholder={this.props.replyDisabledPlaceholder}
                 />
             </div>
         );

@@ -67,9 +67,10 @@ type BulkImportOpts struct {
 	// name on the destination server. Only valid for channel-scoped exports.
 	DestinationChannelName string
 
-	// SkipPreflight bypasses SSO provider configuration checks. By default the
-	// import fails if the export contains users from an auth provider that is
-	// not enabled on the destination, to prevent silent deactivated shells.
+	// SkipPreflight bypasses the checks run before anything is imported. By
+	// default the import fails if the export contains users from an auth provider
+	// that is not enabled on the destination, to prevent silent deactivated
+	// shells, or if it would take a team past TeamSettings.MaxUsersPerTeam.
 	// Set this to true only after reviewing the preflight error and accepting
 	// the risk of proceeding with a mismatched configuration.
 	SkipPreflight bool
@@ -92,4 +93,17 @@ type BulkImportOpts struct {
 	// handled separately from positive resume checkpoints.
 	// Nil means no checkpointing.
 	OnCheckpoint func(lineNumber int)
+
+	// RunID identifies the import file, its contents, and its destination across retries. In a
+	// scoped import, the accounts a run creates are marked with a hash of it until
+	// the run completes, so a retry of the same file keeps setting them up instead
+	// of treating them as username collisions. Empty disables the markers.
+	RunID string
 }
+
+// The property group and field holding the temporary marker that a scoped import
+// leaves on the accounts it creates until the import completes.
+const (
+	BulkImportPropertyGroupName       = "bulk_import"
+	BulkImportPendingRunPropertyField = "pending_import_run"
+)

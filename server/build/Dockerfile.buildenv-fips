@@ -1,5 +1,10 @@
-FROM cgr.dev/mattermost.com/go-msft-fips:1.26.10.1-dev@sha256:3d2491247a015497d76db9bd651f3089068090f169288747ec62921e1cd7f9a8
+FROM cgr.dev/mattermost.com/go-openssl-fips:1.27.4-dev@sha256:f12de93e63ae33e4bfe93e5237e79e03255396ad92e2d0bd07da2371a87d93b4
 ARG NODE_VERSION=24.11.1
+
+# Select the OpenSSL backend. Also overrides the image's insecurepath GODEBUG defaults.
+ENV GODEBUG=cgr_fips=openssl
+# Load the FIPS provider the runtime image (Dockerfile.fips) uses, instead of the toolchain's /etc/ssl-3.6.0 opt-in
+ENV OPENSSL_CONF_INCLUDE=/etc/ssl
 
 RUN apk add curl ca-certificates mailcap unrtf wv poppler-utils tzdata gpg xmlsec
 

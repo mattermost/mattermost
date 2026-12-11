@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"slices"
 	"time"
 
@@ -27,6 +28,9 @@ const (
 	StartTLS = "STARTTLS"
 )
 
+// ErrSMTPNotConfigured is returned, before dialing, when the SMTP server or port is empty.
+var ErrSMTPNotConfigured = errors.New("SMTP server or port is not configured")
+
 type SMTPConfig struct {
 	ConnectionSecurity                string
 	SkipServerCertificateVerification bool
@@ -42,6 +46,11 @@ type SMTPConfig struct {
 	FeedbackName                      string
 	FeedbackEmail                     string
 	ReplyToAddress                    string
+}
+
+// IsConfigured reports whether both the SMTP server and port are set.
+func (c *SMTPConfig) IsConfigured() bool {
+	return c.Server != "" && c.Port != ""
 }
 
 type mailData struct {
@@ -122,6 +131,10 @@ func ConnectToSMTPServerAdvanced(config *SMTPConfig) (net.Conn, error) {
 // connectToSMTPServer dials the SMTP server, completing the TLS handshake for TLS connections.
 // ServerTimeout bounds the dial and ctx can cancel it.
 func connectToSMTPServer(ctx context.Context, config *SMTPConfig) (net.Conn, error) {
+	if !config.IsConfigured() {
+		return nil, ErrSMTPNotConfigured
+	}
+
 	smtpAddress := config.Server + ":" + config.Port
 	dialer := &net.Dialer{
 		Timeout: time.Duration(config.ServerTimeout) * time.Second,
@@ -179,7 +192,13 @@ func NewSMTPClientAdvanced(ctx context.Context, conn net.Conn, config *SMTPConfi
 			InsecureSkipVerify: config.SkipServerCertificateVerification,
 			ServerName:         config.ServerName,
 		}
-		c.StartTLS(tlsconfig)
+		if err := c.StartTLS(tlsconfig); err != nil {
+			var replyErr *textproto.Error
+			if errors.As(err, &replyErr) && (replyErr.Code == 500 || replyErr.Code == 502) {
+				return nil, errors.Wrap(err, "SMTP server does not support STARTTLS")
+			}
+			return nil, errors.Wrap(err, "unable to start TLS")
+		}
 	}
 
 	if config.EnableSMTPAuth {
@@ -222,12 +241,6 @@ func TestConnection(ctx context.Context, config *SMTPConfig) error {
 		}
 		return errors.Wrap(err, "unable to connect")
 	}
-	// NewSMTPClient ignores a failed StartTLS, so a handshake that ctx cut short can still return a client.
-	// TODO: MM-71213 remove this check once NewSMTPClient returns the StartTLS error; the error branch above
-	// then reports the deadline.
-	if !stop() {
-		return errors.Wrap(ctx.Err(), "unable to connect")
-	}
 	c.Close()
 	c.Quit()
 
@@ -262,10 +275,6 @@ func SendMailUsingConfig(to, subject, htmlBody string, config *SMTPConfig, enabl
 
 // allows for sending an email with differing MIME/SMTP recipients
 func sendMailUsingConfigAdvanced(mail mailData, config *SMTPConfig) error {
-	if config.Server == "" {
-		return nil
-	}
-
 	conn, err := ConnectToSMTPServer(config)
 	if err != nil {
 		return err

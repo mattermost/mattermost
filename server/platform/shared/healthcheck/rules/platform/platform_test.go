@@ -26,6 +26,11 @@ var (
 	diagUnknown   = want{state: healthcheck.StateUnknown, messageID: healthcheck.ReasonDiagnosticsUnavailable}
 )
 
+// diagError is the unknown result of a rule whose section recorded err.
+func diagError(err string) want {
+	return want{state: healthcheck.StateUnknown, messageID: healthcheck.ReasonDiagnosticsFailed, details: map[string]string{"error": err}}
+}
+
 func firing(messageID string, details map[string]string) want {
 	return want{state: healthcheck.StateFiring, messageID: messageID, details: details}
 }
@@ -129,6 +134,8 @@ func TestRegistered(t *testing.T) {
 	}{
 		{rateLimitOffLarge, "RATELIMIT_OFF_LARGE", healthcheck.SeverityInfo, healthcheck.SurfaceInternal, healthcheck.VolatilityThreshold, "RateLimitSettings.Enable", false, false},
 		{rateLimitStoreSmall, "RATELIMIT_STORE_SMALL", healthcheck.SeverityInfo, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, "RateLimitSettings.MemoryStoreSize", false, false},
+		{developerModeOn, "DEVELOPER_MODE_ON", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "ServiceSettings.EnableDeveloper", false, false},
+		{testingModeOn, "TESTING_MODE_ON", healthcheck.SeverityCritical, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "ServiceSettings.EnableTesting", false, false},
 		{filestoreLocalInCluster, "FILESTORE_LOCAL_IN_CLUSTER", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "FileSettings.Directory", false, false},
 		{filestoreS3NoBucket, "FILESTORE_S3_NO_BUCKET", healthcheck.SeverityCritical, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "FileSettings.AmazonS3Bucket", false, false},
 		{filestoreS3SSLOff, "FILESTORE_S3_SSL_OFF", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "FileSettings.AmazonS3SSL", false, false},
@@ -143,7 +150,9 @@ func TestRegistered(t *testing.T) {
 		{pluginNotRunning, "PLUGIN_NOT_RUNNING", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityProbe, "PluginSettings.PluginStates", true, false},
 		{envUnsupportedOS, "ENV_UNSUPPORTED_OS", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "Server.OS", false, false},
 		{bindPrivilegedPort, "BIND_PRIVILEGED_PORT", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "ServiceSettings.ListenAddress", false, false},
+		{tlsVerifyOutgoingOff, "TLS_VERIFY_OUTGOING_OFF", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "ServiceSettings.EnableInsecureOutgoingConnections", false, false},
 		{nodeFDExhaustion, "NODE_FD_EXHAUSTION", healthcheck.SeverityCritical, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, "Server.FileDescriptors", false, true},
+		{processRunsAsRoot, "PROCESS_RUNS_AS_ROOT", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "Server.RunningAsRoot", false, true},
 		{nodeContainerMemoryPressure, "NODE_CONTAINER_MEMORY_PRESSURE", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, "Server.ContainerMemory", false, true},
 		{nodeContainerOOMKills, "NODE_CONTAINER_OOM_KILLS", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, "Server.ContainerOOMKills", false, true},
 		{nodeHostMemoryLow, "NODE_HOST_MEMORY_LOW", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, "Server.HostMemory", false, true},

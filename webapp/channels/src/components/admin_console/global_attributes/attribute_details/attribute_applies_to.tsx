@@ -7,6 +7,7 @@ import React, {useMemo} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
+import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 import {buttonClassNames, type ButtonEmphasis} from '@mattermost/shared/components/button';
 import type {FieldVisibility} from '@mattermost/types/properties';
 
@@ -78,6 +79,12 @@ type Props = {
     // Resources this server may offer. Channels is dropped below Enterprise
     // Advanced, or with the ChannelAttributes flag off.
     allowedTypes?: ResourceObjectType[];
+
+    // Channels only: the persisted linked channel field's ID (undefined in
+    // create mode) and the attribute's own display name, both forwarded to
+    // the Required toggle's missing-values banner (MM-70717).
+    channelFieldId?: string;
+    attributeDisplayName?: string;
 };
 
 // Every entry here must implement AttributeAppliesToItemProps exactly --
@@ -116,6 +123,8 @@ function AttributeAppliesTo({
     onChannelResourceChange,
     ordered,
     allowedTypes = ALL_RESOURCE_TYPES,
+    channelFieldId,
+    attributeDisplayName,
 }: Props): JSX.Element {
     const {formatMessage} = useIntl();
 
@@ -182,23 +191,18 @@ function AttributeAppliesTo({
                 button={headerAddResource}
             >
                 {appliesTo.length === 0 ? (
-                    <div
+                    <EmptyState
                         className='AttributeAppliesTo__emptyState'
                         data-testid='attributeAppliesToEmptyState'
-                    >
-                        <h5 className='AttributeAppliesTo__emptyStateHeading'>
-                            <FormattedMessage {...messages.emptyStateHeading}/>
-                        </h5>
-                        <p className='AttributeAppliesTo__emptyStateHelperText'>
-                            <FormattedMessage {...(hideAddResource ? messages.emptyStateHelperTextPluginOwned : messages.emptyStateHelperText)}/>
-                        </p>
-                        {availableTypes.length > 0 && !hideAddResource && renderAddResourceMenu(
+                        title={<FormattedMessage {...messages.emptyStateHeading}/>}
+                        description={<FormattedMessage {...(hideAddResource ? messages.emptyStateHelperTextPluginOwned : messages.emptyStateHelperText)}/>}
+                        actionSlot={availableTypes.length > 0 && !hideAddResource ? renderAddResourceMenu(
                             'attribute-applies-to-add-inline',
                             'attributeAppliesToAddResourceButtonInline',
                             formatMessage(messages.addResourceHeader),
                             'primary',
-                        )}
-                    </div>
+                        ) : undefined}
+                    />
                 ) : (
                     <>
                         <div className='AttributeAppliesTo__list'>
@@ -214,6 +218,8 @@ function AttributeAppliesTo({
                                             lockedTooltip={lockedTooltip}
                                             removeLockedTooltip={removeLockedTooltips?.[type]}
                                             onRemove={() => onRemove(type)}
+                                            channelFieldId={channelFieldId}
+                                            attributeDisplayName={attributeDisplayName}
                                         />
                                     );
                                 }

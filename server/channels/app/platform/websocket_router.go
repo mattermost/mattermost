@@ -37,7 +37,17 @@ func (wr *WebSocketRouter) ServeWebSocket(conn *WebConn, r *model.WebSocketReque
 	}
 
 	if r.Action == string(model.WebsocketAuthenticationChallenge) {
+		if !conn.authChallengeHandled.CompareAndSwap(false, true) {
+			conn.WebSocket.Close()
+			return
+		}
+
 		if conn.GetSessionToken() != "" {
+			return
+		}
+
+		if conn.UserId != "" {
+			conn.WebSocket.Close()
 			return
 		}
 
@@ -52,6 +62,21 @@ func (wr *WebSocketRouter) ServeWebSocket(conn *WebConn, r *model.WebSocketReque
 			conn.Platform.Log().Warn("Error while getting session token", mlog.Err(err))
 			conn.WebSocket.Close()
 			return
+		}
+		if session.IsScoped() {
+			conn.Platform.Log().Debug("Rejecting websocket authentication with a scoped session", mlog.String("user_id", session.UserId))
+			conn.WebSocket.Close()
+			return
+		}
+		// Must happen before HubRegister (and before binding the session on conn):
+		// broadcast hooks read these without locking, and device ID consistency
+		// enforcement may revoke the session.
+		if conn.resolveRequestAttributes != nil {
+			conn.RequestSessionAttributes = conn.resolveRequestAttributes(session)
+			if _, err := conn.Suite.GetSession(token); err != nil {
+				conn.WebSocket.Close()
+				return
+			}
 		}
 		conn.SetSession(session)
 		conn.SetSessionToken(session.Token)

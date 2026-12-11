@@ -119,6 +119,16 @@ func (ps *PlatformService) SaveConfig(newCfg *model.Config, sendConfigChangeClus
 		}
 	}
 
+	// Applied to every save. A TLS syslog or tcp certificate must be a base64-encoded PEM
+	// certificate unless that same string is already stored on the target with TLS on.
+	if err := config.ValidateAdvancedLoggingCerts(newCfg, ps.Config()); err != nil {
+		return nil, nil, model.NewAppError("saveConfig", "app.save_config.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if appErr := config.ValidateAllowedThemesChange(ps.Config(), newCfg); appErr != nil {
+		return nil, nil, appErr
+	}
+
 	oldCfg, newCfg, err := ps.configStore.Set(newCfg)
 	if errors.Is(err, config.ErrReadOnlyConfiguration) {
 		return nil, nil, model.NewAppError("saveConfig", "ent.cluster.save_config.error", nil, "", http.StatusForbidden).Wrap(err)
@@ -160,11 +170,19 @@ func (ps *PlatformService) CleanUpConfig() error {
 	return ps.configStore.CleanUp()
 }
 
+func (ps *PlatformService) GetConfigHistory(offset, limit int) ([]*config.HistoryEntry, error) {
+	return ps.configStore.GetHistory(offset, limit)
+}
+
+func (ps *PlatformService) GetHistoricalConfig(id string) (*model.Config, error) {
+	return ps.configStore.GetHistoricalConfig(id)
+}
+
 // ConfigureLogger applies the specified configuration to a logger.
 func (ps *PlatformService) ConfigureLogger(name string, logger *mlog.Logger, logSettings *model.LogSettings, getPath func(string) string) error {
-	// Advanced logging is E20 only, however logging must be initialized before the license
-	// file is loaded.  If no valid E20 license exists then advanced logging will be
-	// shutdown once license is loaded/checked.
+	// Advanced logging requires a license with the advanced logging feature, however logging
+	// must be initialized before the license file is loaded. If no such license exists then
+	// advanced logging will be shutdown once license is loaded/checked.
 	var resultLevel = mlog.LvlInfo
 	var resultMsg string
 	var err error

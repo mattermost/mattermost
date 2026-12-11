@@ -2,6 +2,8 @@
 
 .app__body {
     .suggestion--selected {
+        --status-badge-bg: color-mix(in srgb, var(--center-channel-color) 8%, var(--center-channel-bg));
+
         background-color: rgba(var(--center-channel-color-rgb), 0.08);
     }
 }
@@ -21,7 +23,7 @@
         background: rgba(var(--center-channel-color-rgb), 0.48);
         color: var(--center-channel-bg);
         font-size: 10px;
-        font-weight: 700;
+        font-weight: 600;
     }
 
     .LoadingSpinner {
@@ -313,7 +315,7 @@
     }
 
     .suggestion-list__unread {
-        font-weight: bold;
+        font-weight: 600;
     }
 
     .suggestion-list__icon {
@@ -377,16 +379,6 @@
 
         .Avatar.Avatar-sm {
             margin: 0;
-        }
-
-        .status {
-            right: -4px;
-            bottom: -4px;
-
-            svg {
-                left: 2px;
-                max-width: 11px;
-            }
         }
     }
 

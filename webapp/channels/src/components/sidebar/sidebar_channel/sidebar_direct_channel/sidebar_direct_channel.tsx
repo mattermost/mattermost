@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -16,6 +15,7 @@ import ProfilePicture from 'components/profile_picture';
 
 import {getHistory} from 'utils/browser_history';
 import {Constants} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 import SidebarChannelLink from '../sidebar_channel_link';
 
@@ -75,7 +75,6 @@ class SidebarDirectChannel extends React.PureComponent<Props> {
                 size={'xs'}
                 status={teammate.is_bot ? '' : channel.status}
                 wrapperClass='DirectChannel__profile-picture'
-                newStatusIcon={true}
                 statusClass={`DirectChannel__status-icon ${className}`}
             />
         );

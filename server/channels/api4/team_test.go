@@ -19,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
+	"github.com/mattermost/mattermost/server/v8/channels/app/email"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/testutils"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
@@ -109,7 +110,7 @@ func TestCreateTeam(t *testing.T) {
 		team, _, err := sc.CreateTeam(context.Background(), &model.Team{
 			DisplayName: "dn_" + model.NewId(),
 			Name:        GenerateTestTeamName(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 			SchemeId:    &scheme.Id,
 		})
@@ -119,7 +120,7 @@ func TestCreateTeam(t *testing.T) {
 		_, r, err := th.Client.CreateTeam(context.Background(), &model.Team{
 			DisplayName: "dn_" + model.NewId(),
 			Name:        GenerateTestTeamName(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 			SchemeId:    &scheme.Id,
 		})
@@ -203,7 +204,7 @@ func TestCreateTeamSanitization(t *testing.T) {
 		team := &model.Team{
 			DisplayName:    t.Name() + "_1",
 			Name:           GenerateTestTeamName(),
-			Email:          th.GenerateTestEmail(),
+			Email:          model.NewTestEmail(),
 			Type:           model.TeamOpen,
 			AllowedDomains: "simulator.amazonses.com,localhost",
 		}
@@ -218,7 +219,7 @@ func TestCreateTeamSanitization(t *testing.T) {
 		team := &model.Team{
 			DisplayName:    t.Name() + "_2",
 			Name:           GenerateTestTeamName(),
-			Email:          th.GenerateTestEmail(),
+			Email:          model.NewTestEmail(),
 			Type:           model.TeamOpen,
 			AllowedDomains: "simulator.amazonses.com,localhost",
 		}
@@ -242,7 +243,7 @@ func TestCreateTeamInviteIdHiddenWithoutInvitePermission(t *testing.T) {
 	rteam, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName: "Team Without Invite Permission",
 		Name:        GenerateTestTeamName(),
-		Email:       th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	})
 	require.NoError(t, err)
@@ -263,7 +264,7 @@ func TestCreateTeamInviteUserPermission(t *testing.T) {
 		_, resp, err := th.Client.CreateTeam(context.Background(), &model.Team{
 			DisplayName:     "Open Invite Team Without Permission",
 			Name:            GenerateTestTeamName(),
-			Email:           th.GenerateTestEmail(),
+			Email:           model.NewTestEmail(),
 			Type:            model.TeamOpen,
 			AllowOpenInvite: true,
 		})
@@ -277,7 +278,7 @@ func TestCreateTeamInviteUserPermission(t *testing.T) {
 		_, resp, err := th.Client.CreateTeam(context.Background(), &model.Team{
 			DisplayName:    "Restricted Domains Team Without Permission",
 			Name:           GenerateTestTeamName(),
-			Email:          th.GenerateTestEmail(),
+			Email:          model.NewTestEmail(),
 			Type:           model.TeamOpen,
 			AllowedDomains: creatorDomain,
 		})
@@ -289,7 +290,7 @@ func TestCreateTeamInviteUserPermission(t *testing.T) {
 		createdTeam, resp, err := th.Client.CreateTeam(context.Background(), &model.Team{
 			DisplayName: "Plain Team Without Invite Permission",
 			Name:        GenerateTestTeamName(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		})
 		require.NoError(t, err)
@@ -314,7 +315,7 @@ func TestCreateTeamInviteUserPermissionSystemAdmin(t *testing.T) {
 	createdTeam, resp, err := th.SystemAdminClient.CreateTeam(context.Background(), &model.Team{
 		DisplayName:     "System Admin Team With Invite Permission",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 		AllowOpenInvite: true,
 		AllowedDomains:  creatorDomain,
@@ -366,7 +367,7 @@ func TestCreateTeamInviteUserPermissionScheme(t *testing.T) {
 		rteam, resp, err := managerClient.CreateTeam(context.Background(), &model.Team{
 			DisplayName:     "Scheme Team With Invite " + model.NewId(),
 			Name:            GenerateTestTeamName(),
-			Email:           th.GenerateTestEmail(),
+			Email:           model.NewTestEmail(),
 			Type:            model.TeamOpen,
 			SchemeId:        &scheme.Id,
 			AllowOpenInvite: true,
@@ -389,7 +390,7 @@ func TestCreateTeamInviteUserPermissionScheme(t *testing.T) {
 		_, resp, err := managerClient.CreateTeam(context.Background(), &model.Team{
 			DisplayName:     "Scheme Team Without Invite " + model.NewId(),
 			Name:            GenerateTestTeamName(),
-			Email:           th.GenerateTestEmail(),
+			Email:           model.NewTestEmail(),
 			Type:            model.TeamOpen,
 			SchemeId:        &scheme.Id,
 			AllowOpenInvite: true,
@@ -409,7 +410,7 @@ func TestCreateTeamInviteUserPermissionScheme(t *testing.T) {
 		rteam, resp, err := managerClient.CreateTeam(context.Background(), &model.Team{
 			DisplayName: "Scheme Team Without Invite Fields " + model.NewId(),
 			Name:        GenerateTestTeamName(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 			SchemeId:    &scheme.Id,
 		})
@@ -433,7 +434,7 @@ func TestCreateTeamInviteUserPermissionScheme(t *testing.T) {
 		rteam, resp, err := managerClient.CreateTeam(context.Background(), &model.Team{
 			DisplayName: "Scheme Team Invite Via Defaults Only " + model.NewId(),
 			Name:        GenerateTestTeamName(),
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 			SchemeId:    &scheme.Id,
 		})
@@ -474,10 +475,10 @@ func TestGetTeam(t *testing.T) {
 
 	th.LoginTeamAdmin(t)
 
-	team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
+	team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
 	rteam2, _, _ := client.CreateTeam(context.Background(), team2)
 
-	team3 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamInvite, AllowOpenInvite: true}
+	team3 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamInvite, AllowOpenInvite: true}
 	rteam3, _, _ := client.CreateTeam(context.Background(), team3)
 
 	th.LoginBasic(t)
@@ -631,7 +632,7 @@ func TestGetTeamSanitization(t *testing.T) {
 	team, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:    t.Name() + "_1",
 		Name:           GenerateTestTeamName(),
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Type:           model.TeamOpen,
 		AllowedDomains: "simulator.amazonses.com,localhost",
 	})
@@ -734,7 +735,7 @@ func TestUpdateTeam(t *testing.T) {
 	th := Setup(t)
 
 	th.TestForAllClients(t, func(t *testing.T, client *model.Client4) {
-		team := &model.Team{DisplayName: "Name", Description: "Some description", AllowOpenInvite: false, InviteId: "inviteid0", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: "success+" + model.NewId() + "@simulator.amazonses.com", Type: model.TeamOpen}
+		team := &model.Team{DisplayName: "Name", Description: "Some description", AllowOpenInvite: false, InviteId: "inviteid0", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: model.NewTestEmail(), Type: model.TeamOpen}
 		team, _, err := th.Client.CreateTeam(context.Background(), team)
 		require.NoError(t, err)
 
@@ -821,7 +822,7 @@ func TestUpdateTeam(t *testing.T) {
 	})
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		team := &model.Team{DisplayName: "New", Description: "Some description", AllowOpenInvite: false, InviteId: "inviteid0", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: "success+" + model.NewId() + "@simulator.amazonses.com", Type: model.TeamOpen}
+		team := &model.Team{DisplayName: "New", Description: "Some description", AllowOpenInvite: false, InviteId: "inviteid0", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: model.NewTestEmail(), Type: model.TeamOpen}
 		team, _, err := client.CreateTeam(context.Background(), team)
 		require.NoError(t, err)
 
@@ -856,7 +857,7 @@ func TestUpdateTeam(t *testing.T) {
 		require.Equal(t, newName, fetched.Name, "an invalid rename must leave the slug unchanged")
 
 		// Renaming to a name that is already in use must be rejected.
-		other := &model.Team{DisplayName: "Other", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: "success+" + model.NewId() + "@simulator.amazonses.com", Type: model.TeamOpen}
+		other := &model.Team{DisplayName: "Other", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: model.NewTestEmail(), Type: model.TeamOpen}
 		other, _, err = client.CreateTeam(context.Background(), other)
 		require.NoError(t, err)
 
@@ -878,7 +879,7 @@ func TestUpdateTeamInviteUserPermission(t *testing.T) {
 	team := &model.Team{
 		DisplayName:     "Test Team",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 		AllowOpenInvite: false,
 	}
@@ -987,7 +988,7 @@ func TestUpdateTeamPrivacyInvitePermissions(t *testing.T) {
 	team := &model.Team{
 		DisplayName:     "Test Team",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 		AllowOpenInvite: true,
 	}
@@ -1067,7 +1068,7 @@ func TestUpdateTeamSanitization(t *testing.T) {
 	team, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:    t.Name() + "_1",
 		Name:           GenerateTestTeamName(),
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Type:           model.TeamOpen,
 		AllowedDomains: "simulator.amazonses.com,localhost",
 	})
@@ -1096,7 +1097,7 @@ func TestPatchTeam(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	team := &model.Team{DisplayName: "Name", Description: "Some description", CompanyName: "Some company name", AllowOpenInvite: false, InviteId: "inviteid0", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: "success+" + model.NewId() + "@simulator.amazonses.com", Type: model.TeamOpen}
+	team := &model.Team{DisplayName: "Name", Description: "Some description", CompanyName: "Some company name", AllowOpenInvite: false, InviteId: "inviteid0", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: model.NewTestEmail(), Type: model.TeamOpen}
 	team, _, _ = th.Client.CreateTeam(context.Background(), team)
 
 	patch := &model.TeamPatch{}
@@ -1132,7 +1133,7 @@ func TestPatchTeam(t *testing.T) {
 		require.True(t, rteam.AllowOpenInvite, "AllowOpenInvite did not update properly")
 
 		t.Run("Changing AllowOpenInvite to false regenerates InviteID", func(t *testing.T) {
-			team2 := &model.Team{DisplayName: "Name2", Description: "Some description", CompanyName: "Some company name", AllowOpenInvite: true, InviteId: model.NewId(), Name: "z-z-" + model.NewRandomTeamName() + "a", Email: "success+" + model.NewId() + "@simulator.amazonses.com", Type: model.TeamOpen}
+			team2 := &model.Team{DisplayName: "Name2", Description: "Some description", CompanyName: "Some company name", AllowOpenInvite: true, InviteId: model.NewId(), Name: "z-z-" + model.NewRandomTeamName() + "a", Email: model.NewTestEmail(), Type: model.TeamOpen}
 			team2, _, _ = client.CreateTeam(context.Background(), team2)
 
 			patch2 := &model.TeamPatch{
@@ -1147,7 +1148,7 @@ func TestPatchTeam(t *testing.T) {
 		})
 
 		t.Run("Changing AllowOpenInvite to true doesn't regenerate InviteID", func(t *testing.T) {
-			team2 := &model.Team{DisplayName: "Name3", Description: "Some description", CompanyName: "Some company name", AllowOpenInvite: false, InviteId: model.NewId(), Name: "z-z-" + model.NewRandomTeamName() + "a", Email: "success+" + model.NewId() + "@simulator.amazonses.com", Type: model.TeamOpen}
+			team2 := &model.Team{DisplayName: "Name3", Description: "Some description", CompanyName: "Some company name", AllowOpenInvite: false, InviteId: model.NewId(), Name: "z-z-" + model.NewRandomTeamName() + "a", Email: model.NewTestEmail(), Type: model.TeamOpen}
 			team2, _, _ = client.CreateTeam(context.Background(), team2)
 
 			patch2 := &model.TeamPatch{
@@ -1185,7 +1186,7 @@ func TestPatchTeam(t *testing.T) {
 
 	t.Run("Changing AllowOpenInvite requires InviteUser permission", func(t *testing.T) {
 		th.LoginTeamAdmin(t)
-		team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: true}
+		team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: true}
 		team2, _, _ = th.Client.CreateTeam(context.Background(), team2)
 
 		patch2 := &model.TeamPatch{
@@ -1224,7 +1225,7 @@ func TestPatchTeam(t *testing.T) {
 			require.Nil(t, appErr)
 		}()
 		th.LoginTeamAdmin(t)
-		team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
+		team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
 		team2, _, _ = th.Client.CreateTeam(context.Background(), team2)
 
 		_, resp, err := th.SystemAdminClient.AddTeamMember(context.Background(), team2.Id, th.BasicUser2.Id)
@@ -1293,7 +1294,7 @@ func TestPatchTeam(t *testing.T) {
 			require.Nil(t, appErr)
 		}()
 		th.LoginTeamAdmin(t)
-		team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
+		team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
 		team2, _, _ = th.Client.CreateTeam(context.Background(), team2)
 
 		// Create a test group
@@ -1386,7 +1387,7 @@ func TestRestoreTeam(t *testing.T) {
 			AllowOpenInvite: (teamType == model.TeamOpen),
 			InviteId:        model.NewId(),
 			Name:            "aa-" + model.NewRandomTeamName() + "zz",
-			Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+			Email:           model.NewTestEmail(),
 			Type:            teamType,
 		}
 		team, _, _ = client.CreateTeam(context.Background(), team)
@@ -1512,7 +1513,7 @@ func TestPatchTeamSanitization(t *testing.T) {
 	team, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:    t.Name() + "_1",
 		Name:           GenerateTestTeamName(),
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Type:           model.TeamOpen,
 		AllowedDomains: "simulator.amazonses.com,localhost",
 	})
@@ -1550,7 +1551,7 @@ func TestUpdateTeamPrivacy(t *testing.T) {
 			AllowOpenInvite: allowOpenInvite,
 			InviteId:        model.NewId(),
 			Name:            "aa-" + model.NewRandomTeamName() + "zz",
-			Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+			Email:           model.NewTestEmail(),
 			Type:            teamType,
 		}
 		team, _, _ = client.CreateTeam(context.Background(), team)
@@ -1657,7 +1658,7 @@ func TestTeamUnicodeNames(t *testing.T) {
 			Description: "Some description",
 			CompanyName: "Bad Company",
 			Name:        model.NewRandomTeamName(),
-			Email:       "success+" + model.NewId() + "@simulator.amazonses.com",
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		}
 		team, _, _ = client.CreateTeam(context.Background(), team)
@@ -1679,7 +1680,7 @@ func TestTeamUnicodeNames(t *testing.T) {
 			Description: "Some description",
 			CompanyName: "Some company name",
 			Name:        model.NewRandomTeamName(),
-			Email:       "success+" + model.NewId() + "@simulator.amazonses.com",
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		}
 		team, _, _ = client.CreateTeam(context.Background(), team)
@@ -1704,7 +1705,7 @@ func TestRegenerateTeamInviteId(t *testing.T) {
 	th := Setup(t)
 	client := th.Client
 
-	team := &model.Team{DisplayName: "Name", Description: "Some description", CompanyName: "Some company name", AllowOpenInvite: false, InviteId: "inviteid0", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: "success+" + model.NewId() + "@simulator.amazonses.com", Type: model.TeamOpen}
+	team := &model.Team{DisplayName: "Name", Description: "Some description", CompanyName: "Some company name", AllowOpenInvite: false, InviteId: "inviteid0", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: model.NewTestEmail(), Type: model.TeamOpen}
 	team, _, _ = client.CreateTeam(context.Background(), team)
 
 	assert.NotEqual(t, team.InviteId, "")
@@ -1738,7 +1739,7 @@ func TestSoftDeleteTeam(t *testing.T) {
 	CheckUnauthorizedStatus(t, resp)
 
 	th.LoginBasic(t)
-	team := &model.Team{DisplayName: "DisplayName", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen}
+	team := &model.Team{DisplayName: "DisplayName", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen}
 	team, _, _ = th.Client.CreateTeam(context.Background(), team)
 
 	th.TestForAllClients(t, func(t *testing.T, client *model.Client4) {
@@ -1771,7 +1772,7 @@ func TestPermanentDeleteTeam(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableAPITeamDeletion = false })
 
 	t.Run("Permanent deletion not available through API if EnableAPITeamDeletion is not set", func(t *testing.T) {
-		team := &model.Team{DisplayName: "DisplayName", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen}
+		team := &model.Team{DisplayName: "DisplayName", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen}
 		team, _, _ = th.Client.CreateTeam(context.Background(), team)
 
 		resp, err := th.Client.PermanentDeleteTeam(context.Background(), team.Id)
@@ -1784,7 +1785,7 @@ func TestPermanentDeleteTeam(t *testing.T) {
 	})
 
 	t.Run("Permanent deletion available through local mode even if EnableAPITeamDeletion is not set", func(t *testing.T) {
-		team := &model.Team{DisplayName: "DisplayName", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen}
+		team := &model.Team{DisplayName: "DisplayName", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen}
 		team, _, _ = th.Client.CreateTeam(context.Background(), team)
 
 		_, err := th.LocalClient.PermanentDeleteTeam(context.Background(), team.Id)
@@ -1797,7 +1798,7 @@ func TestPermanentDeleteTeam(t *testing.T) {
 		}()
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableAPITeamDeletion = true })
 
-		team := &model.Team{DisplayName: "DisplayName", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen}
+		team := &model.Team{DisplayName: "DisplayName", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen}
 		team, _, _ = client.CreateTeam(context.Background(), team)
 		_, err := client.PermanentDeleteTeam(context.Background(), team.Id)
 		require.NoError(t, err)
@@ -1818,19 +1819,19 @@ func TestGetAllTeams(t *testing.T) {
 	th.LoginSystemManager(t)
 	client := th.Client
 
-	team1 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: true}
+	team1 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: true}
 	team1, _, err := client.CreateTeam(context.Background(), team1)
 	require.NoError(t, err)
 
-	team2 := &model.Team{DisplayName: "Name2", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: true}
+	team2 := &model.Team{DisplayName: "Name2", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: true}
 	team2, _, err = client.CreateTeam(context.Background(), team2)
 	require.NoError(t, err)
 
-	team3 := &model.Team{DisplayName: "Name3", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
+	team3 := &model.Team{DisplayName: "Name3", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
 	team3, _, err = client.CreateTeam(context.Background(), team3)
 	require.NoError(t, err)
 
-	team4 := &model.Team{DisplayName: "Name4", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
+	team4 := &model.Team{DisplayName: "Name4", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
 	team4, _, err = client.CreateTeam(context.Background(), team4)
 	require.NoError(t, err)
 
@@ -2003,11 +2004,9 @@ func TestGetAllTeams(t *testing.T) {
 	})
 	// Now actually create the policy and assign the team to it
 	policy, savePolicyErr := th.App.Srv().Store().RetentionPolicy().Save(&model.RetentionPolicyWithTeamAndChannelIDs{
-		RetentionPolicy: model.RetentionPolicy{
-			DisplayName:      "Policy 1",
-			PostDurationDays: new(int64(30)),
-		},
-		TeamIDs: []string{policyTeam.Id},
+		DisplayName:      "Policy 1",
+		PostDurationDays: new(int64(30)),
+		TeamIDs:          []string{policyTeam.Id},
 	})
 	require.NoError(t, savePolicyErr)
 	// This time, the team shouldn't be returned
@@ -2085,7 +2084,7 @@ func TestGetAllTeamsSanitization(t *testing.T) {
 	team, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:     t.Name() + "_1",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 		AllowedDomains:  "simulator.amazonses.com,localhost",
 		AllowOpenInvite: true,
@@ -2094,7 +2093,7 @@ func TestGetAllTeamsSanitization(t *testing.T) {
 	team2, _, err := th.SystemAdminClient.CreateTeam(context.Background(), &model.Team{
 		DisplayName:     t.Name() + "_2",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 		AllowedDomains:  "simulator.amazonses.com,localhost",
 		AllowOpenInvite: true,
@@ -2175,10 +2174,10 @@ func TestGetTeamByName(t *testing.T) {
 
 	th.LoginTeamAdmin(t)
 
-	team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
+	team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen, AllowOpenInvite: false}
 	rteam2, _, _ := th.Client.CreateTeam(context.Background(), team2)
 
-	team3 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamInvite, AllowOpenInvite: true}
+	team3 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamInvite, AllowOpenInvite: true}
 	rteam3, _, _ := th.Client.CreateTeam(context.Background(), team3)
 
 	th.LoginBasic(t)
@@ -2200,7 +2199,7 @@ func TestGetTeamByNameSanitization(t *testing.T) {
 	team, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:    t.Name() + "_1",
 		Name:           GenerateTestTeamName(),
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Type:           model.TeamOpen,
 		AllowedDomains: "simulator.amazonses.com,localhost",
 	})
@@ -2276,7 +2275,7 @@ func TestSearchAllTeams(t *testing.T) {
 	require.Nil(t, appErr)
 	oTeam.UpdateAt = updatedTeam.UpdateAt
 
-	pTeam := &model.Team{DisplayName: "PName", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamInvite}
+	pTeam := &model.Team{DisplayName: "PName", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamInvite}
 	_, _, err := th.Client.CreateTeam(context.Background(), pTeam)
 	require.NoError(t, err)
 
@@ -2334,11 +2333,9 @@ func TestSearchAllTeams(t *testing.T) {
 	policyTeam := sysManagerTeams[0]
 	// Now actually create the policy and assign the team to it
 	policy, savePolicyErr := th.App.Srv().Store().RetentionPolicy().Save(&model.RetentionPolicyWithTeamAndChannelIDs{
-		RetentionPolicy: model.RetentionPolicy{
-			DisplayName:      "Policy 1",
-			PostDurationDays: new(int64(30)),
-		},
-		TeamIDs: []string{policyTeam.Id},
+		DisplayName:      "Policy 1",
+		PostDurationDays: new(int64(30)),
+		TeamIDs:          []string{policyTeam.Id},
 	})
 	require.NoError(t, savePolicyErr)
 	t.Run("does not return policy ID", func(t *testing.T) {
@@ -2383,7 +2380,7 @@ func TestSearchAllTeamsPaged(t *testing.T) {
 			DisplayName: fmt.Sprintf("%s %d %s", commonRandom, i, uid),
 			Name:        fmt.Sprintf("%s-%d-%s", commonRandom, i, uid),
 			Type:        model.TeamOpen,
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 		})
 		require.Nil(t, err)
 		teams[i] = newTeam
@@ -2393,7 +2390,7 @@ func TestSearchAllTeamsPaged(t *testing.T) {
 		DisplayName: "FOOBARDISPLAYNAME",
 		Name:        "whatever",
 		Type:        model.TeamOpen,
-		Email:       th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 	})
 	require.Nil(t, appErr)
 
@@ -2507,7 +2504,7 @@ func TestSearchAllTeamsSanitization(t *testing.T) {
 	team, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:    t.Name() + "_1",
 		Name:           GenerateTestTeamName(),
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Type:           model.TeamOpen,
 		AllowedDomains: "simulator.amazonses.com,localhost",
 	})
@@ -2515,7 +2512,7 @@ func TestSearchAllTeamsSanitization(t *testing.T) {
 	team2, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:    t.Name() + "_2",
 		Name:           GenerateTestTeamName(),
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Type:           model.TeamOpen,
 		AllowedDomains: "simulator.amazonses.com,localhost",
 	})
@@ -2575,7 +2572,7 @@ func TestGetTeamsForUser(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	client := th.Client
 
-	team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamInvite}
+	team2 := &model.Team{DisplayName: "Name", Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamInvite}
 	rteam2, _, _ := client.CreateTeam(context.Background(), team2)
 
 	teams, _, err := client.GetTeamsForUser(context.Background(), th.BasicUser.Id, "")
@@ -2619,7 +2616,7 @@ func TestGetTeamsForUserSanitization(t *testing.T) {
 	team, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:    t.Name() + "_1",
 		Name:           GenerateTestTeamName(),
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Type:           model.TeamOpen,
 		AllowedDomains: "simulator.amazonses.com,localhost",
 	})
@@ -2627,7 +2624,7 @@ func TestGetTeamsForUserSanitization(t *testing.T) {
 	team2, _, err := th.Client.CreateTeam(context.Background(), &model.Team{
 		DisplayName:    t.Name() + "_2",
 		Name:           GenerateTestTeamName(),
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Type:           model.TeamOpen,
 		AllowedDomains: "simulator.amazonses.com,localhost",
 	})
@@ -3857,7 +3854,7 @@ func TestUpdateTeamMemberSchemeRoles(t *testing.T) {
 
 	id := model.NewId()
 	guest := &model.User{
-		Email:         th.GenerateTestEmail(),
+		Email:         model.NewTestEmail(),
 		Nickname:      "nn_" + id,
 		FirstName:     "f_" + id,
 		LastName:      "l_" + id,
@@ -4132,8 +4129,8 @@ func TestInviteUsersToTeam(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user1 := th.GenerateTestEmail()
-	user2 := th.GenerateTestEmail()
+	user1 := model.NewTestEmail()
+	user2 := model.NewTestEmail()
 
 	memberInvite := &model.MemberInvite{Emails: []string{user1, user2}}
 	emailList := memberInvite.Emails
@@ -4158,25 +4155,8 @@ func TestInviteUsersToTeam(t *testing.T) {
 	})
 
 	checkEmail := func(t *testing.T, expectedSubject string) {
-		// Check if the email was sent to the right email address
 		for _, email := range emailList {
-			var resultsMailbox mail.JSONMessageHeaderInbucket
-			err = mail.RetryInbucket(5, func() error {
-				var innerErr error
-				resultsMailbox, innerErr = mail.GetMailBox(email)
-				return innerErr
-			})
-			if err != nil {
-				t.Log(err)
-				t.Log("No email was received, maybe due load on the server. Disabling this verification")
-			}
-			if err == nil && len(resultsMailbox) > 0 {
-				require.True(t, strings.ContainsAny(resultsMailbox[len(resultsMailbox)-1].To[0], email), "Wrong To recipient")
-				resultsEmail, mailErr := mail.GetMessageFromMailbox(email, resultsMailbox[len(resultsMailbox)-1].ID)
-				if mailErr == nil {
-					require.Equalf(t, resultsEmail.Subject, expectedSubject, "Wrong Subject, \nactual: %s, \nexpected: %s", resultsEmail.Subject, expectedSubject)
-				}
-			}
+			requireLastMailSubject(t, email, expectedSubject)
 		}
 	}
 
@@ -4288,12 +4268,12 @@ func TestInviteUsersToTeam(t *testing.T) {
 		resp, err := client.InviteUsersToTeam(context.Background(), th.BasicTeam.Id, emailList)
 		require.Error(t, err)
 		CheckRequestEntityTooLargeStatus(t, resp)
-		CheckErrorID(t, err, "app.email.rate_limit_exceeded.app_error")
+		CheckErrorID(t, err, "app.email.invite_batch_exceeds_limit.app_error")
 
 		_, resp, err = client.InviteUsersToTeamGracefully(context.Background(), th.BasicTeam.Id, emailList)
 		require.Error(t, err)
 		CheckRequestEntityTooLargeStatus(t, resp)
-		CheckErrorID(t, err, "app.email.rate_limit_exceeded.app_error")
+		CheckErrorID(t, err, "app.email.invite_batch_exceeds_limit.app_error")
 	}, "rate limits")
 }
 
@@ -4333,7 +4313,7 @@ func TestInviteUsersToTeamWithProfiles(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableEmailInvitations = true })
 
 	newInvite := func() *model.MemberInvite {
-		email := th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		return &model.MemberInvite{
 			Emails: []string{email},
 			Profiles: []*model.MemberInviteProfile{{
@@ -4344,25 +4324,17 @@ func TestInviteUsersToTeamWithProfiles(t *testing.T) {
 			}},
 		}
 	}
-	findResendJob := func(t *testing.T, email string) *model.Job {
+	findInviteTokenData := func(t *testing.T, email string) map[string]string {
 		t.Helper()
-		resendJobs, err := th.App.Srv().Store().Job().GetAllByType(th.Context, model.JobTypeResendInvitationEmail)
+		tokens, err := th.App.Srv().Store().Token().GetAllTokensByType(model.TokenTypeTeamInvitation)
 		require.NoError(t, err)
-		for _, job := range resendJobs {
-			if job.Data["teamID"] != th.BasicTeam.Id {
-				continue
-			}
-			var emails []string
-			if json.Unmarshal([]byte(job.Data["emailList"]), &emails) != nil {
-				continue
-			}
-			for _, jobEmail := range emails {
-				if model.NormalizeEmail(jobEmail) == model.NormalizeEmail(email) {
-					return job
-				}
+		for _, token := range tokens {
+			data := model.MapFromJSON(strings.NewReader(token.Extra))
+			if data["teamId"] == th.BasicTeam.Id && model.NormalizeEmail(data["email"]) == model.NormalizeEmail(email) {
+				return data
 			}
 		}
-		require.FailNow(t, "resend job not found", "team=%s email=%s", th.BasicTeam.Id, email)
+		require.FailNow(t, "invite token not found", "team=%s email=%s", th.BasicTeam.Id, email)
 		return nil
 	}
 
@@ -4405,10 +4377,12 @@ func TestInviteUsersToTeamWithProfiles(t *testing.T) {
 		require.Len(t, invitesWithErrors, 1)
 		require.Nil(t, invitesWithErrors[0].Error)
 
-		resendJob := findResendJob(t, invite.Emails[0])
-		var profiles []*model.MemberInviteProfile
-		require.NoError(t, json.Unmarshal([]byte(resendJob.Data["profilesList"]), &profiles))
-		require.Equal(t, invite.Profiles, profiles)
+		tokenData := findInviteTokenData(t, invite.Emails[0])
+		assert.Equal(t, invite.Profiles[0].Username, tokenData["username"])
+		assert.Equal(t, invite.Profiles[0].FirstName, tokenData["first_name"])
+		assert.Equal(t, invite.Profiles[0].LastName, tokenData["last_name"])
+		assert.Equal(t, th.BasicUser.Id, tokenData["senderId"])
+		assert.NotEmpty(t, tokenData[email.InviteTokenRemindAtKey], "the invite should schedule a reminder")
 	})
 
 	t.Run("accepted from a system admin", func(t *testing.T) {
@@ -4453,7 +4427,7 @@ func TestInviteUsersToTeamWithProfiles(t *testing.T) {
 
 	t.Run("profile email must be in the invited email list", func(t *testing.T) {
 		invite := newInvite()
-		invite.Profiles[0].Email = th.GenerateTestEmail()
+		invite.Profiles[0].Email = model.NewTestEmail()
 		_, resp, err := th.Client.InviteMembersToTeamGracefully(context.Background(), th.BasicTeam.Id, invite)
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
@@ -4494,8 +4468,8 @@ func TestInviteUsersToTeamWithProfiles(t *testing.T) {
 	})
 
 	t.Run("mixed valid and taken usernames only fails the taken one", func(t *testing.T) {
-		goodEmail := th.GenerateTestEmail()
-		badEmail := th.GenerateTestEmail()
+		goodEmail := model.NewTestEmail()
+		badEmail := model.NewTestEmail()
 		invite := &model.MemberInvite{
 			Emails: []string{goodEmail, badEmail},
 			Profiles: []*model.MemberInviteProfile{
@@ -4516,7 +4490,7 @@ func TestInviteUsersToTeamWithProfiles(t *testing.T) {
 	})
 
 	t.Run("uppercase profile emails and usernames are normalized", func(t *testing.T) {
-		email := th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		invite := &model.MemberInvite{
 			Emails: []string{email},
 			Profiles: []*model.MemberInviteProfile{{
@@ -4536,8 +4510,8 @@ func TestInviteGuestsToTeam(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	guest1 := th.GenerateTestEmail()
-	guest2 := th.GenerateTestEmail()
+	guest1 := model.NewTestEmail()
+	guest2 := model.NewTestEmail()
 
 	emailList := []string{guest1, guest2}
 
@@ -4599,25 +4573,8 @@ func TestInviteGuestsToTeam(t *testing.T) {
 			"SiteName":        th.App.ClientConfig()["SiteName"],
 		})
 
-	// Check if the email was send to the right email address
 	for _, email := range emailList {
-		var resultsMailbox mail.JSONMessageHeaderInbucket
-		err := mail.RetryInbucket(5, func() error {
-			var err error
-			resultsMailbox, err = mail.GetMailBox(email)
-			return err
-		})
-		if err != nil {
-			t.Log(err)
-			t.Log("No email was received, maybe due load on the server. Disabling this verification")
-		}
-		if err == nil && len(resultsMailbox) > 0 {
-			require.True(t, strings.ContainsAny(resultsMailbox[len(resultsMailbox)-1].To[0], email), "Wrong To recipient")
-			resultsEmail, err := mail.GetMessageFromMailbox(email, resultsMailbox[len(resultsMailbox)-1].ID)
-			if err == nil {
-				require.Equalf(t, resultsEmail.Subject, expectedSubject, "Wrong Subject, actual: %s, expected: %s", resultsEmail.Subject, expectedSubject)
-			}
-		}
+		requireLastMailSubject(t, email, expectedSubject)
 	}
 
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.RestrictCreationToDomains = "@global.com,@common.com" })
@@ -4667,21 +4624,21 @@ func TestInviteGuestsToTeam(t *testing.T) {
 		}
 		err = th.App.InviteGuestsToChannels(th.Context, th.BasicTeam.Id, invite, th.BasicUser.Id, false)
 		require.NotNil(t, err)
-		assert.Equal(t, "app.email.rate_limit_exceeded.app_error", err.Id)
+		assert.Equal(t, "app.email.invite_batch_exceeds_limit.app_error", err.Id)
 		assert.Equal(t, http.StatusRequestEntityTooLarge, err.StatusCode)
 
 		_, appErr := th.App.InviteGuestsToChannelsGracefully(th.Context, th.BasicTeam.Id, invite, th.BasicUser.Id, false)
 		require.NotNil(t, appErr)
-		assert.Equal(t, "app.email.rate_limit_exceeded.app_error", err.Id)
-		assert.Equal(t, http.StatusRequestEntityTooLarge, err.StatusCode)
+		assert.Equal(t, "app.email.invite_batch_exceeds_limit.app_error", appErr.Id)
+		assert.Equal(t, http.StatusRequestEntityTooLarge, appErr.StatusCode)
 	})
 }
 
 func TestInviteGuest(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
-	guest1 := th.GenerateTestEmail()
-	guest2 := th.GenerateTestEmail()
+	guest1 := model.NewTestEmail()
+	guest2 := model.NewTestEmail()
 
 	emailList := []string{guest1, guest2}
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
@@ -4880,7 +4837,7 @@ func TestUpdateTeamScheme(t *testing.T) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, _, _ = th.SystemAdminClient.CreateTeam(context.Background(), team)
@@ -5323,6 +5280,7 @@ func TestGetAllTeamsDirectoryHiding(t *testing.T) {
 	})
 
 	mockACS := &mocks.AccessControlServiceInterface{}
+	ungovernedChannelAccess(mockACS)
 	th.App.Srv().Channels().AccessControl = mockACS
 	defer func() { th.App.Srv().Channels().AccessControl = nil }()
 	// The requesting system admin does not satisfy the policy.
@@ -5375,4 +5333,18 @@ func TestGetAllTeamsDirectoryHiding(t *testing.T) {
 	t.Run("system admin does not see a governed team in the directory listing", func(t *testing.T) {
 		require.NotContains(t, listTeamIDs(t, true), team.Id, "for_directory must hide a non-qualifying team even from an admin")
 	})
+}
+
+// requireLastMailSubject waits for mail to reach email and checks the
+// recipient and subject of the most recent message.
+func requireLastMailSubject(t *testing.T, email, expectedSubject string) {
+	t.Helper()
+	resultsMailbox, err := mail.WaitForMailbox(email, 20*time.Second)
+	require.NoError(t, err)
+
+	lastMail := resultsMailbox[len(resultsMailbox)-1]
+	assert.Contains(t, lastMail.To[0], email, "Wrong To recipient")
+	resultsEmail, err := mail.GetMessageFromMailbox(email, lastMail.ID)
+	require.NoError(t, err)
+	assert.Equal(t, expectedSubject, resultsEmail.Subject, "Wrong Subject")
 }

@@ -4,6 +4,7 @@
 package imports
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -199,6 +200,14 @@ func ValidateChannelImportData(data *ChannelImportData) *model.AppError {
 	return nil
 }
 
+// IsRemoteUsername reports whether username has the "name:remote" form that Shared
+// Channels gives to users synced from a remote server. A local account can never
+// have such a username, so the importer cannot recreate these users.
+func IsRemoteUsername(username string) bool {
+	normalized := model.NormalizeUsername(username)
+	return !model.IsValidUsername(normalized) && model.IsValidUsernameAllowRemote(normalized)
+}
+
 func ValidateUserImportData(data *UserImportData) *model.AppError {
 	if data.ProfileImage != nil && data.ProfileImageData == nil {
 		// Check if the resolved path is within the expected base path.
@@ -243,8 +252,8 @@ func ValidateUserImportData(data *UserImportData) *model.AppError {
 		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.auth_data_and_service_dependency.error", nil, "", http.StatusBadRequest)
 	}
 
-	if appErr := validateAuthService(data.AuthService); appErr != nil {
-		return appErr
+	if err := validateAuthService(data.AuthService); err != nil {
+		return model.AsAppError(err)
 	}
 
 	if data.Password != nil && *data.Password == "" {
@@ -276,7 +285,7 @@ func ValidateUserImportData(data *UserImportData) *model.AppError {
 	}
 
 	if err := validateGuestRoles(*data); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	if data.NotifyProps != nil {
@@ -314,10 +323,6 @@ func ValidateUserImportData(data *UserImportData) *model.AppError {
 		}
 	}
 
-	if data.UseMarkdownPreview != nil && !isValidTrueOrFalseString(*data.UseMarkdownPreview) {
-		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error", nil, "", http.StatusBadRequest)
-	}
-
 	if data.UseFormatting != nil && !isValidTrueOrFalseString(*data.UseFormatting) {
 		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.advanced_props_formatting.error", nil, "", http.StatusBadRequest)
 	}
@@ -328,6 +333,27 @@ func ValidateUserImportData(data *UserImportData) *model.AppError {
 
 	if data.EmailInterval != nil && !isValidEmailBatchingInterval(*data.EmailInterval) {
 		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.advanced_props_email_interval.error", nil, "", http.StatusBadRequest)
+	}
+
+	for _, theme := range []struct {
+		field    string
+		category string
+		value    *string
+	}{
+		{"theme", model.PreferenceCategoryTheme, data.Theme},
+		{"light_theme", model.PreferenceCategoryLightTheme, data.LightTheme},
+		{"dark_theme", model.PreferenceCategoryDarkTheme, data.DarkTheme},
+	} {
+		if theme.value == nil {
+			continue
+		}
+		if err := model.ValidateThemePreferenceValue(theme.category, *theme.value); err != nil {
+			return model.NewAppError("BulkImport", "app.import.validate_user_import_data.invalid_theme.error", map[string]any{"Field": theme.field}, "", http.StatusBadRequest).Wrap(err)
+		}
+	}
+
+	if data.SyncThemeWithOS != nil && !isValidTrueOrFalseString(*data.SyncThemeWithOS) {
+		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.sync_theme_with_os_invalid.error", nil, "", http.StatusBadRequest)
 	}
 
 	if data.Teams != nil {
@@ -381,7 +407,7 @@ var validAuthServices = []string{
 	model.ServiceOpenid,
 }
 
-func validateAuthService(authService *string) *model.AppError {
+func validateAuthService(authService *string) error {
 	if authService == nil {
 		return nil
 	}
@@ -815,7 +841,7 @@ func isValidEmailBatchingInterval(emailInterval string) bool {
 
 // validateGuestRoles checks if the user has guest roles consistently across system, team, and channel levels.
 // At this point, we assume that the user has a valid role scheme.
-func validateGuestRoles(data UserImportData) *model.AppError {
+func validateGuestRoles(data UserImportData) error {
 	if data.Roles == nil {
 		return nil
 	}
@@ -890,9 +916,7 @@ func validateGuestRoles(data UserImportData) *model.AppError {
 // the result does not escape the base directory. Returns the cleaned joined path (and true),
 // or an empty string (and false) if the result escapes the base.
 func ValidateAttachmentPathForImport(path, basePath string) (string, bool) {
-	if basePath == "" {
-		basePath = "."
-	}
+	basePath = cmp.Or(basePath, ".")
 
 	joined := filepath.Join(basePath, path)
 

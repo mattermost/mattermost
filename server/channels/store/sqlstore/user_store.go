@@ -5,6 +5,7 @@ package sqlstore
 
 import (
 	"cmp"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -1116,6 +1117,8 @@ func (us SqlUserStore) GetRecentlyActiveUsersForTeam(teamId string, offset, limi
 		Column("s.LastActivityAt").
 		Join("TeamMembers tm ON (tm.UserId = Users.Id AND tm.TeamId = ?)", teamId).
 		Join("Status s ON (s.UserId = Users.Id)").
+		Where("Users.DeleteAt = 0").
+		Where("tm.DeleteAt = 0").
 		OrderBy("s.LastActivityAt DESC").
 		OrderBy("Users.Username ASC").
 		Offset(uint64(offset)).Limit(uint64(limit))
@@ -1590,7 +1593,7 @@ func (us SqlUserStore) GetUnreadCount(userId string, isCRTEnabled bool) (int64, 
 	// Space backing channels are internal and carry no chat read-state.
 	typeClause, typeArgs := nonMessageBackingChannelTypesNotIn()
 	query := `
-		SELECT SUM(` + mentionCountColumn + `)
+		SELECT COALESCE(SUM(` + mentionCountColumn + `), 0)
 		FROM Channels c
 		INNER JOIN ChannelMembers cm
 			ON cm.ChannelId = c.Id
@@ -2437,7 +2440,7 @@ func (us SqlUserStore) GetUsersWithInvalidEmails(page int, perPage int, restrict
 }
 
 func (us SqlUserStore) RefreshPostStatsForUsers() error {
-	ctx, cancel := us.analyticsContext()
+	ctx, cancel := us.analyticsContext(context.Background())
 	defer cancel()
 
 	if _, err := us.GetMaster().ExecContext(ctx, "REFRESH MATERIALIZED VIEW poststats"); err != nil {

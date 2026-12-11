@@ -81,6 +81,34 @@ func TestSearchPostStoreEnabledCJK(t *testing.T, s store.Store) {
 			th.checkPostInSearchResults(t, p4.Id, results.Posts)
 		})
 
+		t.Run("should not match posts that only contain each syllable of the term separately", func(t *testing.T) {
+			_, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "서버에 문제가 있는 거 같아요", "", model.PostTypeDefault, 0, false)
+			require.NoError(t, err)
+			pBurger, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "버거 먹으러 갈까요?", "", model.PostTypeDefault, 0, false)
+			require.NoError(t, err)
+			defer th.deleteUserPosts(th.User.Id)
+
+			params := &model.SearchParams{Terms: "버거"}
+			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+			require.NoError(t, err)
+			require.Len(t, results.Posts, 1)
+			th.checkPostInSearchResults(t, pBurger.Id, results.Posts)
+		})
+
+		t.Run("should search a query mixing Korean and Chinese", func(t *testing.T) {
+			pMixed, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "버거 电脑", "", model.PostTypeDefault, 0, false)
+			require.NoError(t, err)
+			_, err = th.createPost(th.User.Id, th.ChannelBasic.Id, "버거", "", model.PostTypeDefault, 0, false)
+			require.NoError(t, err)
+			defer th.deleteUserPosts(th.User.Id)
+
+			params := &model.SearchParams{Terms: "버거 电脑"}
+			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+			require.NoError(t, err)
+			require.Len(t, results.Posts, 1)
+			th.checkPostInSearchResults(t, pMixed.Id, results.Posts)
+		})
+
 		t.Run("should search in mixed Korean and English content", func(t *testing.T) {
 			p5, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "오늘 회의실 예약 meeting", "", model.PostTypeDefault, 0, false)
 			require.NoError(t, err)
@@ -128,6 +156,20 @@ func TestSearchPostStoreEnabledCJK(t *testing.T, s store.Store) {
 			require.Len(t, results.Posts, 2)
 			th.checkPostInSearchResults(t, p1.Id, results.Posts)
 			th.checkPostInSearchResults(t, p2.Id, results.Posts)
+		})
+
+		t.Run("should not match posts that only contain each kana of the term separately", func(t *testing.T) {
+			_, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "すみません、しばらくお待ちください", "", model.PostTypeDefault, 0, false)
+			require.NoError(t, err)
+			pSushi, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "すしを食べたい", "", model.PostTypeDefault, 0, false)
+			require.NoError(t, err)
+			defer th.deleteUserPosts(th.User.Id)
+
+			params := &model.SearchParams{Terms: "すし"}
+			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+			require.NoError(t, err)
+			require.Len(t, results.Posts, 1)
+			th.checkPostInSearchResults(t, pSushi.Id, results.Posts)
 		})
 
 		t.Run("should search in mixed Japanese and English content", func(t *testing.T) {
@@ -217,12 +259,11 @@ func TestSearchPostStoreEnabledCJK(t *testing.T, s store.Store) {
 			th.checkPostInSearchResults(t, pNi.Id, results.Posts)
 			th.checkPostInSearchResults(t, pNiHao.Id, results.Posts)
 
-			// Two characters (unquoted): SimpleQueryString matches any analyzed token (你 OR 好), so both posts match
+			// Two characters (unquoted): the AND operator requires both analyzed tokens (你 AND 好), so only "你好" matches
 			params = &model.SearchParams{Terms: "你好"}
 			results, err = th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
 			require.NoError(t, err)
-			require.Len(t, results.Posts, 2)
-			th.checkPostInSearchResults(t, pNi.Id, results.Posts)
+			require.Len(t, results.Posts, 1)
 			th.checkPostInSearchResults(t, pNiHao.Id, results.Posts)
 		})
 

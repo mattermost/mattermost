@@ -37,12 +37,33 @@ export type FakePost = {
     user_id: UserProfile['id'];
 };
 
+export type PendingChannelAttributeEdit = {
+    channelId: Channel['id'];
+    fieldId: string;
+};
+
+export type EntitySelection = {
+    typeId: string;
+    value: string;
+    url?: string;
+    label?: string;
+    postId?: string;
+    occurrence?: string;
+};
+
 export type RhsViewState = {
+    selectedEntity: EntitySelection | null;
     selectedPostId: Post['id'];
     selectedPostFocussedAt: number;
     selectedPostCardId: Post['id'];
     selectedChannelId: Channel['id'];
     highlightedPostId: Post['id'];
+
+    /** Thread root to restore when leaving the entity RHS opened from a thread. */
+    previousSelectedPostId: Post['id'];
+
+    /** Plugin panel id to restore when leaving the entity RHS opened over a plugin RHS. */
+    previousPluggableId: string;
     previousRhsStates: RhsState[];
     filesSearchExtFilter: string[];
     rhsState: RhsState;
@@ -59,6 +80,7 @@ export type RhsViewState = {
     isSidebarExpanded: boolean;
     isMenuOpen: boolean;
     editChannelMembers: boolean;
+    pendingChannelAttributeEdit: PendingChannelAttributeEdit | null;
     size: SidebarSize;
     shouldFocusRHS: boolean;
 };

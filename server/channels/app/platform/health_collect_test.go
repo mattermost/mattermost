@@ -79,7 +79,7 @@ func nodesByID(nodes []*healthcheck.NodeSnapshot) map[string]*healthcheck.NodeSn
 	return byID
 }
 
-func TestCollectHealthNodes(t *testing.T) {
+func TestCollectHealthSnapshot(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	t.Run("every node replies", func(t *testing.T) {
@@ -91,8 +91,9 @@ func TestCollectHealthNodes(t *testing.T) {
 			}
 		}
 
-		nodes, err := th.Service.CollectHealthNodes(th.Context)
+		snapshot, err := th.Service.CollectHealthSnapshot(th.Context)
 		require.NoError(t, err)
+		nodes := snapshot.Nodes()
 
 		require.Len(t, nodes, 3)
 		byID := nodesByID(nodes)
@@ -112,8 +113,9 @@ func TestCollectHealthNodes(t *testing.T) {
 			return map[string]*model.NodeDiagnostics{"node-2": nodeDiagnostics("node-2-host", nil)}
 		}
 
-		nodes, err := th.Service.CollectHealthNodes(th.Context)
+		snapshot, err := th.Service.CollectHealthSnapshot(th.Context)
 		require.NoError(t, err)
+		nodes := snapshot.Nodes()
 
 		byID := nodesByID(nodes)
 		assert.NotNil(t, byID["local"].Diagnostics)
@@ -131,8 +133,9 @@ func TestCollectHealthNodes(t *testing.T) {
 			return map[string]*model.NodeDiagnostics{"node-2": nodeDiagnostics("node-2-host", nil)}
 		}
 
-		nodes, err := th.Service.CollectHealthNodes(th.Context.WithContext(ctx))
+		snapshot, err := th.Service.CollectHealthSnapshot(th.Context.WithContext(ctx))
 		require.NoError(t, err)
+		nodes := snapshot.Nodes()
 
 		byID := nodesByID(nodes)
 		assert.NotNil(t, byID["node-2"].Diagnostics)
@@ -148,17 +151,18 @@ func TestCollectHealthNodes(t *testing.T) {
 			return nil
 		}
 
-		nodes, err := th.Service.CollectHealthNodes(th.Context.WithContext(ctx))
+		snapshot, err := th.Service.CollectHealthSnapshot(th.Context.WithContext(ctx))
 		require.ErrorIs(t, err, context.Canceled)
-		assert.Nil(t, nodes)
+		assert.Nil(t, snapshot)
 	})
 
 	t.Run("standalone collects locally only", func(t *testing.T) {
 		th := Setup(t)
 		require.Nil(t, th.Service.Cluster())
 
-		nodes, err := th.Service.CollectHealthNodes(th.Context)
+		snapshot, err := th.Service.CollectHealthSnapshot(th.Context)
 		require.NoError(t, err)
+		nodes := snapshot.Nodes()
 		require.Len(t, nodes, 1)
 		assert.True(t, nodes[0].IsLeader)
 		assert.Nil(t, nodes[0].ClusterInfo)
@@ -199,7 +203,7 @@ func TestNodeDiagnosticsJSONRoundTrip(t *testing.T) {
 	assert.EqualError(t, got.Errors[model.SectionSMTPProbe], "dial tcp 10.0.0.5:25: i/o timeout")
 }
 
-func TestHealthNodes(t *testing.T) {
+func TestHealthSnapshot(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	diagnostics := func(hostname string, isLeader bool) *model.NodeDiagnostics {
@@ -225,7 +229,7 @@ func TestHealthNodes(t *testing.T) {
 	}
 
 	t.Run("standalone", func(t *testing.T) {
-		nodes := healthNodes(nil, "", map[string]*model.NodeDiagnostics{"": diagnostics("host-a", false)})
+		nodes := healthSnapshot(nil, "", map[string]*model.NodeDiagnostics{"": diagnostics("host-a", false)}).Nodes()
 		require.Len(t, nodes, 1)
 		assert.True(t, nodes[0].IsLeader)
 		assert.Nil(t, nodes[0].ClusterInfo)
@@ -235,11 +239,11 @@ func TestHealthNodes(t *testing.T) {
 	})
 
 	t.Run("the leader is the node whose diagnostics say so", func(t *testing.T) {
-		nodes := healthNodes(infos, "id-1", map[string]*model.NodeDiagnostics{
+		nodes := healthSnapshot(infos, "id-1", map[string]*model.NodeDiagnostics{
 			"id-1": diagnostics("node-1", false),
 			"id-2": diagnostics("node-2", false),
 			"id-3": diagnostics("node-3", true),
-		})
+		}).Nodes()
 		require.Len(t, nodes, 3)
 		assert.Equal(t, []string{"node-3"}, leaders(nodes))
 		for _, node := range nodes {
@@ -249,13 +253,21 @@ func TestHealthNodes(t *testing.T) {
 	})
 
 	t.Run("the local node stands in for a leader that did not reply", func(t *testing.T) {
-		nodes := healthNodes(infos, "id-1", map[string]*model.NodeDiagnostics{
+		nodes := healthSnapshot(infos, "id-1", map[string]*model.NodeDiagnostics{
 			"id-1": diagnostics("node-1", false),
 			"id-2": diagnostics("node-2", false),
-		})
+		}).Nodes()
 		assert.Equal(t, []string{"node-1"}, leaders(nodes))
 		assert.Nil(t, nodes[2].Diagnostics)
 		assert.ErrorIs(t, nodes[2].CollectErr, healthcheck.ErrNodeNoReply)
+	})
+
+	t.Run("the local node stands in even when it is not first by hostname", func(t *testing.T) {
+		nodes := healthSnapshot(infos, "id-2", map[string]*model.NodeDiagnostics{
+			"id-1": diagnostics("node-1", false),
+			"id-2": diagnostics("node-2", false),
+		}).Nodes()
+		assert.Equal(t, []string{"node-2"}, leaders(nodes))
 	})
 }
 
@@ -290,8 +302,7 @@ func TestHealthSnapshotRepliesMatchPacket(t *testing.T) {
 	require.Len(t, infos, 3)
 
 	// The first node evaluates; the fixture's leader is another node.
-	nodes := healthNodes(infos, infos[0].Id, collected)
-	live := healthcheck.NewSnapshot(nodes)
+	live := healthSnapshot(infos, infos[0].Id, collected)
 	live.CollectedAt = offline.Snapshot.CollectedAt
 	live.Config = offline.Snapshot.Config
 	live.Stats = offline.Snapshot.Stats

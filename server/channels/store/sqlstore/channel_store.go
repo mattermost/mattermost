@@ -35,7 +35,7 @@ type SqlChannelStore struct {
 
 // messageChannelTypes is the allow-list of channel types that participate in
 // regular messaging. Lookups, lists, and search use this so that any newly
-// introduced non-message channel type (e.g. boards) is excluded by default.
+// introduced non-message channel type (e.g. spaces) is excluded by default.
 var messageChannelTypes = []model.ChannelType{
 	model.ChannelTypeOpen,
 	model.ChannelTypePrivate,
@@ -185,9 +185,7 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 	}
 
 	if isSelect {
-		if p == "" {
-			p = "Channels."
-		}
+		p = cmp.Or(p, "Channels.")
 
 		columns = append(columns, fmt.Sprintf("EXISTS (SELECT 1 FROM AccessControlPolicies acp WHERE acp.ID = %sId AND acp.Type = 'channel') AS PolicyEnforced", p))
 		autoAdd := fmt.Sprintf("COALESCE((SELECT %s FROM AccessControlPolicies acp WHERE acp.ID = %sId AND acp.Type = 'channel' LIMIT 1), false)", autoAddMembersExpr("acp"), p)
@@ -526,6 +524,29 @@ func (db allChannelMember) Process() (string, string) {
 	return db.ChannelId, strings.Join(roles, " ")
 }
 
+// memberRoles resolves the membership's roles the same way channelMemberWithSchemeRoles.ToModel
+// does, so the result matches what GetMember returns for the same row.
+func (db allChannelMember) memberRoles() store.ChannelMemberRoles {
+	rolesResult := getChannelRoles(
+		db.SchemeGuest.Valid && db.SchemeGuest.Bool,
+		db.SchemeUser.Valid && db.SchemeUser.Bool,
+		db.SchemeAdmin.Valid && db.SchemeAdmin.Bool,
+		db.TeamSchemeDefaultGuestRole.String,
+		db.TeamSchemeDefaultUserRole.String,
+		db.TeamSchemeDefaultAdminRole.String,
+		db.ChannelSchemeDefaultGuestRole.String,
+		db.ChannelSchemeDefaultUserRole.String,
+		db.ChannelSchemeDefaultAdminRole.String,
+		strings.Fields(db.Roles),
+	)
+	return store.ChannelMemberRoles{
+		Roles:       strings.Join(rolesResult.roles, " "),
+		SchemeGuest: rolesResult.schemeGuest,
+		SchemeUser:  rolesResult.schemeUser,
+		SchemeAdmin: rolesResult.schemeAdmin,
+	}
+}
+
 // publicChannel is a subset of the metadata corresponding to public channels only.
 type publicChannel struct {
 	Id          string `json:"id"`
@@ -655,10 +676,6 @@ func (s SqlChannelStore) Save(rctx request.CTX, channel *model.Channel, maxChann
 		return nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
 	}
 
-	if channel.IsBoard() {
-		return nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
-	}
-
 	var newChannel *model.Channel
 	transaction, err := s.GetMaster().Begin()
 	if err != nil {
@@ -754,42 +771,6 @@ func (s SqlChannelStore) SaveDirectChannel(rctx request.CTX, directChannel *mode
 	}
 
 	return newChannel, nil
-}
-
-func (s SqlChannelStore) SaveBoardChannel(rctx request.CTX, channel *model.Channel, maxChannelsPerTeam int64, view *model.View) (_ *model.Channel, _ *model.View, err error) {
-	if channel.DeleteAt != 0 {
-		return nil, nil, store.NewErrInvalidInput("Channel", "DeleteAt", channel.DeleteAt)
-	}
-	if !channel.IsBoard() {
-		return nil, nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
-	}
-	if view == nil {
-		return nil, nil, store.NewErrInvalidInput("View", "nil", "view is required for board channels")
-	}
-
-	transaction, err := s.GetMaster().Begin()
-	if err != nil {
-		return nil, nil, errors.Wrap(err, "begin_transaction")
-	}
-	defer finalizeTransactionX(transaction, &err)
-
-	newChannel, err := s.saveChannelT(transaction, channel, maxChannelsPerTeam)
-	if err != nil {
-		return newChannel, nil, err
-	}
-
-	// Do NOT call upsertPublicChannelT — boards must not appear in PublicChannels
-
-	view.ChannelId = newChannel.Id
-	if vErr := s.stores.view.(*SqlViewStore).saveViewT(transaction, view); vErr != nil {
-		return nil, nil, vErr
-	}
-
-	if err = transaction.Commit(); err != nil {
-		return nil, nil, errors.Wrap(err, "commit_transaction")
-	}
-
-	return newChannel, view, nil
 }
 
 func (s SqlChannelStore) saveChannelT(transaction *sqlxTxWrapper, channel *model.Channel, maxChannelsPerTeam int64) (*model.Channel, error) {
@@ -1008,24 +989,6 @@ func (s SqlChannelStore) Get(id string, allowFromCache bool) (*model.Channel, er
 			return nil, store.NewErrNotFound("Channel", id)
 		}
 		return nil, errors.Wrapf(err, "failed to find channel with id = %s", id)
-	}
-
-	return &ch, nil
-}
-
-func (s SqlChannelStore) GetBoardChannel(id string) (*model.Channel, error) {
-	ch := model.Channel{}
-	query := s.tableSelectQuery.Where(sq.And{
-		sq.Eq{"Id": id},
-		sq.Eq{"Type": []model.ChannelType{model.ChannelTypeOpenBoard, model.ChannelTypePrivateBoard}},
-	})
-
-	err := s.GetReplica().GetBuilder(&ch, query)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil, store.NewErrNotFound("Channel", id)
-		}
-		return nil, errors.Wrapf(err, "failed to find board channel with id = %s", id)
 	}
 
 	return &ch, nil
@@ -1351,6 +1314,30 @@ func (s SqlChannelStore) GetAllChannelMemberIdsByChannelId(channelID string) ([]
 	return userIDs, nil
 }
 
+func (s SqlChannelStore) GetAllChannelMemberIdsByChannelIds(channelIDs []string) (map[string][]string, error) {
+	membersByChannel := make(map[string][]string, len(channelIDs))
+	for _, chunk := range chunkSlice(channelIDs, 1, defaultMaxInsertParams) {
+		query := s.getQueryBuilder().
+			Select("ChannelId", "UserId").
+			From("ChannelMembers").
+			Where(sq.Eq{"ChannelId": chunk})
+
+		rows := []struct {
+			ChannelId string
+			UserId    string
+		}{}
+		if err := s.GetReplica().SelectBuilder(&rows, query); err != nil {
+			return nil, errors.Wrap(err, "failed to get ChannelMembers by channel IDs")
+		}
+
+		for _, row := range rows {
+			membersByChannel[row.ChannelId] = append(membersByChannel[row.ChannelId], row.UserId)
+		}
+	}
+
+	return membersByChannel, nil
+}
+
 func (s SqlChannelStore) GetAllChannels(offset, limit int, opts store.ChannelSearchOpts) (model.ChannelListWithTeamData, error) {
 	query := s.getAllChannelsQuery(opts, false)
 
@@ -1390,6 +1377,29 @@ func (s SqlChannelStore) GetAllChannelsCount(opts store.ChannelSearchOpts) (int6
 	return count, nil
 }
 
+// channelMissingPropertyValueFilter LEFT JOINs PropertyValues (aliased pv)
+// against a "c"-aliased Channels query and restricts to channels with no
+// value or a normalized-empty jsonb value (null/""/[]), matching
+// model.IsEmptyPropertyValue. Shared by every "channel missing a required
+// attribute value" query so the definition of "missing" can't drift between
+// them. DeleteAt is checked in the ON clause (not WHERE) so the LEFT JOIN
+// semantics are preserved and the idx_propertyvalues_unique partial index can
+// cover the probe.
+func channelMissingPropertyValueFilter(query sq.SelectBuilder, groupID, fieldID string) sq.SelectBuilder {
+	return query.
+		LeftJoin(`PropertyValues AS pv
+			ON pv.TargetId = c.Id
+		   AND pv.TargetType = ?
+		   AND pv.GroupId = ?
+		   AND pv.FieldId = ?
+		   AND pv.DeleteAt = 0`,
+			model.PropertyValueTargetTypeChannel, groupID, fieldID).
+		Where(sq.Or{
+			sq.Expr("pv.Id IS NULL"),
+			sq.Expr(`pv.Value IN ('null'::jsonb, '""'::jsonb, '[]'::jsonb)`),
+		})
+}
+
 func (s SqlChannelStore) getAllChannelsQuery(opts store.ChannelSearchOpts, forCount bool) sq.SelectBuilder {
 	var selectQuery sq.SelectBuilder
 	if forCount {
@@ -1413,12 +1423,31 @@ func (s SqlChannelStore) getAllChannelsQuery(opts store.ChannelSearchOpts, forCo
 		From("Channels AS c").
 		Where(sq.Eq{"c.Type": []model.ChannelType{model.ChannelTypePrivate, model.ChannelTypeOpen}})
 
-	if !forCount {
+	missingPropertyValueFilter := opts.MissingPropertyValueFieldID != "" && opts.MissingPropertyValueGroupID != ""
+
+	// The count skips the Teams join for every other caller; the missing-value
+	// queries keep it, create mode (group but no field yet) included, so
+	// their counts agree with the list and with the Required check.
+	if !forCount || opts.MissingPropertyValueGroupID != "" {
 		query = query.Join("Teams ON Teams.Id = c.TeamId")
 	}
 
 	if !opts.IncludeDeleted {
 		query = query.Where(sq.Eq{"c.DeleteAt": int(0)})
+	}
+
+	if opts.ExcludeRemote {
+		// local channels either have a SharedChannels record with home set to
+		// true, or don't have a SharedChannels record at all
+		query = query.LeftJoin("SharedChannels ON c.Id = SharedChannels.ChannelId").
+			Where(sq.Or{
+				sq.Eq{"SharedChannels.Home": true},
+				sq.Eq{"SharedChannels.ChannelId": nil},
+			})
+	}
+
+	if missingPropertyValueFilter {
+		query = channelMissingPropertyValueFilter(query, opts.MissingPropertyValueGroupID, opts.MissingPropertyValueFieldID)
 	}
 
 	if opts.NotAssociatedToGroup != "" {
@@ -2567,7 +2596,7 @@ func (s SqlChannelStore) GetMemberForPost(postId string, userId string) (*model.
 	return dbMember.ToModel(), nil
 }
 
-func (s SqlChannelStore) GetAllChannelMembersForUser(rctx request.CTX, userId string, allowFromCache bool, includeDeleted bool) (_ map[string]string, err error) {
+func (s SqlChannelStore) allChannelMembersForUserQuery(userID string, includeDeleted bool) sq.SelectBuilder {
 	query := s.getQueryBuilder().
 		Select(`
 				ChannelMembers.ChannelId, ChannelMembers.Roles, ChannelMembers.SchemeGuest,
@@ -2584,11 +2613,26 @@ func (s SqlChannelStore) GetAllChannelMembersForUser(rctx request.CTX, userId st
 		LeftJoin("Schemes ChannelScheme ON Channels.SchemeId = ChannelScheme.Id").
 		LeftJoin("Teams ON Channels.TeamId = Teams.Id").
 		LeftJoin("Schemes TeamScheme ON Teams.SchemeId = TeamScheme.Id").
-		Where(sq.Eq{"ChannelMembers.UserId": userId})
+		Where(sq.Eq{"ChannelMembers.UserId": userID})
 	if !includeDeleted {
 		query = query.Where(sq.Eq{"Channels.DeleteAt": 0})
 	}
-	queryString, args, err := query.ToSql()
+	return query
+}
+
+func scanAllChannelMember(rows rowScanner) (allChannelMember, error) {
+	var cm allChannelMember
+	err := rows.Scan(
+		&cm.ChannelId, &cm.Roles, &cm.SchemeGuest, &cm.SchemeUser,
+		&cm.SchemeAdmin, &cm.TeamSchemeDefaultGuestRole, &cm.TeamSchemeDefaultUserRole,
+		&cm.TeamSchemeDefaultAdminRole, &cm.ChannelSchemeDefaultGuestRole,
+		&cm.ChannelSchemeDefaultUserRole, &cm.ChannelSchemeDefaultAdminRole,
+	)
+	return cm, errors.Wrap(err, "unable to scan columns")
+}
+
+func (s SqlChannelStore) GetAllChannelMembersForUser(rctx request.CTX, userId string, allowFromCache bool, includeDeleted bool) (_ map[string]string, err error) {
+	queryString, args, err := s.allChannelMembersForUserQuery(userId, includeDeleted).ToSql()
 	if err != nil {
 		return nil, errors.Wrap(err, "channel_tosql")
 	}
@@ -2600,15 +2644,40 @@ func (s SqlChannelStore) GetAllChannelMembersForUser(rctx request.CTX, userId st
 	defer deferClose(rows, &err)
 
 	scanner := func(rows rowScanner) (string, string, error) {
-		var cm allChannelMember
-		err = rows.Scan(
-			&cm.ChannelId, &cm.Roles, &cm.SchemeGuest, &cm.SchemeUser,
-			&cm.SchemeAdmin, &cm.TeamSchemeDefaultGuestRole, &cm.TeamSchemeDefaultUserRole,
-			&cm.TeamSchemeDefaultAdminRole, &cm.ChannelSchemeDefaultGuestRole,
-			&cm.ChannelSchemeDefaultUserRole, &cm.ChannelSchemeDefaultAdminRole,
-		)
+		cm, err := scanAllChannelMember(rows)
+		if err != nil {
+			return "", "", err
+		}
 		k, v := cm.Process()
-		return k, v, errors.Wrap(err, "unable to scan columns")
+		return k, v, nil
+	}
+	return scanRowsIntoMap(rows, scanner, nil)
+}
+
+func (s SqlChannelStore) GetChannelMemberRoles(rctx request.CTX, userID string, channelIDs []string, allowFromCache bool) (_ map[string]store.ChannelMemberRoles, err error) {
+	if len(channelIDs) == 0 {
+		return map[string]store.ChannelMemberRoles{}, nil
+	}
+
+	query := s.allChannelMembersForUserQuery(userID, true).
+		Where(sq.Eq{"ChannelMembers.ChannelId": channelIDs})
+	queryString, args, err := query.ToSql()
+	if err != nil {
+		return nil, errors.Wrap(err, "channel_tosql")
+	}
+
+	rows, err := s.SqlStore.DBXFromContext(rctx.Context()).Query(queryString, args...)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to find ChannelMembers, TeamScheme and ChannelScheme data")
+	}
+	defer deferClose(rows, &err)
+
+	scanner := func(rows rowScanner) (string, store.ChannelMemberRoles, error) {
+		cm, err := scanAllChannelMember(rows)
+		if err != nil {
+			return "", store.ChannelMemberRoles{}, err
+		}
+		return cm.ChannelId, cm.memberRoles(), nil
 	}
 	return scanRowsIntoMap(rows, scanner, nil)
 }
@@ -3361,6 +3430,31 @@ func (s SqlChannelStore) GetTeamMembersForChannel(rctx request.CTX, channelID st
 	return teamMemberIDs, nil
 }
 
+func (s SqlChannelStore) GetTeamMembersForTeams(rctx request.CTX, teamIDs []string) (map[string][]string, error) {
+	membersByTeam := make(map[string][]string, len(teamIDs))
+	for _, chunk := range chunkSlice(teamIDs, 1, defaultMaxInsertParams) {
+		query := s.getQueryBuilder().
+			Select("tm.TeamId", "tm.UserId").
+			From("TeamMembers tm").
+			Join("Teams t ON t.Id = tm.TeamId").
+			Where(sq.Eq{"tm.TeamId": chunk})
+
+		rows := []struct {
+			TeamId string
+			UserId string
+		}{}
+		if err := s.DBXFromContext(rctx.Context()).SelectBuilder(&rows, query); err != nil {
+			return nil, errors.Wrap(err, "error while getting team members for teams")
+		}
+
+		for _, row := range rows {
+			membersByTeam[row.TeamId] = append(membersByTeam[row.TeamId], row.UserId)
+		}
+	}
+
+	return membersByTeam, nil
+}
+
 func (s SqlChannelStore) Autocomplete(rctx request.CTX, userID, term string, includeDeleted, isGuest bool) (model.ChannelListWithTeamData, error) {
 	query := s.getQueryBuilder().
 		Select(channelSliceColumns(true, "c")...).
@@ -4099,6 +4193,162 @@ func (s SqlChannelStore) GetMembersInfoByChannelIds(channelIDs []string) (map[st
 	return userInfo, nil
 }
 
+func (s SqlChannelStore) GetChannelAdminsInfoByChannelIds(channelIDs []string) (map[string][]*model.User, error) {
+	if len(channelIDs) == 0 {
+		return map[string][]*model.User{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select("cm.ChannelId, u.Id, u.Username, u.FirstName, u.LastName, u.Nickname").
+		From("ChannelMembers AS cm").
+		Join("Users AS u ON u.Id = cm.UserId").
+		LeftJoin("Bots AS b ON b.UserId = u.Id").
+		Where(sq.Eq{"cm.ChannelId": channelIDs}).
+		// A literal, not a bound parameter, so the planner can match the
+		// partial index on channel admins.
+		Where("cm.SchemeAdmin = true").
+		Where(sq.Eq{"u.DeleteAt": 0}).
+		Where(sq.Expr("b.UserId IS NULL"))
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return nil, errors.Wrap(err, "GetChannelAdminsInfoByChannelIds_ToSql")
+	}
+
+	res := []*struct {
+		model.User
+		ChannelId string
+	}{}
+	if err := s.GetReplica().Select(&res, sql, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to find channel admins")
+	}
+
+	// An empty result is a legitimate answer -- some or all of the requested
+	// channels may have no channel admin -- not an error.
+	admins := make(map[string][]*model.User)
+	for _, item := range res {
+		admins[item.ChannelId] = append(admins[item.ChannelId], &item.User)
+	}
+
+	return admins, nil
+}
+
+func (s SqlChannelStore) GetChannelAdminsForChannelsMissingPropertyValue(groupID, fieldID string, limit, offset int) ([]*model.ChannelAttributeAdminAssignment, error) {
+	query := s.getQueryBuilder().
+		Select("cm.UserId, u.Username, u.Locale, c.Id AS ChannelId, c.Name AS ChannelName, c.DisplayName AS ChannelDisplayName, c.TeamId, t.Name AS TeamName").
+		From("Channels AS c").
+		Join("ChannelMembers AS cm ON cm.ChannelId = c.Id AND cm.SchemeAdmin = true").
+		Join("Users AS u ON u.Id = cm.UserId AND u.DeleteAt = 0").
+		Join("Teams AS t ON t.Id = c.TeamId").
+		LeftJoin("Bots AS b ON b.UserId = u.Id").
+		LeftJoin("SharedChannels ON c.Id = SharedChannels.ChannelId").
+		Where(sq.Eq{"c.DeleteAt": 0}).
+		Where(sq.Eq{"c.Type": []model.ChannelType{model.ChannelTypePrivate, model.ChannelTypeOpen}}).
+		Where(sq.Or{
+			sq.Eq{"SharedChannels.Home": true},
+			sq.Eq{"SharedChannels.ChannelId": nil},
+		}).
+		Where(sq.Expr("b.UserId IS NULL")).
+		// A stable, total order is required for offset pagination to make
+		// sense across calls -- otherwise two pages could overlap or skip
+		// rows the way an unordered query's page boundaries would.
+		// DisplayName alone is not unique, so ties on it can land on either
+		// side of an OFFSET boundary from one call to the next; c.Id breaks
+		// the tie deterministically.
+		OrderBy("cm.UserId, c.DisplayName, c.Id").
+		Limit(uint64(limit)).
+		Offset(uint64(offset))
+
+	// An empty fieldID is "create mode": the attribute has no ID yet, so every
+	// active, local channel counts (nothing can have a value for a field that
+	// doesn't exist). Otherwise, restrict to channels missing a value for it.
+	if fieldID != "" {
+		query = channelMissingPropertyValueFilter(query, groupID, fieldID)
+	}
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return nil, errors.Wrap(err, "GetChannelAdminsForChannelsMissingPropertyValue_ToSql")
+	}
+
+	var rows []*model.ChannelAttributeAdminAssignment
+	if err := s.GetReplica().Select(&rows, sql, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to find channel admin assignments for channels missing a property value")
+	}
+
+	return rows, nil
+}
+
+func (s SqlChannelStore) CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID, fieldID string) (int64, int64, error) {
+	query := s.getQueryBuilder().
+		Select("COUNT(DISTINCT cm.UserId) AS UniqueAdminCount, COUNT(DISTINCT c.Id) AS ChannelsWithAdminCount").
+		From("Channels AS c").
+		Join("ChannelMembers AS cm ON cm.ChannelId = c.Id AND cm.SchemeAdmin = true").
+		Join("Users AS u ON u.Id = cm.UserId AND u.DeleteAt = 0").
+		Join("Teams AS t ON t.Id = c.TeamId").
+		LeftJoin("Bots AS b ON b.UserId = u.Id").
+		LeftJoin("SharedChannels ON c.Id = SharedChannels.ChannelId").
+		Where(sq.Eq{"c.DeleteAt": 0}).
+		Where(sq.Eq{"c.Type": []model.ChannelType{model.ChannelTypePrivate, model.ChannelTypeOpen}}).
+		Where(sq.Or{
+			sq.Eq{"SharedChannels.Home": true},
+			sq.Eq{"SharedChannels.ChannelId": nil},
+		}).
+		Where(sq.Expr("b.UserId IS NULL"))
+
+	// An empty fieldID is "create mode" -- see the identical comment in
+	// GetChannelAdminsForChannelsMissingPropertyValue.
+	if fieldID != "" {
+		query = channelMissingPropertyValueFilter(query, groupID, fieldID)
+	}
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return 0, 0, errors.Wrap(err, "CountChannelAdminAssignmentsForChannelsMissingPropertyValue_ToSql")
+	}
+
+	var result struct {
+		UniqueAdminCount       int64
+		ChannelsWithAdminCount int64
+	}
+	if err := s.GetReplica().Get(&result, sql, args...); err != nil {
+		return 0, 0, errors.Wrap(err, "failed to count channel admin assignments for channels missing a property value")
+	}
+
+	return result.UniqueAdminCount, result.ChannelsWithAdminCount, nil
+}
+
+func (s SqlChannelStore) ExistsChannelMissingPropertyValue(groupID, fieldID string) (bool, error) {
+	// Deliberately not reusing getAllChannelsQuery(opts, true): forCount=true
+	// still evaluates count(c.Id) over every matching row, so a LIMIT 1 on top
+	// of it would not short-circuit. This selects a single lightweight column
+	// so the planner can stop at the first match.
+	inner := s.getQueryBuilder().
+		Select("1").
+		From("Channels AS c").
+		Join("Teams ON Teams.Id = c.TeamId").
+		LeftJoin("SharedChannels ON c.Id = SharedChannels.ChannelId").
+		Where(sq.Eq{"c.DeleteAt": 0}).
+		Where(sq.Eq{"c.Type": []model.ChannelType{model.ChannelTypePrivate, model.ChannelTypeOpen}}).
+		Where(sq.Or{
+			sq.Eq{"SharedChannels.Home": true},
+			sq.Eq{"SharedChannels.ChannelId": nil},
+		})
+	inner = channelMissingPropertyValueFilter(inner, groupID, fieldID).Limit(1)
+
+	sql, args, err := inner.ToSql()
+	if err != nil {
+		return false, errors.Wrap(err, "ExistsChannelMissingPropertyValue_ToSql")
+	}
+
+	var exists bool
+	if err := s.GetReplica().Get(&exists, "SELECT EXISTS ("+sql+")", args...); err != nil {
+		return false, errors.Wrap(err, "failed to check for channels missing a property value")
+	}
+
+	return exists, nil
+}
+
 func (s SqlChannelStore) GetChannelsByScheme(schemeId string, offset int, limit int) (model.ChannelList, error) {
 	channels := model.ChannelList{}
 	query := s.tableSelectQuery.Where(sq.Eq{"SchemeId": schemeId}).Where(sq.NotEq{"Type": nonMessageBackingChannelTypes}).OrderBy("DisplayName").Limit(uint64(limit)).Offset(uint64(offset))
@@ -4628,4 +4878,114 @@ func (s SqlChannelStore) IsChannelReadOnlyScheme(schemeID string) (bool, error) 
 	}
 	permissionList := strings.Split(permissions, " ")
 	return slices.Index(permissionList, model.PermissionCreatePost.Id) == -1, nil
+}
+
+func (s SqlChannelStore) GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error) {
+	querySQL, args, ok, err := sessionScopeChannelIDsSQL(s.getSubQueryBuilder(), teamID, resources, publicOnly)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to build session scope channel ids query")
+	}
+	if !ok {
+		return []string{}, nil
+	}
+
+	ids := []string{}
+	if err := s.GetReplica().Select(&ids, querySQL, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to get channel ids in session scope")
+	}
+	return ids, nil
+}
+
+func (s SqlChannelStore) GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error) {
+	if offset < 0 || limit <= 0 || !sessionScopeHasResources(resources) {
+		return model.ChannelList{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true, "Channels")...).
+		From("Channels").
+		Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+		Where(sq.Eq{
+			"Channels.TeamId": teamID,
+			"Channels.Type":   model.ChannelTypeOpen,
+		}).
+		OrderBy("Channels.DisplayName", "Channels.Id").
+		Limit(uint64(limit)).
+		Offset(uint64(offset))
+	query = applySessionScopeChannelFilter(query, "Channels", "scope_team", teamID, resources)
+
+	channels := model.ChannelList{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find public channels in session scope with teamId=%s", teamID)
+	}
+	return channels, nil
+}
+
+func (s SqlChannelStore) SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error) {
+	if !sessionScopeHasResources(resources) {
+		return model.ChannelList{}, nil
+	}
+
+	query := s.getQueryBuilder().Select(channelSliceColumns(true, "Channels")...).
+		From("Channels").
+		Join("PublicChannels c ON (c.Id = Channels.Id)").
+		Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+		Where(sq.Eq{"c.TeamId": teamID}).
+		OrderBy("c.DisplayName").
+		Limit(100)
+	query = applySessionScopeChannelFilter(query, "Channels", "scope_team", teamID, resources)
+
+	if term != "" {
+		if searchClause := s.searchClause(term); searchClause != nil {
+			query = query.Where(searchClause)
+		}
+	}
+
+	return s.performSearch(query, term)
+}
+
+func (s SqlChannelStore) AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error) {
+	if !sessionScopeHasResources(resources) {
+		return model.ChannelListWithTeamData{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true, "c")...).
+		Columns(
+			"t.DisplayName AS TeamDisplayName",
+			"t.Name AS TeamName",
+			"t.UpdateAt AS TeamUpdateAt",
+		).
+		From("Channels c").
+		Join("Teams t ON t.Id = c.TeamId").
+		Limit(model.ChannelSearchDefaultLimit)
+	query = applySessionScopeChannelFilter(query, "c", "t", teamID, resources)
+	if teamID != "" {
+		query = query.Where(sq.Eq{"c.TeamId": teamID})
+	}
+	if opts != nil && opts.Public {
+		query = query.Where(sq.Eq{"c.Type": model.ChannelTypeOpen})
+	}
+	if opts != nil && opts.Private {
+		// Like the team picker, which is what Private is for: shared channels can't
+		// have team-scoped access control policies.
+		query = query.Where(sq.Eq{"c.Type": model.ChannelTypePrivate}).
+			Where(sq.Or{sq.Eq{"c.Shared": nil}, sq.Eq{"c.Shared": false}})
+	}
+	if opts != nil && opts.ExcludeGroupConstrained {
+		query = query.Where(sq.Or{
+			sq.NotEq{"c.GroupConstrained": true},
+			sq.Eq{"c.GroupConstrained": nil},
+		})
+	}
+	if searchClause := s.searchClause(term); searchClause != nil {
+		query = query.Where(searchClause)
+	}
+	query = orderByDisplayNameMatch(query, term)
+
+	channels := model.ChannelListWithTeamData{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find channels in session scope with term=%s", trimInput(term))
+	}
+	return channels, nil
 }

@@ -1,13 +1,16 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {DragDropContext, Droppable} from '@hello-pangea/dnd';
 import React from 'react';
 
 import type {ChannelType} from '@mattermost/types/channels';
 
 import SidebarChannel from 'components/sidebar/sidebar_channel/sidebar_channel';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+
+import type {SidebarChannelChildrenRegistration} from 'types/store/plugins';
 
 jest.mock('components/tours/onboarding_tour', () => ({
     ChannelsAndDirectMessagesTour: () => null,
@@ -53,86 +56,6 @@ describe('components/sidebar/sidebar_channel', () => {
         isChannelSelected: false,
         collapseCategoryWithUnreads: false,
     };
-
-    test('should match snapshot', () => {
-        const {container} = renderWithContext(
-            <SidebarChannel {...baseProps}/>,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot when collapsed', () => {
-        const props = {
-            ...baseProps,
-            isCategoryCollapsed: true,
-        };
-
-        const {container} = renderWithContext(
-            <SidebarChannel {...props}/>,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot when unread', () => {
-        const props = {
-            ...baseProps,
-            isUnread: true,
-            unreadMentions: 1,
-        };
-
-        const {container} = renderWithContext(
-            <SidebarChannel {...props}/>,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot when active', () => {
-        const props = {
-            ...baseProps,
-            isCurrentChannel: true,
-        };
-
-        const {container} = renderWithContext(
-            <SidebarChannel {...props}/>,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot when DM channel', () => {
-        const props = {
-            ...baseProps,
-            channel: {
-                ...baseProps.channel,
-                type: 'D' as ChannelType,
-            },
-        };
-
-        const {container} = renderWithContext(
-            <SidebarChannel {...props}/>,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot when GM channel', () => {
-        const props = {
-            ...baseProps,
-            channel: {
-                ...baseProps.channel,
-                type: 'G' as ChannelType,
-            },
-        };
-
-        const {container} = renderWithContext(
-            <SidebarChannel {...props}/>,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
 
     test('should not be collapsed when there are unread messages', () => {
         const props = {
@@ -254,6 +177,166 @@ describe('components/sidebar/sidebar_channel', () => {
                 />,
             );
             expect(screen.getByRole('listitem')).toHaveClass('expanded');
+        });
+    });
+
+    describe('children registered by plugins', () => {
+        const stateWithChildren = (registrations: SidebarChannelChildrenRegistration[]) => ({
+            plugins: {
+                components: {
+                    SidebarChannelChildren: registrations,
+                },
+            },
+        });
+
+        const registration = (partial: Partial<SidebarChannelChildrenRegistration> = {}): SidebarChannelChildrenRegistration => ({
+            id: 'reg1',
+            pluginId: 'test-plugin',
+            matcher: (state, channel) => channel.id === 'channel_id',
+            component: ({channel, currentTeamName, isCurrentChannel}) => (
+                <div data-testid='plugin-children'>{`children of ${channel.id} on ${currentTeamName} ${isCurrentChannel}`}</div>
+            ),
+            ...partial,
+        });
+
+        test('should not render anything extra without registrations', () => {
+            renderWithContext(<SidebarChannel {...baseProps}/>);
+
+            expect(screen.getByRole('listitem')).not.toHaveClass('hasChildren');
+            expect(document.querySelector('.SidebarChannel__children')).not.toBeInTheDocument();
+        });
+
+        test('should render the children of a matching registration inside the item', () => {
+            renderWithContext(
+                <SidebarChannel
+                    {...baseProps}
+                    isCurrentChannel={true}
+                />,
+                stateWithChildren([registration()]),
+            );
+
+            const item = screen.getByRole('listitem');
+            expect(item).toHaveClass('hasChildren');
+            expect(item).toContainElement(screen.getByTestId('plugin-children'));
+            expect(screen.getByTestId('plugin-children')).toHaveTextContent('children of channel_id on team_name true');
+        });
+
+        test('should not render registrations whose matcher does not select the channel', () => {
+            renderWithContext(
+                <SidebarChannel {...baseProps}/>,
+                stateWithChildren([registration({matcher: () => false})]),
+            );
+
+            expect(screen.queryByTestId('plugin-children')).not.toBeInTheDocument();
+            expect(screen.getByRole('listitem')).not.toHaveClass('hasChildren');
+        });
+
+        test('should keep the item when a plugin component throws', () => {
+            const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+            const Broken = () => {
+                throw new Error('boom');
+            };
+
+            renderWithContext(
+                <SidebarChannel {...baseProps}/>,
+                stateWithChildren([registration({component: Broken})]),
+            );
+
+            expect(screen.getByRole('listitem')).toBeInTheDocument();
+            expect(screen.queryByTestId('plugin-children')).not.toBeInTheDocument();
+
+            consoleSpy.mockRestore();
+        });
+
+        test('should stay inside a collapsed category with the item', () => {
+            renderWithContext(
+                <SidebarChannel
+                    {...baseProps}
+                    isCategoryCollapsed={true}
+                />,
+                stateWithChildren([registration()]),
+            );
+
+            expect(screen.getByRole('listitem')).toHaveClass('collapsed');
+            expect(screen.getByRole('listitem')).toContainElement(screen.getByTestId('plugin-children'));
+        });
+
+        describe('when draggable', () => {
+            const renderDraggable = (onDragStart: jest.Mock, onClick: jest.Mock) => {
+                const Children = () => (
+                    <div>
+                        <button onClick={onClick}>{'Show more'}</button>
+                        <span>{'Plain text'}</span>
+                    </div>
+                );
+
+                renderWithContext(
+                    <DragDropContext
+                        onDragStart={onDragStart}
+                        onDragEnd={jest.fn()}
+                    >
+                        <Droppable droppableId='category'>
+                            {(provided) => (
+                                <ul
+                                    ref={provided.innerRef}
+                                    {...provided.droppableProps}
+                                >
+                                    <SidebarChannel
+                                        {...baseProps}
+                                        isDraggable={true}
+                                    />
+                                    {provided.placeholder}
+                                </ul>
+                            )}
+                        </Droppable>
+                    </DragDropContext>,
+                    stateWithChildren([registration({component: Children})]),
+                );
+            };
+
+            const dragFrom = (element: HTMLElement) => {
+                fireEvent.mouseDown(element, {button: 0, clientX: 10, clientY: 10});
+                fireEvent.mouseMove(window, {button: 0, clientX: 40, clientY: 40});
+            };
+
+            test('should render the children inside the item but outside the drag handle', () => {
+                renderDraggable(jest.fn(), jest.fn());
+
+                const button = screen.getByRole('button', {name: 'Show more'});
+                expect(screen.getByRole('listitem')).toContainElement(button);
+                expect(button.closest('.SidebarChannel__dragHandle')).toBeNull();
+            });
+
+            test('should start a drag from the channel link', async () => {
+                const onDragStart = jest.fn();
+                renderDraggable(onDragStart, jest.fn());
+
+                dragFrom(document.querySelector('.SidebarChannel__dragHandle') as HTMLElement);
+
+                await waitFor(() => expect(onDragStart).toHaveBeenCalledTimes(1));
+            });
+
+            test.each([
+                ['an interactive element', () => screen.getByRole('button', {name: 'Show more'})],
+                ['plain text', () => screen.getByText('Plain text')],
+            ])('should not start a drag from %s of the children', async (_, getElement) => {
+                const onDragStart = jest.fn();
+                renderDraggable(onDragStart, jest.fn());
+
+                dragFrom(getElement());
+                await new Promise((resolve) => setTimeout(resolve, 100));
+
+                expect(onDragStart).not.toHaveBeenCalled();
+            });
+
+            test('should keep clicks on the children working', async () => {
+                const onClick = jest.fn();
+                renderDraggable(jest.fn(), onClick);
+
+                await userEvent.click(screen.getByRole('button', {name: 'Show more'}));
+
+                expect(onClick).toHaveBeenCalledTimes(1);
+            });
         });
     });
 });

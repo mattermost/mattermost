@@ -22,9 +22,8 @@ test.describe('Burn-on-Read in DMs and GMs', () => {
         await channelsPage.toBeVisible();
         await channelsPage.goto(team.name, `@${otherUser.username}`);
 
-        // * Verify BoR toggle button is available
-        await expect(channelsPage.centerView.postCreate.burnOnReadButton).toBeAttached();
-        await expect(channelsPage.centerView.postCreate.burnOnReadButton).toBeEnabled();
+        // * Verify burn-on-read is available (formatting bar button, or the + menu row when that bar is hidden)
+        await channelsPage.centerView.postCreate.toHaveBurnOnReadVisible();
 
         // # Toggle BoR on
         await channelsPage.centerView.postCreate.toggleBurnOnRead();

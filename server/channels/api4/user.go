@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -19,6 +20,7 @@ import (
 	"github.com/Masterminds/semver/v3"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	putils "github.com/mattermost/mattermost/server/public/utils"
 
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/app/email"
@@ -29,16 +31,16 @@ import (
 func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("", api.APIHandler(createUser)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("", api.APISessionRequired(getUsers)).Methods(http.MethodGet)
-	api.BaseRoutes.Users.Handle("/ids", api.APISessionRequired(getUsersByIds)).Methods(http.MethodPost)
-	api.BaseRoutes.Users.Handle("/usernames", api.APISessionRequired(getUsersByNames)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/ids", api.APISessionRequired(getUsersByIds, handlerParamScopedSession)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/usernames", api.APISessionRequired(getUsersByNames, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/known", api.APISessionRequired(getKnownUsers)).Methods(http.MethodGet)
-	api.BaseRoutes.Users.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchUsers)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchUsers, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/autocomplete", api.APISessionRequired(autocompleteUsers)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/stats", api.APISessionRequired(getTotalUsersStats)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/stats/filtered", api.APISessionRequired(getFilteredUsersStats)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/group_channels", api.APISessionRequired(getUsersByGroupChannelIds)).Methods(http.MethodPost)
 
-	api.BaseRoutes.User.Handle("", api.APISessionRequired(getUser)).Methods(http.MethodGet)
+	api.BaseRoutes.User.Handle("", api.APISessionRequired(getUser, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image/default", api.APISessionRequiredTrustRequester(getDefaultProfileImage)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image", api.APISessionRequiredTrustRequester(getProfileImage)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image", api.APISessionRequired(setProfileImage, handlerParamFileAPI)).Methods(http.MethodPost)
@@ -74,7 +76,7 @@ func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("/login/type", api.APIHandler(getLoginType)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/logout", api.APIHandler(logout)).Methods(http.MethodPost)
 
-	api.BaseRoutes.UserByUsername.Handle("", api.APISessionRequired(getUserByUsername)).Methods(http.MethodGet)
+	api.BaseRoutes.UserByUsername.Handle("", api.APISessionRequired(getUserByUsername, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.UserByEmail.Handle("", api.APISessionRequired(getUserByEmail)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/auth_data", api.APISessionRequired(getUserByAuthData)).Methods(http.MethodGet)
 
@@ -1283,9 +1285,7 @@ func searchUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if props.Limit == 0 {
-		props.Limit = model.UserSearchDefaultLimit
-	}
+	props.Limit = cmp.Or(props.Limit, model.UserSearchDefaultLimit)
 
 	if props.Term == "" {
 		c.SetInvalidParam("term")
@@ -1294,6 +1294,14 @@ func searchUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if props.TeamId == "" && props.NotInChannelId != "" {
 		c.SetInvalidParam("team_id")
+		return
+	}
+
+	if c.AppContext.Session().IsScoped() &&
+		(props.InGroupId != "" || props.NotInGroupId != "" ||
+			props.InChannelId != "" || props.NotInChannelId != "" ||
+			props.TeamId != "" || props.NotInTeamId != "") {
+		c.SetPermissionError(model.PermissionReadChannel)
 		return
 	}
 
@@ -1520,6 +1528,11 @@ func updateUser(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(user.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
 	auditRec.AddEventPriorState(ouser)
 	auditRec.AddEventObjectType("user")
 
@@ -1604,6 +1617,11 @@ func patchUser(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Cannot update a system admin unless user making request is a systemadmin also
 	if ouser.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	if patch.Email != nil && model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(*patch.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -1933,8 +1951,16 @@ func updateUserMfa(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user, appErr := c.App.GetUser(c.AppContext, c.Params.UserId); appErr == nil {
-		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
+	user, appErr := c.App.GetUser(c.AppContext, c.Params.UserId)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
+
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
 	}
 
 	props := model.StringInterfaceFromJSON(r.Body)
@@ -1984,6 +2010,17 @@ func generateMfaSecret(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	user, err := c.App.GetUser(c.AppContext, c.Params.UserId)
+	if err != nil {
+		c.Err = err
+		return
+	}
+
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
 	secret, err := c.App.GenerateMfaSecret(c.AppContext, c.Params.UserId)
 	if err != nil {
 		c.Err = err
@@ -2015,12 +2052,14 @@ func updatePassword(c *Context, w http.ResponseWriter, r *http.Request) {
 	if user, err := c.App.GetUser(c.AppContext, c.Params.UserId); err == nil {
 		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
 
-		if user.IsSystemAdmin() {
-			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem)
-		} else if user.IsBot {
-			canUpdatePassword = c.App.SessionHasPermissionToManageBot(c.AppContext, *c.AppContext.Session(), c.Params.UserId) == nil
+		if user.IsBot {
+			canUpdatePassword = c.App.SessionHasPermissionToManageBot(c.AppContext, *c.AppContext.Session(), c.Params.UserId) == nil &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
+		} else if c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+			canUpdatePassword = true
 		} else {
-			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers)
+			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers) &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
 		}
 	}
 
@@ -2402,19 +2441,16 @@ func loginCWS(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.AppContext = c.AppContext.WithSession(session)
 	c.LogAuditWithUserId(user.Id, "success")
 	c.App.AttachSessionCookies(c.AppContext, w, r)
+	auditRec.Success()
 
-	redirectURL := *c.App.Config().ServiceSettings.SiteURL
-	if campaign != "" {
-		if url, ok := campaignToURL[campaign]; ok {
-			redirectURL += url
-		}
-	}
+	campaignURL, hasCampaignURL := campaignToURL[campaign]
+	redirectURL := *c.App.Config().ServiceSettings.SiteURL + campaignURL
 
-	// If a cloud preview, redirect to the correct use case URL
-	if c.App.License().IsCloudPreview() && useCase != "" {
-		if url, ok := useCaseToURL[useCase]; ok {
-			redirectURL += url
-		}
+	// Preview workspaces minted with a non-trial license aren't IsCloudPreview, so the landing path applies to every CWS login.
+	if url, ok := useCaseToURL[useCase]; ok && c.App.License().IsCloudPreview() {
+		redirectURL += url
+	} else if landing := *c.App.Config().CloudSettings.PreviewLandingPath; !hasCampaignURL && strings.HasPrefix(landing, "/") {
+		redirectURL += landing
 	}
 
 	http.Redirect(w, r, redirectURL, http.StatusFound)
@@ -3018,7 +3054,7 @@ func createUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -3412,7 +3448,7 @@ func rotateUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -3616,6 +3652,11 @@ func publishUserTyping(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !c.App.EnforceChannelWriteAccessByID(c.AppContext, c.Params.UserId, typingRequest.ChannelId) {
+		c.SetPermissionError(model.PermissionCreatePost)
+		return
+	}
+
 	if err := c.App.PublishUserTyping(c.Params.UserId, typingRequest.ChannelId, typingRequest.ParentId); err != nil {
 		c.Err = err
 		return
@@ -3745,23 +3786,59 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 
 	// For backward compatibility purposes
 	if c.Params.Page != -1 {
-		cursor := &model.ChannelMemberCursor{
-			Page:    c.Params.Page,
-			PerPage: c.Params.PerPage,
-		}
-		members, err := c.App.GetChannelMembersWithTeamDataForUserWithPagination(c.AppContext, c.Params.UserId, cursor)
+		currentUserId := c.AppContext.Session().UserId
+
+		// Filled rather than filtered after a single read: this page is client-visible,
+		// and a client that stops paging on a short page cannot tell "denied rows were
+		// dropped" from "end of the list", so one denial would truncate everything after
+		// it. The NDJSON branch below keeps its raw pages for the same reason.
+		page := c.Params.Page
+		members, _, truncated, err := putils.FetchUntil(page, c.Params.PerPage,
+			func(from int) ([]model.ChannelMemberWithTeamData, error) {
+				cursor := &model.ChannelMemberCursor{
+					Page:    from,
+					PerPage: c.Params.PerPage,
+				}
+				m, appErr := c.App.GetChannelMembersWithTeamDataForUserWithPagination(c.AppContext, c.Params.UserId, cursor)
+				if appErr != nil {
+					return nil, appErr
+				}
+				c.App.PrepareChannelReadAccessByIDs(c.AppContext, currentUserId, channelIDsOfMembers(m))
+				return m, nil
+			},
+			func(member model.ChannelMemberWithTeamData) bool {
+				// Evaluated for the session, not the queried user: a requester acting for
+				// someone else must not learn of a channel their own policy denies.
+				return c.App.HasChannelReadAccessByID(c.AppContext, currentUserId, member.ChannelId)
+			},
+			// Each round consumes a whole raw page, so the next one starts at the page
+			// after it. FetchUntil hands advance only the page it just read.
+			func(_ []model.ChannelMemberWithTeamData) int {
+				page++
+				return page
+			},
+		)
 		if err != nil {
-			c.Err = err
+			var appErr *model.AppError
+			if !errors.As(err, &appErr) {
+				appErr = model.NewAppError("getChannelMembersForUser", "app.channel.get_members.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			}
+			c.Err = appErr
 			return
+		}
+		if truncated {
+			c.Logger.Warn("Gave up filling a page of channel members; the policy denies most of what this query returns",
+				mlog.String("user_id", c.Params.UserId),
+				mlog.Int("rounds", putils.FetchUntilMaxRounds),
+			)
 		}
 
 		// Sanitize members for current user
-		currentUserId := c.AppContext.Session().UserId
 		for i := range members {
 			members[i].SanitizeForCurrentUser(currentUserId)
 		}
 
-		if err := json.NewEncoder(w).Encode(members); err != nil {
+		if err := json.NewEncoder(w).Encode(model.ChannelMembersWithTeamData(members)); err != nil {
 			c.Logger.Warn("Error while writing response", mlog.Err(err))
 		}
 		return
@@ -3795,7 +3872,15 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 		}
 
 		currentUserId := c.AppContext.Session().UserId
+		c.App.PrepareChannelReadAccessByIDs(c.AppContext, currentUserId, channelIDsOfMembers(members))
 		for _, member := range members {
+			// Filtered here, not in the app layer: the cursor advance and the
+			// short-page test below must see the raw page, or the whole list would
+			// truncate at the first denial. Evaluated for the session, not the
+			// queried user, for the same reason as the paginated branch above.
+			if !c.App.HasChannelReadAccessByID(c.AppContext, currentUserId, member.ChannelId) {
+				continue
+			}
 			// Sanitize each member before encoding in the stream
 			member.SanitizeForCurrentUser(currentUserId)
 			if err := enc.Encode(member); err != nil {
@@ -3809,6 +3894,14 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 
 		fromChannelID = members[len(members)-1].ChannelId
 	}
+}
+
+func channelIDsOfMembers(members []model.ChannelMemberWithTeamData) []string {
+	channelIDs := make([]string, 0, len(members))
+	for _, member := range members {
+		channelIDs = append(channelIDs, member.ChannelId)
+	}
+	return channelIDs
 }
 
 func migrateAuthToLDAP(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -4287,7 +4380,7 @@ func resetPasswordFailedAttempts(c *Context, w http.ResponseWriter, r *http.Requ
 	auditRec.AddEventPriorState(user)
 	auditRec.AddEventObjectType("user")
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}

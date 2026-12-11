@@ -67,7 +67,7 @@ func TestNodeContainerMemoryPressure(t *testing.T) {
 			diagUnknown,
 		},
 		{"section absent", withoutSection(memoryNode(nil), model.SectionServerMemory), diagUnknown},
-		{"section failed", failed, diagUnknown},
+		{"section failed", failed, diagError("memory.current read failed")},
 		{"nil diagnostics", &healthcheck.NodeSnapshot{Hostname: "app-1"}, diagUnknown},
 	}
 
@@ -114,7 +114,7 @@ func TestNodeContainerOOMKills(t *testing.T) {
 			firing("health.rule.node_container_oom_kills.message", map[string]string{"kills": "1"}),
 		},
 		{"section absent", withoutSection(memoryNode(nil), model.SectionServerMemory), diagUnknown},
-		{"section failed", failed, diagUnknown},
+		{"section failed", failed, diagError("memory.events read failed")},
 	}
 
 	for _, tc := range testCases {
@@ -134,6 +134,21 @@ func TestNodeHostMemoryLow(t *testing.T) {
 			diag.Server.AvailableMemoryMB = available
 		})
 	}
+
+	hostFailed := memoryNode(func(diag *model.SupportPacketDiagnostics) {
+		diag.Server.ContainerMemoryLimitMB = 0
+		diag.Server.TotalMemoryMB = nil
+	})
+	hostFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting total memory: sysinfo failed")
+
+	hostZero := memoryNode(func(diag *model.SupportPacketDiagnostics) {
+		diag.Server.ContainerMemoryLimitMB = 0
+		diag.Server.TotalMemoryMB = new(uint64(0))
+	})
+	hostZero.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting total memory: sysinfo failed")
+
+	memoryFailed := hostNode(new(uint64(90)))
+	memoryFailed.Diagnostics.Errors[model.SectionServerMemory] = errors.New("failed to get vm.page_purgeable_count: cannot allocate memory")
 
 	testCases := []struct {
 		name string
@@ -163,6 +178,9 @@ func TestNodeHostMemoryLow(t *testing.T) {
 			}),
 			diagUnknown,
 		},
+		{"total not collected because server_host failed", hostFailed, diagError("error while getting total memory: sysinfo failed")},
+		{"zero total because server_host failed", hostZero, diagError("error while getting total memory: sysinfo failed")},
+		{"server_memory failed", memoryFailed, diagError("failed to get vm.page_purgeable_count: cannot allocate memory")},
 	}
 
 	for _, tc := range testCases {
@@ -175,6 +193,9 @@ func TestNodeHostMemoryLow(t *testing.T) {
 
 func TestNodeGoMemoryLimitAboveContainer(t *testing.T) {
 	t.Parallel()
+
+	failed := memoryNode(nil)
+	failed.Diagnostics.Errors[model.SectionServerMemory] = errors.New("memory.max read failed")
 
 	testCases := []struct {
 		name string
@@ -211,6 +232,7 @@ func TestNodeGoMemoryLimitAboveContainer(t *testing.T) {
 			}),
 			resolved,
 		},
+		{"section failed", failed, diagError("memory.max read failed")},
 	}
 
 	for _, tc := range testCases {

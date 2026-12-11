@@ -4,7 +4,7 @@
 /* eslint-disable max-lines */
 
 import React, {PureComponent, type JSX} from 'react';
-import {defineMessage, defineMessages, FormattedDate, FormattedMessage, FormattedList, injectIntl} from 'react-intl';
+import {defineMessage, defineMessages, FormattedDate, FormattedMessage, FormattedList} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -21,9 +21,10 @@ import {isPropertyFieldSyncedForAuthService} from 'mattermost-redux/utils/proper
 
 import {getPluginDisplayName} from 'selectors/plugins';
 
-import {AttributeCombobox} from 'components/property_fields/attribute_combobox';
+import {AttributeCombobox, getAttributeComboboxType} from 'components/property_fields/attribute_combobox';
 import {asGraphValueIds} from 'components/property_fields/graph';
 import GraphProfileAttribute from 'components/property_fields/graph/graph_profile_attribute';
+import {propertyFieldMessages} from 'components/property_fields/messages';
 import SettingItem from 'components/setting_item';
 import SettingItemMax from 'components/setting_item_max';
 import SettingPicture from 'components/setting_picture';
@@ -31,6 +32,7 @@ import Input from 'components/widgets/inputs/input/input';
 import LoadingWrapper from 'components/widgets/loading/loading_wrapper';
 
 import {AnnouncementBarMessages, AnnouncementBarTypes, AcceptedProfileImageTypes, Constants, ValidationErrors, ZIndex} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import {getUserPropertyFieldLabel} from 'utils/properties';
 import {validHttpUrl} from 'utils/url';
 import * as Utils from 'utils/utils';
@@ -1611,6 +1613,9 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
 
                     if (valueRefersToOptions(attribute)) {
                         const comboboxId = 'customProfileAttribute_' + attribute.id;
+                        const comboboxType = getAttributeComboboxType(attribute);
+                        const placeholderMessage = comboboxType === 'multiselect' ? propertyFieldMessages.selectOptions : propertyFieldMessages.selectOption;
+                        const placeholder = formatMessage(placeholderMessage);
 
                         inputs.push(
                             <AttributeCombobox
@@ -1619,12 +1624,9 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
                                 testId={comboboxId}
                                 label={getUserPropertyFieldLabel(attribute)}
                                 options={attribute.attrs?.options ?? []}
-                                placeholder={formatMessage({
-                                    id: 'user.settings.general.select',
-                                    defaultMessage: 'Select',
-                                })}
+                                placeholder={placeholder}
                                 zIndex={ZIndex.MENU}
-                                multiple={attribute.type === 'multiselect'}
+                                type={comboboxType}
                                 value={this.state.customAttributeValues[attribute.id]}
                                 onChange={(value) => this.updateComboboxAttribute(attribute.id, value)}
                             />,

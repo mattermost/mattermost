@@ -6,7 +6,7 @@ import type {DropResult, DragStart, BeforeCapture} from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import debounce from 'lodash/debounce';
 import React, {lazy} from 'react';
-import {FormattedMessage, injectIntl, type WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {SpringSystem} from 'rebound';
 import type {Spring} from 'rebound';
 
@@ -27,6 +27,8 @@ import SidebarCategory from 'components/sidebar/sidebar_category';
 
 import {findNextUnreadChannelId} from 'utils/channel_utils';
 import {Constants, DraggingStates, DraggingStateTypes, ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {isKeyPressed, cmdOrCtrlPressed} from 'utils/keyboard';
 import {mod} from 'utils/utils';
 
@@ -62,9 +64,6 @@ type Props = WrappedComponentProps & {
     onDragEnd: (result: DropResult) => void;
     markAllAsReadWithoutConfirm: boolean;
     markAllAsReadShortcutEnabled: boolean;
-
-    // When the product rail is on it shows Threads, so the list doesn't repeat it.
-    isProductRailShown: boolean;
 
     // The product rail is showing Boards and the team has none the user can see.
     showNoBoards: boolean;
@@ -589,7 +588,7 @@ export class SidebarList extends React.PureComponent<Props, State> {
 
             // NOTE: id attribute added to temporarily support the desktop app's at-mention DOM scraping of the old sidebar
             <>
-                {!this.props.isProductRailShown && <GlobalThreadsLink/>}
+                <GlobalThreadsLink/>
                 <DraftsLink/>
                 <RecapsLink/>
                 <div

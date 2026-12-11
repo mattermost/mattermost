@@ -16,6 +16,11 @@ export function getConfig(state: GlobalState): Partial<ClientConfig> {
     return state.entities.general.config;
 }
 
+// This window's color scheme, independent of whether the account syncs its theme.
+export function getSystemDarkMode(state: GlobalState): boolean {
+    return state.entities.general.systemDarkMode === true;
+}
+
 /**
  * Safely get value of a specific or known FeatureFlag
  */
@@ -23,8 +28,16 @@ export function getFeatureFlagValue(state: GlobalState, key: keyof FeatureFlags)
     return getConfig(state)?.[`FeatureFlag${key}` as keyof Partial<ClientConfig>];
 }
 
+// Mirrors the server's model.MinimumEnterpriseAdvancedLicense and
+// utils/license_utils isMinimumEnterpriseAdvancedLicense: the SKU must be
+// Enterprise Advanced or Entry, which shares its tier.
+function hasMinimumEnterpriseAdvancedLicense(state: GlobalState): boolean {
+    const sku = getLicense(state)?.SkuShortName;
+    return sku === General.SKUEnterpriseAdvanced || sku === General.SKUEntry;
+}
+
 export function isPostAttributesEnabled(state: GlobalState): boolean {
-    return getConfig(state).FeatureFlagPostAttributes === 'true';
+    return getConfig(state).FeatureFlagPostAttributes === 'true' && hasMinimumEnterpriseAdvancedLicense(state);
 }
 
 export function isProductRailEnabled(state: GlobalState): boolean {
@@ -100,6 +113,15 @@ export function isChannelPermissionPoliciesEnabled(state: GlobalState): boolean 
 export function isPolicySimulationEnabled(state: GlobalState): boolean {
     return isPermissionPoliciesEnabled(state) &&
         getConfig(state).FeatureFlagPolicySimulation === 'true';
+}
+
+/**
+ * Whether policies may use the channel permission actions
+ * (channel_read_access). The server rejects saving a policy that uses one
+ * while this is off, so the policy editors don't offer them.
+ */
+export function isChannelPermissionActionsEnabled(state: GlobalState): boolean {
+    return getConfig(state).FeatureFlagChannelPermissionActions === 'true';
 }
 
 export type PasswordConfig = {

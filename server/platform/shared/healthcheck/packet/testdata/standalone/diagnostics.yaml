@@ -33,6 +33,7 @@ server:
   go_memory_limit_mb: 6500 # Go runtime memory limit in MB; omitted when no limit is set
   open_file_descriptors: 120 # current open FDs for this process
   max_file_descriptors: 65536 # system limit (ulimit -n)
+  running_as_root: false # effective UID is 0; omitted on Windows
   # Software
   version: 11.0.4
   build_hash: 0123456789abcdef0123456789abcdef01234567
@@ -59,6 +60,11 @@ database:
   replica_connections_closed_max_idle: 0 # cumulative across all replicas
   replica_connections_closed_max_lifetime: 0 # cumulative across all replicas
   replicas_online: 0
+  posts_dead_tuples: 120000
+  posts_estimated_rows: 184201
+  posts_vacuum_in_progress: false
+  posts_last_vacuum: 2026-09-10T10:00:00Z
+  posts_last_autovacuum: 2026-09-01T10:00:00Z
 file_store:
   file_status: OK
   file_driver: local

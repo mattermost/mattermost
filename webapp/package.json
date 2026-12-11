@@ -12,7 +12,6 @@
     "run": "node scripts/run.mjs",
     "dev-server": "node scripts/dev-server.mjs",
     "test": "npm run test --workspaces --if-present",
-    "test:updatesnapshot": "npm run test:updatesnapshot --workspaces --if-present",
     "test-ci": "npm run test-ci --workspaces --if-present",
     "check": "npm run check --workspaces --if-present",
     "fix": "npm run fix --workspaces --if-present",
@@ -24,39 +23,40 @@
     "check-external-links": "node scripts/check-external-links.mjs"
   },
   "dependencies": {
-    "@mattermost/compass-icons": "0.1.64",
-    "@mattermost/compass-ui": "0.1.0-alpha.26",
+    "@mattermost/compass-icons": "0.1.67",
+    "@mattermost/compass-ui": "0.1.0-alpha.37",
+    "@typescript/native": "npm:typescript@7.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-intl": "7.1.14",
-    "typescript": "5.9.3"
+    "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "devDependencies": {
-    "@babel/core": "7.28.5",
-    "@babel/preset-env": "7.29.2",
-    "@babel/preset-react": "7.28.5",
-    "@babel/preset-typescript": "7.28.5",
-    "@formatjs/cli": "6.7.4",
-    "@types/node": "24.19.2",
-    "@types/react": "19.3.0",
+    "@babel/core": "7.29.16",
+    "@babel/preset-env": "7.29.14",
+    "@babel/preset-react": "7.29.7",
+    "@babel/preset-typescript": "7.29.16",
+    "@formatjs/cli": "6.8.8",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "babel-loader": "9.1.2",
-    "babel-plugin-formatjs": "10.5.1",
+    "babel-loader": "9.2.1",
+    "babel-plugin-formatjs": "10.5.41",
     "blessed": "0.1.81",
-    "chalk": "5.3.0",
-    "concurrently": "9.0.1",
+    "chalk": "5.6.2",
+    "concurrently": "9.2.5",
     "cross-env": "7.0.3",
-    "css-loader": "6.7.3",
+    "css-loader": "6.11.0",
     "eslint": "9.39.5",
-    "mini-css-extract-plugin": "2.7.5",
+    "mini-css-extract-plugin": "2.10.2",
     "patch-package": "8.0.1",
-    "sass": "1.80.5",
-    "sass-loader": "16.0.2",
-    "strip-ansi": "7.1.0",
+    "sass": "1.108.2",
+    "sass-loader": "16.0.8",
+    "strip-ansi": "7.2.0",
     "style-loader": "4.0.0",
-    "webpack": "5.106.2",
+    "webpack": "5.113.0",
     "webpack-cli": "6.0.1",
-    "webpack-dev-server": "5.2.2"
+    "webpack-dev-server": "5.2.7"
   },
   "overrides": {
     "@giphy/react-components": {
@@ -78,6 +78,9 @@
     "react-is": "19.3.1",
     "redux-persist": {
       "redux": "5.0.1"
+    },
+    "react-intl": {
+      "typescript": "$typescript"
     },
     "ajv@>=7.0.0-alpha.0 <8.18.0": "8.20.0",
     "bn.js@>=5.0.0 <5.2.3": "5.2.3",

@@ -117,13 +117,10 @@ describe('SendPostOptions', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Schedule message'}));
     }
 
-    // Only the modal relies on the click reaching the list that wraps the menu items
-    function expectMenuOpenedAsModal(rendersAsModal: boolean) {
-        if (rendersAsModal) {
-            expect(menuModal()).toBeVisible();
-        } else {
-            expect(menuModal()).toBeNull();
-        }
+    // A compass menu opens as a popover on a phone as well, never as a modal.
+    function expectMenuOpenedAsPopover() {
+        expect(menuModal()).toBeNull();
+        expect(screen.getByRole('menu')).toBeVisible();
     }
 
     // Flush the menu's close animation so deferred click handlers run in desktop view
@@ -134,14 +131,14 @@ describe('SendPostOptions', () => {
     }
 
     describe.each([
-        ['mobile view', WindowSizes.MOBILE_VIEW, true],
-        ['desktop view', WindowSizes.DESKTOP_VIEW, false],
-    ])('%s', (_name, windowSize, rendersAsModal) => {
+        ['mobile view', WindowSizes.MOBILE_VIEW],
+        ['desktop view', WindowSizes.DESKTOP_VIEW],
+    ])('%s', (_name, windowSize) => {
         it('schedules the message once and closes the menu when a preset time is selected', () => {
             renderComponent(stateForView(windowSize));
 
             openMenu();
-            expectMenuOpenedAsModal(rendersAsModal);
+            expectMenuOpenedAsPopover();
             expect(screen.getByTestId('scheduling_time_tomorrow_9_am')).toBeVisible();
 
             fireEvent.click(screen.getByTestId('scheduling_time_tomorrow_9_am'));
@@ -167,7 +164,7 @@ describe('SendPostOptions', () => {
             renderComponent(stateForView(windowSize, myPreferences));
 
             openMenu();
-            expectMenuOpenedAsModal(rendersAsModal);
+            expectMenuOpenedAsPopover();
 
             fireEvent.click(screen.getByTestId('recently_used_custom_time'));
             runPendingTimers();
@@ -181,7 +178,7 @@ describe('SendPostOptions', () => {
             renderComponent(stateForView(windowSize));
 
             openMenu();
-            expectMenuOpenedAsModal(rendersAsModal);
+            expectMenuOpenedAsPopover();
 
             fireEvent.click(screen.getByText('Choose a custom time'));
             runPendingTimers();
@@ -190,6 +187,40 @@ describe('SendPostOptions', () => {
             expect(menuModal()).toBeNull();
             expect(screen.getByRole('heading', {name: 'Schedule message'})).toBeVisible();
             expect(onSelect).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('custom time modal', () => {
+        async function scheduleFromCustomTimeModal() {
+            openMenu();
+            fireEvent.click(screen.getByText('Choose a custom time'));
+            runPendingTimers();
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', {name: 'Schedule'}));
+            });
+        }
+
+        it('stays open and shows the error when scheduling fails', async () => {
+            onSelect.mockResolvedValue({error: 'Invalid scheduled at time.'});
+            renderComponent(stateForView(WindowSizes.DESKTOP_VIEW));
+
+            await scheduleFromCustomTimeModal();
+
+            expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({scheduled_at: tomorrowAt9am}));
+            expect(screen.getByText('Invalid scheduled at time.')).toBeVisible();
+            expect(screen.getByRole('heading', {name: 'Schedule message'})).toBeVisible();
+        });
+
+        it('closes when scheduling succeeds', async () => {
+            onSelect.mockResolvedValue({});
+            renderComponent(stateForView(WindowSizes.DESKTOP_VIEW));
+
+            await scheduleFromCustomTimeModal();
+            runPendingTimers();
+
+            expect(onSelect).toHaveBeenCalledTimes(1);
+            expect(screen.queryByRole('heading', {name: 'Schedule message'})).not.toBeInTheDocument();
         });
     });
 
@@ -215,5 +246,57 @@ describe('SendPostOptions', () => {
         openMenu();
 
         expect(menuModal()).toBeNull();
+    });
+
+    describe('blocked reason', () => {
+        const reason = 'Messages with attributes can’t be scheduled';
+
+        // The tooltip opens on focus of its trigger: the wrapper when there is a reason,
+        // the button itself otherwise
+        async function showTooltip(trigger: HTMLElement) {
+            await act(async () => {
+                fireEvent.focus(trigger);
+            });
+            runPendingTimers();
+        }
+
+        it('disables the chevron and shows the reason as its tooltip', async () => {
+            renderComponent(stateForView(WindowSizes.DESKTOP_VIEW), {blockedReason: reason});
+
+            expect(screen.getByRole('button', {name: 'Schedule message'})).toBeDisabled();
+
+            await showTooltip(screen.getByRole('button', {name: 'Schedule message'}).parentElement!);
+
+            expect(await screen.findByText(reason)).toBeVisible();
+        });
+
+        it('does not open the menu', () => {
+            renderComponent(stateForView(WindowSizes.MOBILE_VIEW), {blockedReason: reason});
+
+            openMenu();
+
+            expect(menuModal()).toBeNull();
+        });
+
+        it('leaves the chevron enabled and shows the usual tooltip without a reason', async () => {
+            renderComponent(stateForView(WindowSizes.DESKTOP_VIEW));
+
+            expect(screen.getByRole('button', {name: 'Schedule message'})).toBeEnabled();
+
+            await showTooltip(screen.getByRole('button', {name: 'Schedule message'}));
+
+            expect(await screen.findByRole('tooltip')).toHaveTextContent('Schedule message');
+            expect(screen.queryByText(reason)).not.toBeInTheDocument();
+        });
+
+        it('keeps the disabled chevron without a tooltip when only `disabled` is set', async () => {
+            renderComponent(stateForView(WindowSizes.DESKTOP_VIEW), {disabled: true});
+
+            expect(screen.getByRole('button', {name: 'Schedule message'})).toBeDisabled();
+
+            await showTooltip(screen.getByRole('button', {name: 'Schedule message'}));
+
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        });
     });
 });

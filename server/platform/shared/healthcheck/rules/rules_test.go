@@ -41,7 +41,11 @@ func TestBuiltinRegistry(t *testing.T) {
 		"SAML_ENCRYPT_OFF",
 		"SAML_ID_IS_EMAIL",
 		"SAML_ID_MUTABLE",
+		"INTUNE_SAML_NO_ID_ATTRIBUTE",
+		"INTUNE_SAML_ID_NOT_OBJECT_ID",
+		"INTUNE_LDAP_ID_NOT_AAD_OBJECT_ID",
 		"SESSION_EXTEND_OFF",
+		"OPEN_SIGNUP_UNVERIFIED",
 
 		// cluster
 		"CLUSTER_GOSSIP_UNENCRYPTED",
@@ -49,7 +53,12 @@ func TestBuiltinRegistry(t *testing.T) {
 		"CLUSTER_SINGLE_NODE",
 		"CLUSTER_BAD_ADVERTISE",
 		"CLUSTER_CONFIG_WRITABLE",
+		"CLUSTER_NOT_ENABLED",
+		"CLUSTER_NOT_ENABLED_AT_SCALE",
+		"CLUSTER_NO_NAME",
+		"CLUSTER_NOT_LICENSED",
 		"CLUSTER_VERSION_SKEW",
+		"CLUSTER_CONFIG_DRIFT",
 		"NODE_NOT_RESPONDING",
 
 		// compliance
@@ -61,7 +70,9 @@ func TestBuiltinRegistry(t *testing.T) {
 		// database
 		"DB_HA_FAILOVER_STORM_RISK",
 		"DB_POSTGRES_UNSUPPORTED",
+		"DB_MYSQL_UNSUPPORTED",
 		"DB_POOL_SATURATED",
+		"DB_POSTS_DEAD_TUPLES",
 		"DB_REPLICA_UNUSED",
 		"DB_NO_READ_REPLICA",
 		"DB_NO_SEARCH_REPLICA",
@@ -85,6 +96,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		// notifications
 		"PUSH_ID_ONLY",
 		"MAX_NOTIFICATIONS_PER_CHANNEL",
+		"SMTP_NOT_CONFIGURED",
 		"SMTP_UNREACHABLE",
 		"PUSH_EMPTY_URL",
 		"PUSH_BAD_SCHEME",
@@ -92,6 +104,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		"PUSH_PROXY_UNREACHABLE",
 
 		// platform
+		"DEVELOPER_MODE_ON",
 		"FILESTORE_LOCAL_IN_CLUSTER",
 		"FILESTORE_S3_NO_BUCKET",
 		"FILESTORE_S3_SSL_OFF",
@@ -110,14 +123,18 @@ func TestBuiltinRegistry(t *testing.T) {
 		"NODE_HOST_LOAD_HIGH",
 		"LOG_DEBUG_PROD",
 		"LOG_FILE_OFF",
+		"LOG_WEBHOOK_PAYLOADS",
 		"METRICS_OFF",
 		"PLUGINS_OFF",
 		"PLUGIN_HEALTH_OFF",
 		"PLUGIN_NOT_RUNNING",
+		"PROCESS_RUNS_AS_ROOT",
 		"RATELIMIT_OFF_LARGE",
 		"RATELIMIT_STORE_SMALL",
 		"SITE_URL_EMPTY",
 		"SITE_URL_HTTP",
+		"TESTING_MODE_ON",
+		"TLS_VERIFY_OUTGOING_OFF",
 
 		// search
 		"ES_LOCALHOST_URL",
@@ -129,6 +146,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		"ES_LIVE_BATCH_TOO_HIGH",
 		"ES_VERSION_UNSUPPORTED",
 		"ES_MISSING_ICU",
+		"ES_CJK_PLUGINS_MISSING",
 		"ES_SKIP_TLS_VERIFY",
 
 		// version
@@ -148,6 +166,9 @@ func TestBuiltinRulesOnCloud(t *testing.T) {
 	}
 
 	assert.ElementsMatch(t, []string{
+		"INTUNE_LDAP_ID_NOT_AAD_OBJECT_ID",
+		"INTUNE_SAML_ID_NOT_OBJECT_ID",
+		"INTUNE_SAML_NO_ID_ATTRIBUTE",
 		"LDAP_ID_IS_EMAIL",
 		"LDAP_PORT_PLAIN_MISMATCH",
 		"LDAP_PORT_TLS_MISMATCH",
@@ -217,7 +238,7 @@ func TestNodeNotRespondingSuppressesNodeUnknowns(t *testing.T) {
 
 	store := healthcheck.NewMemoryStore()
 	reconciler := healthcheck.NewReconciler(healthcheck.ReconcilerOpts{Store: store, Now: func() time.Time { return now }})
-	_, err := reconciler.Reconcile(evaluations)
+	_, err := reconciler.Reconcile(evaluations, s.Hostnames())
 	require.NoError(t, err)
 
 	findings, err := store.List(model.HealthFindingFilter{Muted: model.MutedIncluded})
