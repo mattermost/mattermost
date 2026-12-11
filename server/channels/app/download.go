@@ -5,6 +5,7 @@ package app
 
 import (
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"time"
@@ -60,8 +61,6 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File
 		}
 	}()
 
-	// Retrying would only download the same oversized response again.
-	tooLarge := false
 	retryErr := utils.ProgressiveRetry(func() error {
 		if err := file.Truncate(0); err != nil {
 			return errors.Wrap(err, "failed to reset download file")
@@ -76,20 +75,23 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File
 		}
 		defer resp.Body.Close()
 
-		if !(resp.StatusCode >= 200 && resp.StatusCode < 300) {
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			_, _ = io.Copy(io.Discard, resp.Body)
-			return errors.Errorf("failed to fetch from %s", downloadURL)
+			statusErr := errors.Errorf("failed to fetch from %s: status %d", downloadURL, resp.StatusCode)
+			if isPermanentDownloadStatus(resp.StatusCode) {
+				return utils.Permanent(statusErr)
+			}
+			return statusErr
 		}
 
+		// Retrying would only download the same oversized response again.
 		if resp.ContentLength > maxBytes {
-			tooLarge = true
-			return nil
+			return utils.Permanent(ErrDownloadTooLarge)
 		}
 
 		_, err = io.Copy(file, utils.NewLimitedReaderWithError(resp.Body, maxBytes))
 		if errors.Is(err, utils.ErrSizeLimitExceeded) {
-			tooLarge = true
-			return nil
+			return utils.Permanent(ErrDownloadTooLarge)
 		}
 		if err != nil {
 			return errors.Wrapf(err, "failed to download from %s", downloadURL)
@@ -98,10 +100,7 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File
 		return nil
 	})
 	if retryErr != nil {
-		return nil, nil, errors.Wrap(retryErr, "download failed after multiple retries.")
-	}
-	if tooLarge {
-		return nil, nil, ErrDownloadTooLarge
+		return nil, nil, errors.Wrap(retryErr, "download failed")
 	}
 
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
@@ -109,4 +108,14 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File
 	}
 
 	return file, cleanup, nil
+}
+
+// isPermanentDownloadStatus reports whether a download that failed with statusCode
+// would fail again if retried: a client error other than a timeout or rate limit.
+func isPermanentDownloadStatus(statusCode int) bool {
+	switch statusCode {
+	case http.StatusRequestTimeout, http.StatusTooManyRequests:
+		return false
+	}
+	return statusCode >= 400 && statusCode < 500
 }
