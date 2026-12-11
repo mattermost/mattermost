@@ -5033,4 +5033,32 @@ func TestAccessEvaluation(t *testing.T) {
 		require.True(t, isMember)
 		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
 	})
+
+	t.Run("scoped session denial cannot be delegated via grantable ABAC policy", func(t *testing.T) {
+		mockACS := withMockACS(t)
+
+		scopedSession := mintScoped(t, th, th.BasicUser.Id, &model.SessionScope{
+			Permissions:       []string{model.PermissionReadChannel.Id},
+			Resources:         model.SessionScopeResources{ChannelIDs: []string{th.BasicChannel.Id}},
+			CreatedByPluginID: scopeTestPluginID,
+		})
+		rctx := th.Context.WithSession(scopedSession).WithSubject(userSubject)
+
+		sysDecision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{
+			Action: model.PermissionCreateBot.Id,
+		})
+		require.NoError(t, err)
+		require.False(t, sysDecision.Decision)
+		require.False(t, sysDecision.IsNoPolicy())
+
+		chanDecision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{
+			Resource: model.Resource{ID: th.BasicChannel.Id},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.NoError(t, err)
+		require.False(t, chanDecision.Decision)
+		require.False(t, chanDecision.IsNoPolicy())
+
+		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+	})
 }

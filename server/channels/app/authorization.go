@@ -634,8 +634,10 @@ func (a *App) evaluateRBAC(rctx request.CTX, req model.AccessRequest) (model.Acc
 		return d, nil
 	}
 
-	if entry, ok := model.ActionForPermission(req.Action); ok && entry.Grantable && req.Action != model.PermissionManageSystem.Id {
-		return model.NewNoPolicyAccessDecision().WithMembership(d), nil
+	if !rctx.Session().IsScoped() {
+		if entry, ok := model.ActionForPermission(req.Action); ok && entry.Grantable && req.Action != model.PermissionManageSystem.Id {
+			return model.NewNoPolicyAccessDecision().WithMembership(d), nil
+		}
 	}
 
 	return d, nil
