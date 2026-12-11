@@ -3569,7 +3569,10 @@
         credential must be one of the user's passkeys as they are now.
         `app.passkey.counter_regressed.app_error` means the authenticator's
         signature counter went backwards, which can indicate a cloned authenticator;
-        the check is refused. A counter that stays at 0 is accepted, as synced
+        the check is refused. The same error is returned when another sign-in
+        recorded a use of this passkey first; the ticket is then already spent, so
+        beginning again gives `app.passkey.ticket_invalid.app_error` and the client
+        needs a new ticket. A counter that stays at 0 is accepted, as synced
         passkeys do not count.
 
 
