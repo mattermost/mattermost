@@ -647,7 +647,7 @@ const AdvancedTextEditor = ({
     // Preview only hides the rich-text tip; it stays in the path so burn does not sneak in.
     const plusTourEligible = !agentMode && showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip;
     const wysiwygTourEligible = !agentMode && showPlus && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
-    const burnTourEligible = !agentMode && !rootId && !isInEditMode && burnOnReadFeatureEnabled && burnOnReadAllowedByPolicy;
+    const burnTourEligible = !agentMode && !rootId && !isInEditMode && !showSendTutorialTip && burnOnReadFeatureEnabled && burnOnReadAllowedByPolicy;
     const composerTourSequence = useMemo(() => resolveComposerTourSequence({
         plusEligible: plusTourEligible,
         wysiwygEligible: wysiwygTourEligible,

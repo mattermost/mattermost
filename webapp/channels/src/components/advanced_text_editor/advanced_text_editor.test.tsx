@@ -2743,6 +2743,51 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
         });
 
+        it('holds the burn-on-read tour while the Send Message onboarding tip is active', () => {
+            const sendTipActive = mergeObjects(chromeState, {
+                entities: {
+                    general: {
+                        config: {
+                            EnableTutorial: 'true',
+                        },
+                    },
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.WYSIWYG_EDITOR,
+                                user_id: currentUserId,
+                                value: 'true',
+                            },
+                            [`tutorial_step--${currentUserId}`]: {
+                                category: 'tutorial_step',
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '3',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                sendTipActive,
+            );
+
+            expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
+            const burnControl = document.querySelector('.BurnOnReadControl');
+            expect(burnControl).toBeInTheDocument();
+            expect(within(burnControl as HTMLElement).queryByTestId('pulsating_dot')).not.toBeInTheDocument();
+        });
+
         it('keeps Previous on burn after Next advances through the series', async () => {
             const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
                 dispatch({
