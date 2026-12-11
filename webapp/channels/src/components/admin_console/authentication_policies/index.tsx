@@ -4,6 +4,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {AdminConsoleHeader} from '@mattermost/compass-ui/components/admin-console-header';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AuthenticationPolicy, SessionPolicy} from '@mattermost/types/authentication_policies';
 import type {ClientLicense} from '@mattermost/types/config';
 
@@ -17,6 +19,8 @@ import {getSiteURL} from 'utils/url';
 import AuthenticationPoliciesList from './authentication_policies_list';
 import AuthenticationPolicyEditor from './authentication_policy_editor';
 import EmergencyAccessEditor from './emergency_access_editor';
+
+import './auth_console.scss';
 
 type PageProps = {
     license?: ClientLicense;
@@ -70,12 +74,14 @@ export default function AuthenticationPoliciesPage({license, isCurrentUserSystem
         setView({mode: 'list'});
     }, []);
 
+    const banner = <ConfigDriftBanner/>;
+
     return (
         <div className='wrapper--fixed'>
-            <ConfigDriftBanner/>
             {view.mode === 'list' && (
                 <AuthenticationPoliciesList
                     licensed={licensed}
+                    banner={banner}
                     onCreatePolicy={handleCreate}
                     onEditPolicy={handleEdit}
                 />
@@ -86,29 +92,20 @@ export default function AuthenticationPoliciesPage({license, isCurrentUserSystem
                     sessionPolicies={sessionPolicies}
                     licensed={licensed}
                     enterpriseAdvanced={enterpriseAdvanced}
+                    banner={banner}
                     onSaved={backToList}
                     onCancel={backToList}
                 />
             )}
             {view.mode === 'emergency' && (
-                <div>
-                    <button
-                        type='button'
-                        className='btn btn-link'
-                        onClick={backToList}
-                    >
-                        <FormattedMessage
-                            id='admin.emergency_access.back_to_policies'
-                            defaultMessage='Back to Authentication Policies'
-                        />
-                    </button>
-                    <EmergencyAccessEditor
-                        policy={view.policy}
-                        isSystemAdmin={Boolean(isCurrentUserSystemAdmin)}
-                        siteUrl={getSiteURL()}
-                        onSaved={backToList}
-                    />
-                </div>
+                <EmergencyAccessEditor
+                    policy={view.policy}
+                    isSystemAdmin={Boolean(isCurrentUserSystemAdmin)}
+                    siteUrl={getSiteURL()}
+                    banner={banner}
+                    onBack={backToList}
+                    onSaved={backToList}
+                />
             )}
         </div>
     );
@@ -133,25 +130,48 @@ export function EmergencyAccessPage({isCurrentUserSystemAdmin}: {isCurrentUserSy
             });
     }, []);
 
-    return (
-        <div className='wrapper--fixed'>
-            <ConfigDriftBanner/>
-            {error && (
-                <div
-                    role='alert'
-                    className='alert alert-danger'
-                >
-                    {error}
-                </div>
-            )}
-            {policy && (
+    if (policy) {
+        return (
+            <div className='wrapper--fixed'>
                 <EmergencyAccessEditor
                     policy={policy}
                     isSystemAdmin={Boolean(isCurrentUserSystemAdmin)}
                     siteUrl={getSiteURL()}
+                    banner={<ConfigDriftBanner/>}
                     onSaved={setPolicy}
                 />
-            )}
+            </div>
+        );
+    }
+
+    return (
+        <div className='wrapper--fixed'>
+            <div className='AuthConsolePage'>
+                <AdminConsoleHeader
+                    title={
+                        <FormattedMessage
+                            id='admin.emergency_access.title'
+                            defaultMessage='Emergency access'
+                        />
+                    }
+                />
+                <div className='AuthConsolePage__content'>
+                    <ConfigDriftBanner/>
+                    {error && (
+                        <SectionNotice
+                            role='alert'
+                            type='danger'
+                            title={
+                                <FormattedMessage
+                                    id='admin.emergency_access.error_title'
+                                    defaultMessage='Error'
+                                />
+                            }
+                            description={error}
+                        />
+                    )}
+                </div>
+            </div>
         </div>
     );
 }

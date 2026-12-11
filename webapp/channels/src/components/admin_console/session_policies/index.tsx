@@ -40,12 +40,14 @@ export default function SessionPoliciesPage({license}: PageProps) {
         setView({mode: 'list'});
     }, []);
 
+    const banner = <ConfigDriftBanner/>;
+
     return (
         <div className='wrapper--fixed'>
-            <ConfigDriftBanner/>
             {view.mode === 'list' ? (
                 <SessionPoliciesList
                     licensed={licensed}
+                    banner={banner}
                     onCreatePolicy={handleCreate}
                     onEditPolicy={handleEdit}
                 />
@@ -53,6 +55,7 @@ export default function SessionPoliciesPage({license}: PageProps) {
                 <SessionPolicyEditor
                     policy={view.mode === 'edit' ? view.policy : undefined}
                     licensed={licensed}
+                    banner={banner}
                     onSaved={backToList}
                     onCancel={backToList}
                 />

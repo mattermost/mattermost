@@ -4,9 +4,13 @@
 import React, {useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
+import {Switch} from '@mattermost/compass-ui/components/switch';
 import type {CopiedSettingsStatus, IdTokenCheckStats} from '@mattermost/types/authentication_policies';
 
 import {Client4} from 'mattermost-redux/client';
+
+import '../authentication_policies/auth_console.scss';
 
 export function ConfigDriftBanner() {
     const [status, setStatus] = useState<CopiedSettingsStatus | null>(null);
@@ -20,14 +24,23 @@ export function ConfigDriftBanner() {
     }
 
     return (
-        <div
-            role='alert'
-            className='alert alert-warning'
-        >
-            <FormattedMessage
-                id='admin.config_drift.banner'
-                defaultMessage='Config file differs from database-managed authentication settings for: {keys}'
-                values={{keys: status.drifted_keys.join(', ')}}
+        <div className='AuthConsoleBannerWrap'>
+            <SectionNotice
+                role='alert'
+                type='warning'
+                title={
+                    <FormattedMessage
+                        id='admin.config_drift.title'
+                        defaultMessage='Config file differs from database-managed settings'
+                    />
+                }
+                description={
+                    <FormattedMessage
+                        id='admin.config_drift.banner'
+                        defaultMessage='Config file differs from database-managed authentication settings for: {keys}'
+                        values={{keys: status.drifted_keys.join(', ')}}
+                    />
+                }
             />
         </div>
     );
@@ -45,14 +58,23 @@ export function OidcIdTokenWarningBanner() {
     }
 
     return (
-        <div
-            role='alert'
-            className='alert alert-warning'
-        >
-            <FormattedMessage
-                id='admin.oidc.id_token_warning_banner'
-                defaultMessage='OpenID Connect ID-token verification warnings: {failed} failed, {unverifiable} unverifiable.'
-                values={{failed: stats.failed, unverifiable: stats.unverifiable}}
+        <div className='AuthConsoleBannerWrap'>
+            <SectionNotice
+                role='alert'
+                type='warning'
+                title={
+                    <FormattedMessage
+                        id='admin.oidc.id_token_warning_title'
+                        defaultMessage='OpenID Connect ID-token verification warnings'
+                    />
+                }
+                description={
+                    <FormattedMessage
+                        id='admin.oidc.id_token_warning_banner'
+                        defaultMessage='OpenID Connect ID-token verification warnings: {failed} failed, {unverifiable} unverifiable.'
+                        values={{failed: stats.failed, unverifiable: stats.unverifiable}}
+                    />
+                }
             />
         </div>
     );
@@ -66,17 +88,16 @@ type AskMfaProps = {
 
 export function AskMfaAfterSsoToggle({value, envOverridden = false, onChange}: AskMfaProps) {
     return (
-        <label>
-            <input
-                type='checkbox'
-                checked={value}
-                disabled={envOverridden}
-                onChange={(e) => onChange(e.target.checked)}
-            />
+        <Switch
+            size='small'
+            checked={value}
+            disabled={envOverridden}
+            onChange={(e) => onChange(e.target.checked)}
+        >
             <FormattedMessage
                 id='admin.mfa.ask_after_sso'
                 defaultMessage='Also ask after a single sign-on sign-in'
             />
-        </label>
+        </Switch>
     );
 }
