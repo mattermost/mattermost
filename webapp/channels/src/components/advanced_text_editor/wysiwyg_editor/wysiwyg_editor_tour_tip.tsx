@@ -36,7 +36,7 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
     const hasSeenTip = useSelector(hasSeenWysiwygEditorTourTip);
-    const [showTourTip, setShowTourTip] = useState(false);
+    const [showTourTip, setShowTourTip] = useState(Boolean(series?.startOpen));
     const overlayPunchOut = useMeasurePunchouts([anchorId], [anchorId]);
     const singleTip = series?.singleTip ?? true;
 
@@ -82,11 +82,12 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
     const handleNext = useCallback((e: React.MouseEvent) => {
         // Mid-series Next continues without enabling rich text; last/single keeps Try it out.
         if (!singleTip && !series?.isLastStep) {
+            series?.onAdvance?.();
             handleDismiss(e);
             return;
         }
         handleTryItOut(e);
-    }, [handleDismiss, handleTryItOut, series?.isLastStep, singleTip]);
+    }, [handleDismiss, handleTryItOut, series, singleTip]);
 
     if (hasSeenTip) {
         return null;
