@@ -669,15 +669,6 @@
         "Directory": null,
         "RetentionDays": null
     },
-    "WranglerSettings": {
-        "PermittedWranglerRoles": null,
-        "AllowedEmailDomain": null,
-        "MoveThreadMaxCount": null,
-        "MoveThreadToAnotherTeamEnable": null,
-        "MoveThreadFromPrivateChannelEnable": null,
-        "MoveThreadFromDirectMessageChannelEnable": null,
-        "MoveThreadFromGroupMessageChannelEnable": null
-    },
     "ConnectedWorkspacesSettings": {
         "EnableSharedChannels": null,
         "EnableRemoteClusterService": null,
@@ -735,7 +726,6 @@
         "EnableSyncAllUsersForRemoteCluster": false,
         "AppsEnabled": false,
         "NormalizeLdapDNs": false,
-        "MoveThreadsEnabled": false,
         "NotificationMonitoring": false,
         "AttributeValueMasking": false,
         "PermissionPolicies": false,
@@ -780,6 +770,7 @@
         "Passkeys": false,
         "OpenIdAttributeSync": false,
         "SamlResponseXMLLimits": false,
-        "WebSocketFrameLimits": false
+        "WebSocketFrameLimits": false,
+        "ContentTypeHeaderLimit": false
     }
 }

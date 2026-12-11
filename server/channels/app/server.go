@@ -1065,6 +1065,10 @@ func (s *Server) maximumURLLength() int {
 	return *s.platform.Config().ServiceSettings.MaximumURLLength
 }
 
+func (s *Server) contentTypeHeaderLimitEnabled() bool {
+	return s.platform.Config().FeatureFlags.ContentTypeHeaderLimit
+}
+
 func (s *Server) renderURLTooLong(w http.ResponseWriter, r *http.Request) {
 	if metrics := s.platform.Metrics(); metrics != nil {
 		metrics.IncrementHTTPRequest()
@@ -1100,6 +1104,26 @@ func limitURLLength(maxURLLength func() int, tooLong http.HandlerFunc, next http
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if maxLength := maxURLLength(); len(r.RequestURI) > maxLength || len(r.Host) > maxLength {
 			tooLong(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// maxContentTypeHeaderBytes caps the Content-Type header well above any legitimate value
+// (a multipart boundary is at most a few hundred bytes) while staying far below the size an
+// attacker needs to amplify memory in mime.ParseMediaType, which allocates a nested map for
+// every distinct RFC 2231 starred parameter.
+const maxContentTypeHeaderBytes = 8 * 1024
+
+// limitContentTypeLength rejects an over-length Content-Type header before next runs. Form
+// parsing (r.ParseForm/r.FormValue) feeds this header to mime.ParseMediaType, so an
+// unauthenticated request to a sessionless endpoint that parses a form (such as the OAuth
+// token and SAML login endpoints) can otherwise exhaust server memory.
+func limitContentTypeLength(enabled func() bool, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(r.Header.Get("Content-Type")) > maxContentTypeHeaderBytes && enabled() {
+			http.Error(w, http.StatusText(http.StatusRequestHeaderFieldsTooLarge), http.StatusRequestHeaderFieldsTooLarge)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -1250,6 +1274,7 @@ func (s *Server) Start() error {
 	case model.ServiceEnvironmentDev:
 	}
 
+	handler = limitContentTypeLength(s.contentTypeHeaderLimitEnabled, handler)
 	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
 
 	if allowedOrigins := *s.platform.Config().ServiceSettings.AllowCorsFrom; allowedOrigins != "" {

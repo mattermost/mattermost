@@ -4080,16 +4080,6 @@ func (c *Client4) GetPostsBefore(ctx context.Context, channelId, postId string, 
 	return DecodeJSONFromResponse[*PostList](r)
 }
 
-// MoveThread moves a thread based on provided post id, and channel id string.
-func (c *Client4) MoveThread(ctx context.Context, postId string, params *MoveThreadParams) (*Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.postRoute(postId).Join("move"), params)
-	if err != nil {
-		return BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return BuildResponse(r), nil
-}
-
 // GetPostsAroundLastUnread gets a list of posts around last unread post by a user in a channel.
 func (c *Client4) GetPostsAroundLastUnread(ctx context.Context, userId, channelId string, limitBefore, limitAfter int, collapsedThreads bool) (*PostList, *Response, error) {
 	values := url.Values{}
