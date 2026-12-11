@@ -1305,6 +1305,82 @@ describe('postsInChannel', () => {
             expect(nextState).toBe(state);
         });
 
+        it('should place a new post that is older than recent posts by create_at', () => {
+            const state = deepFreeze({
+                channel1: [
+                    {order: ['post4', 'post2', 'post1'], recent: true},
+                ],
+            });
+
+            const post3 = {id: 'post3', channel_id: 'channel1', create_at: 3};
+            const nextState = reducers.postsInChannel(state, {
+                type: PostTypes.RECEIVED_NEW_POST,
+                data: post3,
+            }, {}, toPostsRecord({post1: {create_at: 1}, post2: {create_at: 2}, post3, post4: {create_at: 4}}));
+
+            expect(nextState).toEqual({
+                channel1: [
+                    {order: ['post4', 'post3', 'post2', 'post1'], recent: true},
+                ],
+            });
+        });
+
+        it('should keep pending posts above a new post that is older than recent posts', () => {
+            const state = deepFreeze({
+                channel1: [
+                    {order: ['pending', 'post4', 'post2'], recent: true},
+                ],
+            });
+
+            const post3 = {id: 'post3', channel_id: 'channel1', create_at: 3};
+            const nextState = reducers.postsInChannel(state, {
+                type: PostTypes.RECEIVED_NEW_POST,
+                data: post3,
+            }, {}, toPostsRecord({pending: {id: 'pending', pending_post_id: 'pending', create_at: 5}, post2: {create_at: 2}, post3, post4: {create_at: 4}}));
+
+            expect(nextState).toEqual({
+                channel1: [
+                    {order: ['pending', 'post4', 'post3', 'post2'], recent: true},
+                ],
+            });
+        });
+
+        it('should not store a new post that is older than all loaded posts when older posts have not been loaded', () => {
+            const state = deepFreeze({
+                channel1: [
+                    {order: ['post3', 'post2'], recent: true},
+                ],
+            });
+
+            const post1 = {id: 'post1', channel_id: 'channel1', create_at: 1};
+            const nextState = reducers.postsInChannel(state, {
+                type: PostTypes.RECEIVED_NEW_POST,
+                data: post1,
+            }, {}, toPostsRecord({post1, post2: {create_at: 2}, post3: {create_at: 3}}));
+
+            expect(nextState).toBe(state);
+        });
+
+        it('should store a new post that is older than all loaded posts at the end when the oldest posts are loaded', () => {
+            const state = deepFreeze({
+                channel1: [
+                    {order: ['post3', 'post2'], recent: true, oldest: true},
+                ],
+            });
+
+            const post1 = {id: 'post1', channel_id: 'channel1', create_at: 1};
+            const nextState = reducers.postsInChannel(state, {
+                type: PostTypes.RECEIVED_NEW_POST,
+                data: post1,
+            }, {}, toPostsRecord({post1, post2: {create_at: 2}, post3: {create_at: 3}}));
+
+            expect(nextState).toEqual({
+                channel1: [
+                    {order: ['post3', 'post2', 'post1'], recent: true, oldest: true},
+                ],
+            });
+        });
+
         it('should remove a previously pending post', () => {
             const state = deepFreeze({
                 channel1: [
