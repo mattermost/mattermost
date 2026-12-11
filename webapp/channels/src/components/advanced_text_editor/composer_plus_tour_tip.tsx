@@ -109,6 +109,7 @@ const ComposerPlusTourTip = ({
                 floatingReferenceId={menuId}
                 entrance='slide-up'
                 pulsatingDotPlacement='top-end'
+
                 // Center the 12px core on the + button's top-right corner (32px control).
                 pulsatingDotTranslate={{x: 7, y: -7}}
                 step={1}
