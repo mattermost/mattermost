@@ -661,7 +661,7 @@ func TestChannelGuardBlocksDraftWhenPluginInactive(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 
 		drafts, getErr := th.App.GetDraftsForUser(th.Context, th.BasicUser.Id, th.BasicTeam.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		assert.Empty(t, drafts)
 	})
 
@@ -696,7 +696,7 @@ func TestChannelGuardBlocksDraftWhenPluginInactive(t *testing.T) {
 
 		// No draft row may exist for this channel/user.
 		drafts, getErr := th.App.GetDraftsForUser(th.Context, th.BasicUser.Id, th.BasicTeam.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		for _, d := range drafts {
 			assert.NotEqual(t, th.BasicChannel.Id, d.ChannelId, "rejected draft must not be in the store")
 		}
@@ -720,7 +720,7 @@ func TestChannelGuardBlocksDraftWhenPluginInactive(t *testing.T) {
 
 		// Confirm the row actually exists in the store with the expected content.
 		drafts, getErr := th.App.GetDraftsForUser(th.Context, th.BasicUser.Id, th.BasicTeam.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		require.NotEmpty(t, drafts)
 		var found bool
 		for _, d := range drafts {
