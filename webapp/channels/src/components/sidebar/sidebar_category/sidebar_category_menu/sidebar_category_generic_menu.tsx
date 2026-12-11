@@ -57,6 +57,7 @@ const SidebarCategoryGenericMenu = ({
                 }}
                 menu={{
                     id: `SidebarChannelMenu-MenuList-${id}`,
+                    itemsAsButtons: true,
                     'aria-label': formatMessage({id: 'sidebar_left.sidebar_category_menu.dropdownAriaLabel', defaultMessage: 'Edit category menu'}),
                     onToggle: handleMenuToggle,
                 }}

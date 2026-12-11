@@ -77,6 +77,7 @@ export function SubMenu(props: Props) {
 
     const parentMenu = useContext(MenuContext);
     const compass = Boolean(parentMenu.compass);
+    const itemsAsButtons = Boolean(parentMenu.itemsAsButtons);
 
     const [anchorElement, setAnchorElement] = useState<null | HTMLElement>(null);
     const isSubMenuOpen = Boolean(anchorElement);
@@ -216,7 +217,7 @@ export function SubMenu(props: Props) {
             id={menuId}
             aria-label={menuAriaLabel}
             aria-describedby={menuAriaDescribedBy}
-            component={compass ? 'div' : 'ul'}
+            component={compass || itemsAsButtons ? 'div' : 'ul'}
             className={classNames(A11yClassNames.POPUP, {
                 'menu_menuStyled__list--compass': compass,
             })}

@@ -27,7 +27,7 @@ test(
         await channelsPage.sidebarLeft.teamMenuButton.click();
         await channelsPage.teamMenu.toBeVisible();
 
-        const invitePeopleMenuItem = page.locator("#sidebarTeamMenu li:has-text('Invite people')");
+        const invitePeopleMenuItem = page.locator("#sidebarTeamMenu [role='menuitem']:has-text('Invite people')");
         await invitePeopleMenuItem.click();
 
         // * Verify the Invite People modal has proper accessibility attributes
@@ -84,7 +84,7 @@ test(
         await channelsPage.sidebarLeft.teamMenuButton.click();
         await channelsPage.teamMenu.toBeVisible();
 
-        const invitePeopleMenuItem = page.locator("#sidebarTeamMenu li:has-text('Invite people')");
+        const invitePeopleMenuItem = page.locator("#sidebarTeamMenu [role='menuitem']:has-text('Invite people')");
         await invitePeopleMenuItem.click();
 
         // * Verify the Invite People modal is visible

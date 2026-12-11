@@ -879,3 +879,101 @@ describe('Menu — compass surface and above-trigger margin', () => {
         expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
 });
+
+describe('Menu with itemsAsButtons', () => {
+    function renderMenu({itemsAsButtons, onClick = jest.fn()}: {itemsAsButtons?: boolean; onClick?: () => void}) {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'buttons-menu-button',
+                    'aria-label': 'buttons menu button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'buttons-menu',
+                    'aria-label': 'buttons menu',
+                    itemsAsButtons,
+                }}
+            >
+                <MenuItem
+                    labels={<span>{'First item'}</span>}
+                    onClick={onClick}
+                />
+                <MenuItem
+                    labels={<span>{'Disabled item'}</span>}
+                    disabled={true}
+                />
+                <SubMenu
+                    id='buttons-sub-trigger'
+                    menuId='buttons-sub-menu'
+                    labels={<span>{'More options'}</span>}
+                >
+                    <MenuItem labels={<span>{'Sub item'}</span>}/>
+                </SubMenu>
+            </Menu>,
+        );
+    }
+
+    test('renders items and submenu items as native buttons inside div lists', async () => {
+        renderMenu({itemsAsButtons: true});
+        await userEvent.click(screen.getByLabelText('buttons menu button'));
+
+        const menu = screen.getByRole('menu', {name: 'buttons menu'});
+        expect(menu.tagName).toBe('DIV');
+        expect(screen.getByRole('menuitem', {name: 'First item'}).tagName).toBe('BUTTON');
+        expect(screen.getByRole('menuitem', {name: 'First item'})).toHaveAttribute('type', 'button');
+
+        const subMenuTrigger = screen.getByRole('menuitem', {name: 'More options'});
+        await userEvent.hover(subMenuTrigger);
+        const subItem = await screen.findByRole('menuitem', {name: 'Sub item'});
+
+        expect(subMenuTrigger.tagName).toBe('BUTTON');
+        expect(subItem.tagName).toBe('BUTTON');
+        expect(subItem.closest('[role="menu"]')?.tagName).toBe('DIV');
+    });
+
+    test('keeps aria-disabled on a disabled button item', async () => {
+        renderMenu({itemsAsButtons: true});
+        await userEvent.click(screen.getByLabelText('buttons menu button'));
+
+        const disabledItem = screen.getByRole('menuitem', {name: 'Disabled item'});
+        expect(disabledItem).toBeDisabled();
+        expect(disabledItem).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    test('keeps rendering list items by default', async () => {
+        renderMenu({});
+        await userEvent.click(screen.getByLabelText('buttons menu button'));
+
+        expect(screen.getByRole('menu', {name: 'buttons menu'}).tagName).toBe('UL');
+        expect(screen.getByRole('menuitem', {name: 'First item'}).tagName).toBe('LI');
+    });
+
+    for (const [name, key] of [['Enter', '{enter}'], ['Space', ' ']]) {
+        test(`activates an item exactly once with ${name} and closes the menu`, async () => {
+            const onClick = jest.fn();
+            renderMenu({itemsAsButtons: true, onClick});
+            await userEvent.click(screen.getByLabelText('buttons menu button'));
+
+            expect(screen.getByRole('menuitem', {name: 'First item'})).toHaveFocus();
+
+            await userEvent.keyboard(key);
+
+            await waitFor(() => expect(onClick).toHaveBeenCalled());
+            await waitFor(() => expect(screen.queryByRole('menu', {name: 'buttons menu'})).not.toBeInTheDocument());
+            expect(onClick).toHaveBeenCalledTimes(1);
+        });
+    }
+
+    test('activates an item exactly once with a mouse click', async () => {
+        const onClick = jest.fn();
+        renderMenu({itemsAsButtons: true, onClick});
+        await userEvent.click(screen.getByLabelText('buttons menu button'));
+
+        await userEvent.click(screen.getByRole('menuitem', {name: 'First item'}));
+
+        await waitFor(() => expect(onClick).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByRole('menu', {name: 'buttons menu'})).not.toBeInTheDocument());
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+});

@@ -157,6 +157,13 @@ type MenuProps = {
      * Positioning, keyboard movement, and close behavior stay with this menu.
      */
     compass?: boolean;
+
+    /**
+     * Render items as native `<button role="menuitem">` elements in a `<div>` list instead of
+     * `<li>` items in a `<ul>`, so assistive technology and keyboard users get real buttons.
+     * Not applied in mobile view, where items render inside a modal.
+     */
+    itemsAsButtons?: boolean;
 };
 
 const defaultAnchorOrigin = {vertical: 'bottom', horizontal: 'left'} as PopoverOrigin;
@@ -580,7 +587,8 @@ export function Menu(props: Props) {
     }, [dispatch, props.menu.id]);
 
     const compass = Boolean(props.menu.compass);
-    const providerValue = useMenuContextValue(closeMenu, isMenuOpen, compass);
+    const itemsAsButtons = Boolean(props.menu.itemsAsButtons);
+    const providerValue = useMenuContextValue(closeMenu, isMenuOpen, compass, itemsAsButtons);
     const pointerEventsPassThrough = Boolean(props.menu.hideBackdrop || props.menu.allowTriggerInteraction || openedByHover);
     const paperStyle = pointerEventsPassThrough ? {pointerEvents: 'auto' as const} : undefined;
     const effectiveAnchor = props.anchorEl ?? menuButton;
@@ -689,7 +697,7 @@ export function Menu(props: Props) {
                                     id={props.menu.id}
                                     aria-label={props.menu?.['aria-label']}
                                     aria-labelledby={props.menu['aria-labelledby']}
-                                    component={compass ? 'div' : 'ul'}
+                                    component={compass || itemsAsButtons ? 'div' : 'ul'}
                                     className={classNames(props.menu.className, {
                                         'menu_menuStyled__list--compass': compass,
                                     })}

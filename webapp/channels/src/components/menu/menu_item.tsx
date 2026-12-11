@@ -165,6 +165,11 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
 
     const isMobileView = useSelector(getIsMobileView);
 
+    const isNativeButton = Boolean(menuContext.itemsAsButtons) && !otherProps.component;
+
+    // A native button is disabled through its attribute, which would drop the aria-disabled that li items carry.
+    const nativeButtonProps = isNativeButton ? {component: 'button' as const, 'aria-disabled': otherProps.disabled || undefined} : undefined;
+
     // MUI ButtonBase calls both onKeyDown and onClick with the same
     // keydown event for Enter, so handleClick runs twice per activation.
     // Dedupe by native event identity — no timing hacks needed, and the
@@ -173,6 +178,11 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
 
     function handleClick(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) {
         if (isCorrectKeyPressedOnMenuItem(event)) {
+            // A native button also fires a click on Enter/Space, which would activate the item twice.
+            if (isNativeButton && event.type === EventTypes.KEY_DOWN) {
+                event.preventDefault();
+            }
+
             // Closing on keydown unmounts an <a> before the browser can follow href.
             // Activate the link first; the resulting click event closes the menu.
             if (event.type === EventTypes.KEY_DOWN && event.currentTarget instanceof HTMLAnchorElement && event.currentTarget.hasAttribute('href')) {
@@ -266,6 +276,7 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
             onClick={handleClick}
             onKeyDown={handleClick}
             role={role}
+            {...nativeButtonProps}
             {...otherProps}
         >
             {leadingElement && <div className='leading-element'>{leadingElement}</div>}
@@ -292,6 +303,9 @@ export const MenuItemStyled = styled(MuiMenuItem, {
         const isRegular = !isDestructive;
 
         return ({
+            'button&.MuiMenuItem-root': {
+                width: '100%',
+            },
             '&.MuiMenuItem-root': {
                 fontFamily: '"Open Sans", sans-serif',
                 color: isRegular ? 'var(--center-channel-color)' : 'var(--error-text)',

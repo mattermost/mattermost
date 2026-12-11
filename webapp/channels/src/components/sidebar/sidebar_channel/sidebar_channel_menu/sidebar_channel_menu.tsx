@@ -305,6 +305,7 @@ const SidebarChannelMenu = ({
             }}
             menu={{
                 id: `SidebarChannelMenu-MenuList-${channel.id}`,
+                itemsAsButtons: true,
                 'aria-label': formatMessage(messages.menuAriaLabel[channelKind]),
                 onToggle: onMenuToggle,
             }}
