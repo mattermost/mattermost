@@ -36,7 +36,7 @@ import type {PostDraft} from 'types/store/draft';
  * @param showIndividualCloseButton - Whether to show individual close button on label
  * @param blockedReason - Why burn-on-read can't be turned on for this message right now; disables the button, is its tooltip, and stops anything else from turning it on
  * @param showTourTip - Whether the burn-on-read introduction may show. The composer holds it
- *   back until the + tour has been seen, so the two tips never show at once.
+ *   back until earlier composer tips (plus, then rich-text) are done, so tips never stack.
  * @returns Object containing label and control components, plus handlers
  */
 const useBurnOnRead = (
