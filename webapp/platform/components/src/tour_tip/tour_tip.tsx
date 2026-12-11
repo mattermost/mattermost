@@ -190,6 +190,7 @@ export const TourTip = ({
     }, [setReference]);
 
     // Prefer an external anchor (open menu, etc.) once it exists; otherwise keep the pulsating dot.
+    // Keep re-resolving while open so a remounted menu (same id, new node) rebinds the tip.
     useLayoutEffect(() => {
         if (!show) {
             if (tipButtonNodeRef.current) {
@@ -208,27 +209,29 @@ export const TourTip = ({
         }
 
         let cancelled = false;
+        let boundEl: HTMLElement | null = null;
+
         const applyExternalReference = () => {
-            const el = document.getElementById(floatingReferenceId);
-            if (!el || cancelled) {
-                return false;
+            if (cancelled) {
+                return;
             }
-            setPositionReference(el);
-            setPositionReady(true);
-            return true;
+            const el = document.getElementById(floatingReferenceId);
+            if (!el) {
+                if (boundEl && tipButtonNodeRef.current) {
+                    boundEl = null;
+                    setPositionReference(tipButtonNodeRef.current);
+                }
+                return;
+            }
+            if (el !== boundEl) {
+                boundEl = el;
+                setPositionReference(el);
+                setPositionReady(true);
+            }
         };
 
-        if (applyExternalReference()) {
-            return () => {
-                cancelled = true;
-            };
-        }
-
-        const intervalId = window.setInterval(() => {
-            if (applyExternalReference()) {
-                window.clearInterval(intervalId);
-            }
-        }, 50);
+        applyExternalReference();
+        const intervalId = window.setInterval(applyExternalReference, 50);
 
         return () => {
             cancelled = true;

@@ -634,8 +634,10 @@ export function Menu(props: Props) {
                         disableRestoreFocus={props.menu.disableRestoreFocus || openedByHover}
 
                         // Opened by hovering, the menu leaves focus and scrolling where they were.
+                        // hideBackdrop (composer plus tour) also drops enforce-focus so Tab can
+                        // reach the tip card in its separate portal.
                         disableAutoFocus={openedByHover}
-                        disableEnforceFocus={openedByHover}
+                        disableEnforceFocus={openedByHover || Boolean(props.menu.hideBackdrop)}
                         disableScrollLock={openedByHover}
 
                         // hideBackdrop (DnD) and allowTriggerInteraction (chip

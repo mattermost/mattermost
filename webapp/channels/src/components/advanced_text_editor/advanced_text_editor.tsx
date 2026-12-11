@@ -1306,7 +1306,7 @@ const AdvancedTextEditor = ({
                 aiActions={controlsInToolbar ? null : aiActionsProps}
                 onOpen={showComposerPlusTour ? handlePlusMenuOpenedDuringTour : undefined}
                 isMenuOpen={plusMenuForcedOpen}
-                hideBackdrop={plusMenuForcedOpen === true}
+                hideBackdrop={showComposerPlusTour && plusMenuForcedOpen === true}
             />
             {showAttributes && (
                 <PostAttributesButton

@@ -1606,7 +1606,8 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const tourPoint = screen.getByTestId('composer-plus-tour');
             await userEvent.click(within(tourPoint).getByTestId('pulsating_dot'));
 
-            expect(screen.getByText('Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.')).toBeInTheDocument();
+            // Tip card waits for the + menu anchor before mounting.
+            expect(await screen.findByText('Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.')).toBeInTheDocument();
         });
 
         it('does not show the plus tour tip in a reply', () => {
@@ -1668,7 +1669,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
 
             expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
-            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
             expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
             expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
             expect(savePreferences).not.toHaveBeenCalled();
@@ -1687,8 +1688,9 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const plusTour = screen.getByTestId('composer-plus-tour');
             await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
 
-            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
-            expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            // Tip card waits for the + menu anchor before mounting.
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
             expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
         });
 
@@ -1710,8 +1712,9 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             const plusButton = screen.getByRole('button', {name: 'Message options'});
             await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
-            expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
             expect(plusButton).toHaveAttribute('aria-expanded', 'true');
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
 
             await userEvent.click(document.getElementById('tipNextButton')!);
 
@@ -2529,7 +2532,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByRole('button', {name: /burn-on-read/i})).toBeInTheDocument();
             expect(document.querySelector('.BurnOnReadTourTip')).not.toBeInTheDocument();
             await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
-            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
         });
 
         it('omits burn-on-read while editing', async () => {
