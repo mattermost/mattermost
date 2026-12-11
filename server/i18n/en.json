@@ -10718,6 +10718,11 @@
     "description": "Error when the server fails to evaluate a permission policy while checking a user's access."
   },
   {
+    "id": "app.pdp.access_evaluation.system_setting_policy.app_error",
+    "translation": "Failed to evaluate system setting policy.",
+    "description": "Error when the server fails to evaluate a system setting policy while resolving a user's client configuration overrides."
+  },
+  {
     "id": "app.pdp.action_has_permission_policy.app_error",
     "translation": "Failed to determine if action has a permission policy",
     "description": "Internal server error when the server cannot look up whether any permission policy governs a given action. Shown to administrators and in logs."
@@ -10726,6 +10731,11 @@
     "id": "app.pdp.resource_policy_governs_action.app_error",
     "translation": "Failed to determine if the resource's access policy governs the action.",
     "description": "Internal error when the server cannot tell whether a channel's attribute-based access policy, or a policy it imports, declares a given action; the server then evaluates the policy anyway. Logged for admins, not shown to end users."
+  },
+  {
+    "id": "app.pdp.role_has_system_setting_policies.app_error",
+    "translation": "Failed to determine if role has system setting policies.",
+    "description": "Internal server error when the server cannot look up whether any system setting policy targets a user's role; the server then runs policy evaluation anyway. Logged for admins, not shown to end users."
   },
   {
     "id": "app.plugin.add_public_key.file_exists.app_error",
