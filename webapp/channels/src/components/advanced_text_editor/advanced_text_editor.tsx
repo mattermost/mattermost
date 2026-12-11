@@ -551,6 +551,14 @@ const AdvancedTextEditor = ({
     const showPlusButton = !composerLocked;
     const showPlus = !isDisabled;
 
+    useEffect(() => {
+        // Read-only (and similar) unmounts AgentComposerMenu without onClose; drop forced
+        // open so remounting on a writable channel does not reopen the menu/tip alone.
+        if (!showPlusButton) {
+            setPlusMenuForcedOpen(undefined);
+        }
+    }, [showPlusButton]);
+
     usePendingQuote(draft, handleDraftChange, channelId, rootId, isInEditMode, isDisabled, rewriteIsProcessing, textboxRef, wysiwygRef);
 
     let dropOverlayId = DropOverlayIdCreatePost;
