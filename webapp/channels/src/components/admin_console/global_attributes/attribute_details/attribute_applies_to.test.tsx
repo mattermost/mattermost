@@ -10,6 +10,7 @@ import type {ResourceObjectType} from './attribute_applies_to_constants';
 
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG} from '../applies_to/channels';
 import useChannelMissingValues from '../applies_to/channels/use_channel_missing_values';
+import {DEFAULT_VALUE_RULES} from '../applies_to/value_rules';
 
 // Isolates this suite from the MM-70717 missing-values fetch -- covered by
 // use_channel_missing_values.test.ts and channels_resource_settings.test.tsx.
@@ -34,6 +35,8 @@ describe('AttributeAppliesTo', () => {
                 onRemove={onRemove}
                 channelResource={DEFAULT_CHANNEL_RESOURCE_CONFIG}
                 onChannelResourceChange={jest.fn()}
+                postRules={DEFAULT_VALUE_RULES}
+                onPostRulesChange={jest.fn()}
                 {...props}
             />,
         );

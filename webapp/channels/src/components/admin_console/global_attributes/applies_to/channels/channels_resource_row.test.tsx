@@ -16,6 +16,8 @@ import type {ChannelResourceConfig} from './types';
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './types';
 import useChannelMissingValues from './use_channel_missing_values';
 
+import {DEFAULT_VALUE_RULES} from '../value_rules';
+
 // Isolates this suite from the MM-70717 missing-values fetch -- it is covered
 // by use_channel_missing_values.test.ts and channels_resource_settings.test.tsx.
 // Idle/empty by default so every existing assertion here (in particular
@@ -215,6 +217,24 @@ describe('ChannelsResourceRow', () => {
         renderRow({changePolicy: 'raise_only', displayLocations: [DISPLAY_LABEL_HEADER]}, {ordered: true});
 
         expect(screen.getByTestId('channelsResourceRowSummary')).toHaveTextContent('Optional · Display: Header · Raise only');
+    });
+
+    it('summarises the value rules instead of change_policy while they are enabled', () => {
+        renderWithContext(
+            <ChannelsResourceRow
+                value={{
+                    ...DEFAULT_CHANNEL_RESOURCE_CONFIG,
+                    changePolicy: 'never',
+                    rules: {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent', change: 'raise_only'},
+                }}
+                onChange={jest.fn()}
+                onRemove={jest.fn()}
+                ordered={true}
+            />,
+            {entities: {general: {config: {FeatureFlagPropertyFieldBounds: 'true', FeatureFlagPropertyFieldPermissionsV3: 'true'}}}},
+        );
+
+        expect(screen.getByTestId('channelsResourceRowSummary')).toHaveTextContent('Optional · Channel Info only · Capped by the server · Raise only');
     });
 
     it('collapses and expands its body', async () => {

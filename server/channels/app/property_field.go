@@ -154,8 +154,9 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 	broadcastField := *field
 	broadcastField.Permissions = nil
 	// Same reasoning for bounds and mutability: the event reaches v2 clients
-	// too, and there is no caller to shape it for. Nothing in the webapp reads
-	// either, so a cached copy without them loses nothing.
+	// too, and there is no caller to shape it for. System Console reads them
+	// over REST, not from the store; a client that caches fields from these
+	// events won't have them.
 	broadcastField.Bounds = nil
 	broadcastField.Mutability = ""
 

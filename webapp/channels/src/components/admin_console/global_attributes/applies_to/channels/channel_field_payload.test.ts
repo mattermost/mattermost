@@ -9,6 +9,8 @@ import {buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfi
 import type {ChannelDisplayLocation, ChannelResourceConfig} from './types';
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './types';
 
+import {DEFAULT_VALUE_RULES} from '../value_rules';
+
 const template = {
     id: 'template_field_id_1234567890',
     group_id: 'group_id_12345678901234567',
@@ -27,7 +29,7 @@ const template = {
 
 describe('buildChannelFieldPayload', () => {
     it('links to the template and copies the schema identity the server requires', () => {
-        const payload = buildChannelFieldPayload(template, DEFAULT_CHANNEL_RESOURCE_CONFIG);
+        const payload = buildChannelFieldPayload(template, DEFAULT_CHANNEL_RESOURCE_CONFIG, false);
 
         expect(payload.linked_field_id).toBe(template.id);
         expect(payload.name).toBe('program');
@@ -43,52 +45,52 @@ describe('buildChannelFieldPayload', () => {
         const payload = buildChannelFieldPayload(template, {
             ...DEFAULT_CHANNEL_RESOURCE_CONFIG,
             required: true,
-        });
+        }, false);
 
         expect(payload.attrs).not.toHaveProperty('options');
     });
 
     it('omits attrs entirely when every channel setting is left at its default', () => {
-        const payload = buildChannelFieldPayload(template, DEFAULT_CHANNEL_RESOURCE_CONFIG);
+        const payload = buildChannelFieldPayload(template, DEFAULT_CHANNEL_RESOURCE_CONFIG, false);
 
         expect(payload).not.toHaveProperty('attrs');
     });
 
     it('writes required only when it is on', () => {
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false})).not.toHaveProperty('attrs.required');
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true}).attrs).toEqual({required: true});
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false}, false)).not.toHaveProperty('attrs.required');
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true}, false).attrs).toEqual({required: true});
     });
 
     it('writes no change keys for the freely-changeable default', () => {
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'any'})).not.toHaveProperty('attrs');
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'any'}, false)).not.toHaveProperty('attrs');
     });
 
     it('writes editable alongside never, so readers that predate change_policy still lock', () => {
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'never'}).attrs).toEqual({
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'never'}, false).attrs).toEqual({
             change_policy: 'never',
             editable: false,
         });
     });
 
     it('writes a directional policy without touching editable, which cannot express it', () => {
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'raise_only'}).attrs).toEqual({change_policy: 'raise_only'});
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'lower_only'}).attrs).toEqual({change_policy: 'lower_only'});
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'raise_only'}, false).attrs).toEqual({change_policy: 'raise_only'});
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'lower_only'}, false).attrs).toEqual({change_policy: 'lower_only'});
     });
 
     it('writes actions only when at least one display location is chosen', () => {
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, displayLocations: []})).not.toHaveProperty('attrs.actions');
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, displayLocations: []}, false)).not.toHaveProperty('attrs.actions');
 
         const payload = buildChannelFieldPayload(template, {
             ...DEFAULT_CHANNEL_RESOURCE_CONFIG,
             displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP],
-        });
+        }, false);
 
         expect(payload.attrs).toEqual({actions: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP]});
     });
 
     it('does not alias the caller-owned locations array into the payload', () => {
         const displayLocations: ChannelDisplayLocation[] = [DISPLAY_LABEL_HEADER];
-        const payload = buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, displayLocations});
+        const payload = buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, displayLocations}, false);
 
         expect(payload.attrs).toEqual({actions: [DISPLAY_LABEL_HEADER]});
         expect((payload.attrs as {actions: string[]}).actions).not.toBe(displayLocations);
@@ -102,12 +104,12 @@ describe('buildChannelFieldPayload', () => {
             {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true, changePolicy: 'never' as const},
             {...DEFAULT_CHANNEL_RESOURCE_CONFIG, displayLocations: [DISPLAY_LABEL_HEADER] as ChannelDisplayLocation[]},
         ]) {
-            expect(buildChannelFieldPayload(template, config).permission_values).toBe('admin');
+            expect(buildChannelFieldPayload(template, config, false).permission_values).toBe('admin');
         }
     });
 
     it('leaves permission_field and permission_options to the server default', () => {
-        const payload = buildChannelFieldPayload(template, DEFAULT_CHANNEL_RESOURCE_CONFIG);
+        const payload = buildChannelFieldPayload(template, DEFAULT_CHANNEL_RESOURCE_CONFIG, false);
 
         expect(payload).not.toHaveProperty('permission_field');
         expect(payload).not.toHaveProperty('permission_options');
@@ -154,14 +156,14 @@ describe('parseChannelFieldConfig', () => {
     it('round-trips whatever buildChannelFieldPayload wrote', () => {
         const configs: ChannelResourceConfig[] = [
             DEFAULT_CHANNEL_RESOURCE_CONFIG,
-            {required: true, changePolicy: 'never', displayLocations: [DISPLAY_LABEL_HEADER]},
-            {required: false, changePolicy: 'raise_only', displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP]},
-            {required: false, changePolicy: 'any', displayLocations: [DISPLAY_LABEL_INFO]},
-            {required: false, changePolicy: 'any', displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_LABEL_INFO]},
+            {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true, changePolicy: 'never', rules: {...DEFAULT_VALUE_RULES, change: 'write_once'}, displayLocations: [DISPLAY_LABEL_HEADER]},
+            {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false, changePolicy: 'raise_only', rules: {...DEFAULT_VALUE_RULES, change: 'raise_only'}, displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP]},
+            {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false, changePolicy: 'any', displayLocations: [DISPLAY_LABEL_INFO]},
+            {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false, changePolicy: 'any', displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_LABEL_INFO]},
         ];
 
         for (const config of configs) {
-            const payload = buildChannelFieldPayload(template, config);
+            const payload = buildChannelFieldPayload(template, config, false);
             expect(parseChannelFieldConfig({...template, attrs: payload.attrs ?? {}} as PropertyField)).toEqual(config);
         }
     });
@@ -169,7 +171,7 @@ describe('parseChannelFieldConfig', () => {
 
 describe('buildChannelFieldPatch', () => {
     it('writes every key on every save, so a merge cannot leave a stale one behind', () => {
-        expect(buildChannelFieldPatch(DEFAULT_CHANNEL_RESOURCE_CONFIG).attrs).toEqual({
+        expect(buildChannelFieldPatch(DEFAULT_CHANNEL_RESOURCE_CONFIG, false).attrs).toEqual({
             required: false,
             change_policy: 'any',
             actions: [],
@@ -177,8 +179,104 @@ describe('buildChannelFieldPatch', () => {
     });
 
     it.each(['any', 'raise_only', 'lower_only', 'never'] as const)('states change_policy %s and leaves editable for the server to derive', (changePolicy) => {
-        const attrs = buildChannelFieldPatch({...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy}).attrs;
+        const attrs = buildChannelFieldPatch({...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy}, false).attrs;
         expect(attrs).toMatchObject({change_policy: changePolicy});
         expect(attrs).not.toHaveProperty('editable');
+    });
+});
+
+describe('with value rules enabled', () => {
+    const lockedRaise: ChannelResourceConfig = {
+        ...DEFAULT_CHANNEL_RESOURCE_CONFIG,
+        required: true,
+        changePolicy: 'raise_only',
+        rules: {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent', change: 'raise_only'},
+        displayLocations: [DISPLAY_LABEL_HEADER],
+    };
+
+    it('creates the field with bounds and mutability and no change_policy or editable', () => {
+        const payload = buildChannelFieldPayload(template, lockedRaise, true);
+
+        expect(payload.attrs).toEqual({required: true, actions: [DISPLAY_LABEL_HEADER]});
+        expect(payload.bounds).toEqual([
+            {operator: 'at_or_below', reference: 'parent'},
+            {operator: 'at_or_above', reference: 'self'},
+        ]);
+        expect(payload.mutability).toBe('mutable');
+    });
+
+    it('patches without change_policy or editable, so the stored pair is kept and the stated settings win', () => {
+        const patch = buildChannelFieldPatch({...lockedRaise, rules: {...DEFAULT_VALUE_RULES, change: 'write_once'}}, true);
+
+        expect(patch.attrs).toEqual({required: true, actions: [DISPLAY_LABEL_HEADER]});
+        expect(patch.bounds).toEqual([]);
+        expect(patch.mutability).toBe('write_once');
+    });
+
+    it('unlocks and clears with explicit values', () => {
+        const patch = buildChannelFieldPatch(DEFAULT_CHANNEL_RESOURCE_CONFIG, true);
+
+        expect(patch.bounds).toEqual([]);
+        expect(patch.mutability).toBe('mutable');
+    });
+
+    it('sends back a rule the rows cannot show', () => {
+        const field = {
+            ...template,
+            object_type: 'channel',
+            attrs: {change_policy: 'never'},
+            bounds: [{operator: 'at_or_above', reference: 'parent'}, {operator: 'at_or_above', reference: 'self'}, {operator: 'at_or_below', reference: 'self'}],
+            mutability: 'mutable',
+        } as unknown as PropertyField;
+
+        const patch = buildChannelFieldPatch(parseChannelFieldConfig(field), true);
+
+        expect(patch.bounds).toEqual(field.bounds);
+        expect(patch.mutability).toBe('mutable');
+    });
+
+    describe('a field locked only by change_policy', () => {
+        const legacyField = (attrs: Record<string, unknown>, rest: Record<string, unknown> = {}) => ({
+            ...template,
+            object_type: 'channel',
+            attrs,
+            ...rest,
+        } as unknown as PropertyField);
+
+        it.each([
+            ['change_policy never', {change_policy: 'never'}, 'write_once'],
+            ['a stale editable false', {editable: false}, 'write_once'],
+            ['change_policy raise_only', {change_policy: 'raise_only'}, 'raise_only'],
+            ['change_policy lower_only', {change_policy: 'lower_only'}, 'lower_only'],
+        ])('reads %s as its lock', (_name, attrs, change) => {
+            for (const rest of [{}, {bounds: [], mutability: ''}, {mutability: 'mutable'}]) {
+                const config = parseChannelFieldConfig(legacyField(attrs, rest));
+
+                expect(config.rules.change).toBe(change);
+                expect(config.rules.storedBounds).toEqual([]);
+                expect(config.rules.storedMutability).toBe('mutable');
+            }
+        });
+
+        it('sends the lock back on save rather than an unlock', () => {
+            expect(buildChannelFieldPatch(parseChannelFieldConfig(legacyField({change_policy: 'never'})), true).mutability).toBe('write_once');
+            expect(buildChannelFieldPatch(parseChannelFieldConfig(legacyField({change_policy: 'lower_only'})), true).bounds).toEqual([{operator: 'at_or_below', reference: 'self'}]);
+        });
+
+        it('reads the lock beside a parent rule', () => {
+            expect(parseChannelFieldConfig(legacyField({change_policy: 'never'}, {bounds: [{operator: 'at_or_below', reference: 'parent'}]})).rules).toMatchObject({limit: 'at_or_below_parent', change: 'write_once'});
+        });
+
+        it('ignores change_policy on a field that carries a self rule or mutability', () => {
+            expect(parseChannelFieldConfig(legacyField({change_policy: 'raise_only'}, {mutability: 'write_once'})).rules.change).toBe('write_once');
+            expect(parseChannelFieldConfig(legacyField({change_policy: 'never'}, {bounds: [{operator: 'at_or_above', reference: 'self'}]})).rules.change).toBe('raise_only');
+        });
+    });
+
+    it('round-trips every choice through a saved field', () => {
+        const config = parseChannelFieldConfig({...template, object_type: 'channel', ...buildChannelFieldPayload(template, lockedRaise, true)} as PropertyField);
+
+        expect(config.rules.limit).toBe('at_or_below_parent');
+        expect(config.rules.change).toBe('raise_only');
     });
 });

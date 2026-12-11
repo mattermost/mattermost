@@ -96,6 +96,8 @@ describe('ChannelsResourceSettings', () => {
                 attributeDisplayName={props.attributeDisplayName}
                 disabled={props.disabled}
                 ordered={props.ordered}
+                serverField={props.serverField}
+                serverLevelName={props.serverLevelName}
             />,
             state,
         );
@@ -555,6 +557,53 @@ describe('ChannelsResourceSettings', () => {
 
         expect(mockNotify).not.toHaveBeenCalled();
     });
+
+    describe('value rules', () => {
+        const rulesState: DeepPartial<GlobalState> = {
+            entities: {
+                general: {
+                    config: {
+                        FeatureFlagPropertyFieldBounds: 'true',
+                        FeatureFlagPropertyFieldPermissionsV3: 'true',
+                    },
+                    license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+                },
+            },
+        };
+
+        it('keeps the change_policy menu while either flag is off', () => {
+            for (const config of [{FeatureFlagPropertyFieldBounds: 'true'}, {FeatureFlagPropertyFieldPermissionsV3: 'true'}]) {
+                const {onChange} = renderComponent({ordered: true, serverField: true}, {entities: {general: {config}}});
+
+                expect(screen.getByTestId('channelsResourceChangePolicyButton')).toBeInTheDocument();
+                expect(screen.queryByTestId('channelValueChangeButton')).not.toBeInTheDocument();
+                expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+                expect(onChange).not.toHaveBeenCalled();
+                document.body.innerHTML = '';
+            }
+        });
+
+        it('replaces the change_policy menu with Limit and Changing the value while both are on', () => {
+            renderComponent({ordered: true, serverField: true, serverLevelName: 'Secret'}, rulesState);
+
+            expect(screen.queryByTestId('channelsResourceChangePolicyButton')).not.toBeInTheDocument();
+            expect(screen.getByTestId('channelValueLimitButton')).toBeInTheDocument();
+            expect(screen.getByTestId('channelValueChangeButton')).toBeInTheDocument();
+        });
+
+        it('writes a pick into the rules, leaving change_policy alone', async () => {
+            const {onChange} = renderComponent({ordered: true}, rulesState);
+
+            await userEvent.click(screen.getByTestId('channelValueChangeButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can only be raised'}));
+
+            expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+                changePolicy: 'any',
+                rules: expect.objectContaining({change: 'raise_only'}),
+            }));
+        });
+    });
+
     describe('required but not fillable by channel creators', () => {
         const savedField = (overrides: Partial<PropertyField> = {}): PropertyField => ({
             id: 'channel-field-1',
