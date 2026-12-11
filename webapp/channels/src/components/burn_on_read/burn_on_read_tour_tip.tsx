@@ -32,8 +32,8 @@ const BurnOnReadTourTip = ({onTryItOut, series}: Props) => {
     const hasSeenTip = useSelector(hasSeenBurnOnReadTourTip);
     const durationMinutes = useSelector(getBurnOnReadDurationMinutes);
 
-    // Track whether the pulsating dot has been clicked
-    const [showTourTip, setShowTourTip] = useState(false);
+    // Track whether the pulsating dot has been clicked (or series nav opened this tip).
+    const [showTourTip, setShowTourTip] = useState(Boolean(series?.startOpen));
     const singleTip = series?.singleTip ?? true;
 
     // Measure the button position - targeting the button element
