@@ -236,7 +236,9 @@ func (h *BoundsHook) validateBoundsChange(rctx request.CTX, group *model.Propert
 		}
 	}
 	locking := field.Mutability == model.PropertyFieldMutabilityWriteOnce || field.Mutability == model.PropertyFieldMutabilitySetOnCreate
-	if locking && prevMutability != field.Mutability {
+	// write_once allows the first standard write, so it loosens a set_on_create lock rather than adding one.
+	loosening := prevMutability == model.PropertyFieldMutabilitySetOnCreate && field.Mutability == model.PropertyFieldMutabilityWriteOnce
+	if locking && prevMutability != field.Mutability && !loosening {
 		desc := fmt.Sprintf("make the field %s", field.Mutability)
 		if adding == "" {
 			adding = desc

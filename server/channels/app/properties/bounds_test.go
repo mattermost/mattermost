@@ -322,6 +322,14 @@ func TestBoundsHookFlag(t *testing.T) {
 		_, _, updateErr := th.service.UpdatePropertyField(rctx, accessControl.ID, tighter)
 		requireAppError(t, updateErr, disabledErrID)
 
+		// write_once is the looser lock: it allows the first standard write.
+		loosened := create(t, newFieldIn(accessControl.ID, model.PropertyFieldTypeText, setOnCreate))
+		looser := storedIn(t, accessControl.ID, loosened.ID)
+		looser.Mutability = model.PropertyFieldMutabilityWriteOnce
+		_, _, updateErr = th.service.UpdatePropertyField(rctx, accessControl.ID, looser)
+		require.NoError(t, updateErr)
+		assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, storedIn(t, accessControl.ID, loosened.ID).Mutability)
+
 		unlocked := storedIn(t, accessControl.ID, locked.ID)
 		unlocked.Mutability = model.PropertyFieldMutabilityMutable
 		_, _, updateErr = th.service.UpdatePropertyField(rctx, accessControl.ID, unlocked)
