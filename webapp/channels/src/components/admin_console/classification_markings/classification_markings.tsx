@@ -829,9 +829,10 @@ export default function ClassificationMarkings({disabled}: Props) {
                 let explained = false;
                 const levelWrite = levelWriteRef.current;
                 if (rulesEnabled && levelWrite && clientErr.server_error_id === SERVER_VALUE_REFUSED_ERROR_ID) {
-                    // Refused before the levels PATCH, a level deleted only in the draft is
-                    // still on the server, so channels at it are named by its stored name.
-                    const namedLevels = levelWrite.beforeLevelsPatch ? [...initialLevels, ...levels] : levels;
+                    // Refused before the levels PATCH, the server still holds every stored
+                    // level under its stored name, including ones deleted or renamed only in
+                    // the draft, so channels are named from the stored levels.
+                    const namedLevels = levelWrite.beforeLevelsPatch ? initialLevels : levels;
                     const breaches = await loadChannelsAboveLevel({
                         request: serverValueRequest(levelWrite.fieldId, levelWrite.levelId),
                         level: levels.find((l) => l.id === levelWrite.draftLevelId)?.name.trim() ?? '',
