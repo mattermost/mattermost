@@ -87,6 +87,55 @@ func TestDoSecurityUpdateCheck(t *testing.T) {
 		assert.Error(t, err, "bulletin must not be marked as seen when its details could not be fetched")
 	})
 
+	t.Run("retries a failed request before giving up on the day's check", func(t *testing.T) {
+		th := setup(t)
+		th.ConfigureInbucketMail()
+
+		bulletinID := model.NewId()
+		var securityRequests, bulletinRequests atomic.Int32
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/security":
+				if securityRequests.Add(1) == 1 {
+					http.Error(w, "unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				_ = json.NewEncoder(w).Encode(model.SecurityBulletins{{Id: bulletinID, AppliesToVersion: model.CurrentVersion}})
+			case "/bulletins/" + bulletinID:
+				if bulletinRequests.Add(1) == 1 {
+					http.Error(w, "slow down", http.StatusTooManyRequests)
+					return
+				}
+				_, _ = w.Write([]byte("Security bulletin " + bulletinID))
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer ts.Close()
+
+		runCheck(t, th, ts.URL, securityUpdateCheckTimeout)
+
+		assert.EqualValues(t, 2, securityRequests.Load())
+		assert.EqualValues(t, 2, bulletinRequests.Load())
+		seen, err := th.App.Srv().Store().System().GetByName("SecurityBulletin_" + bulletinID)
+		require.NoError(t, err)
+		assert.Equal(t, bulletinID, seen.Value)
+	})
+
+	t.Run("does not retry a client error", func(t *testing.T) {
+		th := setup(t)
+		var requests atomic.Int32
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests.Add(1)
+			http.NotFound(w, r)
+		}))
+		defer ts.Close()
+
+		runCheck(t, th, ts.URL, securityUpdateCheckTimeout)
+
+		assert.EqualValues(t, 1, requests.Load())
+	})
+
 	t.Run("emails admins and marks a bulletin for the running version as seen", func(t *testing.T) {
 		th := setup(t)
 		th.ConfigureInbucketMail()

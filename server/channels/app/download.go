@@ -78,7 +78,7 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			_, _ = io.Copy(io.Discard, resp.Body)
 			statusErr := errors.Errorf("failed to fetch from %s: status %d", downloadURL, resp.StatusCode)
-			if isPermanentDownloadStatus(resp.StatusCode) {
+			if isPermanentHTTPStatus(resp.StatusCode) {
 				return utils.Permanent(statusErr)
 			}
 			return statusErr
@@ -110,9 +110,9 @@ func (s *Server) downloadFromURL(downloadURL string, maxBytes int64) (_ *os.File
 	return file, cleanup, nil
 }
 
-// isPermanentDownloadStatus reports whether a download that failed with statusCode
-// would fail again if retried: a client error other than a timeout or rate limit.
-func isPermanentDownloadStatus(statusCode int) bool {
+// isPermanentHTTPStatus reports whether a request that failed with statusCode would fail
+// again if retried: a client error other than a timeout or rate limit.
+func isPermanentHTTPStatus(statusCode int) bool {
 	switch statusCode {
 	case http.StatusRequestTimeout, http.StatusTooManyRequests:
 		return false

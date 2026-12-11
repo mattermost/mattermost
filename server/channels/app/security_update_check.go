@@ -12,9 +12,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/pkg/errors"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 )
 
@@ -94,16 +97,14 @@ func (s *Server) doSecurityUpdateCheck(securityURL string, client *http.Client) 
 			v.Set(PropSecurityTeamCount, strconv.FormatInt(teamCount, 10))
 		}
 
-		res, err := client.Get(securityURL + "/security?" + v.Encode())
+		securityBody, err := fetchSecurityUpdateResource(client, securityURL+"/security?"+v.Encode())
 		if err != nil {
-			mlog.Error("Failed to get security update information from Mattermost.")
+			s.Log().Error("Failed to get security update information from Mattermost.", mlog.Err(err))
 			return
 		}
 
-		defer res.Body.Close()
-
 		var bulletins model.SecurityBulletins
-		if jsonErr := json.NewDecoder(res.Body).Decode(&bulletins); jsonErr != nil {
+		if jsonErr := json.Unmarshal(securityBody, &bulletins); jsonErr != nil {
 			s.Log().Error("Failed to decode JSON", mlog.Err(jsonErr))
 			return
 		}
@@ -117,16 +118,9 @@ func (s *Server) doSecurityUpdateCheck(securityURL string, client *http.Client) 
 						return
 					}
 
-					resBody, err := client.Get(securityURL + "/bulletins/" + bulletin.Id)
+					body, err := fetchSecurityUpdateResource(client, securityURL+"/bulletins/"+bulletin.Id)
 					if err != nil {
-						mlog.Error("Failed to get security bulletin details")
-						return
-					}
-
-					body, err := io.ReadAll(resBody.Body)
-					resBody.Body.Close()
-					if err != nil || resBody.StatusCode != 200 {
-						mlog.Error("Failed to read security bulletin details")
+						s.Log().Error("Failed to get security bulletin details", mlog.String("bulletin_id", bulletin.Id), mlog.Err(err))
 						return
 					}
 
@@ -148,4 +142,31 @@ func (s *Server) doSecurityUpdateCheck(securityURL string, client *http.Client) 
 			}
 		}
 	}
+}
+
+// fetchSecurityUpdateResource returns the body of a 200 response to a GET of resourceURL. The
+// check runs once a day, so network errors and retryable statuses are retried rather than
+// skipping a day's bulletins.
+func fetchSecurityUpdateResource(client *http.Client, resourceURL string) ([]byte, error) {
+	var body []byte
+	err := utils.ProgressiveRetry(func() error {
+		res, err := client.Get(resourceURL)
+		if err != nil {
+			return err
+		}
+		defer res.Body.Close()
+
+		if res.StatusCode != http.StatusOK {
+			_, _ = io.Copy(io.Discard, res.Body)
+			statusErr := errors.Errorf("unexpected status %d", res.StatusCode)
+			if isPermanentHTTPStatus(res.StatusCode) {
+				return utils.Permanent(statusErr)
+			}
+			return statusErr
+		}
+
+		body, err = io.ReadAll(res.Body)
+		return err
+	})
+	return body, err
 }
