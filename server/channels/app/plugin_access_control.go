@@ -394,15 +394,18 @@ func (a *App) SavePluginAccessControlPolicy(rctx request.CTX, pluginID, actingUs
 	// wins first-writer-wins and this save is rejected. That is accepted under
 	// the trusted-plugin model: the squatting row is attributable by its Type,
 	// and evaluation reports the resource as no_policy rather than denying it.
+	//
+	// The probe reads the store directly: an unlicensed enterprise GetPolicy
+	// answers a missing row with a license error instead of a 404.
 	operation := "update"
-	existing, getErr := acs.GetPolicy(rctx, policy.ID)
-	if getErr != nil {
-		if getErr.StatusCode != http.StatusNotFound {
-			return nil, getErr
+	storedType, probeErr := a.readStoredPolicyType(rctx, "SavePluginAccessControlPolicy", policy.ID)
+	if probeErr != nil {
+		if probeErr.StatusCode != http.StatusNotFound {
+			return nil, probeErr
 		}
 		operation = "create"
-	} else if existing != nil && existing.Type != policy.Type {
-		return nil, model.NewAppError("SavePluginAccessControlPolicy", "app.access_control.plugin.type_conflict.app_error", nil, "stored_type="+existing.Type, http.StatusBadRequest)
+	} else if storedType != policy.Type {
+		return nil, model.NewAppError("SavePluginAccessControlPolicy", "app.access_control.plugin.type_conflict.app_error", nil, "stored_type="+storedType, http.StatusBadRequest)
 	}
 	model.AddEventParameterToAuditRec(auditRec, "operation", operation)
 

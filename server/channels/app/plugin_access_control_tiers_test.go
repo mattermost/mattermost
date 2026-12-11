@@ -4,6 +4,7 @@
 package app
 
 import (
+	"errors"
 	"net/http"
 	"testing"
 
@@ -212,8 +213,6 @@ func TestPluginAccessControlFlagOnUnlicensed(t *testing.T) {
 
 		p := validPluginPolicy(model.NewId())
 		p.Rules[0].Expression = `user.id == "` + userID + `"`
-		mockACS.On("GetPolicy", mock.Anything, p.ID).
-			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Once()
 		mockACS.On("SavePolicy", mock.MatchedBy(func(c request.CTX) bool {
 			return c.Session() != nil && c.Session().UserId == adminID
 		}), mock.Anything).Return(p, nil).Once()
@@ -221,8 +220,79 @@ func TestPluginAccessControlFlagOnUnlicensed(t *testing.T) {
 		saved, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, adminID, p)
 		require.Nil(t, appErr)
 		assert.Equal(t, p.ID, saved.ID)
+		mockACS.AssertNotCalled(t, "GetPolicy", mock.Anything, mock.Anything)
 		mockACS.AssertExpectations(t)
 	})
+}
+
+// TestSavePluginAccessControlPolicyExistenceProbe pins that the create-vs-update
+// probe reads the store on both flag states and never asks the service, whose
+// unlicensed GetPolicy answers a missing row with a license error.
+func TestSavePluginAccessControlPolicyExistenceProbe(t *testing.T) {
+	flagOn, flagOff := setupPluginAccessControlTierHelpers(t)
+
+	tests := []struct {
+		name       string
+		flag       bool
+		sku        string
+		plant      func(id string) *model.AccessControlPolicy
+		getErr     error
+		wantSave   bool
+		wantErrID  string
+		wantStatus int
+	}{
+		{name: "flag on unlicensed, new policy", flag: true, wantSave: true},
+		{name: "flag on unlicensed, own-type row", flag: true, plant: validPluginPolicy, wantSave: true},
+		{name: "flag on unlicensed, foreign-type row", flag: true, plant: validForeignTypePolicy, wantErrID: "app.access_control.plugin.type_conflict.app_error", wantStatus: http.StatusBadRequest},
+		{name: "flag on unlicensed, store error", flag: true, getErr: errors.New("db down"), wantErrID: "app.pap.get_policy.app_error", wantStatus: http.StatusInternalServerError},
+		{name: "flag off EA with ABAC, new policy", sku: model.LicenseShortSkuEnterpriseAdvanced, wantSave: true},
+		{name: "flag off EA with ABAC, foreign-type row", sku: model.LicenseShortSkuEnterpriseAdvanced, plant: validForeignTypePolicy, wantErrID: "app.access_control.plugin.type_conflict.app_error", wantStatus: http.StatusBadRequest},
+		{name: "flag off EA with ABAC, store error", sku: model.LicenseShortSkuEnterpriseAdvanced, getErr: errors.New("db down"), wantErrID: "app.pap.get_policy.app_error", wantStatus: http.StatusInternalServerError},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			th := flagOff
+			if tc.flag {
+				th = flagOn
+			}
+			mockACS := applyPluginAccessControlTierCase(t, th, pluginAccessControlTierCase{
+				name: tc.name, flag: tc.flag, sku: tc.sku, abacEnabled: tc.sku != "",
+			})
+			adminID := th.SystemAdminUser.Id
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				cfg.FeatureFlags.AttributeValueMasking = false
+			})
+			t.Cleanup(func() {
+				th.App.UpdateConfig(func(cfg *model.Config) {
+					cfg.FeatureFlags.AttributeValueMasking = true
+				})
+			})
+
+			p := validPluginPolicy(model.NewId())
+			p.Rules[0].Expression = `user.id == "` + th.BasicUser.Id + `"`
+			if tc.plant != nil {
+				savePluginPolicyRow(t, th, tc.plant(p.ID))
+			}
+			if tc.getErr != nil {
+				spyOnPolicyStore(t, th).getErr = tc.getErr
+			}
+			if tc.wantSave {
+				mockACS.On("SavePolicy", mock.Anything, mock.Anything).Return(p, nil).Once()
+			}
+
+			_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, adminID, p)
+			if tc.wantSave {
+				require.Nil(t, appErr)
+			} else {
+				require.NotNil(t, appErr)
+				assert.Equal(t, tc.wantErrID, appErr.Id)
+				assert.Equal(t, tc.wantStatus, appErr.StatusCode)
+				mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+			}
+			mockACS.AssertNotCalled(t, "GetPolicy", mock.Anything, mock.Anything)
+			mockACS.AssertExpectations(t)
+		})
+	}
 }
 
 func TestGetPluginAccessControlFieldsAutocompleteTiers(t *testing.T) {
