@@ -1411,7 +1411,7 @@ func TestSamlSettingsVerifyAudienceDefaults(t *testing.T) {
 		assert.True(t, *cfg.SamlSettings.VerifyAudience)
 	})
 
-	t.Run("upgrade defaults VerifyAudience to false", func(t *testing.T) {
+	t.Run("upgrade without SAML enabled defaults VerifyAudience to true", func(t *testing.T) {
 		cfg := Config{
 			ServiceSettings: ServiceSettings{
 				SiteURL: new("https://example.com"),
@@ -1419,42 +1419,58 @@ func TestSamlSettingsVerifyAudienceDefaults(t *testing.T) {
 		}
 		cfg.SetDefaults()
 		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
-		assert.False(t, *cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
 	})
 
-	t.Run("explicit VerifyAudience is preserved on upgrade and fresh install", func(t *testing.T) {
-		upgradeCfg := Config{
+	t.Run("upgrade with SAML enabled defaults VerifyAudience to false", func(t *testing.T) {
+		cfg := Config{
 			ServiceSettings: ServiceSettings{
 				SiteURL: new("https://example.com"),
 			},
 			SamlSettings: SamlSettings{
+				Enable: new(true),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.False(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("explicit VerifyAudience is preserved regardless of SAML Enable", func(t *testing.T) {
+		enabledCfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable:         new(true),
 				VerifyAudience: new(true),
 			},
 		}
-		upgradeCfg.SetDefaults()
-		require.NotNil(t, upgradeCfg.SamlSettings.VerifyAudience)
-		assert.True(t, *upgradeCfg.SamlSettings.VerifyAudience)
+		enabledCfg.SetDefaults()
+		require.NotNil(t, enabledCfg.SamlSettings.VerifyAudience)
+		assert.True(t, *enabledCfg.SamlSettings.VerifyAudience)
 
-		freshCfg := Config{
+		disabledCfg := Config{
 			SamlSettings: SamlSettings{
+				Enable:         new(false),
 				VerifyAudience: new(false),
 			},
 		}
-		freshCfg.SetDefaults()
-		require.NotNil(t, freshCfg.SamlSettings.VerifyAudience)
-		assert.False(t, *freshCfg.SamlSettings.VerifyAudience)
+		disabledCfg.SetDefaults()
+		require.NotNil(t, disabledCfg.SamlSettings.VerifyAudience)
+		assert.False(t, *disabledCfg.SamlSettings.VerifyAudience)
 	})
 
-	t.Run("SamlSettings.SetDefaults respects isUpdate", func(t *testing.T) {
-		fresh := SamlSettings{}
-		fresh.SetDefaults(false)
-		require.NotNil(t, fresh.VerifyAudience)
-		assert.True(t, *fresh.VerifyAudience)
+	t.Run("SamlSettings.SetDefaults keys off Enable", func(t *testing.T) {
+		disabled := SamlSettings{}
+		disabled.SetDefaults()
+		require.NotNil(t, disabled.VerifyAudience)
+		assert.True(t, *disabled.VerifyAudience)
 
-		upgrade := SamlSettings{}
-		upgrade.SetDefaults(true)
-		require.NotNil(t, upgrade.VerifyAudience)
-		assert.False(t, *upgrade.VerifyAudience)
+		enabled := SamlSettings{Enable: new(true)}
+		enabled.SetDefaults()
+		require.NotNil(t, enabled.VerifyAudience)
+		assert.False(t, *enabled.VerifyAudience)
 	})
 }
 func TestConfigIsValidDefaultAlgorithms(t *testing.T) {

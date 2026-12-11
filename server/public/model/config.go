@@ -3202,7 +3202,7 @@ type SamlSettings struct {
 	LoginButtonText *string `access:"authentication_saml"`
 }
 
-func (s *SamlSettings) SetDefaults(isUpdate bool) {
+func (s *SamlSettings) SetDefaults() {
 	if s.Enable == nil {
 		s.Enable = new(false)
 	}
@@ -3227,9 +3227,9 @@ func (s *SamlSettings) SetDefaults(isUpdate bool) {
 		s.Verify = new(true)
 	}
 
-	// Must be manually enabled for existing installations.
+	// Must be manually enabled for existing installations with SAML already enabled.
 	if s.VerifyAudience == nil {
-		s.VerifyAudience = new(!isUpdate)
+		s.VerifyAudience = new(!*s.Enable)
 	}
 
 	if s.Encrypt == nil {
@@ -4482,7 +4482,7 @@ func (o *Config) SetDefaults() {
 	isUpdate := o.isUpdate()
 
 	o.LdapSettings.SetDefaults()
-	o.SamlSettings.SetDefaults(isUpdate)
+	o.SamlSettings.SetDefaults()
 
 	if o.TeamSettings.TeammateNameDisplay == nil {
 		o.TeamSettings.TeammateNameDisplay = new(ShowUsername)
