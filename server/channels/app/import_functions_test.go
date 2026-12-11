@@ -7694,11 +7694,11 @@ func TestImportDirectPostAndReplyWithObjectReplacementCharacters(t *testing.T) {
 			DirectPost: &imports.DirectPostImportData{
 				ChannelMembers: &[]string{th.BasicUser.Username, th.BasicUser2.Username},
 				User:           new(th.BasicUser.Username),
-				Message:        new("a￼b"),
+				Message:        new("a\uFFFCb"),
 				CreateAt:       &postTime,
 				Replies: &[]imports.ReplyImportData{{
 					User:     new(th.BasicUser2.Username),
-					Message:  new("c￼d"),
+					Message:  new("c\uFFFCd"),
 					CreateAt: &replyTime,
 				}},
 			},
