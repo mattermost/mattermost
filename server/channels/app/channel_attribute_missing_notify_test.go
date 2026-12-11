@@ -627,7 +627,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		th := setupMissingAttributes(t)
 		bot, appErr := th.App.GetSystemBot(th.Context)
 		require.Nil(t, appErr)
-		// Through the store, past the field-save checks; put back first on cleanup so the field can be deleted.
+		// Through the store, past the field-save checks; put back first on cleanup, since a locked field's values can't be deleted with it.
 		locked := createMissingAttributesField(t, th, "Creation Level", true, model.PermissionLevelAdmin)
 		setMutability := func(m model.PropertyFieldMutability) {
 			locked.Mutability = m

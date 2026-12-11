@@ -67,7 +67,7 @@ func TestBoundsHookFlag(t *testing.T) {
 		t.Helper()
 		return storedIn(t, group.ID, id)
 	}
-	// Only access_control fields can be set_on_create; the hook sees it as just another v3 group.
+	// set_on_create is only allowed on access_control fields, so its subtests need that group at v3.
 	accessControl, groupErr := th.service.RegisterPropertyGroup(&model.PropertyGroup{Name: model.AccessControlPropertyGroupName, Version: model.PropertyGroupVersionV3})
 	require.NoError(t, groupErr)
 
