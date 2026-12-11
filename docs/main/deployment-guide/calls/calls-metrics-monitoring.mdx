@@ -1,15 +1,21 @@
 ---
-title: "Calls Metrics and Monitoring"
+title: "Calls v1 Metrics"
 ---
 <PlanAvailability slug="ent-plus" />
 
-This guide provides detailed information on monitoring Mattermost Calls performance and health through metrics and observability tools. Effective monitoring is essential for maintaining optimal call quality and quickly addressing any issues that arise.
+This guide is for Calls v1. It describes the performance metrics exposed by the Calls plugin and the RTCD service, how to collect them with Prometheus and Grafana, and the performance baselines to size an RTCD deployment. Monitoring these metrics helps you maintain call quality and quickly address issues that arise.
 
 - [Metrics overview](#metrics-overview)
 - [Setting up monitoring](#setting-up-monitoring)
 - [Key metrics to monitor](#key-metrics-to-monitor)
-- [Performance baselines](#performance-baselines)
 - [Troubleshooting metrics collection](#troubleshooting-metrics-collection)
+- [Performance baselines](#performance-baselines)
+
+<Note>
+
+Usage metrics (calls per day and month, call duration, participants, calls by channel type) have their own Grafana dashboard and apply to both Calls v1 (v1.12.0 and later) and Calls v2. See [Calls Usage Metrics](calls-usage-metrics.mdx).
+
+</Note>
 
 ## Metrics Overview
 
@@ -136,6 +142,38 @@ Similar metrics are available for the Calls plugin with the following prefixes:
 - WebRTC connection metrics: `mattermost_plugin_calls_rtc_*`
 - WebSocket metrics: `mattermost_plugin_calls_websocket_*`
 - Store metrics: `mattermost_plugin_calls_store_ops_total`
+
+## Troubleshooting Metrics Collection
+
+### Verify RTCD Metrics are Being Collected
+
+To verify that Prometheus is successfully collecting RTCD metrics, use this command:
+
+```bash
+curl http://PROMETHEUS_IP:9090/api/v1/label/__name__/values | jq '.' | grep rtcd
+```
+
+This command queries Prometheus for all available metric names and filters for RTCD-related metrics.
+
+If no RTCD metrics appear, check:
+1. RTCD is running
+2. Prometheus is configured to scrape the RTCD metrics endpoint
+3. RTCD metrics port is accessible from Prometheus (default: 8045)
+
+### Check Prometheus Scrape Targets
+
+To verify all Calls-related services are being scraped successfully:
+
+1. Open the Prometheus web interface (typically `http://PROMETHEUS_IP:9090`)
+2. Navigate to **Status > Targets**
+3. Look for your configured Calls services:
+   - Mattermost server (for Calls plugin metrics)
+   - RTCD service
+
+Each target should show status "UP" in green. If a target shows "DOWN" or errors:
+- Verify the service is running
+- Check network connectivity between Prometheus and the target
+- Verify the metrics endpoint is accessible
 
 ## Performance Baselines
 
@@ -372,44 +410,12 @@ Below are the detailed benchmarks based on internal performance testing:
 </tbody>
 </table>
 
-## Troubleshooting Metrics Collection
-
-### Verify RTCD Metrics are Being Collected
-
-To verify that Prometheus is successfully collecting RTCD metrics, use this command:
-
-```bash
-curl http://PROMETHEUS_IP:9090/api/v1/label/__name__/values | jq '.' | grep rtcd
-```
-
-This command queries Prometheus for all available metric names and filters for RTCD-related metrics.
-
-If no RTCD metrics appear, check:
-1. RTCD is running
-2. Prometheus is configured to scrape the RTCD metrics endpoint
-3. RTCD metrics port is accessible from Prometheus (default: 8045)
-
-### Check Prometheus Scrape Targets
-
-To verify all Calls-related services are being scraped successfully:
-
-1. Open the Prometheus web interface (typically `http://PROMETHEUS_IP:9090`)
-2. Navigate to **Status > Targets**
-3. Look for your configured Calls services:
-   - Mattermost server (for Calls plugin metrics)
-   - RTCD service
-
-Each target should show status "UP" in green. If a target shows "DOWN" or errors:
-- Verify the service is running
-- Check network connectivity between Prometheus and the target
-- Verify the metrics endpoint is accessible
-
 ## Other Calls Documentation
 
 - [Calls Deployment Guide](calls-deployment-guide.mdx): Overview of deployment options and architecture
 - [RTCD Setup and Configuration](calls-rtcd-setup.mdx): Comprehensive guide for setting up the dedicated RTCD service
 - [Calls Offloader Setup and Configuration](calls-offloader-setup.mdx): Setup guide for call recording and transcription
-- [Calls Deployment on Kubernetes](calls-kubernetes.mdx): Detailed guide for deploying Calls in Kubernetes environments
+- [RTCD Deployment on Kubernetes](calls-kubernetes.mdx): Detailed guide for deploying RTCD in Kubernetes environments
 - [Calls Logging](calls-logging.mdx): Detailed guidance for collecting Calls logs and client diagnostics
 
 **Note:**

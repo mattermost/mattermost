@@ -1,0 +1,28 @@
+---
+title: "Migrate from Calls v1 to v2"
+---
+
+:::caution
+Placeholder page. Content is being written; do not rely on it yet.
+:::
+
+Switch an existing server from Calls v1 to Calls v2. Calls v2 is a separate plugin from Calls v1, and a server running Calls v1 stays on v1 when you update Mattermost. How you switch depends on the v2 release. See [How versions are selected](calls-overview.mdx#how-versions-are-selected).
+
+Outline:
+
+1. Before you start: confirm the [v2 limits](calls-overview.mdx) are acceptable (1:1 video is supported, multi-party video is not yet available, and LiveKit is required), and the Mattermost server and apps meet the minimum versions.
+2. Deploy LiveKit ([Docker Compose](v2/deploy-docker-compose.mdx), [Kubernetes with Helm](v2/deploy-kubernetes-helm.mdx) or [LiveKit Cloud](v2/deploy-livekit-cloud.mdx)) and open the [network ports](v2/networking.mdx).
+3. Plan a quiet window. Switching disconnects users and ends active calls. Use `/call list-all` on v1 to see active calls and `/call end-all` to end them.
+4. Switch to v2:
+   - **Calls v2.0.x (beta):** upload the Calls v2.0.x plugin in **System Console > Plugins > Plugin Management**, replacing Calls v1 (same plugin ID), then enable it.
+   - **Calls v2.1.x and later:** disable Calls v1 and enable Calls v2 in **System Console > Plugins > Plugin Management**. Mattermost pre-packages Calls v1 and Calls v2.1 together. Calls v2 does not activate while Calls v1 is enabled.
+5. Configure the LiveKit server URL, API key and API secret in **System Console > Plugins > Calls > LiveKit Service**. The first time Calls v2.1 activates, it copies the Calls v1 settings that v2 also uses, and the Calls Offloader registration, so you don't need to enter those again. It doesn't overwrite settings already set for v2.
+6. Verify: run `/call diag` (see [Run the built-in diagnostic](v2/calls-v2-overview.mdx#run-the-built-in-diagnostic)), then start a call, join from outside the network, and share a screen.
+   Your [usage metrics](calls-usage-metrics.mdx) history from v1 is preserved, so the usage dashboard shows calls from both versions.
+7. Move recording and transcription to the v2 [Calls Offloader](calls-offloader-setup.mdx) setup if used.
+8. Roll back to v1. The database changes are additive, so v1 keeps working.
+   - **Calls v2.0.x (beta):** remove the Calls v2.0.x plugin, then reinstall Calls v1 by uploading the Calls v1 bundle or installing it from the Marketplace, and enable it.
+   - **Calls v2.1.x and later:** disable Calls v2 and enable Calls v1.
+9. High availability setups: confirm what happens to calls that were active on other nodes at the time of the switch.
+
+{/* TODO: confirm each step against the final v2.0.x and v2.1.x behavior, including the v1 companion release. Confirm the HA behavior in step 9. */}
