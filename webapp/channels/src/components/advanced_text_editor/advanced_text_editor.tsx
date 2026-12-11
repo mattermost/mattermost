@@ -645,8 +645,10 @@ const AdvancedTextEditor = ({
     // Composer tips run one at a time: plus → rich-text (when applicable) → burn-on-read.
     // Path membership is eligibility (settings/location); seen prefs pick the current tip.
     // Preview only hides the rich-text tip; it stays in the path so burn does not sneak in.
-    const plusTourEligible = !agentMode && showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip;
-    const wysiwygTourEligible = !agentMode && showPlus && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
+    // Use showPlusButton (not showPlus) so a rewrite does not drop plus/wysiwyg
+    // from the path and let burn jump the queue while processing.
+    const plusTourEligible = !agentMode && showPlusButton && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip;
+    const wysiwygTourEligible = !agentMode && showPlusButton && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
     const burnTourEligible = !agentMode && !rootId && !isInEditMode && !showSendTutorialTip && burnOnReadFeatureEnabled && burnOnReadAllowedByPolicy;
     const composerTourSequence = useMemo(() => resolveComposerTourSequence({
         plusEligible: plusTourEligible,

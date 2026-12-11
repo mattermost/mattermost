@@ -62,23 +62,22 @@ function hasSeenTip(id: ComposerTourTipId, input: ComposerTourPathInput): boolea
  * into that tip so TourTip can show series chrome when more than one tip remains.
  */
 export function resolveComposerTourSequence(input: ComposerTourPathInput): ComposerTourSequence {
-    const path: ComposerTourTipId[] = [];
+    const eligible: ComposerTourTipId[] = [];
     if (input.plusEligible) {
-        path.push(ComposerTourTipId.PLUS);
+        eligible.push(ComposerTourTipId.PLUS);
     }
     if (input.wysiwygEligible) {
-        path.push(ComposerTourTipId.WYSIWYG);
+        eligible.push(ComposerTourTipId.WYSIWYG);
     }
     if (input.burnEligible) {
-        path.push(ComposerTourTipId.BURN);
+        eligible.push(ComposerTourTipId.BURN);
     }
 
-    const tourSteps = buildComposerTourSteps(path);
-    const step = path.findIndex((id) => !hasSeenTip(id, input));
-    if (step < 0 || path.length === 0) {
+    const firstUnseen = eligible.findIndex((id) => !hasSeenTip(id, input));
+    if (firstUnseen < 0 || eligible.length === 0) {
         return {
-            path,
-            tourSteps,
+            path: eligible,
+            tourSteps: buildComposerTourSteps(eligible),
             currentId: null,
             step: 0,
             singleTip: true,
@@ -86,7 +85,14 @@ export function resolveComposerTourSequence(input: ComposerTourPathInput): Compo
         };
     }
 
+    // Keep tips up through the current one (Previous) and any later tip still
+    // unseen. Drop later tips the user already saw so they don't inflate dots
+    // or keep the current tip in mid-series chrome (e.g. burn already shipped).
+    const path = eligible.filter((id, index) => index <= firstUnseen || !hasSeenTip(id, input));
+    const tourSteps = buildComposerTourSteps(path);
+    const step = path.findIndex((id) => !hasSeenTip(id, input));
     const remaining = path.length - step;
+
     return {
         path,
         tourSteps,

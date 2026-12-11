@@ -8,7 +8,7 @@ import type React from 'react';
  * keep their one-shot CTAs; when false, TourTip shows dots + Previous/Next.
  */
 export type ComposerTourSeriesProps = {
-    tourSteps: Record<string, number>;
+    tourSteps?: Record<string, number>;
     step: number;
     singleTip: boolean;
     isLastStep: boolean;

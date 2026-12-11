@@ -131,4 +131,21 @@ describe('composer_tour_sequence', () => {
         expect(sequence.singleTip).toBe(false);
         expect(sequence.isLastStep).toBe(false);
     });
+
+    it('drops already-seen later tips so rich-text is last when burn was seen', () => {
+        const sequence = resolveComposerTourSequence({
+            plusEligible: true,
+            wysiwygEligible: true,
+            burnEligible: true,
+            hasSeenPlus: true,
+            hasSeenWysiwyg: false,
+            hasSeenBurn: true,
+        });
+
+        expect(sequence.path).toEqual([ComposerTourTipId.PLUS, ComposerTourTipId.WYSIWYG]);
+        expect(sequence.currentId).toBe(ComposerTourTipId.WYSIWYG);
+        expect(sequence.step).toBe(1);
+        expect(sequence.singleTip).toBe(true);
+        expect(sequence.isLastStep).toBe(true);
+    });
 });
