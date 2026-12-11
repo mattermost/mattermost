@@ -341,7 +341,10 @@ Start with an empty `$RUN`: nothing from the earlier run is needed. If the
 merge conflicts in a catalog because the target changed it too, keep both
 sides' entries. For a key both sides changed, keep the run's translation if
 the key was on its worklist and the target's otherwise. `check_changes.mjs`
-fails a resolution that loses either.
+fails a resolution that undoes a target change outside the run's worklist,
+but it cannot tell the run's translation from the target's older one, so
+compare the result with the branch before the merge yourself:
+`git diff ORIG_HEAD -- <catalog>` should show only the target's changes.
 
 Then take every step from 1 on. Describe, glossary and plan find only what the
 target added since `$OLD`. Commit each step as usual, naming what it covers:
