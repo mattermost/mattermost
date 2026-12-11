@@ -326,6 +326,10 @@ const AdvancedTextEditor = ({
     const handlePlusMenuOpenedDuringTour = useCallback(() => {
         setPlusMenuForcedOpen(true);
     }, []);
+    const handlePlusMenuClosedDuringTour = useCallback(() => {
+        // Escape (and other non-dismiss closes) release control so + / tip can reopen.
+        setPlusMenuForcedOpen(undefined);
+    }, []);
     const handleComposerPlusTourDismiss = useCallback(() => {
         setPlusMenuForcedOpen(false);
         dismissComposerPlusTour();
@@ -1305,6 +1309,7 @@ const AdvancedTextEditor = ({
                 attributes={plusAttributes}
                 aiActions={controlsInToolbar ? null : aiActionsProps}
                 onOpen={showComposerPlusTour ? handlePlusMenuOpenedDuringTour : undefined}
+                onClose={showComposerPlusTour ? handlePlusMenuClosedDuringTour : undefined}
                 isMenuOpen={plusMenuForcedOpen}
                 hideBackdrop={showComposerPlusTour && plusMenuForcedOpen === true}
             />
