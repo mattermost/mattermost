@@ -317,16 +317,17 @@ const AdvancedTextEditor = ({
         }]));
     }, [currentUserId, dispatch]);
 
-    // While the plus tour tip card is open, keep the + menu open with it.
-    const [composerPlusTourCardOpen, setComposerPlusTourCardOpen] = useState(false);
+    // Controls the + menu while the plus tour tip card is up.
+    // true = force open with the tip; false = force close on Got it / X; undefined = uncontrolled.
+    const [plusMenuForcedOpen, setPlusMenuForcedOpen] = useState<boolean | undefined>(undefined);
     const openPlusMenuFromTour = useCallback(() => {
-        setComposerPlusTourCardOpen(true);
+        setPlusMenuForcedOpen(true);
     }, []);
     const handlePlusMenuOpenedDuringTour = useCallback(() => {
-        setComposerPlusTourCardOpen(true);
+        setPlusMenuForcedOpen(true);
     }, []);
     const handleComposerPlusTourDismiss = useCallback(() => {
-        setComposerPlusTourCardOpen(false);
+        setPlusMenuForcedOpen(false);
         dismissComposerPlusTour();
     }, [dismissComposerPlusTour]);
 
@@ -1278,7 +1279,7 @@ const AdvancedTextEditor = ({
                     menuId={plusMenuId}
                     formattingBarOpen={showFormattingBar}
                     onDismiss={handleComposerPlusTourDismiss}
-                    expandTip={composerPlusTourCardOpen}
+                    expandTip={plusMenuForcedOpen === true}
                     onOpenMenu={openPlusMenuFromTour}
                 />
             )}
@@ -1304,8 +1305,8 @@ const AdvancedTextEditor = ({
                 attributes={plusAttributes}
                 aiActions={controlsInToolbar ? null : aiActionsProps}
                 onOpen={showComposerPlusTour ? handlePlusMenuOpenedDuringTour : undefined}
-                isMenuOpen={composerPlusTourCardOpen ? true : undefined}
-                hideBackdrop={composerPlusTourCardOpen}
+                isMenuOpen={plusMenuForcedOpen}
+                hideBackdrop={plusMenuForcedOpen === true}
             />
             {showAttributes && (
                 <PostAttributesButton
