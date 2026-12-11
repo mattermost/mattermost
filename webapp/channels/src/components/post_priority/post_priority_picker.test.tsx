@@ -54,6 +54,76 @@ describe('PostPriorityPicker popover presentation', () => {
         }
     });
 
+    it('focuses the applied priority on open and keeps it as the only tab stop', async () => {
+        const anchor = document.createElement('div');
+        document.body.appendChild(anchor);
+
+        try {
+            renderWithContext(
+                <PostPriorityPicker
+                    presentation='popover'
+                    popoverOpen={true}
+                    popoverAnchor={anchor}
+                    settings={{priority: PostPriority.IMPORTANT, requested_ack: false}}
+                    onApply={jest.fn()}
+                    onClose={jest.fn()}
+                    disabled={false}
+                />,
+                stateWithUser,
+            );
+
+            const important = await screen.findByRole('menuitemradio', {name: 'Important'});
+            await waitFor(() => expect(important).toHaveFocus());
+            expect(important).toHaveAttribute('aria-checked', 'true');
+            expect(important).toHaveAttribute('tabindex', '0');
+            expect(screen.getByRole('menuitemradio', {name: 'Standard'})).toHaveAttribute('tabindex', '-1');
+            expect(screen.getByRole('menuitemradio', {name: 'Urgent'})).toHaveAttribute('tabindex', '-1');
+        } finally {
+            anchor.remove();
+        }
+    });
+
+    it('moves the tab stop to the newly checked priority', async () => {
+        const anchor = document.createElement('div');
+        document.body.appendChild(anchor);
+
+        const stateWithAcks = {
+            ...stateWithUser,
+            entities: {
+                ...stateWithUser.entities,
+                general: {
+                    config: {
+                        PostPriority: 'true',
+                        PostAcknowledgements: 'true',
+                    },
+                },
+            },
+        };
+
+        try {
+            renderWithContext(
+                <PostPriorityPicker
+                    presentation='popover'
+                    popoverOpen={true}
+                    popoverAnchor={anchor}
+                    onApply={jest.fn()}
+                    onClose={jest.fn()}
+                    disabled={false}
+                />,
+                stateWithAcks,
+            );
+
+            const urgent = await screen.findByRole('menuitemradio', {name: 'Urgent'});
+            await userEvent.click(urgent);
+
+            await waitFor(() => expect(urgent).toHaveAttribute('aria-checked', 'true'));
+            expect(urgent).toHaveAttribute('tabindex', '0');
+            expect(screen.getByRole('menuitemradio', {name: 'Standard'})).toHaveAttribute('tabindex', '-1');
+        } finally {
+            anchor.remove();
+        }
+    });
+
     it('renders nothing when popoverAnchor is missing', () => {
         renderWithContext(
             <PostPriorityPicker

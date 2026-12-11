@@ -114,6 +114,7 @@ function PostPriorityPicker({
             id='menu-item-priority-standard'
             role='menuitemradio'
             aria-checked={!priority}
+            selected={!priority}
             onClick={makeOnSelectPriority()}
             trailingElements={!priority && <StyledCheckIcon size={18}/>}
             leadingElement={<StandardIcon size={18}/>}
@@ -129,6 +130,7 @@ function PostPriorityPicker({
             id='menu-item-priority-important'
             role='menuitemradio'
             aria-checked={priority === PostPriority.IMPORTANT}
+            selected={priority === PostPriority.IMPORTANT}
             onClick={makeOnSelectPriority(PostPriority.IMPORTANT)}
             trailingElements={priority === PostPriority.IMPORTANT && <StyledCheckIcon size={18}/>}
             leadingElement={<ImportantIcon size={18}/>}
@@ -144,6 +146,7 @@ function PostPriorityPicker({
             id='menu-item-priority-urgent'
             role='menuitemradio'
             aria-checked={priority === PostPriority.URGENT}
+            selected={priority === PostPriority.URGENT}
             onClick={makeOnSelectPriority(PostPriority.URGENT)}
             trailingElements={priority === PostPriority.URGENT && <StyledCheckIcon size={18}/>}
             leadingElement={<UrgentIcon size={18}/>}
