@@ -8,7 +8,7 @@ import {DateTime} from 'luxon';
 import {getRandomId, newTestPassword} from '@/util';
 import {testConfig} from '@/test_config';
 import {REMOTE_USERS_HOUR_LIMIT_END_OF_THE_DAY, REMOTE_USERS_HOUR_LIMIT_BEGINNING_OF_THE_DAY} from '@/constant';
-import {WYSIWYG_EDITOR_TOUR_TIP_CATEGORY} from '@/wysiwyg_helpers';
+import {COMPOSER_PLUS_TOUR_TIP_CATEGORY, WYSIWYG_EDITOR_TOUR_TIP_CATEGORY} from '@/wysiwyg_helpers';
 
 export async function createNewUserProfile(
     client: Client4,
@@ -32,6 +32,7 @@ export async function createNewUserProfile(
             {user_id: newUser.id, category: 'tutorial_step', name: newUser.id, value: '999'},
             {user_id: newUser.id, category: 'crt_thread_pane_step', name: newUser.id, value: '999'},
             {user_id: newUser.id, category: WYSIWYG_EDITOR_TOUR_TIP_CATEGORY, name: newUser.id, value: '1'},
+            {user_id: newUser.id, category: COMPOSER_PLUS_TOUR_TIP_CATEGORY, name: newUser.id, value: '1'},
         ]);
     }
 
@@ -75,6 +76,8 @@ export async function setDefaultOnboardingPreferences(client: Client4, userId: U
         {user_id: userId, category: 'tutorial_step', name: userId, value: '999'},
         {user_id: userId, category: 'crt_thread_pane_step', name: userId, value: '999'},
         {user_id: userId, category: WYSIWYG_EDITOR_TOUR_TIP_CATEGORY, name: userId, value: '1'},
+        // Plus tip co-opens with the + menu and breaks attach/Escape flows in specs that are not about the tip.
+        {user_id: userId, category: COMPOSER_PLUS_TOUR_TIP_CATEGORY, name: userId, value: '1'},
         {user_id: userId, category: 'onboarding_task_list', name: 'onboarding_task_list_show', value: 'false'},
         {user_id: userId, category: 'onboarding_task_list', name: 'onboarding_task_list_open', value: 'false'},
     ]);

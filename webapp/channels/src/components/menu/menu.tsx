@@ -349,18 +349,14 @@ export function Menu(props: Props) {
     useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
 
     // Callback when MUI closes the menu (escapeKeyDown or backdropClick).
-    function handleMenuClose(event: Event | SyntheticEvent | {}, reason?: 'backdropClick' | 'escapeKeyDown') {
+    function handleMenuClose(event: Event | SyntheticEvent, reason?: 'backdropClick' | 'escapeKeyDown') {
         // hideBackdrop only blocks click-away; Escape still closes (plus tour / DnD).
         if (props.menu.hideBackdrop && reason === 'backdropClick') {
-            if ('preventDefault' in event && typeof event.preventDefault === 'function') {
-                event.preventDefault();
-            }
+            event.preventDefault();
             return;
         }
 
-        if ('preventDefault' in event && typeof event.preventDefault === 'function') {
-            event.preventDefault();
-        }
+        event.preventDefault();
         setIsMenuOpen(false);
     }
 
