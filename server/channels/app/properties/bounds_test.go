@@ -56,13 +56,20 @@ func TestBoundsHookFlag(t *testing.T) {
 		require.NoError(t, createErr)
 		return created
 	}
-	// stored reads the field back, since a create's return has its own attrs.
-	stored := func(t *testing.T, id string) *model.PropertyField {
+	// storedIn reads the field back, since a create's return has its own attrs.
+	storedIn := func(t *testing.T, groupID, id string) *model.PropertyField {
 		t.Helper()
-		f, getErr := th.service.fieldStore.Get(th.Context, group.ID, id)
+		f, getErr := th.service.fieldStore.Get(th.Context, groupID, id)
 		require.NoError(t, getErr)
 		return f
 	}
+	stored := func(t *testing.T, id string) *model.PropertyField {
+		t.Helper()
+		return storedIn(t, group.ID, id)
+	}
+	// Only access_control fields can be set_on_create; the hook sees it as just another v3 group.
+	accessControl, groupErr := th.service.RegisterPropertyGroup(&model.PropertyGroup{Name: model.AccessControlPropertyGroupName, Version: model.PropertyGroupVersionV3})
+	require.NoError(t, groupErr)
 
 	t.Run("off: a new rule or write_once is refused, mutable is fine", func(t *testing.T) {
 		_, createErr := th.service.CreatePropertyField(rctx, newField(model.PropertyFieldTypeRank, func(f *model.PropertyField) {
@@ -290,7 +297,7 @@ func TestBoundsHookFlag(t *testing.T) {
 
 	t.Run("a nil provider is off", func(t *testing.T) {
 		hook := NewBoundsHook(th.service, nil, nil, nil, nil)
-		err := hook.validateBoundsChange(rctx, &model.PropertyField{Bounds: model.PropertyBounds{raiseOnly}}, nil)
+		err := hook.validateBoundsChange(rctx, group, &model.PropertyField{Bounds: model.PropertyBounds{raiseOnly}}, nil)
 		requireAppError(t, err, disabledErrID)
 	})
 
@@ -299,27 +306,91 @@ func TestBoundsHookFlag(t *testing.T) {
 			f.ObjectType = model.PropertyFieldObjectTypeChannel
 			f.Mutability = model.PropertyFieldMutabilitySetOnCreate
 		}
-		_, createErr := th.service.CreatePropertyField(rctx, newField(model.PropertyFieldTypeText, setOnCreate))
+		_, createErr := th.service.CreatePropertyField(rctx, newFieldIn(accessControl.ID, model.PropertyFieldTypeText, setOnCreate))
 		requireAppError(t, createErr, disabledErrID)
 
-		locked := create(t, newField(model.PropertyFieldTypeText, setOnCreate))
-		assert.Equal(t, model.PropertyFieldMutabilitySetOnCreate, stored(t, locked.ID).Mutability)
+		locked := create(t, newFieldIn(accessControl.ID, model.PropertyFieldTypeText, setOnCreate))
+		assert.Equal(t, model.PropertyFieldMutabilitySetOnCreate, storedIn(t, accessControl.ID, locked.ID).Mutability)
 
 		// Off: a write_once field can't become set_on_create, but a set_on_create one can be unlocked.
-		once := create(t, newField(model.PropertyFieldTypeText, func(f *model.PropertyField) {
+		once := create(t, newFieldIn(accessControl.ID, model.PropertyFieldTypeText, func(f *model.PropertyField) {
 			f.ObjectType = model.PropertyFieldObjectTypeChannel
 			f.Mutability = model.PropertyFieldMutabilityWriteOnce
 		}))
-		tighter := stored(t, once.ID)
+		tighter := storedIn(t, accessControl.ID, once.ID)
 		tighter.Mutability = model.PropertyFieldMutabilitySetOnCreate
-		_, _, updateErr := th.service.UpdatePropertyField(rctx, group.ID, tighter)
+		_, _, updateErr := th.service.UpdatePropertyField(rctx, accessControl.ID, tighter)
 		requireAppError(t, updateErr, disabledErrID)
 
-		unlocked := stored(t, locked.ID)
+		unlocked := storedIn(t, accessControl.ID, locked.ID)
 		unlocked.Mutability = model.PropertyFieldMutabilityMutable
-		_, _, updateErr = th.service.UpdatePropertyField(rctx, group.ID, unlocked)
+		_, _, updateErr = th.service.UpdatePropertyField(rctx, accessControl.ID, unlocked)
 		require.NoError(t, updateErr)
-		assert.Empty(t, stored(t, locked.ID).Mutability)
+		assert.Empty(t, storedIn(t, accessControl.ID, locked.ID).Mutability)
+	})
+
+	t.Run("set_on_create needs a field a creation path writes", func(t *testing.T) {
+		const invalidErrID = "model.property_field.is_valid.app_error"
+		team := th.CreateTeam(t)
+		setOnCreate := func(objectType string) func(f *model.PropertyField) {
+			return func(f *model.PropertyField) {
+				f.ObjectType = objectType
+				f.Mutability = model.PropertyFieldMutabilitySetOnCreate
+			}
+		}
+		boundsEnabled = true
+		defer func() { boundsEnabled = false }()
+
+		for name, field := range map[string]*model.PropertyField{
+			"a team-scoped access_control channel field": newFieldIn(accessControl.ID, model.PropertyFieldTypeText, func(f *model.PropertyField) {
+				setOnCreate(model.PropertyFieldObjectTypeChannel)(f)
+				f.TargetType, f.TargetID = string(model.PropertyFieldTargetLevelTeam), team.Id
+			}),
+			"a channel field in another v3 group": newField(model.PropertyFieldTypeText, setOnCreate(model.PropertyFieldObjectTypeChannel)),
+			"a post field in another v3 group":    newField(model.PropertyFieldTypeText, setOnCreate(model.PropertyFieldObjectTypePost)),
+		} {
+			t.Run(name, func(t *testing.T) {
+				_, createErr := th.service.CreatePropertyField(rctx, field)
+				requireAppError(t, createErr, invalidErrID)
+
+				field.ID, field.Mutability = "", model.PropertyFieldMutabilityMutable
+				created, createErr := th.service.CreatePropertyField(rctx, field)
+				require.NoError(t, createErr)
+				locking := storedIn(t, field.GroupID, created.ID)
+				locking.Mutability = model.PropertyFieldMutabilitySetOnCreate
+				_, _, updateErr := th.service.UpdatePropertyField(rctx, field.GroupID, locking)
+				requireAppError(t, updateErr, invalidErrID)
+				assert.Empty(t, storedIn(t, field.GroupID, created.ID).Mutability)
+			})
+		}
+
+		for name, field := range map[string]*model.PropertyField{
+			"a system-wide access_control channel field": newFieldIn(accessControl.ID, model.PropertyFieldTypeText, setOnCreate(model.PropertyFieldObjectTypeChannel)),
+			"a team-scoped access_control post field": newFieldIn(accessControl.ID, model.PropertyFieldTypeText, func(f *model.PropertyField) {
+				setOnCreate(model.PropertyFieldObjectTypePost)(f)
+				f.TargetType, f.TargetID = string(model.PropertyFieldTargetLevelTeam), team.Id
+			}),
+		} {
+			t.Run(name, func(t *testing.T) {
+				created, createErr := th.service.CreatePropertyField(rctx, field)
+				require.NoError(t, createErr)
+				assert.Equal(t, model.PropertyFieldMutabilitySetOnCreate, storedIn(t, accessControl.ID, created.ID).Mutability)
+			})
+		}
+
+		t.Run("a field already stored set_on_create keeps saving", func(t *testing.T) {
+			legacy, createErr := th.service.CreatePropertyField(rctx, newField(model.PropertyFieldTypeText, func(f *model.PropertyField) { f.ObjectType = model.PropertyFieldObjectTypeChannel }))
+			require.NoError(t, createErr)
+			legacy.Mutability = model.PropertyFieldMutabilitySetOnCreate
+			_, storeErr := th.service.fieldStore.Update(group.ID, []*model.PropertyField{legacy}, nil)
+			require.NoError(t, storeErr)
+
+			renamed := stored(t, legacy.ID)
+			renamed.Name = "renamed_" + model.NewId()
+			_, _, updateErr := th.service.UpdatePropertyField(rctx, group.ID, renamed)
+			require.NoError(t, updateErr)
+			assert.Equal(t, model.PropertyFieldMutabilitySetOnCreate, stored(t, legacy.ID).Mutability)
+		})
 	})
 
 	t.Run("a v2 group's field passes the hook untouched", func(t *testing.T) {

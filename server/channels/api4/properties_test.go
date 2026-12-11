@@ -10287,15 +10287,17 @@ func TestBoundsHookCoversEveryV3Group(t *testing.T) {
 		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
 	})
 
-	t.Run("with the flag on, set_on_create is stored", func(t *testing.T) {
+	t.Run("with the flag on, set_on_create is refused outside access_control", func(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = true })
 		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = false })
 
+		// No channel or post creation writes this group's values, so the lock could never be satisfied.
 		field := newField("channel", model.PropertyFieldTypeText)
 		field.Mutability = model.PropertyFieldMutabilitySetOnCreate
-		created, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
-		require.Nil(t, appErr)
-		require.Equal(t, model.PropertyFieldMutabilitySetOnCreate, created.Mutability)
+		_, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.property_field.is_valid.app_error", appErr.Id)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
 
 	t.Run("with the flag on, a rule on create is stored", func(t *testing.T) {
