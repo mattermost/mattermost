@@ -24,10 +24,10 @@
     &__demo {
         display: flex;
         width: 100%;
+        overflow: hidden;
         border-radius: 4px;
         margin-top: 16px !important;
         background-color: rgba(var(--center-channel-color-rgb), 0.04);
-        overflow: hidden;
 
         svg {
             display: block;
