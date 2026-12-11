@@ -17,6 +17,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     ClassificationMarkings: 'true',
     ClusterGracefulDrain: 'true',
     ContentFlagging: 'true',
+    ContentTypeHeaderLimit: 'true',
     DiscoverableChannels: 'false',
     EnableAIPluginBridge: 'false',
     EnableAIRecaps: 'false',
