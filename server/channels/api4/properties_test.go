@@ -10520,6 +10520,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		require.EqualValues(t, 2, breaches.TotalCount)
 		require.Equal(t, []string{gone, th.BasicChannel.Id}, targetIDs(breaches))
 		require.NotContains(t, breaches.Targets, gone)
+		require.Contains(t, breaches.Targets, th.BasicChannel.Id)
 
 		breaches, resp, err = th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
 		require.NoError(t, err)
