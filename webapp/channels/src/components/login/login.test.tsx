@@ -22,6 +22,7 @@ import TestHelper from 'packages/mattermost-redux/test/test_helper';
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import Constants, {WindowSizes} from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
+import {isEmbedded} from 'utils/embed';
 import {showNotification} from 'utils/notifications';
 
 import type {GlobalState} from 'types/store';
@@ -40,6 +41,10 @@ jest.mock('utils/desktop_api', () => ({
 
 jest.mock('@mattermost/shared/utils/user_agent', () => ({
     isDesktopApp: jest.fn(),
+}));
+
+jest.mock('utils/embed', () => ({
+    isEmbedded: jest.fn(() => false),
 }));
 
 describe('components/login/Login', () => {
@@ -816,6 +821,7 @@ describe('components/login/Login', () => {
 
         beforeEach(() => {
             (isDesktopApp as jest.Mock).mockReturnValue(false);
+            (isEmbedded as jest.Mock).mockReturnValue(false);
             beginLogin = jest.spyOn(Client4, 'beginPasskeyLogin').mockResolvedValue(beginResult);
             finishLogin = jest.spyOn(Client4, 'finishPasskeyLogin').mockResolvedValue({id: 'user1', roles: ''} as UserProfile);
             jest.spyOn(userActions, 'loadMe').mockReturnValue(async () => ({data: true}));
@@ -849,6 +855,14 @@ describe('components/login/Login', () => {
 
         it('shows no passkey option in the desktop app', () => {
             (isDesktopApp as jest.Mock).mockReturnValue(true);
+            renderLogin(passkeyState);
+
+            expect(screen.getByRole('button', {name: 'Log in'})).toBeVisible();
+            expect(screen.queryByRole('link', {name: 'Passkey'})).not.toBeInTheDocument();
+        });
+
+        it('shows no passkey option when embedded', () => {
+            (isEmbedded as jest.Mock).mockReturnValue(true);
             renderLogin(passkeyState);
 
             expect(screen.getByRole('button', {name: 'Log in'})).toBeVisible();
@@ -889,18 +903,19 @@ describe('components/login/Login', () => {
             expect(finishLogin.mock.calls[0][1]).toMatchObject({id: 'credential1', response: {userHandle: 'Bw'}});
         });
 
-        it('records this browser as enrolled after a successful passkey sign-in', async () => {
+        it('records the user as enrolled in this browser after a successful passkey sign-in', async () => {
             localStorage.clear();
             const history = renderLogin(passkeyState);
-            expect(LocalStorageStore.isPasskeyPromptDue('login')).toBe(true);
+            expect(LocalStorageStore.isPasskeyPromptDue('user1', 'login')).toBe(true);
 
             await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
 
             await waitFor(() => expect(history.location.pathname).toBe(redirectPath));
-            expect(LocalStorageStore.isPasskeyPromptDue('login')).toBe(false);
+            expect(LocalStorageStore.isPasskeyPromptDue('user1', 'login')).toBe(false);
+            expect(LocalStorageStore.isPasskeyPromptDue('user2', 'login')).toBe(true);
         });
 
-        it('does not record this browser as enrolled when the server refuses the passkey sign-in', async () => {
+        it('does not record the user as enrolled when the server refuses the passkey sign-in', async () => {
             localStorage.clear();
             finishLogin.mockRejectedValue({server_error_id: 'api.user.login.not_verified.app_error', message: 'Email not verified'});
             renderLogin(passkeyState);
@@ -908,11 +923,52 @@ describe('components/login/Login', () => {
             await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
 
             expect(await screen.findByText('Email not verified')).toBeVisible();
-            expect(LocalStorageStore.isPasskeyPromptDue('login')).toBe(true);
+            expect(LocalStorageStore.isPasskeyPromptDue('user1', 'login')).toBe(true);
         });
 
-        it.each(['NotAllowedError', 'AbortError'])('stays silent and usable when the browser prompt ends with %s', async (name) => {
-            get.mockRejectedValueOnce(abortError(name));
+        const noPasskeyUsed = 'No passkey was used. Use a device that has a passkey for this server, or log in another way.';
+
+        it('says no passkey was used, and stays usable, when the browser prompt is cancelled or finds no passkey', async () => {
+            get.mockRejectedValueOnce(abortError('NotAllowedError'));
+            const history = renderLogin(passkeyState);
+
+            await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
+
+            expect(await screen.findByText(noPasskeyUsed)).toBeVisible();
+            expect(screen.getByLabelText('Email')).toBeEnabled();
+            expect(finishLogin).not.toHaveBeenCalled();
+            expect(history.location.pathname).toBe('/login');
+
+            await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
+            await waitFor(() => expect(history.location.pathname).toBe(redirectPath));
+        });
+
+        it('says no passkey was used when the browser returns no credential', async () => {
+            get.mockResolvedValueOnce(null);
+            renderLogin(passkeyState);
+
+            await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
+
+            expect(await screen.findByText(noPasskeyUsed)).toBeVisible();
+            expect(finishLogin).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['the browser prompt is cancelled', () => get.mockRejectedValueOnce(abortError('NotAllowedError')), noPasskeyUsed],
+            ['the server refuses the passkey', () => finishLogin.mockRejectedValueOnce({server_error_id: 'api.user.login.inactive.app_error', message: 'Login failed because your account has been deactivated.'}), 'Login failed because your account has been deactivated.'],
+        ])('keeps the typed login ID when %s', async (_name, fail, message) => {
+            fail();
+            renderLogin(passkeyState);
+            await userEvent.type(screen.getByLabelText('Email'), 'someone@example.com');
+
+            await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
+
+            expect(await screen.findByText(message)).toBeVisible();
+            expect(screen.getByLabelText('Email')).toHaveValue('someone@example.com');
+        });
+
+        it('stays silent and usable when the browser prompt is aborted', async () => {
+            get.mockRejectedValueOnce(abortError('AbortError'));
             const history = renderLogin(passkeyState);
 
             await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
@@ -942,14 +998,14 @@ describe('components/login/Login', () => {
             await waitFor(() => expect(screen.getByRole('link', {name: 'Passkey'})).not.toHaveAttribute('aria-disabled', 'true'));
         });
 
-        it('says so, and tells the browser to forget the passkey, when the server does not know it', async () => {
+        it('says so, and leaves the passkey alone in the browser, when the server does not know it', async () => {
             finishLogin.mockRejectedValue({server_error_id: 'app.passkey.unknown_credential.app_error', message: 'unknown'});
             renderLogin(passkeyState);
 
             await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
 
             expect(await screen.findByText('This passkey isn’t registered on this server. Choose another passkey or log in another way.')).toBeVisible();
-            expect(signalUnknownCredential).toHaveBeenCalledWith({rpId: 'mm.example.com', credentialId: 'credential1'});
+            expect(signalUnknownCredential).not.toHaveBeenCalled();
             expect(screen.getByLabelText('Email')).toBeEnabled();
         });
 
@@ -1070,7 +1126,7 @@ describe('components/login/Login', () => {
                 await waitFor(() => expect(pending).toHaveLength(2));
                 expect(modalSawAbortedAutofill).toBe(true);
                 expect(pending[1].signal.aborted).toBe(false);
-                expect(screen.queryByRole('button', {name: 'Close'})).not.toBeInTheDocument();
+                expect(screen.getByText(noPasskeyUsed)).toBeVisible();
             });
 
             it('says the sign-in timed out and arms autofill again when the ceremony expired', async () => {
@@ -1097,6 +1153,17 @@ describe('components/login/Login', () => {
                 unmount();
 
                 expect(pending[0].signal.aborted).toBe(true);
+            });
+
+            it('shows nothing when an autofill request ends without a passkey', async () => {
+                get.mockImplementationOnce(() => Promise.reject(abortError('NotAllowedError')));
+                renderAutofill(passkeyState);
+
+                await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+                expect(get.mock.calls[0][0].mediation).toBe('conditional');
+                await waitFor(() => expect(screen.getByLabelText('Email')).toBeEnabled());
+                expect(screen.queryByText(noPasskeyUsed)).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Close'})).not.toBeInTheDocument();
             });
 
             it('shows nothing when autofill cannot begin', async () => {

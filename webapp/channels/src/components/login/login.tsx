@@ -53,7 +53,7 @@ import DesktopApp from 'utils/desktop_api';
 import {isEmbedded} from 'utils/embed';
 import {DesktopNotificationSounds} from 'utils/notification_sounds';
 import {showNotification} from 'utils/notifications';
-import {assertionToJSON, requestOptionsFromJSON, signalUnknownPasskey} from 'utils/passkeys';
+import {assertionToJSON, canRunPasskeyCeremony, requestOptionsFromJSON} from 'utils/passkeys';
 import {setCSRFFromCookie} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
@@ -159,8 +159,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
     const enableBaseLogin = enableSignInWithEmail || enableSignInWithUsername || ldapEnabled;
     const enableExternalSignup = enableSignUpWithGitLab || enableSignUpWithOffice365 || enableSignUpWithGoogle || enableSignUpWithOpenId || enableSignUpWithSaml;
 
-    // The desktop app runs no passkey ceremony.
-    const showPasskey = PasskeyLoginEnabled === 'true' && !isDesktopApp() && typeof window.PublicKeyCredential !== 'undefined';
+    const showPasskey = PasskeyLoginEnabled === 'true' && canRunPasskeyCeremony();
     const hasExternalOptions = enableExternalSignup || showPasskey;
     const showSignup = enableOpenServer && (enableExternalSignup || enableSignUpWithEmail || enableLdap);
     const onlyLdapEnabled = enableLdap && !(enableSaml || enableSignInWithEmail || enableSignInWithUsername || enableSignUpWithEmail || enableSignUpWithGitLab || enableSignUpWithGoogle || enableSignUpWithOffice365 || enableSignUpWithOpenId);
@@ -771,15 +770,15 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
     };
 
     // Shared by the button and autofill; returns whether the user is signed in.
-    const finishPasskeySignIn = async (ceremonyId: string, options: PasskeyLoginOptions['options'], credential: PublicKeyCredential) => {
+    const finishPasskeySignIn = async (ceremonyId: string, credential: PublicKeyCredential) => {
         setIsWaiting(true);
         dismissAlert();
 
-        const {error} = await dispatch(loginWithPasskey(ceremonyId, assertionToJSON(credential)));
+        const {data: userId, error} = await dispatch(loginWithPasskey(ceremonyId, assertionToJSON(credential)));
         if (error) {
             if (error.server_error_id === 'app.passkey.unknown_credential.app_error') {
-                // An omitted rpId means the page's own host to WebAuthn.
-                signalUnknownPasskey(options.publicKey.rpId ?? window.location.hostname, credential.id);
+                // No signalUnknownCredential here: the relying-party ID is only the Site URL host, so servers on the
+                // same host (other subpath or port) share it, and this passkey may still be valid on another of them.
                 showPasskeyError(formatMessage({
                     id: 'login.passkeyUnknown',
                     defaultMessage: 'This passkey isn’t registered on this server. Choose another passkey or log in another way.',
@@ -797,7 +796,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             return false;
         }
 
-        LocalStorageStore.setPasskeyEnrolled();
+        LocalStorageStore.setPasskeyEnrolled(userId!);
         await postSubmit();
         return true;
     };
@@ -820,10 +819,16 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             return;
         }
 
-        if (credential && !await finishPasskeySignIn(ceremonyId, options, credential)) {
+        if (credential && !await finishPasskeySignIn(ceremonyId, credential)) {
             setAutofillRound((round) => round + 1);
         }
     };
+
+    const noPasskeyUsed = () => formatMessage({
+        id: 'login.passkeyNotUsed',
+        defaultMessage: 'No passkey was used. Use a device that has a passkey for this server, or log in another way.',
+        description: 'Login page error after the Passkey button\'s browser prompt was closed, or the device had no passkey for this server; browsers report both the same way.',
+    });
 
     const signInWithPasskey = async () => {
         // Browsers allow one pending WebAuthn request per page.
@@ -836,14 +841,18 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             const {ceremony_id: ceremonyId, options} = await Client4.beginPasskeyLogin();
             const credential = await navigator.credentials.get({publicKey: requestOptionsFromJSON(options.publicKey)}) as PublicKeyCredential | null;
             if (credential) {
-                signedIn = await finishPasskeySignIn(ceremonyId, options, credential);
+                signedIn = await finishPasskeySignIn(ceremonyId, credential);
             } else {
-                setIsWaiting(false);
+                showPasskeyError(noPasskeyUsed());
             }
         } catch (e) {
             const err = e as Error;
-            if (err.name === 'NotAllowedError' || err.name === 'AbortError') {
-                // The user dismissed the browser prompt; the unused ceremony expires on the server.
+
+            // Browsers report a dismissed prompt and a device with no passkey for this server alike, as NotAllowedError.
+            // The unused ceremony expires on the server.
+            if (err.name === 'NotAllowedError') {
+                showPasskeyError(noPasskeyUsed());
+            } else if (err.name === 'AbortError') {
                 setIsWaiting(false);
             } else {
                 showPasskeyError(err.message);

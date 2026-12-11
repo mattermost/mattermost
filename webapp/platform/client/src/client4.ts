@@ -109,7 +109,7 @@ import type {
     MarketplacePlugin,
 } from '@mattermost/types/marketplace';
 import type {MfaSecret} from '@mattermost/types/mfa';
-import type {Passkey, PasskeyAssertionCredential, PasskeyEnrollmentTicket, PasskeyLoginOptions, PasskeyRegistrationCredential, PasskeyRegistrationOptions} from '@mattermost/types/passkeys';
+import type {Passkey, PasskeyAssertionCredential, PasskeyCoverage, PasskeyEnrollmentTicket, PasskeyLoginOptions, PasskeyRegistrationCredential, PasskeyRegistrationOptions} from '@mattermost/types/passkeys';
 import type {
     ClientPluginManifest,
     PluginManifest,
@@ -1126,6 +1126,14 @@ export default class Client4 {
         );
     };
 
+    // Also returns the response headers so a caller can read the server's Date.
+    getSessionsWithResponse = (userId: string) => {
+        return this.doFetchWithResponse<Session[]>(
+            `${this.getUserRoute(userId)}/sessions`,
+            {method: 'get'},
+        );
+    };
+
     revokeSession = (userId: string, sessionId: string) => {
         return this.doFetch<StatusOK>(
             `${this.getUserRoute(userId)}/sessions/revoke`,
@@ -1342,6 +1350,27 @@ export default class Client4 {
         );
     };
 
+    renamePasskey = (userId: string, passkeyId: string, name: string) => {
+        return this.doFetch<Passkey>(
+            `${this.getUserRoute(userId)}/passkeys/${passkeyId}`,
+            {method: 'PATCH', body: JSON.stringify({name})},
+        );
+    };
+
+    getPasskeyCoverage = () => {
+        return this.doFetch<PasskeyCoverage>(
+            `${this.getUsersRoute()}/passkeys/coverage`,
+            {method: 'get'},
+        );
+    };
+
+    startPasskeyCoverageExport = () => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/passkeys/coverage/export`,
+            {method: 'post'},
+        );
+    };
+
     beginPasskeyRegistration = (userId: string) => {
         return this.doFetch<PasskeyRegistrationOptions>(
             `${this.getUserRoute(userId)}/passkeys/registration/begin`,
@@ -1349,10 +1378,10 @@ export default class Client4 {
         );
     };
 
-    finishPasskeyRegistration = (userId: string, ceremonyId: string, name: string, credential: PasskeyRegistrationCredential) => {
+    finishPasskeyRegistration = (userId: string, ceremonyId: string, credential: PasskeyRegistrationCredential) => {
         return this.doFetch<Passkey>(
             `${this.getUserRoute(userId)}/passkeys/registration/finish`,
-            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, name, credential})},
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
         );
     };
 
@@ -1371,7 +1400,7 @@ export default class Client4 {
     };
 
     finishPasskeyEnrollmentVerification = (ceremonyId: string, credential: PasskeyAssertionCredential) => {
-        return this.doFetch<StatusOK>(
+        return this.doFetch<{user_id: string}>(
             `${this.getUsersRoute()}/passkeys/enrollment/verification/finish`,
             {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
         );
@@ -1384,10 +1413,10 @@ export default class Client4 {
         );
     };
 
-    finishPasskeyEnrollmentRegistration = (ceremonyId: string, name: string, credential: PasskeyRegistrationCredential) => {
+    finishPasskeyEnrollmentRegistration = (ceremonyId: string, credential: PasskeyRegistrationCredential) => {
         return this.doFetch<Passkey>(
             `${this.getUsersRoute()}/passkeys/enrollment/registration/finish`,
-            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, name, credential})},
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
         );
     };
 
