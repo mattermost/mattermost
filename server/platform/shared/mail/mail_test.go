@@ -23,6 +23,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 const embeddedFileMinSize = 1500
@@ -118,23 +120,16 @@ func TestMailConnectionAdvanced(t *testing.T) {
 func TestSendMailUsingConfig(t *testing.T) {
 	cfg := getConfig()
 
-	emailTo := fmt.Sprintf("send-mail-%d@example.com", time.Now().UnixNano())
+	emailTo := model.NewTestEmail()
 	emailSubject := "Testing this email"
 	emailBody := "This is a test from autobot"
 	emailCC := emailTo
 
-	// Delete all the messages before check the sample email
-	DeleteMailBox(emailTo)
-
 	err2 := SendMailUsingConfig(emailTo, emailSubject, emailBody, cfg, true, "", "", "", emailCC, "")
 	require.NoError(t, err2, "Should connect to the SMTP Server")
 
-	var resultsMailbox JSONMessageHeaderInbucket
-	require.Eventually(t, func() bool {
-		var err error
-		resultsMailbox, err = GetMailBox(emailTo)
-		return err == nil && len(resultsMailbox) > 0
-	}, 20*time.Second, 200*time.Millisecond, "No email was received for %s", emailTo)
+	resultsMailbox, err := WaitForMailbox(emailTo, 20*time.Second)
+	require.NoError(t, err)
 
 	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 	resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
@@ -218,13 +213,10 @@ func TestSendMailPlainText(t *testing.T) {
 func TestSendMailWithEmbeddedFilesUsingConfig(t *testing.T) {
 	cfg := getConfig()
 
-	emailTo := fmt.Sprintf("embedded-files-%d@example.com", time.Now().UnixNano())
+	emailTo := model.NewTestEmail()
 	emailSubject := "Testing this email"
 	emailBody := "This is a test from autobot"
 	emailCC := emailTo
-
-	// Delete all the messages before check the sample email
-	DeleteMailBox(emailTo)
 
 	embeddedFiles := map[string]io.Reader{
 		"test1.png": bytes.NewReader([]byte("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")),
@@ -234,19 +226,16 @@ func TestSendMailWithEmbeddedFilesUsingConfig(t *testing.T) {
 	require.NoError(t, err2, "Should connect to the SMTP Server")
 
 	var resultsMailbox JSONMessageHeaderInbucket
-	var resultsEmail JSONMessageInbucket
 	require.Eventually(t, func() bool {
 		var err error
 		resultsMailbox, err = GetMailBox(emailTo)
-		if err != nil || len(resultsMailbox) == 0 {
-			return false
-		}
-		resultsEmail, err = GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
 		// The message size only reflects the embedded attachments once Inbucket has stored all of it.
-		return err == nil && resultsEmail.Size > embeddedFileMinSize
+		return err == nil && resultsMailbox[0].Size > embeddedFileMinSize
 	}, 45*time.Second, 200*time.Millisecond, "No email with embedded files was received for %s", emailTo)
 
 	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+	resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+	require.NoError(t, err, "Could not get message from mailbox")
 	require.Equal(t, emailSubject, resultsEmail.Subject)
 	require.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
 }

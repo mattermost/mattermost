@@ -4887,12 +4887,8 @@ func TestResetPassword(t *testing.T) {
 	require.NoError(t, err)
 
 	// Check if the email was send to the right email address and the recovery key match
-	var resultsMailbox mail.JSONMessageHeaderInbucket
-	require.Eventually(t, func() bool {
-		var mailErr error
-		resultsMailbox, mailErr = mail.GetMailBox(user.Email)
-		return mailErr == nil && len(resultsMailbox) > 0
-	}, 45*time.Second, 200*time.Millisecond, "No password reset email was received for %s", user.Email)
+	resultsMailbox, mailErr := mail.WaitForMailbox(user.Email, 45*time.Second)
+	require.NoError(t, mailErr)
 
 	require.Contains(t, resultsMailbox[0].To[0], user.Email, "Correct To recipient")
 	resultsEmail, mailErr := mail.GetMessageFromMailbox(user.Email, resultsMailbox[0].ID)

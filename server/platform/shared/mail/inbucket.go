@@ -48,14 +48,25 @@ type JSONMessageInbucket struct {
 	}
 }
 
-func ParseEmail(email string) string {
-	pos := strings.Index(email, "@")
-	parsedEmail := email[0:pos]
-	return parsedEmail
+// ParseEmail returns the name of the Inbucket mailbox for email. Inbucket cuts
+// the mailbox name at the first "+", so such an address would read a mailbox
+// shared with other tests and is rejected.
+func ParseEmail(email string) (string, error) {
+	localPart, _, found := strings.Cut(email, "@")
+	if !found {
+		return "", fmt.Errorf("invalid email address %q", email)
+	}
+	if strings.Contains(localPart, "+") {
+		return "", fmt.Errorf("email address %q contains \"+\" and would use a shared Inbucket mailbox; use model.NewTestEmail()", email)
+	}
+	return localPart, nil
 }
 
 func GetMailBox(email string) (results JSONMessageHeaderInbucket, err error) {
-	parsedEmail := ParseEmail(email)
+	parsedEmail, err := ParseEmail(email)
+	if err != nil {
+		return nil, err
+	}
 
 	url := fmt.Sprintf("%s%s%s", getInbucketHost(), InbucketAPI, parsedEmail)
 	resp, err := http.Get(url)
@@ -86,9 +97,12 @@ func GetMailBox(email string) (results JSONMessageHeaderInbucket, err error) {
 }
 
 func GetMessageFromMailbox(email, id string) (JSONMessageInbucket, error) {
-	parsedEmail := ParseEmail(email)
-
 	var record JSONMessageInbucket
+
+	parsedEmail, err := ParseEmail(email)
+	if err != nil {
+		return record, err
+	}
 
 	url := fmt.Sprintf("%s%s%s/%s", getInbucketHost(), InbucketAPI, parsedEmail, id)
 	emailResponse, err := http.Get(url)
@@ -133,7 +147,10 @@ func downloadAttachment(url string) ([]byte, error) {
 }
 
 func DeleteMailBox(email string) (err error) {
-	parsedEmail := ParseEmail(email)
+	parsedEmail, err := ParseEmail(email)
+	if err != nil {
+		return err
+	}
 
 	url := fmt.Sprintf("%s%s%s", getInbucketHost(), InbucketAPI, parsedEmail)
 	req, err := http.NewRequest("DELETE", url, nil)
@@ -150,6 +167,26 @@ func DeleteMailBox(email string) (err error) {
 	defer resp.Body.Close()
 
 	return nil
+}
+
+// WaitForMailbox polls the mailbox for email until it holds at least one
+// message or timeout elapses.
+func WaitForMailbox(email string, timeout time.Duration) (JSONMessageHeaderInbucket, error) {
+	if _, err := ParseEmail(email); err != nil {
+		return nil, err
+	}
+
+	deadline := time.Now().Add(timeout)
+	for {
+		mailbox, err := GetMailBox(email)
+		if err == nil {
+			return mailbox, nil
+		}
+		if time.Now().After(deadline) {
+			return nil, fmt.Errorf("no email received for %s within %s: %w", email, timeout, err)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
 }
 
 func RetryInbucket(attempts int, callback func() error) (err error) {

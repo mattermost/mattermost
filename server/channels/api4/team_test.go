@@ -4155,20 +4155,8 @@ func TestInviteUsersToTeam(t *testing.T) {
 	})
 
 	checkEmail := func(t *testing.T, expectedSubject string) {
-		// Check if the email was sent to the right email address
 		for _, email := range emailList {
-			var resultsMailbox mail.JSONMessageHeaderInbucket
-			require.Eventually(t, func() bool {
-				var mailErr error
-				resultsMailbox, mailErr = mail.GetMailBox(email)
-				return mailErr == nil && len(resultsMailbox) > 0
-			}, 20*time.Second, 200*time.Millisecond, "No email was received for %s", email)
-
-			lastMail := resultsMailbox[len(resultsMailbox)-1]
-			require.Contains(t, lastMail.To[0], email, "Wrong To recipient")
-			resultsEmail, mailErr := mail.GetMessageFromMailbox(email, lastMail.ID)
-			require.NoError(t, mailErr)
-			require.Equalf(t, expectedSubject, resultsEmail.Subject, "Wrong Subject, \nactual: %s, \nexpected: %s", resultsEmail.Subject, expectedSubject)
+			requireLastMailSubject(t, email, expectedSubject)
 		}
 	}
 
@@ -4585,20 +4573,8 @@ func TestInviteGuestsToTeam(t *testing.T) {
 			"SiteName":        th.App.ClientConfig()["SiteName"],
 		})
 
-	// Check if the email was send to the right email address
 	for _, email := range emailList {
-		var resultsMailbox mail.JSONMessageHeaderInbucket
-		require.Eventually(t, func() bool {
-			var mailErr error
-			resultsMailbox, mailErr = mail.GetMailBox(email)
-			return mailErr == nil && len(resultsMailbox) > 0
-		}, 20*time.Second, 200*time.Millisecond, "No email was received for %s", email)
-
-		lastMail := resultsMailbox[len(resultsMailbox)-1]
-		require.Contains(t, lastMail.To[0], email, "Wrong To recipient")
-		resultsEmail, mailErr := mail.GetMessageFromMailbox(email, lastMail.ID)
-		require.NoError(t, mailErr)
-		require.Equalf(t, expectedSubject, resultsEmail.Subject, "Wrong Subject, actual: %s, expected: %s", resultsEmail.Subject, expectedSubject)
+		requireLastMailSubject(t, email, expectedSubject)
 	}
 
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.RestrictCreationToDomains = "@global.com,@common.com" })
@@ -5357,4 +5333,18 @@ func TestGetAllTeamsDirectoryHiding(t *testing.T) {
 	t.Run("system admin does not see a governed team in the directory listing", func(t *testing.T) {
 		require.NotContains(t, listTeamIDs(t, true), team.Id, "for_directory must hide a non-qualifying team even from an admin")
 	})
+}
+
+// requireLastMailSubject waits for mail to reach email and checks the
+// recipient and subject of the most recent message.
+func requireLastMailSubject(t *testing.T, email, expectedSubject string) {
+	t.Helper()
+	resultsMailbox, err := mail.WaitForMailbox(email, 20*time.Second)
+	require.NoError(t, err)
+
+	lastMail := resultsMailbox[len(resultsMailbox)-1]
+	require.Contains(t, lastMail.To[0], email, "Wrong To recipient")
+	resultsEmail, err := mail.GetMessageFromMailbox(email, lastMail.ID)
+	require.NoError(t, err)
+	require.Equal(t, expectedSubject, resultsEmail.Subject, "Wrong Subject")
 }

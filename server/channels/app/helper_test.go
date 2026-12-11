@@ -360,10 +360,6 @@ func (th *TestHelper) DeleteBots(tb testing.TB) *TestHelper {
 	return th
 }
 
-func (*TestHelper) MakeEmail() string {
-	return model.NewTestEmail()
-}
-
 func (th *TestHelper) CreateTeam(tb testing.TB) *model.Team {
 	id := model.NewId()
 	team := &model.Team{

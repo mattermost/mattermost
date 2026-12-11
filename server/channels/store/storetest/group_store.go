@@ -1068,7 +1068,7 @@ func testGroupGetMemberUsersInTeam(t *testing.T, rctx request.CTX, ss store.Stor
 		Description: "Some description",
 		CompanyName: "Some company name",
 		Name:        "z-z-" + model.NewId() + "a",
-		Email:       model.NewTestEmail(),
+		Email:       MakeEmail(),
 		Type:        model.TeamOpen,
 	}
 	team, err := ss.Team().Save(team)
@@ -1154,7 +1154,7 @@ func testGroupGetMemberUsersNotInChannel(t *testing.T, rctx request.CTX, ss stor
 		Description: "Some description",
 		CompanyName: "Some company name",
 		Name:        "z-z-" + model.NewId() + "a",
-		Email:       model.NewTestEmail(),
+		Email:       MakeEmail(),
 		Type:        model.TeamOpen,
 	}
 	team, err := ss.Team().Save(team)
@@ -1562,7 +1562,7 @@ func testCreateGroupSyncable(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(t1)
@@ -1599,7 +1599,7 @@ func testGetGroupSyncable(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(t1)
@@ -1700,7 +1700,7 @@ func testGetAllGroupSyncablesByGroupTeam(t *testing.T, rctx request.CTX, ss stor
 			AllowOpenInvite: false,
 			InviteId:        "inviteid0",
 			Name:            "z-z-" + model.NewId() + "a",
-			Email:           model.NewTestEmail(),
+			Email:           MakeEmail(),
 			Type:            model.TeamOpen,
 		}
 		var team *model.Team
@@ -1742,7 +1742,7 @@ func testGetAllGroupSyncablesByGroupChannel(t *testing.T, rctx request.CTX, ss s
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(team)
@@ -1820,7 +1820,7 @@ func testUpdateGroupSyncable(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(t1)
@@ -1888,7 +1888,7 @@ func testDeleteGroupSyncable(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(t1)
@@ -1955,7 +1955,7 @@ func testTeamMembersToAdd(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr = ss.Team().Save(team)
@@ -2156,7 +2156,7 @@ func testTeamMembersToAddSingleTeam(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team1, nErr = ss.Team().Save(team1)
@@ -2169,7 +2169,7 @@ func testTeamMembersToAddSingleTeam(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team2, nErr = ss.Team().Save(team2)
@@ -2558,7 +2558,7 @@ func testTeamMembersToRemoveSingleTeam(t *testing.T, rctx request.CTX, ss store.
 		AllowOpenInvite:  false,
 		InviteId:         "inviteid0",
 		Name:             "z-z-" + model.NewId() + "a",
-		Email:            model.NewTestEmail(),
+		Email:            MakeEmail(),
 		Type:             model.TeamOpen,
 		GroupConstrained: new(true),
 	}
@@ -2572,7 +2572,7 @@ func testTeamMembersToRemoveSingleTeam(t *testing.T, rctx request.CTX, ss store.
 		AllowOpenInvite:  false,
 		InviteId:         "inviteid0",
 		Name:             "z-z-" + model.NewId() + "a",
-		Email:            model.NewTestEmail(),
+		Email:            MakeEmail(),
 		Type:             model.TeamOpen,
 		GroupConstrained: new(true),
 	}
@@ -2831,7 +2831,7 @@ func pendingMemberRemovalsDataSetup(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite:  false,
 		InviteId:         "inviteid0",
 		Name:             "z-z-" + model.NewId() + "a",
-		Email:            model.NewTestEmail(),
+		Email:            MakeEmail(),
 		Type:             model.TeamInvite,
 		GroupConstrained: new(true),
 	}
@@ -2845,7 +2845,7 @@ func pendingMemberRemovalsDataSetup(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite: false,
 		InviteId:        "inviteid1",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamInvite,
 	}
 	teamUnconstrained, nErr = ss.Team().Save(teamUnconstrained)
@@ -3166,7 +3166,7 @@ func testGetGroupsAssociatedToChannelsByTeam(t *testing.T, rctx request.CTX, ss 
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team1, errt := ss.Team().Save(team1)
@@ -3417,7 +3417,7 @@ func testGetGroupsByTeam(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team1, err := ss.Team().Save(team1)
@@ -3471,7 +3471,7 @@ func testGetGroupsByTeam(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamInvite,
 	}
 	team2, err = ss.Team().Save(team2)
@@ -3676,7 +3676,7 @@ func testGetGroups(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite:  false,
 		InviteId:         model.NewId(),
 		Name:             NewTestID(),
-		Email:            model.NewTestEmail(),
+		Email:            MakeEmail(),
 		Type:             model.TeamOpen,
 		GroupConstrained: new(true),
 	}
@@ -3743,7 +3743,7 @@ func testGetGroups(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamInvite,
 	}
 	team2, err = ss.Team().Save(team2)
@@ -3896,7 +3896,7 @@ func testGetGroups(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamInvite,
 	}
 	team3, err = ss.Team().Save(team3)
@@ -5177,7 +5177,7 @@ func groupTestUpdateMembersRoleTeam(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, err := ss.Team().Save(team)
@@ -5936,7 +5936,7 @@ func testCountMembersMinusGroupMembers(t *testing.T, rctx request.CTX, ss store.
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, err = ss.Team().Save(team)
@@ -5950,7 +5950,7 @@ func testCountMembersMinusGroupMembers(t *testing.T, rctx request.CTX, ss store.
 		AllowOpenInvite: false,
 		InviteId:        "inviteid1",
 		Name:            "z-z-" + model.NewId() + "b",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team2, err = ss.Team().Save(team2)
@@ -6104,7 +6104,7 @@ func testGroupStoreToModelChannelAssociations(t *testing.T, rctx request.CTX, ss
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           model.NewTestEmail(),
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, err = ss.Team().Save(team)

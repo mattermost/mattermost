@@ -844,7 +844,7 @@ func TestSanitizeTeam(t *testing.T) {
 
 	team := &model.Team{
 		Id:             model.NewId(),
-		Email:          th.MakeEmail(),
+		Email:          model.NewTestEmail(),
 		InviteId:       model.NewId(),
 		AllowedDomains: "example.com",
 	}
@@ -972,12 +972,12 @@ func TestSanitizeTeams(t *testing.T) {
 		teams := []*model.Team{
 			{
 				Id:             model.NewId(),
-				Email:          th.MakeEmail(),
+				Email:          model.NewTestEmail(),
 				AllowedDomains: "example.com",
 			},
 			{
 				Id:             model.NewId(),
-				Email:          th.MakeEmail(),
+				Email:          model.NewTestEmail(),
 				AllowedDomains: "example.com",
 			},
 		}
@@ -1009,12 +1009,12 @@ func TestSanitizeTeams(t *testing.T) {
 		teams := []*model.Team{
 			{
 				Id:             model.NewId(),
-				Email:          th.MakeEmail(),
+				Email:          model.NewTestEmail(),
 				AllowedDomains: "example.com",
 			},
 			{
 				Id:             model.NewId(),
-				Email:          th.MakeEmail(),
+				Email:          model.NewTestEmail(),
 				AllowedDomains: "example.com",
 			},
 		}

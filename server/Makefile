@@ -517,18 +517,8 @@ endif
 check-go-fix: setup-go-work ## Check if go fix would modify any files.
 	$(GO) fix -diff -embedlit=false -errorsastype=false -stringscut=false ./...
 
-# Inbucket names a mailbox after the local part up to the first "+", so every
-# "success+<id>@..." address shares one mailbox with all other parallel tests.
-# Lines that mention tests/test-data.ldif must match the LDAP fixture and are exempt.
-.PHONY: check-test-emails
-check-test-emails: ## Check that test code does not use "success+" email addresses.
-	@if git grep -n -F 'success+' -- '*_test.go' 'channels/api4/apitestlib.go' 'channels/store/storetest/' | grep -v -F 'test-data.ldif'; then \
-		echo 'Test emails must not contain "+"; use model.NewTestEmail() instead.'; \
-		exit 1; \
-	fi
-
 .PHONY: check-style
-check-style: plugin-checker vet golangci-lint check-go-fix check-test-emails ## Runs style/lint checks
+check-style: plugin-checker vet golangci-lint check-go-fix ## Runs style/lint checks
 
 .PHONY: gotestsum
 gotestsum:
