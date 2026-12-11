@@ -5549,7 +5549,7 @@ func TestPatchPropertyValuesPostCreator(t *testing.T) {
 		id := model.NewId()
 		guestPassword := model.NewTestPassword()
 		guest, appErr := th.App.CreateGuest(th.Context, &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      guestPassword,

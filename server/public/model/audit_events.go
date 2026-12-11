@@ -344,7 +344,6 @@ const (
 	AuditEventGetPostsByIds                      = "getPostsByIds"                      // get posts by ids
 	AuditEventGetThreadForUser                   = "getThreadForUser"                   // get thread for user
 	AuditEventLocalDeletePost                    = "localDeletePost"                    // delete post locally
-	AuditEventMoveThread                         = "moveThread"                         // move thread and replies to different channel
 	AuditEventNotificationAck                    = "notificationAck"                    // notification ack
 	AuditEventPatchPost                          = "patchPost"                          // update post meta properties
 	AuditEventRestorePostVersion                 = "restorePostVersion"                 // restore post to previous version
@@ -501,6 +500,7 @@ const (
 // Users
 const (
 	AuditEventAttachDeviceId                     = "attachDeviceId"                     // attach device IDs (standard or VoIP) to user session for mobile app
+	AuditEventCreateScopedSession                = "createScopedSession"                // plugin created a scoped session for a user
 	AuditEventCreateUser                         = "createUser"                         // create user account
 	AuditEventCreateUserAccessToken              = "createUserAccessToken"              // create personal access token for user API access
 	AuditEventDeleteUser                         = "deleteUser"                         // delete user account

@@ -173,11 +173,10 @@ The changes to `en.json` in a run are only descriptions that were empty. A
 translation run never changes the English; a defect it finds is reported, for
 a pull request of its own.
 
-A run's pull request cannot take a merge from its target branch, since every
-baseline it moves names the commit it planned against. When it needs the
-target's changes, it is rebuilt from the target instead; the skill's
-"Refreshing a run" says how, and only what the target added is translated
-again.
+When a run's pull request needs its target branch's changes, the target is
+merged into it, and a second run on the merged branch translates only what the
+target added since. A merge alone fails CI, since every baseline the run moved
+names the commit it planned against. The skill's "Refreshing a run" says how.
 
 ## Where things live
 
