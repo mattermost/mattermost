@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {act} from '@testing-library/react';
+import type {JSONContent} from '@tiptap/core';
 import type {Editor} from '@tiptap/react';
 import React, {useState} from 'react';
 
@@ -21,16 +22,17 @@ const typeText = (editor: Editor, text: string) => act(() => {
     editor.view.dispatch(editor.state.tr.insertText(text));
 });
 
-const pasteText = (editor: Editor, text: string, data: Record<string, string> = {}) => {
+const pasteText = (editor: Editor, text: string, data: Record<string, string> = {}, slice?: JSONContent[]) => {
     const clipboard: Record<string, string> = {'text/plain': text, ...data};
     const event = {
         preventDefault: jest.fn(),
         clipboardData: {getData: (type: string) => clipboard[type] ?? '', files: []},
     } as unknown as ClipboardEvent;
+    const pastedSlice = slice ? editor.schema.nodeFromJSON({type: 'doc', content: slice}).slice(0) : editor.state.doc.slice(0);
 
     let handled = false;
     act(() => {
-        handled = Boolean(editor.view.someProp('handlePaste', (handlePaste) => handlePaste(editor.view, event, editor.state.doc.slice(0))));
+        handled = Boolean(editor.view.someProp('handlePaste', (handlePaste) => handlePaste(editor.view, event, pastedSlice)));
     });
     return handled;
 };
@@ -103,6 +105,62 @@ describe('WysiwygEditor interactions', () => {
         expect(editor.getHTML()).toContain('<h2 class="markdown__heading">Tables</h2>');
         expect(editor.getHTML()).toContain('<p>hello <em>world</em></p>');
         expect(editor.getHTML()).toContain('<p>[ ] todo</p>');
+    });
+
+    test.each([
+        ['single asterisk emphasis', 'hello *world*', '<em>world</em>'],
+        ['single underscore emphasis', 'hello _world_', '<em>world</em>'],
+        ['one character bold', 'a **b** c', '<strong>b</strong>'],
+        ['a plus list', '+ one\n+ two', '<ul class="markdown__list"><li><p>one</p></li><li><p>two</p></li></ul>'],
+        ['a CRLF table', '| a | b |\r\n| - | - |\r\n| 1 | 2 |', '<table'],
+    ])('pastes %s as formatted content', (_, markdown, html) => {
+        const {editor} = renderEditor('');
+
+        expect(pasteText(editor, markdown)).toBe(true);
+        expect(editor.getHTML()).toContain(html);
+    });
+
+    test.each([
+        'snake_case_name',
+        '2 * 3 * 4',
+    ])('leaves %s to the default paste', (text) => {
+        const {editor} = renderEditor('');
+
+        expect(pasteText(editor, text)).toBe(false);
+    });
+
+    describe('pasting from another ProseMirror editor', () => {
+        const pmHtml = '<p data-pm-slice="1 1 []">ignored</p>';
+
+        test('keeps the formatting it carries', () => {
+            const {editor} = renderEditor('');
+            const heading = [{type: 'heading', attrs: {level: 1}, content: [{type: 'text', text: 'heading'}]}];
+
+            expect(pasteText(editor, '# heading', {'text/html': pmHtml}, heading)).toBe(false);
+        });
+
+        test('formats Markdown source it holds as plain text', () => {
+            const {editor} = renderEditor('');
+            const plain = [{type: 'paragraph', content: [{type: 'text', text: 'see **this**'}]}];
+
+            expect(pasteText(editor, 'see **this**', {'text/html': pmHtml}, plain)).toBe(true);
+            expect(editor.getHTML()).toContain('<strong>this</strong>');
+        });
+    });
+
+    test('typing a Markdown link turns it into a link', () => {
+        const {editor} = renderEditor('');
+
+        act(() => {
+            editor.commands.insertContent('see [docs](https://mattermost.com');
+        });
+        act(() => {
+            const {from} = editor.state.selection;
+            editor.view.someProp('handleTextInput', (handler) => handler(editor.view, from, from, ')', () => editor.state.tr.insertText(')', from, from)));
+        });
+
+        expect(editor.getHTML()).toContain('see <a target="_blank" rel="noopener noreferrer nofollow" href="https://mattermost.com">docs</a>');
+        expect(serializeToMarkdown(editor)).toBe('see [docs](https://mattermost.com)');
     });
 
     describe('code blocks', () => {

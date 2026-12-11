@@ -27,6 +27,7 @@ import {searchAssociatedGroupsForReference} from 'actions/views/group';
 
 import AtMentionProvider from 'components/suggestion/at_mention_provider';
 import ChannelMentionProvider from 'components/suggestion/channel_mention_provider';
+import AppCommandProvider from 'components/suggestion/command_provider/app_provider';
 import CommandProvider from 'components/suggestion/command_provider/command_provider';
 import EmoticonProvider from 'components/suggestion/emoticon_provider';
 import type Provider from 'components/suggestion/provider';
@@ -169,9 +170,11 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
 
     const matchedPretextRef = useRef('');
 
+    // Same order as the Markdown Textbox: the generic command provider claims any text starting with "/",
+    // so it goes last to let "/invite @" reach the mention providers.
     const providers = useMemo(() => {
         return [
-            new CommandProvider({
+            new AppCommandProvider({
                 teamId: currentTeamId,
                 channelId,
                 rootId,
@@ -191,6 +194,11 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
                 delayChannelAutocomplete,
             ),
             new EmoticonProvider(),
+            new CommandProvider({
+                teamId: currentTeamId,
+                channelId,
+                rootId,
+            }),
         ];
     }, [dispatch, currentUserId, channelId, rootId, currentTeamId, autocompleteGroups, priorityProfiles, defaultAgent, delayChannelAutocomplete]);
 
