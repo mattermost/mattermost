@@ -46,6 +46,7 @@ import ChannelAttributeRowEditor from './channel_attribute_row_editor';
 import MissingValuePill from './missing_value_pill';
 import type {ChannelAttributeValue} from './set_channel_attribute_value';
 import {setChannelAttributeValue} from './set_channel_attribute_value';
+import {RaiseConfirmModal, lockReasons, needsRaiseConfirm, optionName} from './value_change';
 
 import './channel_info_attributes.scss';
 
@@ -69,33 +70,6 @@ function optionColor(attribute: ResolvedChannelAttribute): string | undefined {
     const color = attribute.option?.color;
     return typeof color === 'string' && color ? color : undefined;
 }
-
-const lockReasons = defineMessages({
-    write_once: {
-        id: 'channel_attributes.info.locked',
-        defaultMessage: 'This attribute cannot be changed after it is set',
-    },
-    raise_only: {
-        id: 'channel_attributes.info.locked_raise_only',
-        defaultMessage: 'This attribute can only be raised, never lowered',
-    },
-    lower_only: {
-        id: 'channel_attributes.info.locked_lower_only',
-        defaultMessage: 'This attribute can only be lowered, never raised',
-    },
-    set_on_create: {
-        id: 'channel_attributes.info.locked_set_on_create',
-        defaultMessage: 'This attribute can only be set when a channel is created',
-    },
-    source_managed: {
-        id: 'channel_attributes.info.locked_source_managed',
-        defaultMessage: 'This attribute is managed by an integration and cannot be changed here',
-    },
-    options_omitted: {
-        id: 'channel_attributes.info.locked_options_omitted',
-        defaultMessage: 'This attribute has too many options to be edited here',
-    },
-});
 
 const headingMessages: KindMessages = {
     channel: defineMessage({
@@ -134,11 +108,6 @@ function withPendingValue(attribute: ResolvedChannelAttribute, raw: ChannelAttri
         value: raw === null ? undefined : {...attribute.value, value: raw} as PropertyValue<unknown>,
         ...resolved,
     };
-}
-
-function optionName(field: PropertyField, optionId: unknown): string {
-    const option = getPropertyFieldOptions(field).find((candidate) => candidate.id === optionId);
-    return option?.name ?? '';
 }
 
 type Raise = {field: PropertyField; from: string; to: string; value: ChannelAttributeValue};
@@ -386,7 +355,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
 
     // A raise under "Can only be raised" can't be undone, so it asks first.
     const requestSubmit = useCallback((field: PropertyField, stored: unknown, value: ChannelAttributeValue) => {
-        if (allowedFor(field, stored).change === 'raise_only' && isPropertyValueSet(stored) && typeof value === 'string' && value !== stored) {
+        if (needsRaiseConfirm(allowedFor(field, stored), stored, value)) {
             setRaising({field, from: optionName(field, stored), to: optionName(field, value), value});
             return;
         }
@@ -726,11 +695,12 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                 )}
             </div>
 
-            <ConfirmModal
+            <RaiseConfirmModal
                 show={Boolean(raising)}
                 title={formatMessage(confirmMessages.raiseTitle, {channel: channel?.display_name ?? '', level: raising?.to ?? ''})}
-                message={formatMessage(confirmMessages.raiseMessage, {label: raising ? getPropertyFieldLabel(raising.field) : '', from: raising?.from ?? '', to: raising?.to ?? ''})}
-                confirmButtonText={formatMessage(confirmMessages.raiseConfirm)}
+                label={raising ? getPropertyFieldLabel(raising.field) : ''}
+                from={raising?.from ?? ''}
+                to={raising?.to ?? ''}
                 onConfirm={confirmRaise}
                 onCancel={() => setRaising(undefined)}
             />
@@ -766,14 +736,6 @@ const confirmMessages = defineMessages({
     raiseTitle: {
         id: 'channel_attributes.info.raise.title',
         defaultMessage: 'Raise {channel} to {level}?',
-    },
-    raiseMessage: {
-        id: 'channel_attributes.info.raise.message',
-        defaultMessage: '{label} changes from {from} to {to}. It can\'t be lowered again after this.',
-    },
-    raiseConfirm: {
-        id: 'channel_attributes.info.raise.confirm',
-        defaultMessage: 'Raise',
     },
     lowerTitle: {
         id: 'channel_attributes.info.lower.title',

@@ -5972,8 +5972,8 @@
     "description": "Option in the \"Changing the value\" menu for a channel attribute in System Console > Attributes; the value can be set only when the channel is created and is never changed afterwards. A channel without a value can't be given one later, except a required attribute, which is filled in when the channel is unarchived."
   },
   "admin.global_attributes.applies_to.value_rules.change.set_on_create_post": {
-    "defaultMessage": "Set when posting only (not available yet)",
-    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; posts only; the value can be set only when the post is created. Shown disabled because the feature isn't available yet."
+    "defaultMessage": "Set when posting",
+    "description": "Option in the \"Changing the value\" menu for a post attribute in System Console > Attributes; the value can be set only when the message is posted, and never changed or added later."
   },
   "admin.global_attributes.applies_to.value_rules.change.write_once": {
     "defaultMessage": "Locked after it's first set",
@@ -6008,8 +6008,8 @@
     "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute. \"Unarchived\" means restored from the archive, when a missing required value can be filled in."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_on_create_post": {
-    "defaultMessage": "Only the person creating the post can set it. A post created without a value stays unmarked.",
-    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute; \"unmarked\" means the post has no value for the attribute."
+    "defaultMessage": "Only the person creating the post can set it. A post created without a value can't be given one later.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_outside": {
     "defaultMessage": "This was set outside System Console. Saving keeps it unless you pick another option.",
@@ -29303,9 +29303,17 @@
     "defaultMessage": "You don't have permission to modify this attribute.",
     "description": "Tooltip on an attribute row in the post attributes modal that is read-only for the current user, explaining that they cannot change it."
   },
+  "post_attributes.modal.locked_set_on_create": {
+    "defaultMessage": "This attribute can only be set when posting",
+    "description": "Tooltip on the padlock of an attribute row in the post attributes modal, for an attribute whose value can only be given when the message is posted, so it can no longer be set or changed."
+  },
   "post_attributes.modal.picker.label": {
     "defaultMessage": "Add an attribute",
     "description": "Accessible label (screen readers only) of the menu, opened by the add attribute buttons in the post attributes modal and in the message composer, that lists attributes which can be added to the post."
+  },
+  "post_attributes.modal.raise.title": {
+    "defaultMessage": "Raise this post to {level}?",
+    "description": "Title of the confirmation shown before raising a post attribute that can only be raised, never lowered. {level} is the name of the new value, e.g. \"Secret\"."
   },
   "post_attributes.modal.subtitle": {
     "defaultMessage": "{author} · {channel}",

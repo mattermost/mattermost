@@ -7,6 +7,7 @@ import type {PropertyField, PropertyFieldsScope, PropertyValue} from '@mattermos
 
 import {forceLogoutIfNecessary} from 'mattermost-redux/actions/helpers';
 import {Client4} from 'mattermost-redux/client';
+import {SYSTEM_VALUE_TARGET_ID} from 'mattermost-redux/constants/properties';
 import {getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
 import type {ActionFuncAsync} from 'mattermost-redux/types/actions';
 
@@ -163,7 +164,8 @@ export function patchPropertyField(
 
 /**
  * Fetches all system-scoped property values for a given group via the
- * dedicated `/system/values` endpoint, then stores them in Redux.
+ * dedicated `/system/values` endpoint, then stores them in Redux and marks the
+ * `system` target loaded, as fetchPropertyValues does for its target.
  */
 export function fetchSystemPropertyValues<T = unknown>(
     groupName: string,
@@ -172,10 +174,16 @@ export function fetchSystemPropertyValues<T = unknown>(
         const values =
             (await Client4.getSystemPropertyValues<T>(groupName)) ?? [];
 
-        dispatch({
-            type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
-            data: {values},
-        });
+        dispatch(batchActions([
+            {
+                type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
+                data: {values},
+            },
+            {
+                type: PropertyTypes.PROPERTY_VALUES_LOADED_FOR_TARGET,
+                data: {targetId: SYSTEM_VALUE_TARGET_ID},
+            },
+        ]));
 
         return {data: values};
     };

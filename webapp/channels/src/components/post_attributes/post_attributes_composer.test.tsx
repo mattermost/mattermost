@@ -141,7 +141,7 @@ function spareField(): PropertyField {
  */
 function Host({initialValues = []}: {initialValues?: ComposerPropertyValue[]}) {
     const staged = useStagedPostAttributes();
-    const {chips, addable} = useComposerAttributes(CHANNEL_ID, staged.values, staged.added);
+    const {chips, addable, allowedOptionIds} = useComposerAttributes(CHANNEL_ID, staged.values, staged.added);
 
     // Seeds the hook through its own `change`, the only way a value gets in.
     useEffect(() => {
@@ -155,6 +155,7 @@ function Host({initialValues = []}: {initialValues?: ComposerPropertyValue[]}) {
             <PostAttributesComposer
                 chips={chips}
                 addable={addable}
+                allowedOptionIds={allowedOptionIds}
                 justAdded={staged.justAdded}
                 onAdd={staged.add}
                 onChange={staged.change}
@@ -169,10 +170,10 @@ function stagedValues(): ComposerPropertyValue[] {
     return JSON.parse(screen.getByTestId('staged-values').textContent || '[]');
 }
 
-function renderComposer(fields: PropertyField[], initialValues: ComposerPropertyValue[] = []) {
+function renderComposer(fields: PropertyField[], initialValues: ComposerPropertyValue[] = [], state = makeState(fields)) {
     return renderWithContext(
         <Host initialValues={initialValues}/>,
-        makeState(fields),
+        state,
     );
 }
 
@@ -764,5 +765,92 @@ describe('PostAttributesComposer', () => {
         renderComposer([field], [{field_id: 'field_1', value: 'opt_secret'}]);
 
         expect(screen.getByTestId('post-attribute-trigger-classification')).toBeInTheDocument();
+    });
+
+    describe('a limited field', () => {
+        const RANKED = [
+            {id: 'opt_ts', name: 'TOP SECRET', rank: 4},
+            {id: 'opt_s', name: 'SECRET', rank: 3},
+            {id: 'opt_c', name: 'CONFIDENTIAL', rank: 2},
+            {id: 'opt_u', name: 'UNCLASSIFIED', rank: 1},
+        ];
+        const LIMIT = [{operator: 'at_or_below', reference: 'parent'}];
+        const TEMPLATE_ID = 'template_classification';
+
+        const postField = makeField({type: 'rank', linked_field_id: TEMPLATE_ID, bounds: LIMIT, attrs: {options: RANKED, display_name: 'Classification'}});
+
+        // The channel's field and the server's, linked to the same template.
+        function limitedState({channelValue, channelLimited = false, licensed = true}: {channelValue?: string; channelLimited?: boolean; licensed?: boolean}): DeepPartial<GlobalState> {
+            const channelField = makeField({id: 'f_channel', object_type: 'channel', target_type: 'system', target_id: '', type: 'rank', linked_field_id: TEMPLATE_ID, bounds: channelLimited ? LIMIT : undefined, attrs: {options: RANKED}});
+            const systemField = makeField({id: 'f_system', object_type: 'system', target_type: 'system', target_id: '', type: 'rank', linked_field_id: TEMPLATE_ID, attrs: {options: RANKED}});
+            const base = makeState([postField]);
+            const value = (fieldId: string, targetId: string, v: string) => ({[fieldId]: {id: `v_${fieldId}`, field_id: fieldId, target_id: targetId, value: v}});
+
+            return {
+                ...base,
+                entities: {
+                    ...base.entities,
+                    general: {
+                        config: {FeatureFlagChannelAttributes: 'true'},
+                        license: licensed ? {IsLicensed: 'true', SkuShortName: 'advanced'} : {},
+                    },
+                    properties: {
+                        ...base.entities!.properties,
+                        fields: {
+                            byId: {[postField.id]: postField, [channelField.id]: channelField, [systemField.id]: systemField},
+                            byObjectType: {
+                                post: {[GROUP_ID]: {[postField.id]: postField}},
+                                channel: {[GROUP_ID]: {[channelField.id]: channelField}},
+                                system: {[GROUP_ID]: {[systemField.id]: systemField}},
+                            },
+                        },
+                        values: {
+                            byTargetId: {
+                                [CHANNEL_ID]: channelValue ? value('f_channel', CHANNEL_ID, channelValue) : {},
+                                system: value('f_system', 'system', 'opt_c'),
+                            },
+                            byFieldId: {},
+                        },
+                        loadedValueTargets: {[CHANNEL_ID]: true},
+                    },
+                },
+            } as DeepPartial<GlobalState>;
+        }
+
+        async function listedOptions() {
+            await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+            return screen.getAllByRole('menuitemradio').map((item) => item.textContent);
+        }
+
+        test('lists only options at or below the channel\'s value', async () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_u'}], limitedState({channelValue: 'opt_s'}));
+
+            expect(await listedOptions()).toEqual(['SECRET', 'CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        test('falls back to the server\'s value when the channel has none and its field carries the limit', async () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_u'}], limitedState({channelLimited: true}));
+
+            expect(await listedOptions()).toEqual(['CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        test('has no limit when the channel has no value and its field carries no limit', async () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_u'}], limitedState({}));
+
+            expect(await listedOptions()).toEqual(['TOP SECRET', 'SECRET', 'CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        test('lists every option without Enterprise Advanced', async () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_u'}], limitedState({channelValue: 'opt_c', licensed: false}));
+
+            expect(await listedOptions()).toEqual(['TOP SECRET', 'SECRET', 'CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        test('keeps a staged value the limit no longer allows', () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_ts'}], limitedState({channelValue: 'opt_c'}));
+
+            expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent('TOP SECRET');
+            expect(stagedValues()).toEqual([{field_id: 'field_1', value: 'opt_ts'}]);
+        });
     });
 });

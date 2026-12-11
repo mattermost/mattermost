@@ -73,6 +73,10 @@ type Props = {
     // the menu's own downward placement. `UserPicker`'s menu follows the same
     // rule, see there.
     menuPlacement?: 'above';
+
+    // The options a write would accept (`allowedOptions`); `OptionMenu` lists
+    // only these. Absent lists every option.
+    allowedOptionIds?: ReadonlySet<string>;
 };
 
 // Opens above the trigger, left edges aligned.
@@ -92,7 +96,7 @@ const ABOVE_USER_MENU = {menuPlacement: 'top', menuPosition: 'fixed', menuShould
  * websocket — the row reads the store, always. The text control keeps a draft of
  * what is being typed, which is not the same thing — see `TextInput`.
  */
-export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
+export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement, allowedOptionIds}: Props) {
     switch (field.type) {
     case 'select':
     case 'rank':
@@ -111,6 +115,7 @@ export default function PostAttributeValueControl({field, value, disabled, onCha
                 tooltip={tooltip}
                 menuMinWidth={menuMinWidth}
                 menuPlacement={menuPlacement}
+                allowedOptionIds={allowedOptionIds}
             />
         );
 
@@ -157,11 +162,11 @@ function sameEntries(left: string[], right: string[]): boolean {
 /**
  * A menu of the field's options with a check on each chosen one.
  */
-function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
+function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement, allowedOptionIds}: Props) {
     const label = ariaLabel ?? getPropertyFieldLabel(field);
     const isMulti = field.type === 'multiselect';
     const opensAbove = menuPlacement === 'above';
-    const options = getPropertyFieldOptions(field);
+    const options = getPropertyFieldOptions(field).filter((option) => !allowedOptionIds || allowedOptionIds.has(option.id));
     const entries = storedEntries(value);
 
     // The centre channel and the thread sidebar each mount their own composer,

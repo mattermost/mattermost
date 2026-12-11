@@ -188,11 +188,23 @@ describe('ValueRulesFields', () => {
             expect(onChange).toHaveBeenCalledWith({...DEFAULT_VALUE_RULES, change: 'set_on_create'});
         });
 
-        it('lists set-on-create on posts, disabled', async () => {
+        // The composer gives a new post its values, so a post can be given one.
+        it('offers set-on-create on posts and reports the pick', async () => {
             renderFields({resource: 'post', ordered: false});
 
-            expect(await menuItems('postValueChangeButton')).toContain('Set when posting only (not available yet)');
-            expect(screen.getByRole('menuitemradio', {name: 'Set when posting only (not available yet)'})).toHaveAttribute('aria-disabled', 'true');
+            await userEvent.click(screen.getByTestId('postValueChangeButton'));
+            const item = screen.getByRole('menuitemradio', {name: 'Set when posting'});
+            expect(item).not.toHaveAttribute('aria-disabled', 'true');
+            await userEvent.click(item);
+
+            expect(onChange).toHaveBeenCalledWith({...DEFAULT_VALUE_RULES, change: 'set_on_create'});
+        });
+
+        it('shows a stored post set-on-create as its choice, with its hint', () => {
+            renderFields({resource: 'post', value: parseValueRules({mutability: 'set_on_create'})});
+
+            expect(screen.getByTestId('postValueChangeButton')).toHaveTextContent('Set when posting');
+            expect(screen.getByText('Only the person creating the post can set it. A post created without a value can\'t be given one later.')).toBeInTheDocument();
         });
 
         it('shows the hint for the chosen setting', () => {

@@ -1337,6 +1337,7 @@ const AdvancedTextEditor = ({
                     <PostAttributesComposer
                         chips={composerAttributes.chips}
                         addable={composerAttributes.addable}
+                        allowedOptionIds={composerAttributes.allowedOptionIds}
                         justAdded={stagedAttributes.justAdded}
                         onAdd={stagedAttributes.add}
                         onChange={stagedAttributes.change}
