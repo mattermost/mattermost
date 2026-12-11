@@ -48,6 +48,9 @@ const nextBtn = (
 
 type Props = {
     anchorId: string;
+
+    // Open + menu id — tip card anchors here so it sits to the right and points at the menu.
+    menuId: string;
     formattingBarOpen: boolean;
     onDismiss: () => void;
 
@@ -60,6 +63,7 @@ type Props = {
 
 const ComposerPlusTourTip = ({
     anchorId,
+    menuId,
     formattingBarOpen,
     onDismiss,
     expandTip = false,
@@ -100,7 +104,9 @@ const ComposerPlusTourTip = ({
                 screen={formattingBarOpen ? openBarScreen : closedBarScreen}
                 title={title}
                 overlayPunchOut={overlayPunchOut}
-                placement='top-start'
+                placement='right-start'
+                offset={[0, 12]}
+                floatingReferenceId={menuId}
                 pulsatingDotPlacement='top-end'
                 // Center the 12px core on the + button's top-right corner (32px control).
                 pulsatingDotTranslate={{x: 7, y: -7}}
