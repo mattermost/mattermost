@@ -38,6 +38,8 @@ function formatEventTime(ts: number): string {
 export default function SignInLogPage() {
     const {formatMessage} = useIntl();
     const [events, setEvents] = useState<SignInEvent[]>([]);
+    const [userNames, setUserNames] = useState<Record<string, string>>({});
+    const [policyNames, setPolicyNames] = useState<Record<string, string>>({});
     const [resultFilter, setResultFilter] = useState('all');
     const [providerFilter, setProviderFilter] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -47,11 +49,38 @@ export default function SignInLogPage() {
         provider_id: providerFilter || undefined,
     }), [resultFilter, providerFilter]);
 
+    useEffect(() => {
+        Client4.getAuthenticationPolicies().then((policies) => {
+            const map: Record<string, string> = {};
+            for (const p of policies) {
+                map[p.id] = p.name;
+            }
+            setPolicyNames(map);
+        }).catch(() => {
+            // Keep rendering sign-in log with fallback labels if policy lookup fails.
+        });
+    }, []);
+
     const load = useCallback(async () => {
         setError(null);
         try {
             const list = await Client4.getSignInLog(buildFilter());
             setEvents(list);
+            const userIds = Array.from(new Set(list.map((ev) => ev.user_id).filter((id): id is string => Boolean(id))));
+            if (userIds.length > 0) {
+                try {
+                    const profiles = await Client4.getProfilesByIds(userIds);
+                    setUserNames((prev) => {
+                        const next = {...prev};
+                        for (const u of profiles) {
+                            next[u.id] = u.username;
+                        }
+                        return next;
+                    });
+                } catch {
+                    // Keep rendering sign-in log with fallback labels if profile lookup fails.
+                }
+            }
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Failed to load sign-in log');
         }
@@ -60,6 +89,20 @@ export default function SignInLogPage() {
     useEffect(() => {
         load();
     }, [load]);
+
+    const formatUser = (userId?: string): string => {
+        if (!userId) {
+            return formatMessage({id: 'admin.sign_in_log.unknown_account', defaultMessage: 'Unknown account'});
+        }
+        return userNames[userId] || formatMessage({id: 'admin.sign_in_log.deleted_user', defaultMessage: 'Deleted user'});
+    };
+
+    const formatPolicy = (policyId?: string): string => {
+        if (!policyId) {
+            return '-';
+        }
+        return policyNames[policyId] || formatMessage({id: 'admin.sign_in_log.deleted_policy', defaultMessage: 'Deleted policy'});
+    };
 
     const resultOptions = [
         {value: 'all', label: formatMessage({id: 'admin.sign_in_log.filter.all', defaultMessage: 'All results'})},
@@ -198,12 +241,12 @@ export default function SignInLogPage() {
                             {events.map((ev) => (
                                 <tr key={ev.id}>
                                     <td>{formatEventTime(ev.create_at)}</td>
-                                    <td className='AuthConsoleGrid__strong'>{ev.user_id || 'unknown account'}</td>
+                                    <td className='AuthConsoleGrid__strong'>{formatUser(ev.user_id)}</td>
                                     <td>{ev.provider_id || '-'}</td>
                                     <td>{ev.mfa_method || 'None'}</td>
                                     <td>{ev.client_type || '-'}</td>
                                     <td>{ev.ip_address || '-'}</td>
-                                    <td>{ev.policy_id || '-'}</td>
+                                    <td>{formatPolicy(ev.policy_id)}</td>
                                     <td>
                                         <div className='AuthConsoleGrid__resultTags'>
                                             <Tag
@@ -215,7 +258,7 @@ export default function SignInLogPage() {
                                                 <Tag
                                                     key={ro.policy_id}
                                                     data-testid={`report-only-${ro.policy_id}`}
-                                                    label={`${ro.policy_id}: ${ro.result}`}
+                                                    label={`${formatPolicy(ro.policy_id)}: ${ro.result}`}
                                                     type='info'
                                                     size='small'
                                                 />
