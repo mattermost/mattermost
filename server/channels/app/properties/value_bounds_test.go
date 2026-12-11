@@ -913,6 +913,86 @@ func TestEnforceParentRules(t *testing.T) {
 	})
 }
 
+func TestBoundsHookValidateValueWrite(t *testing.T) {
+	th := Setup(t)
+	rctx := th.Context
+	groupID, create, _ := boundsSetup(t, th, rctx)
+	system := create(model.PropertyFieldObjectTypeSystem, nil)
+	raiseOnly := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}})
+	belowParent := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}})
+	writeOnce := th.CreatePropertyFieldDirect(t, &model.PropertyField{
+		GroupID:    groupID,
+		ObjectType: model.PropertyFieldObjectTypeChannel,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Type:       model.PropertyFieldTypeText,
+		Name:       "f " + model.NewId(),
+		Mutability: model.PropertyFieldMutabilityWriteOnce,
+	})
+
+	var events []ValueAuditEvent
+	audit := NewPropertyValueAuditHook()
+	audit.RegisterGroup(groupID, func(_ request.CTX, e ValueAuditEvent) { events = append(events, e) })
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit))
+
+	opt := func(id string) string { return `"` + id + `"` }
+	// seed writes straight to the store, past the hooks.
+	seed := func(f *model.PropertyField, targetType, targetID, raw string) {
+		_, err := th.dbStore.PropertyValue().Upsert([]*model.PropertyValue{{GroupID: groupID, FieldID: f.ID, TargetType: targetType, TargetID: targetID, Value: json.RawMessage(raw)}})
+		require.NoError(t, err)
+	}
+	stored := func(f *model.PropertyField, targetID string) string {
+		vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: groupID, FieldID: f.ID, TargetIDs: []string{targetID}, PerPage: 10})
+		require.NoError(t, err)
+		if len(vals) == 0 {
+			return ""
+		}
+		return string(vals[0].Value)
+	}
+	seed(system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optmid"))
+
+	for _, tc := range []struct {
+		name   string
+		field  *model.PropertyField
+		stored string // "" seeds nothing
+		write  string
+		wantID string // "" means the write passes
+	}{
+		{"write-once refuses a change", writeOnce, `"a"`, `"b"`, "app.property_value.write_once.app_error"},
+		{"a self rule refuses a lower value", raiseOnly, opt("opthigh"), opt("optlow"), "app.property_value.bounds_violated.app_error"},
+		{"a parent rule refuses a value above the parent's", belowParent, "", opt("opthigh"), "app.property_value.bounds_violated.app_error"},
+		{"a write within every rule passes", belowParent, "", opt("optmid"), ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			events = nil
+			target := model.NewId()
+			if tc.stored != "" {
+				seed(tc.field, model.PropertyValueTargetTypeChannel, target, tc.stored)
+			}
+
+			err := th.service.ValidatePropertyValueWrite(rctx, []*model.PropertyValue{{GroupID: groupID, FieldID: tc.field.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: target, Value: json.RawMessage(tc.write)}})
+			if tc.wantID == "" {
+				require.NoError(t, err)
+			} else {
+				requireAppErrorID(t, err, tc.wantID, http.StatusForbidden)
+			}
+			assert.Equal(t, tc.stored, stored(tc.field, target), "a check-only pass writes nothing")
+			assert.Empty(t, events, "a check-only pass audits nothing")
+		})
+	}
+
+	t.Run("without Enterprise Advanced it passes what the write would let through", func(t *testing.T) {
+		prev := th.service.licenseProvider
+		th.service.licenseProvider = func() *model.License { return nil }
+		t.Cleanup(func() { th.service.licenseProvider = prev })
+		events = nil
+		target := model.NewId()
+		seed(writeOnce, model.PropertyValueTargetTypeChannel, target, `"a"`)
+
+		require.NoError(t, th.service.ValidatePropertyValueWrite(rctx, []*model.PropertyValue{{GroupID: groupID, FieldID: writeOnce.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: target, Value: json.RawMessage(`"b"`)}}))
+		assert.Empty(t, events)
+	})
+}
+
 func TestClearRefusal(t *testing.T) {
 	self := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}
 	parent := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}
