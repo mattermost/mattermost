@@ -2018,6 +2018,15 @@ type API interface {
 	// Minimum server version: 11.10
 	GetAccessControlVisualAST(actingUserID, resourceType, expression string) (*model.VisualExpression, *model.AppError)
 
+	// GetAccessControlCapabilities reports which plugin policy capabilities
+	// are available on this server: whether plugin policies can be saved and
+	// evaluated, and whether rules may go beyond user-ID rules (true, false,
+	// user.id == / in, !, &&, ||), for example user.attributes.*.
+	//
+	// @tag AccessControl
+	// Minimum server version: 12.4
+	GetAccessControlCapabilities() *model.PluginAccessControlCapabilities
+
 	// CreateScopedSession creates a short-lived scoped session described by req
 	// (expiring at req.ExpiresAt in unix milliseconds, at most 24 hours ahead;
 	// ExtendSessionExpiry can't move it past 24 hours after the session was
