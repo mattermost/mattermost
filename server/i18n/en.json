@@ -14848,6 +14848,56 @@
     "description": "API error for LDAP group sync when the target type is neither team nor channel; {{.Value}} is the invalid type string and 'syncable' is the internal term for a team/channel that groups can sync to."
   },
   {
+    "id": "health.packet.disclaimer",
+    "translation": "Evaluated locally from a Support Packet. The packet is a point-in-time snapshot: findings describe the server when the packet was generated, not its current state. Version support is judged as of today.",
+    "description": "Note that opens a health report mmctl evaluates from a Support Packet (mmctl health check --packet and mmctl health export --packet)."
+  },
+  {
+    "id": "health.packet.latest_release_failed",
+    "translation": "Could not fetch the latest release ({{.Error}}): version-behind findings are unknown.",
+    "description": "Note in a health report mmctl evaluates from a Support Packet when it can't look up the latest Mattermost release online; {{.Error}} is the untranslated technical error."
+  },
+  {
+    "id": "health.packet.warning.config_unreadable",
+    "translation": "{{.Error}}. The node is left out of the config drift check.",
+    "description": "Note in a health report mmctl evaluates from a Support Packet when one cluster node's configuration file can't be read; {{.Error}} is the untranslated technical error naming the file. The config drift check compares configuration across nodes."
+  },
+  {
+    "id": "health.packet.warning.diagnostics_unreadable",
+    "translation": "{{.Error}}. The node's diagnostics are ignored.",
+    "description": "Note in a health report mmctl evaluates from a Support Packet when one cluster node's diagnostics file can't be read; {{.Error}} is the untranslated technical error naming the file."
+  },
+  {
+    "id": "health.packet.warning.errors_unreadable",
+    "translation": "{{.Error}}.",
+    "description": "Note in a health report mmctl evaluates from a Support Packet whose list of generation errors can't be read; {{.Error}} is the untranslated technical error. Keep the final period unless your language ends sentences differently."
+  },
+  {
+    "id": "health.packet.warning.generation_errors",
+    "translation": "The server reported errors while generating the packet, so some data may be missing: {{.Errors}}",
+    "description": "Note in a health report mmctl evaluates from a Support Packet; {{.Errors}} is the untranslated list of errors the server recorded while generating the packet."
+  },
+  {
+    "id": "health.packet.warning.leader_unknown",
+    "translation": "The packet does not record which node is the leader, so the configuration was read from {{.Hostname}}. Configuration findings may not match the leader's configuration.",
+    "description": "Note in a health report mmctl evaluates from a multi-node Support Packet that doesn't say which cluster node is the leader; {{.Hostname}} is the node whose configuration was used."
+  },
+  {
+    "id": "health.packet.warning.metadata_missing",
+    "translation": "The packet has no {{.File}}, so the time it was generated is unknown.",
+    "description": "Note in a health report mmctl evaluates from a Support Packet that lacks its metadata file; {{.File}} is the file name, metadata.yaml."
+  },
+  {
+    "id": "health.packet.warning.metadata_unreadable",
+    "translation": "{{.Error}}. The time the packet was generated is unknown.",
+    "description": "Note in a health report mmctl evaluates from a Support Packet whose metadata file can't be read; {{.Error}} is the untranslated technical error."
+  },
+  {
+    "id": "health.packet.warning.newer_version",
+    "translation": "The packet is from a newer server (Support Packet version {{.PacketVersion}}, this build reads version {{.SupportedVersion}}). Upgrade mmctl: fields this build does not know may read as missing.",
+    "description": "Note in a health report mmctl evaluates from a Support Packet made by a newer Mattermost server than mmctl understands; {{.PacketVersion}} and {{.SupportedVersion}} are Support Packet format version numbers."
+  },
+  {
     "id": "health.reason.collected_at_unknown",
     "translation": "The time this data was collected is unknown, so ages and durations can't be measured. For a Support Packet, generate a new one. On a running server, check the server logs for errors.",
     "description": "Health dashboard reason shown when a health check could not run because the time its data was collected is unknown, so ages and durations cannot be measured. It tells the admin to generate a new Support Packet when checking one, or to look in the server logs on a running server."
@@ -15103,6 +15153,24 @@
       "other": "{{.Count}} warnings"
     },
     "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of warning findings."
+  },
+  {
+    "id": "health.report.text.age",
+    "translation": {
+      "one": "{{.Header}} ({{.Count}} minute ago)",
+      "other": "{{.Header}} ({{.Count}} minutes ago)"
+    },
+    "description": "Header line of mmctl health check's plain-text output, saying how long ago the health checks ran; {{.Header}} is the translated \"Last checked: <time>\" text and {{.Count}} is the number of minutes."
+  },
+  {
+    "id": "health.report.text.field",
+    "translation": "{{.Label}}: {{.Value}}",
+    "description": "A label and its value on one line of mmctl health check's plain-text output, such as \"Last checked: 2026-09-24 14:02 UTC\"; {{.Label}} is an already translated label."
+  },
+  {
+    "id": "health.report.text.stale",
+    "translation": "{{.Header}}. {{.Stale}}",
+    "description": "Header line of mmctl health check's plain-text output when the health checks appear to have stopped; {{.Header}} is the translated \"Last checked\" text with the time and {{.Stale}} is the translated warning that checks stopped running."
   },
   {
     "id": "health.report.title",

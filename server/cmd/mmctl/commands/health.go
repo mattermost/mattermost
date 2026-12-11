@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -41,8 +42,6 @@ var HealthCmd = &cobra.Command{
 	Short: "Inspect workspace health findings",
 }
 
-const healthPacketDisclaimer = "Evaluated locally from a Support Packet. The packet is a point-in-time snapshot: findings describe the server when the packet was generated, not its current state. Version support is judged as of today."
-
 // Packets don't record the latest release, so --packet fetches it. Variables so tests can
 // point them at a local server.
 var (
@@ -55,7 +54,7 @@ var HealthCheckCmd = &cobra.Command{
 	Short: "Report current health findings",
 	Long: "Report the findings of the server's latest health evaluation. By default only open findings and checks that couldn't run are shown.\n\n" +
 		"With --packet, evaluate a Support Packet on this machine instead. No server connection is needed, and findings meant for support engineers are included.",
-	Example: "  health check\n  health check --include-resolved --include-muted\n  health check --packet mm_support_packet.zip",
+	Example: "  health check\n  health check --include-resolved --include-muted\n  health check --packet mm_support_packet.zip --locale de",
 	Args:    cobra.NoArgs,
 	RunE:    healthCheckRunE,
 }
@@ -65,7 +64,7 @@ var HealthExportCmd = &cobra.Command{
 	Short: "Export health findings as an HTML or Markdown report",
 	Long: "Export the server's latest health findings as an HTML or Markdown report to share, written to stdout or to the file given with --output. The report includes resolved and muted findings. --json can't be used with this command.\n\n" +
 		"With --packet, evaluate a Support Packet on this machine instead. No server connection is needed.",
-	Example:   "  health export html --output health-report.html\n  health export md --packet mm_support_packet.zip",
+	Example:   "  health export html --output health-report.html\n  health export md --packet mm_support_packet.zip\n  health export html --locale ja --output health-report.html",
 	Args:      cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),
 	ValidArgs: []string{"html", "md"},
 	RunE:      healthExportRunE,
@@ -78,7 +77,7 @@ var HealthRunCmd = &cobra.Command{
 		"If a run is already pending or in progress, wait for that one instead of starting another.",
 	Example: "  health run\n  health run --include-resolved --include-muted",
 	Args:    cobra.NoArgs,
-	RunE:    withClient(healthRunCmdF),
+	RunE:    healthRunRunE,
 }
 
 func init() {
@@ -89,6 +88,9 @@ func init() {
 	HealthRunCmd.Flags().Bool("include-muted", false, "Include muted findings")
 	HealthExportCmd.Flags().StringP("output", "o", "", "File to write the report to, instead of stdout")
 	HealthExportCmd.Flags().String("packet", "", "Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server")
+	for _, cmd := range []*cobra.Command{HealthCheckCmd, HealthRunCmd, HealthExportCmd} {
+		cmd.Flags().String("locale", "en", "Language of the report, as a server locale code such as de, ja or pt-BR")
+	}
 
 	HealthCmd.AddCommand(HealthCheckCmd, HealthRunCmd, HealthExportCmd)
 	RootCmd.AddCommand(HealthCmd)
@@ -100,24 +102,31 @@ func healthCheckRunE(cmd *cobra.Command, args []string) error {
 	if packetPath, _ := cmd.Flags().GetString("packet"); packetPath != "" {
 		return healthCheckPacketCmdF(cmd, args)
 	}
+	if _, err := healthLocale(cmd); err != nil {
+		return err
+	}
 	return withClient(healthCheckCmdF)(cmd, args)
 }
 
 func healthCheckCmdF(c client.Client, cmd *cobra.Command, args []string) error {
 	includeResolved, _ := cmd.Flags().GetBool("include-resolved")
 	includeMuted, _ := cmd.Flags().GetBool("include-muted")
+	opts, err := healthReportOptions(cmd)
+	if err != nil {
+		return err
+	}
 
 	filter := model.HealthFindingFilter{}
 	if includeMuted {
 		filter.Muted = model.MutedIncluded
 	}
 
-	list, _, err := c.GetHealthFindings(context.TODO(), filter)
+	list, _, err := withAcceptLanguage(c, opts.Locale).GetHealthFindings(context.TODO(), filter)
 	if err != nil {
 		return fmt.Errorf("failed to get health findings: %w", err)
 	}
 
-	return printHealthFindings(list, includeResolved, report.Options{GeneratedAt: time.Now()})
+	return printHealthFindings(list, includeResolved, opts)
 }
 
 // healthExportRunE dispatches before any client is built, as healthCheckRunE does.
@@ -128,11 +137,18 @@ func healthExportRunE(cmd *cobra.Command, args []string) error {
 
 	packetPath, _ := cmd.Flags().GetString("packet")
 	if packetPath == "" {
+		if _, err := healthLocale(cmd); err != nil {
+			return err
+		}
 		return withClient(healthExportCmdF)(cmd, args)
 	}
 
+	opts, err := healthReportOptions(cmd)
+	if err != nil {
+		return err
+	}
 	// An export is meant to be shared, so it leaves out the findings meant for support engineers.
-	list, opts, err := evaluateHealthPacket(cmd.Context(), packetPath, model.HealthFindingFilter{Surfaces: []string{string(healthcheck.SurfaceProduct)}})
+	list, opts, err := evaluateHealthPacket(cmd.Context(), packetPath, model.HealthFindingFilter{Surfaces: []string{string(healthcheck.SurfaceProduct)}}, opts)
 	if err != nil {
 		return err
 	}
@@ -140,12 +156,16 @@ func healthExportRunE(cmd *cobra.Command, args []string) error {
 }
 
 func healthExportCmdF(c client.Client, cmd *cobra.Command, args []string) error {
-	list, _, err := c.GetHealthFindings(context.TODO(), model.HealthFindingFilter{Muted: model.MutedIncluded})
+	opts, err := healthReportOptions(cmd)
+	if err != nil {
+		return err
+	}
+
+	list, _, err := withAcceptLanguage(c, opts.Locale).GetHealthFindings(context.TODO(), model.HealthFindingFilter{Muted: model.MutedIncluded})
 	if err != nil {
 		return fmt.Errorf("failed to get health findings: %w", err)
 	}
 
-	opts := report.Options{GeneratedAt: time.Now()}
 	if config, _, configErr := c.GetClientConfig(context.TODO(), ""); configErr == nil {
 		opts.SiteURL = config["SiteURL"]
 		opts.ServerVersion = config["Version"]
@@ -155,6 +175,14 @@ func healthExportCmdF(c client.Client, cmd *cobra.Command, args []string) error 
 		opts.Company = license["Company"]
 	}
 	return exportHealthReport(cmd, args[0], list, opts)
+}
+
+// healthRunRunE checks --locale before connecting, as healthCheckRunE does.
+func healthRunRunE(cmd *cobra.Command, args []string) error {
+	if _, err := healthLocale(cmd); err != nil {
+		return err
+	}
+	return withClient(healthRunCmdF)(cmd, args)
 }
 
 func healthRunCmdF(c client.Client, cmd *cobra.Command, args []string) error {
@@ -217,8 +245,12 @@ func healthCheckPacketCmdF(cmd *cobra.Command, args []string) error {
 	if includeMuted, _ := cmd.Flags().GetBool("include-muted"); includeMuted {
 		return errors.New("--include-muted cannot be used with --packet: findings evaluated from a packet are never muted")
 	}
+	opts, err := healthReportOptions(cmd)
+	if err != nil {
+		return err
+	}
 
-	list, opts, err := evaluateHealthPacket(cmd.Context(), packetPath, model.HealthFindingFilter{})
+	list, opts, err := evaluateHealthPacket(cmd.Context(), packetPath, model.HealthFindingFilter{}, opts)
 	if err != nil {
 		return err
 	}
@@ -226,19 +258,22 @@ func healthCheckPacketCmdF(cmd *cobra.Command, args []string) error {
 }
 
 // evaluateHealthPacket evaluates a Support Packet with the same engine and reconciler the server
-// uses, against an in-memory store, and renders the findings filter selects with the English
-// catalog built into mmctl. The returned options describe the packet's server.
-func evaluateHealthPacket(ctx context.Context, packetPath string, filter model.HealthFindingFilter) (*model.HealthFindingList, report.Options, error) {
+// uses, against an in-memory store, and renders the findings filter selects with opts.T. The
+// returned options also describe the packet's server.
+func evaluateHealthPacket(ctx context.Context, packetPath string, filter model.HealthFindingFilter, opts report.Options) (*model.HealthFindingList, report.Options, error) {
 	p, err := packet.ReadFile(packetPath)
 	if err != nil {
 		return nil, report.Options{}, fmt.Errorf("failed to read Support Packet: %w", err)
 	}
 
-	notes := []string{healthPacketDisclaimer}
-	if note := fillLatestVersion(ctx, p.Snapshot); note != "" {
+	T := opts.T
+	notes := []string{T("health.packet.disclaimer")}
+	if note := fillLatestVersion(ctx, p.Snapshot, T); note != "" {
 		notes = append(notes, note)
 	}
-	notes = append(notes, p.Warnings...)
+	for _, warning := range p.Warnings {
+		notes = append(notes, warning.Text(T))
+	}
 
 	// Findings are stamped with when the packet was generated, not when mmctl ran. The report
 	// shows an unknown collection time rather than claiming the data is from now.
@@ -264,23 +299,16 @@ func evaluateHealthPacket(ctx context.Context, packetPath string, filter model.H
 		return nil, report.Options{}, fmt.Errorf("failed to list health findings: %w", err)
 	}
 
-	if err = i18n.TranslationsPreInitFromFileBytes("en.json", serveri18n.English); err != nil {
-		return nil, report.Options{}, fmt.Errorf("failed to load translations: %w", err)
-	}
-
 	findings := make([]*model.HealthFinding, 0, len(stored))
 	for _, finding := range stored {
 		if rule, ok := registry.Get(finding.Code); ok {
-			findings = append(findings, finding.Render(i18n.T, rule.RuleText))
+			findings = append(findings, finding.Render(T, rule.RuleText))
 		}
 	}
 
 	list := &model.HealthFindingList{EvaluatedAt: collectedAt, Findings: findings}
-	opts := report.Options{
-		GeneratedAt: time.Now(),
-		PointInTime: true,
-		Notes:       notes,
-	}
+	opts.PointInTime = true
+	opts.Notes = notes
 	opts.SiteURL, _ = p.Snapshot.ConfigString(func(cfg *model.Config) *string { return cfg.ServiceSettings.SiteURL })
 	opts.ServerVersion = p.Snapshot.Version.Current
 	if license, ok := p.Snapshot.License(); ok {
@@ -294,11 +322,7 @@ func evaluateHealthPacket(ctx context.Context, packetPath string, filter model.H
 func exportHealthReport(cmd *cobra.Command, format string, list *model.HealthFindingList, opts report.Options) error {
 	output, _ := cmd.Flags().GetString("output")
 
-	r, err := buildHealthReport(list, opts)
-	if err != nil {
-		return err
-	}
-
+	r := buildHealthReport(list, opts)
 	write := r.WriteHTML
 	if format == "md" {
 		write = r.WriteMarkdown
@@ -322,7 +346,7 @@ func exportHealthReport(cmd *cobra.Command, format string, list *model.HealthFin
 // fillLatestVersion fetches the latest release from GitHub when the snapshot doesn't record one.
 // A failed fetch is not an error: the version-behind rules report unknown and the returned note
 // says why.
-func fillLatestVersion(ctx context.Context, snapshot *healthcheck.Snapshot) string {
+func fillLatestVersion(ctx context.Context, snapshot *healthcheck.Snapshot, T i18n.TranslateFunc) string {
 	if snapshot.Version.Latest != "" {
 		return ""
 	}
@@ -332,7 +356,7 @@ func fillLatestVersion(ctx context.Context, snapshot *healthcheck.Snapshot) stri
 
 	release, err := releases.FetchLatest(ctx, healthLatestVersionURL)
 	if err != nil {
-		return fmt.Sprintf("Could not fetch the latest release (%s): version-behind findings are unknown.", err)
+		return T("health.packet.latest_release_failed", map[string]any{"Error": err.Error()})
 	}
 
 	snapshot.Version.Latest = releases.Version(release)
@@ -360,37 +384,67 @@ func printHealthFindings(list *model.HealthFindingList, includeResolved bool, op
 		return nil
 	}
 
-	r, err := buildHealthReport(list, opts)
-	if err != nil {
-		return err
-	}
-	printer.Print(formatHealthReport(r))
+	printer.Print(formatHealthReport(buildHealthReport(list, opts), opts.T))
 	return nil
 }
 
-// buildHealthReport builds the report with the English catalog built into mmctl, showing times
-// in this machine's time zone.
-func buildHealthReport(list *model.HealthFindingList, opts report.Options) (*report.Report, error) {
-	if err := i18n.TranslationsPreInitFromFileBytes("en.json", serveri18n.English); err != nil {
-		return nil, fmt.Errorf("failed to load translations: %w", err)
+// healthLocale returns the supported locale --locale names.
+func healthLocale(cmd *cobra.Command) (string, error) {
+	code, _ := cmd.Flags().GetString("locale")
+	locale, ok := serveri18n.MatchLocale(code)
+	if !ok {
+		return "", fmt.Errorf("unsupported locale %q; supported locales: %s", code, strings.Join(serveri18n.Locales(), ", "))
 	}
-	opts.T = i18n.T
-	opts.Location = time.Local
-	return report.Build(list, opts), nil
+	return locale, nil
 }
 
-func formatHealthReport(r *report.Report) string {
-	header := r.EvaluatedAt.Label + ": " + r.EvaluatedAt.Value
+// healthReportOptions returns the options every report starts from: generated now, in the
+// --locale language.
+func healthReportOptions(cmd *cobra.Command) (report.Options, error) {
+	locale, err := healthLocale(cmd)
+	if err != nil {
+		return report.Options{}, err
+	}
+	T, err := serveri18n.Translations(locale)
+	if err != nil {
+		return report.Options{}, fmt.Errorf("failed to load translations: %w", err)
+	}
+	return report.Options{T: T, Locale: locale, GeneratedAt: time.Now()}, nil
+}
+
+// withAcceptLanguage returns c asking the server to render finding text in locale. A client that
+// isn't a *model.Client4 is returned unchanged.
+func withAcceptLanguage(c client.Client, locale string) client.Client {
+	c4, ok := c.(*model.Client4)
+	if !ok {
+		return c
+	}
+	localized := *c4
+	localized.HTTPHeader = maps.Clone(c4.HTTPHeader)
+	if localized.HTTPHeader == nil {
+		localized.HTTPHeader = map[string]string{}
+	}
+	localized.HTTPHeader["Accept-Language"] = locale
+	return &localized
+}
+
+// buildHealthReport builds the report showing times in this machine's time zone.
+func buildHealthReport(list *model.HealthFindingList, opts report.Options) *report.Report {
+	opts.Location = time.Local
+	return report.Build(list, opts)
+}
+
+func formatHealthReport(r *report.Report, T i18n.TranslateFunc) string {
+	field := func(label, value string) string {
+		return T("health.report.text.field", map[string]any{"Label": label, "Value": value})
+	}
+	header := field(r.EvaluatedAt.Label, r.EvaluatedAt.Value)
 	if r.Age != 0 {
 		minutes := int(r.Age.Minutes())
-		unit := "minutes"
-		if minutes == 1 {
-			unit = "minute"
-		}
-		header += fmt.Sprintf(" (%d %s ago)", minutes, unit)
+		header = T("health.report.text.age", minutes, map[string]any{"Header": header})
 	}
 	if r.Stale != "" {
-		header += ". " + r.Stale
+		header = T("health.report.text.stale", map[string]any{"Header": header, "Stale": r.Stale})
 	}
 	blocks := slices.Concat(r.Notes, []string{header})
 
@@ -414,8 +468,8 @@ func formatHealthReport(r *report.Report) string {
 					detail("→ " + finding.Remediation)
 				}
 				if finding.Unknown {
-					for _, field := range finding.Details {
-						detail(field.Label + ": " + field.Value)
+					for _, detailField := range finding.Details {
+						detail(field(detailField.Label, detailField.Value))
 					}
 				}
 			case report.SectionResolved:

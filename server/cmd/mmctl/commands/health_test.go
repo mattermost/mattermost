@@ -22,10 +22,13 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/v8/cmd/mmctl/printer"
+	serveri18n "github.com/mattermost/mattermost/server/v8/i18n"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/report"
 )
@@ -75,7 +78,16 @@ func healthTestCommand(includeResolved, includeMuted bool) *cobra.Command {
 	cmd := &cobra.Command{}
 	cmd.Flags().Bool("include-resolved", includeResolved, "")
 	cmd.Flags().Bool("include-muted", includeMuted, "")
+	cmd.Flags().String("locale", "en", "")
 	return cmd
+}
+
+const healthTestDisclaimer = "Evaluated locally from a Support Packet. The packet is a point-in-time snapshot: findings describe the server when the packet was generated, not its current state. Version support is judged as of today."
+
+func healthTestT(t testing.TB, locale string) i18n.TranslateFunc {
+	T, err := serveri18n.Translations(locale)
+	require.NoError(t, err)
+	return T
 }
 
 func (s *MmctlUnitTestSuite) printedHealthFindings() string {
@@ -349,7 +361,8 @@ func (s *MmctlUnitTestSuite) TestHealthRun() {
 func (s *MmctlUnitTestSuite) TestHealthPrintFindings() {
 	lastSeen := time.Date(2026, time.September, 24, 14, 2, 0, 0, time.Local)
 	evaluated := "Last checked: " + lastSeen.Format("2006-01-02 15:04 MST") + " (38 minutes ago)"
-	opts := report.Options{GeneratedAt: lastSeen.Add(38 * time.Minute)}
+	T := healthTestT(s.T(), "en")
+	opts := report.Options{T: T, GeneratedAt: lastSeen.Add(38 * time.Minute)}
 
 	s.Run("plain output", func() {
 		printer.Clean()
@@ -485,11 +498,20 @@ No open findings.`, s.printedHealthFindings())
 		s.True(strings.HasPrefix(s.printedHealthFindings(), evaluated+"\n"))
 	})
 
+	s.Run("evaluation a minute old", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+
+		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{T: T, GeneratedAt: lastSeen.Add(time.Minute)}))
+
+		s.True(strings.HasPrefix(s.printedHealthFindings(), "Last checked: "+lastSeen.Format("2006-01-02 15:04 MST")+" (1 minute ago)\n"))
+	})
+
 	s.Run("evaluation older than two hours appears stopped", func() {
 		printer.Clean()
 		printer.SetFormat(printer.FormatPlain)
 
-		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{GeneratedAt: lastSeen.Add(2*time.Hour + time.Minute)}))
+		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{T: T, GeneratedAt: lastSeen.Add(2*time.Hour + time.Minute)}))
 
 		s.True(strings.HasPrefix(s.printedHealthFindings(), "Last checked: "+lastSeen.Format("2006-01-02 15:04 MST")+" (121 minutes ago). Checks appear to have stopped running.\n"))
 	})
@@ -498,7 +520,7 @@ No open findings.`, s.printedHealthFindings())
 		printer.Clean()
 		printer.SetFormat(printer.FormatPlain)
 
-		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{GeneratedAt: lastSeen.Add(2 * time.Hour)}))
+		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{T: T, GeneratedAt: lastSeen.Add(2 * time.Hour)}))
 
 		s.NotContains(s.printedHealthFindings(), "Checks appear to have stopped running")
 	})
@@ -703,7 +725,7 @@ func (s *MmctlUnitTestSuite) TestHealthCheckPacket() {
 		err := healthCheckPacketCmdF(s.healthPacketTestCommand(packetPath, false, false), []string{})
 		s.Require().NoError(err)
 
-		s.Equal(healthPacketDisclaimer+`
+		s.Equal(healthTestDisclaimer+`
 
 Data collected: `+evaluatedAt+`
 
@@ -813,7 +835,7 @@ Couldn't run
 		s.Require().NotEqual(-1, pushIndex)
 		s.Equal("PushNotificationServer does not use https://", findings[pushIndex].Title)
 		s.Equal(time.UnixMilli(healthTestPacketGeneratedAt).UnixMilli(), findings[pushIndex].FirstSeenAt)
-		s.Equal([]string{healthPacketDisclaimer}, printer.GetErrorLines())
+		s.Equal([]string{healthTestDisclaimer}, printer.GetErrorLines())
 	})
 
 	running, latest := s.healthTestBehindVersions()
@@ -827,7 +849,7 @@ Couldn't run
 		findings := s.runHealthPacketJSON(supportedPacket)
 
 		s.Equal(int32(1), requests.Load())
-		s.Equal([]string{healthPacketDisclaimer}, printer.GetErrorLines())
+		s.Equal([]string{healthTestDisclaimer}, printer.GetErrorLines())
 		behind := healthTestFinding(findings, "VERSION_BEHIND")
 		s.Require().NotNil(behind)
 		s.Equal("firing", behind.State)
@@ -850,7 +872,7 @@ Couldn't run
 
 		findings := s.runHealthPacketJSON(supportedPacket)
 
-		s.Equal([]string{healthPacketDisclaimer, "Could not fetch the latest release (unexpected status code 502): version-behind findings are unknown."}, printer.GetErrorLines())
+		s.Equal([]string{healthTestDisclaimer, "Could not fetch the latest release (unexpected status code 502): version-behind findings are unknown."}, printer.GetErrorLines())
 		requireVersionBehindUnknown(findings)
 	})
 
@@ -894,7 +916,7 @@ Couldn't run
 		snapshot := &healthcheck.Snapshot{}
 		snapshot.Version.Latest = "12.1.0"
 
-		s.Empty(fillLatestVersion(context.Background(), snapshot))
+		s.Empty(fillLatestVersion(context.Background(), snapshot, healthTestT(s.T(), "en")))
 		s.Equal("12.1.0", snapshot.Version.Latest)
 		s.Zero(requests.Load())
 	})
@@ -1017,7 +1039,7 @@ Couldn't run
 		s.Require().NoError(err)
 
 		output := s.printedHealthFindings()
-		s.True(strings.HasPrefix(output, healthPacketDisclaimer+"\n\n"))
+		s.True(strings.HasPrefix(output, healthTestDisclaimer+"\n\n"))
 		s.Contains(output, "newer server")
 		s.Contains(output, "no metadata.yaml")
 		s.Contains(output, "\nData collected: Unknown\n", "without metadata the collection time is unknown, not now")
@@ -1181,7 +1203,7 @@ func (s *MmctlUnitTestSuite) TestHealthExport() {
 	}{
 		{"html", []string{"<!DOCTYPE html>", "<title>mm_site_health_Acme_Corp_", "<dt>Site URL</dt>"}},
 		{"md", []string{
-			"# Health report\n", "> " + healthPacketDisclaimer + "\n",
+			"# Health report\n", "> " + healthTestDisclaimer + "\n",
 			"- **Data collected:** " + time.UnixMilli(healthTestPacketGeneratedAt).Format("2006-01-02 15:04 MST") + "\n",
 			"- **Site URL:** https://chat.example.com\n", "- **Server version:** 11.0.4\n", "- **License:** Enterprise Gov\n", "- **Licensed to:** Acme Corp\n",
 		}},
@@ -1226,6 +1248,206 @@ func (s *MmctlUnitTestSuite) TestHealthExportRejectedInput() {
 	for _, args := range [][]string{{}, {"pdf"}, {"html", "md"}} {
 		s.Run(fmt.Sprintf("args %q", args), func() {
 			s.Require().Error(HealthExportCmd.Args(HealthExportCmd, args))
+		})
+	}
+}
+
+// serveHealthFindings serves list as a server's health findings and returns a client for it,
+// with the Accept-Language of each findings request.
+func serveHealthFindings(t testing.TB, list *model.HealthFindingList) (*model.Client4, *[]string) {
+	var languages []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v4/health/findings" {
+			http.NotFound(w, r)
+			return
+		}
+		languages = append(languages, r.Header.Get("Accept-Language"))
+		require.NoError(t, json.NewEncoder(w).Encode(list))
+	}))
+	t.Cleanup(server.Close)
+	return model.NewAPIv4Client(server.URL), &languages
+}
+
+func (s *MmctlUnitTestSuite) TestHealthLocale() {
+	serveLatestRelease(s.T(), healthTestRelease("v12.4.0"))
+	packetPath := s.writeHealthTestPacket(healthTestPacketFiles())
+	lastSeen := time.Now().Add(-5 * time.Minute)
+	en := healthTestT(s.T(), "en")
+	de := healthTestT(s.T(), "de")
+	ja := healthTestT(s.T(), "ja")
+	pushTitleID := "health.rule.push_bad_scheme.title"
+	for _, id := range []string{"health.report.title", "health.report.severity.critical", "health.report.section.unknown", "health.report.header.collected_at", "health.report.header.evaluated_at", pushTitleID} {
+		s.Require().NotEqual(en(id), de(id), "the German catalog must translate %s for these tests to tell the languages apart", id)
+	}
+	// deLabel is how the German plain output starts a line with the label labelID.
+	deLabel := func(labelID string) string {
+		return de("health.report.text.field", map[string]any{"Label": de(labelID), "Value": ""})
+	}
+
+	s.Run("packet check is in the requested locale", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+
+		s.Require().NoError(healthCheckRunE(s.healthTestCommand(HealthCheckCmd, "packet", packetPath, "locale", "de"), []string{}))
+
+		output := s.printedHealthFindings()
+		s.True(strings.HasPrefix(output, de("health.packet.disclaimer")+"\n\n"), output)
+		for _, want := range []string{
+			"\n" + deLabel("health.report.header.collected_at"),
+			"\n" + de("health.report.severity.critical") + "\n",
+			"\n" + de("health.report.section.unknown") + "\n",
+			de(pushTitleID),
+		} {
+			s.Contains(output, want)
+		}
+		for _, english := range []string{"Data collected", "\nCritical\n", "\nCouldn't run\n", en(pushTitleID)} {
+			s.NotContains(output, english)
+		}
+	})
+
+	s.Run("packet --json translates finding text and keeps codes", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatJSON)
+
+		s.Require().NoError(healthCheckRunE(s.healthTestCommand(HealthCheckCmd, "packet", packetPath, "locale", "de"), []string{}))
+
+		s.Require().Len(printer.GetLines(), 1)
+		list, ok := printer.GetLines()[0].(*model.HealthFindingList)
+		s.Require().True(ok)
+		push := healthTestFinding(list.Findings, "PUSH_BAD_SCHEME")
+		s.Require().NotNil(push)
+		s.Equal(de(pushTitleID), push.Title)
+		s.Equal("critical", push.Severity)
+		s.Equal("firing", push.State)
+		s.Equal(model.AreaNotifications, push.Area)
+		s.Equal([]string{de("health.packet.disclaimer")}, printer.GetErrorLines())
+	})
+
+	s.Run("packet export takes an underscored locale in any case and sets the HTML language", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+		ptBR := healthTestT(s.T(), "pt-BR")
+
+		s.Require().NoError(healthExportRunE(s.healthTestCommand(HealthExportCmd, "packet", packetPath, "locale", "PT_br"), []string{"html"}))
+
+		output := s.printedHealthFindings()
+		s.Contains(output, `<html lang="pt-BR">`)
+		s.Contains(output, ptBR("health.report.title"))
+		s.NotContains(output, en("health.report.title"))
+	})
+
+	s.Run("server check asks the server for the locale and translates the headings", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+		c, languages := serveHealthFindings(s.T(), healthTestList(lastSeen))
+
+		s.Require().NoError(healthCheckCmdF(c, s.healthTestCommand(HealthCheckCmd, "locale", "de"), []string{}))
+
+		s.Equal([]string{"de"}, *languages)
+		output := s.printedHealthFindings()
+		s.True(strings.HasPrefix(output, deLabel("health.report.header.evaluated_at")), output)
+		s.Contains(output, "\n"+de("health.report.severity.critical")+"\n")
+		s.NotContains(output, "\nCritical\n")
+	})
+
+	s.Run("server check without --locale asks the server for English", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+		c, languages := serveHealthFindings(s.T(), healthTestList(lastSeen))
+
+		s.Require().NoError(healthCheckCmdF(c, s.healthTestCommand(HealthCheckCmd), []string{}))
+
+		s.Equal([]string{"en"}, *languages)
+		output := s.printedHealthFindings()
+		s.True(strings.HasPrefix(output, "Last checked: "), output)
+		s.Contains(output, "\nCritical\n")
+	})
+
+	s.Run("server export asks the server for the locale and sets the HTML language", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+		c, languages := serveHealthFindings(s.T(), healthTestList(lastSeen))
+
+		s.Require().NoError(healthExportCmdF(c, s.healthTestCommand(HealthExportCmd, "locale", "ja"), []string{"html"}))
+
+		s.Equal([]string{"ja"}, *languages)
+		output := s.printedHealthFindings()
+		s.Contains(output, `<html lang="ja">`)
+		s.Contains(output, ja("health.report.title"))
+		s.NotContains(output, en("health.report.title"))
+	})
+
+	// marked translates like English but brackets every string, so a line printed without the
+	// locale's catalog shows up even while no catalog translates the newest strings.
+	marked := func(id string, args ...any) string { return "⟦" + en(id, args...) + "⟧" }
+
+	s.Run("every line of a packet report goes through the locale's catalog", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+		serveLatestRelease(s.T(), func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusBadGateway) })
+		files := healthTestPacketFiles()
+		delete(files, model.PacketMetadataFileName)
+		files[model.SupportPacketDiagnosticsFileName] = strings.Replace(files[model.SupportPacketDiagnosticsFileName], "version: 2\n", "version: 99\n", 1)
+
+		list, opts, err := evaluateHealthPacket(context.Background(), s.writeHealthTestPacket(files), model.HealthFindingFilter{}, report.Options{T: marked, GeneratedAt: time.Now()})
+		s.Require().NoError(err)
+		s.Require().NoError(printHealthFindings(list, true, opts))
+
+		s.Require().Len(opts.Notes, 4, "the disclaimer, the failed latest release fetch, the missing metadata and the newer packet version")
+		output := s.printedHealthFindings()
+		for line := range strings.SplitSeq(output, "\n") {
+			if strings.TrimSpace(line) != "" {
+				s.Contains(line, "⟦", "printed without the locale's catalog")
+			}
+		}
+	})
+
+	s.Run("the header of a server report goes through the locale's catalog", func() {
+		printer.Clean()
+		printer.SetFormat(printer.FormatPlain)
+		evaluatedAt := time.Date(2026, time.September, 24, 14, 2, 0, 0, time.Local)
+
+		s.Require().NoError(printHealthFindings(healthTestList(evaluatedAt), false, report.Options{T: marked, GeneratedAt: evaluatedAt.Add(3 * time.Hour)}))
+
+		field := marked("health.report.text.field", map[string]any{"Label": marked("health.report.header.evaluated_at"), "Value": evaluatedAt.Format("2006-01-02 15:04 MST")})
+		age := marked("health.report.text.age", 180, map[string]any{"Header": field})
+		header := marked("health.report.text.stale", map[string]any{"Header": age, "Stale": marked("health.report.header.stale")})
+		s.True(strings.HasPrefix(s.printedHealthFindings(), header+"\n"), s.printedHealthFindings())
+	})
+
+	s.Run("Accept-Language is set on a copy of the client", func() {
+		c, _ := serveHealthFindings(s.T(), healthTestList(lastSeen))
+		c.HTTPHeader = map[string]string{"User-Agent": "mmctl/test"}
+
+		localized, ok := withAcceptLanguage(c, "de").(*model.Client4)
+
+		s.Require().True(ok)
+		s.Equal(map[string]string{"User-Agent": "mmctl/test", "Accept-Language": "de"}, localized.HTTPHeader)
+		s.Equal(map[string]string{"User-Agent": "mmctl/test"}, c.HTTPHeader)
+	})
+
+	wantUnsupported := `unsupported locale "xx"; supported locales: ` + strings.Join(serveri18n.Locales(), ", ")
+	for name, run := range map[string]func() error{
+		"check": func() error { return healthCheckRunE(s.healthTestCommand(HealthCheckCmd, "locale", "xx"), []string{}) },
+		"packet check": func() error {
+			return healthCheckRunE(s.healthTestCommand(HealthCheckCmd, "packet", packetPath, "locale", "xx"), []string{})
+		},
+		"export": func() error {
+			return healthExportRunE(s.healthTestCommand(HealthExportCmd, "locale", "xx"), []string{"md"})
+		},
+		"packet export": func() error {
+			return healthExportRunE(s.healthTestCommand(HealthExportCmd, "packet", packetPath, "locale", "xx"), []string{"md"})
+		},
+		"run": func() error { return healthRunRunE(s.healthTestCommand(HealthRunCmd, "locale", "xx"), []string{}) },
+	} {
+		s.Run(name+" rejects an unknown locale before connecting, listing the supported ones", func() {
+			printer.Clean()
+			printer.SetFormat(printer.FormatPlain)
+
+			err := run()
+
+			s.Require().EqualError(err, wantUnsupported)
+			s.Empty(printer.GetLines())
 		})
 	}
 }
