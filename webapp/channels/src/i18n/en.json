@@ -2271,6 +2271,18 @@
     "defaultMessage": "Edit",
     "description": ""
   },
+  "admin.auth_policies.editor.add_attribute": {
+    "defaultMessage": "Add attribute",
+    "description": ""
+  },
+  "admin.auth_policies.editor.add_condition": {
+    "defaultMessage": "Add condition",
+    "description": ""
+  },
+  "admin.auth_policies.editor.add_provider": {
+    "defaultMessage": "Add provider",
+    "description": ""
+  },
   "admin.auth_policies.editor.all_enabled_providers": {
     "defaultMessage": "All enabled providers",
     "description": ""
@@ -2287,12 +2299,80 @@
     "defaultMessage": "Cancel",
     "description": ""
   },
-  "admin.auth_policies.editor.details": {
+  "admin.auth_policies.editor.choose_provider": {
+    "defaultMessage": "Choose sign-in provider",
+    "description": ""
+  },
+  "admin.auth_policies.editor.details_title": {
     "defaultMessage": "Policy details",
     "description": ""
   },
+  "admin.auth_policies.editor.edit_session_policy": {
+    "defaultMessage": "Edit session policy",
+    "description": ""
+  },
   "admin.auth_policies.editor.error_title": {
-    "defaultMessage": "Error",
+    "defaultMessage": "Could not save policy",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_field_label": {
+    "defaultMessage": "Condition field",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_field.client": {
+    "defaultMessage": "Client type",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_field.ip": {
+    "defaultMessage": "IP address",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_op_label": {
+    "defaultMessage": "Condition operator",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_op.in": {
+    "defaultMessage": "is in",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_op.not_in": {
+    "defaultMessage": "is not in",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_outcome_label": {
+    "defaultMessage": "Condition action",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_outcome.refuse": {
+    "defaultMessage": "Refuse the sign-in",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_outcome.require_mfa": {
+    "defaultMessage": "Require MFA",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_subtitle": {
+    "defaultMessage": "Optional. A condition can require MFA or refuse the sign-in. It never moves a person to another policy.",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_title": {
+    "defaultMessage": "Extra conditions",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_value_label": {
+    "defaultMessage": "Condition value",
+    "description": ""
+  },
+  "admin.auth_policies.editor.if_no_method": {
+    "defaultMessage": "If a person has no method",
+    "description": ""
+  },
+  "admin.auth_policies.editor.if_no_method.refuse": {
+    "defaultMessage": "Refuse the sign-in",
+    "description": ""
+  },
+  "admin.auth_policies.editor.if_no_method.set_up": {
+    "defaultMessage": "Ask them to set up an authenticator app at sign-in",
     "description": ""
   },
   "admin.auth_policies.editor.mfa": {
@@ -2343,16 +2423,8 @@
     "defaultMessage": "New authentication policy",
     "description": ""
   },
-  "admin.auth_policies.editor.option_a_readonly": {
-    "defaultMessage": "Editing is disabled without an Enterprise license. You may still turn off or delete this policy from the list.",
-    "description": ""
-  },
-  "admin.auth_policies.editor.option_a_title": {
-    "defaultMessage": "Read-only mode",
-    "description": ""
-  },
   "admin.auth_policies.editor.providers": {
-    "defaultMessage": "Allowed sign-in providers",
+    "defaultMessage": "Sign-in providers",
     "description": ""
   },
   "admin.auth_policies.editor.providers_help": {
@@ -2360,14 +2432,34 @@
     "description": ""
   },
   "admin.auth_policies.editor.providers_label": {
-    "defaultMessage": "Sign-in providers",
+    "defaultMessage": "Allowed sign-in providers",
+    "description": ""
+  },
+  "admin.auth_policies.editor.readonly": {
+    "defaultMessage": "This policy is read-only without an Enterprise license.",
+    "description": ""
+  },
+  "admin.auth_policies.editor.readonly_title": {
+    "defaultMessage": "Read-only view",
+    "description": ""
+  },
+  "admin.auth_policies.editor.remove_condition": {
+    "defaultMessage": "Remove condition",
+    "description": ""
+  },
+  "admin.auth_policies.editor.remove_provider": {
+    "defaultMessage": "Remove {provider}",
+    "description": ""
+  },
+  "admin.auth_policies.editor.remove_rule": {
+    "defaultMessage": "Remove attribute",
     "description": ""
   },
   "admin.auth_policies.editor.roles": {
     "defaultMessage": "Roles (comma-separated)",
     "description": ""
   },
-  "admin.auth_policies.editor.run_test": {
+  "admin.auth_policies.editor.run_sim": {
     "defaultMessage": "Test",
     "description": ""
   },
@@ -2391,8 +2483,12 @@
     "defaultMessage": "How long these sessions last and what they may do. One session policy per authentication policy.",
     "description": ""
   },
-  "admin.auth_policies.editor.session_setting": {
-    "defaultMessage": "Setting",
+  "admin.auth_policies.editor.sim_placeholder": {
+    "defaultMessage": "user-id-1, user-id-2",
+    "description": ""
+  },
+  "admin.auth_policies.editor.sim_users": {
+    "defaultMessage": "User IDs to test",
     "description": ""
   },
   "admin.auth_policies.editor.single_provider_title": {
@@ -2403,24 +2499,52 @@
     "defaultMessage": "Only one sign-in method is allowed. Users without this method will be refused.",
     "description": ""
   },
-  "admin.auth_policies.editor.test_with_users": {
+  "admin.auth_policies.editor.switch_advanced": {
+    "defaultMessage": "Switch to advanced mode",
+    "description": ""
+  },
+  "admin.auth_policies.editor.switch_simple": {
+    "defaultMessage": "Switch to simple mode",
+    "description": ""
+  },
+  "admin.auth_policies.editor.test_users": {
     "defaultMessage": "Test with users",
     "description": ""
   },
-  "admin.auth_policies.editor.test_with_users_subtitle": {
-    "defaultMessage": "Enter user IDs (comma-separated) to preview which policy decides for them.",
+  "admin.auth_policies.editor.who_field_label": {
+    "defaultMessage": "Attribute field",
     "description": ""
   },
-  "admin.auth_policies.editor.user_ids_label": {
-    "defaultMessage": "User IDs to test",
+  "admin.auth_policies.editor.who_field.attribute": {
+    "defaultMessage": "User attribute",
+    "description": ""
+  },
+  "admin.auth_policies.editor.who_field.role": {
+    "defaultMessage": "Role",
+    "description": ""
+  },
+  "admin.auth_policies.editor.who_op_label": {
+    "defaultMessage": "Operator",
+    "description": ""
+  },
+  "admin.auth_policies.editor.who_op.is": {
+    "defaultMessage": "is",
+    "description": ""
+  },
+  "admin.auth_policies.editor.who_op.is_not": {
+    "defaultMessage": "is not",
     "description": ""
   },
   "admin.auth_policies.editor.who_subtitle": {
-    "defaultMessage": "Select roles and attributes that people must have for this policy.",
+    "defaultMessage": "Select attributes and values that people must have for this policy.",
     "description": ""
   },
   "admin.auth_policies.editor.who_title": {
     "defaultMessage": "Who this policy applies to",
+    "description": ""
+  },
+  "admin.auth_policies.editor.who_value_label": {
+    "defaultMessage": "Attribute value",
     "description": ""
   },
   "admin.auth_policies.enterprise_badge": {
@@ -2459,16 +2583,40 @@
     "defaultMessage": "Policies",
     "description": ""
   },
+  "admin.auth_policies.report_only_empty_subtitle": {
+    "defaultMessage": "What report-only policies would have done in the last 7 days. Nothing was blocked.",
+    "description": ""
+  },
   "admin.auth_policies.report_only_summary": {
-    "defaultMessage": "{count, plural, one {# policy is} other {# policies are}} currently in report-only mode. Report-only policies record outcomes in the Sign-in Log without refusing sign-ins.",
+    "defaultMessage": "{count, plural, one {# policy is} other {# policies are}} currently in report-only mode. What report-only policies would have done in the last 7 days. Nothing was blocked.",
+    "description": ""
+  },
+  "admin.auth_policies.report_only.col_blocked": {
+    "defaultMessage": "Would be blocked",
+    "description": ""
+  },
+  "admin.auth_policies.report_only.col_evaluated": {
+    "defaultMessage": "Sign-ins evaluated",
+    "description": ""
+  },
+  "admin.auth_policies.report_only.col_mfa": {
+    "defaultMessage": "Would be asked for MFA",
     "description": ""
   },
   "admin.auth_policies.report_only.col_policy": {
     "defaultMessage": "Policy",
     "description": ""
   },
+  "admin.auth_policies.report_only.empty": {
+    "defaultMessage": "No policies are currently in report-only mode.",
+    "description": ""
+  },
   "admin.auth_policies.report_only.title": {
     "defaultMessage": "Report-only results",
+    "description": ""
+  },
+  "admin.auth_policies.report_only.view_log": {
+    "defaultMessage": "View sign-in log",
     "description": ""
   },
   "admin.auth_policies.search": {
@@ -5173,6 +5321,10 @@
   },
   "admin.emergency_access.accounts_subtitle": {
     "defaultMessage": "Accounts named one by one. No role, group or attribute grants emergency access, not even System Admin. Use accounts kept only for this, each with a password of its own.",
+    "description": ""
+  },
+  "admin.emergency_access.add_account": {
+    "defaultMessage": "Add account",
     "description": ""
   },
   "admin.emergency_access.back_to_policies": {
@@ -16377,6 +16529,14 @@
   },
   "admin.sign_in_log.filter.all": {
     "defaultMessage": "All results",
+    "description": ""
+  },
+  "admin.sign_in_log.filter.all_policies": {
+    "defaultMessage": "All policies",
+    "description": ""
+  },
+  "admin.sign_in_log.filter.policy_label": {
+    "defaultMessage": "Filter by policy",
     "description": ""
   },
   "admin.sign_in_log.filter.provider_label": {

@@ -31,8 +31,8 @@ describe('SessionPoliciesList & SessionPolicyEditor', () => {
 
     test('renders Default and SSO built-ins with moved notice and tier-gated Add button', async () => {
         const policies: SessionPolicy[] = [
-            {id: 'def', name: 'Default', built_in: 'default', web_length_hours: 720, idle_timeout_minutes: 0},
-            {id: 'sso', name: 'Single sign-on', built_in: 'sso', web_length_hours: 720},
+            {id: 'def', name: 'Default', built_in: 'default', max_length_web_hours: 720, idle_timeout_minutes: 43200},
+            {id: 'sso', name: 'Single sign-on', built_in: 'sso', max_length_web_hours: 720},
         ];
         jest.spyOn(Client4, 'getSessionPolicies').mockResolvedValue(policies);
 
@@ -48,6 +48,9 @@ describe('SessionPoliciesList & SessionPolicyEditor', () => {
             expect(screen.getByText('Default')).toBeInTheDocument();
             expect(screen.getByText('Single sign-on')).toBeInTheDocument();
         });
+        expect(screen.getAllByText('30 days').length).toBeGreaterThanOrEqual(2);
+        expect(screen.getByText('Same as web')).toBeInTheDocument();
+        expect(screen.getAllByText('As Default').length).toBeGreaterThanOrEqual(2);
         expect(screen.getByRole('note')).toHaveTextContent('Environment > Session Lengths');
         expect(screen.getByRole('button', {name: 'Add session policy'})).toBeDisabled();
     });

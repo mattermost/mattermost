@@ -1,14 +1,16 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {PlusIcon} from '@mattermost/compass-icons/components';
 import {AdminConsoleFooter} from '@mattermost/compass-ui/components/admin-console-footer';
 import {AdminConsoleHeader} from '@mattermost/compass-ui/components/admin-console-header';
 import {AdminPanel} from '@mattermost/compass-ui/components/admin-panel';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
+import {Icon} from '@mattermost/compass-ui/components/icon';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {Switch} from '@mattermost/compass-ui/components/switch';
 import {Tag} from '@mattermost/compass-ui/components/tag';
@@ -46,6 +48,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
     const [enabled, setEnabled] = useState(policy.mode === 'enforced');
     const [accounts, setAccounts] = useState<EmergencyAccessAccount[]>([]);
     const [newUserId, setNewUserId] = useState('');
+    const addInputRef = useRef<HTMLInputElement | null>(null);
     const [setupLink, setSetupLink] = useState<EmergencySetupLinkIssue | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -236,6 +239,19 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                                 defaultMessage='Accounts named one by one. No role, group or attribute grants emergency access, not even System Admin. Use accounts kept only for this, each with a password of its own.'
                             />
                         }
+                        headerActions={isSystemAdmin ? (
+                            <Button
+                                emphasis='tertiary'
+                                size='small'
+                                leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                                onClick={() => addInputRef.current?.focus()}
+                            >
+                                <FormattedMessage
+                                    id='admin.emergency_access.add_account'
+                                    defaultMessage='Add account'
+                                />
+                            </Button>
+                        ) : undefined}
                     >
                         <table className='AuthConsoleGrid'>
                             <thead>
@@ -250,7 +266,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                             <tbody>
                                 {accounts.map((acc) => (
                                     <tr key={acc.user_id}>
-                                        <td className='AuthConsoleGrid__strong'>{acc.username}</td>
+                                        <td className='AuthConsoleGrid__strong'>{`@${acc.username}`}</td>
                                         <td>{acc.has_password ? 'Set' : 'Not set'}</td>
                                         <td>{acc.has_second_step ? 'Authenticator app' : 'None set up'}</td>
                                         <td>
@@ -282,6 +298,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                         {isSystemAdmin && (
                             <div className='AuthConsoleAddRow'>
                                 <TextInput
+                                    ref={addInputRef}
                                     aria-label='Add emergency account user ID'
                                     placeholder='User ID'
                                     size='small'
@@ -428,7 +445,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                         />
                     }
                 >
-                    <table className='AuthConsoleGrid'>
+                    <table className='AuthConsoleGrid AuthConsoleSafeTable'>
                         <thead>
                             <tr>
                                 <th scope='col'>{''}</th>

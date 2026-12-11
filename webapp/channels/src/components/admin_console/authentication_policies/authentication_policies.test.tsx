@@ -43,6 +43,22 @@ describe('AuthenticationPoliciesList', () => {
 
     test('renders ordered list, report-only summary, search filter, and supports reorder', async () => {
         jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue(policies);
+        jest.spyOn(Client4, 'getSessionPolicies').mockResolvedValue([{id: 'sp1', name: 'Short sessions'}]);
+        jest.spyOn(Client4, 'getSignInLog').mockResolvedValue([
+            {
+                id: 'e1',
+                create_at: Date.now(),
+                last_at: Date.now(),
+                count: 1,
+                event_type: 'sign_in',
+                result: 'success',
+                user_id: 'u1',
+                report_only: [
+                    {policy_id: 'p2', result: 'refused'},
+                    {policy_id: 'p2', result: 'require_mfa'},
+                ],
+            },
+        ]);
         const reorderSpy = jest.spyOn(Client4, 'reorderAuthenticationPolicies').mockResolvedValue([
             policies[2],
             {...policies[1], position: 1},
@@ -138,22 +154,33 @@ describe('AuthenticationPolicyEditor', () => {
         ));
 
         expect(screen.getByRole('note')).toHaveTextContent('Only one sign-in method is allowed');
-        expect(screen.getByLabelText('Attribute expression')).toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText('Policy name'), {target: {value: 'New Policy'}});
         fireEvent.click(screen.getByRole('radio', {name: 'Enforce'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Switch to advanced mode'}));
+        expect(screen.getByLabelText('Attribute expression')).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Roles (comma-separated)'), {target: {value: 'system_admin'}});
         fireEvent.change(screen.getByLabelText('Attribute expression'), {target: {value: 'user.attributes.Dept == "Eng"'}});
-        fireEvent.click(screen.getByLabelText('SAML 2.0'));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Add condition'}));
+        fireEvent.change(screen.getByLabelText('Condition value'), {target: {value: '10.0.0.0/8'}});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Add provider'}));
+        fireEvent.click(screen.getByRole('button', {name: 'SAML 2.0'}));
+
         fireEvent.click(screen.getByLabelText('Require MFA'));
-        fireEvent.click(screen.getByLabelText('Provider MFA'));
-        fireEvent.click(screen.getByLabelText('Authenticator app (TOTP)'));
+        fireEvent.click(screen.getByLabelText('MFA at the sign-in provider'));
+        fireEvent.click(screen.getByLabelText('Authenticator app'));
+        fireEvent.click(screen.getByRole('combobox', {name: 'If a person has no method'}));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'Refuse the sign-in'}));
+
         fireEvent.click(screen.getByRole('combobox', {name: 'Session policy'}));
         fireEvent.pointerUp(screen.getByRole('option', {name: 'Admin sessions'}));
         const summary = screen.getByTestId('session-policy-summary');
-        expect(summary).toHaveTextContent('Web: 12h');
-        expect(summary).toHaveTextContent('Mobile: 0h');
+        expect(summary).toHaveTextContent('12 hours');
+        expect(summary).toHaveTextContent('Not allowed');
 
+        fireEvent.click(screen.getByRole('button', {name: 'Test with users'}));
         fireEvent.change(screen.getByLabelText('User IDs to test'), {target: {value: 'u1'}});
         fireEvent.click(screen.getByRole('button', {name: 'Test'}));
         await waitFor(() => {
@@ -163,7 +190,10 @@ describe('AuthenticationPolicyEditor', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
         await waitFor(() => {
-            expect(createSpy).toHaveBeenCalled();
+            expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({
+                if_no_method: 'refuse',
+                extra_conditions: [{expression: '!inCIDR(request.ip, "10.0.0.0/8")', outcome: 'refuse'}],
+            }));
             expect(onSaved).toHaveBeenCalled();
         });
     });
@@ -193,6 +223,72 @@ describe('AuthenticationPolicyEditor', () => {
         expect(screen.getByTestId('default-all-providers')).toHaveTextContent('All enabled providers');
         expect(screen.queryByLabelText('Username and password')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('SAML 2.0')).not.toBeInTheDocument();
+    });
+
+    test('supports structured Who rules, extra conditions editing/removal, and provider chip removal', async () => {
+        const updateSpy = jest.spyOn(Client4, 'updateAuthenticationPolicy').mockResolvedValue({
+            id: 'p1',
+            name: 'Admins',
+            mode: 'enforced',
+            position: 1,
+            mfa_required: false,
+        });
+        const onSaved = jest.fn();
+        const existingPolicy: AuthenticationPolicy = {
+            id: 'p1',
+            name: 'Admins',
+            mode: 'enforced',
+            position: 1,
+            roles: ['system_admin'],
+            allowed_provider_ids: ['email', 'saml'],
+            extra_conditions: [
+                {expression: 'request.client_type != "mobile"', outcome: 'require_mfa'},
+            ],
+            mfa_required: false,
+        };
+
+        render(wrap(
+            <AuthenticationPolicyEditor
+                policy={existingPolicy}
+                sessionPolicies={sessionPolicies}
+                licensed={true}
+                enterpriseAdvanced={true}
+                onSaved={onSaved}
+                onCancel={jest.fn()}
+            />,
+        ));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Add attribute'}));
+        const fieldSelects = screen.getAllByRole('combobox', {name: 'Attribute field'});
+        fireEvent.click(fieldSelects[1]);
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'User attribute'}));
+        const opSelects = screen.getAllByRole('combobox', {name: 'Operator'});
+        fireEvent.click(opSelects[1]);
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'is not'}));
+        const valInputs = screen.getAllByLabelText('Attribute value');
+        fireEvent.change(valInputs[1], {target: {value: 'user.attributes.Dept == "Temp"'}});
+
+        fireEvent.click(screen.getByRole('combobox', {name: 'Condition field'}));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'Client type'}));
+        fireEvent.click(screen.getByRole('combobox', {name: 'Condition operator'}));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'is in'}));
+        fireEvent.click(screen.getByRole('combobox', {name: 'Condition action'}));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'Refuse the sign-in'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Remove Username and password'}));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await waitFor(() => {
+            expect(updateSpy).toHaveBeenCalledWith('p1', expect.objectContaining({
+                who: 'user.roles.contains("system_admin") && !(user.attributes.Dept == "Temp")',
+                allowed_provider_ids: ['saml'],
+                extra_conditions: [{expression: 'request.client_type == "mobile"', outcome: 'refuse'}],
+            }));
+            expect(onSaved).toHaveBeenCalled();
+        });
+
+        fireEvent.click(screen.getAllByRole('button', {name: 'Remove attribute'})[1]);
+        fireEvent.click(screen.getByRole('button', {name: 'Remove condition'}));
+        expect(screen.queryByLabelText('Condition value')).not.toBeInTheDocument();
     });
 });
 

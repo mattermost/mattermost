@@ -69,9 +69,10 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         render(wrap(<SignInLogPage/>));
 
         await waitFor(() => {
-            expect(screen.getByText('m.chen')).toBeInTheDocument();
+            expect(screen.getByText('@m.chen')).toBeInTheDocument();
             expect(screen.getByText('Admins')).toBeInTheDocument();
-            expect(screen.getByTestId('report-only-ro1')).toHaveTextContent('Contractors: refused');
+            expect(screen.getByText('OpenID Connect')).toBeInTheDocument();
+            expect(screen.getByTestId('report-only-ro1')).toHaveTextContent('Contractors: Refused');
         });
         expect(profilesSpy).toHaveBeenCalledWith(['u1', 'u_deleted']);
         expect(screen.getByText('Deleted user')).toBeInTheDocument();
@@ -91,6 +92,12 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         fireEvent.change(screen.getByLabelText('Filter by provider'), {target: {value: 'openid'}});
         await waitFor(() => {
             expect(logSpy).toHaveBeenCalledWith(expect.objectContaining({provider_id: 'openid'}));
+        });
+
+        fireEvent.click(screen.getByLabelText('Filter by policy'));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'Admins'}));
+        await waitFor(() => {
+            expect(logSpy).toHaveBeenCalledWith(expect.objectContaining({policy_id: 'p1'}));
         });
     });
 
