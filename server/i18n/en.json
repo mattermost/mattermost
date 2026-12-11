@@ -11942,6 +11942,11 @@
     "description": "API error (403) when a property value write breaks one of the field's bounds rules, such as lowering a raise-only value; the message never says what the limit is."
   },
   {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Unable to count stored values for this attribute.",
+    "description": "API error (500) when counting how many non-empty values are stored for a property field fails. Shown to an admin before they confirm deleting an attribute or removing an Applies-to resource."
+  },
+  {
     "id": "app.property_value.create.app_error",
     "translation": "Unable to create property value.",
     "description": "API error returned when storing a new property value (the value assigned to a custom attribute field) fails."
