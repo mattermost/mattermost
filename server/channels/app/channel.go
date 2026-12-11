@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -502,6 +503,7 @@ func (a *App) handleCreationEvent(rctx request.CTX, userID, otherUserID string, 
 	message := model.NewWebSocketEvent(model.WebsocketEventDirectAdded, "", channel.Id, "", nil, "")
 	message.Add("creator_id", userID)
 	message.Add("teammate_id", otherUserID)
+	a.setupBroadcastHookForDirectAndGroupReadAccess(channel, message)
 	a.Publish(message)
 }
 
@@ -623,6 +625,7 @@ func (a *App) CreateGroupChannel(rctx request.CTX, userIDs []string, creatorId s
 
 		message := model.NewWebSocketEvent(model.WebsocketEventGroupAdded, "", channel.Id, userID, nil, "")
 		message.Add("teammate_ids", jsonIDs)
+		a.setupBroadcastHookForDirectAndGroupReadAccess(channel, message)
 		a.Publish(message)
 	}
 
@@ -1852,6 +1855,7 @@ func (a *App) sendUpdateChannelMemberEvent(member *model.ChannelMember) error {
 		return jsonErr
 	}
 	evt.Add("channelMember", string(memberJSON))
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(member.ChannelId, evt)
 	a.Publish(evt)
 
 	return nil
@@ -1881,6 +1885,7 @@ func (a *App) updateChannelMember(rctx request.CTX, member *model.ChannelMember)
 		return nil, model.NewAppError("updateChannelMember", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(jsonErr)
 	}
 	evt.Add("channelMember", string(memberJSON))
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(member.ChannelId, evt)
 	a.Publish(evt)
 
 	return member, nil
@@ -2876,7 +2881,7 @@ func (a *App) GetChannelMembersForUser(rctx request.CTX, teamID string, userID s
 }
 
 func (a *App) GetChannelMembersForUserWithPagination(rctx request.CTX, userID string, page, perPage int) ([]*model.ChannelMember, *model.AppError) {
-	m, err := a.Srv().Store().Channel().GetMembersForUserWithPagination(userID, page, perPage)
+	m, err := a.Srv().Store().Channel().GetMembersForUserWithPagination(userID, page, perPage, false)
 	if err != nil {
 		return nil, model.NewAppError("GetChannelMembersForUserWithPagination", "app.channel.get_members.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -2893,10 +2898,10 @@ func (a *App) GetChannelMembersWithTeamDataForUserWithPagination(rctx request.CT
 	var err error
 	var method string
 	if cursor.Page == -1 {
-		m, err = a.Srv().Store().Channel().GetMembersForUserWithCursorPagination(userID, cursor.PerPage, cursor.FromChannelID)
+		m, err = a.Srv().Store().Channel().GetMembersForUserWithCursorPagination(userID, cursor.PerPage, cursor.FromChannelID, cursor.ExcludeDirectAndGroup)
 		method = "GetMembersForUserWithCursorPagination"
 	} else {
-		m, err = a.Srv().Store().Channel().GetMembersForUserWithPagination(userID, cursor.Page, cursor.PerPage)
+		m, err = a.Srv().Store().Channel().GetMembersForUserWithPagination(userID, cursor.Page, cursor.PerPage, cursor.ExcludeDirectAndGroup)
 		method = "GetMembersForUserWithPagination"
 	}
 	if err != nil {
@@ -3631,6 +3636,7 @@ func (a *App) sendWebSocketPostUnreadEvent(rctx request.CTX, channelUnread *mode
 	message.Add("urgent_mention_count", channelUnread.UrgentMentionCount)
 	message.Add("last_viewed_at", channelUnread.LastViewedAt)
 	message.Add("post_id", postID)
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(channelUnread.ChannelId, message)
 	a.Publish(message)
 }
 
@@ -3799,7 +3805,7 @@ func (a *App) SearchChannelsForUser(rctx request.CTX, userID, teamID, term strin
 }
 
 func (a *App) SearchGroupChannels(rctx request.CTX, userID, term string) (model.ChannelList, *model.AppError) {
-	if term == "" {
+	if term == "" || a.DirectAndGroupHidden(rctx, userID) {
 		return model.ChannelList{}, nil
 	}
 
@@ -3807,7 +3813,7 @@ func (a *App) SearchGroupChannels(rctx request.CTX, userID, term string) (model.
 	if err != nil {
 		return nil, model.NewAppError("SearchGroupChannels", "app.channel.search_group_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	return channelList, nil
+	return FilterReadableConversations(rctx, a, userID, channelList, func(c *model.Channel) string { return c.Id }), nil
 }
 
 func (a *App) SearchChannelsUserNotIn(rctx request.CTX, teamID string, userID string, term string) (model.ChannelList, *model.AppError) {
@@ -3904,6 +3910,22 @@ func (a *App) MarkAllDirectAndGroupMessagesViewed(rctx request.CTX, userID strin
 		return nil, model.NewAppError("MarkAllDirectAndGroupMessagesViewed", "app.channel.get_channels_by_team_with_unreads_and_with_mentions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	// When a rule about the other members decides each conversation, only the ones the
+	// user may read are marked; the rest keep their unread state, as they would if the
+	// user opened them one by one.
+	rctx = WithChannelAccessMemo(rctx)
+	if a.DirectAndGroupReadPerConversation(rctx, userID) {
+		readable := a.FilterReadableConversationIDs(rctx, userID, slices.Collect(maps.Keys(times)))
+		readableTimes := make(map[string]int64, len(readable))
+		for _, channelID := range readable {
+			readableTimes[channelID] = times[channelID]
+		}
+		times = readableTimes
+		isReadable := func(channelID string) bool { _, ok := times[channelID]; return ok }
+		messagesToView = slices.DeleteFunc(messagesToView, func(id string) bool { return !isReadable(id) })
+		messagesToClearPushNotifications = slices.DeleteFunc(messagesToClearPushNotifications, func(id string) bool { return !isReadable(id) })
+	}
+
 	// times already contains every DM/GM the user belongs to, including fully-read
 	// ones. We pass the full set to the thread store because a CRT-enabled user can
 	// have unread thread replies in a channel whose channel-level counters are
@@ -3933,6 +3955,7 @@ func (a *App) MarkAllDirectAndGroupMessagesViewed(rctx request.CTX, userID strin
 		if *a.Config().ServiceSettings.EnableChannelViewedMessages {
 			message := model.NewWebSocketEvent(model.WebsocketEventMultipleChannelsViewed, "", "", userID, nil, "")
 			message.Add("channel_times", times)
+			a.setupBroadcastHookForConversationReadAccess(message, "")
 			a.Publish(message)
 		}
 	}
@@ -3949,6 +3972,7 @@ func (a *App) MarkAllDirectAndGroupMessagesViewed(rctx request.CTX, userID strin
 		for _, channelID := range allChannelIDs {
 			message := model.NewWebSocketEvent(model.WebsocketEventThreadReadChanged, "", channelID, userID, nil, "")
 			message.Add("timestamp", timestamp)
+			a.setupBroadcastHookForConversationReadAccess(message, channelID)
 			a.Publish(message)
 		}
 	}
@@ -4008,6 +4032,7 @@ func (a *App) MarkChannelsAsViewed(rctx request.CTX, channelIDs []string, userID
 		for _, channelID := range channelsToView {
 			message := model.NewWebSocketEvent(model.WebsocketEventThreadReadChanged, "", channelID, userID, nil, "")
 			message.Add("timestamp", timestamp)
+			a.setupBroadcastHookForDirectAndGroupReadAccessByID(channelID, message)
 			a.Publish(message)
 		}
 	}
@@ -4368,6 +4393,7 @@ func (a *App) setChannelsMuted(rctx request.CTX, channelIDs []string, userID str
 		}
 
 		evt.Add("channelMember", string(memberJSON))
+		a.setupBroadcastHookForDirectAndGroupReadAccessByID(member.ChannelId, evt)
 		a.Publish(evt)
 	}
 
@@ -4479,6 +4505,7 @@ func (a *App) ClearChannelMembersCache(rctx request.CTX, channelID string) error
 			return jsonErr
 		}
 		message.Add("channelMember", string(memberJSON))
+		a.setupBroadcastHookForDirectAndGroupReadAccessByID(channelMember.ChannelId, message)
 		a.Publish(message)
 		return nil
 	}

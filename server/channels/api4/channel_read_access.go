@@ -27,6 +27,24 @@ func channelWithoutContent(channel *model.Channel) *model.Channel {
 	}
 }
 
+// bookmarkWithoutContent is what a write endpoint returns about a bookmark to a session
+// that may not read its channel: enough to identify the bookmark, none of its content.
+func bookmarkWithoutContent(bookmark *model.ChannelBookmarkWithFileInfo) *model.ChannelBookmarkWithFileInfo {
+	if bookmark == nil || bookmark.ChannelBookmark == nil {
+		return bookmark
+	}
+	return &model.ChannelBookmarkWithFileInfo{
+		ChannelBookmark: &model.ChannelBookmark{
+			Id:        bookmark.Id,
+			ChannelId: bookmark.ChannelId,
+			CreateAt:  bookmark.CreateAt,
+			UpdateAt:  bookmark.UpdateAt,
+			DeleteAt:  bookmark.DeleteAt,
+			SortOrder: bookmark.SortOrder,
+		},
+	}
+}
+
 // postWithoutContent is what a write endpoint returns about a post to a session that
 // may not read its channel: enough to identify the post, none of its content.
 func postWithoutContent(post *model.Post) *model.Post {

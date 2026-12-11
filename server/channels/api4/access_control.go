@@ -96,12 +96,42 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 		c.Err = appErr
 		return
 	}
-	// Fail closed on resource types we can't authorize: only channel decisions are exposed
-	// today, so anything else is rejected rather than silently skipping the access check.
+	// Fail closed on resource types we can't authorize: only channel and system
+	// permission decisions are exposed, so anything else is rejected rather than
+	// silently skipping the access check.
 	switch req.Resource.Type {
 	case model.AccessControlPolicyTypeChannel:
 		if hasPermission, _ := c.App.SessionHasPermissionToChannelRBACOnly(c.AppContext, *c.AppContext.Session(), req.Resource.ID, model.PermissionReadChannel); !hasPermission {
 			c.SetPermissionError(model.PermissionReadChannel)
+			return
+		}
+	case model.AccessControlPolicyTypePermission:
+		// The system resource is about the session user alone, so there is nothing to
+		// authorize, but only the system resource itself has decisions.
+		if req.Resource.ID != "" {
+			c.Err = model.NewAppError("searchAccessControlDecisionActions", "api.access_control.decision.unsupported_resource_type.app_error", map[string]any{"Type": req.Resource.Type}, "", http.StatusBadRequest)
+			return
+		}
+		// A conversation named as context must be one the session user can read, and
+		// a direct or group message: its members become context.other_user.
+		if req.Context != nil && req.Context.ChannelID != "" {
+			if hasPermission, _ := c.App.SessionHasPermissionToChannelRBACOnly(c.AppContext, *c.AppContext.Session(), req.Context.ChannelID, model.PermissionReadChannel); !hasPermission {
+				c.SetPermissionError(model.PermissionReadChannel)
+				return
+			}
+			channel, appErr := c.App.GetChannel(c.AppContext, req.Context.ChannelID)
+			if appErr != nil {
+				c.Err = appErr
+				return
+			}
+			if !channel.IsGroupOrDirect() {
+				c.Err = model.NewAppError("searchAccessControlDecisionActions", "model.access_control_decision.is_valid.context.app_error", nil, "", http.StatusBadRequest)
+				return
+			}
+		}
+		// Users named as context.other_user must be ones the session user can see, or the
+		// decision would reveal how a rule judges someone hidden from them.
+		if req.Context != nil && len(req.Context.OtherUserIDs) > 0 && !requireVisibleOtherUsers(c, req.Context.OtherUserIDs) {
 			return
 		}
 	default:
@@ -123,6 +153,43 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 	if _, err := w.Write(js); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// requireVisibleOtherUsers refuses unless every id other than the session user's names an
+// existing user the session user can see. A missing user is refused like a hidden one, so
+// the answer doesn't tell whether an id exists.
+func requireVisibleOtherUsers(c *Context, userIDs []string) bool {
+	sessionUserID := c.AppContext.Session().UserId
+	others := make([]string, 0, len(userIDs))
+	for _, id := range userIDs {
+		if id == sessionUserID || slices.Contains(others, id) {
+			continue
+		}
+		canSee, appErr := c.App.UserCanSeeOtherUser(c.AppContext, sessionUserID, id)
+		if appErr != nil {
+			c.Err = appErr
+			return false
+		}
+		if !canSee {
+			c.SetPermissionError(model.PermissionViewMembers)
+			return false
+		}
+		others = append(others, id)
+	}
+	if len(others) == 0 {
+		return true
+	}
+
+	users, appErr := c.App.GetUsers(c.AppContext, others)
+	if appErr != nil {
+		c.Err = appErr
+		return false
+	}
+	if len(users) != len(others) {
+		c.SetPermissionError(model.PermissionViewMembers)
+		return false
+	}
+	return true
 }
 
 func createAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Request) {

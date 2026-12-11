@@ -4335,14 +4335,14 @@ func TestCreateAccessControlPolicyChannelReadAccess(t *testing.T) {
 		CheckNotImplementedStatus(t, resp)
 	})
 
-	t.Run("ChannelPermissionActions off also rejects write and management access", func(t *testing.T) {
-		// The three channel-access actions share the one flag.
+	t.Run("ChannelPermissionActions off also rejects write, management and direct and group message access", func(t *testing.T) {
+		// The channel-access actions and the direct and group message actions share the one flag.
 		installMockACS(t)
 		setFlags(t, func(cfg *model.Config) {
 			cfg.FeatureFlags.ChannelPermissionActions = false
 		})
 
-		for _, action := range []string{model.AccessControlPolicyActionChannelWriteAccess, model.AccessControlPolicyActionChannelManagementAccess} {
+		for _, action := range append([]string{model.AccessControlPolicyActionChannelWriteAccess, model.AccessControlPolicyActionChannelManagementAccess}, model.DMGMActions()...) {
 			policy := systemPolicy()
 			policy.Rules[0].Actions = []string{action}
 			_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), policy)

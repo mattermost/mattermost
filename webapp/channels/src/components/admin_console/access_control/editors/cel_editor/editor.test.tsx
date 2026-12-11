@@ -9,7 +9,7 @@ import {Client4} from 'mattermost-redux/client';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
-import CELEditor, {buildCELSchemas} from './editor';
+import CELEditor, {addRecipientSchemas, buildCELSchemas} from './editor';
 
 jest.mock('monaco-editor', () => ({
     editor: {
@@ -332,5 +332,24 @@ describe('buildCELSchemas', () => {
 
         expect(schemas.user).toEqual(['attributes']);
         expect(schemas['user.attributes']).toEqual(['department']);
+    });
+});
+
+describe('addRecipientSchemas', () => {
+    test('adds context.other_user with the user attributes but no session ones', () => {
+        const attributes = [
+            {attribute: 'program', values: [], objectType: 'user'},
+            {attribute: 'email', values: [], objectType: 'user', isNative: true},
+            {attribute: 'createat', values: [], objectType: 'user', isNative: true},
+            {attribute: 'os_platform', values: [], objectType: 'session'},
+        ];
+        const schemas = buildCELSchemas(attributes);
+        addRecipientSchemas(schemas, attributes);
+
+        expect(schemas.context).toEqual(['other_user']);
+        expect(schemas['context.other_user']).toEqual(['attributes', 'email', 'createat']);
+        expect(schemas['context.other_user.attributes']).toEqual(['program']);
+        expect(schemas['context.other_user.createat']).toEqual(['youngerThanDays']);
+        expect(schemas['user.session']).toEqual(['os_platform']);
     });
 });

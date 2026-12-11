@@ -1237,6 +1237,11 @@ func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
 		chAPI := thCh.SetupPluginAPI()
 		chMock := &mocks.AccessControlServiceInterface{}
 		thCh.App.Srv().ch.AccessControl = chMock
+		// DM and GM channels are governed by the dm_gm_* actions, not the channel_* ones.
+		// No policy governs them here, so every check on a conversation is allowed.
+		for _, action := range model.DMGMActions() {
+			chMock.On("ActionHasPermissionPolicy", mock.Anything, action).Return(false, (*model.AppError)(nil)).Maybe()
+		}
 
 		thCh.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		thCh.ConfigStore.SetReadOnlyFF(false)
@@ -1276,8 +1281,8 @@ func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
 			require.NoError(t, thCh.App.Srv().Store().FileInfo().PermanentDelete(thCh.Context, chFile.Id))
 		})
 
-		// DM and GM channels are exempt from channel_read_access / channel_write_access / channel_management_access
-		// for both HasPermissionToChannelAction and HasPermissionToFileAction.
+		// DM and GM channels are not governed by channel_read_access / channel_write_access / channel_management_access
+		// for either HasPermissionToChannelAction or HasPermissionToFileAction.
 		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chDM.Id, model.AccessControlPolicyActionChannelReadAccess))
 		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chDM.Id, model.AccessControlPolicyActionChannelWriteAccess))
 		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chDM.Id, model.AccessControlPolicyActionChannelManagementAccess))

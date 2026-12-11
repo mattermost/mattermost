@@ -72,7 +72,7 @@
   {
     "id": "api.access_control_policy.channel_permission_actions.feature_disabled",
     "translation": "Channel permission actions feature is not enabled.",
-    "description": "API error for admins saving an access control policy that uses a channel permission action (such as channel read access) while that feature is not enabled on the server."
+    "description": "API error for admins saving an access control policy that uses a channel permission action (such as channel read access) or a direct and group message action while that feature is not enabled on the server."
   },
   {
     "id": "api.access_control_policy.channel_permission_policies.feature_disabled",
@@ -680,6 +680,36 @@
     "description": "API error when a join request targets a shared channel (a channel connected across servers), which does not support discoverable join requests."
   },
   {
+    "id": "api.channel.dm_gm_read_access.abac_denied.app_error",
+    "translation": "You do not currently have access to direct and group messages.",
+    "description": "API error (403) when a permission policy denies the user the Read Direct and Group Messages action, so they cannot open or read a direct or group message."
+  },
+  {
+    "id": "api.channel.dm_gm_read_access.recipient_denied.app_error",
+    "translation": "You can't read messages in this conversation because of the people in it.",
+    "description": "API error (403) when a permission policy rule about the other people in a direct or group message denies the Read Direct and Group Messages action, so the user cannot open or read that particular conversation."
+  },
+  {
+    "id": "api.channel.dm_gm_start.abac_denied.app_error",
+    "translation": "You can't start new direct or group messages.",
+    "description": "API error (403) when a permission policy denies the user the Start Direct and Group Messages action, so they cannot create a new direct or group message."
+  },
+  {
+    "id": "api.channel.dm_gm_start.recipient_denied.app_error",
+    "translation": "You can't start a conversation with these people.",
+    "description": "API error (403) when a permission policy rule about the other people in a new direct or group message denies the Start Direct and Group Messages action, so the user cannot create a conversation with those particular people."
+  },
+  {
+    "id": "api.channel.dm_gm_write_access.abac_denied.app_error",
+    "translation": "You do not have permission to send direct or group messages.",
+    "description": "API error (403) when a permission policy denies the user the Write Direct and Group Messages action, so they cannot post in, react in or change the content of a direct or group message."
+  },
+  {
+    "id": "api.channel.dm_gm_write_access.recipient_denied.app_error",
+    "translation": "You can't send messages to the people in this conversation.",
+    "description": "API error (403) when a permission policy rule about the other people in a direct or group message denies the Write Direct and Group Messages action, so the user cannot post in, react in or change the content of that particular conversation."
+  },
+  {
     "id": "api.channel.get_channel.flagged_post_mismatch.app_error",
     "translation": "Channel ID does not match the channel ID of the flagged post.",
     "description": "API error in the content-flagging (post review) flow when the channel ID in the request differs from the flagged post's channel."
@@ -688,6 +718,11 @@
     "id": "api.channel.get_channel_moderations.license.error",
     "translation": "Your license does not support channel moderation",
     "description": "API error when reading channel moderation settings without a license that includes channel moderation."
+  },
+  {
+    "id": "api.channel.gm_to_channel_conversion.member_read_denied.app_error",
+    "translation": "A permission policy keeps some members of this group message from reading it, so it can't be converted to a channel.",
+    "description": "API error when converting a group message to a private channel is refused because a direct and group message Read permission policy denies at least one of its members."
   },
   {
     "id": "api.channel.gm_to_channel_conversion.not_allowed_for_user.request_error",
@@ -10558,6 +10593,11 @@
     "description": "Generic API error shown to system admins when saving an attribute-based access control policy fails."
   },
   {
+    "id": "app.pap.save_policy.dm_gm_resource_attributes",
+    "translation": "Rules for direct and group messages can't use channel attributes. Remove the channel attributes from this rule before saving.",
+    "description": "API error (400) shown to a system admin saving a permission policy whose rule for the Start, Read or Write Direct and Group Messages actions references channel (resource) attributes. These actions are evaluated without a channel, so such a rule is refused."
+  },
+  {
     "id": "app.pap.save_policy.forbidden",
     "translation": "You do not have permission to make this change to the policy.",
     "description": "API error when an admin tries to make a change to an access control policy they are not permitted to make."
@@ -17150,6 +17190,11 @@
     "description": "Validation error when an access control decision request asks about more actions than are allowed in one call."
   },
   {
+    "id": "model.access_control_decision.is_valid.context.app_error",
+    "translation": "Invalid decision context.",
+    "description": "Validation error when an access control decision request names whom the user would act with in a way that isn't allowed: on a resource other than permissions, with both or neither of users and a conversation, with too many users, or with malformed ids."
+  },
+  {
     "id": "model.access_control_decision.is_valid.resource_id.app_error",
     "translation": "Invalid resource id.",
     "description": "Validation error when an access control decision request carries a malformed resource id."
@@ -17191,13 +17236,13 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
+    "translation": "Channel access and direct and group message actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, or a direct and group message action (start, read or write), but whose role is a custom role. Such a policy would never apply, because these actions are evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
-    "translation": "A channel access rule on a permission policy can't specify its own role. The policy's role applies.",
-    "description": "Validation error when saving a system permission policy with a Channel Read Access, Channel Write Access or Manage Channel rule that sets its own role, as channel policy rules do. The role of a permission policy is set on the policy, not on each rule."
+    "translation": "A channel access or direct and group message rule on a permission policy can't specify its own role. The policy's role applies.",
+    "description": "Validation error when saving a system permission policy with a Channel Read Access, Channel Write Access, Manage Channel or direct and group message rule that sets its own role, as channel policy rules do. The role of a permission policy is set on the policy, not on each rule."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_management_access_type.app_error",
@@ -17213,6 +17258,11 @@
     "id": "model.access_policy.is_valid.actions.channel_write_access_type.app_error",
     "translation": "The Channel Write Access action is only allowed on permission and channel policies.",
     "description": "Validation error when saving an access policy that uses the Channel Write Access action on a policy type other than a permission policy or a channel policy. 'Channel Write Access' is the name of the action in the System Console."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.dm_gm_type.app_error",
+    "translation": "The direct and group message actions are only allowed on system permission policies.",
+    "description": "Validation error when an access control policy rule uses the Start, Read or Write Direct and Group Messages action on a channel, parent or team policy instead of a system permission policy."
   },
   {
     "id": "model.access_policy.is_valid.actions.membership_combined.app_error",

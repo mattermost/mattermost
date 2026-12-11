@@ -4,6 +4,7 @@
 import {ChannelTypes} from 'mattermost-redux/action_types';
 import {fetchAllMyTeamsChannels} from 'mattermost-redux/actions/channels';
 
+import {hideDirectAndGroupChannels} from 'actions/dm_gm_access';
 import {openModal} from 'actions/views/modals';
 
 import {ModalIdentifiers} from 'utils/constants';
@@ -22,19 +23,22 @@ jest.mock('actions/views/rhs', () => ({
 jest.mock('actions/global_actions', () => ({
     redirectUserToDefaultTeam: jest.fn(),
 }));
+jest.mock('actions/dm_gm_access', () => ({
+    hideDirectAndGroupChannels: jest.fn(() => ({type: 'MOCK_HIDE_DIRECT_AND_GROUP_CHANNELS'})),
+}));
 
 const openChannel = {id: 'open1', team_id: 'team1', type: 'O', display_name: 'Open One', delete_at: 0};
 const deniedChannel = {id: 'denied1', team_id: 'team1', type: 'P', display_name: 'Secret', delete_at: 0};
 const dm = {id: 'dm1', team_id: '', type: 'D', display_name: 'A DM', delete_at: 0};
 const archived = {id: 'arch1', team_id: 'team1', type: 'O', display_name: 'Archived', delete_at: 12345};
 
-function makeState(overrides: {currentChannelId?: string} = {}) {
-    const {currentChannelId = ''} = overrides;
+function makeState(overrides: {currentChannelId?: string; dmGmReadDenied?: boolean; permissionPolicies?: boolean} = {}) {
+    const {currentChannelId = '', dmGmReadDenied = false, permissionPolicies = true} = overrides;
     return () => ({
         entities: {
             general: {
                 config: {
-                    FeatureFlagPermissionPolicies: 'true',
+                    FeatureFlagPermissionPolicies: String(permissionPolicies),
                 },
                 license: {},
             },
@@ -53,6 +57,9 @@ function makeState(overrides: {currentChannelId?: string} = {}) {
                     [dm.id]: {channel_id: dm.id, user_id: 'user1'},
                     [archived.id]: {channel_id: archived.id, user_id: 'user1'},
                 },
+            },
+            renderPermissions: {
+                byResource: dmGmReadDenied ? {permission: {'': {dm_gm_read_access: {allowed: false, evaluated: true, generation: 1}}}} : {},
             },
         },
         views: {rhs: {selectedChannelId: ''}},
@@ -74,13 +81,18 @@ describe('reconcileChannelReadAccess', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        dispatch = jest.fn((action) => (typeof action === 'function' ? action(dispatch, makeState()) : action));
     });
+
+    // Nested thunks see the same state as the reconcile itself.
+    function reconcile(getState: ReturnType<typeof makeState>) {
+        dispatch = jest.fn((action) => (typeof action === 'function' ? action(dispatch, getState) : action));
+        return reconcileChannelReadAccess()(dispatch, getState, undefined);
+    }
 
     it('drops the local copy of a channel the server stopped returning', async () => {
         (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, dm]}));
 
-        await reconcileChannelReadAccess()(dispatch, makeState(), undefined);
+        await reconcile(makeState());
 
         expect(droppedIds(dispatch)).toEqual([deniedChannel.id]);
     });
@@ -88,24 +100,43 @@ describe('reconcileChannelReadAccess', () => {
     it('drops nothing when every channel is still returned', async () => {
         (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, deniedChannel, dm, archived]}));
 
-        await reconcileChannelReadAccess()(dispatch, makeState(), undefined);
+        await reconcile(makeState());
 
         expect(droppedIds(dispatch)).toEqual([]);
     });
 
-    // DMs and GMs are exempt on the server, so their absence never means denied.
-    it('never drops a DM', async () => {
+    // The server leaves out a conversation only when a Read rule about its members denies it.
+    it('drops a DM the server stopped returning, as a conversation', async () => {
         (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, deniedChannel]}));
 
-        await reconcileChannelReadAccess()(dispatch, makeState(), undefined);
+        await reconcile(makeState({currentChannelId: dm.id}));
+
+        expect(droppedIds(dispatch)).toEqual([dm.id]);
+        expect(hideDirectAndGroupChannels).not.toHaveBeenCalled();
+        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({dialogProps: {isConversation: true}}));
+    });
+
+    it('keeps a DM missing from the response while permission policies are off', async () => {
+        (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, deniedChannel]}));
+
+        await reconcile(makeState({permissionPolicies: false}));
 
         expect(droppedIds(dispatch)).toEqual([]);
+    });
+
+    it('hides conversations when Read is denied', async () => {
+        (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, deniedChannel]}));
+
+        await reconcile(makeState({dmGmReadDenied: true}));
+
+        expect(droppedIds(dispatch)).toEqual([]);
+        expect(dispatch).toHaveBeenCalledWith({type: 'MOCK_HIDE_DIRECT_AND_GROUP_CHANNELS'});
     });
 
     it('drops nothing when the refresh fails', async () => {
         (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({error: new Error('offline')}));
 
-        await reconcileChannelReadAccess()(dispatch, makeState(), undefined);
+        await reconcile(makeState());
 
         expect(droppedIds(dispatch)).toEqual([]);
     });
@@ -113,7 +144,7 @@ describe('reconcileChannelReadAccess', () => {
     it('tells the user when the channel they are looking at is the one denied', async () => {
         (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, dm]}));
 
-        await reconcileChannelReadAccess()(dispatch, makeState({currentChannelId: deniedChannel.id}), undefined);
+        await reconcile(makeState({currentChannelId: deniedChannel.id}));
 
         expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
             modalId: ModalIdentifiers.CHANNEL_ACCESS_DENIED,
@@ -124,7 +155,7 @@ describe('reconcileChannelReadAccess', () => {
     it('stays silent when the denied channel is not the one in view', async () => {
         (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, dm]}));
 
-        await reconcileChannelReadAccess()(dispatch, makeState({currentChannelId: openChannel.id}), undefined);
+        await reconcile(makeState({currentChannelId: openChannel.id}));
 
         expect(openModal).not.toHaveBeenCalled();
     });
@@ -135,7 +166,7 @@ describe('reconcileChannelReadAccess', () => {
         // Every fixture channel except `archived`; no other test leaves out only that one.
         (fetchAllMyTeamsChannels as jest.Mock).mockReturnValue(async () => ({data: [openChannel, deniedChannel, dm]}));
 
-        await reconcileChannelReadAccess()(dispatch, makeState(), undefined);
+        await reconcile(makeState());
 
         expect(droppedIds(dispatch)).toEqual([]);
     });

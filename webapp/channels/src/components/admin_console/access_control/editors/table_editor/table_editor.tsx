@@ -13,11 +13,14 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import {CPA_FIELD_NAME_PATTERN} from 'utils/properties';
 
 import AttributeSelectorMenu from './attribute_selector_menu';
+import type {TargetSection} from './channel_attribute_target';
 import OperatorSelectorMenu from './operator_selector_menu';
 import type {TableRow} from './value_selector_menu';
 import ValueSelectorMenu from './value_selector_menu';
 
 import CELHelpModal from '../../modals/cel_help/cel_help_modal';
+import type {Party, TargetParty} from '../recipient';
+import {operatorSupportsPersonTarget, parsePersonPath, personPathFor, personTargetReasonMessages, personTargetUnavailableReason, recipientChannelMixMessages, recipientFields} from '../recipient';
 import {AddAttributeButton, TestButton, TestResults, HelpText, OPERATOR_CONFIG, OPERATOR_LABELS, OperatorLabel, isMultiValueOperator, isMultiselectOperator, isGraphOperator, isRankOperator, isNativeMethodOperator, isFieldAdvertisedOperator, operatorSupportsChannelTarget, celPathFor, excludeHiddenNativeFields, isNativeField, isNativeBooleanField, hasControlledAttributeValues, allowedOperatorLabelsForField, defaultOperatorForField, isValidYoungerThanDaysValue, valuePlaceholderForOperator, RESOURCE_ATTRIBUTES_PREFIX, VISUAL_AST_ATTRIBUTE_VALUE_TYPE, SESSION_ATTRIBUTE_CEL_PREFIX, USER_ATTRIBUTE_CEL_PREFIX} from '../shared';
 
 import './table_editor.scss';
@@ -32,8 +35,34 @@ export function rowToCEL(row: TableRow): string {
 
     // Session attributes live under `user.session.<name>`; native attributes
     // under `user.<name>`; everything else is a custom profile attribute at
-    // `user.attributes.<name>`.
-    const attributeExpr = isSession ? `${SESSION_ATTRIBUTE_CEL_PREFIX}${row.attribute}` : celPathFor(row.attribute, isNative);
+    // `user.attributes.<name>`. A recipient's row reads the same attributes
+    // under `context.other_user`.
+    let attributeExpr;
+    if (isSession) {
+        attributeExpr = `${SESSION_ATTRIBUTE_CEL_PREFIX}${row.attribute}`;
+    } else if (row.party === 'recipient') {
+        attributeExpr = personPathFor(row.attribute, isNative, 'recipient');
+    } else {
+        attributeExpr = celPathFor(row.attribute, isNative);
+    }
+
+    // The other person's attribute on the right: a user's attribute compared
+    // with the recipient's, or the other way round. "is one of" tests a scalar
+    // in the other person's multiselect; the list operators are member calls.
+    if (row.targetAttribute && (row.targetParty === 'recipient' || row.targetParty === 'user')) {
+        const targetExpr = personPathFor(row.targetAttribute, row.targetIsNative === true, row.targetParty);
+        if (row.operator === OperatorLabel.IN) {
+            return `${attributeExpr} in ${targetExpr}`;
+        }
+        if (row.operator === OperatorLabel.HAS_ANY_OF || row.operator === OperatorLabel.HAS_ALL_OF) {
+            const fn = row.operator === OperatorLabel.HAS_ALL_OF ? 'hasAllOf' : 'hasAnyOf';
+            return `${attributeExpr}.${fn}(${targetExpr})`;
+        }
+        const personConfig = OPERATOR_CONFIG[row.operator];
+        if (personConfig?.type === 'comparison') {
+            return `${attributeExpr} ${personConfig.celOp} ${targetExpr}`;
+        }
+    }
 
     // A fully-masked row has no visible values on the client side.  Emit a
     // placeholder "in []" expression so the backend merge can locate this
@@ -198,6 +227,19 @@ export interface TableEditorProps {
 
     /** Replaces the default message shown when the table has no rows. */
     emptyStateText?: string;
+
+    /** Offers the recipient's attributes (context.other_user): on the left in a
+     *  "Recipient" submenu, and on the right as comparison targets. Only for
+     *  direct and group message permission policies. */
+    enableRecipientAttributes?: boolean;
+
+    /** Why the recipient's attributes can't be used, such as a channel
+     *  permission on the policy. They are listed as not available instead. */
+    recipientUnavailableReason?: string;
+
+    /** Why channel attributes can't be used, such as a direct and group
+     *  message permission on the policy. They are listed as not available. */
+    channelAttributesUnavailableReason?: string;
 }
 
 // Finds the first available (non-disabled) attribute from a list of user attributes.
@@ -278,13 +320,20 @@ export const parseExpression = (visualAST: AccessControlVisualAST): TableRow[] =
         let attr: string;
         let attributeObjectType = 'user';
         let isNative = false;
+        let party: Party = 'user';
 
         // Extracts the attribute name, removing the CEL namespace prefix. The
         // two-segment forms (user.attributes.<name>, user.session.<name>) are
         // matched before the single-segment native form (user.<name>). The left
         // side is always the requesting user's attribute; a resource.attributes.*
         // reference only appears on the right (captured below as targetAttribute).
-        if (node.attribute.startsWith(USER_ATTRIBUTE_CEL_PREFIX)) {
+        const recipientPath = parsePersonPath(node.attribute);
+        if (recipientPath?.party === 'recipient') {
+            // The other participant of a direct or group message.
+            attr = recipientPath.name;
+            isNative = recipientPath.isNative;
+            party = 'recipient';
+        } else if (node.attribute.startsWith(USER_ATTRIBUTE_CEL_PREFIX)) {
             attr = node.attribute.slice(USER_ATTRIBUTE_CEL_PREFIX.length);
         } else if (node.attribute.startsWith(SESSION_ATTRIBUTE_CEL_PREFIX)) {
             attr = node.attribute.slice(SESSION_ATTRIBUTE_CEL_PREFIX.length);
@@ -320,12 +369,22 @@ export const parseExpression = (visualAST: AccessControlVisualAST): TableRow[] =
         // the string form the table rows store, and remember booleans so
         // rowToCEL re-emits them unquoted.
         let targetAttribute: string | undefined;
+        let targetParty: TargetParty | undefined;
+        let targetIsNative = false;
         let isBoolean = false;
         let values: string[];
+        const personTarget = node.value_type === VISUAL_AST_ATTRIBUTE_VALUE_TYPE && typeof node.value === 'string' ? parsePersonPath(node.value) : undefined;
         if (node.value_type === VISUAL_AST_ATTRIBUTE_VALUE_TYPE &&
             typeof node.value === 'string' &&
             node.value.startsWith(RESOURCE_ATTRIBUTES_PREFIX)) {
             targetAttribute = node.value.slice(RESOURCE_ATTRIBUTES_PREFIX.length);
+            values = [];
+        } else if (personTarget) {
+            // The other person's attribute: the recipient's on a user's row,
+            // or the user's on a recipient's.
+            targetAttribute = personTarget.name;
+            targetParty = personTarget.party;
+            targetIsNative = personTarget.isNative;
             values = [];
         } else if (Array.isArray(node.value)) {
             values = node.value.map((v) => String(v));
@@ -357,6 +416,15 @@ export const parseExpression = (visualAST: AccessControlVisualAST): TableRow[] =
         }
         if (targetAttribute) {
             tableRow.targetAttribute = targetAttribute;
+        }
+        if (party === 'recipient') {
+            tableRow.party = 'recipient';
+        }
+        if (targetParty) {
+            tableRow.targetParty = targetParty;
+        }
+        if (targetIsNative) {
+            tableRow.targetIsNative = true;
         }
 
         tableRows.push(tableRow);
@@ -391,6 +459,9 @@ function TableEditor({
     hiddenPickerAttributeNames,
     helpText,
     emptyStateText,
+    enableRecipientAttributes = false,
+    recipientUnavailableReason,
+    channelAttributesUnavailableReason,
 }: TableEditorProps): JSX.Element {
     const {formatMessage} = useIntl();
 
@@ -472,6 +543,62 @@ function TableEditor({
             return true;
         });
     }, [resourceAttributes]);
+
+    // A policy reads either the recipient or the accessed channel, never both:
+    // a conversation has no channel attributes, and a channel has no recipient.
+    // So once a row uses one, the other is offered as not available.
+    const rowsUseRecipient = rows.some((r) => r.party === 'recipient' || r.targetParty === 'recipient');
+    const rowsUseChannel = rows.some((r) => r.targetAttribute && (r.targetParty ?? 'channel') === 'channel');
+    const recipientReason = recipientUnavailableReason ?? (rowsUseChannel ? formatMessage(recipientChannelMixMessages.recipientUnavailable) : undefined);
+    const channelReason = channelAttributesUnavailableReason ?? (enableRecipientAttributes && rowsUseRecipient ? formatMessage(recipientChannelMixMessages.channelUnavailable) : undefined);
+
+    // The person attributes a row may compare against, allowed for use in
+    // policies (as the left picker allows them). The recipient is any user, so
+    // built-ins hidden from this policy's own picker (a Bot accounts policy
+    // hides some) still apply to them.
+    const usablePersonField = useCallback((attr: UserPropertyField) => {
+        return CPA_FIELD_NAME_PATTERN.test(attr.name) && (isNativeField(attr) || hasControlledAttributeValues(attr) || enableUserManagedAttributes);
+    }, [enableUserManagedAttributes]);
+    const recipientPickerFields = useMemo(() => recipientFields(userFields), [userFields]);
+    const recipientTargetFields = useMemo(() => recipientPickerFields.filter(usablePersonField), [recipientPickerFields, usablePersonField]);
+    const userTargetFields = useMemo(() => recipientFields(pickerFields).filter(usablePersonField), [pickerFields, usablePersonField]);
+
+    // The right-hand-side sections for a row: the channel's attributes and the
+    // recipient's on a user's row, the user's on a recipient's row.
+    const targetSectionsFor = useCallback((row: TableRow, field?: UserPropertyField): TargetSection[] => {
+        const sections: TargetSection[] = [];
+        if (!field || row.hasMaskedValues) {
+            return sections;
+        }
+        const isRecipientRow = row.party === 'recipient';
+
+        if (!isRecipientRow && operatorSupportsChannelTarget(row.operator)) {
+            const channelFields = comparableChannelFields(field);
+            sections.push(channelReason ? {
+                party: 'channel',
+                available: [],
+                unavailable: channelFields.map((f) => ({field: f, reason: channelReason})),
+            } : {party: 'channel', available: channelFields, unavailable: []});
+        }
+
+        const isSessionRow = row.attribute_object_type === SESSION_ATTRIBUTES_OBJECT_TYPE;
+        if (enableRecipientAttributes && !isSessionRow && operatorSupportsPersonTarget(row.operator)) {
+            const party: Party = isRecipientRow ? 'user' : 'recipient';
+            const section: TargetSection = {party, available: [], unavailable: []};
+            for (const candidate of isRecipientRow ? userTargetFields : recipientTargetFields) {
+                const reasonKey = personTargetUnavailableReason(field, candidate, row.operator);
+                if (!isRecipientRow && recipientReason) {
+                    section.unavailable.push({field: candidate, reason: recipientReason});
+                } else if (reasonKey) {
+                    section.unavailable.push({field: candidate, reason: formatMessage(personTargetReasonMessages[reasonKey])});
+                } else {
+                    section.available.push(candidate);
+                }
+            }
+            sections.push(section);
+        }
+        return sections;
+    }, [comparableChannelFields, recipientTargetFields, userTargetFields, enableRecipientAttributes, channelReason, recipientReason, formatMessage]);
 
     // Prevents getVisualAST re-parse when expression change is from internal row editing.
     const isInternalChange = React.useRef(false);
@@ -620,7 +747,7 @@ function TableEditor({
         removeRow(index);
     }, [removeRow]);
 
-    const updateRowAttribute = useCallback((index: number, attributeId: string) => {
+    const updateRowAttribute = useCallback((index: number, attributeId: string, party: Party = 'user') => {
         // Resolve by unique id, not name: a CPA attribute and a session
         // attribute can share a name, and only the id pins down the correct
         // namespace (object_type) for CEL generation.
@@ -632,13 +759,36 @@ function TableEditor({
         const current = newRows[index];
         const attributeChanged = current.attribute !== newAttribute ||
             (current.attribute_object_type || 'user') !== newObjectType;
-        newRows[index] = {...current, attribute: newAttribute};
+        const partyChanged = (current.party ?? 'user') !== party;
+        newRows[index] = {...current, attribute: newAttribute, party: party === 'recipient' ? 'recipient' : undefined};
 
-        if (attributeChanged) {
+        if (partyChanged && !attributeChanged) {
+            // Same attribute on the other person: its values and operator still
+            // apply. A target was chosen relative to the old party (the channel
+            // or the other person), so drop it. Regenerate the expression now,
+            // or Save would submit the old party's rule.
+            const hadTarget = Boolean(current.targetAttribute);
+            newRows[index].targetAttribute = undefined;
+            newRows[index].targetParty = undefined;
+            newRows[index].targetIsNative = undefined;
+            setRows(newRows);
+            updateExpression(newRows);
+
+            // A row that compared only against a target is now empty: keep
+            // Save disabled until a value or a new target is picked.
+            if (hadTarget && current.values.length === 0 && !current.hasMaskedValues) {
+                onValidate?.(false);
+            }
+            return;
+        }
+
+        if (attributeChanged || partyChanged) {
             newRows[index].values = [];
 
-            // A resource target is type-specific to the old attribute; drop it.
+            // A target is type-specific to the old attribute; drop it.
             newRows[index].targetAttribute = undefined;
+            newRows[index].targetParty = undefined;
+            newRows[index].targetIsNative = undefined;
 
             const newType = newAttributeObj?.type || '';
             newRows[index].attribute_type = newType;
@@ -668,7 +818,7 @@ function TableEditor({
         }
         setRows(newRows);
         updateExpression(newRows);
-    }, [updateExpression, userAttributes, rows]);
+    }, [updateExpression, onValidate, userAttributes, rows]);
 
     const updateRowOperator = useCallback((index: number, newOperator: string) => {
         const oldOperator = rows[index].operator;
@@ -692,16 +842,29 @@ function TableEditor({
             values: newValues,
         };
 
-        // Drop the resource target when the new operator cannot carry one
-        // (e.g. "in", "starts with") — otherwise it would survive invisibly and
-        // be emitted in a form the server refuses.
-        if (!operatorSupportsChannelTarget(newOperator)) {
-            newRows[index].targetAttribute = undefined;
+        // Drop the target when the new operator cannot carry it (e.g. "starts
+        // with") — otherwise it would survive invisibly and be emitted in a
+        // form the server refuses. A person target must also still be
+        // comparable under the new operator.
+        const current = newRows[index];
+        if (current.targetAttribute) {
+            const targetParty = current.targetParty ?? 'channel';
+            let keep;
+            if (targetParty === 'channel') {
+                keep = operatorSupportsChannelTarget(newOperator);
+            } else {
+                const field = fieldForRow(current);
+                const target = userFields.find((f) => f.name === current.targetAttribute && isNativeField(f) === Boolean(current.targetIsNative) && !isSessionAttributeField(f));
+                keep = Boolean(field && target) && !personTargetUnavailableReason(field!, target!, newOperator);
+            }
+            if (!keep) {
+                newRows[index] = {...current, targetAttribute: undefined, targetParty: undefined, targetIsNative: undefined};
+            }
         }
 
         setRows(newRows);
         updateExpression(newRows);
-    }, [updateExpression, rows]);
+    }, [updateExpression, rows, fieldForRow, userFields]);
 
     const updateRowValues = useCallback((index: number, values: string[]) => {
         const newRows = [...rows];
@@ -709,17 +872,31 @@ function TableEditor({
         // Literal value(s) and a channel-attribute target are mutually
         // exclusive: picking a value in the consolidated dropdown drops any
         // target the row was comparing against.
-        newRows[index] = {...newRows[index], values, targetAttribute: undefined};
+        const row = newRows[index];
+        newRows[index] = {...row, values, targetAttribute: undefined, targetParty: undefined, targetIsNative: undefined};
+
+        // A row loaded as an attribute-to-attribute comparison carries no boolean
+        // flag, so a native boolean literal would be quoted as a string.
+        const field = userAttributes.find((attr) => attr.name === row.attribute && (attr.object_type || 'user') === (row.attribute_object_type || 'user'));
+        if (!row.isBoolean && isNativeBooleanField(field)) {
+            newRows[index].isBoolean = true;
+        }
         setRows(newRows);
         updateExpression(newRows);
-    }, [updateExpression, rows]);
+    }, [updateExpression, rows, userAttributes]);
 
-    // Switch the row's right-hand side to the accessed channel's attribute
-    // (resource.attributes.*). Literal values are cleared — the two are
-    // mutually exclusive.
-    const updateRowTarget = useCallback((index: number, targetAttribute: string) => {
+    // Switch the row's right-hand side to another attribute: the accessed
+    // channel's (resource.attributes.*) or the other person's. Literal values
+    // are cleared — the two are mutually exclusive.
+    const updateRowTarget = useCallback((index: number, targetParty: TargetParty, target: UserPropertyField) => {
         const newRows = [...rows];
-        newRows[index] = {...newRows[index], targetAttribute, values: []};
+        newRows[index] = {
+            ...newRows[index],
+            targetAttribute: target.name,
+            targetParty: targetParty === 'channel' ? undefined : targetParty,
+            targetIsNative: targetParty !== 'channel' && isNativeField(target) ? true : undefined,
+            values: [],
+        };
         setRows(newRows);
         updateExpression(newRows);
     }, [updateExpression, rows]);
@@ -778,17 +955,10 @@ function TableEditor({
                             const youngerThanInvalid = isYoungerThan && youngerThanValue.trim() !== '' && !isValidYoungerThanDaysValue(youngerThanValue);
                             const valuePlaceholder = valuePlaceholderForOperator(row.operator);
 
-                            // Channel attributes this row's user attribute may be
-                            // compared against (offered as the right-hand side
-                            // alongside literal values).
-                            const targets = comparableChannelFields(field);
-
-                            // Channel attributes this row's operator can compare
-                            // against, if any. comparableChannelFields has
-                            // already enforced the shared option scale; the
-                            // operator decides whether a target is offered at all.
-                            const supportsTarget = targets.length > 0 &&
-                                operatorSupportsChannelTarget(row.operator);
+                            // The attributes this row may be compared against
+                            // (offered as the right-hand side alongside literal
+                            // values), and those that can't be, with why.
+                            const targetSections = targetSectionsFor(row, field);
                             const cellDisabled = disabled || row.hasMaskedValues;
                             return (
                                 <tr
@@ -802,12 +972,15 @@ function TableEditor({
                                             availableAttributes={userFields}
                                             selectableAttributes={pickerFields}
                                             disabled={cellDisabled}
-                                            onChange={(attributeId) => updateRowAttribute(index, attributeId)}
+                                            onChange={(attributeId, party) => updateRowAttribute(index, attributeId, party)}
                                             menuId={`attribute-selector-menu-${index}`}
                                             buttonId={`attribute-selector-button-${index}`}
                                             autoOpen={index === autoOpenAttributeMenuForRow}
                                             onMenuOpened={() => setAutoOpenAttributeMenuForRow(null)}
                                             enableUserManagedAttributes={enableUserManagedAttributes}
+                                            currentParty={row.party}
+                                            recipientAttributes={enableRecipientAttributes ? recipientPickerFields : undefined}
+                                            recipientUnavailableReason={recipientReason}
                                         />
                                     </td>
                                     <td className='table-editor__cell'>
@@ -832,8 +1005,8 @@ function TableEditor({
                                                 updateValues={(values: string[]) => updateRowValues(index, values)}
                                                 options={row.attribute ? field?.attrs?.options || [] : []}
                                                 placeholder={valuePlaceholder ? formatMessage(valuePlaceholder) : undefined}
-                                                channelFields={supportsTarget ? targets : undefined}
-                                                onSelectTarget={(name: string) => updateRowTarget(index, name)}
+                                                targetSections={targetSections}
+                                                onSelectTarget={(party: TargetParty, target: UserPropertyField) => updateRowTarget(index, party, target)}
                                                 field={field}
                                                 rowIndex={index}
                                             />

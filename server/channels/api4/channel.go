@@ -378,6 +378,10 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = model.NewAppError("updateChannel", "api.channel.update_channel.update_direct_or_group_messages_not_allowed.app_error", nil, "", http.StatusBadRequest)
 			return
 		}
+		// The header is conversation content, so changing it is a write.
+		if !requireChannelWriteAccess(c, oldChannel) {
+			return
+		}
 
 	default:
 		c.Err = model.NewAppError("updateChannel", "api.channel.patch_update_channel.forbidden.app_error", nil, "", http.StatusForbidden)
@@ -677,6 +681,10 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.auto_translation_restricted.app_error", nil, "", http.StatusForbidden)
 			return
 		}
+		// The header and auto-translation are conversation content, so changing them is a write.
+		if !requireChannelWriteAccess(c, oldChannel) {
+			return
+		}
 
 	default:
 		c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.forbidden.app_error", nil, "", http.StatusForbidden)
@@ -901,6 +909,10 @@ func createDirectChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !requireConversationOpenOrStart(c, model.GetDMNameFromIds(userIds[0], userIds[1]), userIds, model.PermissionCreateDirectChannel) {
+		return
+	}
+
 	sc, appErr := c.App.GetOrCreateDirectChannel(c.AppContext, userIds[0], userIds[1])
 	if appErr != nil {
 		c.Err = appErr
@@ -934,6 +946,13 @@ func readAllMessages(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if !c.App.SessionHasPermissionToUser(c.AppContext, *c.AppContext.Session(), c.Params.UserId) {
 		c.SetPermissionError(model.PermissionEditOtherUsers)
+		return
+	}
+
+	// A rule about the other members decides each conversation; the app marks only the
+	// readable ones, so the gate applies only to a decision about the user alone.
+	if !c.App.DirectAndGroupReadPerConversation(c.AppContext, c.AppContext.Session().UserId) &&
+		!requireDMGMAccess(c, model.AccessControlPolicyActionDMGMReadAccess, model.PermissionReadChannel) {
 		return
 	}
 
@@ -1025,6 +1044,14 @@ func createGroupChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !canSeeAll {
 		c.SetPermissionError(model.PermissionViewMembers)
 		return
+	}
+
+	// Outside the size bounds CreateGroupChannel refuses with its own 400.
+	if len(userIds) >= model.ChannelGroupMinUsers && len(userIds) <= model.ChannelGroupMaxUsers {
+		// GetGroupNameFromUserIds sorts in place.
+		if !requireConversationOpenOrStart(c, model.GetGroupNameFromUserIds(slices.Clone(userIds)), userIds, model.PermissionCreateGroupChannel) {
+			return
+		}
 	}
 
 	groupChannel, appErr := c.App.CreateGroupChannel(c.AppContext, userIds, c.AppContext.Session().UserId)
@@ -1196,6 +1223,37 @@ func requireChannelManagementAccessByID(c *Context, channelID string) bool {
 		return true
 	}
 	c.SetPermissionError(model.PermissionManageChannelRoles)
+	return false
+}
+
+// requireDMGMAccess gates a direct and group message action for the session user on
+// their own, such as Read, which is the same for every conversation, so no channel is
+// needed; rbacPermission is what SetPermissionError reports if no denial was recorded.
+func requireDMGMAccess(c *Context, action string, rbacPermission *model.Permission) bool {
+	if c.App.EnforceDMGMAccess(c.AppContext, c.AppContext.Session().UserId, action) {
+		return true
+	}
+	c.SetPermissionError(rbacPermission)
+	return false
+}
+
+// requireConversationOpenOrStart gates opening the conversation with the given name and
+// members. Reopening an existing conversation is reading it; only creating one is
+// starting it, with the members other than the session user as context.other_user.
+// Both are evaluated on the session, whoever the conversation is for.
+func requireConversationOpenOrStart(c *Context, name string, memberIDs []string, rbacPermission *model.Permission) bool {
+	existing, err := c.App.GetDirectOrGroupChannelByName(c.AppContext, name)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return false
+	}
+	if existing != nil {
+		return requireChannelReadAccess(c, existing)
+	}
+	if c.App.EnforceDMGMStart(c.AppContext, c.AppContext.Session().UserId, memberIDs) {
+		return true
+	}
+	c.SetPermissionError(rbacPermission)
 	return false
 }
 
@@ -3629,6 +3687,26 @@ func convertGroupMessageToChannel(c *Context, w http.ResponseWriter, r *http.Req
 	// The channel id the payload must be the same one as indicated in the URL.
 	if gmConversionRequest.ChannelID != c.Params.ChannelId {
 		c.SetInvalidParam("channel_id")
+		return
+	}
+
+	if !requireChannelWriteAccessByID(c, c.Params.ChannelId) {
+		return
+	}
+
+	// The converted channel falls under channel policies alone, so the DM/GM Read rules
+	// must allow the converter and every other member, or the conversion would hand the
+	// history to someone those rules keep out of it.
+	if !requireChannelReadAccessByID(c, c.Params.ChannelId) {
+		return
+	}
+	channel, appErr := c.App.GetChannel(c.AppContext, c.Params.ChannelId)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	if channel.Type == model.ChannelTypeGroup && !c.App.ConversationReadableByAllMembers(c.AppContext, channel) {
+		c.Err = model.NewAppError("Api4.convertGroupMessageToChannel", "api.channel.gm_to_channel_conversion.member_read_denied.app_error", nil, "channelId="+c.Params.ChannelId, http.StatusForbidden)
 		return
 	}
 

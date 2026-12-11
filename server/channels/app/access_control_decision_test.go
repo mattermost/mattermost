@@ -76,7 +76,10 @@ func TestSearchAllowedActionsForCurrentUser(t *testing.T) {
 			Resource: model.Resource{Type: model.AccessControlPolicyTypePermission},
 		})
 		require.Nil(t, appErr)
-		require.Empty(t, resp.Decisions)
+		require.Len(t, resp.Decisions, len(model.DMGMActions()))
+		for _, action := range model.DMGMActions() {
+			require.True(t, resp.Decisions[action].Allowed, action)
+		}
 	})
 
 	t.Run("unsupported action returns bad request", func(t *testing.T) {
@@ -384,12 +387,11 @@ func TestSearchAllowedActionsForCurrentUser(t *testing.T) {
 	})
 }
 
-// The render decision must match enforcement for DMs and GMs: channelAccessGateApplies
-// never consults the PDP for them, so a system-scoped rule that denies every session
-// on some platform must not report a DM as unreadable or unwritable. A client that
-// trusts the render decision would otherwise disable a composer for a post the server
-// accepts.
-func TestSearchAllowedActionsExemptsDirectAndGroupChannels(t *testing.T) {
+// The render decision must match enforcement for DMs and GMs: their gates evaluate the
+// direct and group message actions on the system resource, never a channel policy, so
+// the render does the same. A client that trusts the render decision would otherwise
+// enable a composer for a post the server refuses, or the other way round.
+func TestSearchAllowedActionsRendersDirectAndGroupChannelsByTheirActions(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.PermissionPolicies = true
@@ -431,10 +433,10 @@ func TestSearchAllowedActionsExemptsDirectAndGroupChannels(t *testing.T) {
 	}
 
 	for name, channel := range map[string]*model.Channel{"DM": dm, "GM": gm} {
-		t.Run(name+" is allowed both channel-access actions without consulting the PDP", func(t *testing.T) {
+		t.Run(name+" renders the channel-access actions with the direct and group message actions", func(t *testing.T) {
 			mockACS := withDenyAllACS(t)
 
-			resp, appErr := th.App.SearchAllowedActionsForCurrentUser(rctx, model.ActionSearchRequest{
+			resp, appErr := th.App.SearchAllowedActionsForCurrentUser(WithChannelAccessMemo(rctx), model.ActionSearchRequest{
 				Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: channel.Id},
 				Actions:  channelAccessActions,
 			})
@@ -442,16 +444,20 @@ func TestSearchAllowedActionsExemptsDirectAndGroupChannels(t *testing.T) {
 
 			for _, action := range channelAccessActions {
 				d := resp.Decisions[action]
-				require.True(t, d.Allowed, "%s must be allowed in a %s", action, name)
+				require.False(t, d.Allowed, "%s must be denied in a %s like its gate denies it", action, name)
 				require.True(t, d.Evaluated)
-				require.Empty(t, d.Reason)
 			}
-			require.Len(t, resp.Results, len(channelAccessActions))
-			mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+			for _, call := range mockACS.Calls {
+				if call.Method == "AccessEvaluation" {
+					req := call.Arguments.Get(1).(model.AccessRequest)
+					require.True(t, model.IsDMGMAction(req.Action), "a channel policy was evaluated: %s", req.Action)
+					require.Equal(t, model.AccessControlPolicyTypePermission, req.Resource.Type)
+				}
+			}
 		})
 	}
 
-	t.Run("the exemption does not extend to other actions in the same request", func(t *testing.T) {
+	t.Run("other actions in the same request are evaluated on the channel", func(t *testing.T) {
 		mockACS := withDenyAllACS(t)
 
 		resp, appErr := th.App.SearchAllowedActionsForCurrentUser(rctx, model.ActionSearchRequest{
@@ -463,9 +469,8 @@ func TestSearchAllowedActionsExemptsDirectAndGroupChannels(t *testing.T) {
 		})
 		require.Nil(t, appErr)
 
-		require.True(t, resp.Decisions[model.AccessControlPolicyActionChannelWriteAccess].Allowed)
 		require.False(t, resp.Decisions[model.AccessControlPolicyActionUploadFileAttachment].Allowed,
-			"file-attachment rules still apply in a DM; only the channel-access actions are exempt")
+			"file-attachment rules still apply in a DM; only the channel-access actions are rendered by the DM/GM actions")
 		mockACS.AssertCalled(t, "AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
 			return req.Action == model.AccessControlPolicyActionUploadFileAttachment
 		}))

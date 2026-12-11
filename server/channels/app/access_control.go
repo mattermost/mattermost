@@ -157,6 +157,11 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		}
 	}
 
+	// Model validation runs only in the store, where its error surfaces as a 500.
+	if appErr := policy.ValidateDMGMRules(); appErr != nil {
+		return nil, appErr
+	}
+
 	callerID := ""
 	if session := rctx.Session(); session != nil {
 		callerID = session.UserId
@@ -2564,6 +2569,16 @@ func policyRuleActions(policies ...*model.AccessControlPolicy) []string {
 		}
 	}
 	return actions
+}
+
+// publishPermissionPolicyUpdateToSession tells one session that its own direct and group
+// message decisions have changed, so that it fetches them again. A broadcast can't address
+// a session, so the event goes to the user and the hook drops it on their other sessions.
+func (a *App) publishPermissionPolicyUpdateToSession(userID, sessionID string) {
+	messageWs := model.NewWebSocketEvent(model.WebsocketEventPermissionPolicyUpdated, "", "", userID, nil, "")
+	messageWs.Add("actions", model.DMGMActions())
+	useOnlySessionHook(messageWs, sessionID)
+	a.Publish(messageWs)
 }
 
 // publishTeamPolicyEnforcedUpdate reloads the team, hydrates its policy

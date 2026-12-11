@@ -53,6 +53,9 @@ const (
 	AccessControlPolicyActionChannelWriteAccess      = "channel_write_access"
 	AccessControlPolicyActionChannelManagementAccess = "channel_management_access"
 	AccessControlPolicyActionCreateBurnOnReadPost    = "create_burn_on_read_post"
+	AccessControlPolicyActionDMGMStart               = "dm_gm_start"
+	AccessControlPolicyActionDMGMReadAccess          = "dm_gm_read_access"
+	AccessControlPolicyActionDMGMWriteAccess         = "dm_gm_write_access"
 
 	AccessControlPolicyScopeTeam = "team"
 
@@ -114,6 +117,29 @@ var allowedActionsV0_3 = map[string]bool{
 	AccessControlPolicyActionChannelWriteAccess:      true,
 	AccessControlPolicyActionChannelManagementAccess: true,
 	AccessControlPolicyActionCreateBurnOnReadPost:    true,
+	AccessControlPolicyActionDMGMStart:               true,
+	AccessControlPolicyActionDMGMReadAccess:          true,
+	AccessControlPolicyActionDMGMWriteAccess:         true,
+}
+
+// dmGmActions are the direct and group message actions, in the order clients
+// list them. They are evaluated only against the system permission resource,
+// so they are not v0.4 channel-rule actions.
+var dmGmActions = []string{
+	AccessControlPolicyActionDMGMStart,
+	AccessControlPolicyActionDMGMReadAccess,
+	AccessControlPolicyActionDMGMWriteAccess,
+}
+
+// IsDMGMAction reports whether action is one of the direct and group message
+// actions.
+func IsDMGMAction(action string) bool {
+	return slices.Contains(dmGmActions, action)
+}
+
+// DMGMActions returns the direct and group message actions: start, read, write.
+func DMGMActions() []string {
+	return slices.Clone(dmGmActions)
 }
 
 // allowedChannelRolesV0_4 is the set of channel-scoped roles that may appear
@@ -137,8 +163,14 @@ var allowedPermissionActionsV0_4 = map[string]bool{
 }
 
 // actionsAllowingContextOtherUser is the set of actions whose rules may
-// reference context.other_user. Only permission policies may use it.
-var actionsAllowingContextOtherUser = map[string]bool{}
+// reference context.other_user. Only permission policies may use it, and only
+// for the direct and group message actions: a conversation has other members to
+// pair with, and a channel does not.
+var actionsAllowingContextOtherUser = map[string]bool{
+	AccessControlPolicyActionDMGMStart:       true,
+	AccessControlPolicyActionDMGMReadAccess:  true,
+	AccessControlPolicyActionDMGMWriteAccess: true,
+}
 
 // ActionAllowsContextOtherUser reports whether rules for action may reference
 // context.other_user.
@@ -233,15 +265,23 @@ func (p *AccessControlPolicy) HasPermissionRuleAction() bool {
 	return false
 }
 
+// isChannelAccessFlagAction reports whether action is a channel permission action or a
+// direct and group message action: the actions the ChannelPermissionActions flag gates,
+// and that a system permission policy evaluates only for a built-in system role.
+func isChannelAccessFlagAction(action string) bool {
+	return IsChannelPermissionAction(action) || IsDMGMAction(action)
+}
+
 // HasChannelPermissionAction reports whether any rule on this policy carries a
-// channel permission action. API4 uses it to reject such policies while the
-// ChannelPermissionActions flag is off. Safe to call on a nil policy.
+// channel permission action or a direct and group message action. API4 uses it to
+// reject such policies while the ChannelPermissionActions flag is off. Safe to call
+// on a nil policy.
 func (p *AccessControlPolicy) HasChannelPermissionAction() bool {
 	if p == nil {
 		return false
 	}
 	for i := range p.Rules {
-		if slices.ContainsFunc(p.Rules[i].Actions, IsChannelPermissionAction) {
+		if slices.ContainsFunc(p.Rules[i].Actions, isChannelAccessFlagAction) {
 			return true
 		}
 	}
@@ -786,10 +826,11 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 		// (system_admin, system_guest or system_user, whatever custom roles the user also
 		// holds), and for a bot tries system_bot first, falling back to its system role when
 		// no system_bot policy covers the action. Its rules are matched without a channel
-		// role. A channel-access rule on any other role, or one carrying a rule role (the
-		// channel-policy shape), would save but never apply, and for a read rule an admin
-		// would believe the channel restricted when it isn't.
-		if p.Type == AccessControlPolicyTypePermission && slices.ContainsFunc(rule.Actions, IsChannelPermissionAction) {
+		// role. A channel-access or direct and group message rule on any other role, or one
+		// carrying a rule role (the channel-policy shape), would save but never apply, and
+		// for a read rule an admin would believe the channel or conversation restricted when
+		// it isn't.
+		if p.Type == AccessControlPolicyTypePermission && slices.ContainsFunc(rule.Actions, isChannelAccessFlagAction) {
 			if len(p.Roles) != 1 || !slices.Contains(permissionPolicyAllowedRoles, p.Roles[0]) {
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.channel_access_policy_role.app_error", nil, fmt.Sprintf("channel access actions require a %s, %s, %s or %s policy role", SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId, AccessControlPolicyRoleSystemBot), 400)
 			}
@@ -803,6 +844,21 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 		}
 	}
 
+	return p.ValidateDMGMRules()
+}
+
+// ValidateDMGMRules rejects direct and group message actions anywhere but a
+// system permission policy. Conversations have no channel policies, so a rule
+// for these actions on a channel, parent or team policy would never apply.
+func (p *AccessControlPolicy) ValidateDMGMRules() *AppError {
+	if p.Type == AccessControlPolicyTypePermission {
+		return nil
+	}
+	for i := range p.Rules {
+		if slices.ContainsFunc(p.Rules[i].Actions, IsDMGMAction) {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.dm_gm_type.app_error", nil, fmt.Sprintf("direct and group message actions are not allowed on %s policies", p.Type), 400)
+		}
+	}
 	return nil
 }
 
@@ -942,7 +998,7 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_4() *AppError {
 		}
 	}
 
-	return nil
+	return p.ValidateDMGMRules()
 }
 
 // accessPolicyVersionV0_5 validates a v0.5 policy. v0.5 is the lane for

@@ -594,6 +594,34 @@ describe('WysiwygEditor', () => {
             expect(container.querySelector('.WysiwygEditor--disabled')).not.toBeNull();
         });
 
+        const placeholderOptions = () => (mockCapturedConfig.current?.extensions ?? []).find((e: any) => e.name === 'placeholder')?.options;
+
+        test('disabled still shows the placeholder, which explains why', () => {
+            renderWithContext(
+                <WysiwygEditor
+                    {...baseProps}
+                    disabled={true}
+                    placeholder='You do not have permission to post in this channel.'
+                />,
+            );
+
+            const options = placeholderOptions();
+            expect(options.showOnlyWhenEditable).toBe(false);
+            expect(options.placeholder()).toBe('You do not have permission to post in this channel.');
+        });
+
+        test('readOnly shows no placeholder', () => {
+            renderWithContext(
+                <WysiwygEditor
+                    {...baseProps}
+                    readOnly={true}
+                    placeholder='Write to Town Square'
+                />,
+            );
+
+            expect(placeholderOptions().placeholder()).toBe('');
+        });
+
         test('readOnly is content: not editable, and not announced as a control', () => {
             const {container} = renderWithContext(
                 <WysiwygEditor

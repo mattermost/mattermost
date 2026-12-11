@@ -60,7 +60,12 @@ func (h *channelReadAccessHarness) mockACS(t *testing.T) *eMocks.AccessControlSe
 	mockACS := &eMocks.AccessControlServiceInterface{}
 	original := h.th.App.Srv().ch.AccessControl
 	h.th.App.Srv().ch.AccessControl = mockACS
-	t.Cleanup(func() { h.th.App.Srv().ch.AccessControl = original })
+	t.Cleanup(func() {
+		// Badge and clear pushes evaluate the recipient asynchronously, whether or not
+		// pushes are enabled; let them finish before the service goes away.
+		h.th.App.Srv().StopPushNotificationsHubWorkers()
+		h.th.App.Srv().ch.AccessControl = original
+	})
 	return mockACS
 }
 
@@ -388,16 +393,6 @@ func TestHasChannelReadAccessShortCircuits(t *testing.T) {
 			h.th.App.Srv().SetLicense(nil)
 			return h.th.BasicChannel
 		},
-		"direct message": func(t *testing.T, h *channelReadAccessHarness) *model.Channel {
-			channel := h.th.BasicChannel.DeepCopy()
-			channel.Type = model.ChannelTypeDirect
-			return channel
-		},
-		"group message": func(t *testing.T, h *channelReadAccessHarness) *model.Channel {
-			channel := h.th.BasicChannel.DeepCopy()
-			channel.Type = model.ChannelTypeGroup
-			return channel
-		},
 		"nil channel": func(t *testing.T, h *channelReadAccessHarness) *model.Channel {
 			return nil
 		},
@@ -480,6 +475,8 @@ func TestBuildPushNotificationMessageChannelReadAccess(t *testing.T) {
 		h := setupChannelReadAccessTest(t)
 		mockACS := h.mockACS(t)
 		governed(mockACS)
+		// The badge asks whether the recipient's conversations are hidden.
+		dmGmReadUngoverned(mockACS)
 		decides(mockACS, true)
 
 		msg := build(t, h)
@@ -491,6 +488,7 @@ func TestBuildPushNotificationMessageChannelReadAccess(t *testing.T) {
 	t.Run("ungoverned: the recipient gets the full content", func(t *testing.T) {
 		h := setupChannelReadAccessTest(t)
 		mockACS := h.mockACS(t)
+		dmGmReadUngoverned(mockACS)
 		mockACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).
 			Return(false, nil)
 
@@ -522,7 +520,10 @@ func TestChannelReadAccessRenderMatchesEnforcement(t *testing.T) {
 			name: "direct message",
 			arrange: func(t *testing.T, h *channelReadAccessHarness) *model.Channel {
 				channel := h.th.CreateDmChannel(t, h.th.BasicUser2)
-				denyAll(h.mockACS(t))
+				// Channel policies never reach a conversation; dm_gm_read_access does.
+				mockACS := h.mockACS(t)
+				dmGmReadUngoverned(mockACS)
+				denyAll(mockACS)
 				return channel
 			},
 			want: true,
@@ -531,7 +532,10 @@ func TestChannelReadAccessRenderMatchesEnforcement(t *testing.T) {
 			name: "group message",
 			arrange: func(t *testing.T, h *channelReadAccessHarness) *model.Channel {
 				channel := h.th.CreateGroupChannel(t, h.th.BasicUser2, h.th.CreateUser(t))
-				denyAll(h.mockACS(t))
+				// Channel policies never reach a conversation; dm_gm_read_access does.
+				mockACS := h.mockACS(t)
+				dmGmReadUngoverned(mockACS)
+				denyAll(mockACS)
 				return channel
 			},
 			want: true,
@@ -751,6 +755,7 @@ func TestGetFlaggedPostsFillsPagesPastDeniedChannels(t *testing.T) {
 			deniedPostID := all.Order[deniedIndex]
 			mockACS := h.mockACS(t)
 			governed(mockACS)
+			dmGmReadUngoverned(mockACS)
 			deniesChannel(mockACS, all.Posts[deniedPostID].ChannelId)
 
 			seen := map[string]bool{}
@@ -794,6 +799,7 @@ func TestGetFlaggedPostsGivesUpAfterMaxFillRounds(t *testing.T) {
 
 	mockACS := h.mockACS(t)
 	governed(mockACS)
+	dmGmReadUngoverned(mockACS)
 	allowsOnlyChannel(mockACS, all.Posts[all.Order[allowedIndex]].ChannelId)
 
 	got, appErr := h.th.App.GetFlaggedPosts(h.rctx, h.th.BasicUser.Id, 0, 1)
@@ -817,6 +823,7 @@ func TestSearchPostsForUserDropsDeniedChannels(t *testing.T) {
 
 	mockACS := h.mockACS(t)
 	governed(mockACS)
+	dmGmReadUngoverned(mockACS)
 	deniesChannel(mockACS, deniedChannel.Id)
 
 	results, _, appErr := h.th.App.SearchPostsForUser(h.rctx, term, h.th.BasicUser.Id, h.th.BasicTeam.Id, false, false, 0, 0, 20)
@@ -841,6 +848,7 @@ func TestSearchPostsForUserDoesNotTruncateAnOverlongStorePage(t *testing.T) {
 
 	mockACS := h.mockACS(t)
 	governed(mockACS)
+	dmGmReadUngoverned(mockACS)
 	decides(mockACS, true)
 
 	results, _, appErr := h.th.App.SearchPostsForUser(h.rctx, term, h.th.BasicUser.Id, h.th.BasicTeam.Id, false, false, 0, 0, perPage)
@@ -1513,10 +1521,30 @@ func TestChannelReadAccessHookOnlyWhereAccessCanBeDenied(t *testing.T) {
 		require.True(t, hooked(t, h, model.NewId()))
 	})
 
-	t.Run("not for a direct message channel", func(t *testing.T) {
+	t.Run("a direct message channel gets the conversation hook instead", func(t *testing.T) {
 		h := setupChannelReadAccessTest(t)
-		governed(h.mockACS(t))
-		require.False(t, hooked(t, h, h.th.CreateDmChannel(t, h.th.BasicUser2).Id))
+		dm := h.th.CreateDmChannel(t, h.th.BasicUser2)
+		mockACS := h.mockACS(t)
+		governed(mockACS)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionDMGMReadAccess).
+			Return(true, nil)
+
+		message := model.NewWebSocketEvent(model.WebsocketEventPosted, "", dm.Id, "", nil, "")
+		h.th.App.setupBroadcastHookForChannelReadAccess(dm.Id, message)
+		require.Equal(t, []string{broadcastDMGMReadAccess}, message.GetBroadcast().BroadcastHooks)
+	})
+
+	t.Run("not for a direct message channel while reading conversations is ungoverned", func(t *testing.T) {
+		h := setupChannelReadAccessTest(t)
+		dm := h.th.CreateDmChannel(t, h.th.BasicUser2)
+		mockACS := h.mockACS(t)
+		governed(mockACS)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionDMGMReadAccess).
+			Return(false, nil)
+
+		message := model.NewWebSocketEvent(model.WebsocketEventPosted, "", dm.Id, "", nil, "")
+		h.th.App.setupBroadcastHookForChannelReadAccess(dm.Id, message)
+		require.Empty(t, message.GetBroadcast().BroadcastHooks)
 	})
 }
 
@@ -1759,12 +1787,15 @@ func TestNotificationEmailWithholdsContentsUnderReadAccessPolicy(t *testing.T) {
 
 	t.Run("full in a group message, which the action never governs", func(t *testing.T) {
 		h := setupChannelReadAccessTest(t)
+		// Created before the mock: a bare mock panics on the broadcast hooks it runs.
+		channel := h.th.CreateGroupChannel(t, h.th.BasicUser2, h.th.CreateUser(t))
 		mockACS := h.mockACS(t)
 		governed(mockACS)
+		// Posting to the conversation hooks its events on dm_gm_read_access.
+		dmGmReadUngoverned(mockACS)
 
-		channel := h.th.CreateGroupChannel(t, h.th.BasicUser2, h.th.CreateUser(t))
 		requireFull(t, buildFor(t, h, channel))
-		mockACS.AssertNotCalled(t, "ActionHasPermissionPolicy", mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess)
 	})
 
 	t.Run("a batched email carries the decision to the batch", func(t *testing.T) {
@@ -1855,20 +1886,40 @@ func TestAttachChannelReadAccessHook(t *testing.T) {
 		mockACS.AssertNotCalled(t, "ActionHasPermissionPolicy", mock.Anything, mock.Anything)
 	})
 
-	t.Run("leaves events without a channel, DMs and GMs alone", func(t *testing.T) {
+	t.Run("leaves events without a channel alone", func(t *testing.T) {
 		h := setupChannelReadAccessTest(t)
 		mockACS := h.mockACS(t)
 		governed(mockACS)
 
-		dm := h.th.CreateDmChannel(t, h.th.BasicUser2)
-		gm := h.th.CreateGroupChannel(t, h.th.BasicUser2, h.th.CreateUser(t))
-		for _, channelID := range []string{"", dm.Id, gm.Id} {
-			message := event(model.WebsocketEventReactionAdded, channelID, "")
-			h.th.App.attachChannelReadAccessHook(message)
-			require.Empty(t, message.GetBroadcast().BroadcastHooks, "channel %q", channelID)
-		}
+		message := event(model.WebsocketEventReactionAdded, "", "")
+		h.th.App.attachChannelReadAccessHook(message)
+		require.Empty(t, message.GetBroadcast().BroadcastHooks)
 		mockACS.AssertNotCalled(t, "ActionHasPermissionPolicy", mock.Anything, mock.Anything)
 	})
+
+	// Channel policies never reach a conversation, so its events get the
+	// dm_gm_read_access hook instead, and only while that action is governed.
+	for _, readGoverned := range []bool{true, false} {
+		t.Run(fmt.Sprintf("hooks DM and GM events on dm_gm_read_access: governed=%t", readGoverned), func(t *testing.T) {
+			h := setupChannelReadAccessTest(t)
+			mockACS := h.mockACS(t)
+			mockACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionDMGMReadAccess).Return(readGoverned, nil)
+			governed(mockACS)
+
+			dm := h.th.CreateDmChannel(t, h.th.BasicUser2)
+			gm := h.th.CreateGroupChannel(t, h.th.BasicUser2, h.th.CreateUser(t))
+			for _, channelID := range []string{dm.Id, gm.Id} {
+				message := event(model.WebsocketEventReactionAdded, channelID, "")
+				h.th.App.attachChannelReadAccessHook(message)
+				if readGoverned {
+					require.Equal(t, []string{broadcastDMGMReadAccess}, message.GetBroadcast().BroadcastHooks, "channel %q", channelID)
+				} else {
+					require.Empty(t, message.GetBroadcast().BroadcastHooks, "channel %q", channelID)
+				}
+			}
+			mockACS.AssertNotCalled(t, "ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess)
+		})
+	}
 
 	t.Run("hooks a plugin event sent to a governed channel", func(t *testing.T) {
 		h := setupChannelReadAccessTest(t)
@@ -1937,6 +1988,8 @@ func TestPublishAttachesTheReadAccessHook(t *testing.T) {
 		h.th.AddUserToChannel(t, h.th.BasicUser2, h.th.BasicChannel)
 		mockACS := h.mockACS(t)
 		governed(mockACS)
+		// The push badge asks whether the recipient's conversations are hidden.
+		dmGmReadUngoverned(mockACS)
 		// The push path evaluates the recipient's access before the event is published.
 		decides(mockACS, true)
 
@@ -1998,9 +2051,10 @@ func TestUserBadgeCountIncludesDeniedChannels(t *testing.T) {
 
 	mockACS := h.mockACS(t)
 	governed(mockACS)
+	dmGmReadUngoverned(mockACS)
 	decides(mockACS, false)
 
-	badge, appErr := h.th.App.getUserBadgeCount(user.Id, false)
+	badge, appErr := h.th.App.getUserBadgeCount(h.rctx, user.Id, false)
 	require.Nil(t, appErr)
 	require.Equal(t, 1, badge)
 	mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)

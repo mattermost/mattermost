@@ -20,13 +20,18 @@ type channelAccessKey struct {
 	userID    string
 	channelID string
 	action    string
+	// otherUserIDs is the sorted, comma-joined set of users a direct and group
+	// message action was evaluated with, when it was not a conversation's members.
+	otherUserIDs string
 }
 
 // channelAccessDenial is the channel and action an *enforcement* gate denied for
-// the requesting session.
+// the requesting session. byOtherUser is set when a rule about the conversation's
+// other members denied it, rather than one about the session user alone.
 type channelAccessDenial struct {
-	channelID string
-	action    string
+	channelID   string
+	action      string
+	byOtherUser bool
 }
 
 // channelActionGovernedKey is the channel and action a governance answer was computed for.
@@ -63,7 +68,34 @@ type channelAccessMemo struct {
 	// An empty role is a fetched answer: the user is not a member.
 	channelRoles map[channelRoleKey]string
 
+	// otherUserDenials holds the direct and group message decisions a rule about
+	// the other users denied.
+	otherUserDenials map[channelAccessKey]bool
+
+	// conversationMembers holds each conversation's member ids, read once per request.
+	conversationMembers map[string][]string
+
+	// userScopes holds each user's own decision for a direct and group message action,
+	// evaluated with no other user. See dmGmUserScope.
+	userScopes map[channelAccessKey]dmGmScope
+
 	enforcementDenial channelAccessDenial
+}
+
+func (m *channelAccessMemo) getUserScope(key channelAccessKey) (dmGmScope, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	scope, ok := m.userScopes[key]
+	return scope, ok
+}
+
+func (m *channelAccessMemo) setUserScope(key channelAccessKey, scope dmGmScope) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.userScopes == nil {
+		m.userScopes = map[channelAccessKey]dmGmScope{}
+	}
+	m.userScopes[key] = scope
 }
 
 func (m *channelAccessMemo) get(key channelAccessKey) (allowed bool, ok bool) {
@@ -129,6 +161,37 @@ func (m *channelAccessMemo) setChannelRole(key channelRoleKey, role string) {
 	m.channelRoles[key] = role
 }
 
+func (m *channelAccessMemo) setOtherUserDenial(key channelAccessKey) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.otherUserDenials == nil {
+		m.otherUserDenials = map[channelAccessKey]bool{}
+	}
+	m.otherUserDenials[key] = true
+}
+
+func (m *channelAccessMemo) isOtherUserDenial(key channelAccessKey) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.otherUserDenials[key]
+}
+
+func (m *channelAccessMemo) getConversationMembers(channelID string) ([]string, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	members, ok := m.conversationMembers[channelID]
+	return members, ok
+}
+
+func (m *channelAccessMemo) setConversationMembers(channelID string, members []string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.conversationMembers == nil {
+		m.conversationMembers = map[string][]string{}
+	}
+	m.conversationMembers[channelID] = members
+}
+
 func (m *channelAccessMemo) noteEnforcementDenial(denial channelAccessDenial) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -164,6 +227,17 @@ func ChannelAccessEnforcementDenial(rctx request.CTX) (channelID string, action 
 	}
 	denial := memo.getEnforcementDenial()
 	return denial.channelID, denial.action
+}
+
+// ChannelAccessEnforcementDeniedByOtherUser reports whether the denial recorded for
+// the session came from a rule about a conversation's other members, so the handler
+// reports the action's recipient error instead.
+func ChannelAccessEnforcementDeniedByOtherUser(rctx request.CTX) bool {
+	memo := getChannelAccessMemo(rctx)
+	if memo == nil {
+		return false
+	}
+	return memo.getEnforcementDenial().byOtherUser
 }
 
 func isChannelReadPermission(permission *model.Permission) bool {
@@ -232,22 +306,19 @@ func isChannelManagementPermission(permission *model.Permission) bool {
 	}
 }
 
+// The enforcement gates record the action that governs the channel, so a denial in a
+// conversation is reported as the direct and group message action.
 func (a *App) EnforceChannelReadAccess(rctx request.CTX, userID string, channel *model.Channel) bool {
 	if a.HasChannelReadAccess(rctx, userID, channel) {
 		return true
 	}
 
-	a.noteChannelAccessEnforcementDenial(rctx, userID, channel.Id, model.AccessControlPolicyActionChannelReadAccess)
+	a.noteChannelAccessEnforcementDenial(rctx, userID, channel.Id, governingAction(channel, model.AccessControlPolicyActionChannelReadAccess))
 	return false
 }
 
 func (a *App) EnforceChannelReadAccessByID(rctx request.CTX, userID, channelID string) bool {
-	if a.HasChannelReadAccessByID(rctx, userID, channelID) {
-		return true
-	}
-
-	a.noteChannelAccessEnforcementDenial(rctx, userID, channelID, model.AccessControlPolicyActionChannelReadAccess)
-	return false
+	return a.enforceChannelAccessByID(rctx, userID, channelID, model.AccessControlPolicyActionChannelReadAccess, a.EnforceChannelReadAccess)
 }
 
 func (a *App) EnforceChannelWriteAccess(rctx request.CTX, userID string, channel *model.Channel) bool {
@@ -255,17 +326,12 @@ func (a *App) EnforceChannelWriteAccess(rctx request.CTX, userID string, channel
 		return true
 	}
 
-	a.noteChannelAccessEnforcementDenial(rctx, userID, channel.Id, model.AccessControlPolicyActionChannelWriteAccess)
+	a.noteChannelAccessEnforcementDenial(rctx, userID, channel.Id, governingAction(channel, model.AccessControlPolicyActionChannelWriteAccess))
 	return false
 }
 
 func (a *App) EnforceChannelWriteAccessByID(rctx request.CTX, userID, channelID string) bool {
-	if a.channelWriteAccessDecisionByID(rctx, userID, channelID) {
-		return true
-	}
-
-	a.noteChannelAccessEnforcementDenial(rctx, userID, channelID, model.AccessControlPolicyActionChannelWriteAccess)
-	return false
+	return a.enforceChannelAccessByID(rctx, userID, channelID, model.AccessControlPolicyActionChannelWriteAccess, a.EnforceChannelWriteAccess)
 }
 
 func (a *App) EnforceChannelManagementAccess(rctx request.CTX, userID string, channel *model.Channel) bool {
@@ -273,26 +339,47 @@ func (a *App) EnforceChannelManagementAccess(rctx request.CTX, userID string, ch
 		return true
 	}
 
-	a.noteChannelAccessEnforcementDenial(rctx, userID, channel.Id, model.AccessControlPolicyActionChannelManagementAccess)
+	a.noteChannelAccessEnforcementDenial(rctx, userID, channel.Id, governingAction(channel, model.AccessControlPolicyActionChannelManagementAccess))
 	return false
 }
 
 func (a *App) EnforceChannelManagementAccessByID(rctx request.CTX, userID, channelID string) bool {
-	if a.channelManagementAccessDecisionByID(rctx, userID, channelID) {
-		return true
-	}
-
-	a.noteChannelAccessEnforcementDenial(rctx, userID, channelID, model.AccessControlPolicyActionChannelManagementAccess)
-	return false
+	return a.enforceChannelAccessByID(rctx, userID, channelID, model.AccessControlPolicyActionChannelManagementAccess, a.EnforceChannelManagementAccess)
 }
 
+// enforceChannelAccessByID resolves the channel and hands it to enforce, which records
+// the action that governs it. A channel that can't be loaded denies with action itself.
+func (a *App) enforceChannelAccessByID(rctx request.CTX, userID, channelID, action string, enforce func(request.CTX, string, *model.Channel) bool) bool {
+	evaluated := false
+	allowed := a.hasChannelAccessByID(rctx, userID, channelID, func(channel *model.Channel) bool {
+		evaluated = true
+		return enforce(rctx, userID, channel)
+	})
+	if !allowed && !evaluated {
+		a.noteChannelAccessEnforcementDenial(rctx, userID, channelID, action)
+	}
+	return allowed
+}
+
+// noteChannelAccessEnforcementDenial records a denial for the session user. A direct
+// and group message action is the same for every conversation, so it may be recorded
+// without a channel.
 func (a *App) noteChannelAccessEnforcementDenial(rctx request.CTX, userID, channelID, action string) {
-	if channelID == "" || userID != rctx.Session().UserId {
+	a.noteEnforcementDenial(rctx, channelAccessKey{userID: userID, channelID: channelID, action: action})
+}
+
+// noteEnforcementDenial records the denial of the decision memoised under key.
+func (a *App) noteEnforcementDenial(rctx request.CTX, key channelAccessKey) {
+	if (key.channelID == "" && !model.IsDMGMAction(key.action)) || key.userID != rctx.Session().UserId {
 		return
 	}
 
 	if memo := getChannelAccessMemo(rctx); memo != nil {
-		memo.noteEnforcementDenial(channelAccessDenial{channelID: channelID, action: action})
+		memo.noteEnforcementDenial(channelAccessDenial{
+			channelID:   key.channelID,
+			action:      key.action,
+			byOtherUser: memo.isOtherUserDenial(key),
+		})
 	}
 }
 
@@ -304,8 +391,9 @@ func (a *App) ChannelAccessEnforcementActive() bool {
 }
 
 // setupBroadcastHookForChannelReadAccess registers channelReadAccessBroadcastHook so each
-// recipient's channel_read_access policy is evaluated before the event reaches them. The hook is
-// left off when that evaluation would allow every recipient.
+// recipient's channel_read_access policy is evaluated before the event reaches them, or, for a
+// direct or group message channel, dmGmReadAccessBroadcastHook. The hook is left off when that
+// evaluation would allow every recipient.
 func (a *App) setupBroadcastHookForChannelReadAccess(channelID string, message *model.WebSocketEvent) {
 	if channelID == "" || !a.ChannelAccessEnforcementActive() {
 		return
@@ -314,8 +402,11 @@ func (a *App) setupBroadcastHookForChannelReadAccess(channelID string, message *
 	rctx := request.EmptyContext(a.Log())
 	// A channel that can't be loaded here keeps the hook, which loads it again per recipient.
 	channel, appErr := a.Srv().getChannel(rctx, channelID)
-	if appErr == nil && (channelAccessExempt(channel) ||
-		!a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelReadAccess)) {
+	if appErr == nil && channelAccessExempt(channel) {
+		a.setupBroadcastHookForDirectAndGroupReadAccess(channel, message)
+		return
+	}
+	if appErr == nil && !a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelReadAccess) {
 		return
 	}
 
@@ -323,8 +414,9 @@ func (a *App) setupBroadcastHookForChannelReadAccess(channelID string, message *
 }
 
 // attachChannelReadAccessHook is the platform's pre-publish hook: it filters every
-// channel-scoped event of a channel whose channel_read_access is governed, except the
-// events channelReadAccessExemptEvents lists.
+// channel-scoped event of a channel whose channel_read_access is governed, and of every
+// conversation while dm_gm_read_access is, except the events channelReadAccessExemptEvents
+// lists.
 func (a *App) attachChannelReadAccessHook(message *model.WebSocketEvent) {
 	if !a.ChannelAccessEnforcementActive() {
 		return
@@ -343,7 +435,8 @@ func (a *App) attachChannelReadAccessHook(message *model.WebSocketEvent) {
 	}
 
 	if slices.Contains(broadcast.BroadcastHooks, broadcastChannelReadAccess) ||
-		slices.Contains(broadcast.BroadcastHooks, broadcastChannelReadAccessRedact) {
+		slices.Contains(broadcast.BroadcastHooks, broadcastChannelReadAccessRedact) ||
+		slices.Contains(broadcast.BroadcastHooks, broadcastDMGMReadAccess) {
 		return
 	}
 
@@ -361,7 +454,9 @@ func (a *App) attachChannelReadAccessHook(message *model.WebSocketEvent) {
 		return
 	}
 
+	// Channel policies never apply to a conversation; dm_gm_read_access does.
 	if channelAccessExempt(channel) {
+		a.setupBroadcastHookForConversationReadAccess(message, channel.Id)
 		return
 	}
 
@@ -389,10 +484,18 @@ func (a *App) HasChannelReadAccess(rctx request.CTX, userID string, channel *mod
 }
 
 // channelWriteAccessDecision evaluates channel_write_access alone: a channel_read_access
-// denial does not refuse a write.
+// denial does not refuse a write. In a conversation it evaluates dm_gm_write_access,
+// bot sessions included.
 func (a *App) channelWriteAccessDecision(rctx request.CTX, userID string, channel *model.Channel) bool {
-	if !a.channelAccessGateApplies(userID, channel) ||
-		!a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelWriteAccess) {
+	if !a.channelAccessGateApplies(userID, channel) {
+		return true
+	}
+
+	if channel.IsGroupOrDirect() {
+		return a.hasConversationAccess(rctx, userID, channel, model.AccessControlPolicyActionDMGMWriteAccess)
+	}
+
+	if !a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelWriteAccess) {
 		return true
 	}
 
@@ -400,10 +503,18 @@ func (a *App) channelWriteAccessDecision(rctx request.CTX, userID string, channe
 }
 
 // channelManagementAccessDecision evaluates channel_management_access alone. Bots are
-// evaluated like any user; system admins are never bound.
+// evaluated like any user; system admins are never bound. Managing a conversation is
+// writing to it, so there it evaluates dm_gm_write_access, which binds system admins too.
 func (a *App) channelManagementAccessDecision(rctx request.CTX, userID string, channel *model.Channel) bool {
-	if !a.channelAccessGateApplies(userID, channel) ||
-		!a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelManagementAccess) {
+	if !a.channelAccessGateApplies(userID, channel) {
+		return true
+	}
+
+	if channel.IsGroupOrDirect() {
+		return a.hasConversationAccess(rctx, userID, channel, model.AccessControlPolicyActionDMGMWriteAccess)
+	}
+
+	if !a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelManagementAccess) {
 		return true
 	}
 
@@ -483,6 +594,8 @@ func isChannelAccessAction(action string) bool {
 		action == model.AccessControlPolicyActionChannelManagementAccess
 }
 
+// channelAccessExempt reports whether channel policies skip channel. They never apply
+// to a conversation, which the direct and group message actions govern instead.
 func channelAccessExempt(channel *model.Channel) bool {
 	return channel.IsGroupOrDirect()
 }
@@ -492,16 +605,18 @@ func (a *App) channelAccessGateApplies(userID string, channel *model.Channel) bo
 		return false
 	}
 
-	if channelAccessExempt(channel) {
-		return false
-	}
-
 	return a.ChannelAccessEnforcementActive()
 }
 
 func (a *App) hasChannelAccess(rctx request.CTX, userID string, channel *model.Channel, action string) bool {
 	if !a.channelAccessGateApplies(userID, channel) {
 		return true
+	}
+
+	// Channel policies never apply to a conversation; the system-level direct and
+	// group message action does.
+	if channel.IsGroupOrDirect() {
+		return a.hasConversationAccess(rctx, userID, channel, conversationAction(action))
 	}
 
 	memo := getChannelAccessMemo(rctx)
@@ -705,6 +820,8 @@ func (a *App) FilterChannelIDsByReadAccess(rctx request.CTX, userID string, chan
 		return channelIDs
 	}
 
+	// A memo makes one evaluation cover every conversation in the list.
+	rctx = WithChannelAccessMemo(rctx)
 	a.PrepareChannelReadAccessByIDs(rctx, userID, channelIDs)
 
 	filtered := make([]string, 0, len(channelIDs))
@@ -724,6 +841,7 @@ func (a *App) FilterChannelIDsByManagementAccess(rctx request.CTX, userID string
 		return channelIDs
 	}
 
+	rctx = WithChannelAccessMemo(rctx)
 	a.prepareChannelAccessByIDs(rctx, userID, channelIDs, model.AccessControlPolicyActionChannelManagementAccess)
 
 	filtered := make([]string, 0, len(channelIDs))
@@ -739,6 +857,8 @@ func (a *App) FilterChannelMembersByReadAccess(rctx request.CTX, userID string, 
 	if len(members) == 0 || !a.ChannelAccessEnforcementActive() {
 		return members
 	}
+
+	rctx = WithChannelAccessMemo(rctx)
 
 	filtered := make(model.ChannelMembers, 0, len(members))
 	for _, member := range members {
@@ -804,6 +924,7 @@ func (a *App) FilterChannelsByReadAccess(rctx request.CTX, userID string, channe
 		return channels
 	}
 
+	rctx = WithChannelAccessMemo(rctx)
 	a.PrepareChannelReadAccess(rctx, userID, channels)
 
 	filtered := make([]*model.Channel, 0, len(channels))
@@ -824,6 +945,7 @@ func (a *App) FilterChannelListWithTeamDataByReadAccess(rctx request.CTX, userID
 		return channels, 0
 	}
 
+	rctx = WithChannelAccessMemo(rctx)
 	page := make([]*model.Channel, 0, len(channels))
 	for _, channel := range channels {
 		page = append(page, &channel.Channel)
@@ -863,12 +985,6 @@ func (a *App) hasChannelAccessByID(rctx request.CTX, userID, channelID string, c
 	}
 
 	return check(channel)
-}
-
-func (a *App) channelWriteAccessDecisionByID(rctx request.CTX, userID, channelID string) bool {
-	return a.hasChannelAccessByID(rctx, userID, channelID, func(channel *model.Channel) bool {
-		return a.channelWriteAccessDecision(rctx, userID, channel)
-	})
 }
 
 func (a *App) channelManagementAccessDecisionByID(rctx request.CTX, userID, channelID string) bool {

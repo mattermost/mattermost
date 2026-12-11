@@ -58,7 +58,13 @@ func (c *Context) LogAuditRecWithLevel(rec *model.AuditRecord, level mlog.Level)
 		if c.Err.Id == "api.context.permissions.app_error" ||
 			c.Err.Id == "api.channel.channel_read_access.abac_denied.app_error" ||
 			c.Err.Id == "api.channel.channel_write_access.abac_denied.app_error" ||
-			c.Err.Id == "api.channel.channel_management_access.abac_denied.app_error" {
+			c.Err.Id == "api.channel.channel_management_access.abac_denied.app_error" ||
+			c.Err.Id == "api.channel.dm_gm_start.abac_denied.app_error" ||
+			c.Err.Id == "api.channel.dm_gm_read_access.abac_denied.app_error" ||
+			c.Err.Id == "api.channel.dm_gm_write_access.abac_denied.app_error" ||
+			c.Err.Id == "api.channel.dm_gm_start.recipient_denied.app_error" ||
+			c.Err.Id == "api.channel.dm_gm_read_access.recipient_denied.app_error" ||
+			c.Err.Id == "api.channel.dm_gm_write_access.recipient_denied.app_error" {
 			level = app.LevelPerms
 		}
 		rec.Fail()
@@ -293,16 +299,42 @@ func NewJSONEncodingError(err error) *model.AppError {
 }
 
 func (c *Context) SetPermissionError(permissions ...*model.Permission) {
-	if channelID, action := app.ChannelAccessEnforcementDenial(c.AppContext); channelID != "" {
+	// A direct and group message denial may carry no channel: the action is the same
+	// for every conversation.
+	if channelID, action := app.ChannelAccessEnforcementDenial(c.AppContext); action != "" {
 		// The ids are spelled out rather than computed: mmgotool i18n extract only
 		// collects literals passed to NewAppError, so routing them through a helper
 		// drops them from en.json.
-		details := "userId=" + c.AppContext.Session().UserId + ", channelId=" + channelID
-		switch action {
-		case model.AccessControlPolicyActionChannelWriteAccess:
+		details := "userId=" + c.AppContext.Session().UserId
+		if channelID != "" {
+			details += ", channelId=" + channelID
+		}
+		// A rule about the conversation's other members gets its own error, so the client
+		// can say the people, not the user, are the problem.
+		byOtherUser := app.ChannelAccessEnforcementDeniedByOtherUser(c.AppContext)
+		switch {
+		case action == model.AccessControlPolicyActionDMGMStart && byOtherUser:
+			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_start.recipient_denied.app_error", nil,
+				details, http.StatusForbidden)
+		case action == model.AccessControlPolicyActionDMGMWriteAccess && byOtherUser:
+			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_write_access.recipient_denied.app_error", nil,
+				details, http.StatusForbidden)
+		case action == model.AccessControlPolicyActionDMGMReadAccess && byOtherUser:
+			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_read_access.recipient_denied.app_error", nil,
+				details, http.StatusForbidden)
+		case action == model.AccessControlPolicyActionDMGMStart:
+			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_start.abac_denied.app_error", nil,
+				details, http.StatusForbidden)
+		case action == model.AccessControlPolicyActionDMGMReadAccess:
+			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_read_access.abac_denied.app_error", nil,
+				details, http.StatusForbidden)
+		case action == model.AccessControlPolicyActionDMGMWriteAccess:
+			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_write_access.abac_denied.app_error", nil,
+				details, http.StatusForbidden)
+		case action == model.AccessControlPolicyActionChannelWriteAccess:
 			c.Err = model.NewAppError("Permissions", "api.channel.channel_write_access.abac_denied.app_error", nil,
 				details, http.StatusForbidden)
-		case model.AccessControlPolicyActionChannelManagementAccess:
+		case action == model.AccessControlPolicyActionChannelManagementAccess:
 			c.Err = model.NewAppError("Permissions", "api.channel.channel_management_access.abac_denied.app_error", nil,
 				details, http.StatusForbidden)
 		default:

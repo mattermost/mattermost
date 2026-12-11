@@ -1719,6 +1719,30 @@
     "defaultMessage": "Permission",
     "description": "Accessibility label (not visible) for the permission filter dropdown in the access simulation modal."
   },
+  "admin.access_control.simulate_access.recipients.aria": {
+    "defaultMessage": "Search for recipients to simulate with",
+    "description": "Screen-reader label for the search box in the Simulate rules modal that finds the recipients (the other people in a direct or group message) to simulate a permission policy with."
+  },
+  "admin.access_control.simulate_access.recipients.hint": {
+    "defaultMessage": "The other people in the conversation. Add one for a direct message, or up to {max} for a group message.",
+    "description": "Help text under the Recipients label in the Simulate rules modal of a permission policy. Recipients are the other people in a direct or group message; {max} is the most that can be added (7)."
+  },
+  "admin.access_control.simulate_access.recipients.label": {
+    "defaultMessage": "Recipients",
+    "description": "Label above the recipients picker in the Simulate rules modal of a permission policy whose rules check the other people in a direct or group message. Noun, plural."
+  },
+  "admin.access_control.simulate_access.recipients.placeholder": {
+    "defaultMessage": "Search for recipients",
+    "description": "Placeholder in the search box of the recipients picker in the Simulate rules modal; the admin types a name to find people to simulate a direct or group message with."
+  },
+  "admin.access_control.simulate_access.recipients.remove": {
+    "defaultMessage": "Remove {name}",
+    "description": "Screen-reader label for the button that removes a person from the recipients picker in the Simulate rules modal. {name} is their username."
+  },
+  "admin.access_control.simulate_access.recipients.results": {
+    "defaultMessage": "Matching users",
+    "description": "Screen-reader label for the list of users matching the search in the recipients picker of the Simulate rules modal."
+  },
   "admin.access_control.simulate_access.row.edit": {
     "defaultMessage": "Edit session attribute values",
     "description": "Accessibility label (not visible) for the pencil icon button on a simulation row that opens the session-attribute override editor."
@@ -1814,6 +1838,10 @@
   "admin.access_control.table_editor.blank_state": {
     "defaultMessage": "Select a user attribute and values to create a rule",
     "description": "Empty-state text inside the access-rule table editor when no condition rows exist yet."
+  },
+  "admin.access_control.table_editor.channel.unavailable_with_recipient": {
+    "defaultMessage": "Channel attributes can't be used alongside recipient attributes",
+    "description": "Reason shown next to channel attributes listed as not available in the access rule table editor, when the rules already compare against the recipient (the other person in a direct or group message)."
   },
   "admin.access_control.table_editor.create_value": {
     "defaultMessage": "Create \"{value}\"",
@@ -1967,6 +1995,10 @@
     "defaultMessage": "younger than (days)",
     "description": "Comparison operator option in the access rule table editor for date attributes; '(days)' clarifies the comparison value is a number of days. Compact space."
   },
+  "admin.access_control.table_editor.recipient.unavailable_with_channel": {
+    "defaultMessage": "Recipient attributes can't be used alongside channel attributes",
+    "description": "Reason shown for the recipient attributes in the access rule table editor when the rules already compare against channel attributes, which can't be combined with the recipient."
+  },
   "admin.access_control.table_editor.remove_row": {
     "defaultMessage": "Remove row",
     "description": "Accessibility label (not visible) for the trash-icon button that deletes a condition row in the access-rule table editor."
@@ -1978,6 +2010,46 @@
   "admin.access_control.table_editor.rhs.channel_target_label": {
     "defaultMessage": "Channel: {name}",
     "description": "Label on the chip shown in the access rule table editor when a rule compares a user attribute against a channel attribute. {name} is the display name of the channel attribute. The 'Channel:' prefix marks which side of the comparison it is."
+  },
+  "admin.access_control.table_editor.rhs.not_available": {
+    "defaultMessage": "Not available ({count})",
+    "description": "Submenu label in the value dropdown of the access rule table editor listing attributes that can't be compared with this row's attribute; {count} is how many. Opens a list with the reason for each."
+  },
+  "admin.access_control.table_editor.rhs.recipient_attributes_section": {
+    "defaultMessage": "Recipient attributes",
+    "description": "Section heading in the value dropdown of the access rule table editor, above the recipient's attributes (the other person in a direct or group message) that this row can be compared against."
+  },
+  "admin.access_control.table_editor.rhs.recipient_target_label": {
+    "defaultMessage": "Recipient: {name}",
+    "description": "Value shown in a row of the access rule table editor when the row is compared against an attribute of the recipient (the other person in a direct or group message). {name} is the attribute's name."
+  },
+  "admin.access_control.table_editor.rhs.unavailable.graph": {
+    "defaultMessage": "Hierarchy attributes can't be compared between people",
+    "description": "Reason shown for a hierarchy attribute listed as not available in the access rule table editor: hierarchy attributes can't be compared between the user and the recipient."
+  },
+  "admin.access_control.table_editor.rhs.unavailable.native": {
+    "defaultMessage": "Built-in attributes compare only with the same attribute",
+    "description": "Reason shown for a built-in attribute (such as email) listed as not available in the access rule table editor: a built-in attribute can only be compared with the same built-in attribute of the other person."
+  },
+  "admin.access_control.table_editor.rhs.unavailable.operator": {
+    "defaultMessage": "Not comparable using this operator",
+    "description": "Reason shown for an attribute listed as not available in the access rule table editor when the row's operator (such as starts with) can't compare two people's attributes."
+  },
+  "admin.access_control.table_editor.rhs.unavailable.same_field": {
+    "defaultMessage": "Ranked attributes compare only with the same attribute",
+    "description": "Reason shown for a ranked attribute (such as clearance) listed as not available in the access rule table editor: a ranked attribute can only be compared with the same attribute of the other person."
+  },
+  "admin.access_control.table_editor.rhs.unavailable.type": {
+    "defaultMessage": "Its type can't be compared with this attribute using this operator",
+    "description": "Reason shown for an attribute listed as not available in the access rule table editor when its type doesn't match this row's attribute for the chosen operator (for example a list compared with a single value)."
+  },
+  "admin.access_control.table_editor.rhs.user_attributes_section": {
+    "defaultMessage": "User attributes",
+    "description": "Section heading in the value dropdown of the access rule table editor, above the user's own attributes that a recipient row can be compared against."
+  },
+  "admin.access_control.table_editor.rhs.user_target_label": {
+    "defaultMessage": "User: {name}",
+    "description": "Value shown in a recipient row of the access rule table editor when it is compared against an attribute of the user the policy applies to. {name} is the attribute's name."
   },
   "admin.access_control.table_editor.rhs.values_section": {
     "defaultMessage": "Values",
@@ -1998,6 +2070,14 @@
   "admin.access_control.table_editor.selector.native_attributes": {
     "defaultMessage": "Built-in attributes",
     "description": "Section heading inside the attribute picker menu of the access-rule editor, above built-in user attributes such as email."
+  },
+  "admin.access_control.table_editor.selector.recipient": {
+    "defaultMessage": "Recipient",
+    "description": "Submenu label in the attribute picker of the access rule table editor that lists the recipient's attributes (the other person in a direct or group message). Noun, singular."
+  },
+  "admin.access_control.table_editor.selector.recipient_attribute_label": {
+    "defaultMessage": "Recipient: {name}",
+    "description": "Attribute shown in a row of the access rule table editor when the row checks the recipient (the other person in a direct or group message) instead of the user. {name} is the attribute's name."
   },
   "admin.access_control.table_editor.selector.select_attribute": {
     "defaultMessage": "Select attribute",
@@ -10791,6 +10871,18 @@
     "defaultMessage": "Create policies to control what users can do, based on their attributes.",
     "description": "Description under the page title on the System Console > Permission Policies page."
   },
+  "admin.permission_policies.dm_gm_read_access_confirm.body_effect": {
+    "defaultMessage": "Any session that does not meet the conditions will stop seeing direct and group messages, including messages from bots.",
+    "description": "System Console > Permission Policies > save confirmation. Explains what a Read Direct and Group Messages policy does to sessions that fail its conditions."
+  },
+  "admin.permission_policies.dm_gm_read_access_confirm.body_effect_recipient": {
+    "defaultMessage": "Each conversation is checked against its other members. A session will stop seeing only the direct and group messages whose members do not meet the conditions.",
+    "description": "System Console > Permission Policies > save confirmation. Replaces the Read Direct and Group Messages effect text when the policy's rules compare against the other members of a conversation (recipient rules), so access is decided per conversation."
+  },
+  "admin.permission_policies.dm_gm_read_access_confirm.body_scope": {
+    "defaultMessage": "This policy controls Read Direct and Group Messages across the workspace.",
+    "description": "System Console > Permission Policies > save confirmation. States that a Read Direct and Group Messages policy applies across the whole workspace."
+  },
   "admin.permission_policies.edit": {
     "defaultMessage": "Edit",
     "description": "Menu item that opens a permission policy for editing; used in the policy actions menu and the channel settings permissions tab."
@@ -10927,6 +11019,10 @@
     "defaultMessage": "Permission",
     "description": "Table column header for the permission name in the permissions table of the permission policy edit page; compact space."
   },
+  "admin.permission_policies.edit.permissions.dm_gm_heading": {
+    "defaultMessage": "Direct and Group Messages",
+    "description": "System Console > Permission Policies > policy editor. Heading that groups the direct and group message permissions in the add-permission menu and the selected list."
+  },
   "admin.permission_policies.edit.permissions.empty": {
     "defaultMessage": "Add a permission to this policy",
     "description": "Empty-state text in the permissions table of the permission policy edit page when no permissions are added yet."
@@ -10934,6 +11030,10 @@
   "admin.permission_policies.edit.permissions.menu_aria": {
     "defaultMessage": "Add permission menu",
     "description": "Accessible label (aria-label) for the dropdown menu used to add a permission on the permission policy edit page."
+  },
+  "admin.permission_policies.edit.permissions.not_available": {
+    "defaultMessage": "Not available ({count})",
+    "description": "Submenu label in the Add permission menu of a permission policy listing permissions that can't be added because of the policy's rules; {count} is how many. Opens a list with the reason for each."
   },
   "admin.permission_policies.edit.permissions.remove_aria": {
     "defaultMessage": "Remove permission",
@@ -10954,6 +11054,46 @@
   "admin.permission_policies.edit.policyName.placeholder": {
     "defaultMessage": "Add a unique policy name",
     "description": "Placeholder text of the policy name input on the permission policy edit page."
+  },
+  "admin.permission_policies.edit.recipient.attribute_label": {
+    "defaultMessage": "Recipient: {name}",
+    "description": "Attribute name in the unverified attributes warning of a permission policy, for an attribute of the recipient (the other person in a direct or group message). {name} is the attribute's name."
+  },
+  "admin.permission_policies.edit.recipient.channel_attributes_with_dm_gm": {
+    "defaultMessage": "Channel attributes don't apply to direct and group message permissions",
+    "description": "Reason shown next to channel attributes listed as not available in a permission policy's rule editor when the policy has a direct and group message permission, which is never checked against a channel."
+  },
+  "admin.permission_policies.edit.recipient.conflict.mixed_attributes": {
+    "defaultMessage": "The rules use both recipient attributes and channel attributes. Remove one of them.",
+    "description": "Error text in the warning above a permission policy's rules when they compare against both the recipient and channel attributes, which can't be combined. The policy can't be saved until one is removed."
+  },
+  "admin.permission_policies.edit.recipient.conflict.permissions": {
+    "defaultMessage": "The rules use recipient attributes, which only work with the direct and group message permissions. Remove {permissions}, or the recipient attributes.",
+    "description": "Error text in the warning above a permission policy's rules when they check the recipient while the policy has other permissions. {permissions} is the list of those permission names."
+  },
+  "admin.permission_policies.edit.recipient.conflict.title": {
+    "defaultMessage": "This policy can't be saved",
+    "description": "Title of the error notice above a permission policy's rules when the rules and permissions can't be saved together."
+  },
+  "admin.permission_policies.edit.recipient.group_info.text": {
+    "defaultMessage": "In a group message, every other member must meet the recipient conditions. If any member doesn't, the permission doesn't apply to the whole conversation.",
+    "description": "Body of the info notice above a permission policy's rules when they check the recipient: in a group message, every other member is checked, and one failing member denies the permission for the whole conversation."
+  },
+  "admin.permission_policies.edit.recipient.group_info.title": {
+    "defaultMessage": "Recipient rules check everyone in the conversation",
+    "description": "Title of the info notice above a permission policy's rules when they check the recipient (the other person in a direct or group message)."
+  },
+  "admin.permission_policies.edit.recipient.permission_unavailable_with_channel_attributes": {
+    "defaultMessage": "Can't be used with rules about channel attributes",
+    "description": "Reason shown next to a direct and group message permission listed as not available in the Add permission menu, because the policy's rules use channel attributes."
+  },
+  "admin.permission_policies.edit.recipient.permission_unavailable_with_recipient": {
+    "defaultMessage": "Can't be used with rules about the recipient",
+    "description": "Reason shown next to a permission listed as not available in the Add permission menu, because the policy's rules check the recipient (the other person in a direct or group message)."
+  },
+  "admin.permission_policies.edit.recipient.unavailable_with_channel_permission": {
+    "defaultMessage": "Recipient attributes only work with the direct and group message permissions",
+    "description": "Reason shown for the recipient attributes in a permission policy's rule editor when the policy has a permission other than the direct and group message ones."
   },
   "admin.permission_policies.edit.save": {
     "defaultMessage": "Save",
@@ -11078,6 +11218,30 @@
   "admin.permission_policies.permission.create_bor.label": {
     "defaultMessage": "Create Burn-on-Read Message",
     "description": "Name of the permission toggle in the permission policy editor that allows sending burn-on-read messages; also used as a column value in the policies table. Title case, as a permission name."
+  },
+  "admin.permission_policies.permission.dm_gm_read_access.description": {
+    "defaultMessage": "Allow users to read direct and group messages and their content",
+    "description": "System Console > Permission Policies > add-permission menu. Description of the Read Direct and Group Messages permission."
+  },
+  "admin.permission_policies.permission.dm_gm_read_access.label": {
+    "defaultMessage": "Read Direct and Group Messages",
+    "description": "System Console > Permission Policies. Name of the permission that controls reading direct and group messages."
+  },
+  "admin.permission_policies.permission.dm_gm_start.description": {
+    "defaultMessage": "Allow users to start new direct and group messages",
+    "description": "System Console > Permission Policies > add-permission menu. Description of the Start Direct and Group Messages permission."
+  },
+  "admin.permission_policies.permission.dm_gm_start.label": {
+    "defaultMessage": "Start Direct and Group Messages",
+    "description": "System Console > Permission Policies. Name of the permission that controls starting new direct and group messages."
+  },
+  "admin.permission_policies.permission.dm_gm_write_access.description": {
+    "defaultMessage": "Allow users to post in direct and group messages and change their content",
+    "description": "System Console > Permission Policies > add-permission menu. Description of the Write Direct and Group Messages permission."
+  },
+  "admin.permission_policies.permission.dm_gm_write_access.label": {
+    "defaultMessage": "Write Direct and Group Messages",
+    "description": "System Console > Permission Policies. Name of the permission that controls posting in direct and group messages."
   },
   "admin.permission_policies.permission.download_file.description": {
     "defaultMessage": "Allow users to download files to their device",
@@ -19647,6 +19811,10 @@
     "defaultMessage": "this channel",
     "description": "Fallback inserted as {channel} in channel_access_denied.body when the channel's name is unknown. It must read naturally as the object of 'no longer have access to'."
   },
+  "channel_access_denied.dm_gm.body": {
+    "defaultMessage": "You no longer have access to direct and group messages. They will reappear if access is restored.",
+    "description": "Body of the modal shown when a permission policy stops the user reading direct and group messages while one is open; they are hidden, not left."
+  },
   "channel_access_denied.okay": {
     "defaultMessage": "Okay",
     "description": "Only button of the dialog telling an end user that they lost access to a channel; acknowledges the message and closes the dialog."
@@ -22831,6 +22999,10 @@
     "defaultMessage": "Send Now",
     "description": "Tooltip and accessibility label of the send button when the message can also be scheduled; sends immediately."
   },
+  "create_post.dm_gm_write_access_denied": {
+    "defaultMessage": "You do not have permission to send direct or group messages.",
+    "description": "Placeholder in the disabled message box of a direct or group message when a permission policy denies the user writing to direct and group messages."
+  },
   "create_post.dm_or_gm_remote": {
     "defaultMessage": "Direct Messages and Group Messages with remote users are not supported.",
     "description": "Placeholder in the disabled message box when the DM/GM includes remote (shared channel) users and such messages are not enabled."
@@ -23370,6 +23542,14 @@
   "device_icons.windows": {
     "defaultMessage": "Windows Icon",
     "description": "Accessible name of the Windows device icon shown next to a session in the Active Sessions modal."
+  },
+  "direct_channels.start_denied": {
+    "defaultMessage": "You can't start a conversation with this person.",
+    "description": "Error shown when a permission policy stops the user starting direct and group messages and the people they picked have no conversation with them yet. Shown in the Direct Messages modal after selecting people, and under the hint of the Find Channels switcher after picking a person."
+  },
+  "direct_channels.start_denied_for_users": {
+    "defaultMessage": "You can't start a conversation with these people.",
+    "description": "Error shown in the Direct Messages modal, and under the hint of the Find Channels switcher, when a permission policy rule about the people the user picked, rather than about the user, stops them starting a direct or group message with those people. Other people may still be messaged."
   },
   "discard_changes_modal.leave": {
     "defaultMessage": "Yes, Discard",
@@ -34070,6 +34250,22 @@
   "user_profile.send.dm.no_connection.aria_label": {
     "defaultMessage": "Cannot message {user}. Their server is not directly connected.",
     "description": "Accessible label for the disabled message button in the profile popover when a remote user cannot be messaged; {user} is their username."
+  },
+  "user_profile.send.dm.start_denied": {
+    "defaultMessage": "You can't start new direct messages",
+    "description": "Tooltip on the disabled message or call button for someone the user has no direct message with yet, when a permission policy stops the user starting direct and group messages. Shown in the profile popover and member lists."
+  },
+  "user_profile.send.dm.start_denied_for_user": {
+    "defaultMessage": "You can't start a conversation with this person",
+    "description": "Tooltip on the disabled message or call button for someone the user has no direct message with yet, when a permission policy rule about that person, not the user, stops the conversation. Other people can still be messaged. Shown in the profile popover and member lists."
+  },
+  "user_profile.send.dm.start_denied_for_user.aria_label": {
+    "defaultMessage": "Cannot message {user}. You can't start a conversation with this person.",
+    "description": "Accessible label for the disabled message button in the profile popover when a permission policy rule about that person stops the user starting a conversation with them; {user} is the other person's username."
+  },
+  "user_profile.send.dm.start_denied.aria_label": {
+    "defaultMessage": "Cannot message {user}. You can't start new direct messages.",
+    "description": "Accessible label for the disabled message button in the profile popover when a permission policy stops the user starting direct messages; {user} is the other person's username."
   },
   "user_profile.send.dm.yourself": {
     "defaultMessage": "Send yourself a message",

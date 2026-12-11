@@ -11,8 +11,12 @@ import {WebSocketEvents} from '@mattermost/client';
 import {AlertCircleOutlineIcon, InformationOutlineIcon} from '@mattermost/compass-icons/components';
 import {
     ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS,
+    ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS,
     ACCESS_CONTROL_ACTION_DOWNLOAD_FILE,
+    ACCESS_CONTROL_DM_GM_ACTIONS,
     ACCESS_CONTROL_PERMISSION_ACTIONS,
+    ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION,
+    ACCESS_CONTROL_SYSTEM_RESOURCE_ID,
 } from '@mattermost/types/access_control';
 import type {ChannelBookmarkWithFileInfo, UpdateChannelBookmarkResponse} from '@mattermost/types/channel_bookmarks';
 import type {Channel, ChannelJoinRequest, ChannelMembership} from '@mattermost/types/channels';
@@ -89,7 +93,7 @@ import {
     fetchSystemPropertyValues,
 } from 'mattermost-redux/actions/properties';
 import {getRecap} from 'mattermost-redux/actions/recaps';
-import {invalidateRenderDecisionsForChannel, clearRenderDecisions} from 'mattermost-redux/actions/render_permissions';
+import {invalidateDmGmContextDecisions, invalidateRenderDecisionsForChannel, clearRenderDecisions} from 'mattermost-redux/actions/render_permissions';
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
@@ -132,6 +136,7 @@ import {getGroup} from 'mattermost-redux/selectors/entities/groups';
 import {getPost, getMostRecentPostIdInChannel, getTeamIdFromPost} from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
+import {hasDeniedSessionDecision, hasDmGmContextDecisions, isDmGmReadDenied} from 'mattermost-redux/selectors/entities/render_permissions';
 import {haveISystemPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getScheduledPostTeamId, isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
 import {
@@ -153,6 +158,7 @@ import {reconcileChannelReadAccess, reconcileChannelReadAccessWithJitter} from '
 import {
     getTeamsUsage,
 } from 'actions/cloud';
+import {fetchDmGmAccess} from 'actions/dm_gm_access';
 import {loadCustomEmojisIfNeeded} from 'actions/emoji_actions';
 import {redirectUserToDefaultTeam} from 'actions/global_actions';
 import {sendDesktopNotification} from 'actions/notification_actions';
@@ -314,6 +320,7 @@ export function reconnect() {
         // does that fetch itself and then drops what the server stopped returning, so
         // it stands in for the plain refresh rather than running alongside it.
         dispatch(reconcileChannelReadAccess());
+        dispatch(fetchDmGmAccess());
         if (isScheduledPostsEnabled(state)) {
             dispatch(fetchTeamScheduledPosts(currentTeamId, true, true));
         }
@@ -984,9 +991,16 @@ export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.Permis
             doDispatch(refreshPostsAfterPolicyChange());
         }
 
-        // Only a channel_read_access change can hide or reveal a channel.
-        if (changed(ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS)) {
+        // Only a Read change can hide or reveal a channel, and a DM/GM Read rule about the
+        // members of a conversation hides that one alone.
+        if (changed(ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS)) {
             doDispatch(reconcileChannelReadAccessWithJitter());
+        }
+
+        // DM/GM decisions are the session's own. Besides the broadcast, this event goes to one
+        // session alone, with no action list, when its own attributes flip a DM/GM decision.
+        if (changed(...ACCESS_CONTROL_DM_GM_ACTIONS)) {
+            doDispatch(fetchDmGmAccess({jitter: true}));
         }
     };
 }
@@ -1475,11 +1489,23 @@ function handleUpdateMemberRoleEvent(msg: WebSocketMessages.TeamMemberRoleUpdate
 }
 
 function handleDirectAddedEvent(msg: WebSocketMessages.DirectChannelCreated) {
-    return fetchChannelAndAddToSidebar(msg.broadcast.channel_id);
+    return fetchConversationAndAddToSidebar(msg.broadcast.channel_id);
 }
 
 function handleGroupAddedEvent(msg: WebSocketMessages.GroupChannelCreated) {
-    return fetchChannelAndAddToSidebar(msg.broadcast.channel_id);
+    return fetchConversationAndAddToSidebar(msg.broadcast.channel_id);
+}
+
+// The server drops these events for a Read-denied session; one that raced the denial would
+// bring back a conversation that is meant to stay hidden.
+function fetchConversationAndAddToSidebar(channelId: string): ThunkActionFunc<void> {
+    return (doDispatch, doGetState) => {
+        if (isDmGmReadDenied(doGetState())) {
+            return;
+        }
+
+        doDispatch(fetchChannelAndAddToSidebar(channelId));
+    };
 }
 
 export function handleUserAddedEvent(msg: WebSocketMessages.UserAddedToChannel): ThunkActionFunc<void> {
@@ -2115,6 +2141,7 @@ function handleUserRoleUpdated(msg: WebSocketMessages.UserRoleUpdated) {
                 isPermissionPoliciesEnabled(store.getState())) {
             store.dispatch(clearRenderDecisions());
             store.dispatch(refreshPostsAfterPolicyChange());
+            store.dispatch(fetchDmGmAccess());
         }
 
         if (msg.data.user_id === getCurrentUserId(store.getState()) &&
@@ -2142,9 +2169,14 @@ function handleConfigChanged(msg: WebSocketMessages.ConfigChanged) {
     }
 
     // If the permission-policies feature availability changed, cached render
-    // decisions may no longer be valid; clear them so they are recomputed.
+    // decisions may no longer be valid; clear them so they are recomputed. The session's
+    // decisions go too, and DmGmAccessSync refetches them once the flag is on.
+    // Otherwise a config change can still lift a denial, e.g. by disabling ABAC, including one
+    // cached for particular people while the session's own decisions allow.
     if (currentConfig?.FeatureFlagPermissionPolicies !== newConfig?.FeatureFlagPermissionPolicies) {
-        store.dispatch(clearRenderDecisions());
+        store.dispatch(clearRenderDecisions({includeSessionDecisions: true}));
+    } else if (hasDeniedSessionDecision(state) || hasDmGmContextDecisions(state)) {
+        store.dispatch(fetchDmGmAccess({jitter: true}));
     }
 
     store.dispatch({type: GeneralTypes.CLIENT_CONFIG_RECEIVED, data: newConfig});
@@ -2156,6 +2188,7 @@ function handleLicenseChanged(msg: WebSocketMessages.LicenseChanged) {
     // A license change can flip ABAC availability, so clear cached render
     // decisions; they will be recomputed on demand.
     store.dispatch(clearRenderDecisions());
+    store.dispatch(fetchDmGmAccess({jitter: true}));
 
     // Refresh server limits when license changes since limits may have changed
     dispatch(getServerLimits());
@@ -2699,8 +2732,43 @@ export function handleCustomAttributeValuesUpdated(msg: WebSocketMessages.CPAVal
                 isPermissionPoliciesEnabled(doGetState())) {
             doDispatch(clearRenderDecisions());
             doDispatch(refreshPostsAfterPolicyChange());
+            doDispatch(fetchDmGmAccess());
+            return;
+        }
+
+        // Another person's values feed the decisions cached for conversations with them. Drop only
+        // those, with no request: whoever shows one asks again. The event reaches every client, so
+        // a refetch here would spike during a bulk attribute sync.
+        const contextIds = dmGmContextDecisionIdsWith(doGetState(), msg.data.user_id);
+        if (contextIds.length > 0) {
+            doDispatch(invalidateDmGmContextDecisions(contextIds));
         }
     };
+}
+
+// The decisions cached for particular people or conversations that userId is part of. A group
+// message whose members aren't loaded counts, since it may include them.
+function dmGmContextDecisionIdsWith(state: GlobalState, userId: string): string[] {
+    const forType = state.entities.renderPermissions?.byResource?.[ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION];
+    if (!forType) {
+        return [];
+    }
+
+    return Object.keys(forType).filter((id) => {
+        if (id === ACCESS_CONTROL_SYSTEM_RESOURCE_ID) {
+            return false;
+        }
+        if (id.startsWith('users:')) {
+            return id.slice('users:'.length).split(',').includes(userId);
+        }
+
+        const channel = state.entities.channels.channels[id];
+        if (channel?.type === Constants.DM_CHANNEL) {
+            return channel.name.split('__').includes(userId);
+        }
+        const members = state.entities.users.profilesInChannel[id];
+        return !members || members.has(userId);
+    });
 }
 
 export function handleCustomAttributesCreated(msg: WebSocketMessages.CPAFieldCreated) {
