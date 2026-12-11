@@ -72,6 +72,7 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
     // after a read an absent count is zero, not the notice's stale one.
     const channelCount = result ? (result.target_type_counts?.channel ?? 0) : breaches.channels;
     const postCount = result ? (result.target_type_counts?.post ?? 0) : breaches.posts;
+    const otherCount = result ? Math.max(0, result.total_count - channelCount - postCount) : breaches.others;
     const rows = result?.breaches ?? [];
 
     // Rows the caller can't read are dropped after paging, so a page can come
@@ -182,13 +183,21 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
                     </button>
                 </div>
             )}
-            {!loading && !failed && channelCount === 0 && postCount === 0 && rows.length === 0 && (
+            {!loading && !failed && channelCount === 0 && postCount === 0 && otherCount === 0 && (
                 <div className='ChannelsWithoutValueModal__empty'>
                     <FormattedMessage
                         {...messages.empty}
                         values={{level}}
                     />
                 </div>
+            )}
+            {!loading && !failed && channelCount === 0 && postCount === 0 && otherCount > 0 && (
+                <p data-testid='channelsAboveLevelOthersOnly'>
+                    <FormattedMessage
+                        {...messages.othersOnly}
+                        values={{count: otherCount, level}}
+                    />
+                </p>
             )}
             {!failed && rows.length > 0 && (
                 <table className='ChannelsWithoutValueModal__table'>
@@ -283,6 +292,10 @@ const messages = defineMessages({
     empty: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.empty',
         defaultMessage: 'No channels are above {level} any more. Save again.',
+    },
+    othersOnly: {
+        id: 'admin.global_attributes.applies_to.channels.above_level_modal.others_only',
+        defaultMessage: 'No channels are above {level} any more, but {count, plural, one {# user is} other {# users are}} still above it.',
     },
     hidden: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.hidden',
