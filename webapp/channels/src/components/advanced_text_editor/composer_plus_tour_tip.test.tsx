@@ -14,8 +14,10 @@ describe('ComposerPlusTourTip', () => {
         const {rerender} = renderWithContext(
             <div>
                 <button id='plus-1'>{'Message options'}</button>
+                <div id='menu-1'>{'Menu'}</div>
                 <ComposerPlusTourTip
                     anchorId='plus-1'
+                    menuId='menu-1'
                     formattingBarOpen={false}
                     onDismiss={onDismiss}
                     onOpenMenu={onOpenMenu}
@@ -34,8 +36,10 @@ describe('ComposerPlusTourTip', () => {
         rerender(
             <div>
                 <button id='plus-1'>{'Message options'}</button>
+                <div id='menu-1'>{'Menu'}</div>
                 <ComposerPlusTourTip
                     anchorId='plus-1'
+                    menuId='menu-1'
                     formattingBarOpen={true}
                     onDismiss={onDismiss}
                     onOpenMenu={onOpenMenu}
@@ -53,8 +57,10 @@ describe('ComposerPlusTourTip', () => {
         const {rerender} = renderWithContext(
             <div>
                 <button id='plus-2'>{'Message options'}</button>
+                <div id='menu-2'>{'Menu'}</div>
                 <ComposerPlusTourTip
                     anchorId='plus-2'
+                    menuId='menu-2'
                     formattingBarOpen={false}
                     onDismiss={onDismiss}
                     expandTip={false}
@@ -67,8 +73,10 @@ describe('ComposerPlusTourTip', () => {
         rerender(
             <div>
                 <button id='plus-2'>{'Message options'}</button>
+                <div id='menu-2'>{'Menu'}</div>
                 <ComposerPlusTourTip
                     anchorId='plus-2'
+                    menuId='menu-2'
                     formattingBarOpen={false}
                     onDismiss={onDismiss}
                     expandTip={true}

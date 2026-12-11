@@ -151,6 +151,22 @@ describe('TourTip', () => {
         });
     });
 
+    test('keeps the tip open when floatingReferenceId is provided', async () => {
+        const menu = document.createElement('div');
+        menu.id = 'tour-tip-menu-anchor';
+        document.body.appendChild(menu);
+
+        renderTourTip({
+            show: true,
+            floatingReferenceId: 'tour-tip-menu-anchor',
+            placement: 'right-start',
+            offset: [0, 12],
+        });
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        menu.remove();
+    });
+
     // appearance='inverted' resolves to --sidebar-text, which is dark on Quartz.
     // The tip box is --button-bg, so the link carries its own class and takes
     // --button-fg from the brand colour instead.
