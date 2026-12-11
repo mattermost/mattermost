@@ -10,10 +10,11 @@ type SvgProps = {
 
 const BurnOnReadSVG = (props: SvgProps) => (
     <svg
+
         // Artwork is a 304×137 rect at x=24 in a 352-wide export (tip padding).
         // Crop the viewBox to the art and default to fluid width so it fills the tip body.
-        width={props.width != null ? props.width.toString() : '100%'}
-        height={props.height != null ? props.height.toString() : undefined}
+        width={props.width == null ? '100%' : props.width.toString()}
+        height={props.height == null ? undefined : props.height.toString()}
         viewBox='24 0 304 137'
         fill='none'
         xmlns='http://www.w3.org/2000/svg'

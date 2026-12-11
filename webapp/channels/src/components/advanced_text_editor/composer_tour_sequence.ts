@@ -98,6 +98,7 @@ export function resolveComposerTourSequence(input: ComposerTourPathInput): Compo
         tourSteps,
         currentId: path[step],
         step,
+
         // One tip left to show → standalone CTAs. ATE may keep series chrome
         // after the user has already started a multi-tip path (Previous/Done).
         singleTip: remaining <= 1,

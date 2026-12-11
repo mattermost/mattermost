@@ -748,6 +748,7 @@ const AdvancedTextEditor = ({
         if (!composerTourSequence.currentId) {
             return undefined;
         }
+
         // Standalone whenever a multi-tip series was never started this session.
         const singleTip = !composerTourSeriesActive || composerTourSequence.path.length <= 1;
         return {
