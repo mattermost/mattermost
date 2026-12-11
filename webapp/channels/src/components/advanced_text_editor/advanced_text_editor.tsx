@@ -1287,6 +1287,7 @@ const AdvancedTextEditor = ({
             {showComposerPlusTour && (
                 <ComposerPlusTourTip
                     anchorId={plusButtonId}
+                    menuId={plusMenuId}
                     formattingBarOpen={showFormattingBar}
                     onDismiss={handleComposerPlusTourDismiss}
                     expandTip={composerPlusTourCardOpen}

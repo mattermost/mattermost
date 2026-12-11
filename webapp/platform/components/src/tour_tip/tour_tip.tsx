@@ -14,7 +14,7 @@ import {
     type Placement,
 } from '@floating-ui/react';
 import classNames from 'classnames';
-import React, {useId, useRef, type JSX} from 'react';
+import React, {useCallback, useId, useLayoutEffect, useRef, type JSX} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import {CloseIcon} from '@mattermost/compass-icons/components';
@@ -70,6 +70,10 @@ type Props = {
     placement?: Placement;
     pulsatingDotPlacement?: Omit<Placement, 'auto' | 'auto-end'>;
     pulsatingDotTranslate?: {x: number; y: number};
+
+    // When the tip card is open, position against this element instead of the pulsating dot
+    // (e.g. an open menu the tip should sit beside and point at).
+    floatingReferenceId?: string;
     offset?: [number, number];
     width?: string | number;
     zIndex?: number;
@@ -111,6 +115,7 @@ export const TourTip = ({
     handlePunchOut,
     pulsatingDotTranslate,
     pulsatingDotPlacement,
+    floatingReferenceId,
     nextBtn,
     prevBtn,
     nextTrailingGlyph,
@@ -127,6 +132,7 @@ export const TourTip = ({
     const FIRST_STEP_INDEX = 0;
     const titleId = useId();
     const arrowRef = useRef<SVGSVGElement>(null);
+    const tipButtonNodeRef = useRef<HTMLDivElement | null>(null);
     const {formatMessage} = useIntl();
     const onJump = (event: React.MouseEvent, jumpToStep: number) => {
         handleJump?.(event, jumpToStep);
@@ -136,7 +142,7 @@ export const TourTip = ({
     const backdropPortal = rootPortal ?? document.body;
 
     const {
-        refs: {setReference, setFloating},
+        refs: {setReference, setFloating, setPositionReference},
         floatingStyles,
         context: floatingContext,
         placement: resolvedPlacement,
@@ -157,6 +163,49 @@ export const TourTip = ({
             }),
         ],
     });
+
+    const setTipButtonReference = useCallback((node: HTMLDivElement | null) => {
+        tipButtonNodeRef.current = node;
+        setReference(node);
+    }, [setReference]);
+
+    // Prefer an external anchor (open menu, etc.) once it exists; otherwise keep the pulsating dot.
+    useLayoutEffect(() => {
+        if (!show || !floatingReferenceId) {
+            if (tipButtonNodeRef.current) {
+                setPositionReference(tipButtonNodeRef.current);
+            }
+            return;
+        }
+
+        let cancelled = false;
+        const applyExternalReference = () => {
+            const el = document.getElementById(floatingReferenceId);
+            if (!el || cancelled) {
+                return false;
+            }
+            setPositionReference(el);
+            return true;
+        };
+
+        if (applyExternalReference()) {
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        const intervalId = window.setInterval(() => {
+            if (applyExternalReference()) {
+                window.clearInterval(intervalId);
+            }
+        }, 50);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(intervalId);
+        };
+    }, [show, floatingReferenceId, setPositionReference]);
+
     const {isMounted, styles: transitionStyles} = useTransitionStyles(
         floatingContext,
         TRANSITION_STYLE_PROPS,
@@ -280,7 +329,7 @@ export const TourTip = ({
         <>
             <div
                 id='tipButton'
-                ref={setReference}
+                ref={setTipButtonReference}
                 onClick={handleOpen}
                 className='tour-tip__pulsating-dot-ctr'
                 data-pulsating-dot-placement={pulsatingDotPlacement || 'right'}
