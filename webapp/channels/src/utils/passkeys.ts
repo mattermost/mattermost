@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
-import type {Passkey, PasskeyAssertionCredential, PasskeyLoginOptions, PasskeyRegistrationCredential, PasskeyRegistrationOptions} from '@mattermost/types/passkeys';
+import type {Passkey, PasskeyAssertionCredential, PasskeyCreationOptionsJSON, PasskeyLoginOptions, PasskeyRegistrationCredential, PasskeyRegistrationOptions, PasskeyRequestOptionsJSON} from '@mattermost/types/passkeys';
 
 import {Client4} from 'mattermost-redux/client';
 
@@ -28,7 +28,7 @@ export function base64urlDecode(value: string): ArrayBuffer {
     return Uint8Array.from(binary, (c) => c.charCodeAt(0)).buffer;
 }
 
-export function creationOptionsFromJSON(json: PublicKeyCredentialCreationOptionsJSON): PublicKeyCredentialCreationOptions {
+export function creationOptionsFromJSON(json: PasskeyCreationOptionsJSON): PublicKeyCredentialCreationOptions {
     return {
         ...json,
         challenge: base64urlDecode(json.challenge),
@@ -53,7 +53,7 @@ export function registrationToJSON(credential: PublicKeyCredential): PasskeyRegi
     };
 }
 
-export function requestOptionsFromJSON(json: PublicKeyCredentialRequestOptionsJSON): PublicKeyCredentialRequestOptions {
+export function requestOptionsFromJSON(json: PasskeyRequestOptionsJSON): PublicKeyCredentialRequestOptions {
     return {
         ...json,
         challenge: base64urlDecode(json.challenge),
