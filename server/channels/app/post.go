@@ -169,12 +169,15 @@ func (a *App) deduplicateCreatePost(rctx request.CTX, post *model.Post) (foundPo
 }
 
 // sanitizePostMessage removes the characters model.SanitizeMessageText removes before mentions,
-// hashtags and plugin hooks read the message, and reports whether the message contained nothing else.
+// hashtags and plugin hooks read the message, and reports whether the message contained nothing
+// else apart from whitespace. A post synced from a remote cluster is cleaned but never reported:
+// a remote on an older version still sends such posts, and rejecting them only makes sync retry
+// a post that has no content.
 func sanitizePostMessage(post *model.Post) bool {
 	sanitized := model.SanitizeMessageText(post.Message)
-	onlyRemovedCharacters := post.Message != "" && sanitized == ""
+	onlyRemovedCharacters := sanitized != post.Message && strings.TrimSpace(sanitized) == ""
 	post.Message = sanitized
-	return onlyRemovedCharacters
+	return onlyRemovedCharacters && !post.IsRemote()
 }
 
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {

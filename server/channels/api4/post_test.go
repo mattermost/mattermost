@@ -9545,6 +9545,11 @@ func TestPostMessageObjectReplacementCharacters(t *testing.T) {
 		CheckBadRequestStatus(t, resp)
 		CheckErrorID(t, err, "api.post.object_replacement_characters_only.app_error")
 
+		_, resp, err = client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "\uFFFC \n"})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.post.object_replacement_characters_only.app_error")
+
 		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "original"})
 		require.NoError(t, err)
 
