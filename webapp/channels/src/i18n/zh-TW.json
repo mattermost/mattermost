@@ -7094,7 +7094,6 @@
   "notification.crt": "以 {title} 為題回覆",
   "notification.dm": "私人訊息",
   "notifyAll.question": "使用 <b>@all</b> 或 <b>@channel</b> 時，您即將寄送通知到給至少 <b>{totalMembers} 人</b>。您確定要這麼做嗎？",
-  "notifyAll.questionTimezone": "使用 <b>@all</b> 或 <b>@頻道</b> 時，您即將寄送通知到來自<b>{timezones, number} {timezones, plural, one {個時區} other {個時區}}</b> 共 <b>{totalMembers} 人</b>。您確定要這麼做嗎？",
   "notifyAll.question_groups": "使用 <b>{mentions}</b> 或 <b>{finalMention}</b> 時，您即將寄送通知到給至少 <b>{totalMembers} 人</b>。您確定要這麼做嗎？",
   "notifyAll.question_oneGroup": "使用 <b>{mention}</b> 時，您即將寄送通知給至少 <b>{totalMembers} 人</b>。您確定要這麼做嗎？",
   "notifyAll.question_timezoneGroups": "使用 <b>{mentions}</b> 或 <b>{finalMention}</b> 時，您即將寄送通知到給至少 <b>{timezones, number} {timezones, plural, one {個時區} other {個時區}}</b> 共 <b>{totalMembers} 人</b>。您確定要這麼做嗎？",

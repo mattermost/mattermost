@@ -543,5 +543,20 @@
   "revoke": {
     "target": "отозвать",
     "note": "'Отозвать токены', 'Отозвать сеансы'. Not 'отменить', which reads as the Cancel button (Отмена)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

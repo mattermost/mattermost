@@ -1309,10 +1309,6 @@
     "translation": "@all-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
   },
   {
-    "id": "api.post.disabled_channel",
-    "translation": "@kanaal-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
-  },
-  {
     "id": "api.post.disabled_here",
     "translation": "@here-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
   },

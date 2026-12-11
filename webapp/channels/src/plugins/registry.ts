@@ -1500,11 +1500,10 @@ export default class PluginRegistry {
      * every registration whose matcher returns exactly `true` renders, ordered by plugin id and then registration order.
      *
      * `component` receives {channel, currentTeamName, isCurrentChannel}. A component that throws
-     * is hidden, and only the first error per plugin is logged. The item is also the drag handle
-     * for moving the channel between categories, and drags that start on interactive elements
-     * such as buttons and inputs don't move it. A drag that starts on a link, or on other text,
-     * does, so keep links to clicks. Children of a channel in a collapsed category are
-     * hidden with it unless the channel is the current or an unread channel.
+     * is hidden, and only the first error per plugin is logged. The children sit outside the
+     * channel's drag handle, so interacting with them never starts a drag of the channel.
+     * Children of a channel in a collapsed category are hidden with it unless the channel is the
+     * current or an unread channel.
      *
      * Registrations are cleaned up automatically when the plugin is removed.
      *
@@ -1748,7 +1747,7 @@ export default class PluginRegistry {
      * Matcher throws are caught and treated as no-match. The first registration whose matcher
      * returns exactly `true` wins (alphabetical pluginId, then insertion order).
      *
-     * `component` receives {channel, channelId, teamId, focusedPostId}, where teamId is the current
+     * `component` receives {channel, channelId, teamId, focusedPostId, subpath}, where teamId is the current
      * team's id. Core marks the channel as read when the component mounts and whenever the channel
      * changes, as the post list would, and skips that on a permalink.
      *
@@ -1756,13 +1755,25 @@ export default class PluginRegistry {
      * linked post id as `focusedPostId` and is responsible for showing that post. `focusedPostId`
      * stays set after the post id is removed from the URL, until the user switches channels.
      *
+     * Sub-paths (`/:team/channels/:channel/<subpath>`): pass `handlesSubpaths: true` to receive the
+     * URL remainder as `subpath` (e.g. `'pages/abc123'`), so the plugin can deep link into its view.
+     * At the channel root `subpath` is `''`; it is only `undefined` without `handlesSubpaths`, so a
+     * string value means the server supports sub-paths.
+     * A 26-character id after the channel is always treated as a permalink. Otherwise, core
+     * redirects a sub-path URL to the channel root, but only after the channel has loaded and
+     * plugin loading has finished for the session (including plugins loaded after login, enabled
+     * or upgraded while the app is open), so registering during `initialize` is always in time.
+     * The matcher must return true by then, so don't make it depend on data fetched after
+     * `initialize` resolves; load that state in `initialize` first.
+     *
      * Registrations are cleaned up automatically when the plugin is removed.
      *
      * @returns Auto-generated unique id for this registration, usable with `unregisterComponent`.
      */
-    registerChannelViewComponent = reArg(['matcher', 'component'], ({matcher, component}: {
+    registerChannelViewComponent = reArg(['matcher', 'component', 'handlesSubpaths'], ({matcher, component, handlesSubpaths = false}: {
         matcher: ChannelViewRegistration['matcher'];
         component: ChannelViewRegistration['component'];
+        handlesSubpaths?: ChannelViewRegistration['handlesSubpaths'];
     }) => {
         if (this.isActive()) {
             clearLoggedChannelViewErrors(this.id);
@@ -1773,6 +1784,7 @@ export default class PluginRegistry {
             pluginId: this.id,
             matcher,
             component,
+            handlesSubpaths: handlesSubpaths === true,
         });
         return id;
     });
