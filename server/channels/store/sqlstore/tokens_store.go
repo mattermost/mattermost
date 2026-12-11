@@ -94,9 +94,9 @@ func (s SqlTokenStore) ConsumeOnce(tokenType, tokenStr string) (*model.Token, er
 }
 
 func (s SqlTokenStore) Cleanup(expiryTime int64) {
-	// Ceremony tokens are useless after PasskeyCeremonyExpiryTime and one is saved per login page
-	// view, so they get their own cutoff rather than waiting for expiryTime. The types match the
-	// ones Token.IsExpired gives the ceremony expiry.
+	// Every login page view can save a passkey ceremony token, and each is useless after
+	// PasskeyCeremonyExpiryTime, so these types get that cutoff instead of expiryTime. The types
+	// match the ones Token.IsExpired gives the ceremony expiry.
 	if _, err := s.GetMaster().Exec(
 		"DELETE FROM Tokens WHERE Type <> ? AND (CreateAt < ? OR (Type IN (?, ?) AND CreateAt < ?))",
 		model.TokenTypeCWSAccess,
