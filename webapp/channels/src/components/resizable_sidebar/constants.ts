@@ -31,8 +31,8 @@ export const RHS_MIN_MAX_WIDTH: {[size in SidebarSize]: {min: number; max: numbe
     },
     [SidebarSize.MEDIUM]: {
         min: 304,
-        max: 400,
-        default: 400,
+        max: 304,
+        default: 304,
     },
     [SidebarSize.LARGE]: {
         min: 304,

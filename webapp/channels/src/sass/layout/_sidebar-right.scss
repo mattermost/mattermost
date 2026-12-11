@@ -23,20 +23,13 @@
     &:not(.expanded):not(.resize-disabled) {
         min-width: 400px;
 
-        &.sidebar--right--width-holder {
-            @media screen and (min-width: 901px) and (max-width: 1200px) {
-                min-width: 304px;
-                max-width: 304px;
-            }
-        }
-
         @media screen and (max-width: 400px) {
             min-width: unset;
         }
 
         @media screen and (min-width: 901px) {
             min-width: 304px;
-            max-width: 400px;
+            max-width: 304px;
         }
 
         @media screen and (min-width: 1201px) {
