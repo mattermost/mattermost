@@ -24,9 +24,13 @@ export const CORE = 'mattermost:';
 // The surfaces of the project whose catalogs hold its labels.
 const labelSurfaces = () => (PROJECT.core ? ['webapp'] : Object.keys(SURFACES).filter((s) => formatOf(s) === 'icu'));
 
+// A label's key. Two surfaces can share a key, as hashed ids do, and translate
+// it apart, so where there are several each key names its surface.
+const labelKey = (surface, k) => (labelSurfaces().length > 1 ? `${surface}:${k}` : k);
+
 /** The answers a run gives for the label surfaces, as one {key: translation}. */
 export function labelAnswers(payload) {
-    return Object.assign({}, ...labelSurfaces().map((s) => (payload?.[s] && typeof payload[s] === 'object' ? payload[s] : {})));
+    return Object.fromEntries(labelSurfaces().flatMap((s) => Object.entries(payload?.[s] && typeof payload[s] === 'object' ? payload[s] : {}).map(([k, v]) => [labelKey(s, k), v])));
 }
 
 // The monorepo's webapp catalogs, read from the checkout the scripts run from,
@@ -64,7 +68,7 @@ function labelSources(tree) {
     const out = new Map();
     for (const surface of labelSurfaces()) {
         for (const [k, {english}] of readSource(tree, surface)) {
-            out.set(k, english);
+            out.set(labelKey(surface, k), english);
         }
     }
     const core = coreWebappCatalogs();
@@ -88,7 +92,7 @@ function labelCatalog(tree, locale) {
     for (const surface of labelSurfaces()) {
         const text = tree.read(catalogPath(surface, locale));
         for (const [k, v] of text === null ? [] : parseCatalog(text, surface).map) {
-            out.set(k, v);
+            out.set(labelKey(surface, k), v);
         }
     }
     return out;
@@ -278,7 +282,8 @@ export class Labels {
         }
     }
 
-    // [[translation, [key, ...]], ...] for keys, the most used first.
+    // [[translation, [key, ...]], ...] for keys: the project's own labels
+    // first, then the most used.
     translations(keys) {
         const byText = new Map();
         for (const k of keys) {
@@ -287,13 +292,14 @@ export class Labels {
                 byText.set(value.trim(), [...(byText.get(value.trim()) || []), k]);
             }
         }
-        return [...byText].sort((a, b) => b[1].length - a[1].length);
+        const core = ([, ks]) => ks.every((k) => k.startsWith(CORE));
+        return [...byText].sort((a, b) => core(a) - core(b) || b[1].length - a[1].length);
     }
 
     /**
      * The steps of english's paths the locale has labels for, as {step,
      * labels: {key: translation}}: one key for each distinct translation, the
-     * most used first.
+     * project's own first, then the most used.
      */
     of(english) {
         return pathSteps(english, this.index).

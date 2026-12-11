@@ -77,6 +77,16 @@ describe('a project other than the monorepo', () => {
         assert.ok(slice.app.Ij56Kl.terms.some((t) => t.term === 'noise suppression' && t.target === 'støydemping'));
     });
 
+    test('finds the run from its work directory whatever order the options come in', () => {
+        const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'find_empty_descriptions.mjs');
+        const earlier = path.join(workdir, 'earlier.json');
+        fs.writeFileSync(earlier, JSON.stringify({app: {}}));
+        const r = spawnSync(process.execPath, [script, '--suggest', earlier, workdir], {cwd: os.tmpdir(), encoding: 'utf8'});
+        assert.equal(r.status, 0, r.stderr);
+        assert.ok(JSON.parse(fs.readFileSync(path.join(workdir, 'undescribed.json'), 'utf8')).app);
+        fs.rmSync(earlier);
+    });
+
     test('validates from anywhere, and finalizes into the file the locale is named by', () => {
         const answer = (locale, body) => {
             const file = path.join(workdir, 'translations', locale, 'all.json');
@@ -129,6 +139,39 @@ describe('a project other than the monorepo', () => {
         const bad = paths.run('validate_locale.mjs', dir, answer('Aktiviere sie unter Optionen > Geräuschfilter, oder bitte einen Admin, sie unter Systemkonsole > Plugins zu aktivieren.'));
         assert.notEqual(bad.status, 0);
         assert.match(bad.stdout + bad.stderr, /"Settings" uses none of this locale's labels/);
+
+        fs.rmSync(paths.root, {recursive: true, force: true});
+        fs.rmSync(dir, {recursive: true, force: true});
+    });
+
+    test('hints a path with the project\'s own label first, and keeps each surface\'s translation of a shared key', () => {
+        const paths = makeRepo();
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-project-paths-'));
+        writeConfig(paths.root, {upstream: 'origin/main', surfaces: {app: {dir: 'i18n', format: 'icu'}, standalone: {dir: 'standalone/i18n', format: 'icu'}}, checks: []});
+        const english = {
+            Qr12St: ['Settings', 'Title of the settings window'],
+            Uv34Wx: ['Noise suppression', 'Setting that filters background noise from the microphone'],
+            Yz56Ab: ['Turn it on in Settings > Noise suppression.', 'Hint shown when noise suppression is off'],
+        };
+        paths.write('i18n/en.json', source(english));
+        paths.write('i18n/de.json', json({Qr12St: 'Optionen', Uv34Wx: 'Rauschunterdrückung'}));
+        paths.write('standalone/i18n/en.json', source({Qr12St: english.Qr12St}));
+        paths.write('standalone/i18n/de.json', json({Qr12St: 'Konfiguration'}));
+        paths.write('i18n/baseline.json', '{}\n');
+        const start = paths.commit('project');
+
+        const r = paths.run('plan_translations.mjs', dir, '--base', start);
+        assert.equal(r.status, 0, r.stderr);
+        const {labels} = JSON.parse(fs.readFileSync(path.join(dir, 'remaining/de/01.json'), 'utf8')).app.Yz56Ab;
+        const [first, second, ...rest] = Object.entries(labels.Settings);
+        assert.deepEqual([first, second].sort(), [['app:Qr12St', 'Optionen'], ['standalone:Qr12St', 'Konfiguration']]);
+        assert.ok(rest.length && rest.every(([k]) => k.startsWith('mattermost:')));
+
+        const file = path.join(dir, 'translations', 'de', 'all.json');
+        fs.mkdirSync(path.dirname(file), {recursive: true});
+        fs.writeFileSync(file, JSON.stringify({app: {Yz56Ab: 'Aktiviere sie unter Optionen > Rauschunterdrückung.'}}));
+        const v = paths.run('validate_locale.mjs', dir, file);
+        assert.equal(v.status, 0, v.stdout + v.stderr);
 
         fs.rmSync(paths.root, {recursive: true, force: true});
         fs.rmSync(dir, {recursive: true, force: true});

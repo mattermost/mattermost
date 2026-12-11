@@ -40,7 +40,9 @@ for (let i = 2; i < args.length; i++) {
     }
 }
 
-const workdir = args.slice(2).find((arg) => !arg.startsWith('-'));
+// The run's work directory is the argument holding a plan, wherever the
+// script's options put it: never an option's value, such as --suggest's file.
+const workdir = args.slice(2).find((arg) => !arg.startsWith('-') && fs.existsSync(path.join(arg, 'plan.json')));
 if (workdir && !process.env.I18N_ROOT) {
     try {
         const {root} = JSON.parse(fs.readFileSync(path.join(workdir, 'plan.json'), 'utf8'));
@@ -48,6 +50,6 @@ if (workdir && !process.env.I18N_ROOT) {
             process.env.I18N_ROOT = root;
         }
     } catch {
-        // No plan yet: the project is the current directory.
+        // An unreadable plan: the project is the current directory.
     }
 }

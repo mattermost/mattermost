@@ -204,13 +204,14 @@ Display > Rich text editing". For each step it gives the locale's translations
 of the webapp labels with that English, such as `user.settings.modal.display`
 for "Display". In another project, such as the desktop app or a plugin, they
 are its own labels first, then the webapp's, whose keys start with
-`mattermost:`. The path only works if each step reads as the label the user
-sees, so use one of them, inflected if the sentence needs it, rather than
-translating the step afresh. Where a step's English is several labels, pick
-the one the description or the rest of the path points to. If the label itself
-is wrong, such as a verb where the tab names a noun, write the path with the
-right word, acknowledge the `ui-path` finding, and report the label in a
-`catalog` note.
+`mattermost:`; where the project has several surfaces, its own keys start with
+their surface's name, such as `standalone:`. The path only works if each step
+reads as the label the user sees, so use one of them, inflected if the
+sentence needs it, rather than translating the step afresh. Where a step's
+English is several labels, pick the one the description or the rest of the
+path points to. If the label itself is wrong, such as a verb where the tab
+names a noun, write the path with the right word, acknowledge the `ui-path`
+finding, and report the label in a `catalog` note.
 
 The answers go in `translations/<locale>/`, one file per slice, named by the
 slice, so several translators can work on one locale side by side. Each file

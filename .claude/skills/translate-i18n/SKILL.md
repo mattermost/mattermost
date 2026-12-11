@@ -90,9 +90,10 @@ description, and always writes it. If it is empty, write `{}` to
 > disambiguates it (noun or verb, title or body, admin or end user, whether a
 > quoted name is localized). Do not restate the English. Where a key carries a
 > `suggested` description, use it unless the string has moved somewhere it no
-> longer fits. Return `{"webapp": {"<key>": "<description>"}, "server":
-> {"<id>": "<description>"}}`. Change no file. Report any defect in the English
-> you notice (typo, wrong preposition, hardcoded value) separately.
+> longer fits. Return the descriptions under the surfaces your keys are listed
+> under, `{"<surface>": {"<key>": "<description>"}}`: `webapp` and `server`
+> here, `app` for the desktop app. Change no file. Report any defect in the
+> English you notice (typo, wrong preposition, hardcoded value) separately.
 
 Merge their answers into `$RUN/descriptions.json`, then:
 
