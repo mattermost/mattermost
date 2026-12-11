@@ -401,6 +401,58 @@ func TestSearchGlobalAttributeListingAppliesTo(t *testing.T) {
 	})
 }
 
+func TestSearchGlobalAttributeListingSystemResource(t *testing.T) {
+	mainHelper.Parallel(t)
+	setup := func(t *testing.T, bounds, permissionsV3 bool) *listingEnv {
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelAttributes = true
+			cfg.FeatureFlags.PostAttributes = true
+			cfg.FeatureFlags.ClassificationMarkings = true
+			cfg.FeatureFlags.PropertyFieldBounds = bounds
+			cfg.FeatureFlags.PropertyFieldPermissionsV3 = permissionsV3
+		}).InitBasic(t)
+		setListingLicense(t, th, model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		return newListingEnv(t, th)
+	}
+
+	// seed creates a template linked to a system field and a user field, the
+	// system field first so that order of creation can't explain the result.
+	seed := func(env *listingEnv) (template, system *model.PropertyField) {
+		template = env.template(env.name("sys"))
+		system = env.linked(template, model.PropertyFieldObjectTypeSystem, env.name("sys_s"))
+		env.linked(template, model.PropertyFieldObjectTypeUser, env.name("sys_u"))
+		return template, system
+	}
+
+	t.Run("with both flags on, a template lists system first", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		env := setup(t, true, true)
+		template, system := seed(env)
+
+		listing := env.mustSearch()
+		assert.Equal(t, []string{"system", "user"}, env.row(listing, template.Name).AppliesTo)
+		assert.NotContains(t, listingRowNames(listing), system.Name)
+
+		assert.Contains(t, listingRowNames(env.mustSearch(withResourceType("user"))), template.Name)
+		assert.NotContains(t, listingRowNames(env.mustSearch(withResourceType("channel"))), template.Name)
+	})
+
+	for name, flags := range map[string][2]bool{
+		"with PropertyFieldBounds off":        {false, true},
+		"with PropertyFieldPermissionsV3 off": {true, false},
+	} {
+		t.Run(name+", system is not listed", func(t *testing.T) {
+			mainHelper.Parallel(t)
+			env := setup(t, flags[0], flags[1])
+			template, system := seed(env)
+
+			listing := env.mustSearch()
+			assert.Equal(t, []string{"user"}, env.row(listing, template.Name).AppliesTo)
+			assert.NotContains(t, listingRowNames(listing), system.Name)
+		})
+	}
+}
+
 func TestSearchGlobalAttributeListingOwners(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupListingHelperAllFlags(t)
