@@ -14780,7 +14780,7 @@
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
     "translation": "We received a response from the Identity Provider that was not issued for this Mattermost instance. Please contact your System Administrator.",
-    "description": "SAML login error shown to end [REDACTED]s on the login error page when the audience in the Identity Provider response does not match this Mattermost server's Service Provider Identifier, Site URL, or Service Provider Login URL."
+    "description": "SAML login error shown to end users on the login error page when the audience in the Identity Provider response does not match this Mattermost server's Service Provider Identifier, Site URL, or Service Provider Login URL."
   },
   {
     "id": "ent.saml.do_login.invalid_signature.app_error",
