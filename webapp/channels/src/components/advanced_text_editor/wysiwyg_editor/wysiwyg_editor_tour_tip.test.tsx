@@ -35,7 +35,7 @@ describe('WysiwygEditorTourTip', () => {
 
     it('should render nothing once the tip has been seen', () => {
         const {container} = renderWithContext(
-            <WysiwygEditorTourTip anchorId='plus-1'/>,
+            <WysiwygEditorTourTip anchorId='post_textbox'/>,
             makeState({
                 [getPreferenceKey(WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, currentUserId)]: {
                     category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE,
@@ -50,7 +50,7 @@ describe('WysiwygEditorTourTip', () => {
     });
 
     it('should enable the rich text editor and mark the tip seen on Try now', async () => {
-        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='plus-1'/>, makeState());
+        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='post_textbox'/>, makeState());
 
         await openTip(container);
         await userEvent.click(screen.getByRole('button', {name: 'Try now'}));
@@ -62,7 +62,7 @@ describe('WysiwygEditorTourTip', () => {
     });
 
     it('should only mark the tip seen on Dismiss', async () => {
-        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='plus-1'/>, makeState());
+        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='post_textbox'/>, makeState());
 
         await openTip(container);
         await userEvent.click(screen.getByRole('button', {name: 'Dismiss'}));
@@ -75,7 +75,7 @@ describe('WysiwygEditorTourTip', () => {
     it('shows Done on the last series step and only marks the tip seen', async () => {
         renderWithContext(
             <WysiwygEditorTourTip
-                anchorId='plus-1'
+                anchorId='post_textbox'
                 series={{
                     tourSteps: {plus: 0, wysiwyg: 1, FINISHED: 999},
                     step: 1,
@@ -100,7 +100,7 @@ describe('WysiwygEditorTourTip', () => {
         const onAdvance = jest.fn();
         renderWithContext(
             <WysiwygEditorTourTip
-                anchorId='plus-1'
+                anchorId='post_textbox'
                 series={{
                     tourSteps: {plus: 0, wysiwyg: 1, burn: 2, FINISHED: 999},
                     step: 1,

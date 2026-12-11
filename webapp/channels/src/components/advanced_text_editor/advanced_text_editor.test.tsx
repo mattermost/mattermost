@@ -605,10 +605,10 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             },
         });
 
-        it('should show on the plus button in the channel composer for markdown users', () => {
-            renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
+        it('should show on the message box in the channel composer for markdown users', () => {
+            const {container} = renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
 
-            expect(screen.getByTestId('composer-plus')).toContainElement(screen.getByTestId('wysiwyg-editor-tour'));
+            expect(container.querySelector('.AdvancedTextEditor__message')).toContainElement(screen.getByTestId('wysiwyg-editor-tour'));
         });
 
         it('should wait until the plus button tour has been seen', () => {
