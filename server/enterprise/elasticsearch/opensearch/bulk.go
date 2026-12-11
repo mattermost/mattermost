@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"net/http"
 	"sync"
 	"time"
 
@@ -178,16 +179,48 @@ func (r *Bulk) _flush() error {
 	ctx, cancel := context.WithTimeout(context.Background(), r.reqTimeout)
 	defer cancel()
 
-	_, err := r.client.Bulk(ctx, opensearchapi.BulkReq{
+	resp, err := r.client.Bulk(ctx, opensearchapi.BulkReq{
 		Body: bytes.NewReader(r.buf.Bytes()),
 	})
 	if err != nil {
+		status := bulkResponseStatus(resp)
+		if common.IsTransientStatus(status) {
+			return err
+		}
+
+		// Resending a permanently rejected request fails the same way and
+		// grows the buffer with every new op, so drop it.
+		r.logRejectedRequest(status, err)
+		r.buf = &bytes.Buffer{}
+		r.pendingRequests = 0
 		return err
 	}
 	r.buf.Reset()
 	r.pendingRequests = 0
 
 	return nil
+}
+
+func (r *Bulk) logRejectedRequest(status int, err error) {
+	fields := []mlog.Field{
+		mlog.Int("status", status),
+		mlog.Int("request_bytes", r.buf.Len()),
+		mlog.Int("pending_requests", r.pendingRequests),
+		mlog.Err(err),
+	}
+	if status == http.StatusRequestEntityTooLarge {
+		r.logger.Error("Search backend rejected a bulk request larger than its HTTP request size limit (http.max_content_length, or the instance type's network limit on Amazon OpenSearch Service). Its documents were not indexed.", fields...)
+		return
+	}
+	r.logger.Error("Search backend rejected a bulk request. Its documents were not indexed.", fields...)
+}
+
+// bulkResponseStatus returns 0 when no response was received.
+func bulkResponseStatus(resp *opensearchapi.BulkResp) int {
+	if resp == nil || resp.Inspect().Response == nil {
+		return 0
+	}
+	return resp.Inspect().Response.StatusCode
 }
 
 func (r *Bulk) Flush() error {

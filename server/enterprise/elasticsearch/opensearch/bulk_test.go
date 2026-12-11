@@ -5,6 +5,7 @@ package opensearch
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -492,6 +493,110 @@ func TestStopShutsDownPeriodicFlusher(t *testing.T) {
 			}
 			require.Equal(t, tt.pendingRequests, bulk.pendingRequests)
 			assertFlusherStopped(t, bulk)
+		})
+	}
+}
+
+func TestFlushFailureHandling(t *testing.T) {
+	tests := []struct {
+		name        string
+		status      int
+		body        string
+		dropConn    bool
+		wantDiscard bool
+		wantLog     string
+	}{
+		{
+			name:        "request too large is discarded",
+			status:      http.StatusRequestEntityTooLarge,
+			body:        `{"Message":"Request size exceeded 10485760 bytes"}`,
+			wantDiscard: true,
+			wantLog:     "larger than its HTTP request size limit",
+		},
+		{
+			name:        "bad request is discarded",
+			status:      http.StatusBadRequest,
+			body:        `{"error":{"type":"parse_exception","reason":"bad bulk body"},"status":400}`,
+			wantDiscard: true,
+			wantLog:     "Search backend rejected a bulk request. Its documents were not indexed.",
+		},
+		{
+			name:   "too many requests is kept for retry",
+			status: http.StatusTooManyRequests,
+			body:   `{"error":{"type":"es_rejected_execution_exception","reason":"busy"},"status":429}`,
+		},
+		{
+			name:   "server error is kept for retry",
+			status: http.StatusServiceUnavailable,
+			body:   `{"error":{"type":"unavailable","reason":"try later"},"status":503}`,
+		},
+		{
+			name:     "connection failure is kept for retry",
+			dropConn: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var (
+				mu     sync.Mutex
+				bodies []string
+			)
+			bulk := setupBulkClientWithHandler(t, 0, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, err := io.ReadAll(r.Body)
+				require.NoError(t, err)
+				mu.Lock()
+				bodies = append(bodies, string(body))
+				first := len(bodies) == 1
+				mu.Unlock()
+
+				if first && tt.dropConn {
+					conn, _, err := w.(http.Hijacker).Hijack()
+					require.NoError(t, err)
+					require.NoError(t, conn.Close())
+					return
+				}
+
+				w.Header().Set("Content-Type", "application/json")
+				if first {
+					w.WriteHeader(tt.status)
+					_, _ = w.Write([]byte(tt.body))
+					return
+				}
+				_, _ = w.Write([]byte(`{"errors":false,"items":[]}`))
+			}))
+			var logBuf mlog.Buffer
+			require.NoError(t, mlog.AddWriterTarget(bulk.logger.(*mlog.Logger), &logBuf, true, mlog.LvlError))
+
+			rejected := createTestPost(t, "rejected")
+			require.NoError(t, bulk.IndexOp(&types.IndexOperation{Index_: new("testindex"), Id_: new(rejected.Id)}, rejected))
+			require.Error(t, bulk.Flush())
+			require.NoError(t, bulk.logger.Flush())
+
+			if tt.wantDiscard {
+				require.Zero(t, bulk.buf.Cap(), "the rejected payload's memory should be released")
+				require.Zero(t, bulk.pendingRequests)
+				require.Contains(t, logBuf.String(), tt.wantLog)
+				require.Contains(t, logBuf.String(), fmt.Sprintf(`"status":%d`, tt.status))
+				require.Contains(t, logBuf.String(), `"pending_requests":1`)
+			} else {
+				require.Equal(t, 1, bulk.pendingRequests)
+				require.Empty(t, logBuf.String())
+			}
+
+			next := createTestPost(t, "next")
+			require.NoError(t, bulk.IndexOp(&types.IndexOperation{Index_: new("testindex"), Id_: new(next.Id)}, next))
+			require.NoError(t, bulk.Flush())
+
+			require.Len(t, bodies, 2)
+			require.Contains(t, bodies[1], next.Id)
+			if tt.wantDiscard {
+				require.NotContains(t, bodies[1], rejected.Id)
+			} else {
+				require.Contains(t, bodies[1], rejected.Id)
+			}
+			require.Zero(t, bulk.buf.Len())
+			require.Zero(t, bulk.pendingRequests)
 		})
 	}
 }
