@@ -632,6 +632,11 @@ func TestSessionStoreFailures(t *testing.T) {
 		"ending every session when OAuth access data can't be removed": {
 			oauth:  &faultOAuthStore{removeAllAccessDataErr: assert.AnError},
 			call:   func() *model.AppError { return th.App.RevokeSessionsFromAllUsers(th.Context) },
+			wantId: "app.oauth.remove_access_data.app_error",
+		},
+		"ending every session when sessions can't be removed": {
+			faults: &faultSessionStore{removeAllErr: assert.AnError},
+			call:   func() *model.AppError { return th.App.RevokeSessionsFromAllUsers(th.Context) },
 			wantId: "app.session.remove_all_sessions_for_team.app_error",
 		},
 		"ending other sessions on an empty device": {
