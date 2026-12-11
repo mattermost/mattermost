@@ -1,14 +1,20 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
+
+import type {CloudState} from '@mattermost/types/cloud';
 import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
 
+import {Client4} from 'mattermost-redux/client';
 import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
 
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 import {LicenseSkus} from 'utils/constants';
 
 import AdminDefinition from './admin_definition';
-import type {AdminDefinitionSetting, Check, ConsoleAccess} from './types';
+import SchemaAdminSettings from './schema_admin_settings';
+import type {AdminDefinitionSetting, AdminDefinitionSubSectionSchema, Check, ConsoleAccess} from './types';
 
 const passkeys = AdminDefinition.authentication.subsections.passkeys;
 
@@ -55,6 +61,54 @@ describe('AdminDefinition - Passkeys', () => {
         const s = setting(key);
         expect(isDisabled(s, access(true, false))).toBe(true);
         expect(isDisabled(s, access(true, true))).toBe(false);
+    });
+});
+
+describe('Passkeys page - coverage panel', () => {
+    beforeEach(() => {
+        jest.spyOn(Client4, 'getPasskeyCoverage').mockResolvedValue({users: 1234, users_without_passkey: 56});
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    const renderPage = (roles: string) => renderWithContext(
+        <SchemaAdminSettings
+            cloud={{} as CloudState}
+            config={{
+                FeatureFlags: {Passkeys: true},
+                ServiceSettings: {EnablePasskeyEnrollment: false, EnablePasskeyLogin: false},
+            } as unknown as Partial<AdminConfig>}
+            environmentConfig={{}}
+            consoleAccess={access(true, true)}
+            editRole={jest.fn()}
+            enterpriseReady={false}
+            isCurrentUserSystemAdmin={false}
+            isDisabled={false}
+            license={{}}
+            roles={{}}
+            setNavigationBlocked={jest.fn()}
+            schema={passkeys.schema as AdminDefinitionSubSectionSchema}
+            patchConfig={jest.fn()}
+        />,
+        {entities: {users: {currentUserId: 'u1', profiles: {u1: {id: 'u1', roles}}}}},
+    );
+
+    test('is hidden, label and help text included, from a console admin who is not a system admin', () => {
+        renderPage('system_user_manager system_user');
+
+        expect(screen.queryByText('Passkey coverage:')).not.toBeInTheDocument();
+        expect(screen.queryByText(/The export lists every such user/)).not.toBeInTheDocument();
+        expect(Client4.getPasskeyCoverage).not.toHaveBeenCalled();
+    });
+
+    test('is shown to a system admin whatever the enrollment and login settings are', async () => {
+        renderPage('system_admin system_user');
+
+        expect(screen.getByText('Passkey coverage:')).toBeInTheDocument();
+        expect(screen.getByText(/The export lists every such user/)).toBeInTheDocument();
+        expect(await screen.findByText("56 of 1,234 active users haven't added a passkey.")).toBeInTheDocument();
     });
 });
 

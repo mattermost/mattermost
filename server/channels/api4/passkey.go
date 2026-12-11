@@ -27,7 +27,10 @@ func (api *API) InitPasskey() {
 	api.BaseRoutes.Users.Handle("/login/passkey/begin", api.RateLimitedHandler(api.APIHandler(beginPasskeyLogin), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/passkey/finish", api.RateLimitedHandler(api.APIHandler(finishPasskeyLogin), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/sessions/revoke/passkey", api.APISessionRequired(revokePasskeySessions)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/passkeys/coverage", api.APISessionRequired(getPasskeyCoverage)).Methods(http.MethodGet)
+	api.BaseRoutes.Users.Handle("/passkeys/coverage/export", api.APISessionRequired(startPasskeyCoverageExport)).Methods(http.MethodPost)
 	api.BaseRoutes.User.Handle("/passkeys/{passkey_id:[A-Za-z0-9]+}", api.APISessionRequired(deletePasskey)).Methods(http.MethodDelete)
+	api.BaseRoutes.User.Handle("/passkeys/{passkey_id:[A-Za-z0-9]+}", api.APISessionRequired(renamePasskey)).Methods(http.MethodPatch)
 }
 
 // requirePasskeys sets c.Err and returns false unless the caller is the user in the URL and
@@ -121,9 +124,9 @@ func beginPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	options, appErr := c.App.BeginPasskeyLogin(c.AppContext)
-	if appErr != nil {
-		c.Err = appErr
+	options, err := c.App.BeginPasskeyLogin(c.AppContext)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -153,29 +156,36 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, appErr := c.App.FinishPasskeyLogin(c.AppContext, finish.CeremonyId, finish.Credential)
-	if appErr != nil {
+	user, passkey, err := c.App.FinishPasskeyLogin(c.AppContext, finish.CeremonyId, finish.Credential)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	if appErr := checkUserMaySignIn(c, user); appErr != nil {
 		c.Err = appErr
 		return
 	}
 
-	if appErr = checkUserMaySignIn(c, user); appErr != nil {
-		c.Err = appErr
-		return
-	}
-
-	var session *model.Session
-	session, appErr = c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
+	session, appErr := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsMobile:    utils.IsMobileRequest(r),
 		IsOAuthUser: user.IsOAuthUser(),
 		IsSaml:      user.IsSAMLUser(),
 		IsPasskey:   true,
+		PasskeyId:   passkey.Id,
 	})
 	if appErr != nil {
 		c.Err = appErr
 		return
 	}
 	c.AppContext = c.AppContext.WithSession(session)
+
+	// DoLogin has already put the token on the response; take it back if the passkey is gone.
+	if err = c.App.ConfirmPasskeySession(c.AppContext, session, passkey); err != nil {
+		w.Header().Del(model.HeaderToken)
+		c.Err = model.AsAppError(err)
+		return
+	}
 
 	if r.Header.Get(model.HeaderRequestedWith) == model.HeaderRequestedWithXML {
 		c.App.AttachSessionCookies(c.AppContext, w, r)
@@ -205,9 +215,9 @@ func beginPasskeyRegistration(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	options, appErr := c.App.BeginPasskeyRegistration(c.AppContext, c.AppContext.Session())
-	if appErr != nil {
-		c.Err = appErr
+	options, err := c.App.BeginPasskeyRegistration(c.AppContext, c.AppContext.Session())
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -226,8 +236,8 @@ func finishPasskeyRegistration(c *Context, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	passkey, appErr := c.App.FinishPasskeyRegistration(c.AppContext, c.AppContext.Session(), finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
-	writePasskeyRegistered(c, w, passkey, appErr)
+	passkey, err := c.App.FinishPasskeyRegistration(c.AppContext, c.AppContext.Session(), finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
+	writePasskeyRegistered(c, w, passkey, err)
 }
 
 // decodePasskeyRegistrationFinish reads and validates the finish body, returning nil with c.Err set
@@ -264,9 +274,9 @@ func decodePasskeyEnrollmentTicket(c *Context, r *http.Request) string {
 	return body.Ticket
 }
 
-func writePasskeyRegistered(c *Context, w http.ResponseWriter, passkey *model.Passkey, appErr *model.AppError) {
-	if appErr != nil {
-		c.Err = appErr
+func writePasskeyRegistered(c *Context, w http.ResponseWriter, passkey *model.Passkey, err error) {
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -289,9 +299,9 @@ func beginPasskeyRegistrationWithTicket(c *Context, w http.ResponseWriter, r *ht
 		return
 	}
 
-	options, appErr := c.App.BeginPasskeyRegistrationWithTicket(c.AppContext, ticket)
-	if appErr != nil {
-		c.Err = appErr
+	options, err := c.App.BeginPasskeyRegistrationWithTicket(c.AppContext, ticket)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -310,8 +320,8 @@ func finishPasskeyRegistrationWithTicket(c *Context, w http.ResponseWriter, r *h
 		return
 	}
 
-	passkey, appErr := c.App.FinishPasskeyRegistrationWithTicket(c.AppContext, finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
-	writePasskeyRegistered(c, w, passkey, appErr)
+	passkey, err := c.App.FinishPasskeyRegistrationWithTicket(c.AppContext, finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
+	writePasskeyRegistered(c, w, passkey, err)
 }
 
 // beginPasskeyVerificationWithTicket and finishPasskeyVerificationWithTicket check that the device holds
@@ -326,9 +336,9 @@ func beginPasskeyVerificationWithTicket(c *Context, w http.ResponseWriter, r *ht
 		return
 	}
 
-	options, appErr := c.App.BeginPasskeyVerificationWithTicket(c.AppContext, ticket)
-	if appErr != nil {
-		c.Err = appErr
+	options, err := c.App.BeginPasskeyVerificationWithTicket(c.AppContext, ticket)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -356,12 +366,15 @@ func finishPasskeyVerificationWithTicket(c *Context, w http.ResponseWriter, r *h
 		return
 	}
 
-	if appErr := c.App.FinishPasskeyVerificationWithTicket(c.AppContext, finish.CeremonyId, finish.Credential); appErr != nil {
-		c.Err = appErr
+	userID, err := c.App.FinishPasskeyVerificationWithTicket(c.AppContext, finish.CeremonyId, finish.Credential)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
-	ReturnStatusOK(w)
+	if err := json.NewEncoder(w).Encode(model.PasskeyVerification{UserId: userID}); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
 }
 
 // createPasskeyEnrollmentTicket hands the app the request's own session: the ticket borrows that
@@ -371,9 +384,9 @@ func createPasskeyEnrollmentTicket(c *Context, w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	ticket, appErr := c.App.CreatePasskeyEnrollmentTicket(c.AppContext, c.AppContext.Session())
-	if appErr != nil {
-		c.Err = appErr
+	ticket, err := c.App.CreatePasskeyEnrollmentTicket(c.AppContext, c.AppContext.Session())
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -388,9 +401,9 @@ func getPasskeys(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	passkeys, appErr := c.App.GetPasskeysForUser(c.Params.UserId)
-	if appErr != nil {
-		c.Err = appErr
+	passkeys, err := c.App.GetPasskeysForUser(c.Params.UserId)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -410,37 +423,119 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if appErr := c.App.DeletePasskey(c.Params.UserId, passkeyID); appErr != nil {
-		c.Err = appErr
+	if err := c.App.DeletePasskey(c.AppContext, c.Params.UserId, passkeyID); err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
 	web.ReturnStatusOK(w)
 }
 
-// revokePasskeySessions checks the permission before the flag and license so a non-admin learns
-// nothing about them. It ignores the login and enrollment settings: the moment an admin needs it is
-// right after turning passkey sign-in off, when sessions started while it was on still exist.
+// renamePasskey is allowed from a passkey session, like delete: a name adds no way to log in.
+func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !requirePasskeys(c) {
+		return
+	}
+
+	passkeyID := mux.Vars(r)["passkey_id"]
+	if !model.IsValidId(passkeyID) {
+		c.SetInvalidURLParam("passkey_id")
+		return
+	}
+
+	var patch model.PasskeyPatch
+	if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
+		c.SetInvalidParamWithErr("passkey", err)
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventRenamePasskey, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
+
+	old, renamed, err := c.App.RenamePasskey(c.Params.UserId, passkeyID, patch.Name)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	auditRec.AddEventPriorState(old)
+	auditRec.AddEventResultState(renamed)
+	auditRec.Success()
+
+	if err := json.NewEncoder(w).Encode(renamed); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+// revokePasskeySessions ignores the flag, license and the login and enrollment settings: the moment
+// an admin needs it is right after turning passkey sign-in off, or after the license lapses, when
+// sessions started while it was on still exist.
 func revokePasskeySessions(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
 
-	if !requirePasskeyFlagAndLicense(c) {
-		return
-	}
-
 	auditRec := c.MakeAuditRecord(model.AuditEventRevokePasskeySessions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 
-	if appErr := c.App.RevokePasskeySessions(c.AppContext); appErr != nil {
-		c.Err = appErr
+	if err := c.App.RevokePasskeySessions(c.AppContext); err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
 	auditRec.Success()
 	c.LogAudit("")
 
+	ReturnStatusOK(w)
+}
+
+// requirePasskeyCoverage lets system admins see enrollment coverage whenever passkeys are licensed
+// and flagged on, whatever the enrollment and login settings say, so it can be checked before an
+// outage. The permission check comes first so a non-admin always gets the same 403, whatever the
+// flag and license; it hides neither, since both are in the client config and license every
+// logged-in user receives.
+func requirePasskeyCoverage(c *Context) bool {
+	if !c.IsSystemAdmin() {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return false
+	}
+
+	return requirePasskeyFlagAndLicense(c)
+}
+
+func getPasskeyCoverage(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !requirePasskeyCoverage(c) {
+		return
+	}
+
+	coverage, err := c.App.GetPasskeyCoverage()
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(coverage); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+// startPasskeyCoverageExport is audit-logged because the file lists every user's email.
+func startPasskeyCoverageExport(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !requirePasskeyCoverage(c) {
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventExportPasskeyCoverage, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
+	if err := c.App.StartPasskeyCoverageExport(c.AppContext); err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	auditRec.Success()
 	ReturnStatusOK(w)
 }

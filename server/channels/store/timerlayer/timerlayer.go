@@ -7299,6 +7299,38 @@ func (s *TimerLayerPasskeyStore) GetByCredentialId(credentialID []byte) (*model.
 	return result, err
 }
 
+func (s *TimerLayerPasskeyStore) GetCoverage() (*model.PasskeyCoverage, error) {
+	start := time.Now()
+
+	result, err := s.PasskeyStore.GetCoverage()
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.GetCoverage", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPasskeyStore) GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error) {
+	start := time.Now()
+
+	result, err := s.PasskeyStore.GetCoveragePage(afterUsername, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.GetCoveragePage", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerPasskeyStore) GetForUser(userID string) ([]*model.Passkey, error) {
 	start := time.Now()
 
@@ -7345,6 +7377,22 @@ func (s *TimerLayerPasskeyStore) SaveIfUnderLimit(passkey *model.Passkey, limit 
 		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.SaveIfUnderLimit", success, elapsed)
 	}
 	return result, err
+}
+
+func (s *TimerLayerPasskeyStore) UpdateName(userID string, passkeyID string, name string) error {
+	start := time.Now()
+
+	err := s.PasskeyStore.UpdateName(userID, passkeyID, name)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.UpdateName", success, elapsed)
+	}
+	return err
 }
 
 func (s *TimerLayerPasskeyStore) UpdateUsage(id string, prevSignCount int64, signCount int64, lastUsedAt int64) error {
@@ -12060,6 +12108,22 @@ func (s *TimerLayerSessionStore) GetSessionsByLoginMethod(loginMethod string) ([
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.GetSessionsByLoginMethod", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSessionStore) GetSessionsByPasskeyId(userID string, passkeyID string) ([]*model.Session, error) {
+	start := time.Now()
+
+	result, err := s.SessionStore.GetSessionsByPasskeyId(userID, passkeyID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.GetSessionsByPasskeyId", success, elapsed)
 	}
 	return result, err
 }

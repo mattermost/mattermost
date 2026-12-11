@@ -3614,6 +3614,11 @@
     "description": "API error when an endpoint requires a paid license; 'E10' and 'E20' are legacy Mattermost license tier names."
   },
   {
+    "id": "api.oauth.allow_oauth.passkey_session.app_error",
+    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then authorize the app.",
+    "description": "Error shown when a session that was started by signing in with a passkey tries to authorize an OAuth app to access the account. 'Passkey' is a sign-in credential stored on the user's device or password manager."
+  },
+  {
     "id": "api.oauth.allow_oauth.pkce_required_public.app_error",
     "translation": "PKCE (Proof Key for Code Exchange) is required for public OAuth clients using authorization code flow.",
     "description": "OAuth authorization error shown to developers/users when a public OAuth client omits PKCE; keep 'PKCE' and the parenthetical expansion technical."
@@ -3815,7 +3820,7 @@
   },
   {
     "id": "api.passkey.login_disabled.app_error",
-    "translation": "Signing in with a passkey is turned off on this server.",
+    "translation": "Logging in with a passkey is turned off on this server.",
     "description": "API error when a user tries to sign in with a passkey while the admin has turned passkey login off."
   },
   {
@@ -5714,7 +5719,7 @@
   },
   {
     "id": "api.templates.passkey_added_body.info",
-    "translation": "A passkey named \"{{ .PasskeyName }}\" was added to your account on {{ .SiteURL }}. If you did not add it, sign in, remove it under Profile > Security, and contact your system administrator.",
+    "translation": "A passkey named \"{{ .PasskeyName }}\" was added to your account on {{ .SiteURL }}. If you did not add it, log in, remove it under Profile > Security, and contact your system administrator.",
     "description": "Body text of the security email alerting the user that a passkey was added to their account; {{ .PasskeyName }} is the name the passkey was given, {{ .SiteURL }} the server URL. 'Profile > Security' is a menu path; match the translated UI labels."
   },
   {
@@ -5726,6 +5731,21 @@
     "id": "api.templates.passkey_added_subject",
     "translation": "[{{ .SiteName }}] Passkey added to your account",
     "description": "Subject line of the email about a new passkey on the account; {{ .SiteName }} is the site name."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "A passkey named \"{{ .PasskeyName }}\" was removed from your account on {{ .SiteURL }}. If you did not remove it, log in, check your passkeys under Profile > Security, and contact your system administrator.",
+    "description": "Body text of the security email alerting the user that a passkey was removed from their account; {{ .PasskeyName }} is the name the passkey had, {{ .SiteURL }} the server URL. 'Profile > Security' is a menu path; match the translated UI labels."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Passkey removed from your account",
+    "description": "Heading of the security email alerting the user that a passkey (a sign-in credential stored on their device or password manager) was removed from their account."
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Passkey removed from your account",
+    "description": "Subject line of the email about a passkey removed from the account; {{ .SiteName }} is the site name."
   },
   {
     "id": "api.templates.password_change_body.info",
@@ -6054,7 +6074,7 @@
   },
   {
     "id": "api.user.auth_switch.passkey_session.app_error",
-    "translation": "You signed in with a passkey. Sign in with your usual sign-in method, then change it.",
+    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then change it.",
     "description": "API error when a session that was started by signing in with a passkey tries to switch the account's sign-in method (for example SSO to email, or email to LDAP). 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
@@ -6241,6 +6261,11 @@
     "id": "api.user.create_user.user_limits.exceeded",
     "translation": "Can't create user. Server exceeds safe user limit. Contact your administrator with: ERROR_SAFETY_LIMITS_EXCEEDED.",
     "description": "API error when creating a user would exceed the unlicensed server's safety user limit; 'ERROR_SAFETY_LIMITS_EXCEEDED' is a support error code and must not be translated."
+  },
+  {
+    "id": "api.user.create_user_access_token.passkey_session.app_error",
+    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then manage your access tokens.",
+    "description": "API error when a session that was started by signing in with a passkey tries to create, re-enable or rotate (issue a new secret for) a personal access token for its own account. 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
     "id": "api.user.delete_channel.not_enabled.app_error",
@@ -6681,6 +6706,11 @@
     "id": "api.user.update_active.permissions.app_error",
     "translation": "You do not have the appropriate permissions.",
     "description": "API error when the caller lacks permission to activate or deactivate a user account."
+  },
+  {
+    "id": "api.user.update_mfa.passkey_session.app_error",
+    "translation": "You logged in with a passkey. Log in with your password, then change multi-factor authentication.",
+    "description": "API error when a session that was started by logging in with a passkey tries to turn multi-factor authentication on or off, or to generate a new multi-factor authentication secret, for its own account (PUT /users/{user_id}/mfa and POST /users/{user_id}/mfa/generate). 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
     "id": "api.user.update_oauth_user_attrs.get_user.app_error",
@@ -10770,7 +10800,7 @@
   {
     "id": "app.passkey.begin_verification.app_error",
     "translation": "Unable to start passkey verification.",
-    "description": "API error when building the WebAuthn options or saving the short-lived ceremony for proving the user already has a passkey (the \"Use existing passkey\" choice when enrolling) fails."
+    "description": "API error when building the WebAuthn options or saving the short-lived ceremony for proving the user already has a passkey (the \"I already have a passkey\" choice when enrolling) fails."
   },
   {
     "id": "app.passkey.ceremony_invalid.app_error",
@@ -10779,8 +10809,13 @@
   },
   {
     "id": "app.passkey.counter_regressed.app_error",
-    "translation": "This passkey could not be used to sign in. Sign in another way and check your passkeys under Profile > Security.",
+    "translation": "This passkey could not be used to log in. Log in another way and check your passkeys under Profile > Security.",
     "description": "API error when a passkey sign-in presents a signature counter that did not increase (a possibly cloned authenticator), or when the passkey was used or deleted by another sign-in at the same moment. The user can sign in with another method; Profile > Security is a menu path, match the translated UI labels."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Unable to load which users have a passkey.",
+    "description": "API error when counting or listing users and their passkeys for the System Console passkey coverage panel or its CSV export fails."
   },
   {
     "id": "app.passkey.delete.app_error",
@@ -10830,7 +10865,7 @@
   {
     "id": "app.passkey.none_registered.app_error",
     "translation": "You don't have a passkey for this account yet.",
-    "description": "API error when the user chooses \"Use existing passkey\" while enrolling but has no passkey on their account to verify."
+    "description": "API error when the user chooses \"I already have a passkey\" while enrolling but has no passkey on their account to verify."
   },
   {
     "id": "app.passkey.not_found.app_error",
@@ -10839,8 +10874,18 @@
   },
   {
     "id": "app.passkey.recent_login_required.app_error",
-    "translation": "To add a passkey, sign out and sign back in first, then try again.",
+    "translation": "To add a passkey, log out and log back in first, then try again.",
     "description": "API error when starting or finishing passkey registration from a session that was not started by an interactive non-passkey sign-in within the last 10 minutes."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Unable to rename the passkey.",
+    "description": "API error when the new name of one of the user's passkeys could not be saved."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "The passkey was deleted, but some sessions it started could not be logged out. Check your active sessions under Profile > Security.",
+    "description": "API error when a passkey was deleted but finding or ending the sessions it started failed, so some of them may still be active. Profile > Security is a menu path, match the translated UI labels."
   },
   {
     "id": "app.passkey.save.app_error",
@@ -10859,7 +10904,7 @@
   },
   {
     "id": "app.passkey.ticket_invalid.app_error",
-    "translation": "This enrollment link has expired or was already used. Sign in again and retry.",
+    "translation": "This enrollment link has expired or was already used. Log in again and retry.",
     "description": "API error when the system browser tries to add a passkey with an enrollment link (ticket) that is unknown, expired, already used, or whose sign-in session has since ended."
   },
   {
@@ -12430,6 +12475,16 @@
     "id": "app.report.send_report_to_user.missing_user_id",
     "translation": "No user id to send the report to",
     "description": "Internal error from the user-export job when the job data lacks the ID of the user who requested the report; mainly seen in job logs."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Your passkey coverage export is ready. The CSV file is attached below.",
+    "description": "Direct message sent by the system bot to a system admin when their passkey coverage export completes. The export lists every user who could add a passkey to log in with, with how many passkeys they have and when one was last used; the CSV file is attached below the message."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "You've started a passkey coverage export of every user who could add a passkey to log in with. When the export is complete, a CSV file will be delivered to you in this direct message.",
+    "description": "Direct message sent by the system bot confirming a system admin's passkey coverage export has begun. The export lists every user who could add a passkey to log in with, and the CSV file arrives later in the same direct message."
   },
   {
     "id": "app.report.start_users_batch_export.job_exists",

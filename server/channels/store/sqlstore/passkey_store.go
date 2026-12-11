@@ -138,6 +138,26 @@ func (s *SqlPasskeyStore) UpdateUsage(id string, prevSignCount, signCount, lastU
 	return nil
 }
 
+func (s *SqlPasskeyStore) UpdateName(userID, passkeyID, name string) error {
+	query := s.getQueryBuilder().
+		Update("passkeys").
+		Set("name", name).
+		Where(sq.Eq{"id": passkeyID, "userid": userID})
+
+	result, err := s.GetMaster().ExecBuilder(query)
+	if err != nil {
+		return errors.Wrapf(err, "failed to update name of Passkey with id=%s", passkeyID)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return errors.Wrap(err, "failed to retrieve affected rows for Passkey name update")
+	}
+	if n == 0 {
+		return store.NewErrNotFound("Passkey", passkeyID)
+	}
+	return nil
+}
+
 func (s *SqlPasskeyStore) Delete(userID, passkeyID string) error {
 	query := s.getQueryBuilder().
 		Delete("passkeys").
@@ -163,4 +183,46 @@ func (s *SqlPasskeyStore) PermanentDeleteByUser(userID string) error {
 		return errors.Wrapf(err, "failed to delete passkeys with userId=%s", userID)
 	}
 	return nil
+}
+
+// passkeyCoverageUsers selects the users who could add a passkey: active, not bots, not remote users.
+func (s *SqlPasskeyStore) passkeyCoverageUsers(columns ...string) sq.SelectBuilder {
+	return s.getQueryBuilder().
+		Select(columns...).
+		From("Users u").
+		LeftJoin("Bots b ON b.UserId = u.Id").
+		Where(sq.Eq{"b.UserId": nil, "u.DeleteAt": 0}).
+		Where(sq.Or{sq.Eq{"u.RemoteId": ""}, sq.Eq{"u.RemoteId": nil}})
+}
+
+func (s *SqlPasskeyStore) GetCoverage() (*model.PasskeyCoverage, error) {
+	query := s.passkeyCoverageUsers(
+		"COUNT(*) AS users",
+		"COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM passkeys p WHERE p.userid = u.Id)) AS userswithoutpasskey",
+	)
+
+	var coverage model.PasskeyCoverage
+	if err := s.GetReplica().GetBuilder(&coverage, query); err != nil {
+		return nil, errors.Wrap(err, "failed to count passkey coverage")
+	}
+	return &coverage, nil
+}
+
+func (s *SqlPasskeyStore) GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error) {
+	// The lateral aggregate runs once per user on the passkeys user index, so the page walks the
+	// username index and stops at limit instead of grouping every user first.
+	query := s.passkeyCoverageUsers(
+		"u.Username", "u.FirstName", "u.LastName", "u.Email", "u.AuthService",
+		"pk.passkeycount", "pk.lastusedat",
+	).
+		JoinClause("CROSS JOIN LATERAL (SELECT COUNT(*) AS passkeycount, COALESCE(MAX(p.lastusedat), 0) AS lastusedat FROM passkeys p WHERE p.userid = u.Id) pk").
+		Where(sq.Gt{"u.Username": afterUsername}).
+		OrderBy("u.Username").
+		Limit(uint64(limit))
+
+	rows := []*model.PasskeyCoverageRow{}
+	if err := s.GetReplica().SelectBuilder(&rows, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to get passkey coverage after username=%s", afterUsername)
+	}
+	return rows, nil
 }
