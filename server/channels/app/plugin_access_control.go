@@ -41,13 +41,31 @@ func (a *App) pluginAccessControlScopeCheck(where, pluginID, resourceType string
 	return nil
 }
 
-// pluginAccessControlAvailable reports whether the enterprise ABAC service is
-// registered, licensed, and enabled. Checked before calling enterprise so its
-// readiness AppErrors never leak into plugin decision calls.
+// pluginAccessControlAvailable reports whether plugin policies can be saved and
+// evaluated: the enterprise service is registered and either the
+// PluginAccessControlAllTiers flag is on (rules are then limited to user-ID
+// rules by the service) or ABAC is licensed and enabled. Checked before calling
+// enterprise so its readiness AppErrors never leak into plugin decision calls.
 func (a *App) pluginAccessControlAvailable() bool {
+	return a.Srv().ch.AccessControl != nil &&
+		(a.Config().FeatureFlags.PluginAccessControlAllTiers || a.pluginAccessControlConditionsAvailable())
+}
+
+// pluginAccessControlConditionsAvailable reports whether plugin rules may go
+// beyond user-ID rules, which needs the full ABAC service.
+func (a *App) pluginAccessControlConditionsAvailable() bool {
 	return a.Srv().ch.AccessControl != nil &&
 		model.MinimumEnterpriseAdvancedLicense(a.License()) &&
 		*a.Config().AccessControlSettings.EnableAttributeBasedAccessControl
+}
+
+// GetPluginAccessControlCapabilities reports which plugin policy capabilities
+// this server offers. It does not call the enterprise service.
+func (a *App) GetPluginAccessControlCapabilities() *model.PluginAccessControlCapabilities {
+	return &model.PluginAccessControlCapabilities{
+		PoliciesAvailable:   a.pluginAccessControlAvailable(),
+		ConditionsAvailable: a.pluginAccessControlConditionsAvailable(),
+	}
 }
 
 // validatePluginActingUser validates actingUserID is a well-formed ID of an
@@ -650,6 +668,11 @@ func (a *App) GetPluginAccessControlFieldsAutocomplete(rctx request.CTX, pluginI
 	}
 	if err := a.validatePluginActingUser(rctx, "GetPluginAccessControlFieldsAutocomplete", actingUserID); err != nil {
 		return nil, model.AsAppError(err)
+	}
+	// Attribute fields only matter for rules beyond user-ID rules. With the flag
+	// off the master behavior stays unchanged.
+	if a.Config().FeatureFlags.PluginAccessControlAllTiers && !a.pluginAccessControlConditionsAvailable() {
+		return nil, model.NewAppError("GetPluginAccessControlFieldsAutocomplete", "app.access_control.plugin.conditions_unavailable.app_error", nil, "", http.StatusForbidden)
 	}
 
 	if limit <= 0 {

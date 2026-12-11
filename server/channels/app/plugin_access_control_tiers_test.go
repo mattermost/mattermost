@@ -1,0 +1,309 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package app
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+
+	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
+)
+
+type pluginAccessControlTierCase struct {
+	name string
+	// nilService leaves Channels.AccessControl nil.
+	nilService bool
+	flag       bool
+	// sku is the license SKU; empty means no license.
+	sku string
+	// abacEnabled sets AccessControlSettings.EnableAttributeBasedAccessControl.
+	abacEnabled         bool
+	wantPolicies        bool
+	wantConditions      bool
+	wantAutocompleteErr bool
+}
+
+var pluginAccessControlTierCases = []pluginAccessControlTierCase{
+	{name: "nil service", nilService: true, flag: true, sku: model.LicenseShortSkuEnterpriseAdvanced, abacEnabled: true},
+	{name: "flag on, unlicensed", flag: true, wantPolicies: true, wantAutocompleteErr: true},
+	{name: "flag on, EA with ABAC", flag: true, sku: model.LicenseShortSkuEnterpriseAdvanced, abacEnabled: true, wantPolicies: true, wantConditions: true},
+	{name: "flag on, EA with ABAC off", flag: true, sku: model.LicenseShortSkuEnterpriseAdvanced, wantPolicies: true, wantAutocompleteErr: true},
+	{name: "flag on, Professional with ABAC on", flag: true, sku: model.LicenseShortSkuProfessional, abacEnabled: true, wantPolicies: true, wantAutocompleteErr: true},
+	{name: "flag off, EA with ABAC", sku: model.LicenseShortSkuEnterpriseAdvanced, abacEnabled: true, wantPolicies: true, wantConditions: true},
+	{name: "flag off, no license"},
+	{name: "flag off, Professional with ABAC on", sku: model.LicenseShortSkuProfessional, abacEnabled: true},
+	{name: "flag off, EA with ABAC off", sku: model.LicenseShortSkuEnterpriseAdvanced},
+}
+
+// applyPluginAccessControlTierCase puts th in the license, ABAC and service
+// state tc describes. The feature flag is fixed at server start, so th must
+// already match tc.flag.
+func applyPluginAccessControlTierCase(t *testing.T, th *TestHelper, tc pluginAccessControlTierCase) *mocks.AccessControlServiceInterface {
+	t.Helper()
+	require.Equal(t, tc.flag, th.App.Config().FeatureFlags.PluginAccessControlAllTiers)
+
+	if tc.sku == "" {
+		th.App.Srv().SetLicense(nil)
+	} else {
+		require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(tc.sku)))
+	}
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = tc.abacEnabled
+	})
+
+	original := th.App.Srv().ch.AccessControl
+	t.Cleanup(func() {
+		th.App.Srv().ch.AccessControl = original
+		th.App.Srv().SetLicense(nil)
+	})
+	if tc.nilService {
+		th.App.Srv().ch.AccessControl = nil
+		return nil
+	}
+	mockACS := &mocks.AccessControlServiceInterface{}
+	th.App.Srv().ch.AccessControl = mockACS
+	return mockACS
+}
+
+func setupPluginAccessControlTierHelpers(t *testing.T) (flagOn, flagOff *TestHelper) {
+	t.Helper()
+	flagOn = SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PluginAccessControlAllTiers = true
+	}).InitBasic(t)
+	flagOff = setupPluginAccessControlFlagOff(t)
+	return flagOn, flagOff
+}
+
+func TestPluginAccessControlAvailable(t *testing.T) {
+	flagOn, flagOff := setupPluginAccessControlTierHelpers(t)
+
+	for _, tc := range pluginAccessControlTierCases {
+		t.Run(tc.name, func(t *testing.T) {
+			th := flagOff
+			if tc.flag {
+				th = flagOn
+			}
+			applyPluginAccessControlTierCase(t, th, tc)
+
+			assert.Equal(t, tc.wantPolicies, th.App.pluginAccessControlAvailable())
+			assert.Equal(t, tc.wantConditions, th.App.pluginAccessControlConditionsAvailable())
+		})
+	}
+}
+
+func TestGetPluginAccessControlCapabilities(t *testing.T) {
+	flagOn, flagOff := setupPluginAccessControlTierHelpers(t)
+
+	for _, tc := range pluginAccessControlTierCases {
+		t.Run(tc.name, func(t *testing.T) {
+			th := flagOff
+			if tc.flag {
+				th = flagOn
+			}
+			mockACS := applyPluginAccessControlTierCase(t, th, tc)
+
+			caps := th.App.GetPluginAccessControlCapabilities()
+			assert.Equal(t, &model.PluginAccessControlCapabilities{
+				PoliciesAvailable:   tc.wantPolicies,
+				ConditionsAvailable: tc.wantConditions,
+			}, caps)
+			if mockACS != nil {
+				// Capabilities come from the two helpers; no enterprise call.
+				assert.Empty(t, mockACS.Calls)
+			}
+
+			api := th.SetupPluginAPIWithPluginContext(t)
+			assert.Equal(t, caps, api.GetAccessControlCapabilities())
+		})
+	}
+}
+
+// TestPluginAccessControlFlagOnUnlicensed pins that with the flag on, an
+// unlicensed server hands plugin policy calls to the enterprise service.
+func TestPluginAccessControlFlagOnUnlicensed(t *testing.T) {
+	flagOn, _ := setupPluginAccessControlTierHelpers(t)
+	th := flagOn
+	userID := th.BasicUser.Id
+	unlicensed := pluginAccessControlTierCase{name: "unlicensed", flag: true}
+
+	t.Run("evaluation calls the service instead of the existence fallback", func(t *testing.T) {
+		mockACS := applyPluginAccessControlTierCase(t, th, unlicensed)
+
+		tests := []struct {
+			name     string
+			decision model.AccessDecision
+			saveRow  bool
+			wantAllow,
+			wantNoPolicy bool
+		}{
+			// A stored row would make the fallback return evaluation_unavailable.
+			{"allow with a stored row", model.AccessDecision{Decision: true}, true, true, false},
+			{"deny with a stored row", model.AccessDecision{Decision: false}, true, false, false},
+			{"no_policy", model.NewNoPolicyAccessDecision(), false, true, true},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				resourceID := model.NewId()
+				if tc.saveRow {
+					savePluginPolicyRow(t, th, validPluginPolicy(resourceID))
+				}
+				mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+					return req.Resource.ID == resourceID && req.Subject.ID == userID
+				})).Return(tc.decision, nil).Once()
+
+				decision, appErr := th.App.EvaluatePluginAccessRequest(th.Context, testAgentsPluginID, userID, testAgentResourceType, resourceID, testAgentAction)
+				require.Nil(t, appErr)
+				assert.Equal(t, tc.wantAllow, decision.Decision)
+				assert.Equal(t, tc.wantNoPolicy, decision.IsNoPolicy())
+			})
+		}
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("evaluator error with a stored row still fails closed", func(t *testing.T) {
+		mockACS := applyPluginAccessControlTierCase(t, th, unlicensed)
+		resourceID := model.NewId()
+		savePluginPolicyRow(t, th, validPluginPolicy(resourceID))
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+			Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "app.pdp.access_evaluation.app_error", nil, "boom", http.StatusInternalServerError)).Once()
+
+		decision, appErr := th.App.EvaluatePluginAccessRequest(th.Context, testAgentsPluginID, userID, testAgentResourceType, resourceID, testAgentAction)
+		require.Nil(t, decision)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.access_control.plugin.evaluation_unavailable.app_error", appErr.Id)
+		assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("batch evaluation calls the service", func(t *testing.T) {
+		mockACS := applyPluginAccessControlTierCase(t, th, unlicensed)
+		resourceID := model.NewId()
+		savePluginPolicyRow(t, th, validPluginPolicy(resourceID))
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Resource.ID == resourceID
+		})).Return(model.AccessDecision{Decision: true}, nil).Once()
+
+		decisions, err := th.App.EvaluatePluginAccessRequestBatch(th.Context, testAgentsPluginID, userID, testAgentResourceType, testAgentAction, []string{resourceID})
+		require.NoError(t, err)
+		require.Contains(t, decisions, resourceID)
+		assert.True(t, decisions[resourceID].Decision)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("save calls SavePolicy", func(t *testing.T) {
+		mockACS := applyPluginAccessControlTierCase(t, th, unlicensed)
+		adminID := th.SystemAdminUser.Id
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.AttributeValueMasking = false
+		})
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				cfg.FeatureFlags.AttributeValueMasking = true
+			})
+		})
+
+		p := validPluginPolicy(model.NewId())
+		p.Rules[0].Expression = `user.id == "` + userID + `"`
+		mockACS.On("GetPolicy", mock.Anything, p.ID).
+			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Once()
+		mockACS.On("SavePolicy", mock.MatchedBy(func(c request.CTX) bool {
+			return c.Session() != nil && c.Session().UserId == adminID
+		}), mock.Anything).Return(p, nil).Once()
+
+		saved, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, adminID, p)
+		require.Nil(t, appErr)
+		assert.Equal(t, p.ID, saved.ID)
+		mockACS.AssertExpectations(t)
+	})
+}
+
+func TestGetPluginAccessControlFieldsAutocompleteTiers(t *testing.T) {
+	flagOn, flagOff := setupPluginAccessControlTierHelpers(t)
+
+	for _, tc := range pluginAccessControlTierCases {
+		if tc.nilService {
+			continue
+		}
+		t.Run(tc.name, func(t *testing.T) {
+			th := flagOff
+			if tc.flag {
+				th = flagOn
+			}
+			applyPluginAccessControlTierCase(t, th, tc)
+
+			fields, appErr := th.App.GetPluginAccessControlFieldsAutocomplete(th.Context, testAgentsPluginID, th.BasicUser.Id, "", 10)
+			if tc.wantAutocompleteErr {
+				require.NotNil(t, appErr)
+				assert.Equal(t, "app.access_control.plugin.conditions_unavailable.app_error", appErr.Id)
+				assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+				assert.Nil(t, fields)
+				return
+			}
+			require.Nil(t, appErr)
+			assert.NotEmpty(t, fields)
+		})
+	}
+
+	t.Run("invalid acting user is rejected before availability", func(t *testing.T) {
+		applyPluginAccessControlTierCase(t, flagOn, pluginAccessControlTierCase{name: "unlicensed", flag: true})
+		_, appErr := flagOn.App.GetPluginAccessControlFieldsAutocomplete(flagOn.Context, testAgentsPluginID, model.NewId(), "", 10)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.access_control.plugin.invalid_acting_user.app_error", appErr.Id)
+	})
+}
+
+// TestPluginAccessControlFlagOffUnlicensed pins the pre-flag fallbacks: with
+// the flag off and no license the enterprise service is never asked to decide
+// or store anything.
+func TestPluginAccessControlFlagOffUnlicensed(t *testing.T) {
+	th := setupPluginAccessControlFlagOff(t)
+	userID := th.BasicUser.Id
+	unlicensed := pluginAccessControlTierCase{name: "unlicensed"}
+
+	t.Run("gated evaluation is 503 and ungated is no_policy", func(t *testing.T) {
+		mockACS := applyPluginAccessControlTierCase(t, th, unlicensed)
+		gatedID := model.NewId()
+		savePluginPolicyRow(t, th, validPluginPolicy(gatedID))
+
+		decision, appErr := th.App.EvaluatePluginAccessRequest(th.Context, testAgentsPluginID, userID, testAgentResourceType, gatedID, testAgentAction)
+		require.Nil(t, decision)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+		assert.Equal(t, "app.access_control.plugin.evaluation_unavailable.app_error", appErr.Id)
+
+		decision, appErr = th.App.EvaluatePluginAccessRequest(th.Context, testAgentsPluginID, userID, testAgentResourceType, model.NewId(), testAgentAction)
+		require.Nil(t, appErr)
+		assert.True(t, decision.IsNoPolicy())
+
+		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+	})
+
+	t.Run("get reads the stored policy and delete removes the row without the service", func(t *testing.T) {
+		mockACS := applyPluginAccessControlTierCase(t, th, unlicensed)
+		mockACS.On("InvalidateAllPolicyCaches", mock.Anything).Return().Once()
+		p := validPluginPolicy(model.NewId())
+		savePluginPolicyRow(t, th, p)
+
+		got, appErr := th.App.GetPluginAccessControlPolicy(th.Context, testAgentsPluginID, p.ID)
+		require.Nil(t, appErr)
+		assert.Equal(t, p.ID, got.ID)
+
+		appErr = th.App.DeletePluginAccessControlPolicy(th.Context, testAgentsPluginID, userID, testAgentResourceType, p.ID)
+		require.Nil(t, appErr)
+		_, appErr = th.App.GetPluginAccessControlPolicy(th.Context, testAgentsPluginID, p.ID)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+
+		mockACS.AssertNotCalled(t, "GetPolicy", mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+		mockACS.AssertExpectations(t)
+	})
+}

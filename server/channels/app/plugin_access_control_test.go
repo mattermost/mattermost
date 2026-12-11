@@ -42,6 +42,16 @@ func enablePluginAccessControl(t *testing.T, th *TestHelper) {
 	})
 }
 
+// setupPluginAccessControlFlagOff starts a server with PluginAccessControlAllTiers
+// off, so plugin policies need EA + ABAC and the unavailable fallbacks apply
+// without a license. Feature flags are read-only once a server is running.
+func setupPluginAccessControlFlagOff(t *testing.T) *TestHelper {
+	t.Helper()
+	return SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PluginAccessControlAllTiers = false
+	}).InitBasic(t)
+}
+
 func validPluginPolicy(id string) *model.AccessControlPolicy {
 	return &model.AccessControlPolicy{
 		ID:      id,
@@ -149,7 +159,7 @@ func spyOnPolicyStore(t *testing.T, th *TestHelper) *policyStoreSpy {
 // exists, and any condition that leaves a governing policy unevaluated is an
 // AppError the caller must treat as a deny — never an allow.
 func TestEvaluatePluginAccessRequest(t *testing.T) {
-	th := Setup(t).InitBasic(t)
+	th := setupPluginAccessControlFlagOff(t)
 
 	userID := th.BasicUser.Id
 	resourceType := testAgentResourceType
@@ -378,7 +388,7 @@ func TestEvaluatePluginAccessRequest(t *testing.T) {
 // could not be evaluated. The ABAC-unavailable path resolves existence for the
 // whole batch with a single type-filtered store search.
 func TestEvaluatePluginAccessRequestBatch(t *testing.T) {
-	th := Setup(t).InitBasic(t)
+	th := setupPluginAccessControlFlagOff(t)
 
 	userID := th.BasicUser.Id
 	resourceType := testAgentResourceType
@@ -850,7 +860,7 @@ func TestSavePluginAccessControlPolicy(t *testing.T) {
 }
 
 func TestGetPluginAccessControlPolicy(t *testing.T) {
-	th := Setup(t).InitBasic(t)
+	th := setupPluginAccessControlFlagOff(t)
 	enablePluginAccessControl(t, th)
 
 	t.Run("invalid id returns 400", func(t *testing.T) {
@@ -1106,7 +1116,7 @@ func TestGetPluginAccessControlPolicy(t *testing.T) {
 }
 
 func TestDeletePluginAccessControlPolicy(t *testing.T) {
-	th := Setup(t).InitBasic(t)
+	th := setupPluginAccessControlFlagOff(t)
 	enablePluginAccessControl(t, th)
 	actingUserID := th.BasicUser.Id
 	resourceType := testAgentResourceType
@@ -1259,7 +1269,7 @@ func TestPluginAccessControlPolicyReadStoreError(t *testing.T) {
 }
 
 func TestPluginAccessControlCELProxies(t *testing.T) {
-	th := Setup(t).InitBasic(t)
+	th := setupPluginAccessControlFlagOff(t)
 	actingUserID := th.BasicUser.Id
 	resourceType := testAgentResourceType
 	expression := `user.attributes.dept == "eng"`
@@ -1472,6 +1482,7 @@ func auditParam(t *testing.T, rec map[string]any, key string) any {
 func TestPluginAccessControlAudit(t *testing.T) {
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.AttributeValueMasking = false
+		cfg.FeatureFlags.PluginAccessControlAllTiers = false
 	}).InitBasic(t)
 	capture := startPluginAuditCapture(t, th)
 
