@@ -26,9 +26,10 @@ const wrap = (ui: React.ReactElement) => (
 describe('AuthenticationPoliciesList', () => {
     const policies: AuthenticationPolicy[] = [
         {id: 'def', name: 'Default', built_in: 'default', mode: 'enforced', position: 99, mfa_required: false},
-        {id: 'p2', name: 'Contractors', mode: 'report_only', position: 2, mfa_required: true},
+        {id: 'p2', name: 'Contractors', mode: 'report_only', position: 2, mfa_required: true, allowed_provider_ids: ['saml'], mfa_methods: ['totp'], session_policy_id: 'sp1', roles: ['guest']},
         {id: 'emerg', name: 'Emergency access', built_in: 'emergency_access', mode: 'enforced', position: 0, mfa_required: true},
-        {id: 'p1', name: 'Admins', mode: 'enforced', position: 1, mfa_required: true},
+        {id: 'p1', name: 'Admins', mode: 'enforced', position: 1, mfa_required: true, named_account_ids: ['u1']},
+        {id: 'p3', name: 'Disabled policy', mode: 'off', position: 3, mfa_required: false, attribute_expression: 'user.attributes.Dept == "Ops"'},
     ];
 
     beforeEach(() => {
@@ -37,15 +38,16 @@ describe('AuthenticationPoliciesList', () => {
 
     test('orders Emergency access first, custom policies by position, Default last', () => {
         const ordered = orderPoliciesForDisplay(policies);
-        expect(ordered.map((p) => p.id)).toEqual(['emerg', 'p1', 'p2', 'def']);
+        expect(ordered.map((p) => p.id)).toEqual(['emerg', 'p1', 'p2', 'p3', 'def']);
     });
 
-    test('renders ordered list, report-only summary, and supports reorder', async () => {
+    test('renders ordered list, report-only summary, search filter, and supports reorder', async () => {
         jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue(policies);
         const reorderSpy = jest.spyOn(Client4, 'reorderAuthenticationPolicies').mockResolvedValue([
             policies[2],
             {...policies[1], position: 1},
             {...policies[3], position: 2},
+            policies[4],
             policies[0],
         ]);
 
@@ -65,8 +67,12 @@ describe('AuthenticationPoliciesList', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Move Contractors up'}));
         await waitFor(() => {
-            expect(reorderSpy).toHaveBeenCalledWith(['p2', 'p1']);
+            expect(reorderSpy).toHaveBeenCalledWith(['p2', 'p1', 'p3']);
         });
+
+        fireEvent.change(screen.getByPlaceholderText('Search policies'), {target: {value: 'Contractors'}});
+        expect(screen.getAllByText('Contractors').length).toBeGreaterThanOrEqual(1);
+        expect(screen.queryByText('Admins')).not.toBeInTheDocument();
     });
 
     test('licence-drop Option A disables Add but allows Turn off and Delete', async () => {
@@ -135,15 +141,18 @@ describe('AuthenticationPolicyEditor', () => {
         expect(screen.getByLabelText('Attribute expression')).toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText('Policy name'), {target: {value: 'New Policy'}});
-        fireEvent.change(screen.getByLabelText('Mode'), {target: {value: 'enforced'}});
+        fireEvent.click(screen.getByRole('radio', {name: 'Enforce'}));
         fireEvent.change(screen.getByLabelText('Roles (comma-separated)'), {target: {value: 'system_admin'}});
         fireEvent.change(screen.getByLabelText('Attribute expression'), {target: {value: 'user.attributes.Dept == "Eng"'}});
         fireEvent.click(screen.getByLabelText('SAML 2.0'));
         fireEvent.click(screen.getByLabelText('Require MFA'));
         fireEvent.click(screen.getByLabelText('Provider MFA'));
         fireEvent.click(screen.getByLabelText('Authenticator app (TOTP)'));
-        fireEvent.change(screen.getByLabelText('Session policy'), {target: {value: 'sp1'}});
-        expect(screen.getByTestId('session-policy-summary')).toHaveTextContent('Web: 12h, Mobile: 0h');
+        fireEvent.click(screen.getByRole('combobox', {name: 'Session policy'}));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'Admin sessions'}));
+        const summary = screen.getByTestId('session-policy-summary');
+        expect(summary).toHaveTextContent('Web: 12h');
+        expect(summary).toHaveTextContent('Mobile: 0h');
 
         fireEvent.change(screen.getByLabelText('User IDs to test'), {target: {value: 'u1'}});
         fireEvent.click(screen.getByRole('button', {name: 'Test'}));
@@ -213,7 +222,7 @@ describe('AuthenticationPoliciesPage & EmergencyAccessPage', () => {
         const editButtons = screen.getAllByRole('button', {name: 'Edit'});
         fireEvent.click(editButtons[0]);
         await waitFor(() => {
-            expect(screen.getByText('Emergency access')).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'Emergency access'})).toBeInTheDocument();
         });
         fireEvent.click(screen.getByRole('button', {name: 'Back to Authentication Policies'}));
 

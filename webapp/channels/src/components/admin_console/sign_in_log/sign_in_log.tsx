@@ -2,20 +2,48 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useState} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
+import {AdminConsoleHeader} from '@mattermost/compass-ui/components/admin-console-header';
+import {AdminPanel} from '@mattermost/compass-ui/components/admin-panel';
+import {Button} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
+import {Select} from '@mattermost/compass-ui/components/select';
+import {Tag} from '@mattermost/compass-ui/components/tag';
+import type {TagType} from '@mattermost/compass-ui/components/tag';
+import {TextInput} from '@mattermost/compass-ui/components/text-input';
 import type {SignInEvent, SignInEventFilter} from '@mattermost/types/authentication_policies';
 
 import {Client4} from 'mattermost-redux/client';
 
+import '../authentication_policies/auth_console.scss';
+
+function resultTagType(result: string): TagType {
+    if (result === 'success') {
+        return 'success';
+    }
+    if (result === 'refused') {
+        return 'danger';
+    }
+    return 'info';
+}
+
+function formatEventTime(ts: number): string {
+    if (!ts) {
+        return '-';
+    }
+    return new Date(ts).toLocaleString();
+}
+
 export default function SignInLogPage() {
+    const {formatMessage} = useIntl();
     const [events, setEvents] = useState<SignInEvent[]>([]);
-    const [resultFilter, setResultFilter] = useState('');
+    const [resultFilter, setResultFilter] = useState('all');
     const [providerFilter, setProviderFilter] = useState('');
     const [error, setError] = useState<string | null>(null);
 
     const buildFilter = useCallback((): SignInEventFilter => ({
-        result: resultFilter || undefined,
+        result: resultFilter === 'all' ? undefined : resultFilter,
         provider_id: providerFilter || undefined,
     }), [resultFilter, providerFilter]);
 
@@ -24,8 +52,8 @@ export default function SignInLogPage() {
         try {
             const list = await Client4.getSignInLog(buildFilter());
             setEvents(list);
-        } catch (err: any) {
-            setError(err?.message || 'Failed to load sign-in log');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Failed to load sign-in log');
         }
     }, [buildFilter]);
 
@@ -33,76 +61,176 @@ export default function SignInLogPage() {
         load();
     }, [load]);
 
+    const resultOptions = [
+        {value: 'all', label: formatMessage({id: 'admin.sign_in_log.filter.all', defaultMessage: 'All results'})},
+        {value: 'success', label: formatMessage({id: 'admin.sign_in_log.filter.success', defaultMessage: 'Signed in'})},
+        {value: 'refused', label: formatMessage({id: 'admin.sign_in_log.filter.refused', defaultMessage: 'Refused'})},
+    ];
+
     return (
-        <div className='SignInLogPage'>
-            <h1>
-                <FormattedMessage
-                    id='admin.sign_in_log.title'
-                    defaultMessage='Sign-in Log'
-                />
-            </h1>
-
-            <div className='SignInLogPage__filters'>
-                <select
-                    aria-label='Filter by result'
-                    value={resultFilter}
-                    onChange={(e) => setResultFilter(e.target.value)}
-                >
-                    <option value=''>{'All results'}</option>
-                    <option value='success'>{'Success'}</option>
-                    <option value='refused'>{'Refused'}</option>
-                </select>
-                <input
-                    aria-label='Filter by provider'
-                    type='text'
-                    placeholder='Provider'
-                    value={providerFilter}
-                    onChange={(e) => setProviderFilter(e.target.value)}
-                />
-                <a
-                    href={Client4.getSignInLogCsvUrl(buildFilter())}
-                    download='signin_log.csv'
-                >
+        <div className='AuthConsolePage SignInLogPage'>
+            <AdminConsoleHeader
+                title={
                     <FormattedMessage
-                        id='admin.sign_in_log.export_csv'
-                        defaultMessage='Export CSV'
+                        id='admin.sign_in_log.title'
+                        defaultMessage='Sign-in Log'
                     />
-                </a>
+                }
+            />
+
+            <div className='AuthConsolePage__content'>
+                {error && (
+                    <SectionNotice
+                        role='alert'
+                        type='danger'
+                        title={
+                            <FormattedMessage
+                                id='admin.sign_in_log.error_title'
+                                defaultMessage='Could not load sign-in log'
+                            />
+                        }
+                        description={error}
+                    />
+                )}
+
+                <AdminPanel
+                    title={
+                        <FormattedMessage
+                            id='admin.sign_in_log.panel.title'
+                            defaultMessage='Sign-ins'
+                        />
+                    }
+                    subtitle={
+                        <FormattedMessage
+                            id='admin.sign_in_log.panel.subtitle'
+                            defaultMessage='Every sign-in and refusal, with the provider, the MFA method, the policy that decided and the reason. What a report-only policy would have done is shown beside the real result. Emergency setup links are listed when they are created and when they are used.'
+                        />
+                    }
+                    headerActions={
+                        <Button
+                            asChild={true}
+                            emphasis='tertiary'
+                            size='small'
+                        >
+                            <a
+                                href={Client4.getSignInLogCsvUrl(buildFilter())}
+                                download='signin_log.csv'
+                            >
+                                <FormattedMessage
+                                    id='admin.sign_in_log.export_csv'
+                                    defaultMessage='Export CSV'
+                                />
+                            </a>
+                        </Button>
+                    }
+                >
+                    <div className='AuthConsoleToolbar--filters SignInLogPage__filters'>
+                        <Select
+                            aria-label={formatMessage({id: 'admin.sign_in_log.filter.result_label', defaultMessage: 'Filter by result'})}
+                            size='small'
+                            value={resultFilter}
+                            options={resultOptions}
+                            onChange={(val) => setResultFilter(val)}
+                        />
+                        <TextInput
+                            aria-label={formatMessage({id: 'admin.sign_in_log.filter.provider_label', defaultMessage: 'Filter by provider'})}
+                            size='small'
+                            placeholder={formatMessage({id: 'admin.sign_in_log.filter.provider_placeholder', defaultMessage: 'Provider'})}
+                            value={providerFilter}
+                            onChange={(e) => setProviderFilter(e.target.value)}
+                        />
+                    </div>
+
+                    <table className='AuthConsoleGrid'>
+                        <thead>
+                            <tr>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.sign_in_log.col.time'
+                                        defaultMessage='Time'
+                                    />
+                                </th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.sign_in_log.col.who'
+                                        defaultMessage='Who'
+                                    />
+                                </th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.sign_in_log.col.provider'
+                                        defaultMessage='Signed in with'
+                                    />
+                                </th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.sign_in_log.col.mfa'
+                                        defaultMessage='MFA'
+                                    />
+                                </th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.sign_in_log.col.client'
+                                        defaultMessage='Client'
+                                    />
+                                </th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.sign_in_log.col.address'
+                                        defaultMessage='Address'
+                                    />
+                                </th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.sign_in_log.col.policy'
+                                        defaultMessage='Policy'
+                                    />
+                                </th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.sign_in_log.col.result'
+                                        defaultMessage='Result'
+                                    />
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {events.map((ev) => (
+                                <tr key={ev.id}>
+                                    <td>{formatEventTime(ev.create_at)}</td>
+                                    <td className='AuthConsoleGrid__strong'>{ev.user_id || 'unknown account'}</td>
+                                    <td>{ev.provider_id || '-'}</td>
+                                    <td>{ev.mfa_method || 'None'}</td>
+                                    <td>{ev.client_type || '-'}</td>
+                                    <td>{ev.ip_address || '-'}</td>
+                                    <td>{ev.policy_id || '-'}</td>
+                                    <td>
+                                        <div className='AuthConsoleGrid__resultTags'>
+                                            <Tag
+                                                label={ev.result}
+                                                type={resultTagType(ev.result)}
+                                                size='small'
+                                            />
+                                            {(ev.report_only ?? []).map((ro) => (
+                                                <Tag
+                                                    key={ro.policy_id}
+                                                    data-testid={`report-only-${ro.policy_id}`}
+                                                    label={`${ro.policy_id}: ${ro.result}`}
+                                                    type='info'
+                                                    size='small'
+                                                />
+                                            ))}
+                                        </div>
+                                        {ev.reason && (
+                                            <div className='AuthConsoleGrid__muted'>{ev.reason}</div>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </AdminPanel>
             </div>
-
-            {error && <div role='alert'>{error}</div>}
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>{'User'}</th>
-                        <th>{'Provider'}</th>
-                        <th>{'Result'}</th>
-                        <th>{'Policy'}</th>
-                        <th>{'Report-only'}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {events.map((ev) => (
-                        <tr key={ev.id}>
-                            <td>{ev.user_id || 'unknown account'}</td>
-                            <td>{ev.provider_id || '-'}</td>
-                            <td>{ev.result}</td>
-                            <td>{ev.policy_id || '-'}</td>
-                            <td>
-                                {(ev.report_only ?? []).map((ro) => (
-                                    <span
-                                        key={ro.policy_id}
-                                        data-testid={`report-only-${ro.policy_id}`}
-                                    >
-                                        {`${ro.policy_id}: ${ro.result}`}
-                                    </span>
-                                ))}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
         </div>
     );
 }

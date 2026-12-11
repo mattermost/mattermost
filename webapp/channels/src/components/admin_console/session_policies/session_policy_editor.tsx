@@ -2,8 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React, {useState} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
+import {AdminConsoleFooter} from '@mattermost/compass-ui/components/admin-console-footer';
+import {AdminConsoleHeader} from '@mattermost/compass-ui/components/admin-console-header';
+import {AdminPanel} from '@mattermost/compass-ui/components/admin-panel';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
+import {Select} from '@mattermost/compass-ui/components/select';
+import {Switch} from '@mattermost/compass-ui/components/switch';
+import {TextInput} from '@mattermost/compass-ui/components/text-input';
 import type {
     SessionPolicy,
     SessionPolicyAccessTokens,
@@ -13,14 +20,18 @@ import type {
 
 import {Client4} from 'mattermost-redux/client';
 
+import '../authentication_policies/auth_console.scss';
+
 type Props = {
     policy?: SessionPolicy;
     licensed: boolean;
+    banner?: React.ReactNode;
     onSaved: (policy: SessionPolicy) => void;
     onCancel: () => void;
 };
 
-export default function SessionPolicyEditor({policy, licensed, onSaved, onCancel}: Props) {
+export default function SessionPolicyEditor({policy, licensed, banner, onSaved, onCancel}: Props) {
+    const {formatMessage} = useIntl();
     const isNew = !policy;
     const isBuiltIn = Boolean(policy?.built_in);
     const readOnly = !licensed && !isBuiltIn;
@@ -53,8 +64,7 @@ export default function SessionPolicyEditor({policy, licensed, onSaved, onCancel
         access_tokens: accessTokens,
     });
 
-    const handleSave = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleSave = async () => {
         setError(null);
         const payload = buildPayload();
         try {
@@ -69,162 +79,441 @@ export default function SessionPolicyEditor({policy, licensed, onSaved, onCancel
                 await Client4.createSessionPolicy(payload) :
                 await Client4.updateSessionPolicy(policy.id, payload);
             onSaved(saved);
-        } catch (err: any) {
-            setError(err?.message || 'Failed to save session policy');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Failed to save session policy');
         }
     };
 
+    const whenLimitOptions = [
+        {value: 'end_lru', label: formatMessage({id: 'admin.session_policies.when_limit.end_lru', defaultMessage: 'End the least recently used session'})},
+        {value: 'refuse_new', label: formatMessage({id: 'admin.session_policies.when_limit.refuse_new', defaultMessage: 'Refuse the new sign-in'})},
+    ];
+
+    const accessTokenOptions = [
+        {value: 'allowed', label: formatMessage({id: 'admin.session_policies.pats.allowed', defaultMessage: 'Allowed'})},
+        {value: 'not_allowed', label: formatMessage({id: 'admin.session_policies.pats.not_allowed', defaultMessage: 'Not allowed'})},
+    ];
+
     return (
-        <form
-            className='SessionPolicyEditor'
-            onSubmit={handleSave}
-        >
-            <h2>{isNew ? 'New session policy' : policy.name}</h2>
-
-            {error && <div role='alert'>{error}</div>}
-
-            {checkWarning && (
-                <div
-                    role='alert'
-                    className='alert alert-warning'
-                >
+        <div className='AuthConsolePage SessionPolicyEditor'>
+            <AdminConsoleHeader
+                title={isNew ? (
                     <FormattedMessage
-                        id='admin.session_policies.lockout_warning'
-                        defaultMessage='Saving this policy may lock out sessions or administrators. Submit again to confirm.'
+                        id='admin.session_policies.editor.new'
+                        defaultMessage='New session policy'
                     />
-                </div>
-            )}
+                ) : policy.name}
+                showBack={true}
+                ariaLabelBack={formatMessage({id: 'admin.session_policies.back', defaultMessage: 'Back to session policies'})}
+                onBackClick={onCancel}
+            />
 
-            <div>
-                <label htmlFor='sp-name'>{'Name'}</label>
-                <input
-                    id='sp-name'
-                    type='text'
-                    value={name}
-                    disabled={readOnly || isBuiltIn}
-                    onChange={(e) => setName(e.target.value)}
-                />
-            </div>
+            <div className='AuthConsolePage__content'>
+                {banner}
 
-            <div>
-                <label htmlFor='sp-web'>{'Web session length (hours)'}</label>
-                <input
-                    id='sp-web'
-                    type='number'
-                    value={webHours}
-                    disabled={readOnly || envOverridden.has('web_length_hours')}
-                    onChange={(e) => setWebHours(Number(e.target.value))}
-                />
-            </div>
+                {error && (
+                    <SectionNotice
+                        role='alert'
+                        type='danger'
+                        title={
+                            <FormattedMessage
+                                id='admin.session_policies.editor.error_title'
+                                defaultMessage='Could not save session policy'
+                            />
+                        }
+                        description={error}
+                    />
+                )}
 
-            <div>
-                <label htmlFor='sp-desktop'>{'Desktop session length (hours)'}</label>
-                <input
-                    id='sp-desktop'
-                    type='number'
-                    value={desktopHours}
-                    disabled={readOnly || envOverridden.has('desktop_length_hours')}
-                    onChange={(e) => setDesktopHours(Number(e.target.value))}
-                />
-            </div>
+                {checkWarning && (
+                    <SectionNotice
+                        role='alert'
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='admin.session_policies.lockout_warning_title'
+                                defaultMessage='Confirm session policy change'
+                            />
+                        }
+                        description={
+                            <FormattedMessage
+                                id='admin.session_policies.lockout_warning'
+                                defaultMessage='Saving this policy may lock out sessions or administrators. Submit again to confirm.'
+                            />
+                        }
+                    />
+                )}
 
-            <div>
-                <label htmlFor='sp-mobile'>{'Mobile session length (hours)'}</label>
-                <input
-                    id='sp-mobile'
-                    type='number'
-                    value={mobileHours}
-                    disabled={readOnly || envOverridden.has('mobile_length_hours')}
-                    onChange={(e) => setMobileHours(Number(e.target.value))}
-                />
-            </div>
+                <AdminPanel
+                    title={
+                        <FormattedMessage
+                            id='admin.session_policies.editor.details'
+                            defaultMessage='Policy details'
+                        />
+                    }
+                >
+                    <div className='AuthConsoleSetting'>
+                        <label
+                            className='AuthConsoleSetting__label'
+                            htmlFor='sp-name'
+                        >
+                            <FormattedMessage
+                                id='admin.session_policies.editor.name'
+                                defaultMessage='Name'
+                            />
+                        </label>
+                        <div className='AuthConsoleSetting__control'>
+                            <TextInput
+                                id='sp-name'
+                                size='small'
+                                value={name}
+                                disabled={readOnly || isBuiltIn}
+                                onChange={(e) => setName(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                </AdminPanel>
 
-            <label>
-                <input
-                    type='checkbox'
-                    checked={extendWithActivity}
-                    disabled={readOnly || envOverridden.has('extend_with_activity')}
-                    onChange={(e) => setExtendWithActivity(e.target.checked)}
-                />
-                {'Extend session length with activity'}
-            </label>
+                <AdminPanel
+                    title={
+                        <FormattedMessage
+                            id='admin.session_policies.editor.length_title'
+                            defaultMessage='Session length'
+                        />
+                    }
+                    subtitle={
+                        <FormattedMessage
+                            id='admin.session_policies.editor.length_subtitle'
+                            defaultMessage='How long a session lasts. Each client has its own length.'
+                        />
+                    }
+                >
+                    <div className='AuthConsoleSetting'>
+                        <label
+                            className='AuthConsoleSetting__label'
+                            htmlFor='sp-web'
+                        >
+                            <FormattedMessage
+                                id='admin.session_policies.editor.web'
+                                defaultMessage='Web session length (hours)'
+                            />
+                        </label>
+                        <div className='AuthConsoleSetting__control'>
+                            <TextInput
+                                id='sp-web'
+                                type='number'
+                                size='small'
+                                value={String(webHours)}
+                                disabled={readOnly || envOverridden.has('web_length_hours')}
+                                onChange={(e) => setWebHours(Number(e.target.value))}
+                            />
+                        </div>
+                    </div>
 
-            <div>
-                <label htmlFor='sp-idle'>{'Idle timeout (minutes)'}</label>
-                <input
-                    id='sp-idle'
-                    type='number'
-                    value={idleMinutes}
-                    disabled={readOnly || envOverridden.has('idle_timeout_minutes')}
-                    onChange={(e) => setIdleMinutes(Number(e.target.value))}
-                />
-                {extendWithActivity && (
-                    <span data-testid='idle-not-used'>{'Not used while extending with activity'}</span>
+                    <div className='AuthConsoleSetting'>
+                        <label
+                            className='AuthConsoleSetting__label'
+                            htmlFor='sp-desktop'
+                        >
+                            <FormattedMessage
+                                id='admin.session_policies.editor.desktop'
+                                defaultMessage='Desktop session length (hours)'
+                            />
+                        </label>
+                        <div className='AuthConsoleSetting__control'>
+                            <TextInput
+                                id='sp-desktop'
+                                type='number'
+                                size='small'
+                                value={String(desktopHours)}
+                                disabled={readOnly || envOverridden.has('desktop_length_hours')}
+                                onChange={(e) => setDesktopHours(Number(e.target.value))}
+                            />
+                        </div>
+                    </div>
+
+                    <div className='AuthConsoleSetting'>
+                        <label
+                            className='AuthConsoleSetting__label'
+                            htmlFor='sp-mobile'
+                        >
+                            <FormattedMessage
+                                id='admin.session_policies.editor.mobile'
+                                defaultMessage='Mobile session length (hours)'
+                            />
+                        </label>
+                        <div className='AuthConsoleSetting__control'>
+                            <TextInput
+                                id='sp-mobile'
+                                type='number'
+                                size='small'
+                                value={String(mobileHours)}
+                                disabled={readOnly || envOverridden.has('mobile_length_hours')}
+                                onChange={(e) => setMobileHours(Number(e.target.value))}
+                            />
+                            <p className='AuthConsoleSetting__help'>
+                                <FormattedMessage
+                                    id='admin.session_policies.editor.mobile_help'
+                                    defaultMessage='Set to 0 to stop people under this policy signing in on the mobile app.'
+                                />
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className='AuthConsoleSetting'>
+                        <div className='AuthConsoleSetting__label'>
+                            <FormattedMessage
+                                id='admin.session_policies.editor.extend'
+                                defaultMessage='Extend session length with activity'
+                            />
+                        </div>
+                        <div className='AuthConsoleSetting__control'>
+                            <Switch
+                                aria-label={formatMessage({id: 'admin.session_policies.editor.extend', defaultMessage: 'Extend session length with activity'})}
+                                size='small'
+                                checked={extendWithActivity}
+                                disabled={readOnly || envOverridden.has('extend_with_activity')}
+                                onChange={(e) => setExtendWithActivity(e.target.checked)}
+                            />
+                            <p className='AuthConsoleSetting__help'>
+                                <FormattedMessage
+                                    id='admin.session_policies.editor.extend_help'
+                                    defaultMessage='Each use restarts the session length, so a person who keeps working stays signed in.'
+                                />
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className='AuthConsoleSetting'>
+                        <label
+                            className='AuthConsoleSetting__label'
+                            htmlFor='sp-max-age'
+                        >
+                            <FormattedMessage
+                                id='admin.session_policies.editor.max_age'
+                                defaultMessage='Maximum session age (hours)'
+                            />
+                        </label>
+                        <div className='AuthConsoleSetting__control'>
+                            <TextInput
+                                id='sp-max-age'
+                                type='number'
+                                size='small'
+                                value={String(maxAgeHours)}
+                                disabled={readOnly}
+                                onChange={(e) => setMaxAgeHours(Number(e.target.value))}
+                            />
+                            <p className='AuthConsoleSetting__help'>
+                                <FormattedMessage
+                                    id='admin.session_policies.editor.max_age_help'
+                                    defaultMessage='An extended session still ends this long after the person signed in.'
+                                />
+                            </p>
+                        </div>
+                    </div>
+                </AdminPanel>
+
+                <AdminPanel
+                    title={
+                        <FormattedMessage
+                            id='admin.session_policies.editor.activity'
+                            defaultMessage='Activity'
+                        />
+                    }
+                >
+                    <div className='AuthConsoleSetting'>
+                        <label
+                            className='AuthConsoleSetting__label'
+                            htmlFor='sp-idle'
+                        >
+                            <FormattedMessage
+                                id='admin.session_policies.editor.idle'
+                                defaultMessage='Idle timeout (minutes)'
+                            />
+                        </label>
+                        <div className='AuthConsoleSetting__control'>
+                            <TextInput
+                                id='sp-idle'
+                                type='number'
+                                size='small'
+                                value={String(idleMinutes)}
+                                disabled={readOnly || envOverridden.has('idle_timeout_minutes')}
+                                onChange={(e) => setIdleMinutes(Number(e.target.value))}
+                            />
+                            {extendWithActivity && (
+                                <p
+                                    className='AuthConsoleSetting__help'
+                                    data-testid='idle-not-used'
+                                >
+                                    <FormattedMessage
+                                        id='admin.session_policies.editor.idle_not_used'
+                                        defaultMessage='Web browser and desktop app sessions end after this long without activity. Not used while sessions are extended with activity, which is on above.'
+                                    />
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </AdminPanel>
+
+                <AdminPanel
+                    title={
+                        <FormattedMessage
+                            id='admin.session_policies.editor.concurrent'
+                            defaultMessage='Concurrent sessions'
+                        />
+                    }
+                >
+                    <div className='AuthConsoleSetting'>
+                        <label
+                            className='AuthConsoleSetting__label'
+                            htmlFor='sp-max-concurrent'
+                        >
+                            <FormattedMessage
+                                id='admin.session_policies.editor.max_concurrent'
+                                defaultMessage='Maximum concurrent sessions'
+                            />
+                        </label>
+                        <div className='AuthConsoleSetting__control'>
+                            <TextInput
+                                id='sp-max-concurrent'
+                                type='number'
+                                size='small'
+                                value={String(maxConcurrent)}
+                                disabled={readOnly}
+                                onChange={(e) => setMaxConcurrent(Number(e.target.value))}
+                            />
+                            <p className='AuthConsoleSetting__help'>
+                                <FormattedMessage
+                                    id='admin.session_policies.editor.max_concurrent_help'
+                                    defaultMessage='How many sessions a person can have at once on web, desktop and mobile.'
+                                />
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className='AuthConsoleSetting'>
+                        <div className='AuthConsoleSetting__label'>
+                            <FormattedMessage
+                                id='admin.session_policies.editor.when_limit'
+                                defaultMessage='When limit is reached'
+                            />
+                        </div>
+                        <div className='AuthConsoleSetting__control'>
+                            <Select
+                                id='sp-when-limit'
+                                aria-label={formatMessage({id: 'admin.session_policies.editor.when_limit', defaultMessage: 'When limit is reached'})}
+                                size='small'
+                                value={whenLimit || 'end_lru'}
+                                disabled={readOnly}
+                                options={whenLimitOptions}
+                                onChange={(val) => setWhenLimit(val as SessionPolicyWhenLimitReached)}
+                            />
+                            <p className='AuthConsoleSetting__help'>
+                                <FormattedMessage
+                                    id='admin.session_policies.editor.when_limit_help'
+                                    defaultMessage='Refusing the new sign-in can lock out a person who lost a device, until one of their sessions ends or an admin ends them.'
+                                />
+                            </p>
+                        </div>
+                    </div>
+                </AdminPanel>
+
+                <AdminPanel
+                    title={
+                        <FormattedMessage
+                            id='admin.session_policies.editor.tokens'
+                            defaultMessage='Access tokens'
+                        />
+                    }
+                >
+                    <div className='AuthConsoleSetting'>
+                        <div className='AuthConsoleSetting__label'>
+                            <FormattedMessage
+                                id='admin.session_policies.editor.pats'
+                                defaultMessage='Personal access tokens'
+                            />
+                        </div>
+                        <div className='AuthConsoleSetting__control'>
+                            <Select
+                                id='sp-pats'
+                                aria-label={formatMessage({id: 'admin.session_policies.editor.pats', defaultMessage: 'Personal access tokens'})}
+                                size='small'
+                                value={accessTokens || 'allowed'}
+                                disabled={readOnly}
+                                options={accessTokenOptions}
+                                onChange={(val) => setAccessTokens(val as SessionPolicyAccessTokens)}
+                            />
+                        </div>
+                    </div>
+                </AdminPanel>
+
+                {policy?.used_by && policy.used_by.length > 0 && (
+                    <AdminPanel
+                        title={
+                            <FormattedMessage
+                                id='admin.session_policies.editor.used_by'
+                                defaultMessage='Used by'
+                            />
+                        }
+                        subtitle={
+                            <FormattedMessage
+                                id='admin.session_policies.editor.used_by_subtitle'
+                                defaultMessage='Authentication policies that attach this session policy. Remove it from them before deleting it.'
+                            />
+                        }
+                    >
+                        <table className='AuthConsoleGrid'>
+                            <thead>
+                                <tr>
+                                    <th scope='col'>
+                                        <FormattedMessage
+                                            id='admin.session_policies.col.name'
+                                            defaultMessage='Name'
+                                        />
+                                    </th>
+                                    <th scope='col'>
+                                        <FormattedMessage
+                                            id='admin.session_policies.used_by.type'
+                                            defaultMessage='Type'
+                                        />
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {policy.used_by.map((nameItem) => (
+                                    <tr key={nameItem}>
+                                        <td className='AuthConsoleGrid__strong'>{nameItem}</td>
+                                        <td>
+                                            <FormattedMessage
+                                                id='admin.session_policies.used_by.auth_policy'
+                                                defaultMessage='Authentication policy'
+                                            />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </AdminPanel>
                 )}
             </div>
 
-            <div>
-                <label htmlFor='sp-max-age'>{'Maximum session age (hours)'}</label>
-                <input
-                    id='sp-max-age'
-                    type='number'
-                    value={maxAgeHours}
-                    disabled={readOnly}
-                    onChange={(e) => setMaxAgeHours(Number(e.target.value))}
-                />
-            </div>
-
-            <div>
-                <label htmlFor='sp-max-concurrent'>{'Maximum concurrent sessions'}</label>
-                <input
-                    id='sp-max-concurrent'
-                    type='number'
-                    value={maxConcurrent}
-                    disabled={readOnly}
-                    onChange={(e) => setMaxConcurrent(Number(e.target.value))}
-                />
-            </div>
-
-            <div>
-                <label htmlFor='sp-when-limit'>{'When limit is reached'}</label>
-                <select
-                    id='sp-when-limit'
-                    value={whenLimit}
-                    disabled={readOnly}
-                    onChange={(e) => setWhenLimit(e.target.value as SessionPolicyWhenLimitReached)}
-                >
-                    <option value='end_lru'>{'End least recently used session'}</option>
-                    <option value='refuse_new'>{'Refuse new sign-in'}</option>
-                </select>
-            </div>
-
-            <div>
-                <label htmlFor='sp-pats'>{'Personal access tokens'}</label>
-                <select
-                    id='sp-pats'
-                    value={accessTokens}
-                    disabled={readOnly}
-                    onChange={(e) => setAccessTokens(e.target.value as SessionPolicyAccessTokens)}
-                >
-                    <option value='allowed'>{'Allowed'}</option>
-                    <option value='not_allowed'>{'Not allowed'}</option>
-                </select>
-            </div>
-
-            <div>
-                <button
-                    type='submit'
-                    disabled={readOnly}
-                >
-                    {'Save'}
-                </button>
-                <button
-                    type='button'
-                    onClick={onCancel}
-                >
-                    {'Cancel'}
-                </button>
-            </div>
-        </form>
+            <AdminConsoleFooter
+                saveLabel={
+                    <FormattedMessage
+                        id='admin.session_policies.save'
+                        defaultMessage='Save'
+                    />
+                }
+                cancelLabel={
+                    <FormattedMessage
+                        id='admin.session_policies.cancel'
+                        defaultMessage='Cancel'
+                    />
+                }
+                saveDisabled={readOnly}
+                onSave={handleSave}
+                onCancel={onCancel}
+            />
+        </div>
     );
 }

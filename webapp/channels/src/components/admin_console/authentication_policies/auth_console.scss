@@ -1,0 +1,179 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+.AuthConsolePage {
+    display: flex;
+    min-width: 0;
+    min-height: 100%;
+    flex-direction: column;
+    background: rgba(var(--center-channel-color-rgb), var(--opacity-4));
+}
+
+.AuthConsolePage__content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: var(--spacing-xxl);
+    gap: var(--spacing-xl);
+
+    > * {
+        width: 100%;
+        max-width: 920px;
+        box-sizing: border-box;
+    }
+}
+
+.AuthConsoleToolbar--search {
+    max-width: 320px;
+    margin-bottom: var(--spacing-m);
+}
+
+.AuthConsoleToolbar--filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: var(--spacing-m);
+    gap: var(--spacing-m);
+
+    > * {
+        min-width: 180px;
+    }
+}
+
+.AuthConsoleGrid {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: var(--spacing-s) var(--spacing-m) var(--spacing-s) 0;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), var(--opacity-8));
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    th {
+        border-bottom-color: rgba(var(--center-channel-color-rgb), var(--opacity-16));
+        font-weight: var(--font-weight-semibold);
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    th:last-child,
+    td:last-child {
+        padding-right: 0;
+    }
+
+    td.AuthConsoleGrid__actions {
+        width: 1%;
+        text-align: right;
+        white-space: nowrap;
+    }
+}
+
+.AuthConsoleGrid__nameCell {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.AuthConsoleGrid__strong {
+    font-weight: var(--font-weight-semibold);
+}
+
+.AuthConsoleGrid__muted {
+    color: rgba(var(--center-channel-color-rgb), var(--opacity-72));
+    font-size: var(--font-size-75);
+    line-height: var(--line-height-75);
+}
+
+.AuthConsoleGrid__resultTags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xxs);
+}
+
+.AuthConsoleActions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xxs);
+}
+
+.AuthConsoleSetting {
+    display: grid;
+    align-items: start;
+    padding: var(--spacing-m) 0;
+    gap: var(--spacing-xxl);
+    grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.AuthConsoleSetting__label {
+    padding-top: var(--spacing-xxs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.AuthConsoleSetting__control {
+    min-width: 0;
+
+    > :first-child {
+        max-width: 420px;
+    }
+}
+
+.AuthConsoleSetting__help {
+    margin: var(--spacing-xxs) 0 0;
+    color: rgba(var(--center-channel-color-rgb), var(--opacity-72));
+    font-size: var(--font-size-75);
+    line-height: var(--line-height-75);
+}
+
+.AuthConsoleCheckList {
+    display: flex;
+    max-width: none;
+    flex-direction: column;
+    gap: var(--spacing-s);
+}
+
+.AuthConsoleSimBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: var(--spacing-m);
+    gap: var(--spacing-s);
+
+    > :first-child {
+        min-width: 220px;
+        max-width: 420px;
+        flex: 1;
+    }
+}
+
+.AuthConsoleAddRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: var(--spacing-m);
+    gap: var(--spacing-s);
+
+    > :first-child {
+        max-width: 320px;
+    }
+}
+
+.AuthConsoleCode {
+    display: block;
+    padding: var(--spacing-xs) var(--spacing-s);
+    border-radius: var(--radius-s);
+    margin-top: var(--spacing-xs);
+    background: rgba(var(--center-channel-color-rgb), var(--opacity-8));
+    font-family: monospace;
+    word-break: break-all;
+}
+
+.AuthConsoleBannerWrap {
+    margin-bottom: var(--spacing-m);
+}

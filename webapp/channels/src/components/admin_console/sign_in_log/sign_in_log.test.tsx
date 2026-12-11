@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import React from 'react';
 import {IntlProvider} from 'react-intl';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 
 import {Client4} from 'mattermost-redux/client';
 
@@ -35,6 +35,28 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
                 policy_id: 'p1',
                 report_only: [{policy_id: 'ro1', result: 'refused'}],
             },
+            {
+                id: 'e2',
+                create_at: 2000,
+                last_at: 2000,
+                count: 1,
+                event_type: 'sign_in',
+                result: 'refused',
+                reason: 'policy_denied',
+                user_id: 'u2',
+                provider_id: 'email',
+                policy_id: 'p2',
+            },
+            {
+                id: 'e3',
+                create_at: 3000,
+                last_at: 3000,
+                count: 1,
+                event_type: 'emergency_link',
+                result: 'info',
+                user_id: 'u3',
+                provider_id: 'email',
+            },
         ]);
 
         render(wrap(<SignInLogPage/>));
@@ -42,11 +64,26 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         await waitFor(() => {
             expect(screen.getByTestId('report-only-ro1')).toHaveTextContent('ro1: refused');
         });
+        expect(screen.getByText('policy_denied')).toBeInTheDocument();
         expect(screen.getByRole('link', {name: 'Export CSV'}).getAttribute('href')).toContain('format=csv');
 
-        fireEvent.change(screen.getByLabelText('Filter by result'), {target: {value: 'refused'}});
+        fireEvent.click(screen.getByLabelText('Filter by result'));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'Refused'}));
         await waitFor(() => {
             expect(logSpy).toHaveBeenCalledWith(expect.objectContaining({result: 'refused'}));
+        });
+
+        fireEvent.change(screen.getByLabelText('Filter by provider'), {target: {value: 'openid'}});
+        await waitFor(() => {
+            expect(logSpy).toHaveBeenCalledWith(expect.objectContaining({provider_id: 'openid'}));
+        });
+    });
+
+    test('SignInLogPage renders error notice when loading fails', async () => {
+        jest.spyOn(Client4, 'getSignInLog').mockRejectedValue(new Error('load failed'));
+        render(wrap(<SignInLogPage/>));
+        await waitFor(() => {
+            expect(screen.getByRole('alert')).toHaveTextContent('load failed');
         });
     });
 
