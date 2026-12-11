@@ -6228,7 +6228,7 @@
     "description": "Error shown in the value hierarchy editor when an admin tries to make {parent} a parent of {child} although {child} is already an ancestor of {parent}. Both are admin-defined value names; 'grants' means 'is above in the hierarchy'."
   },
   "admin.global_attributes.attribute_details.options.graph.parent_edge.depth_limit": {
-    "defaultMessage": "Adding this parent pushes \"{name}\" to depth {n}; the limit is {max, number}.",
+    "defaultMessage": "Adding this parent pushes \"{name}\" to depth {n, number}; the limit is {max, number}.",
     "description": "Error shown in the value hierarchy editor when adding a parent would make the hierarchy too deep. {name} is the affected value; {n} is the depth (number of levels) it would reach; {max} is the deepest level allowed."
   },
   "admin.global_attributes.attribute_details.options.graph.parent_edge.parent_limit": {
@@ -28876,8 +28876,8 @@
     "description": "Heading of the hover card that appears over the attribute chips of a post, above the list of attribute names and values. Plural noun."
   },
   "post_attributes.chip.options_more": {
-    "defaultMessage": "{name} <more>+ {count, number} more</more>",
-    "description": "Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+    "defaultMessage": "{name} <more>{count, plural, one {+ # more} other {+ # more}}</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are, and selects the plural form."
   },
   "post_attributes.chip.post": {
     "defaultMessage": "Message",
@@ -28888,8 +28888,8 @@
     "description": "Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in."
   },
   "post_attributes.chip.users_more": {
-    "defaultMessage": "{name} <more>+ {count, number} more</more>",
-    "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+    "defaultMessage": "{name} <more>{count, plural, one {+ # more} other {+ # more}}</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are, and selects the plural form."
   },
   "post_attributes.chips.overflow": {
     "defaultMessage": "+{count, number}",
@@ -33273,7 +33273,7 @@
   },
   "textbox.agent_menu.attach": {
     "defaultMessage": "Attach files",
-    "description": "Menu item in the agent composer that opens the file picker. Noun phrase."
+    "description": "Menu item in the agent composer that opens the file picker. A verb phrase: the action the menu item performs."
   },
   "textbox.agent_menu.emoji": {
     "defaultMessage": "Emoji",
@@ -35832,7 +35832,7 @@
     "description": "Body of the regenerate-token confirmation dialog; {description} is the token's user-given name, rendered bold via the <b> tags."
   },
   "user.settings.tokens.confirmRegenerate.details": {
-    "defaultMessage": "Any integrations using it will need to be updated with the new secret. You cannot undo this action.",
+    "defaultMessage": "Any integrations using this token will need to be updated with the new secret. You cannot undo this action.",
     "description": "Subtext of the warning notice in the regenerate-token confirmation dialog, shown under the title. It explains that integrations must be updated and that the action is permanent."
   },
   "user.settings.tokens.confirmRegenerate.title": {

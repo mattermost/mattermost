@@ -11549,7 +11549,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "A cursor names the option a page continues after by both its identifier and its creation time.",
+    "translation": "A page cursor must give both the option's ID and its creation time.",
     "description": "API error when a request to list a property field's options gives only one of the two parts of a page cursor: an option's ID and its creation time."
   },
   {
@@ -11682,7 +11682,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "Field {{.FieldId}} already has a local option named \"{{.Name}}\", and it serves this field's options as well, so the name would refer to two options there.",
+    "translation": "Field {{.FieldId}} already has a local option named \"{{.Name}}\", and that field also uses this field's options, so the name would refer to two options there.",
     "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Name}} is an option name as the admin wrote it. {{.FieldId}} is the internal ID of a field that links to this one and has an option of its own with the same name."
   },
   {
@@ -11702,7 +11702,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "A page of options has to be asked for with a positive page size.",
+    "translation": "The page size must be greater than zero.",
     "description": "API error when a request to list a property field's options asks for a page size of zero or less."
   },
   {
@@ -15347,7 +15347,7 @@
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
     "translation": "Each node keeps a pool of up to `MaxOpenConns` connections to the primary. With {{.nodes}} nodes and `MaxOpenConns={{.max_open}}`, a database failover can produce up to {{.burst}} simultaneous connection attempts to the newly promoted primary, and the `DataSource` host does not look like a connection pooler. If that exceeds the database's `max_connections`, it rejects connections ('sorry, too many clients already') and recovery takes longer.",
-    "description": "Health dashboard finding detail for the risk of a reconnection burst after a database failover in a cluster; {{.nodes}}, {{.max_open}}, {{.data_sources}} and {{.burst}} are numbers. 'MaxOpenConns', 'DataSource' and 'max_connections' are setting names and 'sorry, too many clients already' is a literal PostgreSQL error; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard finding detail for the risk of a reconnection burst after a database failover in a cluster; {{.nodes}}, {{.max_open}} and {{.burst}} are numbers. 'MaxOpenConns', 'DataSource' and 'max_connections' are setting names and 'sorry, too many clients already' is a literal PostgreSQL error; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
@@ -15381,7 +15381,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "If app-side request queueing is observed, raise `SqlSettings.MaxOpenConns` based on monitored need (the 100/50 defaults are the baseline). The real database ceiling is `MaxOpenConns` x nodes x data sources, so confirm the database's `max_connections` covers that total before raising it.",
+    "translation": "If app-side request queueing is observed, raise `SqlSettings.MaxOpenConns` based on monitored need (the 100/50 defaults are the baseline). The real database ceiling is `MaxOpenConns` × nodes × data sources, so confirm the database's `max_connections` covers that total before raising it.",
     "description": "Health dashboard fix-it step when the database connection limit is low for the number of users. 'SqlSettings.MaxOpenConns', 'MaxOpenConns' and 'max_connections' are setting names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
@@ -15942,7 +15942,7 @@
   {
     "id": "health.rule.ldap_id_is_email.message",
     "translation": "`IdAttribute` is `{{.attribute}}`. Mattermost links each account to its directory entry by this attribute, so when a user's email changes (marriage, rebrand, department move) the link breaks and the user can no longer reach their existing account.",
-    "description": "Health dashboard finding detail when the AD/LDAP ID attribute is an email attribute. {{.attribute}} is the configured attribute name. 'IdAttribute', 'objectGUID', 'entryUUID' and the command 'mmctl ldap idmigrate' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard finding detail when the AD/LDAP ID attribute is an email attribute. {{.attribute}} is the configured attribute name. 'IdAttribute' is a config setting name and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
@@ -15997,7 +15997,7 @@
   {
     "id": "health.rule.ldap_probe_failed.remediation",
     "translation": "Check the error details, then confirm `LdapServer`, `LdapPort`, `ConnectionSecurity` and the bind credentials, and that the Mattermost servers can reach the LDAP server. Use Test Connection on the AD/LDAP page to check again.",
-    "description": "Health dashboard fix-it step when the AD/LDAP connection test run by the server failed. 'LdapServer', 'LdapPort', 'ConnectionSecurity' and the button label 'Test Connection' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard fix-it step when the AD/LDAP connection test run by the server failed. 'LdapServer', 'LdapPort' and 'ConnectionSecurity' are config setting names and should not be translated. 'Test Connection' is the button on the AD/LDAP settings page: use the same words as that button's label in this language. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -16142,7 +16142,7 @@
   {
     "id": "health.rule.log_file_off.message",
     "translation": "`LogSettings.EnableFile` is `false`, so the server writes no log file. Support Packets then contain no server logs, even if an external collector captures `stdout` or `journald`, and troubleshooting with Mattermost Support takes longer.",
-    "description": "Health dashboard finding detail when file logging is turned off; 'LogSettings.EnableFile' is a config setting path, 'stdout' and 'journald' are log destinations, and a 'sidecar' is a helper container; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard finding detail when file logging is turned off; 'LogSettings.EnableFile' is a config setting path, 'stdout' and 'journald' are log destinations; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.log_file_off.remediation",
@@ -16192,7 +16192,7 @@
   {
     "id": "health.rule.metrics_off.remediation",
     "translation": "Turn on Performance Monitoring in the System Console, and check that the Metrics plugin is enabled under Plugins > Plugin Management. The plugin keeps 15 days of metrics on the server, with no Prometheus needed. If you run Prometheus, point it at the metrics listener (port `8067` by default).",
-    "description": "Health dashboard fix-it step for disabled performance monitoring; 'Performance Monitoring' is the System Console setting name, 'Metrics plugin' is a Mattermost plugin and 'Prometheus' is a product name; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard fix-it step for disabled performance monitoring; 'Performance Monitoring' is a System Console page: use the same words as that page's name in this language. 'Metrics plugin' is a Mattermost plugin and 'Prometheus' is a product name; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16426,7 +16426,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Run the Mattermost service as a dedicated non-root user that owns the Mattermost directory, for example with `User=mattermost` in the systemd unit. If root was only needed to bind port `80` or `443`, add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to the systemd unit or run `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, or put a reverse proxy in front of Mattermost and bind it to a high port such as `8065`. The official Docker image runs as user ID 2000, so root in a container means the user was overridden. With rootless Docker or user namespaces, root in the container is an unprivileged user on the host, and you can mute this finding.",
+    "translation": "Run the Mattermost service as a dedicated non-root user that owns the Mattermost directory, for example with `User=mattermost` in the systemd unit. If root was only needed to bind port `80` or `443`, add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to the systemd unit or run `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, or put a reverse proxy in front of Mattermost and keep Mattermost on a high port such as `8065`. The official Docker image runs as user ID 2000, so root in a container means the user was overridden. With rootless Docker or user namespaces, root in the container is an unprivileged user on the host, and you can mute this finding.",
     "description": "Health dashboard fix-it step for a server process that runs as root. 'User=mattermost' and 'AmbientCapabilities=CAP_NET_BIND_SERVICE' are systemd settings, the setcap command is a literal shell command and 'root' is the Unix superuser account name; do not translate them. 'Rootless Docker' and 'user namespaces' are container features where root inside the container has no privileges on the host. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
@@ -17581,7 +17581,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
-    "translation": "Invalid channel id.",
+    "translation": "Invalid channel ID.",
     "description": "API validation error when saving a channel bookmark whose channel ID is malformed."
   },
   {
@@ -17596,17 +17596,20 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Display name must be {{.MaxLength}} characters or fewer.",
-    "description": "API validation error when saving a channel bookmark whose display name is too long; the display name is the bookmark label shown in the channel's bookmarks bar. {{.MaxLength}} is the maximum number of characters allowed."
+    "translation": {
+      "one": "Display name must be {{.MaxLength}} character or fewer.",
+      "other": "Display name must be {{.MaxLength}} characters or fewer."
+    },
+    "description": "API validation error when saving a channel bookmark whose display name is too long; the display name is the bookmark label shown in the channel's bookmarks bar. {{.MaxLength}} is the maximum number of characters allowed; the plural branches follow it."
   },
   {
     "id": "model.channel_bookmark.is_valid.file_id.missing_or_invalid.app_error",
-    "translation": "File id is missing or invalid.",
+    "translation": "File ID is missing or invalid.",
     "description": "API validation error when saving a file-type channel bookmark whose attached file ID is missing or malformed."
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Invalid Id.",
+    "translation": "Invalid ID.",
     "description": "API validation error when saving a channel bookmark whose ID field is malformed."
   },
   {
@@ -17626,22 +17629,22 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.original_id.app_error",
-    "translation": "Invalid original id.",
-    "description": "API validation error when saving a channel bookmark whose 'original id' (the ID of the bookmark it was copied from) is malformed."
+    "translation": "Invalid original ID.",
+    "description": "API validation error when saving a channel bookmark whose 'original ID' (the ID of the bookmark it was copied from) is malformed."
   },
   {
     "id": "model.channel_bookmark.is_valid.owner_id.app_error",
-    "translation": "Invalid owner id.",
+    "translation": "Invalid owner ID.",
     "description": "API validation error when saving a channel bookmark whose owner (creating user) ID is malformed."
   },
   {
     "id": "model.channel_bookmark.is_valid.parent_id.app_error",
-    "translation": "Invalid parent id.",
+    "translation": "Invalid parent ID.",
     "description": "API validation error when saving a channel bookmark whose parent bookmark ID (for nested bookmarks) is malformed."
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Target id is not allowed for link or file bookmarks.",
+    "translation": "Target ID is not allowed for link or file bookmarks.",
     "description": "API validation error when saving a channel bookmark that has a target ID, which link and file bookmarks must not have."
   },
   {
