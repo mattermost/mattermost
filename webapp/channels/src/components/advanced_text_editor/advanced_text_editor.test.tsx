@@ -1691,6 +1691,37 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
             expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
         });
+
+        it('closes the plus menu when Got it dismisses the tour tip', async () => {
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
+                dispatch({
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: preferences,
+                });
+                return {data: true};
+            }) as unknown as typeof PreferenceActions.savePreferences);
+
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusButton = screen.getByRole('button', {name: 'Message options'});
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(plusButton).toHaveAttribute('aria-expanded', 'true');
+
+            await userEvent.click(document.getElementById('tipNextButton')!);
+
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+            // Compass keeps the menu node briefly for exit motion; aria-expanded reflects closed state.
+            expect(plusButton).toHaveAttribute('aria-expanded', 'false');
+
+            savePreferences.mockRestore();
+        });
     });
 
     describe('channel_write_access policy', () => {
