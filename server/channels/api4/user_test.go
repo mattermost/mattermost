@@ -10470,6 +10470,70 @@ func TestMaintainUnreadRepliesInThread(t *testing.T) {
 	checkThreadListReplies(t, th, th.SystemAdminClient, th.SystemAdminUser.Id, 2, 1, &model.GetUserThreadsOpts{Unread: true})
 }
 
+func TestThreadReadChangedForOwnReply(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.ThreadAutoFollow = true
+		*cfg.ServiceSettings.CollapsedThreads = model.CollapsedThreadsDefaultOn
+	})
+
+	// Turn CRT off for the replying user so the CRT follower loop is skipped.
+	err := th.App.Srv().Store().Preference().Save(model.Preferences{{
+		UserId:   th.BasicUser.Id,
+		Category: model.PreferenceCategoryDisplaySettings,
+		Name:     model.PreferenceNameCollapsedThreadsEnabled,
+		Value:    "off",
+	}})
+	require.NoError(t, err)
+	defer func() {
+		delErr := th.App.Srv().Store().Preference().Delete(th.BasicUser.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameCollapsedThreadsEnabled)
+		require.NoError(t, delErr)
+	}()
+
+	wsClient := th.CreateConnectedWebSocketClient(t)
+
+	rpost, _ := postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, Message: "root post"})
+
+	// Leave one unread reply with a mention for the author before they reply.
+	_, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser2.Id,
+		RootId:    rpost.Id,
+		Message:   "@" + th.BasicUser.Username + " take a look",
+	}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+
+	// A channel wide mention in the author's own reply does not add to their
+	// unread mentions, so the previous count must stay at one.
+	reply, _ := postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, RootId: rpost.Id, Message: "@channel own reply"})
+
+	var readEvent *model.WebSocketEvent
+	func() {
+		for {
+			select {
+			case ev := <-wsClient.EventChannel:
+				if ev.EventType() == model.WebsocketEventThreadReadChanged && ev.GetData()["thread_id"] == rpost.Id {
+					readEvent = ev
+					return
+				}
+			case <-time.After(2 * time.Second):
+				return
+			}
+		}
+	}()
+
+	require.NotNil(t, readEvent, "author should receive a thread read changed event for their own reply")
+	data := readEvent.GetData()
+	require.Equal(t, rpost.Id, data["thread_id"])
+	require.EqualValues(t, 0, data["unread_replies"])
+	require.EqualValues(t, 0, data["unread_mentions"])
+	require.EqualValues(t, 1, data["previous_unread_replies"])
+	require.EqualValues(t, 1, data["previous_unread_mentions"])
+	require.GreaterOrEqual(t, int64(data["timestamp"].(float64)), reply.CreateAt)
+}
+
 func TestThreadCounts(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

@@ -780,6 +780,7 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 	}
 
 	// If this is a reply in a thread, notify participants
+	threadReadForAuthor := false
 	if !suppressNotifications && isCRTAllowed && post.RootId != "" {
 		for uid := range followers {
 			if profileMap[uid] == nil {
@@ -877,6 +878,7 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 							)
 							return nil, errors.Wrapf(err, "cannot maintain thread membership %q for user %q", post.RootId, uid)
 						}
+						threadReadForAuthor = true
 						userThread.UnreadMentions = 0
 						userThread.UnreadReplies = 0
 					}
@@ -930,6 +932,16 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 		}
 	}
 
+	// A reply author has seen the thread, so their own post must not count as
+	// unread for them on any client. The loop above only covers followers with
+	// CRT enabled, so handle the cases it skips, such as CRT turned off for the
+	// author, a silenced post, or a membership missing from the follower list.
+	// An incoming webhook posts as its owner, who did not necessarily view the
+	// thread, so leave those memberships alone.
+	if isCRTAllowed && post.RootId != "" && !threadReadForAuthor && post.GetProp(model.PostPropsFromWebhook) != "true" {
+		a.markThreadReadForReplyAuthor(rctx, post, team.Id, participantMemberships[post.UserId])
+	}
+
 	a.Log().LogM(mlog.MlvlNotificationTrace, "Finish sending websocket notifications",
 		mlog.String("type", model.NotificationTypeWebsocket),
 		mlog.String("sender_id", sender.Id),
@@ -937,6 +949,73 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 	)
 
 	return mentionedUsersList, nil
+}
+
+// markThreadReadForReplyAuthor marks the thread as read for the author of a
+// reply and sends the change to the author's clients. membership is the
+// author's membership read from the primary earlier in SendNotifications, or
+// nil when it was not read. If the previous unread state cannot be read, the
+// thread is left unchanged, so clients are never sent previous counts that do
+// not match the state they show.
+func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, teamID string, membership *model.ThreadMembership) {
+	logFailure := func(msg string, err error) {
+		rctx.Logger().Warn(msg,
+			mlog.String("post_id", post.Id),
+			mlog.String("user_id", post.UserId),
+			mlog.Err(err),
+		)
+	}
+
+	if membership == nil {
+		// Read from the primary so that LastViewed matches the unread count
+		// below, which is also read from the primary.
+		var err error
+		membership, err = a.Srv().Store().Thread().GetMembershipForUserFromMaster(post.UserId, post.RootId)
+		var nfErr *store.ErrNotFound
+		if err != nil && !errors.As(err, &nfErr) {
+			logFailure("Failed to get the thread membership of the reply author", err)
+			return
+		}
+	}
+
+	previousUnreadMentions := int64(0)
+	previousUnreadReplies := int64(0)
+	if membership != nil {
+		// The author is removed from the mentions of their own post, so this
+		// reply did not add to their unread mentions.
+		previousUnreadMentions = membership.UnreadMentions
+
+		// Count on the primary so that the reply being handled is included,
+		// then leave it out, since clients have not counted it yet.
+		unreadReplies, err := a.Srv().Store().Thread().GetThreadUnreadReplyCount(store.RequestContextWithMaster(rctx), membership)
+		if err != nil {
+			logFailure("Failed to count the unread replies of the reply author", err)
+			return
+		}
+		if post.CreateAt > membership.LastViewed {
+			unreadReplies--
+		}
+		previousUnreadReplies = max(unreadReplies, 0)
+	}
+
+	opts := store.ThreadMembershipOpts{
+		UpdateViewedTimestamp: true,
+	}
+	updated, err := a.Srv().Store().Thread().MaintainMembership(post.UserId, post.RootId, opts)
+	if err != nil {
+		logFailure("Failed to mark the thread as read for its author", err)
+		return
+	}
+
+	message := model.NewWebSocketEvent(model.WebsocketEventThreadReadChanged, teamID, post.ChannelId, post.UserId, nil, "")
+	message.Add("thread_id", post.RootId)
+	message.Add("timestamp", updated.LastViewed)
+	message.Add("unread_mentions", int64(0))
+	message.Add("unread_replies", int64(0))
+	message.Add("previous_unread_mentions", previousUnreadMentions)
+	message.Add("previous_unread_replies", previousUnreadReplies)
+	message.Add("channel_id", post.ChannelId)
+	a.Publish(message)
 }
 
 func (a *App) RemoveNotifications(rctx request.CTX, post *model.Post, channel *model.Channel) error {

@@ -141,6 +141,36 @@ func (_m *ThreadStore) GetMembershipForUser(userID string, postID string) (*mode
 	return r0, r1
 }
 
+// GetMembershipForUserFromMaster provides a mock function with given fields: userID, postID
+func (_m *ThreadStore) GetMembershipForUserFromMaster(userID string, postID string) (*model.ThreadMembership, error) {
+	ret := _m.Called(userID, postID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMembershipForUserFromMaster")
+	}
+
+	var r0 *model.ThreadMembership
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string) (*model.ThreadMembership, error)); ok {
+		return rf(userID, postID)
+	}
+	if rf, ok := ret.Get(0).(func(string, string) *model.ThreadMembership); ok {
+		r0 = rf(userID, postID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.ThreadMembership)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(userID, postID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetMembershipsForUser provides a mock function with given fields: userID, teamID
 func (_m *ThreadStore) GetMembershipsForUser(userID string, teamID string) ([]*model.ThreadMembership, error) {
 	ret := _m.Called(userID, teamID)
@@ -321,9 +351,9 @@ func (_m *ThreadStore) GetThreadMembershipsForExport(postID string) ([]*model.Th
 	return r0, r1
 }
 
-// GetThreadUnreadReplyCount provides a mock function with given fields: threadMembership
-func (_m *ThreadStore) GetThreadUnreadReplyCount(threadMembership *model.ThreadMembership) (int64, error) {
-	ret := _m.Called(threadMembership)
+// GetThreadUnreadReplyCount provides a mock function with given fields: rctx, threadMembership
+func (_m *ThreadStore) GetThreadUnreadReplyCount(rctx request.CTX, threadMembership *model.ThreadMembership) (int64, error) {
+	ret := _m.Called(rctx, threadMembership)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetThreadUnreadReplyCount")
@@ -331,17 +361,17 @@ func (_m *ThreadStore) GetThreadUnreadReplyCount(threadMembership *model.ThreadM
 
 	var r0 int64
 	var r1 error
-	if rf, ok := ret.Get(0).(func(*model.ThreadMembership) (int64, error)); ok {
-		return rf(threadMembership)
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.ThreadMembership) (int64, error)); ok {
+		return rf(rctx, threadMembership)
 	}
-	if rf, ok := ret.Get(0).(func(*model.ThreadMembership) int64); ok {
-		r0 = rf(threadMembership)
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.ThreadMembership) int64); ok {
+		r0 = rf(rctx, threadMembership)
 	} else {
 		r0 = ret.Get(0).(int64)
 	}
 
-	if rf, ok := ret.Get(1).(func(*model.ThreadMembership) error); ok {
-		r1 = rf(threadMembership)
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.ThreadMembership) error); ok {
+		r1 = rf(rctx, threadMembership)
 	} else {
 		r1 = ret.Error(1)
 	}

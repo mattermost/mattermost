@@ -14067,6 +14067,22 @@ func (s *TimerLayerThreadStore) GetMembershipForUser(userID string, postID strin
 	return result, err
 }
 
+func (s *TimerLayerThreadStore) GetMembershipForUserFromMaster(userID string, postID string) (*model.ThreadMembership, error) {
+	start := time.Now()
+
+	result, err := s.ThreadStore.GetMembershipForUserFromMaster(userID, postID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ThreadStore.GetMembershipForUserFromMaster", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerThreadStore) GetMembershipsForUser(userID string, teamID string) ([]*model.ThreadMembership, error) {
 	start := time.Now()
 
@@ -14163,10 +14179,10 @@ func (s *TimerLayerThreadStore) GetThreadMembershipsForExport(postID string) ([]
 	return result, err
 }
 
-func (s *TimerLayerThreadStore) GetThreadUnreadReplyCount(threadMembership *model.ThreadMembership) (int64, error) {
+func (s *TimerLayerThreadStore) GetThreadUnreadReplyCount(rctx request.CTX, threadMembership *model.ThreadMembership) (int64, error) {
 	start := time.Now()
 
-	result, err := s.ThreadStore.GetThreadUnreadReplyCount(threadMembership)
+	result, err := s.ThreadStore.GetThreadUnreadReplyCount(rctx, threadMembership)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {

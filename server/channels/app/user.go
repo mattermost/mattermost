@@ -3463,7 +3463,7 @@ func (a *App) UpdateThreadReadForUser(rctx request.CTX, currentSessionId, userID
 	}
 
 	previousUnreadMentions := membership.UnreadMentions
-	previousUnreadReplies, nErr := a.Srv().Store().Thread().GetThreadUnreadReplyCount(membership)
+	previousUnreadReplies, nErr := a.Srv().Store().Thread().GetThreadUnreadReplyCount(rctx, membership)
 	if nErr != nil {
 		return nil, model.NewAppError("UpdateThreadReadForUser", "app.user.update_thread_read_for_user.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
