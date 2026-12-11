@@ -174,26 +174,14 @@ describe('buildChannelFieldPatch', () => {
         expect(buildChannelFieldPatch(DEFAULT_CHANNEL_RESOURCE_CONFIG, false).attrs).toEqual({
             required: false,
             change_policy: 'any',
-            editable: null,
             actions: [],
         });
     });
 
-    it('clears editable when the policy is no longer never', () => {
-        // editable predates change_policy and still wins when change_policy is
-        // absent, so a stale false would keep the attribute locked. Only an explicit
-        // null removes it.
-        expect(buildChannelFieldPatch({...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'raise_only'}, false).attrs).toMatchObject({
-            change_policy: 'raise_only',
-            editable: null,
-        });
-    });
-
-    it('writes editable alongside never, for readers that predate change_policy', () => {
-        expect(buildChannelFieldPatch({...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'never'}, false).attrs).toMatchObject({
-            change_policy: 'never',
-            editable: false,
-        });
+    it.each(['any', 'raise_only', 'lower_only', 'never'] as const)('states change_policy %s and leaves editable for the server to derive', (changePolicy) => {
+        const attrs = buildChannelFieldPatch({...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy}, false).attrs;
+        expect(attrs).toMatchObject({change_policy: changePolicy});
+        expect(attrs).not.toHaveProperty('editable');
     });
 });
 
