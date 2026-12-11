@@ -172,10 +172,10 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
                 title={title}
                 overlayPunchOut={overlayPunchOut}
                 placement='top-start'
-                pulsatingDotPlacement='top-end'
+                pulsatingDotPlacement='top-start'
 
-                // Top-right of the message box (#post_textbox / AdvancedTextEditor__message).
-                pulsatingDotTranslate={{x: 7, y: -7}}
+                // Top-left of the message box (#post_textbox / AdvancedTextEditor__message).
+                pulsatingDotTranslate={{x: -7, y: -7}}
 
                 // TourTip hides Previous when step === 0; single-tip keeps step 1 so Dismiss shows.
                 step={singleTip ? 1 : (series?.step ?? 0)}
