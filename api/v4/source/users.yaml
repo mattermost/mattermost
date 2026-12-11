@@ -3344,8 +3344,10 @@
 
         The ticket is looked up again, so a ticket that is no longer valid gives 400
         with `app.passkey.ticket_invalid.app_error`. A ceremony can be finished
-        once; a failed attempt uses it up and the client must begin again, although
-        the ticket stays usable until it expires or a check succeeds. The
+        once; a failed attempt uses it up and the client must begin again. A
+        response the server refuses leaves the ticket usable until it expires. The
+        ticket is spent as soon as the passkey is accepted, before its use is
+        recorded, so if recording then fails the client needs a new ticket. The
         credential must be one of the user's passkeys as they are now.
         `app.passkey.counter_regressed.app_error` means the authenticator's
         signature counter went backwards, which can indicate a cloned authenticator;
