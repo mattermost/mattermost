@@ -765,8 +765,8 @@ func (h *channelReadAccessBroadcastHook) Process(msg *platform.HookedWebSocketEv
 }
 
 // dmGmReadAccessBroadcastHook drops an event about direct or group messages for any session
-// the dm_gm_read_access policy denies. The decision is taken once per session and cached,
-// and per conversation only when a rule about its other members decides it; see
+// the dm_gm_read_access policy denies. It is evaluated live for each recipient, per
+// conversation only when a rule about its other members decides it; see
 // HasDirectAndGroupReadAccessForSession. channel_id names the conversation, and is empty
 // for an event about several.
 type dmGmReadAccessBroadcastHook struct{}

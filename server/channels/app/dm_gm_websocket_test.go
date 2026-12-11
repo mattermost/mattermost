@@ -8,13 +8,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
-	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/stretchr/testify/require"
 )
 
@@ -395,132 +393,64 @@ func TestDMGMReadAccessHookOnlyForConversations(t *testing.T) {
 	})
 }
 
-func TestDMGMReadDecisionCache(t *testing.T) {
-	setup := func(t *testing.T) (*dmGmFixture, *eMocks.AccessControlServiceInterface) {
+func TestDMGMReadAccessForSessionEvaluatesLive(t *testing.T) {
+	setup := func(t *testing.T) *dmGmFixture {
 		t.Helper()
 		f := setupDMGMAccessTest(t)
 		enableSessionAttributesCollection(t, f.th)
 		require.NoError(t, f.th.App.Srv().Store().SessionAttribute().Refresh(f.rctx.Session().Id,
 			map[string]any{model.SessionAttributesPropertyFieldIPAddress: "192.0.2.10"}, model.GetMillis()))
-		mockACS := f.mockACS(t)
-		dmGmReadGoverned(mockACS)
-		decidesDMGM(mockACS, map[string]bool{model.AccessControlPolicyActionDMGMReadAccess: true})
-		return f, mockACS
-	}
-	session := func(f *dmGmFixture) *model.Session {
-		return f.rctx.Session()
+		return f
 	}
 	// read asks with a context that has the session and no per-request memo, as the
 	// WebSocket hook's has.
-	read := func(f *dmGmFixture, s *model.Session) bool {
-		return f.th.App.HasDirectAndGroupReadAccessForSession(f.th.Context.WithSession(s), "")
+	read := func(f *dmGmFixture) bool {
+		return f.th.App.HasDirectAndGroupReadAccessForSession(f.th.Context.WithSession(f.rctx.Session()), "")
 	}
 
-	t.Run("reuses a decision while its inputs are unchanged", func(t *testing.T) {
-		f, mockACS := setup(t)
-		require.True(t, read(f, session(f)))
-		require.True(t, read(f, session(f)))
-		mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 1)
-	})
+	t.Run("evaluates every event", func(t *testing.T) {
+		f := setup(t)
+		mockACS := f.mockACS(t)
+		dmGmReadGoverned(mockACS)
+		decidesDMGM(mockACS, map[string]bool{model.AccessControlPolicyActionDMGMReadAccess: true})
 
-	t.Run("does not share a decision between sessions", func(t *testing.T) {
-		f, mockACS := setup(t)
-		other, appErr := f.th.App.CreateSession(f.th.Context, &model.Session{UserId: f.th.BasicUser.Id, Props: model.StringMap{}})
-		require.Nil(t, appErr)
-
-		require.True(t, read(f, session(f)))
-		require.True(t, read(f, other))
+		require.True(t, read(f))
+		require.True(t, read(f))
 		mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 2)
 	})
 
-	t.Run("does not cache an evaluation error", func(t *testing.T) {
-		f := setupDMGMAccessTest(t)
+	t.Run("sees a changed decision on the next event", func(t *testing.T) {
+		f := setup(t)
+		mockACS := f.mockACS(t)
+		dmGmReadGoverned(mockACS)
+		allow := true
+		answersDMGM(mockACS, func(model.AccessRequest) model.AccessDecision {
+			return model.AccessDecision{Decision: allow}
+		})
+
+		require.True(t, read(f))
+		allow = false
+		require.False(t, read(f))
+	})
+
+	t.Run("denies when evaluation errors", func(t *testing.T) {
+		f := setup(t)
 		mockACS := f.mockACS(t)
 		dmGmReadGoverned(mockACS)
 		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
 			Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "boom", nil, "", 500))
 
-		require.False(t, read(f, session(f)))
-		require.False(t, read(f, session(f)))
-		mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 2)
+		require.False(t, read(f))
 	})
 
-	for name, change := range map[string]func(t *testing.T, f *dmGmFixture) *model.Session{
-		"the session attributes change": func(t *testing.T, f *dmGmFixture) *model.Session {
-			require.NoError(t, f.th.App.Srv().Store().SessionAttribute().Refresh(session(f).Id,
-				map[string]any{model.SessionAttributesPropertyFieldIPAddress: "192.0.2.11"}, model.GetMillis()))
-			return session(f)
-		},
-		"the user's property values change": func(t *testing.T, f *dmGmFixture) *model.Session {
-			_, err := f.th.App.Srv().Store().PropertyValue().Create(&model.PropertyValue{
-				TargetID:   f.th.BasicUser.Id,
-				TargetType: model.PropertyValueTargetTypeUser,
-				GroupID:    model.NewId(),
-				FieldID:    model.NewId(),
-				Value:      []byte(`"value"`),
-			})
-			require.NoError(t, err)
-			f.th.App.Srv().Store().Attributes().InvalidateUserPropertyValuesEpoch(f.th.BasicUser.Id)
-			return session(f)
-		},
-		"the session roles change": func(t *testing.T, f *dmGmFixture) *model.Session {
-			s := session(f).DeepCopy()
-			s.Roles = model.SystemUserRoleId + " " + model.SystemAdminRoleId
-			return s
-		},
-		"the user changes": func(t *testing.T, f *dmGmFixture) *model.Session {
-			// Strictly later than the user's current UpdateAt.
-			time.Sleep(time.Millisecond)
-			_, err := f.th.App.Srv().Store().User().UpdateUpdateAt(f.th.BasicUser.Id)
-			require.NoError(t, err)
-			f.th.App.InvalidateCacheForUser(f.th.BasicUser.Id)
-			return session(f)
-		},
-		"a permission policy changes": func(t *testing.T, f *dmGmFixture) *model.Session {
-			policy, err := f.th.App.Srv().Store().AccessControlPolicy().Save(f.rctx, &model.AccessControlPolicy{
-				ID:       model.NewId(),
-				Type:     model.AccessControlPolicyTypePermission,
-				Name:     "dm-gm-read",
-				Active:   true,
-				Revision: 1,
-				Version:  model.AccessControlPolicyVersionV0_3,
-				Roles:    []string{model.SystemUserRoleId},
-				Rules: []model.AccessControlPolicyRule{
-					{Actions: []string{model.AccessControlPolicyActionDMGMReadAccess}, Expression: "true"},
-				},
-			})
-			require.NoError(t, err)
-			t.Cleanup(func() { _ = f.th.App.Srv().Store().AccessControlPolicy().Delete(f.rctx, policy.ID) })
-			f.th.App.Srv().Store().AccessControlPolicy().ClearEtagCache()
-			return session(f)
-		},
-	} {
-		t.Run("evaluates again when "+name, func(t *testing.T) {
-			f, mockACS := setup(t)
-			require.True(t, read(f, session(f)))
-			require.True(t, read(f, change(t, f)))
-			mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 2)
-		})
-	}
-
-	t.Run("evaluates again once the decision expires", func(t *testing.T) {
-		f, mockACS := setup(t)
-		original := f.th.App.ch.dmGmReadDecisions
-		f.th.App.ch.dmGmReadDecisions = cache.NewLRU(&cache.CacheOptions{Size: 10, DefaultExpiry: time.Millisecond})
-		t.Cleanup(func() { f.th.App.ch.dmGmReadDecisions = original })
-
-		require.True(t, read(f, session(f)))
-		time.Sleep(5 * time.Millisecond)
-		require.True(t, read(f, session(f)))
-		mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 2)
-	})
-
-	t.Run("allows without reading anything while enforcement is off", func(t *testing.T) {
-		f, mockACS := setup(t)
+	t.Run("allows without evaluating while enforcement is off", func(t *testing.T) {
+		f := setup(t)
+		mockACS := f.mockACS(t)
+		dmGmReadGoverned(mockACS)
 		f.th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = false
 		})
-		require.True(t, read(f, session(f)))
+		require.True(t, read(f))
 		require.Empty(t, mockACS.Calls)
 	})
 }

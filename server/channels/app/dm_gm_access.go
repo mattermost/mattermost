@@ -4,11 +4,7 @@
 package app
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"reflect"
 	"slices"
@@ -319,55 +315,23 @@ func (a *App) conversationPreviewWithheld(rctx request.CTX, channel *model.Chann
 		a.dmGmActionGoverned(rctx, model.AccessControlPolicyActionDMGMReadAccess)
 }
 
-// dmGmReadDecisionTTL bounds how long a cached session decision lives, for the
-// invalidations core can't see, such as a change made inside the policy engine.
-const dmGmReadDecisionTTL = time.Minute
-
 // dmGmConversationMembersTTL bounds how long a group message's members stay cached. They
 // never change, so this only ages out entries for conversations nobody uses any more.
 const dmGmConversationMembersTTL = time.Hour
 
-// dmGmReadDecision is a session's cached dm_gm_read_access decision and a digest of
-// the inputs it was evaluated from. Under a session key, PerConversation means the
-// session passes every rule about itself and each conversation is decided on its own,
-// under a session and conversation key.
-type dmGmReadDecision struct {
-	Inputs          string
-	Allowed         bool
-	PerConversation bool
-}
-
 // HasDirectAndGroupReadAccessForSession reports whether the session in rctx may read
 // the direct or group message channelID, or conversations at large when channelID is
-// empty. Only the WebSocket hook uses it: it runs for every recipient of every
-// conversation event, so the decision is cached per session and reused while the
-// inputs it was evaluated from are unchanged. When a rule about the other members
-// decides each conversation, that decision is cached per session and conversation.
-// The other members' own attributes are not among the inputs, so a change to them is
-// seen within dmGmReadDecisionTTL. REST requests always evaluate live.
+// empty. The WebSocket hook asks it for every recipient of a conversation event, and like
+// the channel read hook it evaluates live: no decision is kept between events.
 func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID string) bool {
 	session := rctx.Session()
 	if session.UserId == "" || !a.ChannelAccessEnforcementActive() {
 		return true
 	}
 
-	// One subject for the digest and every evaluation below, so a decision is cached under
-	// the session attributes it was evaluated from, even if one expires in between.
+	// Memoises the session's own decision, so the conversation check below reuses it.
 	rctx = WithChannelAccessMemo(rctx)
-	inputs, err := a.dmGmReadDecisionInputs(rctx)
-	if err != nil {
-		rctx.Logger().Debug("Failed to read the inputs of the cached direct and group message decision; evaluating without the cache",
-			mlog.String("user_id", session.UserId),
-			mlog.Err(err),
-		)
-		inputs = ""
-	}
-
-	scope, err := a.sessionDMGMReadScope(rctx, inputs)
-	if err != nil {
-		return false
-	}
-	switch scope {
+	switch a.dmGmUserScope(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess) {
 	case dmGmAllowedEverywhere:
 		return true
 	case dmGmDeniedEverywhere:
@@ -380,12 +344,6 @@ func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID 
 		return false
 	}
 
-	key := session.Id + ":" + channelID
-	var cached dmGmReadDecision
-	if inputs != "" && a.ch.dmGmReadDecisions.Get(key, &cached) == nil && cached.Inputs == inputs {
-		return cached.Allowed
-	}
-
 	channel, err := a.Srv().getChannel(rctx, channelID)
 	if err != nil {
 		rctx.Logger().Debug("Failed to load the conversation for its read decision; denying",
@@ -394,88 +352,7 @@ func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID 
 		)
 		return false
 	}
-	decision, err := a.evaluateDMGMDecision(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess, func(rctx request.CTX) ([]string, error) {
-		return a.conversationOtherUserIDs(rctx, session.UserId, channel)
-	})
-	if err != nil {
-		// Denied, and not cached, so the next event evaluates again.
-		return false
-	}
-	if inputs != "" {
-		if err := a.ch.dmGmReadDecisions.SetWithDefaultExpiry(key, dmGmReadDecision{Inputs: inputs, Allowed: decision.Decision}); err != nil {
-			rctx.Logger().Debug("Failed to cache the direct and group message decision", mlog.Err(err))
-		}
-	}
-	return decision.Decision
-}
-
-// sessionDMGMReadScope is the session's own dm_gm_read_access decision, cached under the
-// session id while inputs are unchanged. Empty inputs skip the cache. An evaluation error
-// is returned and not cached.
-func (a *App) sessionDMGMReadScope(rctx request.CTX, inputs string) (dmGmScope, error) {
-	session := rctx.Session()
-	var cached dmGmReadDecision
-	if inputs != "" && a.ch.dmGmReadDecisions.Get(session.Id, &cached) == nil && cached.Inputs == inputs {
-		switch {
-		case cached.Allowed:
-			return dmGmAllowedEverywhere, nil
-		case cached.PerConversation:
-			return dmGmPerConversation, nil
-		default:
-			return dmGmDeniedEverywhere, nil
-		}
-	}
-
-	decision, err := a.evaluateDMGMDecision(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess, nil)
-	if err != nil {
-		return dmGmDeniedEverywhere, err
-	}
-	scope := dmGmScopeOf(decision)
-	if inputs != "" {
-		entry := dmGmReadDecision{Inputs: inputs, Allowed: scope == dmGmAllowedEverywhere, PerConversation: scope == dmGmPerConversation}
-		if err := a.ch.dmGmReadDecisions.SetWithDefaultExpiry(session.Id, entry); err != nil {
-			rctx.Logger().Debug("Failed to cache the direct and group message decision", mlog.Err(err))
-		}
-	}
-	return scope, nil
-}
-
-// dmGmReadDecisionInputs digests what a session's direct and group message decision
-// is evaluated from: its session attributes as the policy sees them (TTL and grace
-// applied, and the connection's request attributes), the user's property values, the
-// session roles, the user record and the permission policies. Any change to them misses
-// the cache. The session attributes come from the subject the evaluation uses, which
-// rctx's channel access memo keeps.
-func (a *App) dmGmReadDecisionInputs(rctx request.CTX) (string, error) {
-	session := rctx.Session()
-
-	subject, err := a.channelAccessBaseSubject(rctx, session.UserId)
-	if err != nil {
-		return "", err
-	}
-	attrsJSON, err := json.Marshal(subject.Session)
-	if err != nil {
-		return "", err
-	}
-
-	propertyEpoch, err := a.Srv().Store().Attributes().GetUserPropertyValuesEpoch(rctx, session.UserId)
-	if err != nil {
-		return "", err
-	}
-
-	user, appErr := a.GetUser(rctx, session.UserId)
-	if appErr != nil {
-		return "", appErr
-	}
-
-	policyEpoch, err := a.Srv().Store().AccessControlPolicy().GetEtagEpoch(rctx, "")
-	if err != nil {
-		return "", err
-	}
-
-	digest := sha256.New()
-	fmt.Fprintf(digest, "%s\x00%s\x00%s\x00%d\x00%s", attrsJSON, propertyEpoch, session.Roles, user.UpdateAt, policyEpoch)
-	return hex.EncodeToString(digest.Sum(nil)), nil
+	return a.hasConversationAccess(rctx, session.UserId, channel, model.AccessControlPolicyActionDMGMReadAccess)
 }
 
 // setupBroadcastHookForDirectAndGroupReadAccess registers dmGmReadAccessBroadcastHook on an

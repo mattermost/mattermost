@@ -104,8 +104,8 @@ func TestDMGMReadPerConversation(t *testing.T) {
 		require.ElementsMatch(t, []string{f.th.BasicUser.Id, f.th.BasicUser2.Id, f.th.SystemAdminUser.Id}, members)
 	})
 
-	t.Run("the WebSocket decision is per conversation and cached", func(t *testing.T) {
-		f, requests := setup(t)
+	t.Run("the WebSocket decision is per conversation", func(t *testing.T) {
+		f, _ := setup(t)
 		// No per-request memo, as in the WebSocket hook.
 		read := func(channelID string) bool {
 			return f.th.App.HasDirectAndGroupReadAccessForSession(f.th.Context.WithSession(f.rctx.Session()), channelID)
@@ -114,11 +114,6 @@ func TestDMGMReadPerConversation(t *testing.T) {
 		require.True(t, read(f.dm.Id))
 		require.False(t, read(f.gm.Id))
 		require.False(t, read(""), "an event about several conversations is withheld")
-
-		evaluated := len(*requests)
-		require.True(t, read(f.dm.Id))
-		require.False(t, read(f.gm.Id))
-		require.Len(t, *requests, evaluated, "the session's and each conversation's decisions are reused")
 	})
 	t.Run("a denied conversation's post is refused as a denial about its members", func(t *testing.T) {
 		f := setupDMGMAccessTest(t)
