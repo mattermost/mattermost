@@ -184,11 +184,16 @@ func (a *App) addChannelBreachTargets(targets map[string]*model.PropertyBoundsBr
 }
 
 // SessionReadsContainedPostValues reports whether the session may read, unmasked, every post
-// value in channelID of each post field whose parent rule reads channelField: the post field's
-// value.read tier admits the session on that channel's posts, or a grant does, and no masking
-// narrows what it is shown. It looks only at field definitions, so the answer doesn't depend on
-// which posts hold values.
+// value in channelID of each post field whose parent rule reads channelField. The session must
+// first be able to read the channel: the breaches list drops rows in channels it can't read but
+// still counts them, so without this check the counts would describe a channel hidden from it.
+// Then the post field's value.read tier must admit the session on that channel's posts, or a
+// grant must, and no masking may narrow what it is shown. Past the read_channel check it looks
+// only at field definitions, so the answer doesn't depend on which posts hold values.
 func (a *App) SessionReadsContainedPostValues(rctx request.CTX, session model.Session, channelField *model.PropertyField, channelID string) (bool, error) {
+	if reads, _ := a.SessionHasPermissionToChannel(rctx, session, channelID, model.PermissionReadChannel); !reads {
+		return false, nil
+	}
 	children, err := a.Srv().propertyService.ChildFieldsWithParentRule(rctx, channelField)
 	if err != nil {
 		return false, model.NewAppError("SessionReadsContainedPostValues", "app.property_field.search.app_error", nil, "", http.StatusInternalServerError).Wrap(err)

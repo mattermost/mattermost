@@ -1072,10 +1072,13 @@ func (ps *PropertyService) MigrateChangePolicyToBounds(rctx request.CTX) (conver
 // MigrateChangePolicyToBounds.
 //
 // Reads and writes bypass the hooks, like the other migrations here, and only
-// fields that carry one of the keys are written. A field that changed between
-// read and write is counted in retryable, so the caller can leave its done
-// marker unset; any other write failure is logged by field ID and doesn't stop
-// the run. Only a failure to read a page fails the method.
+// fields that carry one of the keys are written. Every failure is logged by
+// field ID and doesn't stop the run. A failure that a later restart could get
+// past is counted in retryable, so the caller can leave its done marker unset:
+// a field that changed between read and write, a store error on the write, or
+// a store error looking up the field's group. A write that fails validation
+// and a group that no longer exists aren't counted. Only a failure to read a
+// page fails the method.
 func (ps *PropertyService) MigrateRemoveUnenforcedChangePolicy(rctx request.CTX) (removed, retryable int, err error) {
 	isV2Group := map[string]bool{}
 
@@ -1102,8 +1105,14 @@ func (ps *PropertyService) MigrateRemoveUnenforcedChangePolicy(rctx request.CTX)
 			if !seen {
 				group, groupErr := ps.GroupByID(field.GroupID)
 				if groupErr != nil {
-					rctx.Logger().Error("Old change_policy removal: could not look up a field's group; the field is left alone",
-						mlog.String("field_id", field.ID), mlog.String("group_id", field.GroupID), mlog.Err(groupErr))
+					if _, notFound := errors.AsType[*store.ErrNotFound](groupErr); notFound {
+						rctx.Logger().Error("Old change_policy removal: a field's group no longer exists; the field is left alone",
+							mlog.String("field_id", field.ID), mlog.String("group_id", field.GroupID), mlog.Err(groupErr))
+					} else {
+						rctx.Logger().Error("Old change_policy removal: could not look up a field's group; the field will be retried on a later restart",
+							mlog.String("field_id", field.ID), mlog.String("group_id", field.GroupID), mlog.Err(groupErr))
+						retryable++
+					}
 					continue
 				}
 				v2 = group.IsPSAv2()
@@ -1141,8 +1150,14 @@ func (ps *PropertyService) MigrateRemoveUnenforcedChangePolicy(rctx request.CTX)
 			}
 			retryable += len(conflicts)
 			for _, f := range failures {
-				rctx.Logger().Error("Old change_policy removal failed for a field",
+				if isPermanentPropertyFieldFailure(f.err) {
+					rctx.Logger().Error("Old change_policy removal failed for a field",
+						mlog.String("field_id", f.field.ID), mlog.Err(f.err))
+					continue
+				}
+				rctx.Logger().Error("Old change_policy removal failed for a field and will be retried on a later restart",
 					mlog.String("field_id", f.field.ID), mlog.Err(f.err))
+				retryable++
 			}
 		}
 

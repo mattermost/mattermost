@@ -49,7 +49,7 @@ func (s *MmctlE2ETestSuite) TestListBotCmdF() {
 	s.RunForSystemAdminAndLocal("List Bot only orphaned", func(c client.Client) {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId(), DeleteAt: 1})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId(), DeleteAt: 1})
 		s.Require().Nil(appErr)
 		defer func() {
 			err := s.th.App.PermanentDeleteUser(s.th.Context, user)
@@ -96,7 +96,7 @@ func (s *MmctlE2ETestSuite) TestListBotCmdF() {
 	s.RunForSystemAdminAndLocal("List all Bots", func(c client.Client) {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId(), DeleteAt: 1})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId(), DeleteAt: 1})
 		s.Require().Nil(appErr)
 		defer func() {
 			err := s.th.App.PermanentDeleteUser(s.th.Context, user)
@@ -159,7 +159,7 @@ func (s *MmctlE2ETestSuite) TestBotEnableCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 	s.th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableBotAccountCreation = true })
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	s.RunForSystemAdminAndLocal("enable a bot", func(c client.Client) {
@@ -247,7 +247,7 @@ func (s *MmctlE2ETestSuite) TestBotDisableCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 	s.th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableBotAccountCreation = true })
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	s.RunForSystemAdminAndLocal("disable a bot", func(c client.Client) {
@@ -333,14 +333,14 @@ func (s *MmctlE2ETestSuite) TestBotAssignCmdF() {
 	s.RunForSystemAdminAndLocal("Assign Bot", func(c client.Client) {
 		printer.Clean()
 
-		botOwner, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		botOwner, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 		defer func() {
 			err := s.th.App.PermanentDeleteUser(s.th.Context, botOwner)
 			s.Require().Nil(err)
 		}()
 
-		newBotOwner, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		newBotOwner, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 		defer func() {
 			err := s.th.App.PermanentDeleteUser(s.th.Context, newBotOwner)
@@ -366,14 +366,14 @@ func (s *MmctlE2ETestSuite) TestBotAssignCmdF() {
 	s.Run("Assign Bot without permission", func() {
 		printer.Clean()
 
-		botOwner, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		botOwner, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 		defer func() {
 			err := s.th.App.PermanentDeleteUser(s.th.Context, botOwner)
 			s.Require().Nil(err)
 		}()
 
-		newBotOwner, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		newBotOwner, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 		defer func() {
 			err := s.th.App.PermanentDeleteUser(s.th.Context, newBotOwner)

@@ -521,8 +521,26 @@
     "target": "üzenetopciók",
     "note": "From the catalog's 'opciók' for options menus ('Csatorna opciók', 'Tábla opciók', 'Bejegyzés extra opciók'), written as one word like 'rendszerüzenet'. Not 'üzenetbeállítások' (message settings). Keep distinct from 'Üzenet műveletek' (Message actions, post_info.tooltip.actions)."
   },
+  "Support Packet": {
+    "target": "támogatási csomag"
+  },
   "revoke": {
     "target": "visszavonás",
     "note": "Button 'Visszavonás'. Not 'Mégsem' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }
