@@ -171,6 +171,7 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
 
                 // Same corner as the composer plus tip — both anchor to the + button.
                 pulsatingDotTranslate={{x: 7, y: -7}}
+
                 // TourTip hides Previous when step === 0; single-tip keeps step 1 so Not now shows.
                 step={singleTip ? 1 : (series?.step ?? 0)}
                 tourSteps={series?.tourSteps}
