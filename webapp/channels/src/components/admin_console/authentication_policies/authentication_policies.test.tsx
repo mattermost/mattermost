@@ -167,6 +167,33 @@ describe('AuthenticationPolicyEditor', () => {
             expect(onSaved).toHaveBeenCalled();
         });
     });
+
+    test('built-in Default policy with empty allowed_provider_ids displays All enabled providers instead of unchecked checkboxes', () => {
+        const defaultPolicy: AuthenticationPolicy = {
+            id: 'def',
+            name: 'Default',
+            built_in: 'default',
+            mode: 'enforced',
+            position: 99,
+            allowed_provider_ids: [],
+            mfa_required: false,
+        };
+
+        render(wrap(
+            <AuthenticationPolicyEditor
+                policy={defaultPolicy}
+                sessionPolicies={sessionPolicies}
+                licensed={true}
+                enterpriseAdvanced={false}
+                onSaved={jest.fn()}
+                onCancel={jest.fn()}
+            />,
+        ));
+
+        expect(screen.getByTestId('default-all-providers')).toHaveTextContent('All enabled providers');
+        expect(screen.queryByLabelText('Username and password')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('SAML 2.0')).not.toBeInTheDocument();
+    });
 });
 
 describe('AuthenticationPoliciesPage & EmergencyAccessPage', () => {

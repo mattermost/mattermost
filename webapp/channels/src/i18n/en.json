@@ -2271,6 +2271,14 @@
     "defaultMessage": "Edit",
     "description": ""
   },
+  "admin.auth_policies.editor.all_enabled_providers": {
+    "defaultMessage": "All enabled providers",
+    "description": ""
+  },
+  "admin.auth_policies.editor.all_enabled_providers_help": {
+    "defaultMessage": "The built-in Default policy allows every sign-in provider enabled on this server.",
+    "description": ""
+  },
   "admin.auth_policies.editor.attr_expr": {
     "defaultMessage": "Attribute expression",
     "description": ""
