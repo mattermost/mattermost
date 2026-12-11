@@ -58,6 +58,13 @@ $z-index-tour-tips-backdrop: 1250;
         width: 14px;
         height: 14px;
         cursor: pointer;
+
+        // Larger hit target (~32×32) without growing the floating-ui reference box.
+        &::after {
+            position: absolute;
+            inset: -9px;
+            content: '';
+        }
     }
 
     &__pulsating-dot-ctr[data-pulsating-dot-placement=top] {

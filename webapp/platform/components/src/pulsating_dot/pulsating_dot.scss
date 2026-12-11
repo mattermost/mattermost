@@ -5,8 +5,13 @@
     justify-content: center;
     margin-left: auto;
 
+    // Visual core stays 12px; pad out to ~32px so the control is easier to hit.
+    // Negative margin keeps layout/anchor position unchanged.
     &-clickable {
         cursor: pointer;
+        box-sizing: content-box;
+        padding: 10px;
+        margin: -10px;
     }
 
     &,

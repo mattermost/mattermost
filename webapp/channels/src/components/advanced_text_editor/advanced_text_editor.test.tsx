@@ -1646,7 +1646,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
         });
 
-        it('removes the plus tour when the plus menu opens', async () => {
+        it('expands the plus tour tip and keeps it mounted when the plus menu opens', async () => {
             const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
                 dispatch({
                     type: PreferenceTypes.RECEIVED_PREFERENCES,
@@ -1663,19 +1663,33 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             );
 
             expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+
             await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
 
-            await waitFor(() => {
-                expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
-            });
-            expect(savePreferences).toHaveBeenCalledWith(currentUserId, [{
-                user_id: currentUserId,
-                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-                name: currentUserId,
-                value: '1',
-            }]);
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+            expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
+            expect(savePreferences).not.toHaveBeenCalled();
 
             savePreferences.mockRestore();
+        });
+
+        it('opens the plus tour tip and the plus menu when the pulsing dot is clicked', async () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusTour = screen.getByTestId('composer-plus-tour');
+            await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
+
+            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+            expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
         });
     });
 

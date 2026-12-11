@@ -317,6 +317,19 @@ const AdvancedTextEditor = ({
         }]));
     }, [currentUserId, dispatch]);
 
+    // While the plus tour tip card is open, keep the + menu open with it.
+    const [composerPlusTourCardOpen, setComposerPlusTourCardOpen] = useState(false);
+    const openPlusMenuFromTour = useCallback(() => {
+        setComposerPlusTourCardOpen(true);
+    }, []);
+    const handlePlusMenuOpenedDuringTour = useCallback(() => {
+        setComposerPlusTourCardOpen(true);
+    }, []);
+    const handleComposerPlusTourDismiss = useCallback(() => {
+        setComposerPlusTourCardOpen(false);
+        dismissComposerPlusTour();
+    }, [dismissComposerPlusTour]);
+
     const [plusButtonWrapper, setPlusButtonWrapper] = useState<HTMLDivElement | null>(null);
     const instanceId = useId();
     const plusButtonId = `agentComposerMenuButton-${instanceId}`;
@@ -1263,7 +1276,9 @@ const AdvancedTextEditor = ({
                 <ComposerPlusTourTip
                     anchorId={plusButtonId}
                     formattingBarOpen={showFormattingBar}
-                    onDismiss={dismissComposerPlusTour}
+                    onDismiss={handleComposerPlusTourDismiss}
+                    expandTip={composerPlusTourCardOpen}
+                    onOpenMenu={openPlusMenuFromTour}
                 />
             )}
             {showWysiwygTourTip && <WysiwygEditorTourTip anchorId={plusButtonId}/>}
@@ -1287,7 +1302,9 @@ const AdvancedTextEditor = ({
                 burnOnRead={plusBurnOnRead}
                 attributes={plusAttributes}
                 aiActions={controlsInToolbar ? null : aiActionsProps}
-                onOpen={showComposerPlusTour ? dismissComposerPlusTour : undefined}
+                onOpen={showComposerPlusTour ? handlePlusMenuOpenedDuringTour : undefined}
+                isMenuOpen={composerPlusTourCardOpen ? true : undefined}
+                hideBackdrop={composerPlusTourCardOpen}
             />
             {showAttributes && (
                 <PostAttributesButton
