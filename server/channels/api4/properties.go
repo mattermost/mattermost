@@ -1238,6 +1238,8 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 // caller needs the permission the matching write needs. Listed values are masked as value reads
 // are; total_count counts them all, the ones the caller may not read included, and
 // target_type_counts counts them by target type. An optional target_type pages through one type.
+// The list applies this endpoint's own permission checks, not refusals a group's save hook adds,
+// such as access_control's rule that only a system admin writes DM/GM channel values.
 func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireGroupName()
 	if c.Err != nil {
