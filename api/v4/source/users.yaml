@@ -3265,8 +3265,9 @@
         The ticket must have been issued by `POST /api/v4/users/{user_id}/passkeys/enrollment/ticket`,
         be unexpired and unused, and the session that issued it must still exist
         and not have expired; otherwise the endpoint responds with 400 and
-        `app.passkey.ticket_invalid.app_error` (the response does not say which),
-        and the user must sign in again. That session must also have been started
+        `app.passkey.ticket_invalid.app_error` (the response does not say which).
+        If the issuing session is still active, request a new ticket from it;
+        otherwise the user must sign in again. That session must also have been started
         within the last 10 minutes by a sign-in that did not use a passkey;
         otherwise the endpoint responds with 403 and
         `app.passkey.recent_login_required.app_error`. A ceremony begun here can be
