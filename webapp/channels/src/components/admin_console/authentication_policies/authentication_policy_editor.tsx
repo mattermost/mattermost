@@ -57,6 +57,7 @@ export default function AuthenticationPolicyEditor({
     const {formatMessage} = useIntl();
     const isNew = !policy;
     const isBuiltIn = Boolean(policy?.built_in);
+    const isDefaultBuiltIn = policy?.built_in === 'default';
     const readOnly = !licensed && !isBuiltIn;
 
     const [name, setName] = useState(policy?.name ?? '');
@@ -306,24 +307,43 @@ export default function AuthenticationPolicyEditor({
                             />
                         </div>
                         <div className='AuthConsoleSetting__control'>
-                            <div className='AuthConsoleCheckList'>
-                                {AVAILABLE_PROVIDERS.map((p) => (
-                                    <Checkbox
-                                        key={p.id}
-                                        checked={allowedProviders.includes(p.id)}
-                                        disabled={readOnly}
-                                        onChange={() => toggleProvider(p.id)}
-                                    >
-                                        {p.label}
-                                    </Checkbox>
-                                ))}
-                            </div>
-                            <p className='AuthConsoleSetting__help'>
-                                <FormattedMessage
-                                    id='admin.auth_policies.editor.providers_help'
-                                    defaultMessage='Signing in with any other provider is refused, with a message naming these. A provider turned on later is not added to this list.'
-                                />
-                            </p>
+                            {isDefaultBuiltIn && allowedProviders.length === 0 ? (
+                                <>
+                                    <div data-testid='default-all-providers'>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.editor.all_enabled_providers'
+                                            defaultMessage='All enabled providers'
+                                        />
+                                    </div>
+                                    <p className='AuthConsoleSetting__help'>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.editor.all_enabled_providers_help'
+                                            defaultMessage='The built-in Default policy allows every sign-in provider enabled on this server.'
+                                        />
+                                    </p>
+                                </>
+                            ) : (
+                                <>
+                                    <div className='AuthConsoleCheckList'>
+                                        {AVAILABLE_PROVIDERS.map((p) => (
+                                            <Checkbox
+                                                key={p.id}
+                                                checked={allowedProviders.includes(p.id)}
+                                                disabled={readOnly}
+                                                onChange={() => toggleProvider(p.id)}
+                                            >
+                                                {p.label}
+                                            </Checkbox>
+                                        ))}
+                                    </div>
+                                    <p className='AuthConsoleSetting__help'>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.editor.providers_help'
+                                            defaultMessage='Signing in with any other provider is refused, with a message naming these. A provider turned on later is not added to this list.'
+                                        />
+                                    </p>
+                                </>
+                            )}
                         </div>
                     </div>
 
