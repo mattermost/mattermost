@@ -55,6 +55,7 @@ func (api *API) InitProperties() {
 		api.BaseRoutes.PropertyFields.Handle("", api.APISessionRequired(createPropertyField)).Methods(http.MethodPost)
 		api.BaseRoutes.PropertyField.Handle("", api.APISessionRequired(patchPropertyField)).Methods(http.MethodPatch)
 		api.BaseRoutes.PropertyField.Handle("", api.APISessionRequired(deletePropertyField)).Methods(http.MethodDelete)
+		api.BaseRoutes.PropertyField.Handle("/values/count", api.APISessionRequired(getPropertyFieldValueCount)).Methods(http.MethodGet)
 
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(getPropertyFieldOptions)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertyFieldOptions.Handle("/in_use", api.APISessionRequired(getPropertyFieldOptionsInUse)).Methods(http.MethodPost)
@@ -978,6 +979,71 @@ func deletePropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventObjectType("property_field")
 
 	ReturnStatusOK(w)
+}
+
+// getPropertyFieldValueCount returns how many live, non-empty values a field
+// holds across every target. Authz matches delete: a population count is
+// destructive-adjacent and must not be readable by someone who cannot delete.
+func getPropertyFieldValueCount(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequireGroupName().RequireObjectType().RequireFieldId()
+	if c.Err != nil {
+		return
+	}
+
+	// Templates never store values. Refuse before license-for-template or a
+	// field load so the route does not pretend a template can be counted.
+	if c.Params.ObjectType == model.PropertyFieldObjectTypeTemplate {
+		c.Err = model.NewAppError("getPropertyFieldValueCount", "api.property_value.template_no_values.app_error", nil, "template fields cannot have values", http.StatusBadRequest)
+		return
+	}
+
+	group := getPropertyAPIGroup(c, "getPropertyFieldValueCount")
+	if c.Err != nil {
+		return
+	}
+
+	if !requireResourceAttributeLicense(c, group, "getPropertyFieldValueCount", c.Params.ObjectType) {
+		return
+	}
+
+	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
+
+	field, appErr := c.App.GetPropertyField(rctx, group.ID, c.Params.FieldId)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	if field.DeleteAt != 0 {
+		c.Err = model.NewAppError("getPropertyFieldValueCount", "app.property_field.not_found.app_error", nil, "", http.StatusNotFound)
+		return
+	}
+
+	if field.ObjectType != c.Params.ObjectType {
+		c.Err = model.NewAppError("getPropertyFieldValueCount", "api.property_field.object_type_mismatch.app_error", nil, "", http.StatusNotFound)
+		return
+	}
+
+	if !requireFieldTargetChannelManagementAccess(c, field) {
+		return
+	}
+
+	decideOn, _ := c.App.OrphanedPropertyFieldForDelete(field)
+	basis := c.App.SessionPropertyFieldEditBasis(rctx, *c.AppContext.Session(), decideOn)
+	if !basis.Allowed {
+		c.Err = model.NewAppError("getPropertyFieldValueCount", "api.property_field.delete.no_permission.app_error", nil, "", http.StatusForbidden)
+		return
+	}
+
+	count, countErr := c.App.CountPropertyValuesForField(group.ID, field.ID)
+	if countErr != nil {
+		c.Err = model.AsAppError(countErr)
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(model.PropertyFieldValueCount{Count: count}); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
 }
 
 func getPropertyValues(c *Context, w http.ResponseWriter, r *http.Request) {

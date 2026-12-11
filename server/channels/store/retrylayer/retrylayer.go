@@ -12230,6 +12230,27 @@ func (s *RetryLayerPropertyGroupStore) SetVersion(name string, version int) erro
 
 }
 
+func (s *RetryLayerPropertyValueStore) CountForField(groupID string, fieldID string) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.PropertyValueStore.CountForField(groupID, fieldID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerPropertyValueStore) CountValuesOutsideOptions(groupID string, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
 
 	tries := 0
