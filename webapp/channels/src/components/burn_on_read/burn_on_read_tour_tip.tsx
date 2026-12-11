@@ -144,7 +144,8 @@ const BurnOnReadTourTip = ({onTryItOut, series}: Props) => {
             placement='top-start'
             pulsatingDotPlacement='top-start'
             pulsatingDotTranslate={{x: 7, y: 0}}
-            step={series?.step ?? 0}
+            // TourTip hides Previous when step === 0; single-tip keeps step 1 so Dismiss shows.
+            step={singleTip ? 1 : (series?.step ?? 0)}
             tourSteps={series?.tourSteps}
             singleTip={singleTip}
             showOptOut={false}
