@@ -107,10 +107,20 @@ describe('formatText', () => {
 
     const longLocalPart = 'a'.repeat(64);
     const overLongLocalPart = 'a'.repeat(65);
+    const longLocalPartWithPlus = `${'a'.repeat(30)}+${'b'.repeat(33)}`;
+    const overLongLocalPartWithPlus = `${'a'.repeat(30)}+${'b'.repeat(40)}`;
+    const overLongLocalPartWithDot = `${'a'.repeat(30)}.${'b'.repeat(40)}`;
+    const overLongLocalPartWithHyphen = `${'a'.repeat(30)}-${'b'.repeat(40)}`;
+    const overLongLocalPartWithUnderscore = `${'a'.repeat(30)}_${'b'.repeat(40)}`;
+    const overLongLocalPartWithUnicodeDigit = `${'a'.repeat(30)}٠${'b'.repeat(40)}`;
     const longQuotedLocalPart = 'a'.repeat(62);
     const overLongQuotedLocalPart = 'a'.repeat(63);
-    const longDomainPrefix = 'a'.repeat(253);
-    const overLongDomainPrefix = 'a'.repeat(254);
+    const longDomain = `${'a'.repeat(249)}.com`;
+    const overLongDomain = `${'a'.repeat(250)}.com`;
+    const longShortTldDomain = `${'a'.repeat(250)}.uk`;
+    const overLongShortTldDomain = `${'a'.repeat(251)}.uk`;
+    const overLongMultiLabelDomain = `${'a'.repeat(240)}.com.${'b'.repeat(20)}.com`;
+    const overLongHyphenatedDomain = `${'a'.repeat(240)}.com-${'b'.repeat(20)}.com`;
     const longChannelName = 'a'.repeat(64);
     const overLongChannelName = 'a'.repeat(65);
     const sampleTeam = {id: 'team1', name: 'myteam', display_name: 'My Team'};
@@ -125,6 +135,41 @@ describe('formatText', () => {
             name: '65-character local part is not linked as email',
             run: () => formatText(`${overLongLocalPart}@domain.com`, {}, emptyEmojiMap).trim(),
             expected: `<p>${overLongLocalPart}@domain.com</p>`,
+        },
+        {
+            name: '64-character local part with plus sign email',
+            run: () => formatText(`${longLocalPartWithPlus}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:${longLocalPartWithPlus}@domain.com" rel="noreferrer" target="_blank">${longLocalPartWithPlus}@domain.com</a></p>`,
+        },
+        {
+            name: 'overlong local part with plus sign is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithPlus}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithPlus}@domain.com</p>`,
+        },
+        {
+            name: 'overlong local part with dot is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithDot}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithDot}@domain.com</p>`,
+        },
+        {
+            name: 'overlong local part with hyphen is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithHyphen}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithHyphen}@domain.com</p>`,
+        },
+        {
+            name: 'overlong local part with underscore is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithUnderscore}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithUnderscore}@domain.com</p>`,
+        },
+        {
+            name: 'overlong local part with Unicode digit is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithUnicodeDigit}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithUnicodeDigit}@domain.com</p>`,
+        },
+        {
+            name: '65-character local part starting with plus sign is not linked as email',
+            run: () => formatText(`+${longLocalPart}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>+${longLocalPart}@domain.com</p>`,
         },
         {
             name: 'quoted local part email',
@@ -142,14 +187,49 @@ describe('formatText', () => {
             expected: `"${overLongQuotedLocalPart}"@domain.com`,
         },
         {
-            name: '253-character domain prefix email',
-            run: () => formatText(`a@${longDomainPrefix}.com`, {}, emptyEmojiMap).trim(),
-            expected: `<p><a class="theme" href="mailto:a@${longDomainPrefix}.com" rel="noreferrer" target="_blank">a@${longDomainPrefix}.com</a></p>`,
+            name: '253-character domain email',
+            run: () => formatText(`a@${longDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:a@${longDomain}" rel="noreferrer" target="_blank">a@${longDomain}</a></p>`,
         },
         {
-            name: '254-character domain prefix is not linked as email',
-            run: () => formatText(`a@${overLongDomainPrefix}.com`, {}, emptyEmojiMap).trim(),
-            expected: `<p>a@${overLongDomainPrefix}.com</p>`,
+            name: '254-character domain is not linked as email',
+            run: () => formatText(`a@${overLongDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongDomain}</p>`,
+        },
+        {
+            name: '253-character short-TLD domain email',
+            run: () => formatText(`a@${longShortTldDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:a@${longShortTldDomain}" rel="noreferrer" target="_blank">a@${longShortTldDomain}</a></p>`,
+        },
+        {
+            name: '254-character short-TLD domain is not linked as email',
+            run: () => formatText(`a@${overLongShortTldDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongShortTldDomain}</p>`,
+        },
+        {
+            name: 'overlong multi-label domain is not partially linked',
+            run: () => formatText(`a@${overLongMultiLabelDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongMultiLabelDomain}</p>`,
+        },
+        {
+            name: 'overlong hyphen-continued domain is not partially linked',
+            run: () => formatText(`a@${overLongHyphenatedDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongHyphenatedDomain}</p>`,
+        },
+        {
+            name: 'valid email followed by sentence punctuation',
+            run: () => formatText('user@domain.com.', {}, emptyEmojiMap).trim(),
+            expected: '<p><a class="theme" href="mailto:user@domain.com" rel="noreferrer" target="_blank">user@domain.com</a>.</p>',
+        },
+        {
+            name: 'valid email followed by ellipsis and closing parenthesis',
+            run: () => formatText('(user@domain.com...)', {}, emptyEmojiMap).trim(),
+            expected: '<p>(<a class="theme" href="mailto:user@domain.com" rel="noreferrer" target="_blank">user@domain.com</a>...)</p>',
+        },
+        {
+            name: 'overlong domain followed by valid email links only the valid email',
+            run: () => formatText(`a@${overLongMultiLabelDomain} user@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongMultiLabelDomain} <a class="theme" href="mailto:user@domain.com" rel="noreferrer" target="_blank">user@domain.com</a></p>`,
         },
         {
             name: '64-character channel mention with trailing punctuation',
@@ -215,6 +295,11 @@ describe('formatText', () => {
         {
             name: 'repeated domain-like sequences after @',
             buildInput: (n: number) => ('%'.repeat(64) + '@' + '.'.repeat(253) + '!').repeat(Math.ceil(n / 320)),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'email followed by trailing periods and domain continuation',
+            buildInput: (n: number) => 'a@b.com' + '.'.repeat(n) + 'a',
             run: (input: string) => formatText(input, {}, emptyEmojiMap),
         },
         {

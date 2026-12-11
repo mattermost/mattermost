@@ -486,18 +486,39 @@ export function sanitizeHtml(text: string): string {
     return output;
 }
 
+const MAX_EMAIL_DOMAIN_LENGTH = 253;
+const emailDomainLabelCharRegex = /[\p{L}\d]/uy;
+
 // Copied from our fork of commonmark.js
 // eslint-disable-next-line no-useless-escape
-const emailRegex = /(^|[^\p{L}\d])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@)){0,63}|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]{1,62}")@[\p{L}\d.\-]{1,253}[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
+const emailRegex = /(^|[^\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~.])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@)){0,63}|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]{1,62}")@[\p{L}\d.\-]{1,250}[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
+
+function hasDomainContinuation(text: string, startIndex: number): boolean {
+    let i = startIndex;
+    while (i < text.length && (text[i] === '.' || text[i] === '-')) {
+        i++;
+    }
+
+    if (i >= text.length) {
+        return false;
+    }
+
+    emailDomainLabelCharRegex.lastIndex = i;
+    return emailDomainLabelCharRegex.test(text);
+}
 
 // Convert emails into tokens
 function autolinkEmails(text: string, tokens: Tokens) {
     function replaceEmailWithToken(
         fullMatch: string,
-        ...args: Array<string | number>
+        prefix: string,
+        email: string,
+        offset: number,
     ) {
-        const prefix = args[0] as string;
-        const email = args[1] as string;
+        const domainLength = email.length - email.lastIndexOf('@') - 1;
+        if (domainLength > MAX_EMAIL_DOMAIN_LENGTH || hasDomainContinuation(text, offset + fullMatch.length)) {
+            return fullMatch;
+        }
 
         const index = tokens.size;
         const alias = `$MM_EMAIL${index}$`;
