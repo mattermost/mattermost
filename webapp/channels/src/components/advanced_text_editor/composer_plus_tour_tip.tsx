@@ -48,12 +48,38 @@ const nextBtn = (
 
 type Props = {
     anchorId: string;
+
+    // Open + menu id — tip card anchors here so it sits to the right and points at the menu.
+    menuId: string;
     formattingBarOpen: boolean;
     onDismiss: () => void;
+
+    // When true (e.g. the + menu just opened), expand the tip card.
+    expandTip?: boolean;
+
+    // Opens the + menu when the closed pulsing dot is clicked.
+    onOpenMenu?: () => void;
 };
 
-const ComposerPlusTourTip = ({anchorId, formattingBarOpen, onDismiss}: Props) => {
-    const [showTourTip, setShowTourTip] = useState(false);
+const ComposerPlusTourTip = ({
+    anchorId,
+    menuId,
+    formattingBarOpen,
+    onDismiss,
+    expandTip = false,
+    onOpenMenu,
+}: Props) => {
+    // Start expanded when remounted with expandTip (e.g. after a rewrite unmount).
+    const [showTourTip, setShowTourTip] = useState(expandTip);
+
+    // Expand when the + menu opens while this tip is still mounted.
+    const [wasExpandTip, setWasExpandTip] = useState(expandTip);
+    if (expandTip !== wasExpandTip) {
+        setWasExpandTip(expandTip);
+        if (expandTip) {
+            setShowTourTip(true);
+        }
+    }
 
     const overlayPunchOut = useMeasurePunchouts([anchorId], [anchorId]);
 
@@ -61,7 +87,8 @@ const ComposerPlusTourTip = ({anchorId, formattingBarOpen, onDismiss}: Props) =>
         e.preventDefault();
         e.stopPropagation();
         setShowTourTip(true);
-    }, []);
+        onOpenMenu?.();
+    }, [onOpenMenu]);
 
     const handleDismiss = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
@@ -77,9 +104,14 @@ const ComposerPlusTourTip = ({anchorId, formattingBarOpen, onDismiss}: Props) =>
                 screen={formattingBarOpen ? openBarScreen : closedBarScreen}
                 title={title}
                 overlayPunchOut={overlayPunchOut}
-                placement='top-start'
-                pulsatingDotPlacement='top-start'
-                pulsatingDotTranslate={{x: 16, y: -12}}
+                placement='right-start'
+                offset={[0, 12]}
+                floatingReferenceId={menuId}
+                entrance='slide-up'
+                pulsatingDotPlacement='top-end'
+
+                // Center the 12px core on the + button's top-right corner (32px control).
+                pulsatingDotTranslate={{x: 7, y: -7}}
                 step={1}
                 singleTip={true}
                 showOptOut={false}

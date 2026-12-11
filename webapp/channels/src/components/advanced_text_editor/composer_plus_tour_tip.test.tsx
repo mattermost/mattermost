@@ -10,13 +10,17 @@ import ComposerPlusTourTip from './composer_plus_tour_tip';
 describe('ComposerPlusTourTip', () => {
     it('opens when the pulsing dot is clicked and adapts copy to formattingBarOpen', async () => {
         const onDismiss = jest.fn();
+        const onOpenMenu = jest.fn();
         const {rerender} = renderWithContext(
             <div>
                 <button id='plus-1'>{'Message options'}</button>
+                <div id='menu-1'>{'Menu'}</div>
                 <ComposerPlusTourTip
                     anchorId='plus-1'
+                    menuId='menu-1'
                     formattingBarOpen={false}
                     onDismiss={onDismiss}
+                    onOpenMenu={onOpenMenu}
                 />
             </div>,
         );
@@ -27,14 +31,18 @@ describe('ComposerPlusTourTip', () => {
         await userEvent.click(screen.getByTestId('pulsating_dot'));
         expect(screen.getByText('Message options moved here')).toBeInTheDocument();
         expect(screen.getByText(/Attach files, add an emoji, set a priority/)).toBeInTheDocument();
+        expect(onOpenMenu).toHaveBeenCalledTimes(1);
 
         rerender(
             <div>
                 <button id='plus-1'>{'Message options'}</button>
+                <div id='menu-1'>{'Menu'}</div>
                 <ComposerPlusTourTip
                     anchorId='plus-1'
+                    menuId='menu-1'
                     formattingBarOpen={true}
                     onDismiss={onDismiss}
+                    onOpenMenu={onOpenMenu}
                 />
             </div>,
         );
@@ -42,5 +50,40 @@ describe('ComposerPlusTourTip', () => {
 
         await userEvent.click(screen.getByRole('button', {name: 'Got it'}));
         expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('expands the tip card when expandTip becomes true', () => {
+        const onDismiss = jest.fn();
+        const {rerender} = renderWithContext(
+            <div>
+                <button id='plus-2'>{'Message options'}</button>
+                <div id='menu-2'>{'Menu'}</div>
+                <ComposerPlusTourTip
+                    anchorId='plus-2'
+                    menuId='menu-2'
+                    formattingBarOpen={false}
+                    onDismiss={onDismiss}
+                    expandTip={false}
+                />
+            </div>,
+        );
+
+        expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+
+        rerender(
+            <div>
+                <button id='plus-2'>{'Message options'}</button>
+                <div id='menu-2'>{'Menu'}</div>
+                <ComposerPlusTourTip
+                    anchorId='plus-2'
+                    menuId='menu-2'
+                    formattingBarOpen={false}
+                    onDismiss={onDismiss}
+                    expandTip={true}
+                />
+            </div>,
+        );
+
+        expect(screen.getByText('Message options moved here')).toBeInTheDocument();
     });
 });

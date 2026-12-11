@@ -317,6 +317,24 @@ const AdvancedTextEditor = ({
         }]));
     }, [currentUserId, dispatch]);
 
+    // Controls the + menu while the plus tour tip card is up.
+    // true = force open with the tip; false = force close on Got it / X; undefined = uncontrolled.
+    const [plusMenuForcedOpen, setPlusMenuForcedOpen] = useState<boolean | undefined>(undefined);
+    const openPlusMenuFromTour = useCallback(() => {
+        setPlusMenuForcedOpen(true);
+    }, []);
+    const handlePlusMenuOpenedDuringTour = useCallback(() => {
+        setPlusMenuForcedOpen(true);
+    }, []);
+    const handlePlusMenuClosedDuringTour = useCallback(() => {
+        // Escape (and other non-dismiss closes) release control so + / tip can reopen.
+        setPlusMenuForcedOpen(undefined);
+    }, []);
+    const handleComposerPlusTourDismiss = useCallback(() => {
+        setPlusMenuForcedOpen(false);
+        dismissComposerPlusTour();
+    }, [dismissComposerPlusTour]);
+
     const [plusButtonWrapper, setPlusButtonWrapper] = useState<HTMLDivElement | null>(null);
     const instanceId = useId();
     const plusButtonId = `agentComposerMenuButton-${instanceId}`;
@@ -532,6 +550,14 @@ const AdvancedTextEditor = ({
     // the trigger itself is disabled while processing.
     const showPlusButton = !composerLocked;
     const showPlus = !isDisabled;
+
+    useEffect(() => {
+        // Read-only (and similar) unmounts AgentComposerMenu without onClose; drop forced
+        // open so remounting on a writable channel does not reopen the menu/tip alone.
+        if (!showPlusButton) {
+            setPlusMenuForcedOpen(undefined);
+        }
+    }, [showPlusButton]);
 
     usePendingQuote(draft, handleDraftChange, channelId, rootId, isInEditMode, isDisabled, rewriteIsProcessing, textboxRef, wysiwygRef);
 
@@ -1262,8 +1288,11 @@ const AdvancedTextEditor = ({
             {showComposerPlusTour && (
                 <ComposerPlusTourTip
                     anchorId={plusButtonId}
+                    menuId={plusMenuId}
                     formattingBarOpen={showFormattingBar}
-                    onDismiss={dismissComposerPlusTour}
+                    onDismiss={handleComposerPlusTourDismiss}
+                    expandTip={plusMenuForcedOpen === true}
+                    onOpenMenu={openPlusMenuFromTour}
                 />
             )}
             {showWysiwygTourTip && <WysiwygEditorTourTip anchorId={plusButtonId}/>}
@@ -1287,7 +1316,10 @@ const AdvancedTextEditor = ({
                 burnOnRead={plusBurnOnRead}
                 attributes={plusAttributes}
                 aiActions={controlsInToolbar ? null : aiActionsProps}
-                onOpen={showComposerPlusTour ? dismissComposerPlusTour : undefined}
+                onOpen={showComposerPlusTour ? handlePlusMenuOpenedDuringTour : undefined}
+                onClose={showComposerPlusTour ? handlePlusMenuClosedDuringTour : undefined}
+                isMenuOpen={plusMenuForcedOpen}
+                hideBackdrop={showComposerPlusTour && plusMenuForcedOpen === true}
             />
             {showAttributes && (
                 <PostAttributesButton

@@ -72,8 +72,19 @@ type Props = {
     } | null;
     aiActions?: Omit<React.ComponentProps<typeof AIActionsMenu>, 'embedded'> | null;
 
-    // Fires when the menu opens. The plus tour uses this to mark itself seen.
+    // Fires when the menu opens. The plus tour uses this to expand its tip card.
     onOpen?: () => void;
+
+    // Fires when the menu closes (Escape, item select, etc.). The plus tour uses this
+    // to clear forced-open so the tip dot / + can reopen the menu.
+    onClose?: () => void;
+
+    // Optional controlled open. Used so the plus tour's pulsing dot can open the menu.
+    isMenuOpen?: boolean;
+
+    // While the plus tour card is open, block MUI click-away close so the tip overlay
+    // cannot dismiss the menu underneath. Escape still closes.
+    hideBackdrop?: boolean;
 };
 
 const attachLabel = (
@@ -210,6 +221,9 @@ const AgentComposerMenu = ({
     attributes,
     aiActions,
     onOpen,
+    onClose,
+    isMenuOpen,
+    hideBackdrop,
 }: Props) => {
     const {formatMessage} = useIntl();
     const label = formatMessage({
@@ -220,8 +234,10 @@ const AgentComposerMenu = ({
     const handleToggle = useCallback((open: boolean) => {
         if (open) {
             onOpen?.();
+        } else {
+            onClose?.();
         }
-    }, [onOpen]);
+    }, [onOpen, onClose]);
 
     return (
         <Menu.Container
@@ -238,6 +254,8 @@ const AgentComposerMenu = ({
                 id: menuId,
                 'aria-label': label,
                 onToggle: handleToggle,
+                isMenuOpen,
+                hideBackdrop,
                 compass: true,
             }}
             anchorOrigin={{vertical: 'top', horizontal: 'left'}}

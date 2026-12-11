@@ -18,6 +18,7 @@ import type {
     MouseEvent,
     KeyboardEvent,
     Ref,
+    SyntheticEvent,
 } from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
@@ -112,7 +113,8 @@ type MenuProps = {
 
     /**
      * When true, hides the MUI Popover backdrop so elements behind the
-     * menu remain interactive (e.g. during drag-and-drop).
+     * menu remain interactive (e.g. during drag-and-drop or a tour tip).
+     * Click-away closes are ignored; Escape still closes the menu.
      */
     hideBackdrop?: boolean;
 
@@ -346,11 +348,10 @@ export function Menu(props: Props) {
 
     useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
 
-    // Callback function handler called when menu is closed by escapeKeyDown, backdropClick or tabKeyDown
-    function handleMenuClose(event: MouseEvent<HTMLDivElement>) {
-        // When hideBackdrop is active (during DnD), block all MUI-initiated close.
-        // The menu is controlled exclusively via isMenuOpen in this mode.
-        if (props.menu.hideBackdrop) {
+    // Callback when MUI closes the menu (escapeKeyDown or backdropClick).
+    function handleMenuClose(event: Event | SyntheticEvent, reason?: 'backdropClick' | 'escapeKeyDown') {
+        // hideBackdrop only blocks click-away; Escape still closes (plus tour / DnD).
+        if (props.menu.hideBackdrop && reason === 'backdropClick') {
             event.preventDefault();
             return;
         }
@@ -634,8 +635,10 @@ export function Menu(props: Props) {
                         disableRestoreFocus={props.menu.disableRestoreFocus || openedByHover}
 
                         // Opened by hovering, the menu leaves focus and scrolling where they were.
+                        // hideBackdrop (composer plus tour) also drops enforce-focus so Tab can
+                        // reach the tip card in its separate portal.
                         disableAutoFocus={openedByHover}
-                        disableEnforceFocus={openedByHover}
+                        disableEnforceFocus={openedByHover || Boolean(props.menu.hideBackdrop)}
                         disableScrollLock={openedByHover}
 
                         // hideBackdrop (DnD) and allowTriggerInteraction (chip

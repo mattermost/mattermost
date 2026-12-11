@@ -1606,7 +1606,8 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const tourPoint = screen.getByTestId('composer-plus-tour');
             await userEvent.click(within(tourPoint).getByTestId('pulsating_dot'));
 
-            expect(screen.getByText('Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.')).toBeInTheDocument();
+            // Tip card waits for the + menu anchor before mounting.
+            expect(await screen.findByText('Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.')).toBeInTheDocument();
         });
 
         it('does not show the plus tour tip in a reply', () => {
@@ -1646,7 +1647,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
         });
 
-        it('removes the plus tour when the plus menu opens', async () => {
+        it('expands the plus tour tip and keeps it mounted when the plus menu opens', async () => {
             const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
                 dispatch({
                     type: PreferenceTypes.RECEIVED_PREFERENCES,
@@ -1663,17 +1664,123 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             );
 
             expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+
             await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
 
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
+            expect(savePreferences).not.toHaveBeenCalled();
+
+            savePreferences.mockRestore();
+        });
+
+        it('opens the plus tour tip and the plus menu when the pulsing dot is clicked', async () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusTour = screen.getByTestId('composer-plus-tour');
+            await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
+
+            // Tip card waits for the + menu anchor before mounting.
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
+        });
+
+        it('lets Escape close the plus menu while the tip stays open so + can reopen it', async () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusButton = screen.getByRole('button', {name: 'Message options'});
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+
+            await userEvent.keyboard('{Escape}');
+
+            await waitFor(() => expect(plusButton).toHaveAttribute('aria-expanded', 'false'));
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+
+            await userEvent.click(plusButton);
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+        });
+
+        it('does not reopen the plus menu after the composer remounts from a read-only channel', async () => {
+            const {replaceStoreState} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
             await waitFor(() => {
-                expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+                expect(screen.getByTestId('composer-plus').querySelector('[aria-expanded="true"]')).toBeInTheDocument();
             });
-            expect(savePreferences).toHaveBeenCalledWith(currentUserId, [{
-                user_id: currentUserId,
-                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-                name: currentUserId,
-                value: '1',
-            }]);
+
+            // Read-only unmounts the + menu without onClose.
+            replaceStoreState(mergeObjects(initialState, {
+                entities: {
+                    roles: {
+                        roles: {
+                            user_roles: {permissions: []},
+                        },
+                    },
+                },
+            }));
+            expect(screen.queryByTestId('composer-plus')).not.toBeInTheDocument();
+
+            replaceStoreState(initialState);
+
+            const plusRoot = screen.getByTestId('composer-plus');
+            expect(plusRoot.querySelector('[aria-expanded="true"]')).not.toBeInTheDocument();
+            expect(screen.queryByRole('menu', {name: 'Message options'})).not.toBeInTheDocument();
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+        });
+
+        it('closes the plus menu when Got it dismisses the tour tip', async () => {
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
+                dispatch({
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: preferences,
+                });
+                return {data: true};
+            }) as unknown as typeof PreferenceActions.savePreferences);
+
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusButton = screen.getByRole('button', {name: 'Message options'});
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(plusButton).toHaveAttribute('aria-expanded', 'true');
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+
+            await userEvent.click(document.getElementById('tipNextButton')!);
+
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+
+            // Compass keeps the menu node briefly for exit motion; aria-expanded reflects closed state.
+            expect(plusButton).toHaveAttribute('aria-expanded', 'false');
 
             savePreferences.mockRestore();
         });
@@ -2483,7 +2590,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByRole('button', {name: /burn-on-read/i})).toBeInTheDocument();
             expect(document.querySelector('.BurnOnReadTourTip')).not.toBeInTheDocument();
             await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
-            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
         });
 
         it('omits burn-on-read while editing', async () => {
@@ -2970,6 +3077,8 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         const alwaysField = makeField({id: 'f_always', name: 'classification', attrs: {options, display_name: 'Classification', visibility: 'always'}});
         const pickedField = makeField({id: 'f_picked', name: 'priority', attrs: {options, display_name: 'Priority', visibility: 'when_set'}});
 
+        // These tests exercise the + menu without the plus tour tip. Leaving
+        // that tip active co-opens it with the menu and steals Escape.
         const withAttributes = mergeObjects(initialState, {
             entities: {
                 general: {
@@ -2977,6 +3086,16 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                         FeatureFlagPostAttributes: 'true',
                     },
                     license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+                },
+                preferences: {
+                    myPreferences: {
+                        [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                            category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                            name: currentUserId,
+                            user_id: currentUserId,
+                            value: '1',
+                        },
+                    },
                 },
                 properties: {
                     fields: {

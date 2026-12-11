@@ -14,7 +14,7 @@ import {
     type Placement,
 } from '@floating-ui/react';
 import classNames from 'classnames';
-import React, {useId, useRef, type JSX} from 'react';
+import React, {useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type JSX} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import {CloseIcon} from '@mattermost/compass-icons/components';
@@ -39,14 +39,24 @@ const OverlayArrow = {
     WIDTH: 12,
     HEIGHT: 8,
 };
-const TRANSITION_STYLE_PROPS = {
-    duration: {
-        open: 250,
-        close: 150,
-    },
+const TRANSITION_DURATION = {
+    open: 250,
+    close: 150,
+};
+
+const SCALE_TRANSITION = {
+    duration: TRANSITION_DURATION,
     initial: {
         opacity: 0,
         transform: 'scale(0.96)',
+    },
+};
+
+const SLIDE_UP_TRANSITION = {
+    duration: TRANSITION_DURATION,
+    initial: {
+        opacity: 0,
+        transform: 'translateY(12px)',
     },
 };
 
@@ -70,6 +80,13 @@ type Props = {
     placement?: Placement;
     pulsatingDotPlacement?: Omit<Placement, 'auto' | 'auto-end'>;
     pulsatingDotTranslate?: {x: number; y: number};
+
+    // When the tip card is open, position against this element instead of the pulsating dot
+    // (e.g. an open menu the tip should sit beside and point at).
+    floatingReferenceId?: string;
+
+    // Open animation. `slide-up` fades in from below; default scales in place.
+    entrance?: 'scale' | 'slide-up';
     offset?: [number, number];
     width?: string | number;
     zIndex?: number;
@@ -111,6 +128,8 @@ export const TourTip = ({
     handlePunchOut,
     pulsatingDotTranslate,
     pulsatingDotPlacement,
+    floatingReferenceId,
+    entrance = 'scale',
     nextBtn,
     prevBtn,
     nextTrailingGlyph,
@@ -127,6 +146,11 @@ export const TourTip = ({
     const FIRST_STEP_INDEX = 0;
     const titleId = useId();
     const arrowRef = useRef<SVGSVGElement>(null);
+    const tipButtonNodeRef = useRef<HTMLDivElement | null>(null);
+
+    // When anchoring to an external node, wait for it so the tip doesn't open on the
+    // pulsating dot and then jump sideways into place.
+    const [positionReady, setPositionReady] = useState(!floatingReferenceId);
     const {formatMessage} = useIntl();
     const onJump = (event: React.MouseEvent, jumpToStep: number) => {
         handleJump?.(event, jumpToStep);
@@ -135,13 +159,15 @@ export const TourTip = ({
     const rootPortal = document.getElementById(ROOT_PORTAL_ID);
     const backdropPortal = rootPortal ?? document.body;
 
+    const tipOpen = show && positionReady;
+
     const {
-        refs: {setReference, setFloating},
+        refs: {setReference, setFloating, setPositionReference},
         floatingStyles,
         context: floatingContext,
         placement: resolvedPlacement,
     } = useFloating({
-        open: show,
+        open: tipOpen,
         whileElementsMounted: autoUpdate,
         placement,
         middleware: [
@@ -157,9 +183,70 @@ export const TourTip = ({
             }),
         ],
     });
+
+    const setTipButtonReference = useCallback((node: HTMLDivElement | null) => {
+        tipButtonNodeRef.current = node;
+        setReference(node);
+    }, [setReference]);
+
+    // Prefer an external anchor (open menu, etc.) once it exists; otherwise keep the pulsating dot.
+    // Keep re-resolving while open so a remounted menu (same id, new node) rebinds the tip.
+    useLayoutEffect(() => {
+        if (!show) {
+            if (tipButtonNodeRef.current) {
+                setPositionReference(tipButtonNodeRef.current);
+            }
+            setPositionReady(!floatingReferenceId);
+            return undefined;
+        }
+
+        if (!floatingReferenceId) {
+            if (tipButtonNodeRef.current) {
+                setPositionReference(tipButtonNodeRef.current);
+            }
+            setPositionReady(true);
+            return undefined;
+        }
+
+        let cancelled = false;
+        let boundEl: HTMLElement | null = null;
+
+        const applyExternalReference = () => {
+            if (cancelled) {
+                return;
+            }
+            const el = document.getElementById(floatingReferenceId);
+            if (!el) {
+                if (boundEl && tipButtonNodeRef.current) {
+                    boundEl = null;
+                    setPositionReference(tipButtonNodeRef.current);
+                }
+                return;
+            }
+            if (el !== boundEl) {
+                boundEl = el;
+                setPositionReference(el);
+                setPositionReady(true);
+            }
+        };
+
+        applyExternalReference();
+        const intervalId = window.setInterval(applyExternalReference, 50);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(intervalId);
+        };
+    }, [show, floatingReferenceId, setPositionReference]);
+
+    const transitionStyleProps = useMemo(
+        () => (entrance === 'slide-up' ? SLIDE_UP_TRANSITION : SCALE_TRANSITION),
+        [entrance],
+    );
+
     const {isMounted, styles: transitionStyles} = useTransitionStyles(
         floatingContext,
-        TRANSITION_STYLE_PROPS,
+        transitionStyleProps,
     );
 
     const combinedTransform = [
@@ -280,7 +367,7 @@ export const TourTip = ({
         <>
             <div
                 id='tipButton'
-                ref={setReference}
+                ref={setTipButtonReference}
                 onClick={handleOpen}
                 className='tour-tip__pulsating-dot-ctr'
                 data-pulsating-dot-placement={pulsatingDotPlacement || 'right'}

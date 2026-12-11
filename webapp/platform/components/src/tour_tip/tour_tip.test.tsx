@@ -151,6 +151,88 @@ describe('TourTip', () => {
         });
     });
 
+    test('keeps the tip open when floatingReferenceId is provided', async () => {
+        const menu = document.createElement('div');
+        menu.id = 'tour-tip-menu-anchor';
+        document.body.appendChild(menu);
+
+        renderTourTip({
+            show: true,
+            floatingReferenceId: 'tour-tip-menu-anchor',
+            placement: 'right-start',
+            offset: [0, 12],
+        });
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        menu.remove();
+    });
+
+    test('rebinds to a remounted floatingReferenceId node while the tip stays open', async () => {
+        const rect = (left: number): DOMRect => ({
+            x: left,
+            y: 40,
+            width: 120,
+            height: 80,
+            top: 40,
+            left,
+            bottom: 120,
+            right: left + 120,
+            toJSON() {
+                return this;
+            },
+        });
+
+        let originalMeasures = 0;
+        let remountedMeasures = 0;
+
+        // Keep this node distinct from remounted: if rebind fails, Floating UI keeps
+        // measuring the detached original and remountedMeasures stays 0.
+        const menu = document.createElement('div');
+        menu.id = 'tour-tip-menu-anchor';
+        menu.dataset.anchor = 'original';
+        menu.getBoundingClientRect = () => {
+            originalMeasures += 1;
+            return rect(20);
+        };
+        document.body.appendChild(menu);
+
+        renderTourTip({
+            show: true,
+            floatingReferenceId: 'tour-tip-menu-anchor',
+            placement: 'right-start',
+            offset: [0, 12],
+        });
+
+        const dialog = await screen.findByRole('dialog');
+        await waitFor(() => {
+            expect(originalMeasures).toBeGreaterThan(0);
+        });
+
+        menu.remove();
+
+        const remounted = document.createElement('div');
+        remounted.id = 'tour-tip-menu-anchor';
+        remounted.dataset.anchor = 'remounted';
+        remounted.getBoundingClientRect = () => {
+            remountedMeasures += 1;
+            return rect(300);
+        };
+        document.body.appendChild(remounted);
+
+        originalMeasures = 0;
+        remountedMeasures = 0;
+
+        // Poll rebinds to the new node; autoUpdate then measures remounted, not the original.
+        await waitFor(() => {
+            expect(dialog).toBeInTheDocument();
+            expect(document.getElementById('tour-tip-menu-anchor')).toBe(remounted);
+            expect(remountedMeasures).toBeGreaterThan(0);
+        });
+        expect(originalMeasures).toBe(0);
+
+        remounted.remove();
+    });
+
     // appearance='inverted' resolves to --sidebar-text, which is dark on Quartz.
     // The tip box is --button-bg, so the link carries its own class and takes
     // --button-fg from the brand colour instead.
