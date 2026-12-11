@@ -96,7 +96,8 @@
       summary: Install plugin from url
       description: >
         Supply a URL to a plugin compressed in a .tar.gz file. Plugins must be
-        enabled in the server's config settings.
+        enabled in the server's config settings. The plugin bundle can be at
+        most 1 GiB, or `FileSettings.MaxFileSize` when that is larger.
 
 
         ##### Permissions
@@ -131,6 +132,8 @@
           $ref: "#/components/responses/BadRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/TooLarge"
         "501":
           $ref: "#/components/responses/NotImplemented"
   "/api/v4/plugins/{plugin_id}":
@@ -353,6 +356,8 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/TooLarge"
         "501":
           $ref: "#/components/responses/NotImplemented"
     get:

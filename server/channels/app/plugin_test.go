@@ -52,19 +52,19 @@ func TestPluginKeyValueStore(t *testing.T) {
 	}()
 
 	assert.Nil(t, th.App.SetPluginKey(pluginID, "key", []byte("test")))
-	ret, err := th.App.GetPluginKey(pluginID, "key")
-	assert.Nil(t, err)
+	ret, kvErr := th.App.GetPluginKey(pluginID, "key")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, []byte("test"), ret)
 
 	// Test inserting over existing entries
 	assert.Nil(t, th.App.SetPluginKey(pluginID, "key", []byte("test2")))
-	ret, err = th.App.GetPluginKey(pluginID, "key")
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, "key")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, []byte("test2"), ret)
 
 	// Test getting non-existent key
-	ret, err = th.App.GetPluginKey(pluginID, "notakey")
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, "notakey")
+	assert.NoError(t, kvErr)
 	assert.Nil(t, ret)
 
 	// Test deleting non-existent keys.
@@ -83,13 +83,13 @@ func TestPluginKeyValueStore(t *testing.T) {
 	assert.NoError(t, nErr)
 
 	// Test fetch by keyname (this key does not exist but hashed key will be used for lookup)
-	ret, err = th.App.GetPluginKey(pluginID, "key2")
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, "key2")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, kv.Value, ret)
 
 	// Test fetch by hashed keyname
-	ret, err = th.App.GetPluginKey(pluginID, hashedKey2)
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, hashedKey2)
+	assert.NoError(t, kvErr)
 	assert.Equal(t, kv.Value, ret)
 
 	// Test ListKeys
@@ -191,48 +191,48 @@ func TestPluginKeyValueStoreCompareAndSet(t *testing.T) {
 
 	// Set using Set api for key2
 	assert.Nil(t, th.App.SetPluginKey(pluginID, "key2", []byte("test")))
-	ret, err := th.App.GetPluginKey(pluginID, "key2")
-	assert.Nil(t, err)
+	ret, kvErr := th.App.GetPluginKey(pluginID, "key2")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, []byte("test"), ret)
 
 	// Attempt to insert value for key2
 	updated, err := th.App.CompareAndSetPluginKey(pluginID, "key2", nil, []byte("test2"))
 	assert.Nil(t, err)
 	assert.False(t, updated)
-	ret, err = th.App.GetPluginKey(pluginID, "key2")
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, "key2")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, []byte("test"), ret)
 
 	// Insert new value for key
 	updated, err = th.App.CompareAndSetPluginKey(pluginID, "key", nil, []byte("test"))
 	assert.Nil(t, err)
 	assert.True(t, updated)
-	ret, err = th.App.GetPluginKey(pluginID, "key")
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, "key")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, []byte("test"), ret)
 
 	// Should fail to insert again
 	updated, err = th.App.CompareAndSetPluginKey(pluginID, "key", nil, []byte("test3"))
 	assert.Nil(t, err)
 	assert.False(t, updated)
-	ret, err = th.App.GetPluginKey(pluginID, "key")
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, "key")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, []byte("test"), ret)
 
 	// Test updating using incorrect old value
 	updated, err = th.App.CompareAndSetPluginKey(pluginID, "key", []byte("oldvalue"), []byte("test3"))
 	assert.Nil(t, err)
 	assert.False(t, updated)
-	ret, err = th.App.GetPluginKey(pluginID, "key")
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, "key")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, []byte("test"), ret)
 
 	// Test updating using correct old value
 	updated, err = th.App.CompareAndSetPluginKey(pluginID, "key", []byte("test"), []byte("test2"))
 	assert.Nil(t, err)
 	assert.True(t, updated)
-	ret, err = th.App.GetPluginKey(pluginID, "key")
-	assert.Nil(t, err)
+	ret, kvErr = th.App.GetPluginKey(pluginID, "key")
+	assert.NoError(t, kvErr)
 	assert.Equal(t, []byte("test2"), ret)
 }
 
@@ -248,8 +248,8 @@ func TestPluginKeyValueStoreSetWithOptionsJSON(t *testing.T) {
 		assert.Nil(t, err)
 
 		// and I can get it back!
-		ret, err := th.App.GetPluginKey(pluginID, "key")
-		assert.Nil(t, err)
+		ret, kvErr := th.App.GetPluginKey(pluginID, "key")
+		assert.NoError(t, kvErr)
 		assert.Equal(t, []byte(`value-1`), ret)
 	})
 
@@ -267,8 +267,8 @@ func TestPluginKeyValueStoreSetWithOptionsJSON(t *testing.T) {
 		assert.Nil(t, err)
 
 		// test that the value didn't change
-		ret, err := th.App.GetPluginKey(pluginID, "key")
-		assert.Nil(t, err)
+		ret, kvErr := th.App.GetPluginKey(pluginID, "key")
+		assert.NoError(t, kvErr)
 		assert.Equal(t, []byte(`value-1`), ret)
 	})
 
@@ -286,8 +286,8 @@ func TestPluginKeyValueStoreSetWithOptionsJSON(t *testing.T) {
 		assert.Nil(t, err)
 
 		// test that the value did change
-		ret, err := th.App.GetPluginKey(pluginID, "key")
-		assert.Nil(t, err)
+		ret, kvErr := th.App.GetPluginKey(pluginID, "key")
+		assert.NoError(t, kvErr)
 		assert.Equal(t, []byte(`value-3`), ret)
 	})
 
@@ -307,8 +307,8 @@ func TestPluginKeyValueStoreSetWithOptionsJSON(t *testing.T) {
 		assert.Nil(t, err)
 		assert.True(t, result)
 
-		ret, err := th.App.GetPluginKey(pluginID, "nil-test-key-2")
-		assert.Nil(t, err)
+		ret, kvErr := th.App.GetPluginKey(pluginID, "nil-test-key-2")
+		assert.NoError(t, kvErr)
 		assert.Nil(t, ret)
 	})
 
@@ -326,8 +326,8 @@ func TestPluginKeyValueStoreSetWithOptionsJSON(t *testing.T) {
 		assert.True(t, result)
 
 		// verify a nil value is returned
-		ret, err := th.App.GetPluginKey(pluginID, "nil-test-key-3")
-		assert.Nil(t, err)
+		ret, kvErr := th.App.GetPluginKey(pluginID, "nil-test-key-3")
+		assert.NoError(t, kvErr)
 		assert.Nil(t, ret)
 
 		// verify the row is actually gone
@@ -346,8 +346,8 @@ func TestPluginKeyValueStoreSetWithOptionsJSON(t *testing.T) {
 		assert.Nil(t, err)
 		assert.True(t, result)
 
-		ret, err := th.App.GetPluginKey(pluginID, "nil-test-key-4")
-		assert.Nil(t, err)
+		ret, kvErr := th.App.GetPluginKey(pluginID, "nil-test-key-4")
+		assert.NoError(t, kvErr)
 		assert.Equal(t, []byte("value-1"), ret)
 	})
 
@@ -361,15 +361,15 @@ func TestPluginKeyValueStoreSetWithOptionsJSON(t *testing.T) {
 		assert.Nil(t, err)
 
 		// test that the value is set
-		ret, err := th.App.GetPluginKey(pluginID, "key")
-		assert.Nil(t, err)
+		ret, kvErr := th.App.GetPluginKey(pluginID, "key")
+		assert.NoError(t, kvErr)
 		assert.Equal(t, []byte(`value-1`), ret)
 
 		// test that the value is not longer
 		time.Sleep(1500 * time.Millisecond)
 
-		ret, err = th.App.GetPluginKey(pluginID, "key")
-		assert.Nil(t, err)
+		ret, kvErr = th.App.GetPluginKey(pluginID, "key")
+		assert.NoError(t, kvErr)
 		assert.Nil(t, ret)
 	})
 }
@@ -545,8 +545,8 @@ func TestPluginSync(t *testing.T) {
 				require.Len(t, pluginStatus, 1)
 				require.Equal(t, pluginStatus[0].PluginId, "testplugin")
 
-				appErr = th.App.DeletePublicKey("pub_key")
-				checkNoError(t, appErr)
+				err = th.App.DeletePublicKey("pub_key")
+				require.NoError(t, err)
 
 				appErr = th.App.ch.RemovePlugin("testplugin")
 				checkNoError(t, appErr)

@@ -106,6 +106,7 @@
         "ManagedResourcePaths": "",
         "EnableCustomGroups": true,
         "AllowSyncedDrafts": true,
+        "DefaultMessageEditor": "markdown",
         "UniqueEmojiReactionLimitPerPost": 50,
         "RefreshPostStatsRunTime": "00:00",
         "MaximumPayloadSizeBytes": 100000,
@@ -311,6 +312,7 @@
         "EnableSyncWithLdapIncludeAuth": false,
         "IgnoreGuestsLdapSync": false,
         "Verify": true,
+        "VerifyAudience": true,
         "Encrypt": true,
         "SignRequest": false,
         "IdpURL": "",
@@ -441,14 +443,5 @@
     "ExportSettings": {
         "Directory": "./export",
         "RetentionDays": 30
-    },
-    "WranglerSettings": {
-        "PermittedWranglerRoles": [],
-        "AllowedEmailDomain": [],
-        "MoveThreadMaxCount": 100,
-        "MoveThreadToAnotherTeamEnable": false,
-        "MoveThreadFromPrivateChannelEnable": false,
-        "MoveThreadFromDirectMessageChannelEnable": false,
-        "MoveThreadFromGroupMessageChannelEnable": false
     }
 }

@@ -138,9 +138,9 @@ func (a *App) sendAccessTokenExpiryNotification(rctx request.CTX, systemBot *mod
 		description = T("app.notify_expiring_access_tokens.unnamed_token")
 	}
 
-	// The cascade is 7/3/1; the multi-day message is only ever rendered with a
-	// plural day count (7 or 3), and the 1-day bucket uses a dedicated "24 hours"
-	// message, so neither string needs an awkward "day(s)" plural.
+	// The cascade is 7/3/1; the 1-day bucket uses a dedicated "24 hours" message.
+	// The multi-day messages are still plurals: 3 and 7 take different forms in
+	// some locales.
 	var message string
 	if bot != nil {
 		if bucket <= 1 {
@@ -149,7 +149,7 @@ func (a *App) sendAccessTokenExpiryNotification(rctx request.CTX, systemBot *mod
 				"Description": description,
 			})
 		} else {
-			message = T("app.notify_expiring_access_tokens.bot_dm", map[string]any{
+			message = T("app.notify_expiring_access_tokens.bot_dm_days", bucket, map[string]any{
 				"BotUsername": bot.Username,
 				"Description": description,
 				"Days":        bucket,
@@ -158,7 +158,7 @@ func (a *App) sendAccessTokenExpiryNotification(rctx request.CTX, systemBot *mod
 	} else if bucket <= 1 {
 		message = T("app.notify_expiring_access_tokens.dm_final", map[string]any{"Description": description})
 	} else {
-		message = T("app.notify_expiring_access_tokens.dm", map[string]any{
+		message = T("app.notify_expiring_access_tokens.dm_days", bucket, map[string]any{
 			"Description": description,
 			"Days":        bucket,
 		})

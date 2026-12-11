@@ -542,5 +542,39 @@
   "parent rule": {
     "target": "pirminė taisyklė",
     "note": "From the catalog's „pirminė politika“ (parent policy) and „taisyklė“ (rule). Genitive „pirminės taisyklės“, plural „pirminės taisyklės“."
+  },
+  "app node": {
+    "target": "programos mazgas",
+    "note": "Already settled in the health check strings („programos mazgai“); „mazgas“ is the catalog's word for a cluster node. Plural „programos mazgai“, locative „programos mazge“."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "pranešimo parinktys",
+    "note": "No precedent. Built from „pranešimo prioritetas“ (message priority) and „formatavimo parinktys“ (formatting options). Always plural; genitive „pranešimo parinkčių“. Not „Pranešimų veiksmai“, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "palaikymo paketas",
+    "note": "Not 'pagalbos paketas'."
+  },
+  "revoke": {
+    "target": "atšaukti",
+    "note": "Established for tokens and sessions („Atšaukti raktus“, „Atšaukti visus seansus“). A bare confirm button needs more, since „Atšaukti“ alone is also the Cancel button: the Revoke sessions dialog showed two Atšaukti buttons. Use „Anuliuoti“ there, as the dialog title already does."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

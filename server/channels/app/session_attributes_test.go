@@ -808,3 +808,178 @@ func TestClusterUpdateSessionAttributesHandler(t *testing.T) {
 		assert.Empty(t, sessionAttributeRawValues(t, th, sessionID))
 	})
 }
+
+func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	enableSessionAttributesCollection(t, th)
+	enableSessionAttributeFields(t, th,
+		model.SessionAttributesPropertyFieldVPNActive,
+		model.SessionAttributesPropertyFieldSSID,
+		model.SessionAttributesPropertyFieldHardwareID,
+		model.SessionAttributesPropertyFieldOSVersion,
+	)
+	capture := startPluginAuditCapture(t, th)
+
+	newSession := func(t *testing.T) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+		return session
+	}
+
+	t.Run("logs initial observation, skips TTL refreshes, and logs batched diffs on change", func(t *testing.T) {
+		session := newSession(t)
+		rctx := th.Context.WithSession(session).WithPath("/api/v4/posts").WithIPAddress("192.0.2.10").WithUserAgent(testUserAgentDesktop)
+
+		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
+
+		// Request with only server-derived attributes (request-scoped, not cached): no audit record.
+		th.App.ProcessSessionAttributesRequest(rctx, newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234"))
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before)
+
+		// First client attributes arrive: single "observed" batch.
+		firstReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		firstReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
+
+		records := capture.recordsFor(model.AuditEventSessionAttributesChange)
+		require.Len(t, records, before+1)
+		rec := records[len(records)-1]
+
+		assert.Equal(t, model.AuditStatusSuccess, rec[model.AuditKeyStatus])
+		assert.Equal(t, model.SessionAttributesPropertyGroupName, auditMeta(t, rec, "group"))
+		assert.Equal(t, SessionAttributeAuditActionObserved, auditMeta(t, rec, "action"))
+		assert.Equal(t, "/api/v4/posts", auditMeta(t, rec, model.AuditKeyAPIPath))
+
+		actor := rec[model.AuditKeyActor].(map[string]any)
+		assert.Equal(t, th.BasicUser.Id, actor[model.AuditKeyUserID])
+		assert.Equal(t, session.Id, actor[model.AuditKeySessionID])
+		assert.Equal(t, "192.0.2.10", actor[model.AuditKeyIPAddress])
+		assert.Equal(t, testUserAgentDesktop, actor[model.AuditKeyClient])
+
+		event := rec[model.AuditKeyEvent].(map[string]any)
+		assert.Equal(t, model.PropertyFieldObjectTypeSession, event["object_type"])
+		assert.Empty(t, event["prior_state"])
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+		}, event["resulting_state"])
+
+		// Identical request within half-TTL: no audit record.
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before+1)
+
+		// Identical request past half-TTL (TTL refresh write): still no audit record.
+		saStore := th.App.Srv().Store().SessionAttribute()
+		seeded, _, err := saStore.Get(session.Id)
+		require.NoError(t, err)
+		require.NoError(t, saStore.Invalidate(session.Id))
+		pastHalfTTL := model.GetMillis() - int64(model.SessionAttributeDefaultTTLIdentity)*1000
+		require.NoError(t, saStore.Refresh(session.Id, seeded, pastHalfTTL))
+
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before+1)
+
+		// New client attribute arrives alongside unchanged ones: single "observed" batch with only new key.
+		addReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		addReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+			model.SessionAttributesPropertyFieldSSID:       "CorpWiFi",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, addReq)
+
+		records = capture.recordsFor(model.AuditEventSessionAttributesChange)
+		require.Len(t, records, before+2)
+		rec = records[len(records)-1]
+		assert.Equal(t, SessionAttributeAuditActionObserved, auditMeta(t, rec, "action"))
+		event = rec[model.AuditKeyEvent].(map[string]any)
+		assert.Empty(t, event["prior_state"])
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldSSID: "CorpWiFi",
+		}, event["resulting_state"])
+
+		// Mixed change (vpn_active and ssid mutate, os_version newly added, hardware_id unchanged): single "changed" batch.
+		changeReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.99:1234")
+		changeReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "true",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+			model.SessionAttributesPropertyFieldSSID:       "CoffeeShopWiFi",
+			model.SessionAttributesPropertyFieldOSVersion:  "15.0",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, changeReq)
+
+		records = capture.recordsFor(model.AuditEventSessionAttributesChange)
+		require.Len(t, records, before+3)
+		rec = records[len(records)-1]
+		assert.Equal(t, SessionAttributeAuditActionChanged, auditMeta(t, rec, "action"))
+		event = rec[model.AuditKeyEvent].(map[string]any)
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive: "false",
+			model.SessionAttributesPropertyFieldSSID:      "CorpWiFi",
+		}, event["prior_state"])
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive: "true",
+			model.SessionAttributesPropertyFieldSSID:      "CoffeeShopWiFi",
+			model.SessionAttributesPropertyFieldOSVersion: "15.0",
+		}, event["resulting_state"])
+
+		// After cache eviction/restart, re-observation is tagged "observed" rather than "changed".
+		require.NoError(t, saStore.Invalidate(session.Id))
+		th.App.ProcessSessionAttributesRequest(rctx, changeReq)
+
+		records = capture.recordsFor(model.AuditEventSessionAttributesChange)
+		require.Len(t, records, before+4)
+		rec = records[len(records)-1]
+		assert.Equal(t, SessionAttributeAuditActionObserved, auditMeta(t, rec, "action"))
+		event = rec[model.AuditKeyEvent].(map[string]any)
+		assert.Empty(t, event["prior_state"])
+	})
+
+	t.Run("cluster replication does not emit duplicate audit records", func(t *testing.T) {
+		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
+
+		data, err := json.Marshal(model.SessionAttributesClusterPayload{
+			SessionID: model.NewId(),
+			Attrs:     map[string]any{model.SessionAttributesPropertyFieldVPNActive: "true"},
+			Timestamp: model.GetMillis(),
+		})
+		require.NoError(t, err)
+
+		th.App.Srv().Platform().ClusterUpdateSessionAttributesHandler(&model.ClusterMessage{
+			Event: model.ClusterEventUpdateSessionAttributes,
+			Data:  data,
+		})
+
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before)
+	})
+
+	t.Run("device ID mismatch revocation does not emit sessionAttributesChange", func(t *testing.T) {
+		setSessionAttributesAccessControlSettings(t, th, false, true)
+		t.Cleanup(func() {
+			setSessionAttributesAccessControlSettings(t, th, false, false)
+		})
+
+		session := newSession(t)
+		rctx := th.Context.WithSession(session)
+
+		req1 := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		req1.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, req1)
+
+		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
+
+		req2 := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		req2.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldHardwareID: "hw-2",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, req2)
+
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before)
+	})
+}

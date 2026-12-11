@@ -23,22 +23,6 @@ type NodeSnapshot struct {
 	CollectErr error
 }
 
-// SelectLeader marks the node whose own diagnostics report it as leader, the same rule for
-// live and offline snapshots. If no node does, it marks fallback and reported is false.
-func SelectLeader(nodes []*NodeSnapshot, fallback *NodeSnapshot) (leader *NodeSnapshot, reported bool) {
-	leader = fallback
-	for _, node := range nodes {
-		if diag, ok := node.Diag(); ok && diag.Cluster.IsLeader {
-			leader = node
-			reported = true
-			break
-		}
-	}
-
-	leader.IsLeader = true
-	return leader, reported
-}
-
 func (n *NodeSnapshot) Diag() (*model.SupportPacketDiagnostics, bool) {
 	if n == nil || n.Diagnostics == nil || n.Diagnostics.Diagnostics == nil {
 		return nil, false

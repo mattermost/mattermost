@@ -2108,10 +2108,6 @@
     "translation": "Ei voitu tallentaa viestiä"
   },
   {
-    "id": "app.admin.test_email.failure",
-    "translation": "Yhteys epäonnistui: {{.Error}}"
-  },
-  {
     "id": "api.websocket_handler.invalid_param.app_error",
     "translation": "Virheellinen {{.Name}} parametri"
   },
@@ -4572,7 +4568,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "SMTP-palvelin, portti tai käyttäjänimi on muuttunut. Syötä SMTP-salasana uudelleen testataksesi yhteyttä."
+    "translation": "SMTP-palvelin, portti, käyttäjänimi tai varmenteen tarkistuksen asetus on muuttunut. Syötä SMTP-salasana uudelleen testataksesi yhteyttä."
   },
   {
     "id": "api.admin.test_email.missing_server",
@@ -5081,14 +5077,6 @@
   {
     "id": "api.channel.add_user.to.channel.rejected",
     "translation": "Käyttäjällä ei ole kanavaan liittymiseen vaadittavia attribuutteja."
-  },
-  {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Board-kanavia ei voi käyttää /channels-päätepisteiden kautta. Käytä sen sijaan /boards-rajapintaa."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Boards-ominaisuus hallitsee taulujen kirjanmerkkejä, eikä niitä voi luoda, päivittää tai poistaa kirjanmerkkirajapinnan kautta."
   },
   {
     "id": "api.channel.create_channel.attribute_no_permission.app_error",
@@ -6419,10 +6407,6 @@
     "translation": "Rajoitetulle suoraviestikanavalle ei voi lähettää viestejä."
   },
   {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "Korttiviestit eivät ole käytössä tällä palvelimella."
-  },
-  {
     "id": "api.post.create_post.silent_notification.app_error",
     "translation": "Vain bottien, webhookien, OAuth-sovellusten ja lisäosien viestit voidaan toimittaa äänettömästi."
   },
@@ -7707,50 +7691,6 @@
     "translation": "Profiilikuvaa hallitsee järjestelmänvalvojasi, eikä sitä voi muuttaa."
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Näkymää ei voi luoda poistetulle kanavalle."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "Näkymä ei kuulu määritettyyn kanavaan."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Näkymää ei voi poistaa poistetulta kanavalta."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "Näkymä ei kuulu määritettyyn kanavaan."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Näkymää ei voi hakea poistetulta kanavalta."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "Näkymä ei kuulu määritettyyn kanavaan."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Näkymän viestejä ei voi hakea poistetulta kanavalta."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Poistetun kanavan näkymiä ei voi listata."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "Näkymä ei kuulu määritettyyn kanavaan."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Näkymää ei voi päivittää poistetulla kanavalla."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Näkymien järjestystä ei voi päivittää poistetulla kanavalla."
-  },
-  {
     "id": "api.webhook.incoming.user_membership.app_error",
     "translation": "Webhookin käyttäjän on oltava kohdetiimin tai -kanavan jäsen."
   },
@@ -8015,26 +7955,6 @@
     "translation": "Kiireellisiä viestejä annetun päivämäärän jälkeen ei voitu laskea."
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "Integroitu Boards -ominaisuus ei ole käytössä."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Taulukanavaa ei voitu luoda."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Virheelliset taulukanavan tiedot."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "Tiimikohtainen kanavien enimmäismäärä on saavutettu."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Taulukanavia ei voi luoda CreateChannel-kutsulla. Käytä sen sijaan /boards-rajapintaa."
-  },
-  {
     "id": "app.channel.create_channel.space_type.app_error",
     "translation": "Space-kanavia ei voi luoda tämän päätepisteen kautta."
   },
@@ -8273,10 +8193,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "Lisäosa esti kanavan palauttamisen: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Kanavan jäsentä ei voitu tallentaa."
   },
   {
     "id": "app.channel.save_member.exists.app_error",
@@ -9449,10 +9365,6 @@
     "translation": "Virheellinen sähköpostien yhdistelyvälin asetus käyttäjälle"
   },
   {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Virheellinen Markdown-esikatselun asetus käyttäjälle"
-  },
-  {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
     "translation": "Virheellinen viestien muotoilun asetus käyttäjälle"
   },
@@ -9685,16 +9597,8 @@
     "translation": "Ilmoitusviestiä ei voitu lähettää."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "Bottitilin @{{.BotUsername}} henkilökohtainen käyttöoikeustunnus \"{{.Description}}\" vanhenee enintään {{.Days}} päivän kuluttua. Avaa **Integraatiot > Bottitilit** ja luo tunnus uudelleen ennen kuin se lakkaa toimimasta."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "Bottitilin @{{.BotUsername}} henkilökohtainen käyttöoikeustunnus \"{{.Description}}\" vanhenee 24 tunnin kuluessa. Avaa **Integraatiot > Bottitilit** ja luo tunnus uudelleen ennen kuin se lakkaa toimimasta."
-  },
-  {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "Henkilökohtainen käyttöoikeustunnuksesi \"{{.Description}}\" vanhenee enintään {{.Days}} päivän kuluttua. Avaa **Profiili > Turvallisuus** ja luo tunnus uudelleen ennen kuin se lakkaa toimimasta."
   },
   {
     "id": "app.notify_expiring_access_tokens.dm_final",
@@ -10225,10 +10129,6 @@
     "translation": "Lisenssisi ei tue viestien raportointia."
   },
   {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Näkymän viestejä ei voitu hakea."
-  },
-  {
     "id": "app.post.get_posts_since.app_error",
     "translation": "Kanavan viestejä ei voitu hakea."
   },
@@ -10550,7 +10450,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "Ominaisuuskentän vaihtoehto kohdassa {{.Index}} hylättiin: {{.Reason}}."
+    "translation": "Indeksin {{.Index}} vaihtoehto ei kelpaa: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -11879,78 +11779,6 @@
     "translation": "Salasana ei ole kelvollinen"
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Kanavan näkymiä ei voitu laskea."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Näkymää ei voitu luoda."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Kanavan näkymiä ei voitu laskea."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "Tämä kanava on saavuttanut näkymien enimmäismäärän."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "Näkymä vaaditaan."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Näkymää ei voitu poistaa."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "Näkymä vaaditaan."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "Näkymää ei löytynyt."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Näkymää ei voitu hakea."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "Näkymää ei löytynyt."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Tämän kanavan näkymiä ei voitu hakea."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Virheellinen syöte haettaessa kanavan näkymiä."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Näkymää ei voitu päivittää."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "Näkymä vaaditaan."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "Näkymää ei löytynyt."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Näkymien järjestystä ei voitu päivittää."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Virheellinen syöte näkymien järjestyksen päivitykselle."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "Näkymää ei löytynyt."
-  },
-  {
     "id": "app.webhooks.analytics_incoming_count.app_error",
     "translation": "Saapuvia webhookeja ei voitu laskea."
   },
@@ -12867,34 +12695,6 @@
     "translation": "Kanavan nimi ei voi olla heksadesimaalimuodossa. Anna toinen kanavan nimi."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "Taulun näyttönimi ei voi olla tyhjä."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "Taulukanavien on kuuluttava tiimiin."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "Kanavan tyypin on oltava BO (avoin taulu) tai BP (yksityinen taulu)."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "Taulukirjanmerkit eivät voi viitata tiedostoon."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "Taulukirjanmerkeille ei voi asettaa kuvan URL-osoitetta."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "Taulukirjanmerkin linkin URL-osoitteen on oltava sivustosuhteellinen polku, joka alkaa merkillä /, ei sisällä merkkijonoa :// eikä ylitä enimmäispituutta."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "Taulukirjanmerkit vaativat kelvollisen kohteen tunnisteen."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
     "translation": "Virheellinen kanavan tunniste."
   },
@@ -12940,7 +12740,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Kohteen tunniste on sallittu vain kirjanmerkkityypeille, jotka viittaavat toiseen kohteeseen."
+    "translation": "Kohteen tunniste ei ole sallittu linkki- tai tiedostokirjanmerkeille."
   },
   {
     "id": "model.channel_bookmark.is_valid.type.app_error",
@@ -13388,7 +13188,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "Viestien vientityön asetuksen GlobalRelaySettings.CustomSMTPPort on oltava kelvollinen porttinumero."
+    "translation": "Viestien viennin asetuksen GlobalRelaySettings.CustomSMTPPort on oltava kelvollinen porttinumero."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.customer_type_custom.app_error",
@@ -14163,70 +13963,6 @@
     "translation": "Annettu lajittelusarake ei ole kelvollinen."
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "Virheellinen näkymän kanavan ID."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Virheellinen näkymän luontiaika."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "Virheellinen näkymän luojan ID."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "Näkymän kuvaus on liian pitkä."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "Virheellinen näkymän ID."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Kanban-sarakkeen ID on virheellinen tai puuttuu."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Kanban-sarakkeen nimi ei saa olla tyhjä."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Kanban-sarakkeella on oltava vähintään yksi vaihtoehdon ID."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Kanban-näkymässä on oltava vähintään yksi sarake."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Kanban-näkymä ylittää sarakkeiden enimmäismäärän."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Kanban-näkymän on viitattava kelvolliseen ominaisuuskentän ID:hen."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Kanban-näkymän props-rakenne on virheellinen."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Kanban-näkymä edellyttää props-arvoa, jossa on group_by-määritys."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "Näkymän otsikko on pakollinen, ja sen on oltava alle 256 merkkiä."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Virheellinen näkymän tyyppi."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Virheellinen näkymän päivitysaika."
-  },
-  {
     "id": "plugin.api.get_users_in_channel",
     "translation": "Käyttäjiä ei voitu hakea: virheelliset lajitteluehdot."
   },
@@ -14496,47 +14232,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Tietojen keräysaika on tuntematon."
+    "translation": "Tietojen keräysaika on tuntematon, joten ikiä ja kestoja ei voida mitata. Jos kyseessä on tukipaketti, luo uusi. Tarkista käynnissä olevalla palvelimella palvelinlokit virheiden varalta."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Asetusosio ei ole käytettävissä."
+    "translation": "Tämä palvelin ei raportoinut asetuksiaan tätä tarkistusta varten. Vanhemman version tukipaketti ei välttämättä sisällä niitä. Tarkista käynnissä olevalla palvelimella kyseisen ajankohdan palvelinlokit."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Palvelimen diagnostiikkatiedot eivät ole käytettävissä."
+    "translation": "Tämä palvelin ei raportoinut tämän tarkistuksen tarvitsemia diagnostiikkatietoja. Vanhemman version tukipaketti ei välttämättä sisällä niitä. Tarkista käynnissä olevalla palvelimella kyseisen ajankohdan palvelinlokit."
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Taustatöiden historia ei ole käytettävissä."
+    "translation": "Tämä palvelin ei raportoinut taustatöidensä historiaa tätä tarkistusta varten. Vanhemman version tukipaketti ei välttämättä sisällä sitä. Tarkista käynnissä olevalla palvelimella kyseisen ajankohdan palvelinlokit."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "Lisenssin tiedot eivät ole käytettävissä."
+    "translation": "Tämä palvelin ei raportoinut lisenssinsä tietoja tätä tarkistusta varten. Vanhemman version tukipaketti ei välttämättä sisällä niitä. Tarkista käynnissä olevalla palvelimella kyseisen ajankohdan palvelinlokit."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Lisäosaluettelo ei ole käytettävissä."
+    "translation": "Tämä palvelin ei raportoinut lisäosaluetteloaan tätä tarkistusta varten. Vanhemman version tukipaketti ei välttämättä sisällä sitä. Tarkista käynnissä olevalla palvelimella kyseisen ajankohdan palvelinlokit."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "Tarkistus epäonnistui odottamatta, eikä sitä voitu viedä loppuun."
+    "translation": "Tarkistus epäonnistui odottamatta, eikä sitä voitu viedä loppuun. Tämä on ohjelmistovirhe: ilmoita siitä Mattermostille ja liitä mukaan kyseisen ajankohdan palvelinlokit."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Käyttötilastot eivät ole käytettävissä."
+    "translation": "Tämä palvelin ei raportoinut käyttötilastojaan tätä tarkistusta varten. Vanhemman version tukipaketti ei välttämättä sisällä niitä. Tarkista käynnissä olevalla palvelimella kyseisen ajankohdan palvelinlokit."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer {{.url}} käyttää http://-protokollaa, joten push-ilmoitukset lähetetään salaamattomina."
+    "translation": "`PushNotificationServer` `{{.url}}` käyttää `http://`-protokollaa, joten push-ilmoitukset lähetetään salaamattomina."
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer {{.url}} käyttää virheellistä URL-skeemaa. Mobiilikäyttäjät eivät saa ilmoituksia."
+    "translation": "`PushNotificationServer` `{{.url}}` käyttää virheellistä URL-skeemaa. Mobiilikäyttäjät eivät saa ilmoituksia."
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "Lisää PushNotificationServer-arvon alkuun https:// ja varmista, että palvelin on tavoitettavissa sovelluspalvelimelta."
+    "translation": "Lisää `PushNotificationServer`-arvon alkuun `https://` ja varmista, että palvelin on tavoitettavissa sovellussolmusta."
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14548,7 +14284,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "Aseta PushNotificationServer-arvoksi https://push.mattermost.com tai itse ylläpidetty push-välityspalvelin."
+    "translation": "Aseta `PushNotificationServer`-arvoksi `https://push.mattermost.com` tai itse ylläpidetty push-välityspalvelin."
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14556,11 +14292,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com on Mattermostin testikäyttöön tarkoitettu push-välityspalvelin. Sillä ei ole palvelutasosopimusta (SLA), sen kapasiteetti on rajallinen, eikä sitä ole tarkoitettu tuotantokäyttöön. Mobiilipush-ilmoitusten toimitus on epäluotettavaa kaikessa muussa kuin pienimuotoisessa testauksessa."
+    "translation": "`push-test.mattermost.com` on Mattermostin testikäyttöön tarkoitettu push-välityspalvelin. Sillä ei ole palvelutasosopimusta (SLA), sen kapasiteetti on rajallinen, eikä sitä ole tarkoitettu tuotantokäyttöön. Mobiilipush-ilmoitusten toimitus on epäluotettavaa kaikessa muussa kuin pienimuotoisessa testauksessa."
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "Osoita PushNotificationServer tuotantokäyttöön tarkoitettuun push-välityspalvelimeen: itse ylläpidettyyn Mattermost Push Proxy -palveluun, joka palvelee omia mobiilisovellusten koontiversioitasi."
+    "translation": "Osoita `PushNotificationServer` tuotantokäyttöön tarkoitettuun push-välityspalvelimeen: itse ylläpidettyyn Mattermost Push Proxy -palveluun, joka palvelee omia mobiilisovellusten koontiversioitasi."
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14568,11 +14304,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "SiteURL tarvitaan webhook-URL-osoitteisiin, OAuth-takaisinkutsuihin, mobiilipush-ilmoitusten sisältöön ja sähköpostien linkkeihin. Integraatiot eivät toimi, kun se on tyhjä."
+    "translation": "`SiteURL` tarvitaan webhook-URL-osoitteisiin, OAuth-takaisinkutsuihin, mobiilipush-ilmoitusten sisältöön ja sähköpostien linkkeihin. Integraatiot eivät toimi, kun se on tyhjä."
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "Aseta SiteURL-arvoksi palvelimen julkinen HTTPS-URL-osoite."
+    "translation": "Aseta `SiteURL`-arvoksi palvelimen julkinen HTTPS-URL-osoite."
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14580,11 +14316,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "Sivuston URL on {{.url}}. Istuntoevästeet ja todennustunnukset kulkevat verkossa salaamattomina."
+    "translation": "Sivuston URL on `{{.url}}`. Istuntoevästeet ja todennustunnukset kulkevat verkossa salaamattomina."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Tarjoa Mattermost HTTPS:n kautta ja päivitä Sivuston URL -asetukseksi https://-osoite."
+    "translation": "Tarjoa Mattermost HTTPS:n kautta ja päivitä Sivuston URL -asetukseksi `https://`-osoite."
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14696,7 +14432,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "Viestiattribuutit edellyttävät Enterprise-lisenssiä."
+    "translation": "Viestiattribuutit edellyttävät Enterprise Advanced -lisenssiä."
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15286,7 +15022,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "Jos organisaatiollasi on auditointivaatimuksia (finanssipalvelut, terveydenhuolto, puolustus, säännelty julkinen sektori), ota auditointilokitus käyttöön kohdassa Järjestelmäkonsoli > Vaatimustenmukaisuus > Auditointiloki tai lisää auditointitasoille kohde asetukseen ExperimentalAuditSettings.AdvancedLoggingJSON ja määritä lokien kierrätys. Muussa tapauksessa tämän voi jättää huomiotta."
+    "translation": "Jos organisaatiollasi on auditointivaatimuksia (finanssipalvelut, terveydenhuolto, puolustus, säännelty julkinen sektori), ota auditointilokitus käyttöön kohdassa Järjestelmäkonsoli > Vaatimustenmukaisuus > Auditointiloki tai lisää auditointitasoille kohde asetukseen `ExperimentalAuditSettings.AdvancedLoggingJSON` ja määritä lokien kierrätys. Muussa tapauksessa tämän voi jättää huomiotta."
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15294,11 +15030,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress sitoo portin {{.port}}, joka on alle 1024. Linuxissa Mattermost-palvelin, jota ei ajeta root-käyttäjänä, voi sitoa tämän portin vain binääritiedostoonsa asetetun CAP_NET_BIND_SERVICE-tiedostokyvykkyyden (file capability) avulla. Paketin päivitys korvaa binääritiedoston ja poistaa kyvykkyyden, joten palvelin ei välttämättä käynnisty seuraavan päivityksen jälkeen vaan antaa virheen \"bind: permission denied\". Asetuksista ei näe, miten kyvykkyys on myönnetty, joten tämä varoitus näkyy edelleen, vaikka myöntäisit sen systemd-yksikön kautta."
+    "translation": "`ServiceSettings.ListenAddress` sitoo portin `{{.port}}`, joka on alle 1024. Linuxissa Mattermost-palvelin, jota ei ajeta root-käyttäjänä, voi sitoa tämän portin vain binääritiedostoonsa asetetun `CAP_NET_BIND_SERVICE`-tiedostokyvykkyyden (file capability) avulla. Paketin päivitys korvaa binääritiedoston ja poistaa kyvykkyyden, joten palvelin ei välttämättä käynnisty seuraavan päivityksen jälkeen vaan antaa virheen \"bind: permission denied\". Asetuksista ei näe, miten kyvykkyys on myönnetty, joten tämä varoitus näkyy edelleen, vaikka myöntäisit sen systemd-yksikön kautta."
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "Lisää AmbientCapabilities=CAP_NET_BIND_SERVICE Mattermostin systemd-yksikköön, jotta kyvykkyys säilyy päivitysten yli, tai suorita setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost uudelleen jokaisen päivityksen jälkeen. Vaihtoehtoisesti voit sijoittaa Mattermostin eteen käänteisen välityspalvelimen ja sitoa Mattermostin korkeaan porttiin, kuten 8065."
+    "translation": "Lisää `AmbientCapabilities=CAP_NET_BIND_SERVICE` Mattermostin systemd-yksikköön, jotta kyvykkyys säilyy päivitysten yli, tai suorita `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` uudelleen jokaisen päivityksen jälkeen. Vaihtoehtoisesti voit sijoittaa Mattermostin eteen käänteisen välityspalvelimen ja sitoa Mattermostin korkeaan porttiin, kuten `8065`."
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15306,11 +15042,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "Johtajasolmu ilmoittaa osoitteekseen {{.address}}. Muut solmut eivät tavoita sitä tästä osoitteesta, joten gossip-protokolla muodostaa yhden solmun klusterin ja split brain -tilanteet jäävät piiloon."
+    "translation": "Johtajasolmu ilmoittaa osoitteekseen `{{.address}}`. Muut solmut eivät tavoita sitä tästä osoitteesta, joten gossip-protokolla muodostaa yhden solmun klusterin ja split brain -tilanteet jäävät piiloon."
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "Aseta ClusterSettings.AdvertiseAddress-arvoksi solmun tavoitettava IP-osoite tai DNS-nimi, tai jätä se tyhjäksi, jolloin käytetään verkkoliitännän osoitetta. Tämä tarkistus lukee johtajasolmun asetukset, joten tarkista asetus jokaisessa solmussa."
+    "translation": "Aseta `ClusterSettings.AdvertiseAddress`-arvoksi solmun tavoitettava IP-osoite tai DNS-nimi, tai jätä se tyhjäksi, jolloin käytetään verkkoliitännän osoitetta. Tämä tarkistus lukee johtajasolmun asetukset, joten tarkista asetus jokaisessa solmussa."
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15322,7 +15058,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "Aseta ClusterSettings.ReadOnlyConfig-arvoksi true ja hallitse asetuksia jokaisen solmun asetustiedoston tai ympäristömuuttujien kautta, tai siirrä asetukset tietokantaan."
+    "translation": "Aseta `ClusterSettings.ReadOnlyConfig`-arvoksi `true` ja hallitse asetuksia jokaisen solmun asetustiedoston tai ympäristömuuttujien kautta, tai siirrä asetukset tietokantaan."
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15330,7 +15066,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption on false, joten klusterin solmujen välistä liikennettä ei salata."
+    "translation": "`ClusterSettings.EnableGossipEncryption` on false, joten klusterin solmujen välistä liikennettä ei salata."
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15346,7 +15082,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "Harkitse CacheSettings.CacheType-arvon asettamista arvoon redis ja CacheSettings.RedisAddress-asetuksen määrittämistä. Redis edellyttää lisenssiä, joka sisältää Cluster-ominaisuuden."
+    "translation": "Harkitse `CacheSettings.CacheType`-arvon asettamista arvoon `redis` ja `CacheSettings.RedisAddress`-asetuksen määrittämistä. Redis edellyttää lisenssiä, joka sisältää Cluster-ominaisuuden."
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15358,7 +15094,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "Aja vähintään kahta sovellussolmua kuormantasaajan takana jaetulla tietokannalla ja jaetulla tiedostotallennustilalla, ja ota sitten ClusterSettings.Enable käyttöön samalla ClusterName-arvolla jokaisessa solmussa."
+    "translation": "Aja vähintään kahta sovellussolmua kuormantasaajan takana jaetulla tietokannalla ja jaetulla tiedostotallennustilalla, ja ota sitten `ClusterSettings.Enable` käyttöön samalla `ClusterName`-arvolla jokaisessa solmussa."
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15370,7 +15106,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "Aja vähintään kahta sovellussolmua kuormantasaajan takana jaetulla tietokannalla ja jaetulla tiedostotallennustilalla, ja ota sitten ClusterSettings.Enable käyttöön samalla ClusterName-arvolla jokaisessa solmussa."
+    "translation": "Aja vähintään kahta sovellussolmua kuormantasaajan takana jaetulla tietokannalla ja jaetulla tiedostotallennustilalla, ja ota sitten `ClusterSettings.Enable` käyttöön samalla `ClusterName`-arvolla jokaisessa solmussa."
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15382,7 +15118,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Tarkista gossip-yhteydet (ClusterSettings.GossipPort), palomuurisäännöt ja se, että kaikilla sovellussolmuilla on sama ClusterName. Myös tyhjä ClusterName pitää solmun erillään: palvelin kirjaa tällöin lokiin, että korkea käytettävyys on poistettu käytöstä."
+    "translation": "Tarkista gossip-yhteydet (`ClusterSettings.GossipPort`), palomuurisäännöt ja se, että kaikilla sovellussolmuilla on sama `ClusterName`."
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15398,7 +15134,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "Tässä solmussa on käytössä versio {{.version}}, kun taas useimmissa solmuissa on käytössä versio {{.majority}}."
+    "translation": "Tässä solmussa on käytössä versio `{{.version}}`, kun taas useimmissa solmuissa on käytössä versio `{{.majority}}`."
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15410,11 +15146,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory on tyhjä, joten vaatimustenmukaisuusraportit kirjoitetaan palvelimen työhakemiston alla olevaan compliance-kansioon. Ne menetetään, kun palvelin päivitetään tai sen kontti rakennetaan uudelleen."
+    "translation": "`ComplianceSettings.Directory` on tyhjä, joten vaatimustenmukaisuusraportit kirjoitetaan palvelimen työhakemiston alla olevaan compliance-kansioon. Ne menetetään, kun palvelin päivitetään tai sen kontti rakennetaan uudelleen."
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Aseta Compliance-raporttihakemisto (ComplianceSettings.Directory) kohdassa Järjestelmäkonsoli > Vaatimustenmukaisuus > Vaatimustenmukaisuuden valvonta pysyvään, kirjoitettavissa olevaan polkuun."
+    "translation": "Aseta Compliance-raporttihakemisto (`ComplianceSettings.Directory`) kohdassa Järjestelmäkonsoli > Vaatimustenmukaisuus > Vaatimustenmukaisuuden valvonta pysyvään, kirjoitettavissa olevaan polkuun."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15422,11 +15158,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "Jokainen solmu pitää yllä enintään MaxOpenConns yhteyden yhteyspoolia ensisijaiseen tietokantaan. Kun solmuja on {{.nodes}} ja MaxOpenConns={{.max_open}}, tietokannan failover voi aiheuttaa jopa {{.burst}} samanaikaista yhteysyritystä juuri ensisijaiseksi ylennettyyn tietokantaan, eikä DataSource-isäntä vaikuta yhteyspoolerilta. Jos määrä ylittää tietokannan max_connections-arvon, tietokanta hylkää yhteyksiä ('sorry, too many clients already') ja palautuminen kestää kauemmin."
+    "translation": "Jokainen solmu pitää yllä enintään `MaxOpenConns` yhteyden yhteyspoolia ensisijaiseen tietokantaan. Kun solmuja on {{.nodes}} ja `MaxOpenConns={{.max_open}}`, tietokannan failover voi aiheuttaa jopa {{.burst}} samanaikaista yhteysyritystä juuri ensisijaiseksi ylennettyyn tietokantaan, eikä `DataSource`-isäntä vaikuta yhteyspoolerilta. Jos määrä ylittää tietokannan `max_connections`-arvon, tietokanta hylkää yhteyksiä ('sorry, too many clients already') ja palautuminen kestää kauemmin."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "Mitoita jokainen kerros kestämään tämä purske. Kestävin korjaus on pienentää solmukohtaista SqlSettings.MaxOpenConns-arvoa ja/tai sijoittaa PgBouncer (transaction-tilassa) tietokannan eteen vaimentamaan uudelleenyhdistämisen purskeita sen sijaan, että vain kasvatettaisiin max_connections-arvoa: jokainen yhteys kuluttaa tietokannan muistia, joten korkea yläraja voi johtaa muistin loppumiseen. Jos max_connections-arvoa kasvatetaan, jätä purskeen yläpuolelle varaa replikoinnille, valvonnalle ja ylläpitäjien istunnoille. Solmujen käynnistyksen porrastaminen failoverin aikana pitää myös purskeen ylärajan alapuolella."
+    "translation": "Mitoita jokainen kerros kestämään tämä purske. Kestävin korjaus on pienentää solmukohtaista `SqlSettings.MaxOpenConns`-arvoa ja/tai sijoittaa PgBouncer (transaction-tilassa) tietokannan eteen vaimentamaan uudelleenyhdistämisen purskeita sen sijaan, että vain kasvatettaisiin `max_connections`-arvoa: jokainen yhteys kuluttaa tietokannan muistia, joten korkea yläraja voi johtaa muistin loppumiseen. Jos `max_connections`-arvoa kasvatetaan, jätä purskeen yläpuolelle varaa replikoinnille, valvonnalle ja ylläpitäjien istunnoille. Solmujen käynnistyksen porrastaminen failoverin aikana pitää myös purskeen ylärajan alapuolella."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15434,11 +15170,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns ({{.max_idle}}) on suurempi kuin MaxOpenConns ({{.max_open}}). Go:n database/sql-kerros rajoittaa joutilaiden yhteyksien poolin huomaamatta MaxOpenConns-arvoon, joten ylimääräisellä joutilaskapasiteetilla ei ole vaikutusta. Mikään ei ole rikki, mutta arvo on harhaanjohtava ja viittaa yleensä siihen, että poolia on säädetty tietämättä, ettei joutilaiden yhteyksien määrä voi koskaan ylittää avoimien yhteyksien määrää."
+    "translation": "`SqlSettings.MaxIdleConns` ({{.max_idle}}) on suurempi kuin `MaxOpenConns` ({{.max_open}}). Go:n `database/sql`-kerros rajoittaa joutilaiden yhteyksien poolin huomaamatta `MaxOpenConns`-arvoon, joten ylimääräisellä joutilaskapasiteetilla ei ole vaikutusta. Mikään ei ole rikki, mutta arvo on harhaanjohtava ja viittaa yleensä siihen, että poolia on säädetty tietämättä, ettei joutilaiden yhteyksien määrä voi koskaan ylittää avoimien yhteyksien määrää."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "Aseta MaxIdleConns-arvoksi enintään MaxOpenConns (yleinen nyrkkisääntö on 25–50 % MaxOpenConns-arvosta)."
+    "translation": "Aseta `MaxIdleConns`-arvoksi enintään `MaxOpenConns` (yleinen nyrkkisääntö on 25–50 % `MaxOpenConns`-arvosta)."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15446,11 +15182,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "Kun käyttäjiä on {{.users}} ja MaxOpenConns={{.max_open}}, pyynnöt voivat jonoutua sovelluksen puolella kuormapiikkien aikana. Nykyinen oletusarvo on 100 (MaxIdleConns 50, suhde 2:1)."
+    "translation": "Kun käyttäjiä on {{.users}} ja `MaxOpenConns={{.max_open}}`, pyynnöt voivat jonoutua sovelluksen puolella kuormapiikkien aikana. Nykyinen oletusarvo on 100 (`MaxIdleConns` 50, suhde 2:1)."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Jos pyyntöjen jonoutumista havaitaan sovelluksen puolella, kasvata SqlSettings.MaxOpenConns-arvoa seurannassa havaitun tarpeen mukaan (oletusarvot 100/50 ovat lähtötaso). Tietokannan todellinen yläraja on MaxOpenConns x solmut x tietolähteet, joten varmista ennen kasvattamista, että tietokannan max_connections kattaa tämän kokonaismäärän."
+    "translation": "Jos pyyntöjen jonoutumista havaitaan sovelluksen puolella, kasvata `SqlSettings.MaxOpenConns`-arvoa seurannassa havaitun tarpeen mukaan (oletusarvot 100/50 ovat lähtötaso). Tietokannan todellinen yläraja on `MaxOpenConns` x solmut x tietolähteet, joten varmista ennen kasvattamista, että tietokannan `max_connections` kattaa tämän kokonaismäärän."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15458,11 +15194,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas on tyhjä. Kun käyttäjiä on {{.users}}, kaikki lukuoperaatiot kohdistuvat ensisijaiseen tietokantaan. Lukureplikoita suositellaan suuremmille käyttöönotoille."
+    "translation": "`SqlSettings.DataSourceReplicas` on tyhjä. Kun käyttäjiä on {{.users}}, kaikki lukuoperaatiot kohdistuvat ensisijaiseen tietokantaan. Lukureplikoita suositellaan suuremmille käyttöönotoille."
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "Harkitse lukureplikan käyttöönottoa ja sen lisäämistä asetukseen SqlSettings.DataSourceReplicas."
+    "translation": "Harkitse lukureplikan käyttöönottoa ja sen lisäämistä asetukseen `SqlSettings.DataSourceReplicas`."
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15470,15 +15206,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "Kun viestejä on {{.posts}} ja haku tehdään tietokannassa, ensisijainen tietokanta ja replikat joutuvat käsittelemään kokotekstihakujen täydet läpikäynnit. Tämä aiheuttaa tässä mittakaavassa suoritinkuormaa ja haun aikakatkaisuja."
+    "translation": "Kun viestejä on noin {{.posts}} ja haku tehdään tietokannassa, ensisijainen tietokanta ja replikat joutuvat käsittelemään kokotekstihakujen täydet läpikäynnit. Tämä aiheuttaa tässä mittakaavassa suoritinkuormaa ja haun aikakatkaisuja."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "Kun viestejä on {{.posts}} ja haku tehdään tietokannassa, ensisijainen tietokanta ja replikat joutuvat käsittelemään kokotekstihakujen täydet läpikäynnit. Tämä aiheuttaa tässä mittakaavassa suoritinkuormaa ja haun aikakatkaisuja. Lisenssisi sisältää Elasticsearchin, joka siirtää haun kokonaan pois tietokannasta."
+    "translation": "Kun viestejä on noin {{.posts}} ja haku tehdään tietokannassa, ensisijainen tietokanta ja replikat joutuvat käsittelemään kokotekstihakujen täydet läpikäynnit. Tämä aiheuttaa tässä mittakaavassa suoritinkuormaa ja haun aikakatkaisuja. Lisenssisi sisältää Elasticsearchin, joka siirtää haun kokonaan pois tietokannasta."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "Määritä SqlSettings.DataSourceSearchReplicas."
+    "translation": "Määritä `SqlSettings.DataSourceSearchReplicas`."
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15486,11 +15222,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "Ensisijaisen tietokannan yhteyksistä {{.in_use}}/{{.max_open}} on käytössä ({{.percent}} %), mikä on vähintään 90 % MaxOpenConns-arvosta. Uudet kyselyt joutuvat jonoon ja HTTP-viive kasvaa."
+    "translation": "Ensisijaisen tietokannan yhteyksistä {{.in_use}}/{{.max_open}} on käytössä ({{.percent}} %), mikä on vähintään 90 % `MaxOpenConns`-arvosta. Uudet kyselyt joutuvat jonoon ja HTTP-viive kasvaa."
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "Kasvata SqlSettings.MaxOpenConns-arvoa ja tietokannan max_connections-arvoa. Selvitä myös pitkäkestoiset kyselyt."
+    "translation": "Kasvata `SqlSettings.MaxOpenConns`-arvoa ja tietokannan `max_connections`-arvoa. Selvitä myös pitkäkestoiset kyselyt."
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15498,7 +15234,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}} on vanhempi kuin vanhin tuettu versio {{.minimum}}. Mattermost käynnistyy sillä edelleen, mutta tukemattomat versiot voivat aiheuttaa odottamatonta toimintaa. Päivitä versioon PostgreSQL {{.minimum}} tai uudempaan."
+    "translation": "PostgreSQL `{{.version}}` on vanhempi kuin vanhin tuettu versio `{{.minimum}}`. Mattermost käynnistyy sillä edelleen, mutta tukemattomat versiot voivat aiheuttaa odottamatonta toimintaa. Päivitä versioon PostgreSQL `{{.minimum}}` tai uudempaan."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15510,23 +15246,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQL suorittaa parhaillaan vacuum-ajoa Posts-taululle. Anna sen valmistua ennen kuin arvioit, tarvitaanko uusi vacuum-ajo."
+    "translation": "PostgreSQL suorittaa parhaillaan vacuum-ajoa `Posts`-taululle. Anna sen valmistua ennen kuin arvioit, tarvitaanko uusi vacuum-ajo."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "Posts-taulussa on arviolta {{.dead_tuples}} dead tuples -riviä ({{.dead_percent}} % arviolta {{.estimated_rows}} rivistä), vaikka sille on viimeksi tehty vacuum {{.last_vacuum}}. Vacuum on käynnissä, mutta se ei todennäköisesti pysty poistamaan niitä, koska jokin estää siivouksen, kuten pitkäkestoinen tai idle-in-transaction-tilassa oleva istunto, käyttämätön replication slot tai hylätty prepared transaction. Taulujen ja indeksien paisuminen voi heikentää kyselyjen suorituskykyä ja lisätä levyn käyttöä."
+    "translation": "`Posts`-taulussa on arviolta {{.dead_tuples}} dead tuples -riviä ({{.dead_percent}} % arviolta {{.estimated_rows}} rivistä), vaikka sille on viimeksi tehty vacuum {{.last_vacuum}}. Vacuum on käynnissä, mutta se ei todennäköisesti pysty poistamaan niitä, koska jokin estää siivouksen, kuten pitkäkestoinen tai idle-in-transaction-tilassa oleva istunto, käyttämätön replication slot tai hylätty prepared transaction. Taulujen ja indeksien paisuminen voi heikentää kyselyjen suorituskykyä ja lisätä levyn käyttöä."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "Posts-taulussa on arviolta {{.dead_tuples}} dead tuples -riviä ({{.dead_percent}} % arviolta {{.estimated_rows}} rivistä), eikä PostgreSQL:llä ole merkintää sen vacuum-ajosta sen jälkeen, kun tilastot viimeksi nollattiin. Autovacuum ei näytä pysyvän tämän taulun tahdissa. Taulujen ja indeksien paisuminen voi heikentää kyselyjen suorituskykyä ja lisätä levyn käyttöä."
+    "translation": "`Posts`-taulussa on arviolta {{.dead_tuples}} dead tuples -riviä ({{.dead_percent}} % arviolta {{.estimated_rows}} rivistä), eikä PostgreSQL:llä ole merkintää sen vacuum-ajosta sen jälkeen, kun tilastot viimeksi nollattiin. Autovacuum ei näytä pysyvän tämän taulun tahdissa. Taulujen ja indeksien paisuminen voi heikentää kyselyjen suorituskykyä ja lisätä levyn käyttöä."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "Posts-taulussa on arviolta {{.dead_tuples}} dead tuples -riviä ({{.dead_percent}} % arviolta {{.estimated_rows}} rivistä), ja sen viimeisin vacuum-ajo tehtiin {{.age_days}} päivää sitten ({{.last_vacuum}}). Autovacuum ei näytä pysyvän tämän taulun tahdissa. Taulujen ja indeksien paisuminen voi heikentää kyselyjen suorituskykyä ja lisätä levyn käyttöä."
+    "translation": "`Posts`-taulussa on arviolta {{.dead_tuples}} dead tuples -riviä ({{.dead_percent}} % arviolta {{.estimated_rows}} rivistä), ja sen viimeisin vacuum-ajo tehtiin {{.age_days}} päivää sitten ({{.last_vacuum}}). Autovacuum ei näytä pysyvän tämän taulun tahdissa. Taulujen ja indeksien paisuminen voi heikentää kyselyjen suorituskykyä ja lisätä levyn käyttöä."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "Jos pg_stat_progress_vacuum näyttää Posts-taululla käynnissä olevan vacuum-ajon, anna sen valmistua, sillä manuaalisen VACUUMin käynnistäminen peruuttaa sen. Jos Posts-taululle on tehty vacuum äskettäin, selvitä, mikä estää siivouksen, ja lopeta tai poista se: pitkäkestoiset tai idle-in-transaction-tilassa olevat istunnot (pg_stat_activity), käyttämättömät replication slotit (pg_replication_slots) ja vanhat prepared transactionit (pg_prepared_xacts). Seuraava vacuum voi sen jälkeen poistaa dead tuples -rivit. Jos Posts-taululle ei ole tehty vacuumia äskettäin, varmista, että autovacuum on käytössä sekä yleisesti että Posts-taululle, ja etsi PostgreSQL:n lokeista peruutettuja autovacuum-töitä. Jos autovacuum ei pysy tahdissa, pienennä Posts-taulun autovacuum_vacuum_scale_factor-arvoa ja kasvata autovacuum_vacuum_cost_limit- ja autovacuum_work_mem-arvoja kapasiteetin sallimissa rajoissa, ja ajoita sitten kohdennettu VACUUM (ANALYZE) Posts-taululle hiljaiseen aikaan. Vältä VACUUM FULL -komentoa, ellet ole varautunut sen yksinomaiseen lukitukseen ja ylimääräiseen levytilan tarpeeseen; pg_repack on vähemmän lukitseva vaihtoehto, jos se on käytettävissä."
+    "translation": "Jos `pg_stat_progress_vacuum` näyttää `Posts`-taululla käynnissä olevan vacuum-ajon, anna sen valmistua, sillä manuaalisen `VACUUM`-ajon käynnistäminen peruuttaa sen. Jos `Posts`-taululle on tehty vacuum äskettäin, selvitä, mikä estää siivouksen, ja lopeta tai poista se: pitkäkestoiset tai idle-in-transaction-tilassa olevat istunnot (`pg_stat_activity`), käyttämättömät replication slotit (`pg_replication_slots`) ja vanhat prepared transactionit (`pg_prepared_xacts`). Seuraava vacuum voi sen jälkeen poistaa dead tuples -rivit. Jos `Posts`-taululle ei ole tehty vacuumia äskettäin, varmista, että `autovacuum` on käytössä sekä yleisesti että `Posts`-taululle, ja etsi PostgreSQL:n lokeista peruutettuja autovacuum-töitä. Jos autovacuum ei pysy tahdissa, pienennä `Posts`-taulun `autovacuum_vacuum_scale_factor`-arvoa ja kasvata `autovacuum_vacuum_cost_limit`- ja `autovacuum_work_mem`-arvoja kapasiteetin sallimissa rajoissa, ja ajoita sitten kohdennettu `VACUUM (ANALYZE)` `Posts`-taululle hiljaiseen aikaan. Vältä `VACUUM FULL` -komentoa, ellet ole varautunut sen yksinomaiseen lukitukseen ja ylimääräiseen levytilan tarpeeseen; `pg_repack` on vähemmän lukitseva vaihtoehto, jos se on käytettävissä."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15534,11 +15270,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout on asetettu {{.timeout}} sekuntiin. Pitkät aikakatkaisut antavat karanneiden kyselyjen pitää lukituksia koko keston ajan, mikä estää autovacuumin, skeemamigraatiot ja saman rivin takana odottavat kirjoittajat. Tämä kasvattaa riskiä kuormitetuissa tietokannoissa, joissa ei ole lukureplikoita."
+    "translation": "`QueryTimeout` on asetettu {{.timeout}} sekuntiin. Pitkät aikakatkaisut antavat karanneiden kyselyjen pitää lukituksia koko keston ajan, mikä estää autovacuumin, skeemamigraatiot ja saman rivin takana odottavat kirjoittajat. Tämä kasvattaa riskiä kuormitetuissa tietokannoissa, joissa ei ole lukureplikoita."
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "Laske SqlSettings.QueryTimeout arvoon 30. Selvitä yksittäiset hitaat kyselyt erikseen sen sijaan, että nostaisit yleistä ylärajaa."
+    "translation": "Laske `SqlSettings.QueryTimeout` arvoon `30`. Selvitä yksittäiset hitaat kyselyt erikseen sen sijaan, että nostaisit yleistä ylärajaa."
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15546,7 +15282,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "DataSourceReplicas on määritetty, mutta yhtäkään replikaa ei tavoiteta, joten lukuoperaatiot ohjautuvat ensisijaiseen tietokantaan."
+    "translation": "`DataSourceReplicas` on määritetty, mutta yhtäkään replikaa ei tavoiteta, joten lukuoperaatiot ohjautuvat ensisijaiseen tietokantaan."
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15562,7 +15298,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "Aseta SqlSettings.Trace-arvoksi false, ellei vianetsintä ole käynnissä."
+    "translation": "Aseta `SqlSettings.Trace`-arvoksi `false`, ellei vianetsintä ole käynnissä."
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15570,11 +15306,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "ServiceSettings.EnableDeveloper on true, joten käyttäjille ja asiakassovelluksille näytetään yksityiskohtaisia virhetietoja. Tämä asetus on tarkoitettu vain kehityskäyttöön."
+    "translation": "`ServiceSettings.EnableDeveloper` on true, joten käyttäjille ja asiakassovelluksille näytetään yksityiskohtaisia virhetietoja. Tämä asetus on tarkoitettu vain kehityskäyttöön."
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "Aseta ServiceSettings.EnableDeveloper-arvoksi false."
+    "translation": "Aseta `ServiceSettings.EnableDeveloper`-arvoksi `false`."
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15582,7 +15318,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "Palvelin toimii käyttöjärjestelmässä {{.os}}. Mattermost tukee tuotantokäytössä Linuxia; muut käyttöjärjestelmät soveltuvat vain kehityskäyttöön."
+    "translation": "Palvelin toimii käyttöjärjestelmässä `{{.os}}`. Mattermost tukee tuotantokäytössä Linuxia; muut käyttöjärjestelmät soveltuvat vain kehityskäyttöön."
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15598,7 +15334,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "Nosta LiveIndexingBatchSize-arvo välille 10–20 ja hienosäädä sitä tällä välillä havaitun viestimäärän mukaan."
+    "translation": "Nosta `LiveIndexingBatchSize`-arvo välille 10–20 ja hienosäädä sitä tällä välillä havaitun viestimäärän mukaan."
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15606,11 +15342,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize on {{.size}}. Suuret _bulk-pyynnöt voivat ylittää hakuklusterin http.max_content_length-arvon ja epäonnistua 413-virheellä, mikä aiheuttaa uudelleenyrityksiä ja indeksoinnin viivettä."
+    "translation": "`LiveIndexingBatchSize` on `{{.size}}`. Suuret `_bulk`-pyynnöt voivat ylittää hakuklusterin `http.max_content_length`-arvon ja epäonnistua 413-virheellä, mikä aiheuttaa uudelleenyrityksiä ja indeksoinnin viivettä."
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "Laske LiveIndexingBatchSize välille 10–20 tai kasvata hakuklusterin http.max_content_length-arvoa, jos erittäin suuret erät ovat tarkoituksellisia."
+    "translation": "Laske `LiveIndexingBatchSize` välille 10–20 tai kasvata hakuklusterin `http.max_content_length`-arvoa, jos erittäin suuret erät ovat tarkoituksellisia."
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15618,11 +15354,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL osoittaa isäntään {{.host}}, jonka jokainen sovellussolmu tulkitsee itsekseen. Solmut, joilla ei ole paikallista hakukonetta, eivät voi indeksoida tai hakea."
+    "translation": "`ConnectionURL` osoittaa isäntään `{{.host}}`, jonka jokainen sovellussolmu tulkitsee itsekseen. Solmut, joilla ei ole paikallista hakukonetta, eivät voi indeksoida tai hakea."
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "Aseta ConnectionURL-arvoksi isäntänimi tai palvelun DNS-nimi, jonka jokainen sovellussolmu tavoittaa."
+    "translation": "Aseta `ConnectionURL`-arvoksi isäntänimi tai palvelun DNS-nimi, jonka jokainen sovellussolmu tavoittaa."
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15630,7 +15366,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "Hakuklusteri ei ilmoita analysis-icu-lisäosaa. Viestien indeksipohja käyttää ICU-tokenisoijaa ja -normalisoijaa, joten viestien indeksointi voi epäonnistua ilman sitä."
+    "translation": "Hakuklusteri ei ilmoita `analysis-icu`-lisäosaa. Viestien indeksipohja käyttää ICU-tokenisoijaa ja -normalisoijaa, joten viestien indeksointi voi epäonnistua ilman sitä."
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15638,7 +15374,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "Asenna analysis-icu-lisäosa jokaiseen hakusolmuun (elasticsearch-plugin install analysis-icu tai opensearch-plugin install analysis-icu) ja käynnistä sitten solmut uudelleen. Viestien indeksointi edellyttää sitä, ei pelkästään monikielinen haku."
+    "translation": "Asenna `analysis-icu`-lisäosa jokaiseen hakusolmuun (`elasticsearch-plugin install analysis-icu` tai `opensearch-plugin install analysis-icu`) ja käynnistä sitten solmut uudelleen. Viestien indeksointi edellyttää sitä, ei pelkästään monikielinen haku."
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15646,19 +15382,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "Hakukoneen yhteystesti epäonnistui: {{.error}}"
+    "translation": "Hakukoneen yhteystesti epäonnistui: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "Hakukoneen yhteystesti epäonnistui, ja tietokantahaku on poistettu käytöstä, joten haku ei palauta tuloksia: {{.error}}"
+    "translation": "Hakukoneen yhteystesti epäonnistui, ja tietokantahaku on poistettu käytöstä, joten haku ei palauta tuloksia: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "Hakukoneen yhteystesti epäonnistui solmuissa {{.nodes}}, vaikka muut solmut tavoittavat sen, joten haku ja indeksointi voivat epäonnistua näissä solmuissa. Tarkista näiden solmujen verkko-, palomuuri-, välityspalvelin- ja DNS-asetukset. Virhe: {{.error}}"
+    "translation": "Hakukoneen yhteystesti epäonnistui solmuissa {{.nodes}}, vaikka muut solmut tavoittavat sen, joten haku ja indeksointi voivat epäonnistua näissä solmuissa. Tarkista näiden solmujen verkko-, palomuuri-, välityspalvelin- ja DNS-asetukset. Virhe: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "Tarkista ElasticsearchSettings.ConnectionURL-osoitteen tavoitettavuus, TLS ja tunnistetiedot. Tarkista hakuklusterin kunto (GET /_cluster/health)."
+    "translation": "Tarkista `ElasticsearchSettings.ConnectionURL`-osoitteen tavoitettavuus, TLS ja tunnistetiedot. Tarkista hakuklusterin kunto (`GET /_cluster/health`)."
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15666,11 +15402,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "SkipTLSVerification on true https-yhteydessä, joten palvelin ei vahvista hakukoneen varmennetta. Tämä on hyväksyttävää luotetussa sisäverkossa, mutta muualla se poistaa suojan väliintulohyökkäyksiltä (man-in-the-middle)."
+    "translation": "`SkipTLSVerification` on `true` https-yhteydessä, joten palvelin ei vahvista hakukoneen varmennetta. Tämä on hyväksyttävää luotetussa sisäverkossa, mutta muualla se poistaa suojan väliintulohyökkäyksiltä (man-in-the-middle)."
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "Jos hakupalvelun päätepisteeseen kuljetaan epäluotettavan verkon kautta, asenna sen varmentajan (CA) varmenne, jotta varmenne voidaan vahvistaa, ja aseta SkipTLSVerification-arvoksi false. Luotetussa sisäverkossa varmista, että asetus on tarkoituksellinen."
+    "translation": "Jos hakupalvelun päätepisteeseen kuljetaan epäluotettavan verkon kautta, asenna sen varmentajan (CA) varmenne, jotta varmenne voidaan vahvistaa, ja aseta `SkipTLSVerification`-arvoksi `false`. Luotetussa sisäverkossa varmista, että asetus on tarkoituksellinen."
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15678,11 +15414,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}} on uudempi kuin tuetut pääversiot ({{.min}}–{{.max}}). Päivitä Mattermost julkaisuun, joka tukee sitä, tai palauta hakuklusteri tuettuun versioon."
+    "translation": "{{.backend}} `{{.version}}` on uudempi kuin tuetut pääversiot ({{.min}}–{{.max}}). Päivitä Mattermost julkaisuun, joka tukee sitä, tai palauta hakuklusteri tuettuun versioon."
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}} on vanhempi kuin tuetut pääversiot ({{.min}}–{{.max}}). Päivitä hakuklusteri tuettuun versioon."
+    "translation": "{{.backend}} `{{.version}}` on vanhempi kuin tuetut pääversiot ({{.min}}–{{.max}}). Päivitä hakuklusteri tuettuun versioon."
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15702,11 +15438,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout on {{.value}} sekuntia. Se rajoittaa, kuinka kauan vienti odottaa yhteyttä Global Relayn SMTP-palvelimeen, ja alle 30 sekunnin arvolla hidas yhteys saa toimituksen epäonnistumaan."
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` on {{.value}} sekuntia. Se rajoittaa, kuinka kauan vienti odottaa yhteyttä Global Relayn SMTP-palvelimeen, ja alle 30 sekunnin arvolla hidas yhteys saa toimituksen epäonnistumaan."
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "Nosta MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout vähintään 30 sekuntiin. Oletusarvo on 1800."
+    "translation": "Nosta `MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` vähintään 30 sekuntiin. Oletusarvo on `1800`."
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15714,11 +15450,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "FileSettings.Directory-hakemiston sisältävällä taltiolla on vapaana {{.available_gib}} GiB ({{.percent}} %) kokonaistilasta {{.total_gib}} GiB. Tiedostojen lataaminen ja muut tiedostotoiminnot voivat epäonnistua, kun taltio täyttyy."
+    "translation": "`FileSettings.Directory`-hakemiston sisältävällä taltiolla on vapaana {{.available_gib}} GiB ({{.percent}} %) kokonaistilasta {{.total_gib}} GiB. Tiedostojen lataaminen ja muut tiedostotoiminnot voivat epäonnistua, kun taltio täyttyy."
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "Laajenna taltiota välittömästi tai poista sen tiedostojärjestelmästä tietoja, jotka eivät liity Mattermostiin; älä poista Mattermostin hallinnoimia tiedostoja FileSettings.Directory-hakemistosta käsin. Pidä vapaana vähintään 10 % tai 10 GiB, eikä koskaan alle 1 GiB."
+    "translation": "Laajenna taltiota välittömästi tai poista sen tiedostojärjestelmästä tietoja, jotka eivät liity Mattermostiin; älä poista Mattermostin hallinnoimia tiedostoja `FileSettings.Directory`-hakemistosta käsin. Pidä vapaana vähintään 10 % tai 10 GiB, eikä koskaan alle 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15726,11 +15462,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "FileSettings.Directory-hakemiston sisältävällä taltiolla on vapaana {{.available_gib}} GiB ({{.percent}} %) kokonaistilasta {{.total_gib}} GiB."
+    "translation": "`FileSettings.Directory`-hakemiston sisältävällä taltiolla on vapaana {{.available_gib}} GiB ({{.percent}} %) kokonaistilasta {{.total_gib}} GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "Laajenna taltiota tai poista sen tiedostojärjestelmästä tietoja, jotka eivät liity Mattermostiin; älä poista Mattermostin hallinnoimia tiedostoja FileSettings.Directory-hakemistosta käsin. Pidä vapaana vähintään 10 % tai 10 GiB, eikä koskaan alle 1 GiB."
+    "translation": "Laajenna taltiota tai poista sen tiedostojärjestelmästä tietoja, jotka eivät liity Mattermostiin; älä poista Mattermostin hallinnoimia tiedostoja `FileSettings.Directory`-hakemistosta käsin. Pidä vapaana vähintään 10 % tai 10 GiB, eikä koskaan alle 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15738,11 +15474,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "FileSettings.DriverName on local ja ClusterSettings.Enable on käytössä, ja FileSettings.Directory on {{.directory}}. Klusterissa tämän hakemiston on oltava jaettu liitos (NFS, EFS, GlusterFS, CephFS), joka on liitetty samalla tavalla jokaiseen solmuun, tai muuten yhteen solmuun ladatut tiedostot eivät näy muissa solmuissa. Asetuksista ei näe, onko hakemisto jaettu, ja solmu voi läpäistä tiedostojen tallennuksen yhteystestin, vaikka se kirjoittaisi omalle paikalliselle levylleen."
+    "translation": "`FileSettings.DriverName` on `local` ja `ClusterSettings.Enable` on käytössä, ja `FileSettings.Directory` on `{{.directory}}`. Klusterissa tämän hakemiston on oltava jaettu liitos (NFS, EFS, GlusterFS, CephFS), joka on liitetty samalla tavalla jokaiseen solmuun, tai muuten yhteen solmuun ladatut tiedostot eivät näy muissa solmuissa. Asetuksista ei näe, onko hakemisto jaettu, ja solmu voi läpäistä tiedostojen tallennuksen yhteystestin, vaikka se kirjoittaisi omalle paikalliselle levylleen."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "Suorita jokaisessa sovellussolmussa findmnt FileSettings.Directory-polulla. Suhteellinen polku tulkitaan suhteessa Mattermostin työhakemistoon, joka on yleensä /opt/mattermost. Jokaisen solmun on näytettävä sama etälähde, ja Mattermost-käyttäjän on voitava lukea ja kirjoittaa siellä. Jos hakemisto ei ole jaettu liitos, siirrä se sellaiseen tai vaihda FileSettings.DriverName-arvoksi amazons3."
+    "translation": "Suorita jokaisessa sovellussolmussa komento `findmnt` ja anna sille `FileSettings.Directory`-polku. Suhteellinen polku tulkitaan suhteessa Mattermostin työhakemistoon, joka on yleensä `/opt/mattermost`. Jokaisen solmun on näytettävä sama etälähde, ja Mattermost-käyttäjän on voitava lukea ja kirjoittaa siellä. Jos hakemisto ei ole jaettu liitos, siirrä se sellaiseen tai vaihda `FileSettings.DriverName`-arvoksi `amazons3`."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15750,11 +15486,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket on tyhjä, joten tiedostojen lataaminen epäonnistuu."
+    "translation": "`FileSettings.AmazonS3Bucket` on tyhjä, joten tiedostojen lataaminen epäonnistuu."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "Määritä FileSettings.AmazonS3Bucket sekä alue ja päätepiste."
+    "translation": "Määritä `FileSettings.AmazonS3Bucket` sekä alue ja päätepiste."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15762,11 +15498,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL on false, joten tiedostot kulkevat palvelimen ja S3-päätepisteen välillä salaamattomina."
+    "translation": "`FileSettings.AmazonS3SSL` on `false`, joten tiedostot kulkevat palvelimen ja S3-päätepisteen välillä salaamattomina."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "Aseta FileSettings.AmazonS3SSL-arvoksi true, ellei päätepiste tue vain salaamatonta HTTP:tä."
+    "translation": "Aseta `FileSettings.AmazonS3SSL`-arvoksi `true`, ellei päätepiste tue vain salaamatonta HTTP:tä."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15774,15 +15510,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "Palvelin ei saanut yhteyttä tiedostojen tallennukseen: {{.error}}. Tiedostojen lataaminen palvelimelle ja sieltä voi epäonnistua."
+    "translation": "Palvelin ei saanut yhteyttä tiedostojen tallennukseen: `{{.error}}`. Tiedostojen lataaminen palvelimelle ja sieltä voi epäonnistua."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "Tiedostojen tallennuksen yhteystesti epäonnistui solmuissa {{.nodes}}, vaikka muut solmut tavoittavat sen, joten tiedostojen lataaminen palvelimelle ja sieltä näiden solmujen kautta voi epäonnistua. Tarkista näiden solmujen verkko-, palomuuri-, välityspalvelin- ja DNS-asetukset. Paikallisen tallennuksen kohdalla tarkista myös, että jaettu hakemisto on liitetty niihin. Virhe: {{.error}}"
+    "translation": "Tiedostojen tallennuksen yhteystesti epäonnistui solmuissa {{.nodes}}, vaikka muut solmut tavoittavat sen, joten tiedostojen lataaminen palvelimelle ja sieltä näiden solmujen kautta voi epäonnistua. Tarkista näiden solmujen verkko-, palomuuri-, välityspalvelin- ja DNS-asetukset. Paikallisen tallennuksen kohdalla tarkista myös, että jaettu hakemisto on liitetty niihin. Virhe: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "Tarkista tiedostojen tallennuksen asetukset ja käytä sitten Testaa yhteys -painiketta kohdassa Järjestelmäkonsoli > Ympäristö > Tiedostojen tallennus. Paikallisen tallennuksen kohdalla tarkista, että FileSettings.Directory on olemassa ja että Mattermost-käyttäjä voi kirjoittaa siihen. Amazon S3:n kohdalla tarkista säilö, päätepiste ja tunnistetiedot."
+    "translation": "Tarkista tiedostojen tallennuksen asetukset ja käytä sitten Testaa yhteys -painiketta kohdassa Järjestelmäkonsoli > Ympäristö > Tiedostojen tallennus. Paikallisen tallennuksen kohdalla tarkista, että `FileSettings.Directory` on olemassa ja että Mattermost-käyttäjä voi kirjoittaa siihen. Amazon S3:n kohdalla tarkista säilö, päätepiste ja tunnistetiedot."
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15790,11 +15526,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "Työn {{.job_type}} viimeisin päättynyt suoritus ({{.job_id}}) päättyi virheeseen: {{.error}}"
+    "translation": "Työn `{{.job_type}}` viimeisin päättynyt suoritus (`{{.job_id}}`) päättyi virheeseen: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "Työn {{.job_type}} viimeisin päättynyt suoritus ({{.job_id}}) päättyi virheeseen, mutta virheilmoitusta ei tallennettu."
+    "translation": "Työn `{{.job_type}}` viimeisin päättynyt suoritus (`{{.job_id}}`) päättyi virheeseen, mutta virheilmoitusta ei tallennettu."
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15806,15 +15542,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "Työ {{.job_type}} ({{.job_id}}) on käynnissä, mutta se ei ole kirjannut toimintaa {{.hours}} tuntiin. Tämä tarkoittaa yleensä, että työprosessi kaatui kesken suorituksen tai ajastin on jumissa."
+    "translation": "Työ `{{.job_type}}` (`{{.job_id}}`) on käynnissä, mutta se ei ole kirjannut toimintaa {{.hours}} tuntiin. Tämä tarkoittaa yleensä, että työprosessi kaatui kesken suorituksen tai ajastin on jumissa."
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "Työ {{.job_type}} ({{.job_id}}) on käynnissä, mutta se ei ole kirjannut toimintaa {{.days}} päivään. Tämä tarkoittaa yleensä, että työprosessi kaatui kesken suorituksen tai ajastin on jumissa."
+    "translation": "Työ `{{.job_type}}` (`{{.job_id}}`) on käynnissä, mutta se ei ole kirjannut toimintaa {{.days}} päivään. Tämä tarkoittaa yleensä, että työprosessi kaatui kesken suorituksen tai ajastin on jumissa."
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "Peruuta jumiutunut työ sen järjestelmäkonsolisivulta, komennolla mmctl job cancel tai API:n kautta. Tarkista palvelimen lokit työn viimeisimmän toiminnan ajalta ja suorita työ sitten uudelleen."
+    "translation": "Peruuta jumiutunut työ sen järjestelmäkonsolisivulta, komennolla `mmctl job cancel` tai API:n kautta. Tarkista palvelimen lokit työn viimeisimmän toiminnan ajalta ja suorita työ sitten uudelleen."
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15822,11 +15558,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "Työ {{.job_type}} ({{.job_id}}) ei ole raportoinut edistymistä eikä kirjannut toimintaa yli tuntiin. Tämä tarkoittaa yleensä, että työprosessi kaatui, joutui lukkiumaan tai menetti tietokantayhteytensä ennen ensimmäistä erää."
+    "translation": "Työ `{{.job_type}}` (`{{.job_id}}`) ei ole raportoinut edistymistä eikä kirjannut toimintaa yli tuntiin. Tämä tarkoittaa yleensä, että työprosessi kaatui, joutui lukkiumaan tai menetti tietokantayhteytensä ennen ensimmäistä erää."
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "Peruuta työ sen järjestelmäkonsolisivulta, komennolla mmctl job cancel tai API:n kautta. Etsi palvelimen lokeista työn alkamisajankohdalta panic-virheitä tai yhteysvirheitä ja suorita työ sitten uudelleen. Jos ongelma toistuu, tallenna goroutine-profiili osoitteesta /debug/pprof/goroutine metriikkapalvelimelta, kun työ on jumissa."
+    "translation": "Peruuta työ sen järjestelmäkonsolisivulta, komennolla `mmctl job cancel` tai API:n kautta. Etsi palvelimen lokeista työn alkamisajankohdalta panic-virheitä tai yhteysvirheitä ja suorita työ sitten uudelleen. Jos ongelma toistuu, tallenna goroutine-profiili osoitteesta `/debug/pprof/goroutine` metriikkapalvelimelta, kun työ on jumissa."
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15834,11 +15570,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute on {{.attribute}}. Mattermost yhdistää jokaisen tilin sen hakemistomerkintään tämän attribuutin avulla, joten kun käyttäjän sähköpostiosoite muuttuu (avioliitto, brändinvaihdos, osastosiirto), yhteys katkeaa eikä käyttäjä enää pääse olemassa olevaan tiliinsä."
+    "translation": "`IdAttribute` on `{{.attribute}}`. Mattermost yhdistää jokaisen tilin sen hakemistomerkintään tämän attribuutin avulla, joten kun käyttäjän sähköpostiosoite muuttuu (avioliitto, brändinvaihdos, osastosiirto), yhteys katkeaa eikä käyttäjä enää pääse olemassa olevaan tiliinsä."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "Vaihda IdAttribute pysyvään attribuuttiin, kuten objectGUID (AD) tai entryUUID (OpenLDAP), ja siirrä sitten olemassa olevat tilit komennolla mmctl ldap idmigrate."
+    "translation": "Vaihda `IdAttribute` pysyvään attribuuttiin, kuten `objectGUID` (AD) tai `entryUUID` (OpenLDAP), ja siirrä sitten olemassa olevat tilit komennolla `mmctl ldap idmigrate`."
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15846,11 +15582,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "Portti 636 odottaa tavallisesti implisiittistä TLS:ää (LDAPS), mutta ConnectionSecurity on None tai STARTTLS. Tämä yhdistelmä on yleensä määritysvirhe, mutta se voi olla toimiva TLS:n päättävän välityspalvelimen takana. Varmista, että LDAP-kirjautuminen ja -synkronointi onnistuvat."
+    "translation": "Portti 636 odottaa tavallisesti implisiittistä TLS:ää (LDAPS), mutta `ConnectionSecurity` on `None` tai `STARTTLS`. Tämä yhdistelmä on yleensä määritysvirhe, mutta se voi olla toimiva TLS:n päättävän välityspalvelimen takana. Varmista, että LDAP-kirjautuminen ja -synkronointi onnistuvat."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "Jos LDAP-kirjautuminen tai -synkronointi epäonnistuu, aseta portille 636 ConnectionSecurity-arvoksi TLS. Jos ne toimivat, muutosta ei tarvita."
+    "translation": "Jos LDAP-kirjautuminen tai -synkronointi epäonnistuu, aseta portille 636 `ConnectionSecurity`-arvoksi `TLS`. Jos ne toimivat, muutosta ei tarvita."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15862,7 +15598,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "Jos LDAP-kirjautuminen tai -synkronointi epäonnistuu, käytä TLS:lle porttia 636 tai vaihda portille 389 ConnectionSecurity-arvoksi STARTTLS. Jos ne toimivat, muutosta ei tarvita."
+    "translation": "Jos LDAP-kirjautuminen tai -synkronointi epäonnistuu, käytä TLS:lle porttia 636 tai vaihda portille 389 `ConnectionSecurity`-arvoksi `STARTTLS`. Jos ne toimivat, muutosta ei tarvita."
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15878,7 +15614,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Tarkista virheen tiedot ja varmista sitten LdapServer, LdapPort, ConnectionSecurity ja bind-tunnistetiedot sekä se, että Mattermost-palvelimet tavoittavat LDAP-palvelimen. Tarkista uudelleen AD/LDAP-sivun Testaa yhteys -painikkeella."
+    "translation": "Tarkista virheen tiedot ja varmista sitten `LdapServer`, `LdapPort`, `ConnectionSecurity` ja bind-tunnistetiedot sekä se, että Mattermost-palvelimet tavoittavat LDAP-palvelimen. Tarkista uudelleen AD/LDAP-sivun Testaa yhteys -painikkeella."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15886,11 +15622,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout on {{.timeout}} sekuntia. Tiukat aikakatkaisut aiheuttavat aiheettomia LDAP-kirjautumis- ja synkronointivirheitä hitaissa hakemistoissa."
+    "translation": "`QueryTimeout` on {{.timeout}} sekuntia. Tiukat aikakatkaisut aiheuttavat aiheettomia LDAP-kirjautumis- ja synkronointivirheitä hitaissa hakemistoissa."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "Nosta LdapSettings.QueryTimeout 60 sekuntiin (oletusarvo)."
+    "translation": "Nosta `LdapSettings.QueryTimeout` 60 sekuntiin (oletusarvo)."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15914,7 +15650,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "Asenna LDAP-palvelimen CA-ketju Mattermost-palvelimille ja aseta SkipCertificateVerification-arvoksi false."
+    "translation": "Asenna LDAP-palvelimen CA-ketju Mattermost-palvelimille ja aseta `SkipCertificateVerification`-arvoksi `false`."
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15922,7 +15658,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes on {{.interval_minutes}}, ja viimeaikaiset LDAP-synkronoinnit kestivät keskimäärin {{.avg_run_seconds}} sekuntia, mikä on {{.duty_pct}} % välistä. Pitkät suoritukset lyhyellä välillä pitävät tietokannan kuormituksen koholla ja voivat kasvattaa replikoinnin viivettä."
+    "translation": "`SyncIntervalMinutes` on `{{.interval_minutes}}`, ja viimeaikaiset LDAP-synkronoinnit kestivät keskimäärin {{.avg_run_seconds}} sekuntia, mikä on {{.duty_pct}} % välistä. Pitkät suoritukset lyhyellä välillä pitävät tietokannan kuormituksen koholla ja voivat kasvattaa replikoinnin viivettä."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15930,7 +15666,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "Rajaa LdapSettings.UserFilter- ja BaseDN-asetuksilla hakemiston läpikäyntiä tai pidennä SyncIntervalMinutes-väliä. Tavoitteena on, että synkronointi kestää alle 25 % välistä."
+    "translation": "Rajaa `LdapSettings.UserFilter`- ja `BaseDN`-asetuksilla hakemiston läpikäyntiä tai pidennä `SyncIntervalMinutes`-väliä. Tavoitteena on, että synkronointi kestää alle 25 % välistä."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15938,11 +15674,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "LDAP-synkronointi hakee hakemistosta BaseDN-asetuksen kohdasta alkaen, joten kun se on tyhjä, synkronointi ei löydä käyttäjiä, jotka sen pitäisi päivittää."
+    "translation": "LDAP-synkronointi hakee hakemistosta `BaseDN`-asetuksen kohdasta alkaen, joten kun se on tyhjä, synkronointi ei löydä käyttäjiä, jotka sen pitäisi päivittää."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "Aseta LdapSettings.BaseDN-arvoksi sen hakemiston juuri, jonka haluat synkronoida."
+    "translation": "Aseta `LdapSettings.BaseDN`-arvoksi sen hakemiston juuri, jonka haluat synkronoida."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -15982,11 +15718,11 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel on {{.level}}. Debug-tason tiedostolokitus kasvattaa lokitiedostoja nopeasti, ja ylimääräiset tiedot voivat sisältää pyyntöjen sisältöä. Tämä on hyvä vianmäärityksen aikana, mutta ei ihanteellinen pysyväksi tuotantoasetukseksi."
+    "translation": "`LogSettings.FileLevel` on `{{.level}}`. Debug-tason tiedostolokitus kasvattaa lokitiedostoja nopeasti, ja ylimääräiset tiedot voivat sisältää pyyntöjen sisältöä. Tämä on hyvä vianmäärityksen aikana, mutta ei ihanteellinen pysyväksi tuotantoasetukseksi."
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "Jos vianmääritys ei ole käynnissä, aseta LogSettings.FileLevel-arvoksi INFO lokien määrän vähentämiseksi."
+    "translation": "Jos vianmääritys ei ole käynnissä, aseta `LogSettings.FileLevel`-arvoksi `INFO` lokien määrän vähentämiseksi."
   },
   {
     "id": "health.rule.log_debug_prod.title",
@@ -15994,11 +15730,11 @@
   },
   {
     "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile on false, joten palvelin ei kirjoita lokitiedostoa. Tukipaketit eivät tällöin sisällä palvelimen lokeja, vaikka ulkoinen kerääjä tallentaisi stdout- tai journald-tulosteen, ja vianmääritys Mattermostin tuen kanssa kestää kauemmin."
+    "translation": "`LogSettings.EnableFile` on `false`, joten palvelin ei kirjoita lokitiedostoa. Tukipaketit eivät tällöin sisällä palvelimen lokeja, vaikka ulkoinen kerääjä tallentaisi `stdout`- tai `journald`-tulosteen, ja vianmääritys Mattermostin tuen kanssa kestää kauemmin."
   },
   {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "Aseta LogSettings.EnableFile-arvoksi true. Tämä toimii konsolilokituksen rinnalla, joten nykyinen lokien kerääjä toimii edelleen."
+    "translation": "Aseta `LogSettings.EnableFile`-arvoksi `true`. Tämä toimii konsolilokituksen rinnalla, joten nykyinen lokien kerääjä toimii edelleen."
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -16006,11 +15742,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging on true, joten epäonnistuneet saapuvan webhookin pyynnöt kirjataan lokiin sisältöineen, mikä voi sisältää viestien tekstiä."
+    "translation": "`LogSettings.EnableWebhookDebugging` on `true`, joten epäonnistuneet saapuvan webhookin pyynnöt kirjataan lokiin sisältöineen, mikä voi sisältää viestien tekstiä."
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "Aseta LogSettings.EnableWebhookDebugging-arvoksi false, ellet ole selvittämässä webhookin ongelmaa."
+    "translation": "Aseta `LogSettings.EnableWebhookDebugging`-arvoksi `false`, ellet ole selvittämässä webhookin ongelmaa."
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16018,11 +15754,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel on {{.limit}}, joten @channel, @all ja @here toimivat edelleen kanavilla, joilla on tuhansia jäseniä. Yksikin koko kanavan maininta tällaisella kanavalla lähettää kerralla tuhansia ilmoituksia, mikä aiheuttaa viivepiikkejä."
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` on {{.limit}}, joten `@channel`, `@all` ja `@here` toimivat edelleen kanavilla, joilla on tuhansia jäseniä. Yksikin koko kanavan maininta tällaisella kanavalla lähettää kerralla tuhansia ilmoituksia, mikä aiheuttaa viivepiikkejä."
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "Laske TeamSettings.MaxNotificationsPerChannel arvoon 5000 tai alle (oletusarvo on 1000). @channel, @all ja @here poistuvat käytöstä, kun kanavalla on näin monta jäsentä, joten keskustele ensin tiimien kanssa, jotka käyttävät niitä suurilla kanavilla."
+    "translation": "Laske `TeamSettings.MaxNotificationsPerChannel` arvoon 5000 tai alle (oletusarvo on 1000). `@channel`, `@all` ja `@here` poistuvat käytöstä, kun kanavalla on näin monta jäsentä, joten keskustele ensin tiimien kanssa, jotka käyttävät niitä suurilla kanavilla."
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16031,10 +15767,6 @@
   {
     "id": "health.rule.metrics_off.message",
     "translation": "Mattermost ei tallenna suorituskykymittareita, kuten tietokantayhteyksiä, pyyntöjen viivettä ja palvelimen kuormitusta. Ilman niitä ei ole historiaa, josta katsoa taaksepäin, kun käyttäjät raportoivat hitaudesta, eikä mitään, mitä jakaa Mattermostin tuelle."
-  },
-  {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Ota Suorituskyvyn valvonta (Performance Monitoring) käyttöön järjestelmäkonsolissa ja tarkista, että Metrics-lisäosa on käytössä kohdassa Lisäosat > Lisäosien hallinta. Lisäosa säilyttää 15 päivän mittarit palvelimella, eikä Prometheusta tarvita. Jos käytät Prometheusta, osoita se mittarien kuuntelijaan (oletuksena portti 8067)."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16082,7 +15814,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "Nosta avoimien tiedostojen rajaa: aseta LimitNOFILE Mattermostin systemd-yksikköön tai nosta kontin nofile-ulimit-arvoa ja käynnistä sitten palvelin uudelleen."
+    "translation": "Nosta avoimien tiedostojen rajaa: aseta `LimitNOFILE` Mattermostin systemd-yksikköön tai nosta kontin `nofile`-ulimit-arvoa ja käynnistä sitten palvelin uudelleen."
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16094,7 +15826,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "Aseta GOMEMLIMIT noin 80–90 %:iin kontin muistirajasta, jotta varaa jää Go-keon ulkopuoliselle muistille ja lisäosaprosesseille."
+    "translation": "Aseta `GOMEMLIMIT` noin 80–90 %:iin kontin muistirajasta, jotta varaa jää Go-keon ulkopuoliselle muistille ja lisäosaprosesseille."
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16102,11 +15834,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS on {{.go_max_procs}}, mikä ylittää kontin CPU-rajan ({{.cpu_limit}} CPU:ta). Ylimääräiset suoritusvalmiit säikeet voivat lisätä CPU-rajoitusta."
+    "translation": "`GOMAXPROCS` on {{.go_max_procs}}, mikä ylittää kontin CPU-rajan ({{.cpu_limit}} CPU:ta). Ylimääräiset suoritusvalmiit säikeet voivat lisätä CPU-rajoitusta."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "Poista GOMAXPROCS-asetus, jotta Go-ajonaikainen ympäristö mitoittaa sen kontin CPU-rajan mukaan, ja käynnistä sitten palvelin uudelleen."
+    "translation": "Poista `GOMAXPROCS`-asetus, jotta Go-ajonaikainen ympäristö mitoittaa sen kontin CPU-rajan mukaan, ja käynnistä sitten palvelin uudelleen."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16142,7 +15874,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "Tarkista, että Mattermost on käynnissä tässä solmussa, käy läpi sen lokit sekä suoritin- ja muistinkäyttö ja varmista, että se tavoittaa muut solmut gossip-portissa (ClusterSettings.GossipPort)."
+    "translation": "Tarkista, että Mattermost on käynnissä tässä solmussa, käy läpi sen lokit sekä suoritin- ja muistinkäyttö ja varmista, että se tavoittaa muut solmut gossip-portissa (`ClusterSettings.GossipPort`)."
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16170,11 +15902,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "Avoin palvelin ja sähköpostirekisteröityminen ovat käytössä, mutta sähköpostin vahvistus ei ole. TeamSettings.RestrictCreationToDomains rajoittaa rekisteröitymisen tiettyihin verkkotunnuksiin, mutta Mattermost tarkistaa vain, että osoite päättyy sallittuun verkkotunnukseen, ei sitä, että henkilö omistaa osoitteen. Kuka tahansa, joka tavoittaa tämän palvelimen, voi rekisteröityä sallitulla verkkotunnuksella ja esiintyä kollegana. Jos avoin rekisteröityminen on tarkoituksellista, mykistä tämä havainto."
+    "translation": "Avoin palvelin ja sähköpostirekisteröityminen ovat käytössä, mutta sähköpostin vahvistus ei ole. `TeamSettings.RestrictCreationToDomains` rajoittaa rekisteröitymisen tiettyihin verkkotunnuksiin, mutta Mattermost tarkistaa vain, että osoite päättyy sallittuun verkkotunnukseen, ei sitä, että henkilö omistaa osoitteen. Kuka tahansa, joka tavoittaa tämän palvelimen, voi rekisteröityä sallitulla verkkotunnuksella ja esiintyä kollegana. Jos avoin rekisteröityminen on tarkoituksellista, mykistä tämä havainto."
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "Aseta EmailSettings.RequireEmailVerification-arvoksi true. Varmista ensin, että SMTP toimii: nykyisten käyttäjien, jotka eivät ole koskaan vahvistaneet sähköpostiosoitettaan, on vahvistettava se seuraavalla kirjautumiskerralla. Jos et halua avointa rekisteröitymistä, aseta TeamSettings.EnableOpenServer-arvoksi false; käyttäjät voivat silti liittyä tiimien kutsulinkkien kautta, joten sähköpostin vahvistusta suositellaan edelleen. Jos haluat rajata rekisteröitymisen organisaatioosi, määritä TeamSettings.RestrictCreationToDomains yhdessä sähköpostin vahvistuksen kanssa; ilman vahvistusta rajauksen voi kiertää."
+    "translation": "Aseta `EmailSettings.RequireEmailVerification`-arvoksi `true`. Varmista ensin, että SMTP toimii: nykyisten käyttäjien, jotka eivät ole koskaan vahvistaneet sähköpostiosoitettaan, on vahvistettava se seuraavalla kirjautumiskerralla. Jos et halua avointa rekisteröitymistä, aseta `TeamSettings.EnableOpenServer`-arvoksi `false`; käyttäjät voivat silti liittyä tiimien kutsulinkkien kautta, joten sähköpostin vahvistusta suositellaan edelleen. Jos haluat rajata rekisteröitymisen organisaatioosi, määritä `TeamSettings.RestrictCreationToDomains` yhdessä sähköpostin vahvistuksen kanssa; ilman vahvistusta rajauksen voi kiertää."
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16182,11 +15914,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck on false, joten kaatunutta lisäosaa ei käynnistetä automaattisesti uudelleen."
+    "translation": "`PluginSettings.EnableHealthCheck` on `false`, joten kaatunutta lisäosaa ei käynnistetä automaattisesti uudelleen."
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "Aseta PluginSettings.EnableHealthCheck-arvoksi true."
+    "translation": "Aseta `PluginSettings.EnableHealthCheck`-arvoksi `true`."
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16206,11 +15938,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable on false, joten mitään lisäosia ei ajeta. Tämä sopii joihinkin tiukasti rajattuihin käyttöönottoihin, mutta on usein tahatonta."
+    "translation": "`PluginSettings.Enable` on `false`, joten mitään lisäosia ei ajeta. Tämä sopii joihinkin tiukasti rajattuihin käyttöönottoihin, mutta on usein tahatonta."
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "Jos tämä on odottamatonta, aseta PluginSettings.Enable-arvoksi true."
+    "translation": "Jos tämä on odottamatonta, aseta `PluginSettings.Enable`-arvoksi `true`."
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16218,11 +15950,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents on full, joten viestin teksti ja lähettäjä sisältyvät push-ilmoituksen sisältöön, joka kulkee push-välityspalvelimen sekä Applen ja Googlen push-palvelujen kautta."
+    "translation": "`PushNotificationContents` on `full`, joten viestin teksti ja lähettäjä sisältyvät push-ilmoituksen sisältöön, joka kulkee push-välityspalvelimen sekä Applen ja Googlen push-palvelujen kautta."
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "Parhaan push-yksityisyyden saavuttamiseksi aseta EmailSettings.PushNotificationContents-arvoksi id_loaded. Tällöin lähetetään vain viestin tunniste, ja mobiilisovellus hakee viestin sisällön palvelimelta. Mobiililaitteiden on silloin tavoitettava palvelin ilmoituksen saapuessa, joten palvelimilla, jotka ovat tavoitettavissa vain VPN:n tai sisäverkon kautta, ilmoitukset eivät voi näyttää viestin sisältöä. Jos full on tietoinen valinta, mykistä tämä havainto."
+    "translation": "Parhaan push-yksityisyyden saavuttamiseksi aseta `EmailSettings.PushNotificationContents`-arvoksi `id_loaded`. Tällöin lähetetään vain viestin tunniste, ja mobiilisovellus hakee viestin sisällön palvelimelta. Mobiililaitteiden on silloin tavoitettava palvelin ilmoituksen saapuessa, joten palvelimilla, jotka ovat tavoitettavissa vain VPN:n tai sisäverkon kautta, ilmoitukset eivät voi näyttää viestin sisältöä. Jos `full` on tietoinen valinta, mykistä tämä havainto."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16230,15 +15962,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "Push-ilmoituspalvelimen yhteystesti epäonnistui: {{.error}}. Mobiilikäyttäjät eivät ehkä saa push-ilmoituksia."
+    "translation": "Push-ilmoituspalvelimen yhteystesti epäonnistui: `{{.error}}`. Mobiilikäyttäjät eivät ehkä saa push-ilmoituksia."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "Push-ilmoituspalvelimen yhteystesti epäonnistui solmuissa {{.nodes}}, vaikka muut solmut tavoittavat sen. Näiden solmujen lähettämät push-ilmoitukset voivat epäonnistua. Tarkista näiden solmujen verkko-, palomuuri-, välityspalvelin- ja DNS-asetukset. Virhe: {{.error}}"
+    "translation": "Push-ilmoituspalvelimen yhteystesti epäonnistui solmuissa {{.nodes}}, vaikka muut solmut tavoittavat sen. Näiden solmujen lähettämät push-ilmoitukset voivat epäonnistua. Tarkista näiden solmujen verkko-, palomuuri-, välityspalvelin- ja DNS-asetukset. Virhe: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "Tarkista PushNotificationServer, TLS-varmenteet ja push-välityspalvelimen kunto. Varmista, että jokainen Mattermost-sovellussolmu tavoittaa määritetyn isännän HTTPS:n kautta, ja tarkista sitten sen /version-päätepiste."
+    "translation": "Tarkista `PushNotificationServer`, TLS-varmenteet ja push-välityspalvelimen kunto. Varmista, että jokainen Mattermost-sovellussolmu tavoittaa määritetyn isännän HTTPS:n kautta, ja tarkista sitten sen `/version`-päätepiste."
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16246,11 +15978,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com on Mattermostin testikäyttöön tarkoitettu push-välityspalvelin. Sillä ei ole palvelutasosopimusta (SLA), sen kapasiteetti on rajallinen, eikä sitä ole tarkoitettu tuotantokäyttöön. Lisenssisi sisältää Mattermost Hosted Push Notification Service -palvelun: aseta PushNotificationServer-arvoksi https://global.push.mattermost.com."
+    "translation": "`push-test.mattermost.com` on Mattermostin testikäyttöön tarkoitettu push-välityspalvelin. Sillä ei ole palvelutasosopimusta (SLA), sen kapasiteetti on rajallinen, eikä sitä ole tarkoitettu tuotantokäyttöön. Lisenssisi sisältää Mattermost Hosted Push Notification Service -palvelun: aseta `PushNotificationServer`-arvoksi `https://global.push.mattermost.com`."
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "RateLimitSettings.Enable on false, ja rekisteröityneitä käyttäjiä on {{.users}}. Pyyntöjen rajoitus suojaa palvelinta pyyntötulvilta sekä väärinkäyttäviltä tai virheellisesti toimivilta asiakkailta; kun käyttäjiä on näin paljon ja lisäksi webhookeja ja bottien integraatioita, yksikin väärin määritetty asiakas voi kuormittaa API:n täyteen. Mattermostin dokumentaation mukaan sisäänrakennettu pyyntöjen rajoitin on tarkoitettu pienemmille käyttöönotoille (enintään muutamalle sadalle käyttäjälle), joten suuremmassa mittakaavassa pyyntöjen rajoitus hoidetaan usein paremmin kuormantasaajassa tai API-yhdyskäytävässä."
+    "translation": "`RateLimitSettings.Enable` on `false`, ja rekisteröityneitä käyttäjiä on {{.users}}. Pyyntöjen rajoitus suojaa palvelinta pyyntötulvilta sekä väärinkäyttäviltä tai virheellisesti toimivilta asiakkailta; kun käyttäjiä on näin paljon ja lisäksi webhookeja ja bottien integraatioita, yksikin väärin määritetty asiakas voi kuormittaa API:n täyteen. Mattermostin dokumentaation mukaan sisäänrakennettu pyyntöjen rajoitin on tarkoitettu pienemmille käyttöönotoille (enintään muutamalle sadalle käyttäjälle), joten suuremmassa mittakaavassa pyyntöjen rajoitus hoidetaan usein paremmin kuormantasaajassa tai API-yhdyskäytävässä."
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16262,11 +15994,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize on {{.size}}, mutta rekisteröityneitä käyttäjiä on {{.users}}. Pyyntöjen rajoitin seuraa enintään näin montaa asiakasta; kun muisti on täynnä, se pudottaa pisimpään näkymättömänä olleen asiakkaan, jonka pyyntökiintiö alkaa sitten alusta, joten pieni muisti heikentää pyyntöjen rajoitusta."
+    "translation": "`RateLimitSettings.MemoryStoreSize` on {{.size}}, mutta rekisteröityneitä käyttäjiä on {{.users}}. Pyyntöjen rajoitin seuraa enintään näin montaa asiakasta; kun muisti on täynnä, se pudottaa pisimpään näkymättömänä olleen asiakkaan, jonka pyyntökiintiö alkaa sitten alusta, joten pieni muisti heikentää pyyntöjen rajoitusta."
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "Nosta RateLimitSettings.MemoryStoreSize vähintään rekisteröityneiden käyttäjien määrään."
+    "translation": "Nosta `RateLimitSettings.MemoryStoreSize` vähintään rekisteröityneiden käyttäjien määrään."
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16274,11 +16006,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds on {{.value}}. Tietojen säilytyksen työ pitää näin pitkän tauon poistoerien välillä, jotta tietokanta ehtii palvella varsinaista liikennettä. Alle 100 ms:n arvolla suuret poistot voivat hidastaa tietokantaa kaikille."
+    "translation": "`TimeBetweenBatchesMilliseconds` on {{.value}}. Tietojen säilytyksen työ pitää näin pitkän tauon poistoerien välillä, jotta tietokanta ehtii palvella varsinaista liikennettä. Alle 100 ms:n arvolla suuret poistot voivat hidastaa tietokantaa kaikille."
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "Nosta asetuksissa DataRetentionSettings.TimeBetweenBatchesMilliseconds vähintään arvoon 100 (oletusarvo)."
+    "translation": "Nosta asetuksissa `DataRetentionSettings.TimeBetweenBatchesMilliseconds` vähintään arvoon `100` (oletusarvo)."
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16290,7 +16022,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "Jos identiteetintarjoajasi (IdP) tukee väittämien salausta, ota SamlSettings.Encrypt käyttöön ja määritä palveluntarjoajan yksityinen avain ja julkinen varmenne."
+    "translation": "Jos identiteetintarjoajasi (IdP) tukee väittämien salausta, ota `SamlSettings.Encrypt` käyttöön ja määritä palveluntarjoajan yksityinen avain ja julkinen varmenne."
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16298,11 +16030,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "Mattermost yksilöi SAML-tilit sähköpostiosoitteen perusteella, joko koska IdAttribute on tyhjä tai koska se viittaa sähköpostiattribuuttiin. Kun käyttäjän sähköpostiosoite muuttuu identiteetintarjoajassa (IdP), yhteys hänen olemassa olevaan tiliinsä katkeaa."
+    "translation": "Mattermost yksilöi SAML-tilit sähköpostiosoitteen perusteella, joko koska `IdAttribute` on tyhjä tai koska se viittaa sähköpostiattribuuttiin. Kun käyttäjän sähköpostiosoite muuttuu identiteetintarjoajassa (IdP), yhteys hänen olemassa olevaan tiliinsä katkeaa."
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "Määritä identiteetintarjoaja (IdP) lähettämään pysyvä tunniste (kuten objectGUID tai muuttumaton tunniste) ja aseta sitten SamlSettings.IdAttribute-arvoksi kyseisen attribuutin nimi. Olemassa olevat tilit siirtyvät uuteen tunnisteeseen itsestään: kunkin käyttäjän seuraavalla kirjautumiskerralla Mattermost löytää tilin sähköpostiosoitteen perusteella ja tallentaa uuden tunnisteen."
+    "translation": "Määritä identiteetintarjoaja (IdP) lähettämään pysyvä tunniste (kuten `objectGUID` tai muuttumaton tunniste) ja aseta sitten `SamlSettings.IdAttribute`-arvoksi kyseisen attribuutin nimi. Olemassa olevat tilit siirtyvät uuteen tunnisteeseen itsestään: kunkin käyttäjän seuraavalla kirjautumiskerralla Mattermost löytää tilin sähköpostiosoitteen perusteella ja tallentaa uuden tunnisteen."
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16310,11 +16042,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute on {{.attribute}}. Käyttäjänimiä, uid-tunnisteita ja user principal name -nimiä kierrätetään usein työntekijöiden kesken, ja kun näin käy, toinen henkilö perii ensimmäisen henkilön Mattermost-tilin."
+    "translation": "`IdAttribute` on `{{.attribute}}`. Käyttäjänimiä, uid-tunnisteita ja user principal name -nimiä kierrätetään usein työntekijöiden kesken, ja kun näin käy, toinen henkilö perii ensimmäisen henkilön Mattermost-tilin."
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Suosi tunnistetta, jota ei koskaan anneta uudelleen, kuten objectGUID (AD) tai muuttumaton tunniste (Microsoft Entra ID), ja tarkista identiteetintarjoajan (IdP) käytäntö tunnisteiden uudelleenkäytöstä."
+    "translation": "Suosi tunnistetta, jota ei koskaan anneta uudelleen, kuten `objectGUID` (AD) tai muuttumaton tunniste (Microsoft Entra ID), ja tarkista identiteetintarjoajan (IdP) käytäntö tunnisteiden uudelleenkäytöstä."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16330,7 +16062,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "Tarkista virheen tiedot ja korjaa sitten SAML-asetuksista IdP-varmenne (IdpCertificateFile) tai IdP:n URL-osoite (IdpURL). Jos varmenne on vanhentunut, lataa identiteetintarjoajan nykyinen allekirjoitusvarmenne."
+    "translation": "Tarkista virheen tiedot ja korjaa sitten SAML-asetuksista IdP-varmenne (`IdpCertificateFile`) tai IdP:n URL-osoite (`IdpURL`). Jos varmenne on vanhentunut, lataa identiteetintarjoajan nykyinen allekirjoitusvarmenne."
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16342,7 +16074,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "Aseta sopivana ajankohtana ja yhteistyössä identiteetintarjoajasi (IdP) kanssa SamlSettings.SignatureAlgorithm-arvoksi RSAwithSHA256."
+    "translation": "Aseta sopivana ajankohtana ja yhteistyössä identiteetintarjoajasi (IdP) kanssa `SamlSettings.SignatureAlgorithm`-arvoksi `RSAwithSHA256`."
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16354,7 +16086,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "Aseta SamlSettings.Verify-arvoksi true ja varmista, että AssertionConsumerServiceURL on määritetty. Ota se käyttöön yhteistyössä identiteetintarjoajasi (IdP) kanssa ja testaa kirjautuminen, sillä vahvistus edellyttää, että IdP-varmenne on määritetty oikein."
+    "translation": "Aseta `SamlSettings.Verify`-arvoksi `true` ja varmista, että `AssertionConsumerServiceURL` on määritetty. Ota se käyttöön yhteistyössä identiteetintarjoajasi (IdP) kanssa ja testaa kirjautuminen, sillä vahvistus edellyttää, että IdP-varmenne on määritetty oikein."
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16362,7 +16094,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "Työtilassa on {{.posts}} viestiä, ja haku tehdään tietokannassa. Elasticsearchia suositellaan yli 2 500 000 viestin määrällä, ja se on pakollinen yli 5 000 000 viestin määrällä."
+    "translation": "Työtilassa on noin {{.posts}} viestiä, ja haku tehdään tietokannassa. Elasticsearchia suositellaan yli 2 500 000 viestin määrällä, ja se on pakollinen yli 5 000 000 viestin määrällä."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16374,11 +16106,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "Työtilassa on {{.posts}} viestiä, ja haku tehdään tietokannassa. Tässä mittakaavassa on odotettavissa hitaita hakuja, aikakatkaisuja ja tietokannan suoritinkuorman piikkejä."
+    "translation": "Työtilassa on noin {{.posts}} viestiä, ja haku tehdään tietokannassa. Tässä mittakaavassa on odotettavissa hitaita hakuja, aikakatkaisuja ja tietokannan suoritinkuorman piikkejä."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "Ota käyttöön Elasticsearch tai OpenSearch, suorita täysi alkuindeksointi ja ota sitten käyttöön EnableIndexing, EnableSearching ja EnableAutocomplete."
+    "translation": "Ota käyttöön Elasticsearch tai OpenSearch, suorita täysi alkuindeksointi ja ota sitten käyttöön `EnableIndexing`, `EnableSearching` ja `EnableAutocomplete`."
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16394,7 +16126,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "Aseta SqlSettings.DisableDatabaseSearch-arvoksi false tiedostossa config.json (tai MM_SQLSETTINGS_DISABLEDATABASESEARCH=false)."
+    "translation": "Aseta `SqlSettings.DisableDatabaseSearch`-arvoksi `false` tiedostossa `config.json` (tai `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false`)."
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16442,7 +16174,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "Ota ServiceSettings.ExtendSessionLengthWithActivity käyttöön, ellei tietoturvakäytäntösi kiellä sitä."
+    "translation": "Ota `ServiceSettings.ExtendSessionLengthWithActivity` käyttöön, ellei tietoturvakäytäntösi kiellä sitä."
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16454,7 +16186,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "Oletusarvoisessa SMTP-osoitteessa localhost:10025 ei vastaa sähköpostipalvelinta solmuissa {{.nodes}}, joten näiden solmujen lähettämiä sähköposteja, kuten salasanan palautuksia ja ilmoituksia, ei toimiteta. Muut solmut tavoittavat siellä sähköpostipalvelimen. Virhe: {{.error}}"
+    "translation": "Oletusarvoisessa SMTP-osoitteessa `localhost:10025` ei vastaa sähköpostipalvelinta solmuissa {{.nodes}}, joten näiden solmujen lähettämiä sähköposteja, kuten salasanan palautuksia ja ilmoituksia, ei toimiteta. Muut solmut tavoittavat siellä sähköpostipalvelimen. Virhe: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16466,11 +16198,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "Yhteystesti SMTP-palvelimeen epäonnistui: {{.error}}"
+    "translation": "Yhteystesti SMTP-palvelimeen epäonnistui: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "Yhteystesti SMTP-palvelimeen epäonnistui solmuissa {{.nodes}}, vaikka muut solmut tavoittavat palvelimen. Tarkista näiden solmujen verkko-, palomuuri-, välityspalvelin- ja DNS-asetukset. Virhe: {{.error}}"
+    "translation": "Yhteystesti SMTP-palvelimeen epäonnistui solmuissa {{.nodes}}, vaikka muut solmut tavoittavat palvelimen. Tarkista näiden solmujen verkko-, palomuuri-, välityspalvelin- ja DNS-asetukset. Virhe: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16482,11 +16214,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "ServiceSettings.EnableTesting on true, joten testitila paljastaa testikomentoja ja -päätepisteitä, jotka on tarkoitettu vain kehityskäyttöön."
+    "translation": "`ServiceSettings.EnableTesting` on `true`, joten testitila paljastaa testikomentoja ja -päätepisteitä, jotka on tarkoitettu vain kehityskäyttöön."
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "Aseta ServiceSettings.EnableTesting-arvoksi false ja käynnistä sitten palvelin uudelleen. Jotkin testipäätepisteet poistuvat vasta uudelleenkäynnistyksessä."
+    "translation": "Aseta `ServiceSettings.EnableTesting`-arvoksi `false` ja käynnistä sitten palvelin uudelleen. Jotkin testipäätepisteet poistuvat vasta uudelleenkäynnistyksessä."
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16494,11 +16226,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "ServiceSettings.EnableInsecureOutgoingConnections on true, joten palvelin ei tarkista TLS-varmenteita lähtevissä HTTPS-yhteyksissä, kuten lähtevissä webhookeissa, kauttaviivakomennoissa, OAuth-tunnusten vaihdoissa, linkkien esikatseluissa ja lisäosien latauksissa. Kuka tahansa verkkoyhteyden varrella voi lukea tai muuttaa tätä liikennettä, OAuth-tunnukset mukaan lukien."
+    "translation": "`ServiceSettings.EnableInsecureOutgoingConnections` on `true`, joten palvelin ei tarkista TLS-varmenteita lähtevissä HTTPS-yhteyksissä, kuten lähtevissä webhookeissa, kauttaviivakomennoissa, OAuth-tunnusten vaihdoissa, linkkien esikatseluissa ja lisäosien latauksissa. Kuka tahansa verkkoyhteyden varrella voi lukea tai muuttaa tätä liikennettä, OAuth-tunnukset mukaan lukien."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "Lisää sisäisen varmentajan (CA) varmenne järjestelmän luottamussäilöön jokaisella Mattermost-palvelimella ja aseta sitten ServiceSettings.EnableInsecureOutgoingConnections-arvoksi false."
+    "translation": "Lisää sisäisen varmentajan (CA) varmenne järjestelmän luottamussäilöön jokaisella Mattermost-palvelimella ja aseta sitten `ServiceSettings.EnableInsecureOutgoingConnections`-arvoksi `false`."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16514,7 +16246,7 @@
   },
   {
     "id": "health.rule.version.unknown.line",
-    "translation": "Tämä versio puuttuu tämän koontiversion julkaisutaulukosta. Jos haluat arvioida uudemman palvelimen tukipaketin, käytä uudempaa mmctl-versiota."
+    "translation": "Tämä versio puuttuu tämän koontiversion julkaisutaulukosta. Jos haluat arvioida uudemman palvelimen tukipaketin, käytä uudempaa `mmctl`-versiota."
   },
   {
     "id": "health.rule.version.unknown.version",
@@ -16522,7 +16254,7 @@
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "Käytössä on versio {{.version}}. Uusin on {{.latest}}, joka on vähintään kaksi julkaisua uudempi."
+    "translation": "Käytössä on versio `{{.version}}`. Uusin on `{{.latest}}`, joka on vähintään kaksi julkaisua uudempi."
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16534,7 +16266,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "Käytössä on versio {{.version}}. Uusin on {{.latest}}."
+    "translation": "Käytössä on versio `{{.version}}`. Uusin on `{{.latest}}`."
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16546,23 +16278,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "Käytössä on Mattermost {{.version}}. Tämän julkaisusarjan tuki päättyi {{.eol_date}}. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä."
+    "translation": "Käytössä on Mattermost `{{.version}}`. Tämän julkaisusarjan tuki päättyi {{.eol_date}}. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä."
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "Käytössä on Mattermost {{.version}}, joka kuuluu vanhempaan julkaisusarjaan, jota ei enää tueta. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä."
+    "translation": "Käytössä on Mattermost `{{.version}}`, joka kuuluu vanhempaan julkaisusarjaan, jota ei enää tueta. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä."
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "Käytössä on Mattermost {{.version}}, joka kuuluu vanhempaan julkaisusarjaan, jota ei enää tueta. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä. Uusin tuettu pidennetyn tuen julkaisu on {{.target}}."
+    "translation": "Käytössä on Mattermost `{{.version}}`, joka kuuluu vanhempaan julkaisusarjaan, jota ei enää tueta. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä. Uusin tuettu pidennetyn tuen julkaisu on `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "Käytössä on Mattermost {{.version}}. Tämän julkaisusarjan tuki päättyi {{.eol_date}}. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä. Päivitä uusimpaan julkaisuun."
+    "translation": "Käytössä on Mattermost `{{.version}}`. Tämän julkaisusarjan tuki päättyi {{.eol_date}}. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä. Päivitä uusimpaan julkaisuun."
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "Käytössä on Mattermost {{.version}}. Tämän julkaisusarjan tuki päättyi {{.eol_date}}. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä. Uusin tuettu pidennetyn tuen julkaisu on {{.target}}."
+    "translation": "Käytössä on Mattermost `{{.version}}`. Tämän julkaisusarjan tuki päättyi {{.eol_date}}. Tähän julkaisusarjaan ei julkaista tietoturvapäivityksiä. Uusin tuettu pidennetyn tuen julkaisu on `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16574,7 +16306,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "Käytössä on versio {{.version}}, joka kuuluu pidennetyn tuen julkaisuun {{.esr}}. Suunnittele päivitys ennen päivämäärää {{.eol_date}}, jotta saat jatkossakin tietoturvapäivityksiä."
+    "translation": "Käytössä on versio `{{.version}}`, joka kuuluu pidennetyn tuen julkaisuun `{{.esr}}`. Suunnittele päivitys ennen päivämäärää {{.eol_date}}, jotta saat jatkossakin tietoturvapäivityksiä."
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16671,5 +16403,256 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Virheellinen tiedoston luoja."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "Tämä vaihtoehto on asetettu kanaville, eikä sitä voi poistaa."
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Testisähköpostia ei voitu lähettää: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "Bottitilin @{{.BotUsername}} henkilökohtainen käyttöoikeustunnus \"{{.Description}}\" vanhenee enintään {{.Days}} päivän kuluttua. Avaa **Integraatiot > Bottitilit** ja luo tunnus uudelleen ennen kuin se lakkaa toimimasta.",
+      "other": "Bottitilin @{{.BotUsername}} henkilökohtainen käyttöoikeustunnus \"{{.Description}}\" vanhenee enintään {{.Days}} päivän kuluttua. Avaa **Integraatiot > Bottitilit** ja luo tunnus uudelleen ennen kuin se lakkaa toimimasta."
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "Henkilökohtainen käyttöoikeustunnuksesi \"{{.Description}}\" vanhenee enintään {{.Days}} päivän kuluttua. Avaa **Profiili > Turvallisuus** ja luo tunnus uudelleen ennen kuin se lakkaa toimimasta.",
+      "other": "Henkilökohtainen käyttöoikeustunnuksesi \"{{.Description}}\" vanhenee enintään {{.Days}} päivän kuluttua. Avaa **Profiili > Turvallisuus** ja luo tunnus uudelleen ennen kuin se lakkaa toimimasta."
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "Sivukohdistimen on yksilöitävä vaihtoehto, jonka jälkeen sivu jatkuu, sekä sen tunnisteella että sen luontiajalla."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "Kenttä {{.FieldId}} on poistettu."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "Kentässä olisi {{.Count}} vaihtoehto, eikä missään kentässä saa olla enempää kuin {{.Max}}.",
+      "other": "Kentässä olisi {{.Count}} vaihtoehtoa, eikä missään kentässä saa olla enempää kuin {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Ei voitu selvittää, mitkä ominaisuuskentän vaihtoehdot ovat käytössä."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto viittaa vaihtoehtoon \"{{.OptionId}}\", joka on jo luettelossa."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto viittaa vaihtoehtoon \"{{.OptionId}}\", jonka alla on yhä vaihtoehto \"{{.ChildId}}\"; poista myös se tai siirrä se ensin."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehdolla on tunnus \"{{.OptionId}}\", mutta vaihtoehdon tunnus määritetään, kun se luodaan."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto viittaa vaihtoehtoon \"{{.OptionId}}\", jonka kenttä {{.FieldId}} perii kentältä {{.SourceFieldId}}; muuta sitä siellä."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto viittaa vaihtoehtoon \"{{.OptionId}}\", jonka kenttä {{.FieldId}} perii kentältä {{.SourceFieldId}}; poista se siellä."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehdon nimi on \"{{.Name}}\", ja kentällä {{.FieldId}} on jo sen niminen vaihtoehto."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto ei viittaa mihinkään vaihtoehtoon."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "Indeksin {{.Index}} kohde ei ole vaihtoehto."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto viittaa vaihtoehtoon \"{{.OptionId}}\", jota kentällä {{.FieldId}} ei ole."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto \"{{.Name}}\" on sijoitettu vaihtoehdon \"{{.ParentName}}\" alle, jonka kenttä {{.FieldId}} perii kentältä {{.SourceFieldId}}; vaihtoehdon voi sijoittaa vain oman kenttänsä vaihtoehdon alle."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto \"{{.Name}}\" on sijoitettu vaihtoehdon \"{{.ParentName}}\" alle, mutta kentällä {{.FieldId}} ei ole sen nimistä vaihtoehtoa."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto \"{{.Name}}\" on sijoitettu itsensä alle."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehdolla on ylätason arvoja, mutta tyypin {{.Type}} kentän vaihtoehdot eivät muodosta hierarkiaa."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "Indeksin {{.Index}} vaihtoehto nimeää vaihtoehdon \"{{.OptionId}}\" uudelleen nimelle \"{{.Name}}\", mutta kentällä {{.FieldId}} on jo sen niminen vaihtoehto."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "Vaihtoehtoluettelosta puuttuu vaihtoehto \"{{.OptionId}}\", jonka alla on yhä vaihtoehto \"{{.ChildId}}\"; jätä myös se pois tai siirrä se ensin."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "Kenttään {{.SourceFieldId}} linkittyvä kenttä saa vaihtoehtoluettelonsa siltä kentältä, joten sitä ei voi luoda omalla vaihtoehtoluettelolla."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "Kenttä {{.FieldId}} käyttää linkittämänsä mallin vaihtoehtohierarkiaa, eikä sillä voi olla omia vaihtoehtoja; muuta niitä kentällä {{.SourceFieldId}}."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "Malliin {{.SourceFieldId}} linkittyvä kenttä saa vaihtoehtoluettelonsa siltä mallilta, joten sitä ei voi luoda omalla vaihtoehtoluettelolla."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "Kentällä {{.FieldId}} on jo paikallinen vaihtoehto nimeltä \"{{.Name}}\", ja se käyttää myös tämän kentän vaihtoehtoja, joten nimi viittaisi siellä kahteen vaihtoehtoon."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "Pyynnössä ei nimetä yhtään vaihtoehtoa."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "Kenttä {{.FieldId}} on luotu ennen kuin vaihtoehtoja voitiin käsitellä yksitellen; sen vaihtoehtoluettelo on osa kenttää."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "Kentän vaihtoehtoja voi muuttaa vain tietovarastosta luetun kentän kautta."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "Vaihtoehtojen sivua pyydettäessä sivukoon on oltava positiivinen."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "Pyydetty sivukoko on {{.Count}} vaihtoehto, mutta sivu saa olla enintään {{.Max}}.",
+      "other": "Pyydetty sivukoko on {{.Count}} vaihtoehtoa, mutta sivu saa olla enintään {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "Järjestetyn kentän vaihtoehdoilla on järjestys, joka asetetaan kirjoittamalla ne kentän vaihtoehtoluetteloksi."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "Pyynnössä nimetään {{.Count}} vaihtoehto, eikä yhdessä kutsussa saa nimetä enempää kuin {{.Max}}.",
+      "other": "Pyynnössä nimetään {{.Count}} vaihtoehtoa, eikä yhdessä kutsussa saa nimetä enempää kuin {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "Tyypin {{.Type}} kentällä ei ole vaihtoehtoja."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "Kanavien luojat eivät voi asettaa tätä attribuuttia, joten se ei voi olla pakollinen."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Päivitys ei onnistu: pakollinen kanava-attribuutti \"{{.DependentName}}\" linkittyy tähän attribuuttiin, eivätkä kanavien luojat voisi asettaa sitä tällä peittämisellä. Tee siitä ensin valinnainen."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "Palvelin yritti kerätä tämän tarkistuksen tarvitsemat diagnostiikkatiedot, mutta epäonnistui. Lisätiedoissa oleva virhe kertoo syyn, kuten puuttuvan käyttöoikeuden tai lukukelvottoman polun. Tarkista kyseisen ajankohdan palvelinlokit. Jos virhe ei viittaa syyhyn tällä palvelimella, ilmoita siitä ja liitä mukaan lokit."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "Nämä solmut toimivat eri asetuksilla kuin klusterin enemmistö: {{.nodes}}. Poikkeavat asetukset ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Solmuissa on käytössä eri koontikäännöksiä; asetusten poikkeamat tarkistetaan, kun kaikki solmut ovat samassa koontikäännöksessä."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "Solmut jakautuvat eri asetuskokoonpanojen kesken, eikä mikään kokoonpano ole muita yleisempi, joten ei ole selvää, mitkä solmut poikkeavat. Samoilla asetuksilla toimivat solmut on ryhmitelty yhteen: {{.groups}}. Poikkeavat asetukset ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}` toimii eri asetuksilla kuin yleisintä asetuskokoonpanoa käyttävät solmut ({{.majority}}). Poikkeavat asetukset ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Vertaa lueteltuja asetuksia `config.json`-tiedostossa ja `MM_*`-ympäristömuuttujien ohituksissa nimetyissä solmuissa, yhtenäistä ne ja lataa sitten asetukset uudelleen jokaisessa solmussa. Salaisia arvoja, kuten salasanoja, ei verrata, ja asetukset, jotka solmut asettavat tarkoituksella eri tavoin, kuten `JobSettings.RunJobs` ja `ClusterSettings.AdvertiseAddress`, ohitetaan."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Klusterin solmut toimivat eri asetuksilla"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` on true, mutta `ClusterSettings.ClusterName` on tyhjä, joten palvelin ei käynnistä korkeaa käytettävyyttä ja jokainen solmu toimii erikseen."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Aseta `ClusterSettings.ClusterName`-asetukselle sama arvo jokaisessa sovellussolmussa ja käynnistä solmut sitten uudelleen."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "Korkea käytettävyys on käytössä, mutta ClusterSettings.ClusterName on tyhjä"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` on true, mutta nykyinen lisenssi ei sisällä korkeaa käytettävyyttä, joten palvelin ei käynnistä sitä ja jokainen solmu toimii erikseen."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Aseta `ClusterSettings.Enable`-arvoksi `false`, esimerkiksi komennolla `mmctl config set ClusterSettings.Enable false`, ja aja Mattermostia yhdellä sovellussolmulla. Järjestelmäkonsoli ei näytä Korkea käytettävyys -sivua tällä lisenssillä. Jos haluat käyttää korkeaa käytettävyyttä, päivitä lisenssiin, joka sisältää sen."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "Korkea käytettävyys on käytössä, mutta lisenssi ei sisällä sitä"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` on käytössä, mutta palvelin ei löytänyt hakuklusterista yhtään CJK-analyysilisäosaa (`analysis-nori`, `analysis-kuromoji`, `analysis-smartcn`), joten se loi viestien indeksipohjan ilman CJK-analysaattoreita. Korean-, japanin- ja kiinankielinen haku ei toimi yhtään paremmin kuin asetuksen ollessa pois käytöstä. Tilanne näyttää samalta myös silloin, kun palvelin ei pystynyt lukemaan lisäosaluetteloa."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "Lisäosaluetteloa ei kerätty, koska palvelin ei pystynyt lukemaan hakuklusterin versiota."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Asenna vähintään yksi lisäosista `analysis-nori`, `analysis-kuromoji` tai `analysis-smartcn` jokaiseen hakusolmuun ja käynnistä nämä solmut uudelleen. Jos lisäosat on jo asennettu, tarkista, että Mattermostin hakukäyttäjä voi listata lisäosat (`GET _cat/plugins`). Käynnistä sitten jokainen Mattermost-palvelin uudelleen, jotta kukin lataa lisäosaluettelon uudelleen ja kirjoittaa viestien indeksipohjan CJK-analysaattoreineen, ja rakenna viestien indeksi uudelleen, jotta olemassa olevat indeksit saavat CJK-alikentät. Vaihtoehtoisesti voit poistaa `EnableCJKAnalyzers`-asetuksen käytöstä."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "CJK-analysaattorit ovat käytössä ilman CJK-analyysilisäosaa"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Mattermost-palvelimen prosessi toimii root-käyttäjänä, kuten myös sen käynnistämät lisäosat. Haavoittuvuus palvelimessa tai missä tahansa lisäosassa antaisi hyökkääjälle täyden hallinnan isäntäkoneeseen."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Suorita Mattermost-palvelua erillisenä käyttäjänä, joka ei ole root ja joka omistaa Mattermost-hakemiston, esimerkiksi lisäämällä systemd-yksikköön `User=mattermost`. Jos root-oikeuksia tarvittiin vain porttiin `80` tai `443` sitomiseen, lisää systemd-yksikköön `AmbientCapabilities=CAP_NET_BIND_SERVICE` tai suorita `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, tai sijoita Mattermostin eteen käänteinen välityspalvelin ja sido Mattermost korkeaan porttiin, kuten `8065`. Virallinen Docker-kuva toimii käyttäjätunnisteella (UID) 2000, joten root kontissa tarkoittaa, että käyttäjä on vaihdettu. Rootless Dockeria tai käyttäjänimiavaruuksia (user namespaces) käytettäessä kontin root on isäntäkoneella käyttäjä ilman erityisoikeuksia, ja voit mykistää tämän havainnon."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Palvelin toimii root-käyttäjänä"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "Näyttönimessä saa olla enintään {{.MaxLength}} merkkiä."
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "DefaultMessageEditor-asetuksen on oltava joko markdown tai rich_text."
   }
 ]

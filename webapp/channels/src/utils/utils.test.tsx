@@ -3,8 +3,10 @@
 
 import type React from 'react';
 
-import {FileTypes} from './constants';
-import {getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
+import {Preferences} from 'mattermost-redux/constants';
+
+import Constants, {FileTypes} from './constants';
+import {applyTheme, copyToClipboard, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
 
 describe('Utils.getFileType', () => {
     test('should identify image files by extension', () => {
@@ -379,5 +381,200 @@ describe('Utils.makeIsEligibleForClick', () => {
         expect(isEligibleForClick(event)).toBe(false);
 
         document.body.removeChild(post);
+    });
+});
+
+describe('Utils.applyTheme code theme', () => {
+    const githubTheme = {...Preferences.THEMES.denim, codeTheme: 'github'};
+    const monokaiTheme = {...Preferences.THEMES.denim, codeTheme: 'monokai'};
+    const originalXMLHttpRequest = window.XMLHttpRequest;
+
+    let code: HTMLElement;
+    let requests: Array<{url: string; status: number; onload: (() => void) | null; onerror: (() => void) | null}>;
+
+    // updateCodeTheme swaps in a new <link> for each stylesheet it applies, so look it up each time
+    const link = () => document.querySelector<HTMLLinkElement>('link.code_theme')!;
+
+    // Code blocks show again only once the swapped-in stylesheet has loaded
+    const loadStylesheet = () => link().dispatchEvent(new Event('load'));
+
+    beforeEach(() => {
+        // Jest maps every CSS import to the same object, so give each code theme its own URL
+        const codeThemes = Constants.THEME_ELEMENTS.find((element) => element.id === 'codeTheme')!.themes!;
+        for (const codeTheme of codeThemes) {
+            jest.replaceProperty(codeTheme, 'cssURL', `/static/${codeTheme.id}.css`);
+        }
+
+        const placeholder = document.createElement('link');
+        placeholder.className = 'code_theme';
+        document.head.appendChild(placeholder);
+
+        code = document.createElement('code');
+        code.className = 'hljs';
+        document.body.appendChild(code);
+
+        requests = [];
+        window.XMLHttpRequest = class {
+            url = '';
+            status = 200;
+            onload: (() => void) | null = null;
+            onerror: (() => void) | null = null;
+
+            open(method: string, url: string) {
+                this.url = url;
+            }
+
+            send() {
+                requests.push(this);
+            }
+        } as unknown as typeof XMLHttpRequest;
+    });
+
+    afterEach(() => {
+        window.XMLHttpRequest = originalXMLHttpRequest;
+        link().remove();
+        code.remove();
+        jest.restoreAllMocks();
+    });
+
+    test('should keep the latest code theme when an earlier request finishes last', () => {
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[1].onload!();
+        loadStylesheet();
+        requests[0].onload!();
+
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+
+    test('should not request the code theme that is already applied', () => {
+        applyTheme(monokaiTheme);
+        requests[0].onload!();
+        loadStylesheet();
+
+        applyTheme(monokaiTheme);
+
+        expect(requests).toHaveLength(1);
+        expect(code).toBeVisible();
+    });
+
+    test('should keep the applied code theme when switching back to it while another one is loading', () => {
+        applyTheme(monokaiTheme);
+        requests[0].onload!();
+        loadStylesheet();
+
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+        requests[1].onload!();
+
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
+
+        requests[2].onload!();
+        loadStylesheet();
+
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+
+    test('should show code blocks again when the latest code theme request fails', () => {
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[1].onerror!();
+        requests[0].onload!();
+
+        expect(link().getAttribute('href')).toBeNull();
+        expect(code).toBeVisible();
+    });
+
+    test('should ignore a failed older request for the same code theme', () => {
+        applyTheme(githubTheme);
+        requests[0].onload!();
+        loadStylesheet();
+
+        applyTheme(monokaiTheme);
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[1].onerror!();
+        expect(code).not.toBeVisible();
+
+        requests[3].onload!();
+        loadStylesheet();
+
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+
+    test('should ignore a failed request for an older code theme', () => {
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[0].onerror!();
+        expect(code).not.toBeVisible();
+
+        requests[1].onload!();
+        loadStylesheet();
+
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+});
+
+describe('Utils.copyToClipboard', () => {
+    const execCommand = document.execCommand;
+
+    function setClipboard(value: unknown) {
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value});
+    }
+
+    afterEach(() => {
+        setClipboard(undefined);
+        document.execCommand = execCommand;
+    });
+
+    test('resolves once the Clipboard API has written the text', async () => {
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        setClipboard({writeText});
+
+        await expect(copyToClipboard('text')).resolves.toBeUndefined();
+        expect(writeText).toHaveBeenCalledWith('text');
+    });
+
+    test('rejects when the Clipboard API refuses the write', async () => {
+        setClipboard({writeText: jest.fn().mockRejectedValue(new Error('denied'))});
+
+        await expect(copyToClipboard('text')).rejects.toThrow('denied');
+    });
+
+    test('falls back to copying from a temporary text area without the Clipboard API', async () => {
+        let copiedValue;
+        document.execCommand = jest.fn(() => {
+            copiedValue = document.querySelector('textarea')?.value;
+            return true;
+        });
+
+        await expect(copyToClipboard('text')).resolves.toBeUndefined();
+        expect(document.execCommand).toHaveBeenCalledWith('copy');
+        expect(copiedValue).toBe('text');
+        expect(document.querySelector('textarea')).toBeNull();
+    });
+
+    test('rejects when the fallback copy does not succeed', async () => {
+        document.execCommand = jest.fn().mockReturnValue(false);
+
+        await expect(copyToClipboard('text')).rejects.toThrow();
+        expect(document.querySelector('textarea')).toBeNull();
+    });
+
+    test('rejects when the fallback copy throws', async () => {
+        document.execCommand = jest.fn(() => {
+            throw new Error('not allowed');
+        });
+
+        await expect(copyToClipboard('text')).rejects.toThrow('not allowed');
+        expect(document.querySelector('textarea')).toBeNull();
     });
 });

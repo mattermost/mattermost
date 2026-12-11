@@ -380,8 +380,8 @@
     "note": "Webapp majority keeps English 'Magic Link' (10 vs 4); server strings use 'magischer Link'. Keep Magic Link for consistency with the user-facing webapp."
   },
   "personal access token": {
-    "target": "Persönlicher Zugangs-Token",
-    "note": "Webapp majority uses 'Zugriffs-Token'. Token is masculine ('den Token')."
+    "target": "persönlicher Zugriffs-Token",
+    "note": "Masculine: der persönliche Zugriffs-Token, plural die persönlichen Zugriffs-Token; follow der where a string says das. The permission names' 'user access token' is the same credential: Zugriffs-Token. Not 'Zugangs-Token', which the catalog uses for OAuth access tokens."
   },
   "announcement banner": {
     "target": "Ankündigungs-Banner",
@@ -523,5 +523,39 @@
   "parent rule": {
     "target": "übergeordnete Regel",
     "note": "Feminine: die übergeordnete Regel, Plural übergeordnete Regeln. Follows the catalog's übergeordnete Richtlinie (parent policy) and übergeordneter Wert, with Regel for rule."
+  },
+  "app node": {
+    "target": "App-Knoten",
+    "note": "Masculine: der App-Knoten, Plural App-Knoten. The catalog is inconsistent about node: older cluster strings keep Node/Nodes, newer ones (Alle Knoten, the health rules) use Knoten; follow Knoten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "Nachrichtenoptionen",
+    "note": "Compound like Anrufoptionen (call options). Not Nachrichten-Aktionen, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Support-Paket",
+    "note": "Neuter: das Support-Paket. Hyphenated."
+  },
+  "revoke": {
+    "target": "zurückziehen",
+    "note": "Button 'Zurückziehen', 'Zugriffs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

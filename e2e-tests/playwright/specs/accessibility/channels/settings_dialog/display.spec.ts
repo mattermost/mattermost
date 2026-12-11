@@ -77,6 +77,10 @@ test(
         await page.keyboard.press('Tab');
         await pw.toBeFocusedWithFocusVisible(displaySettings.messageDisplayEditButton);
 
+        // # Press Tab to move focus to Rich text editing button
+        await page.keyboard.press('Tab');
+        await pw.toBeFocusedWithFocusVisible(displaySettings.wysiwygEditorEditButton);
+
         // # Press Tab to move focus to Click to open threads button
         await page.keyboard.press('Tab');
         await pw.toBeFocusedWithFocusVisible(displaySettings.clickToReplyEditButton);
@@ -166,6 +170,9 @@ test(
             - heading "Message Display" [level=4]
             - button "Message Display Edit": Edit
             - text: /.+/
+            - heading "Rich text editing" [level=4]
+            - button "Rich text editing Edit": Edit
+            - text: /(Markdown editing|Rich text editing.*)/
             - heading "Click to open threads" [level=4]
             - button "Click to open threads Edit": Edit
             - text: /.+/
@@ -237,16 +244,18 @@ test(
           - heading "Theme" [level=4]
           - group "Theme":
             - text: Theme
-            - radio "Premade Themes" [checked]
-            - text: Premade Themes
-            - radio "Custom Theme"
-            - text: Custom Theme
-            - button /.*/
-            - button /.*/
-            - button /.*/
-            - button /.*/
-            - button /.*/
-            - link "See other themes"
+            - checkbox "Sync with OS appearance" [checked]
+            - group "Choose a light theme":
+              - radio "Premade themes" [checked]
+              - radio "Custom theme"
+              - button "Denim" [pressed]
+              - button "Sapphire"
+              - button "Quartz"
+            - group "Choose a dark theme":
+              - radio "Premade themes" [checked]
+              - radio "Custom theme"
+              - button "Indigo"
+              - button "Onyx" [pressed]
           - separator
           - alert
           - button "Save"

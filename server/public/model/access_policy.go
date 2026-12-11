@@ -87,12 +87,25 @@ var AccessControlAutoAddModes = []string{
 	AccessControlAutoAddAlways,
 }
 
+var permissionPolicyAllowedRoles = []string{
+	SystemAdminRoleId,
+	SystemGuestRoleId,
+	SystemUserRoleId,
+	AccessControlPolicyRoleSystemBot,
+}
+
 // IsValidAccessControlAutoAddMode reports whether mode is a recognized auto-add
 // mode. The empty string is not a mode: auto-add off is the absence of the key.
 func IsValidAccessControlAutoAddMode(mode string) bool {
 	return slices.Contains(AccessControlAutoAddModes, mode)
 }
 
+// System permission actions are added directly to allowedActionsV0_3 without
+// separate type or role checks in IsValid: SavePolicy and PermissionPolicyCache
+// already handle version upgrades, membership rules, and the four built-in
+// system roles, leaving raw API saves on other roles or policy types as harmless
+// no-ops (matching existing file actions). Eventually allowedActionsV0_3 will be
+// the sole check governing permission policy actions.
 var allowedActionsV0_3 = map[string]bool{
 	AccessControlPolicyActionMembership:              true,
 	AccessControlPolicyActionUploadFileAttachment:    true,
@@ -759,14 +772,16 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 			p.Type != AccessControlPolicyTypePermission && p.Type != AccessControlPolicyTypeChannel {
 			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.channel_management_access_type.app_error", nil, fmt.Sprintf("channel_management_access is not allowed on %s policies", p.Type), 400)
 		}
-		// A system permission policy's subject carries only system_admin, system_guest or
-		// system_user, whatever custom roles the user also holds, and its rules are matched
-		// without a channel role. A channel-access rule on any other role, or one carrying
-		// a rule role (the channel-policy shape), would save but never apply, and for a
-		// read rule an admin would believe the channel restricted when it isn't.
+		// The PDP resolves a system permission policy for a subject's built-in system role
+		// (system_admin, system_guest or system_user, whatever custom roles the user also
+		// holds), and for a bot tries system_bot first, falling back to its system role when
+		// no system_bot policy covers the action. Its rules are matched without a channel
+		// role. A channel-access rule on any other role, or one carrying a rule role (the
+		// channel-policy shape), would save but never apply, and for a read rule an admin
+		// would believe the channel restricted when it isn't.
 		if p.Type == AccessControlPolicyTypePermission && slices.ContainsFunc(rule.Actions, IsChannelPermissionAction) {
-			if len(p.Roles) != 1 || !slices.Contains([]string{SystemAdminRoleId, SystemGuestRoleId, SystemUserRoleId}, p.Roles[0]) {
-				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.channel_access_policy_role.app_error", nil, fmt.Sprintf("channel access actions require a %s, %s or %s policy role", SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId), 400)
+			if len(p.Roles) != 1 || !slices.Contains(permissionPolicyAllowedRoles, p.Roles[0]) {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.channel_access_policy_role.app_error", nil, fmt.Sprintf("channel access actions require a %s, %s, %s or %s policy role", SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId, AccessControlPolicyRoleSystemBot), 400)
 			}
 			if rule.Role != "" {
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.channel_access_rule_role.app_error", nil, "a channel access rule on a permission policy must not carry a rule role", 400)

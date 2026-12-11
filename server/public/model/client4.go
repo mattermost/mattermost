@@ -651,18 +651,6 @@ func (c *Client4) bookmarkRoute(channelId, bookmarkId string) clientRoute {
 	return c.bookmarksRoute(channelId).Join(bookmarkId)
 }
 
-func (c *Client4) boardsRoute() clientRoute {
-	return newClientRoute("boards")
-}
-
-func (c *Client4) viewsRoute(channelId string) clientRoute {
-	return c.channelRoute(channelId).Join("views")
-}
-
-func (c *Client4) viewRoute(channelId, viewId string) clientRoute {
-	return c.viewsRoute(channelId).Join(viewId)
-}
-
 func (c *Client4) clientPerfMetricsRoute() clientRoute {
 	return newClientRoute("client_perf")
 }
@@ -2876,18 +2864,6 @@ func (c *Client4) CreateChannelWithPropertyValues(ctx context.Context, req *Chan
 	return DecodeJSONFromResponse[*Channel](r)
 }
 
-// CreateBoard creates a board channel. The channel.Type must be ChannelTypeOpenBoard
-// or ChannelTypePrivateBoard. Requires the IntegratedBoards feature flag to be enabled
-// on the server; otherwise the route is not registered and returns 404.
-func (c *Client4) CreateBoard(ctx context.Context, channel *Channel) (*Channel, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.boardsRoute(), channel)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*Channel](r)
-}
-
 // UpdateChannel updates a channel based on the provided channel struct.
 func (c *Client4) UpdateChannel(ctx context.Context, channel *Channel) (*Channel, *Response, error) {
 	r, err := c.doAPIPutJSON(ctx, c.channelRoute(channel.Id), channel)
@@ -3935,16 +3911,6 @@ func (c *Client4) GetPostsBefore(ctx context.Context, channelId, postId string, 
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[*PostList](r)
-}
-
-// MoveThread moves a thread based on provided post id, and channel id string.
-func (c *Client4) MoveThread(ctx context.Context, postId string, params *MoveThreadParams) (*Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.postRoute(postId).Join("move"), params)
-	if err != nil {
-		return BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return BuildResponse(r), nil
 }
 
 // GetPostsAroundLastUnread gets a list of posts around last unread post by a user in a channel.
@@ -8117,112 +8083,6 @@ func (c *Client4) ListChannelBookmarksForChannel(ctx context.Context, channelId 
 	return DecodeJSONFromResponse[[]*ChannelBookmarkWithFileInfo](r)
 }
 
-// CreateView creates a view for a channel.
-func (c *Client4) CreateView(ctx context.Context, channelId string, view *View) (*View, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.viewsRoute(channelId), view)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// GetView gets a single view by ID.
-func (c *Client4) GetView(ctx context.Context, channelId, viewId string) (*View, *Response, error) {
-	r, err := c.doAPIGet(ctx, c.viewRoute(channelId, viewId), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// GetViewsForChannel lists views for a channel with page-based pagination.
-func (c *Client4) GetViewsForChannel(ctx context.Context, channelId string, opts ...ViewQueryOpts) ([]*View, *Response, error) {
-	r, err := c.doAPIGetWithQuery(ctx, c.viewsRoute(channelId), c.viewQueryValues(opts...), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*View](r)
-}
-
-// GetViewsForChannelWithCount lists views for a channel with page-based pagination and total count.
-func (c *Client4) GetViewsForChannelWithCount(ctx context.Context, channelId string, opts ...ViewQueryOpts) ([]*View, int64, *Response, error) {
-	query := c.viewQueryValues(opts...)
-	query.Set("include_total_count", c.boolString(true))
-
-	r, err := c.doAPIGetWithQuery(ctx, c.viewsRoute(channelId), query, "")
-	if err != nil {
-		return nil, 0, BuildResponse(r), err
-	}
-	defer closeBody(r)
-
-	vwc, resp, err := DecodeJSONFromResponse[*ViewsWithCount](r)
-	if err != nil {
-		return nil, 0, resp, err
-	}
-	return vwc.Views, vwc.TotalCount, resp, nil
-}
-
-func (c *Client4) viewQueryValues(opts ...ViewQueryOpts) url.Values {
-	query := url.Values{}
-	if len(opts) > 0 {
-		o := opts[0]
-		if o.PerPage > 0 {
-			query.Set("per_page", strconv.Itoa(o.PerPage))
-		}
-		if o.Page > 0 {
-			query.Set("page", strconv.Itoa(o.Page))
-		}
-	}
-	return query
-}
-
-// GetPostsForView gets a page of posts for a specific view (board) in a channel.
-// TODO: Pagination will change once we support filtering/sorting by property values.
-func (c *Client4) GetPostsForView(ctx context.Context, channelId, viewId string, page, perPage int) (*PostList, *Response, error) {
-	values := url.Values{}
-	values.Set("page", strconv.Itoa(page))
-	values.Set("per_page", strconv.Itoa(perPage))
-	r, err := c.doAPIGetWithQuery(ctx, c.viewRoute(channelId, viewId).Join("posts"), values, "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*PostList](r)
-}
-
-// UpdateView patches a view.
-func (c *Client4) UpdateView(ctx context.Context, channelId, viewId string, patch *ViewPatch) (*View, *Response, error) {
-	r, err := c.doAPIPatchJSON(ctx, c.viewRoute(channelId, viewId), patch)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*View](r)
-}
-
-// DeleteView soft-deletes a view.
-func (c *Client4) DeleteView(ctx context.Context, channelId, viewId string) (*Response, error) {
-	r, err := c.doAPIDelete(ctx, c.viewRoute(channelId, viewId))
-	if err != nil {
-		return BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return BuildResponse(r), nil
-}
-
-// UpdateViewSortOrder moves a view to a new position within its channel.
-func (c *Client4) UpdateViewSortOrder(ctx context.Context, channelId, viewId string, sortOrder int64) ([]*View, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.viewRoute(channelId, viewId).Join("sort_order"), sortOrder)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*View](r)
-}
-
 func (c *Client4) SubmitClientMetrics(ctx context.Context, report *PerformanceReport) (*Response, error) {
 	res, err := c.doAPIPostJSON(ctx, c.clientPerfMetricsRoute(), report)
 	if err != nil {
@@ -8427,6 +8287,21 @@ func (c *Client4) GetPropertyFieldOptions(ctx context.Context, groupName, object
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[*PropertyFieldOptionPage](r)
+}
+
+// GetPropertyFieldOptionsInUse returns which of optionIDs are held by a channel
+// value, on the field or any channel field linking to it.
+func (c *Client4) GetPropertyFieldOptionsInUse(ctx context.Context, groupName, objectType, fieldID string, optionIDs []string) ([]string, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.propertyFieldOptionsRoute(groupName, objectType, fieldID).Join("in_use"), optionIDs)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	result, resp, err := DecodeJSONFromResponse[*PropertyFieldOptionsInUse](r)
+	if err != nil {
+		return nil, resp, err
+	}
+	return result.OptionIDs, resp, nil
 }
 
 // CreatePropertyFieldOptions adds options to a property field. Each option may

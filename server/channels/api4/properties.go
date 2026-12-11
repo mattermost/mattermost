@@ -37,8 +37,7 @@ const (
 // Properties API is on. The session and local routers both gate on it, so the
 // local routes are never served when the session ones are not.
 func propertyRoutesEnabled(flags *model.FeatureFlags) bool {
-	return flags.IntegratedBoards ||
-		flags.ManagedChannelCategories ||
+	return flags.ManagedChannelCategories ||
 		flags.ClassificationMarkings ||
 		flags.SessionAttributes ||
 		flags.PostAttributes ||
@@ -58,6 +57,7 @@ func (api *API) InitProperties() {
 		api.BaseRoutes.PropertyField.Handle("", api.APISessionRequired(deletePropertyField)).Methods(http.MethodDelete)
 
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(getPropertyFieldOptions)).Methods(http.MethodGet)
+		api.BaseRoutes.PropertyFieldOptions.Handle("/in_use", api.APISessionRequired(getPropertyFieldOptionsInUse)).Methods(http.MethodPost)
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(createPropertyFieldOptions)).Methods(http.MethodPost)
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(patchPropertyFieldOptions)).Methods(http.MethodPatch)
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(deletePropertyFieldOptions)).Methods(http.MethodDelete)
@@ -101,39 +101,41 @@ func getPropertyAPIGroup(c *Context, callerName string) *model.PropertyGroup {
 	return group
 }
 
-// requireChannelAttributeLicense gates channel-scoped objects in the
-// access_control group. They are the storage behind channel attributes and
-// classification's channel banner, which are Enterprise Advanced. The same
-// group also holds user attributes, which are not, so the tier is checked per
-// object type rather than on the group as a whole.
-func requireChannelAttributeLicense(c *Context, group *model.PropertyGroup, callerName string, objectTypes ...string) bool {
-	if group.Name != model.AccessControlPropertyGroupName {
+// requireResourceAttributeLicense gates channel- and post-scoped objects in the
+// access_control group. Channel objects are the storage behind channel
+// attributes and classification's channel banner, and post objects behind post
+// attributes; all of them are Enterprise Advanced. The same group also holds
+// user attributes, which are not, so the tier is checked per object type rather
+// than on the group as a whole.
+func requireResourceAttributeLicense(c *Context, group *model.PropertyGroup, callerName string, objectTypes ...string) bool {
+	if group.Name != model.AccessControlPropertyGroupName || model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
 		return true
 	}
 
-	if !slices.Contains(objectTypes, model.PropertyFieldObjectTypeChannel) {
-		return true
-	}
-
-	if !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
+	if slices.Contains(objectTypes, model.PropertyFieldObjectTypeChannel) {
 		c.Err = model.NewAppError(callerName, "api.property.channel_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+		return false
+	}
+
+	if slices.Contains(objectTypes, model.PropertyFieldObjectTypePost) {
+		c.Err = model.NewAppError(callerName, "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
 		return false
 	}
 
 	return true
 }
 
-// requireChannelAttributeLicenseForTemplate refuses a request against an
-// access_control template that a channel field links to, unless the license is
-// Enterprise Advanced. requireChannelAttributeLicense cannot catch this case:
-// it runs before any field is read and keys on the object type in the URL,
-// which is "template" here. Sets c.Err and returns false on refusal.
+// requireResourceAttributeLicenseForTemplate refuses a request against an
+// access_control template that a channel or post field links to, unless the
+// license is Enterprise Advanced. requireResourceAttributeLicense cannot catch
+// this case: it runs before any field is read and keys on the object type in
+// the URL, which is "template" here. Sets c.Err and returns false on refusal.
 //
-// Best-effort: this catches a template a channel field links to directly.
-// A linked field may not itself be a link target, so a chain cannot hide
-// the template; dependents still come and go, so the answer is only as
+// Best-effort: this catches a template a channel or post field links to
+// directly. A linked field may not itself be a link target, so a chain cannot
+// hide the template; dependents still come and go, so the answer is only as
 // good as this moment.
-func requireChannelAttributeLicenseForTemplate(c *Context, rctx request.CTX, group *model.PropertyGroup, field *model.PropertyField, callerName string) bool {
+func requireResourceAttributeLicenseForTemplate(c *Context, rctx request.CTX, group *model.PropertyGroup, field *model.PropertyField, callerName string) bool {
 	if group.Name != model.AccessControlPropertyGroupName ||
 		field.ObjectType != model.PropertyFieldObjectTypeTemplate ||
 		model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
@@ -141,7 +143,7 @@ func requireChannelAttributeLicenseForTemplate(c *Context, rctx request.CTX, gro
 	}
 
 	dependents, searchErr := c.App.SearchPropertyFields(rctx, group.ID, model.PropertyFieldSearchOpts{
-		ObjectTypes:   []string{model.PropertyFieldObjectTypeChannel},
+		ObjectTypes:   []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost},
 		LinkedFieldID: field.ID,
 		PerPage:       1,
 	})
@@ -150,7 +152,11 @@ func requireChannelAttributeLicenseForTemplate(c *Context, rctx request.CTX, gro
 		return false
 	}
 	if len(dependents) > 0 {
-		c.Err = model.NewAppError(callerName, "api.property.channel_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+		errorID := "api.property.channel_attributes.license.app_error"
+		if dependents[0].ObjectType == model.PropertyFieldObjectTypePost {
+			errorID = "api.property.post_attributes.license.app_error"
+		}
+		c.Err = model.NewAppError(callerName, errorID, nil, "", http.StatusNotImplemented)
 		return false
 	}
 
@@ -173,10 +179,9 @@ func resolvePropertyGroupParam(c *Context, r *http.Request) string {
 		return ""
 	}
 
-	// The licence hook refuses every access_control read without an Enterprise
-	// licence, so hydrating would mark every post property_values_unavailable.
-	// Refuse the request once, with a clear status, instead.
-	if group.Name == model.AccessControlPropertyGroupName && !model.MinimumEnterpriseLicense(c.App.License()) {
+	// Post attributes are Enterprise Advanced. Refuse the request once, with a
+	// clear status, rather than serving posts without their values.
+	if group.Name == model.AccessControlPropertyGroupName && !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
 		c.Err = model.NewAppError("resolvePropertyGroupParam", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
 		return ""
 	}
@@ -202,7 +207,7 @@ func createPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "createPropertyField", c.Params.ObjectType) {
+	if !requireResourceAttributeLicense(c, group, "createPropertyField", c.Params.ObjectType) {
 		return
 	}
 
@@ -536,7 +541,7 @@ func searchPropertyFieldsCore(c *Context, w http.ResponseWriter, group *model.Pr
 		opts.TargetType = string(model.PropertyFieldTargetLevelSystem)
 	}
 
-	if !requireChannelAttributeLicense(c, group, callerName, opts.ObjectTypes...) {
+	if !requireResourceAttributeLicense(c, group, callerName, opts.ObjectTypes...) {
 		return
 	}
 
@@ -646,7 +651,7 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "patchPropertyField", c.Params.ObjectType) {
+	if !requireResourceAttributeLicense(c, group, "patchPropertyField", c.Params.ObjectType) {
 		return
 	}
 
@@ -697,7 +702,7 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicenseForTemplate(c, rctx, group, existingField, "patchPropertyField") {
+	if !requireResourceAttributeLicenseForTemplate(c, rctx, group, existingField, "patchPropertyField") {
 		return
 	}
 
@@ -706,7 +711,8 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// PermissionValues is only patchable on a linked field (any object type),
-	// and only to Member or Sysadmin. Requiring LinkedFieldID keeps this off
+	// and only to Member or Sysadmin, or Admin on a channel field, where it is
+	// the default tier. Requiring LinkedFieldID keeps this off
 	// standalone fields, which can have a weaker (Member-level) PermissionField
 	// than a linked field's always-sysadmin one -- without this, a caller who
 	// can already edit a weaker-gated field's definition could use this
@@ -717,7 +723,14 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.permission_values_not_linked.app_error", nil, "", http.StatusBadRequest)
 			return
 		}
-		if *patch.PermissionValues != model.PermissionLevelMember && *patch.PermissionValues != model.PermissionLevelSysadmin {
+		switch *patch.PermissionValues {
+		case model.PermissionLevelMember, model.PermissionLevelSysadmin:
+		case model.PermissionLevelAdmin:
+			if existingField.ObjectType != model.PropertyFieldObjectTypeChannel {
+				c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.permission_values_invalid.app_error", nil, "", http.StatusBadRequest)
+				return
+			}
+		default:
 			c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.permission_values_invalid.app_error", nil, "", http.StatusBadRequest)
 			return
 		}
@@ -854,6 +867,20 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Patch deletes nil-valued attr keys, so past this point a null
+	// change_policy or editable is indistinguishable from leaving it out, and
+	// the hook re-derives both from the stored lock. A client that reads a
+	// missing key as unlocked sends null to unlock, so refuse it rather than
+	// return 200 with the lock intact.
+	if group.Name == model.AccessControlPropertyGroupName && patch.Attrs != nil {
+		for _, key := range []string{model.PropertyFieldAttrChangePolicy, model.PropertyFieldAttrEditable} {
+			if value, ok := (*patch.Attrs)[key]; ok && value == nil {
+				c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.change_policy_null.app_error", nil, "", http.StatusBadRequest)
+				return
+			}
+		}
+	}
+
 	existingField.Permissions = patchedPermissions
 	existingField.Bounds = patchedBounds
 	existingField.Mutability = patchedMutability
@@ -899,7 +926,7 @@ func deletePropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "deletePropertyField", c.Params.ObjectType) {
+	if !requireResourceAttributeLicense(c, group, "deletePropertyField", c.Params.ObjectType) {
 		return
 	}
 
@@ -920,7 +947,7 @@ func deletePropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicenseForTemplate(c, rctx, group, existingField, "deletePropertyField") {
+	if !requireResourceAttributeLicenseForTemplate(c, rctx, group, existingField, "deletePropertyField") {
 		return
 	}
 
@@ -992,7 +1019,7 @@ func getPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request, o
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "getPropertyValues", objectType) {
+	if !requireResourceAttributeLicense(c, group, "getPropertyValues", objectType) {
 		return
 	}
 
@@ -1107,7 +1134,7 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "patchPropertyValues", objectType) {
+	if !requireResourceAttributeLicense(c, group, "patchPropertyValues", objectType) {
 		return
 	}
 

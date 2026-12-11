@@ -25,6 +25,7 @@ type Props = {
     // When inside a GenericModal, we need to communicate with the parent to set enforceFocus off when this menu is open
     // Otherwise the underlying mui popover and GenericModal will exhaust the call stack trying to set focus when this closes
     onMenuToggle?: (isOpen: boolean) => void;
+    compass?: boolean;
 };
 
 const AgentDropdown = ({
@@ -35,6 +36,7 @@ const AgentDropdown = ({
     disabled = false,
     showLabel = false,
     onMenuToggle,
+    compass = false,
 }: Props) => {
     const {formatMessage} = useIntl();
 
@@ -60,7 +62,8 @@ const AgentDropdown = ({
         'aria-label': formatMessage({id: 'agent.menuAriaLabel', defaultMessage: 'Select agent'}),
         width: '240px',
         onToggle: onMenuToggle,
-    }), [formatMessage, onMenuToggle]);
+        compass,
+    }), [compass, formatMessage, onMenuToggle]);
 
     const menuButtonConfig = useMemo(() => ({
         id: 'agent-dropdown-button',

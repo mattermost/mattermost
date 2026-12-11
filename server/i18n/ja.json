@@ -93,7 +93,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "SMTPのサーバー名、ポート、ユーザー名のいずれかが変更されました。SMTPのパスワードを再度入力し、接続のテストをしてください。"
+    "translation": "SMTPのサーバー名、ポート、ユーザー名、または証明書検証の設定が変更されました。SMTPのパスワードを再度入力し、接続のテストをしてください。"
   },
   {
     "id": "api.admin.test_email.subject",
@@ -1146,10 +1146,6 @@
     "translation": "有効なライセンスIDが正常に保存できませんでした。"
   },
   {
-    "id": "api.license.add_license.unique_users.app_error",
-    "translation": "あなたのシステムは{{.Count}}の重複のないユーザーが使ってます。このライセンスは{{.Users}}ユーザーのみサポートしています。重複のないユーザー数は、電子メールアドレスによって決められます。全ユーザー数は、サイトリポート->統計を見るを参照してください。"
-  },
-  {
     "id": "api.marshal_error",
     "translation": "変換できませんでした。"
   },
@@ -2156,10 +2152,6 @@
   {
     "id": "api.websocket_handler.invalid_param.app_error",
     "translation": "不正な{{.Name}}パラメーターです。"
-  },
-  {
-    "id": "app.admin.test_email.failure",
-    "translation": "接続できませんでした: {{.Error}}"
   },
   {
     "id": "app.channel.create_channel.no_team_id.app_error",
@@ -4846,10 +4838,6 @@
     "translation": "ユーザーの投稿の書式設定が不正です"
   },
   {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "ユーザーのMarkdownプレビューの設定が不正です"
-  },
-  {
     "id": "app.import.validate_user_import_data.advanced_props_email_interval.error",
     "translation": "ユーザーの電子メールバッチ処理間隔の設定が不正です"
   },
@@ -5680,14 +5668,6 @@
   {
     "id": "ent.message_export.run_export.app_error",
     "translation": "メッセージエクスポートデータを選択できませんでした。"
-  },
-  {
-    "id": "app.compliance.save.saving.app_error",
-    "translation": "コンプライアンスリポート保存する際にエラーが発生しました。"
-  },
-  {
-    "id": "app.compliance.get.finding.app_error",
-    "translation": "コンプライアンスリポートを取得する際にエラーが発生しました。"
   },
   {
     "id": "app.preference.save.updating.app_error",
@@ -10394,14 +10374,6 @@
     "translation": "ユーザーのアクセス制御サブジェクトを構築できませんでした。"
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "ボードチャンネルには /channels エンドポイントからアクセスできません。代わりに /boards API を使用してください。"
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "ボードのブックマークはBoards機能によって管理されているため、ブックマークAPIから作成、更新、削除することはできません。"
-  },
-  {
     "id": "api.channel.discoverable_join_request.already_member.app_error",
     "translation": "あなたは既にこのチャンネルのメンバーです。"
   },
@@ -10768,10 +10740,6 @@
   {
     "id": "api.post.create_post.burn_on_read.app_error",
     "translation": "閲覧後消去の投稿を作成中にエラーが発生しました。"
-  },
-  {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "カード投稿はこのサーバーで有効になっていません。"
   },
   {
     "id": "api.post.create_post.silent_notification.app_error",
@@ -11226,50 +11194,6 @@
     "translation": "プロフィール画像はシステム管理者によって管理されているため、変更できません。"
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "削除されたチャンネルにビューを作成することはできません。"
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "ビューは指定されたチャンネルに属していません。"
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "削除されたチャンネルのビューを削除することはできません。"
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "ビューは指定されたチャンネルに属していません。"
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "削除されたチャンネルからビューを取得することはできません。"
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "ビューは指定されたチャンネルに属していません。"
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "削除されたチャンネルのビューの投稿を取得することはできません。"
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "削除されたチャンネルのビューを一覧表示することはできません。"
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "ビューは指定されたチャンネルに属していません。"
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "削除されたチャンネルのビューを更新することはできません。"
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "削除されたチャンネルのビューの並び順を更新することはできません。"
-  },
-  {
     "id": "api.webhook.incoming.user_membership.app_error",
     "translation": "ウェブフックのユーザーは、対象のチームまたはチャンネルのメンバーである必要があります。"
   },
@@ -11382,26 +11306,6 @@
     "translation": "チャンネルメンバーの追加がプラグインによって拒否されました: {{.Reason}}"
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "統合Boards機能が有効になっていません。"
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "ボードチャンネルを作成できませんでした。"
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "ボードチャンネルのデータが不正です。"
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "チームあたりのチャンネル数の上限に達しました。"
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "ボードチャンネルはCreateChannelでは作成できません。代わりに /boards API を使用してください。"
-  },
-  {
     "id": "app.channel.create_channel.space_type.app_error",
     "translation": "スペースチャンネルはこのエンドポイントでは作成できません。"
   },
@@ -11444,10 +11348,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "チャンネルの復元がプラグインによって拒否されました: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "チャンネルメンバーを保存できませんでした。"
   },
   {
     "id": "app.channel.set_members.context_cancelled.app_error",
@@ -12054,10 +11954,6 @@
     "translation": "チャンネルに管理カテゴリを設定できませんでした。"
   },
   {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "パーソナルアクセストークン \"{{.Description}}\" は{{.Days}}日以内に期限切れになります。使用できなくなる前に、**プロフィール > セキュリティ** を開いて再生成してください。"
-  },
-  {
     "id": "app.notify_expiring_access_tokens.dm_final",
     "translation": "パーソナルアクセストークン \"{{.Description}}\" は24時間以内に期限切れになります。使用できなくなる前に、**プロフィール > セキュリティ** を開いて再生成してください。"
   },
@@ -12252,10 +12148,6 @@
   {
     "id": "app.post.get_posts_for_reporting.license_error",
     "translation": "お使いのライセンスは投稿のレポートをサポートしていません。"
-  },
-  {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "ビューの投稿を取得できませんでした。"
   },
   {
     "id": "app.post.rewrite.agent_call_failed",
@@ -12866,78 +12758,6 @@
     "translation": "アクセストークンを再生成できませんでした。"
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "チャンネルのビュー数をカウントできませんでした。"
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "ビューを作成できませんでした。"
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "チャンネルのビュー数をカウントできませんでした。"
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "このチャンネルはビュー数の上限に達しています。"
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "ビューは必須です。"
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "ビューを削除できませんでした。"
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "ビューは必須です。"
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "ビューが見つかりませんでした。"
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "ビューを取得できませんでした。"
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "ビューが見つかりませんでした。"
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "このチャンネルのビューを取得できませんでした。"
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "チャンネルのビューを取得する際に不正な入力がありました。"
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "ビューを更新できませんでした。"
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "ビューは必須です。"
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "ビューが見つかりませんでした。"
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "ビューの並び順を更新できませんでした。"
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "ビューの並び順の更新で不正な入力がありました。"
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "ビューが見つかりませんでした。"
-  },
-  {
     "id": "ent.autotranslation.add_task.missing_object_id",
     "translation": "翻訳タスクにはオブジェクトIDを含める必要があります。"
   },
@@ -13262,36 +13082,8 @@
     "translation": "グループによる制限を設定できるのは公開チャンネルと非公開チャンネルのみです。"
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "ボードの表示名は空にできません。"
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "ボードチャンネルはチームに所属している必要があります。"
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "チャンネル種別はBO (公開ボード) またはBP (非公開ボード) でなければなりません。"
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "ボードのブックマークはファイルを参照できません。"
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "ボードのブックマークには画像URLを設定できません。"
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "ボードブックマークのリンクURLは、/で始まるサイト相対パスで、://を含まず、最大長を超えないようにしてください。"
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "ボードのブックマークには有効なターゲットIDが必要です。"
-  },
-  {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "ターゲットIDは、他のエンティティを参照する種別のブックマークにのみ設定できます。"
+    "translation": "リンクまたはファイルのブックマークにはターゲットIDを設定できません。"
   },
   {
     "id": "model.channel_join_request.is_valid.channel_id.app_error",
@@ -13822,70 +13614,6 @@
     "translation": "指定されたゲストフィルターが無効です。"
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "ビューのチャンネルIDが不正です。"
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "ビューの作成日時が不正です。"
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "ビューの作成者IDが不正です。"
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "ビューの説明が長すぎます。"
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "不正なビューIDです。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "KanbanカラムのIDが不正であるか、見つかりません。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Kanbanカラム名を空にすることはできません。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Kanbanカラムには少なくとも1つのオプションIDが必要です。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Kanbanビューには少なくとも1つのカラムが必要です。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Kanbanビューのカラム数が上限を超えています。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Kanbanビューは有効なプロパティフィールドIDを参照する必要があります。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Kanbanビューのpropsの構造が不正です。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Kanbanビューにはgroup_by設定を含むpropsが必要です。"
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "ビューのタイトルは必須で、256文字未満でなければなりません。"
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "不正なビュー種別です。"
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "ビューの更新日時が不正です。"
-  },
-  {
     "id": "plugin.api.update_post.mm_blocks_actions.app_error",
     "translation": "プラグインの投稿更新に含まれるmm_blocks_actionsが不正です。"
   },
@@ -14134,10 +13862,6 @@
     "translation": "最後にアクセス可能な投稿の取得エラー"
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "Botアカウント @{{.BotUsername}} のパーソナルアクセストークン \"{{.Description}}\" は、{{.Days}} 日以内に有効期限が切れます。使用できなくなる前に、**統合機能 > Botアカウント** を開いて再生成してください。"
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "Botアカウント @{{.BotUsername}} のパーソナルアクセストークン \"{{.Description}}\" は、24時間以内に有効期限が切れます。使用できなくなる前に、**統合機能 > Botアカウント** を開いて再生成してください。"
   },
@@ -14195,7 +13919,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "インデックス {{.Index}} のプロパティフィールドのオプションは拒否されました: {{.Reason}}。"
+    "translation": "インデックス {{.Index}} のオプションは無効です: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -14331,7 +14055,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "メッセージエクスポート処理の GlobalRelaySettings.CustomSMTPPort は有効なポート番号である必要があります。"
+    "translation": "メッセージエクスポートの GlobalRelaySettings.CustomSMTPPort は有効なポート番号である必要があります。"
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.sender_address.app_error",
@@ -14483,47 +14207,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "収集日時が不明です。"
+    "translation": "このデータの収集日時が不明なため、経過時間や期間を測定できません。サポートパケットの場合は、新しいサポートパケットを生成してください。稼働中のサーバーの場合は、サーバーログにエラーがないか確認してください。"
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "設定セクションを取得できません。"
+    "translation": "このサーバーは、このチェックに必要な設定を報告しませんでした。古いバージョンのサポートパケットには含まれていない場合があります。稼働中のサーバーの場合は、その時点のサーバーログを確認してください。"
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "サーバーの診断情報を取得できません。"
+    "translation": "このサーバーは、このチェックに必要な診断情報を報告しませんでした。古いバージョンのサポートパケットには含まれていない場合があります。稼働中のサーバーの場合は、その時点のサーバーログを確認してください。"
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "ジョブ履歴を取得できません。"
+    "translation": "このサーバーは、このチェックに必要なバックグラウンドジョブの履歴を報告しませんでした。古いバージョンのサポートパケットには含まれていない場合があります。稼働中のサーバーの場合は、その時点のサーバーログを確認してください。"
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "ライセンスの詳細を取得できません。"
+    "translation": "このサーバーは、このチェックに必要なライセンスの詳細を報告しませんでした。古いバージョンのサポートパケットには含まれていない場合があります。稼働中のサーバーの場合は、その時点のサーバーログを確認してください。"
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "プラグイン一覧を取得できません。"
+    "translation": "このサーバーは、このチェックに必要なプラグイン一覧を報告しませんでした。古いバージョンのサポートパケットには含まれていない場合があります。稼働中のサーバーの場合は、その時点のサーバーログを確認してください。"
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "チェックが予期せず失敗したため、完了できませんでした。"
+    "translation": "チェックが予期せず失敗したため、完了できませんでした。これはバグです。その時点のサーバーログを添えてMattermostに報告してください。"
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "利用統計を取得できません。"
+    "translation": "このサーバーは、このチェックに必要な利用統計を報告しませんでした。古いバージョンのサポートパケットには含まれていない場合があります。稼働中のサーバーの場合は、その時点のサーバーログを確認してください。"
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer {{.url}} は http:// を使用しているため、プッシュ通知が暗号化されずに送信されます。"
+    "translation": "`PushNotificationServer` `{{.url}}` は `http://` を使用しているため、プッシュ通知が暗号化されずに送信されます。"
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer {{.url}} のスキームが不正です。モバイルユーザーは通知を受信できません。"
+    "translation": "`PushNotificationServer` `{{.url}}` のスキームが不正です。モバイルユーザーは通知を受信できません。"
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "PushNotificationServer の先頭に https:// を付け、アプリケーションノードから到達できることを確認してください。"
+    "translation": "`PushNotificationServer` の先頭に `https://` を付け、アプリケーションノードから到達できることを確認してください。"
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14535,7 +14259,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "PushNotificationServer に https://push.mattermost.com またはセルフホストのプッシュプロキシを指定してください。"
+    "translation": "`PushNotificationServer` に `https://push.mattermost.com` またはセルフホストのプッシュプロキシを指定してください。"
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14543,11 +14267,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com はMattermostのテスト用プッシュプロキシです。SLAはなく、スループットも限られており、本番環境での使用は想定されていません。小規模なテスト以外では、モバイルへのプッシュ配信は不安定になります。"
+    "translation": "`push-test.mattermost.com` はMattermostのテスト用プッシュプロキシです。SLAはなく、スループットも限られており、本番環境での使用は想定されていません。小規模なテスト以外では、モバイルへのプッシュ配信は不安定になります。"
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "PushNotificationServer に本番用のプッシュプロキシ (独自にビルドしたモバイルアプリ向けの、セルフホストのMattermost Push Proxy) を指定してください。"
+    "translation": "`PushNotificationServer` に本番用のプッシュプロキシ (独自にビルドしたモバイルアプリ向けの、セルフホストのMattermost Push Proxy) を指定してください。"
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14555,11 +14279,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "SiteURLは、ウェブフックのURL、OAuthのコールバック、モバイルのプッシュペイロード、メールのリンクに必要です。SiteURLが空の間は、統合機能が正しく動作しません。"
+    "translation": "`SiteURL` は、ウェブフックのURL、OAuthのコールバック、モバイルのプッシュペイロード、メールのリンクに必要です。この設定が空の間は、統合機能が正しく動作しません。"
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "SiteURLにサーバーの公開HTTPS URLを設定してください。"
+    "translation": "`SiteURL` にサーバーの公開HTTPS URLを設定してください。"
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14567,11 +14291,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "サイトURLは {{.url}} です。セッションCookieと認証トークンが暗号化されずにネットワーク上を送信されます。"
+    "translation": "サイトURLは `{{.url}}` です。セッションCookieと認証トークンが暗号化されずにネットワーク上を送信されます。"
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "MattermostをHTTPSで配信し、サイトURLをhttps://のアドレスに更新してください。"
+    "translation": "MattermostをHTTPSで配信し、サイトURLを `https://` のアドレスに更新してください。"
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14687,7 +14411,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "投稿属性を使用するには、Enterpriseライセンスが必要です。"
+    "translation": "投稿属性を使用するには、Enterprise Advancedライセンスが必要です。"
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15271,7 +14995,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "組織に監査要件がある場合 (金融サービス、医療、防衛、規制対象の公共部門など)、システムコンソール > コンプライアンス > 監査ログ で監査ログを有効にするか、ExperimentalAuditSettings.AdvancedLoggingJSON に監査レベルの出力先を追加し、ローテーションを設定してください。それ以外の場合は無視してかまいません。"
+    "translation": "組織に監査要件がある場合 (金融サービス、医療、防衛、規制対象の公共部門など)、システムコンソール > コンプライアンス > 監査ログ で監査ログを有効にするか、`ExperimentalAuditSettings.AdvancedLoggingJSON` に監査レベルの出力先を追加し、ローテーションを設定してください。それ以外の場合は無視してかまいません。"
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15279,11 +15003,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress は1024未満のポート {{.port}} にバインドしています。Linuxでは、rootとして実行されていないMattermostサーバーがこのポートにバインドできるのは、バイナリに CAP_NET_BIND_SERVICE ファイルケーパビリティが付与されている場合のみです。パッケージのアップグレードでバイナリが置き換えられるとこのケーパビリティが消去されるため、次回のアップグレード後に「bind: permission denied」でサーバーの起動に失敗する可能性があります。ケーパビリティの付与方法は設定からは判断できないため、systemdユニットで付与した後もこの警告は表示されたままになります。"
+    "translation": "`ServiceSettings.ListenAddress` は1024未満のポート `{{.port}}` にバインドしています。Linuxでは、rootとして実行されていないMattermostサーバーがこのポートにバインドできるのは、バイナリに `CAP_NET_BIND_SERVICE` ファイルケーパビリティが付与されている場合のみです。パッケージのアップグレードでバイナリが置き換えられるとこのケーパビリティが消去されるため、次回のアップグレード後に「bind: permission denied」でサーバーの起動に失敗する可能性があります。ケーパビリティの付与方法は設定からは判断できないため、systemdユニットで付与した後もこの警告は表示されたままになります。"
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "アップグレード後もケーパビリティが維持されるよう、Mattermostのsystemdユニットに AmbientCapabilities=CAP_NET_BIND_SERVICE を追加するか、アップグレードのたびに setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost を再実行してください。または、Mattermostの前段にリバースプロキシを配置し、Mattermostを8065などの大きい番号のポートにバインドしてください。"
+    "translation": "アップグレード後もケーパビリティが維持されるよう、Mattermostのsystemdユニットに `AmbientCapabilities=CAP_NET_BIND_SERVICE` を追加するか、アップグレードのたびに `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` を再実行してください。または、Mattermostの前段にリバースプロキシを配置し、Mattermostを `8065` などの大きい番号のポートにバインドしてください。"
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15291,11 +15015,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "リーダーは {{.address}} をアドバタイズしています。他のノードはこのアドレスでリーダーに到達できないため、ゴシップによって1ノードのみのクラスターが形成され、スプリットブレインが検出されなくなります。"
+    "translation": "リーダーは `{{.address}}` をアドバタイズしています。他のノードはこのアドレスでリーダーに到達できないため、ゴシップによって1ノードのみのクラスターが形成され、スプリットブレインが検出されなくなります。"
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "ClusterSettings.AdvertiseAddress にノードの到達可能なIPアドレスまたはDNS名を設定するか、空のままにしてネットワークインターフェースのアドレスを使用してください。このチェックはリーダーの設定を読み取るため、すべてのノードで設定を確認してください。"
+    "translation": "`ClusterSettings.AdvertiseAddress` にノードの到達可能なIPアドレスまたはDNS名を設定するか、空のままにしてネットワークインターフェースのアドレスを使用してください。このチェックはリーダーの設定を読み取るため、すべてのノードで設定を確認してください。"
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15307,7 +15031,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "ClusterSettings.ReadOnlyConfig を true に設定し、すべてのノードで設定ファイルまたは環境変数を使って設定を管理するか、設定をデータベースに移行してください。"
+    "translation": "`ClusterSettings.ReadOnlyConfig` を `true` に設定し、すべてのノードで設定ファイルまたは環境変数を使って設定を管理するか、設定をデータベースに移行してください。"
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15315,7 +15039,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption が false のため、クラスターノード間の通信が暗号化されていません。"
+    "translation": "`ClusterSettings.EnableGossipEncryption` が false のため、クラスターノード間の通信が暗号化されていません。"
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15331,7 +15055,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "CacheSettings.CacheType を redis に設定し、CacheSettings.RedisAddress を構成することを検討してください。Redisを使用するには、クラスター機能を含むライセンスが必要です。"
+    "translation": "`CacheSettings.CacheType` を `redis` に設定し、`CacheSettings.RedisAddress` を構成することを検討してください。Redisを使用するには、クラスター機能を含むライセンスが必要です。"
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15343,7 +15067,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "ロードバランサーの背後で少なくとも2つのアプリケーションノードを実行し、データベースとファイルストレージを共有したうえで、すべてのノードで同じ ClusterName を設定して ClusterSettings.Enable を有効にしてください。"
+    "translation": "ロードバランサーの背後で少なくとも2つのアプリケーションノードを実行し、データベースとファイルストレージを共有したうえで、すべてのノードで同じ `ClusterName` を設定して `ClusterSettings.Enable` を有効にしてください。"
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15355,7 +15079,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "ロードバランサーの背後で少なくとも2つのアプリケーションノードを実行し、データベースとファイルストレージを共有したうえで、すべてのノードで同じ ClusterName を設定して ClusterSettings.Enable を有効にしてください。"
+    "translation": "ロードバランサーの背後で少なくとも2つのアプリケーションノードを実行し、データベースとファイルストレージを共有したうえで、すべてのノードで同じ `ClusterName` を設定して `ClusterSettings.Enable` を有効にしてください。"
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15367,7 +15091,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "ゴシップの接続性 (ClusterSettings.GossipPort)、ファイアウォールのルール、およびすべてのアプリケーションノードで同じ ClusterName が設定されていることを確認してください。ClusterName が空の場合もノードは単独のままになり、その際サーバーは高可用モードが無効化されたことをログに記録します。"
+    "translation": "ゴシップの接続性 (`ClusterSettings.GossipPort`)、ファイアウォールのルール、およびすべてのアプリケーションノードで同じ `ClusterName` が設定されていることを確認してください。"
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15383,7 +15107,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "このノードは {{.version}} を実行していますが、ほとんどのノードは {{.majority}} を実行しています。"
+    "translation": "このノードは `{{.version}}` を実行していますが、ほとんどのノードは `{{.majority}}` を実行しています。"
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15395,11 +15119,7 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory が空のため、コンプライアンスレポートはサーバーの作業ディレクトリ配下のコンプライアンス用フォルダーに書き込まれます。サーバーのアップグレードやコンテナの再構築を行うと、これらのレポートは失われます。"
-  },
-  {
-    "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "システムコンソール > コンプライアンス > コンプライアンスモニタリング の「コンプライアンスリポートディレクトリー」(ComplianceSettings.Directory) に、永続的で書き込み可能なパスを設定してください。"
+    "translation": "`ComplianceSettings.Directory` が空のため、コンプライアンスレポートはサーバーの作業ディレクトリ配下のコンプライアンス用フォルダーに書き込まれます。サーバーのアップグレードやコンテナの再構築を行うと、これらのレポートは失われます。"
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15407,11 +15127,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "各ノードはプライマリへの接続を最大 MaxOpenConns 個までプールします。ノード数が {{.nodes}} 個で MaxOpenConns={{.max_open}} の場合、データベースのフェイルオーバーにより、新たに昇格したプライマリへ最大 {{.burst}} 件の同時接続試行が発生する可能性があります。また、DataSource のホストはコネクションプーラーではないようです。これがデータベースの max_connections を超えると、接続が拒否され ('sorry, too many clients already')、復旧に時間がかかります。"
+    "translation": "各ノードはプライマリへの接続を最大 `MaxOpenConns` 個までプールします。ノード数が {{.nodes}} 個で `MaxOpenConns={{.max_open}}` の場合、データベースのフェイルオーバーにより、新たに昇格したプライマリへ最大 {{.burst}} 件の同時接続試行が発生する可能性があります。また、`DataSource` のホストはコネクションプーラーではないようです。これがデータベースの `max_connections` を超えると、接続が拒否され ('sorry, too many clients already')、復旧に時間がかかります。"
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "各レイヤーをこのバースト量に合わせて設計してください。最も確実な対策は、max_connections を引き上げるだけでなく、ノードごとの SqlSettings.MaxOpenConns を下げる、またはデータベースの前段に PgBouncer (トランザクションモード) を配置して再接続のバーストを吸収することです。接続ごとにデータベースのメモリを消費するため、上限を高くするとメモリ不足のリスクがあります。max_connections を引き上げる場合は、レプリケーション、監視、管理用セッションのためにバースト量を上回る余裕を確保してください。フェイルオーバー時にノードの起動をずらすことでも、バーストを上限以下に抑えられます。"
+    "translation": "各レイヤーをこのバースト量に合わせて設計してください。最も確実な対策は、`max_connections` を引き上げるだけでなく、ノードごとの `SqlSettings.MaxOpenConns` を下げる、またはデータベースの前段に PgBouncer (トランザクションモード) を配置して再接続のバーストを吸収することです。接続ごとにデータベースのメモリを消費するため、上限を高くするとメモリ不足のリスクがあります。`max_connections` を引き上げる場合は、レプリケーション、監視、管理用セッションのためにバースト量を上回る余裕を確保してください。フェイルオーバー時にノードの起動をずらすことでも、バーストを上限以下に抑えられます。"
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15419,11 +15139,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns ({{.max_idle}}) が MaxOpenConns ({{.max_open}}) より大きく設定されています。Goの database/sql レイヤーはアイドルプールを暗黙的に MaxOpenConns に制限するため、超過分のアイドル容量は効果がありません。問題が発生しているわけではありませんが、この値は誤解を招くものであり、通常はアイドル接続数がオープン接続数を超えられないことを知らずにプールが調整されたことを示しています。"
+    "translation": "`SqlSettings.MaxIdleConns` ({{.max_idle}}) が `MaxOpenConns` ({{.max_open}}) より大きく設定されています。Goの `database/sql` レイヤーはアイドルプールを暗黙的に `MaxOpenConns` に制限するため、超過分のアイドル容量は効果がありません。問題が発生しているわけではありませんが、この値は誤解を招くものであり、通常はアイドル接続数がオープン接続数を超えられないことを知らずにプールが調整されたことを示しています。"
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "MaxIdleConns を MaxOpenConns 以下の値に設定してください (一般的な目安は MaxOpenConns の25～50%です)。"
+    "translation": "`MaxIdleConns` を `MaxOpenConns` 以下の値に設定してください (一般的な目安は `MaxOpenConns` の25～50%です)。"
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15431,11 +15151,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "ユーザー数が {{.users}} 人で MaxOpenConns={{.max_open}} の場合、負荷が急増するとアプリケーション側でリクエストの待ち行列が発生する可能性があります。現在のデフォルトは100です (MaxIdleConns は50で、比率は2:1)。"
+    "translation": "ユーザー数が {{.users}} 人で `MaxOpenConns={{.max_open}}` の場合、負荷が急増するとアプリケーション側でリクエストの待ち行列が発生する可能性があります。現在のデフォルトは100です (`MaxIdleConns` は50で、比率は2:1)。"
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "アプリケーション側でリクエストの待ち行列が見られる場合は、監視で把握した必要量に基づいて SqlSettings.MaxOpenConns を引き上げてください (デフォルトの100/50が基準です)。実際のデータベース接続の上限は MaxOpenConns × ノード数 × データソース数となるため、引き上げる前にデータベースの max_connections がその合計を満たしていることを確認してください。"
+    "translation": "アプリケーション側でリクエストの待ち行列が見られる場合は、監視で把握した必要量に基づいて `SqlSettings.MaxOpenConns` を引き上げてください (デフォルトの100/50が基準です)。実際のデータベース接続の上限は `MaxOpenConns` × ノード数 × データソース数となるため、引き上げる前にデータベースの `max_connections` がその合計を満たしていることを確認してください。"
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15443,11 +15163,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas が空です。ユーザー数が {{.users}} 人の場合、すべての読み取りがプライマリに集中します。大規模な環境では読み取りレプリカを推奨します。"
+    "translation": "`SqlSettings.DataSourceReplicas` が空です。ユーザー数が {{.users}} 人の場合、すべての読み取りがプライマリに集中します。大規模な環境では読み取りレプリカを推奨します。"
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "読み取りレプリカを用意し、SqlSettings.DataSourceReplicas に追加することを検討してください。"
+    "translation": "読み取りレプリカを用意し、`SqlSettings.DataSourceReplicas` に追加することを検討してください。"
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15455,15 +15175,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "投稿数が {{.posts}} 件でデータベース検索を使用しているため、プライマリとレプリカが全文検索のスキャンを負担しています。この規模では、CPU負荷の増大や検索のタイムアウトが発生します。"
+    "translation": "投稿数が約 {{.posts}} 件でデータベース検索を使用しているため、プライマリとレプリカが全文検索のスキャンを負担しています。この規模では、CPU負荷の増大や検索のタイムアウトが発生します。"
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "投稿数が {{.posts}} 件でデータベース検索を使用しているため、プライマリとレプリカが全文検索のスキャンを負担しています。この規模では、CPU負荷の増大や検索のタイムアウトが発生します。お使いのライセンスにはElasticsearchが含まれており、検索の負荷をデータベースから完全に切り離すことができます。"
+    "translation": "投稿数が約 {{.posts}} 件でデータベース検索を使用しているため、プライマリとレプリカが全文検索のスキャンを負担しています。この規模では、CPU負荷の増大や検索のタイムアウトが発生します。お使いのライセンスにはElasticsearchが含まれており、検索の負荷をデータベースから完全に切り離すことができます。"
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "SqlSettings.DataSourceSearchReplicas を設定してください。"
+    "translation": "`SqlSettings.DataSourceSearchReplicas` を設定してください。"
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15471,11 +15191,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "プライマリデータベースの接続 {{.max_open}} 個のうち {{.in_use}} 個が使用中 ({{.percent}}%) で、MaxOpenConns の90%以上に達しています。新しいクエリは待機状態になり、HTTPの応答遅延が増加します。"
+    "translation": "プライマリデータベースの接続 {{.max_open}} 個のうち {{.in_use}} 個が使用中 ({{.percent}}%) で、`MaxOpenConns` の90%以上に達しています。新しいクエリは待機状態になり、HTTPの応答遅延が増加します。"
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "SqlSettings.MaxOpenConns とデータベースの max_connections を引き上げてください。また、長時間実行されているクエリを調査してください。"
+    "translation": "`SqlSettings.MaxOpenConns` とデータベースの `max_connections` を引き上げてください。また、長時間実行されているクエリを調査してください。"
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15483,7 +15203,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}} は、サポートされている最小バージョン {{.minimum}} を下回っています。Mattermostはこのバージョンでも起動しますが、サポート対象外のバージョンでは予期しない動作が発生する可能性があります。PostgreSQL {{.minimum}} 以降にアップグレードしてください。"
+    "translation": "PostgreSQL `{{.version}}` は、サポートされている最小バージョン `{{.minimum}}` を下回っています。Mattermostはこのバージョンでも起動しますが、サポート対象外のバージョンでは予期しない動作が発生する可能性があります。PostgreSQL `{{.minimum}}` 以降にアップグレードしてください。"
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15495,23 +15215,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQLは現在 Posts テーブルの vacuum を実行中です。別の vacuum が必要かどうかを判断する前に、この vacuum の完了を待ってください。"
+    "translation": "PostgreSQLは現在 `Posts` テーブルの vacuum を実行中です。別の vacuum が必要かどうかを判断する前に、この vacuum の完了を待ってください。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "Posts テーブルには推定 {{.dead_tuples}} 件の dead tuples があります (推定 {{.estimated_rows}} 行の {{.dead_percent}}%)。最後に vacuum が実行されたのは {{.last_vacuum}} です。vacuum は実行されていますが、長時間実行中または idle-in-transaction のセッション、非アクティブな replication slot、放置された prepared transaction など、何かがクリーンアップを妨げているため、これらを削除できていない可能性が高いです。テーブルとインデックスの肥大化により、クエリのパフォーマンスが低下し、ディスク使用量が増加する可能性があります。"
+    "translation": "`Posts` テーブルには推定 {{.dead_tuples}} 件の dead tuples があります (推定 {{.estimated_rows}} 行の {{.dead_percent}}%)。最後に vacuum が実行されたのは {{.last_vacuum}} です。vacuum は実行されていますが、長時間実行中または idle-in-transaction のセッション、非アクティブな replication slot、放置された prepared transaction など、何かがクリーンアップを妨げているため、これらを削除できていない可能性が高いです。テーブルとインデックスの肥大化により、クエリのパフォーマンスが低下し、ディスク使用量が増加する可能性があります。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "Posts テーブルには推定 {{.dead_tuples}} 件の dead tuples があり (推定 {{.estimated_rows}} 行の {{.dead_percent}}%)、統計情報が最後にリセットされて以降、このテーブルが vacuum された記録がPostgreSQLにありません。autovacuum がこのテーブルに追いついていないようです。テーブルとインデックスの肥大化により、クエリのパフォーマンスが低下し、ディスク使用量が増加する可能性があります。"
+    "translation": "`Posts` テーブルには推定 {{.dead_tuples}} 件の dead tuples があり (推定 {{.estimated_rows}} 行の {{.dead_percent}}%)、統計情報が最後にリセットされて以降、このテーブルが vacuum された記録がPostgreSQLにありません。autovacuum がこのテーブルに追いついていないようです。テーブルとインデックスの肥大化により、クエリのパフォーマンスが低下し、ディスク使用量が増加する可能性があります。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "Posts テーブルには推定 {{.dead_tuples}} 件の dead tuples があり (推定 {{.estimated_rows}} 行の {{.dead_percent}}%)、最後の vacuum は {{.age_days}} 日前の {{.last_vacuum}} です。autovacuum がこのテーブルに追いついていないようです。テーブルとインデックスの肥大化により、クエリのパフォーマンスが低下し、ディスク使用量が増加する可能性があります。"
+    "translation": "`Posts` テーブルには推定 {{.dead_tuples}} 件の dead tuples があり (推定 {{.estimated_rows}} 行の {{.dead_percent}}%)、最後の vacuum は {{.age_days}} 日前の {{.last_vacuum}} です。autovacuum がこのテーブルに追いついていないようです。テーブルとインデックスの肥大化により、クエリのパフォーマンスが低下し、ディスク使用量が増加する可能性があります。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "pg_stat_progress_vacuum で Posts の vacuum が実行中であることが確認できる場合は、手動で VACUUM を開始するとその vacuum がキャンセルされるため、完了を待ってください。Posts が最近 vacuum されている場合は、クリーンアップを妨げているものを特定し、終了または削除してください。対象は、pg_stat_activity にある長時間実行中または idle-in-transaction のセッション、pg_replication_slots にある非アクティブな replication slot、pg_prepared_xacts にある古い prepared transaction です。これにより、次回の vacuum で dead tuples を削除できるようになります。Posts が最近 vacuum されていない場合は、autovacuum がグローバルおよび Posts に対して有効になっていることを確認し、PostgreSQLのログでキャンセルされた autovacuum ジョブがないか確認してください。autovacuum が追いつかない場合は、Posts の autovacuum_vacuum_scale_factor を下げ、容量の許す範囲で autovacuum_vacuum_cost_limit と autovacuum_work_mem を引き上げてから、トラフィックの少ない時間帯に Posts に対する VACUUM (ANALYZE) を実行するようスケジュールしてください。排他ロックと追加のディスク容量を計画していない限り、VACUUM FULL は避けてください。利用可能であれば、pg_repack がロックの少ない代替手段になります。"
+    "translation": "`pg_stat_progress_vacuum` で `Posts` の vacuum が実行中であることが確認できる場合は、手動で `VACUUM` を開始するとその vacuum がキャンセルされるため、完了を待ってください。`Posts` が最近 vacuum されている場合は、クリーンアップを妨げているものを特定し、終了または削除してください。対象は、`pg_stat_activity` にある長時間実行中または idle-in-transaction のセッション、`pg_replication_slots` にある非アクティブな replication slot、`pg_prepared_xacts` にある古い prepared transaction です。これにより、次回の vacuum で dead tuples を削除できるようになります。`Posts` が最近 vacuum されていない場合は、`autovacuum` がグローバルおよび `Posts` に対して有効になっていることを確認し、PostgreSQLのログでキャンセルされた autovacuum ジョブがないか確認してください。autovacuum が追いつかない場合は、`Posts` の `autovacuum_vacuum_scale_factor` を下げ、容量の許す範囲で `autovacuum_vacuum_cost_limit` と `autovacuum_work_mem` を引き上げてから、トラフィックの少ない時間帯に `Posts` に対する `VACUUM (ANALYZE)` を実行するようスケジュールしてください。排他ロックと追加のディスク容量を計画していない限り、`VACUUM FULL` は避けてください。利用可能であれば、`pg_repack` がロックの少ない代替手段になります。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15519,11 +15239,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout が {{.timeout}} 秒に設定されています。タイムアウトが長いと、暴走したクエリがその間ずっとロックを保持し、autovacuum、スキーマのマイグレーション、同じ行を待つ書き込み処理をブロックします。読み取りレプリカのない高負荷のデータベースでは、このリスクがさらに高まります。"
+    "translation": "`QueryTimeout` が {{.timeout}} 秒に設定されています。タイムアウトが長いと、暴走したクエリがその間ずっとロックを保持し、autovacuum、スキーマのマイグレーション、同じ行を待つ書き込み処理をブロックします。読み取りレプリカのない高負荷のデータベースでは、このリスクがさらに高まります。"
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "SqlSettings.QueryTimeout を30に下げてください。全体の上限を引き上げるのではなく、特定の遅いクエリは個別に調査してください。"
+    "translation": "`SqlSettings.QueryTimeout` を `30` に下げてください。全体の上限を引き上げるのではなく、特定の遅いクエリは個別に調査してください。"
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15531,7 +15251,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "DataSourceReplicas が設定されていますが、到達可能なレプリカがないため、読み取りはプライマリにフォールバックしています。"
+    "translation": "`DataSourceReplicas` が設定されていますが、到達可能なレプリカがないため、読み取りはプライマリにフォールバックしています。"
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15547,7 +15267,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "デバッグ中でない限り、SqlSettings.Trace を false に設定してください。"
+    "translation": "デバッグ中でない限り、`SqlSettings.Trace` を `false` に設定してください。"
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15555,11 +15275,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "ServiceSettings.EnableDeveloper が true のため、詳細なエラー情報がユーザーとクライアントに表示されます。この設定は開発専用です。"
+    "translation": "`ServiceSettings.EnableDeveloper` が true のため、詳細なエラー情報がユーザーとクライアントに表示されます。この設定は開発専用です。"
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "ServiceSettings.EnableDeveloper を false に設定してください。"
+    "translation": "`ServiceSettings.EnableDeveloper` を `false` に設定してください。"
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15567,7 +15287,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "サーバーは {{.os}} 上で動作しています。Mattermostが本番環境でサポートしているのはLinuxであり、その他のオペレーティングシステムは開発用途にのみ適しています。"
+    "translation": "サーバーは `{{.os}}` 上で動作しています。Mattermostが本番環境でサポートしているのはLinuxであり、その他のオペレーティングシステムは開発用途にのみ適しています。"
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15583,7 +15303,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "LiveIndexingBatchSize を10～20に引き上げ、実際の投稿頻度に応じてその範囲内で調整してください。"
+    "translation": "`LiveIndexingBatchSize` を10～20に引き上げ、実際の投稿頻度に応じてその範囲内で調整してください。"
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15591,11 +15311,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize は {{.size}} です。大きな _bulk リクエストは検索クラスターの http.max_content_length を超えて413エラーで失敗する可能性があり、再試行やインデックス作成の遅延の原因になります。"
+    "translation": "`LiveIndexingBatchSize` は `{{.size}}` です。大きな `_bulk` リクエストは検索クラスターの `http.max_content_length` を超えて413エラーで失敗する可能性があり、再試行やインデックス作成の遅延の原因になります。"
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "LiveIndexingBatchSize を10～20に下げるか、意図的に非常に大きなバッチを使用している場合は検索クラスターの http.max_content_length を引き上げてください。"
+    "translation": "`LiveIndexingBatchSize` を10～20に下げるか、意図的に非常に大きなバッチを使用している場合は検索クラスターの `http.max_content_length` を引き上げてください。"
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15603,11 +15323,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL は {{.host}} を指しており、各アプリケーションノードではノード自身に解決されます。ローカルに検索エンジンがないノードでは、インデックス作成や検索ができません。"
+    "translation": "`ConnectionURL` は `{{.host}}` を指しており、各アプリケーションノードではノード自身に解決されます。ローカルに検索エンジンがないノードでは、インデックス作成や検索ができません。"
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "ConnectionURL に、すべてのアプリケーションノードから到達できるホスト名またはサービスのDNS名を設定してください。"
+    "translation": "`ConnectionURL` に、すべてのアプリケーションノードから到達できるホスト名またはサービスのDNS名を設定してください。"
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15615,7 +15335,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "検索クラスターから analysis-icu プラグインが報告されていません。投稿のインデックステンプレートはICUトークナイザーとノーマライザーを使用しているため、このプラグインがないと投稿のインデックス作成に失敗する可能性があります。"
+    "translation": "検索クラスターから `analysis-icu` プラグインが報告されていません。投稿のインデックステンプレートはICUトークナイザーとノーマライザーを使用しているため、このプラグインがないと投稿のインデックス作成に失敗する可能性があります。"
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15623,7 +15343,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "すべての検索ノードに analysis-icu プラグインをインストールし (elasticsearch-plugin install analysis-icu または opensearch-plugin install analysis-icu)、ノードを再起動してください。このプラグインは多言語検索だけでなく、投稿のインデックス作成にも必要です。"
+    "translation": "すべての検索ノードに `analysis-icu` プラグインをインストールし (`elasticsearch-plugin install analysis-icu` または `opensearch-plugin install analysis-icu`)、ノードを再起動してください。このプラグインは多言語検索だけでなく、投稿のインデックス作成にも必要です。"
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15631,19 +15351,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "検索エンジンへの接続テストに失敗しました: {{.error}}"
+    "translation": "検索エンジンへの接続テストに失敗しました: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "検索エンジンへの接続テストに失敗し、データベース検索も無効になっているため、検索結果が返されません: {{.error}}"
+    "translation": "検索エンジンへの接続テストに失敗し、データベース検索も無効になっているため、検索結果が返されません: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "{{.nodes}} で検索エンジンへの接続テストに失敗しました。他のノードは接続できているため、これらのノードでは検索とインデックス作成が失敗する可能性があります。これらのノードのネットワーク、ファイアウォール、プロキシ、DNSの設定を確認してください。エラー: {{.error}}"
+    "translation": "{{.nodes}} で検索エンジンへの接続テストに失敗しました。他のノードは接続できているため、これらのノードでは検索とインデックス作成が失敗する可能性があります。これらのノードのネットワーク、ファイアウォール、プロキシ、DNSの設定を確認してください。エラー: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "ElasticsearchSettings.ConnectionURL への到達性、TLS、認証情報を確認してください。検索クラスターの状態を確認してください (GET /_cluster/health)。"
+    "translation": "`ElasticsearchSettings.ConnectionURL` への到達性、TLS、認証情報を確認してください。検索クラスターの状態を確認してください (`GET /_cluster/health`)。"
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15651,11 +15371,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "https接続で SkipTLSVerification が true になっているため、サーバーは検索エンジンの証明書を検証しません。信頼できる内部ネットワークでは許容されますが、それ以外の環境では中間者攻撃に対する保護がなくなります。"
+    "translation": "https接続で `SkipTLSVerification` が `true` になっているため、サーバーは検索エンジンの証明書を検証しません。信頼できる内部ネットワークでは許容されますが、それ以外の環境では中間者攻撃に対する保護がなくなります。"
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "検索エンドポイントへの経路が信頼できない場合は、証明書が検証されるようその CA をインストールし、SkipTLSVerification を false に設定してください。信頼できる内部ネットワークでは、この設定が意図的なものであることを確認してください。"
+    "translation": "検索エンドポイントへの経路が信頼できない場合は、証明書が検証されるようその CA をインストールし、`SkipTLSVerification` を `false` に設定してください。信頼できる内部ネットワークでは、この設定が意図的なものであることを確認してください。"
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15663,11 +15383,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}} は、サポートされているメジャーバージョン ({{.min}}～{{.max}}) より新しいバージョンです。このバージョンをサポートするリリースにMattermostをアップグレードするか、検索クラスターをサポートされているバージョンに戻してください。"
+    "translation": "{{.backend}} `{{.version}}` は、サポートされているメジャーバージョン ({{.min}}～{{.max}}) より新しいバージョンです。このバージョンをサポートするリリースにMattermostをアップグレードするか、検索クラスターをサポートされているバージョンに戻してください。"
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}} は、サポートされているメジャーバージョン ({{.min}}～{{.max}}) より古いバージョンです。検索クラスターをサポートされているバージョンにアップグレードしてください。"
+    "translation": "{{.backend}} `{{.version}}` は、サポートされているメジャーバージョン ({{.min}}～{{.max}}) より古いバージョンです。検索クラスターをサポートされているバージョンにアップグレードしてください。"
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15687,11 +15407,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout は {{.value}} 秒です。これはエクスポートがGlobal RelayのSMTPサーバーへの接続を待機する時間の上限であり、30秒未満では接続が遅い場合に配信が失敗します。"
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` は {{.value}} 秒です。これはエクスポートがGlobal RelayのSMTPサーバーへの接続を待機する時間の上限であり、30秒未満では接続が遅い場合に配信が失敗します。"
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout を30秒以上に引き上げてください。デフォルトは1800です。"
+    "translation": "`MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` を30秒以上に引き上げてください。デフォルトは `1800` です。"
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15699,11 +15419,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "FileSettings.Directory を含むボリュームの空き容量は {{.total_gib}} GiB 中 {{.available_gib}} GiB ({{.percent}}%) です。ボリュームがいっぱいになると、ファイルのアップロードやその他のファイル操作が失敗する可能性があります。"
+    "translation": "`FileSettings.Directory` を含むボリュームの空き容量は {{.total_gib}} GiB 中 {{.available_gib}} GiB ({{.percent}}%) です。ボリュームがいっぱいになると、ファイルのアップロードやその他のファイル操作が失敗する可能性があります。"
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "直ちにボリュームを拡張するか、ファイルシステムから無関係なデータを削除してください。FileSettings.Directory からMattermostが管理するファイルを手動で削除しないでください。少なくとも10%または10 GiBの空き容量を確保し、1 GiBを下回らないようにしてください。"
+    "translation": "直ちにボリュームを拡張するか、ファイルシステムから無関係なデータを削除してください。`FileSettings.Directory` からMattermostが管理するファイルを手動で削除しないでください。少なくとも10%または10 GiBの空き容量を確保し、1 GiBを下回らないようにしてください。"
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15711,11 +15431,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "FileSettings.Directory を含むボリュームの空き容量は {{.total_gib}} GiB 中 {{.available_gib}} GiB ({{.percent}}%) です。"
+    "translation": "`FileSettings.Directory` を含むボリュームの空き容量は {{.total_gib}} GiB 中 {{.available_gib}} GiB ({{.percent}}%) です。"
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "ボリュームを拡張するか、ファイルシステムから無関係なデータを削除してください。FileSettings.Directory からMattermostが管理するファイルを手動で削除しないでください。少なくとも10%または10 GiBの空き容量を確保し、1 GiBを下回らないようにしてください。"
+    "translation": "ボリュームを拡張するか、ファイルシステムから無関係なデータを削除してください。`FileSettings.Directory` からMattermostが管理するファイルを手動で削除しないでください。少なくとも10%または10 GiBの空き容量を確保し、1 GiBを下回らないようにしてください。"
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15723,11 +15443,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "ClusterSettings.Enable がオンの状態で FileSettings.DriverName が local になっており、FileSettings.Directory は {{.directory}} です。クラスターでは、このディレクトリはすべてのノードに同一の方法でマウントされた共有マウント (NFS、EFS、GlusterFS、CephFS) である必要があります。そうでない場合、あるノードにアップロードされたファイルは他のノードから参照できません。設定からはディレクトリが共有されているかどうかを判断できず、ノードが自身のローカルディスクに書き込んでいてもファイルストレージの接続テストに合格する場合があります。"
+    "translation": "`ClusterSettings.Enable` がオンの状態で `FileSettings.DriverName` が `local` になっており、`FileSettings.Directory` は `{{.directory}}` です。クラスターでは、このディレクトリはすべてのノードに同一の方法でマウントされた共有マウント (NFS、EFS、GlusterFS、CephFS) である必要があります。そうでない場合、あるノードにアップロードされたファイルは他のノードから参照できません。設定からはディレクトリが共有されているかどうかを判断できず、ノードが自身のローカルディスクに書き込んでいてもファイルストレージの接続テストに合格する場合があります。"
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "すべてのアプリケーションノードで、FileSettings.Directory のパスを指定して findmnt を実行してください。相対パスはMattermostの作業ディレクトリ (通常は /opt/mattermost) を基準に解決されます。すべてのノードで同じリモートソースが表示され、かつMattermostのユーザーがそこで読み書きできる必要があります。ディレクトリが共有マウントでない場合は、共有マウントに移動するか、FileSettings.DriverName を amazons3 に切り替えてください。"
+    "translation": "すべてのアプリケーションノードで、`FileSettings.Directory` のパスを指定して `findmnt` を実行してください。相対パスはMattermostの作業ディレクトリ (通常は `/opt/mattermost`) を基準に解決されます。すべてのノードで同じリモートソースが表示され、かつMattermostのユーザーがそこで読み書きできる必要があります。ディレクトリが共有マウントでない場合は、共有マウントに移動するか、`FileSettings.DriverName` を `amazons3` に切り替えてください。"
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15735,11 +15455,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket が空のため、ファイルのアップロードが失敗します。"
+    "translation": "`FileSettings.AmazonS3Bucket` が空のため、ファイルのアップロードが失敗します。"
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "リージョンおよびエンドポイントとあわせて、FileSettings.AmazonS3Bucket を設定してください。"
+    "translation": "リージョンおよびエンドポイントとあわせて、`FileSettings.AmazonS3Bucket` を設定してください。"
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15747,11 +15467,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL が false のため、サーバーとS3エンドポイントの間でファイルが暗号化されずに転送されます。"
+    "translation": "`FileSettings.AmazonS3SSL` が `false` のため、サーバーとS3エンドポイントの間でファイルが暗号化されずに転送されます。"
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "エンドポイントが平文のHTTPのみをサポートしている場合を除き、FileSettings.AmazonS3SSL を true に設定してください。"
+    "translation": "エンドポイントが平文のHTTPのみをサポートしている場合を除き、`FileSettings.AmazonS3SSL` を `true` に設定してください。"
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15759,15 +15479,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "サーバーがファイルストレージに接続できませんでした: {{.error}}。ファイルのアップロードとダウンロードが失敗する可能性があります。"
+    "translation": "サーバーがファイルストレージに接続できませんでした: `{{.error}}`。ファイルのアップロードとダウンロードが失敗する可能性があります。"
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "{{.nodes}} でファイルストレージへの接続テストに失敗しました。他のノードは接続できているため、これらのノードを経由するファイルのアップロードとダウンロードが失敗する可能性があります。これらのノードのネットワーク、ファイアウォール、プロキシ、DNSの設定を確認してください。ローカルストレージの場合は、共有ディレクトリがこれらのノードにマウントされていることも確認してください。エラー: {{.error}}"
+    "translation": "{{.nodes}} でファイルストレージへの接続テストに失敗しました。他のノードは接続できているため、これらのノードを経由するファイルのアップロードとダウンロードが失敗する可能性があります。これらのノードのネットワーク、ファイアウォール、プロキシ、DNSの設定を確認してください。ローカルストレージの場合は、共有ディレクトリがこれらのノードにマウントされていることも確認してください。エラー: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "ファイルストレージの設定を確認してから、システムコンソール > 環境 > ファイルストレージ で「接続をテストする」を実行してください。ローカルストレージの場合は、FileSettings.Directory が存在し、Mattermostのユーザーが書き込めることを確認してください。Amazon S3の場合は、バケット、エンドポイント、認証情報を確認してください。"
+    "translation": "ファイルストレージの設定を確認してから、システムコンソール > 環境 > ファイルストレージ で「接続をテストする」を実行してください。ローカルストレージの場合は、`FileSettings.Directory` が存在し、Mattermostのユーザーが書き込めることを確認してください。Amazon S3の場合は、バケット、エンドポイント、認証情報を確認してください。"
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15775,11 +15495,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "最後に完了した {{.job_type}} の実行 ({{.job_id}}) はエラーで終了しました: {{.error}}"
+    "translation": "最後に完了した `{{.job_type}}` の実行 (`{{.job_id}}`) はエラーで終了しました: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "最後に完了した {{.job_type}} の実行 ({{.job_id}}) は、エラーメッセージを記録せずにエラーで終了しました。"
+    "translation": "最後に完了した `{{.job_type}}` の実行 (`{{.job_id}}`) は、エラーメッセージを記録せずにエラーで終了しました。"
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15791,15 +15511,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "{{.job_type}} ジョブ {{.job_id}} は実行中ですが、{{.hours}} 時間アクティビティが記録されていません。通常、これはワーカーが実行途中で停止したか、スケジューラーが動かなくなっていることを意味します。"
+    "translation": "`{{.job_type}}` ジョブ `{{.job_id}}` は実行中ですが、{{.hours}} 時間アクティビティが記録されていません。通常、これはワーカーが実行途中で停止したか、スケジューラーが動かなくなっていることを意味します。"
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "{{.job_type}} ジョブ {{.job_id}} は実行中ですが、{{.days}} 日間アクティビティが記録されていません。通常、これはワーカーが実行途中で停止したか、スケジューラーが動かなくなっていることを意味します。"
+    "translation": "`{{.job_type}}` ジョブ `{{.job_id}}` は実行中ですが、{{.days}} 日間アクティビティが記録されていません。通常、これはワーカーが実行途中で停止したか、スケジューラーが動かなくなっていることを意味します。"
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "停止しているジョブを、システムコンソールの該当ページ、mmctl job cancel、またはAPIからキャンセルしてください。ジョブの最後のアクティビティ前後のサーバーログを確認してから、ジョブを再実行してください。"
+    "translation": "停止しているジョブを、システムコンソールの該当ページ、`mmctl job cancel`、またはAPIからキャンセルしてください。ジョブの最後のアクティビティ前後のサーバーログを確認してから、ジョブを再実行してください。"
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15807,11 +15527,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "{{.job_type}} ジョブ {{.job_id}} は、1時間以上進捗を報告しておらず、アクティビティも記録していません。通常、これはワーカーが最初のバッチの前に停止した、デッドロックした、またはデータベース接続を失ったことを意味します。"
+    "translation": "`{{.job_type}}` ジョブ `{{.job_id}}` は、1時間以上進捗を報告しておらず、アクティビティも記録していません。通常、これはワーカーが最初のバッチの前に停止した、デッドロックした、またはデータベース接続を失ったことを意味します。"
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "ジョブを、システムコンソールの該当ページ、mmctl job cancel、またはAPIからキャンセルしてください。ジョブの開始時刻以降のサーバーログでパニックや接続エラーを確認してから、ジョブを再実行してください。再発する場合は、ジョブが停止している間にメトリクスサーバーの /debug/pprof/goroutine からゴルーチンプロファイルを取得してください。"
+    "translation": "ジョブを、システムコンソールの該当ページ、`mmctl job cancel`、またはAPIからキャンセルしてください。ジョブの開始時刻以降のサーバーログでパニックや接続エラーを確認してから、ジョブを再実行してください。再発する場合は、ジョブが停止している間にメトリクスサーバーの `/debug/pprof/goroutine` からゴルーチンプロファイルを取得してください。"
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15819,11 +15539,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute は {{.attribute}} です。Mattermostはこの属性で各アカウントをディレクトリのエントリーに関連付けるため、ユーザーの電子メールアドレスが変わると (結婚、ブランド変更、部署異動など) 関連付けが切れ、ユーザーは既存のアカウントにアクセスできなくなります。"
+    "translation": "`IdAttribute` は `{{.attribute}}` です。Mattermostはこの属性で各アカウントをディレクトリのエントリーに関連付けるため、ユーザーの電子メールアドレスが変わると (結婚、ブランド変更、部署異動など) 関連付けが切れ、ユーザーは既存のアカウントにアクセスできなくなります。"
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "IdAttribute を objectGUID (AD) や entryUUID (OpenLDAP) などの変わらない属性に切り替えてから、mmctl ldap idmigrate で既存のアカウントを移行してください。"
+    "translation": "`IdAttribute` を `objectGUID` (AD) や `entryUUID` (OpenLDAP) などの変わらない属性に切り替えてから、`mmctl ldap idmigrate` で既存のアカウントを移行してください。"
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15831,11 +15551,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "ポート636では通常、暗黙的TLS (LDAPS) が想定されますが、ConnectionSecurity が None または STARTTLS になっています。この組み合わせは通常は設定ミスですが、TLSを終端するプロキシの背後では有効な場合があります。LDAPのログインと同期が成功していることを確認してください。"
+    "translation": "ポート636では通常、暗黙的TLS (LDAPS) が想定されますが、`ConnectionSecurity` が `None` または `STARTTLS` になっています。この組み合わせは通常は設定ミスですが、TLSを終端するプロキシの背後では有効な場合があります。LDAPのログインと同期が成功していることを確認してください。"
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "LDAPのログインまたは同期が失敗している場合は、ポート636に対して ConnectionSecurity を TLS に設定してください。正常に動作している場合は、変更は不要です。"
+    "translation": "LDAPのログインまたは同期が失敗している場合は、ポート636に対して `ConnectionSecurity` を `TLS` に設定してください。正常に動作している場合は、変更は不要です。"
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15847,7 +15567,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "LDAPのログインまたは同期が失敗している場合は、TLSにはポート636を使用するか、ポート389に対して ConnectionSecurity を STARTTLS に切り替えてください。正常に動作している場合は、変更は不要です。"
+    "translation": "LDAPのログインまたは同期が失敗している場合は、TLSにはポート636を使用するか、ポート389に対して `ConnectionSecurity` を `STARTTLS` に切り替えてください。正常に動作している場合は、変更は不要です。"
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15863,7 +15583,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "エラーの詳細を確認してから、LdapServer、LdapPort、ConnectionSecurity、バインド用の認証情報、およびMattermostサーバーからLDAPサーバーに到達できることを確認してください。AD/LDAPのページの「テスト接続」で再度確認してください。"
+    "translation": "エラーの詳細を確認してから、`LdapServer`、`LdapPort`、`ConnectionSecurity`、バインド用の認証情報、およびMattermostサーバーからLDAPサーバーに到達できることを確認してください。AD/LDAPのページの「テスト接続」で再度確認してください。"
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15871,11 +15591,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout は {{.timeout}} 秒です。タイムアウトが短すぎると、応答の遅いディレクトリでLDAPのログインや同期が不必要に失敗します。"
+    "translation": "`QueryTimeout` は {{.timeout}} 秒です。タイムアウトが短すぎると、応答の遅いディレクトリでLDAPのログインや同期が不必要に失敗します。"
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "LdapSettings.QueryTimeout を60秒 (デフォルト) に引き上げてください。"
+    "translation": "`LdapSettings.QueryTimeout` を60秒 (デフォルト) に引き上げてください。"
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15899,7 +15619,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "MattermostサーバーにLDAPサーバーのCAチェーンをインストールし、SkipCertificateVerification を false に設定してください。"
+    "translation": "MattermostサーバーにLDAPサーバーのCAチェーンをインストールし、`SkipCertificateVerification` を `false` に設定してください。"
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15907,7 +15627,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes は {{.interval_minutes}} で、最近のLDAP同期の実行時間は平均 {{.avg_run_seconds}} 秒と、間隔の {{.duty_pct}}% を占めています。短い間隔で長時間の実行が続くと、データベースの負荷が高い状態が続き、レプリカの遅延が増える可能性があります。"
+    "translation": "`SyncIntervalMinutes` は `{{.interval_minutes}}` で、最近のLDAP同期の実行時間は平均 {{.avg_run_seconds}} 秒と、間隔の {{.duty_pct}}% を占めています。短い間隔で長時間の実行が続くと、データベースの負荷が高い状態が続き、レプリカの遅延が増える可能性があります。"
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15915,7 +15635,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "LdapSettings.UserFilter と BaseDN を絞り込んでディレクトリの走査範囲を限定するか、SyncIntervalMinutes を長くしてください。同期の実行時間が間隔の25%未満になるようにしてください。"
+    "translation": "`LdapSettings.UserFilter` と `BaseDN` を絞り込んでディレクトリの走査範囲を限定するか、`SyncIntervalMinutes` を長くしてください。同期の実行時間が間隔の25%未満になるようにしてください。"
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15923,11 +15643,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "LDAP同期は BaseDN を起点にディレクトリを検索するため、これが空の場合、同期で更新すべきユーザーを見つけられません。"
+    "translation": "LDAP同期は `BaseDN` を起点にディレクトリを検索するため、これが空の場合、同期で更新すべきユーザーを見つけられません。"
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "LdapSettings.BaseDN に、同期したいディレクトリのルートを設定してください。"
+    "translation": "`LdapSettings.BaseDN` に、同期したいディレクトリのルートを設定してください。"
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -15967,11 +15687,11 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel は {{.level}} です。デバッグレベルのファイルログはログファイルを急速に肥大化させ、追加の詳細情報にはリクエストの内容が含まれる場合があります。トラブルシューティング中は問題ありませんが、本番環境の通常の設定としては適していません。"
+    "translation": "`LogSettings.FileLevel` は `{{.level}}` です。デバッグレベルのファイルログはログファイルを急速に肥大化させ、追加の詳細情報にはリクエストの内容が含まれる場合があります。トラブルシューティング中は問題ありませんが、本番環境の通常の設定としては適していません。"
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "トラブルシューティング中でない場合は、LogSettings.FileLevel を INFO に設定してログの量を減らしてください。"
+    "translation": "トラブルシューティング中でない場合は、`LogSettings.FileLevel` を `INFO` に設定してログの量を減らしてください。"
   },
   {
     "id": "health.rule.log_debug_prod.title",
@@ -15979,11 +15699,11 @@
   },
   {
     "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile が false のため、サーバーはログファイルを書き込みません。その場合、外部のコレクターが stdout や journald を収集していても、サポートパケットにはサーバーログが含まれず、Mattermostサポートとのトラブルシューティングに時間がかかります。"
+    "translation": "`LogSettings.EnableFile` が `false` のため、サーバーはログファイルを書き込みません。その場合、外部のコレクターが `stdout` や `journald` を収集していても、サポートパケットにはサーバーログが含まれず、Mattermostサポートとのトラブルシューティングに時間がかかります。"
   },
   {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "LogSettings.EnableFile を true に設定してください。この設定はコンソールへのログ出力と併用できるため、既存のログコレクターは引き続き動作します。"
+    "translation": "`LogSettings.EnableFile` を `true` に設定してください。この設定はコンソールへのログ出力と併用できるため、既存のログコレクターは引き続き動作します。"
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -15991,11 +15711,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging が true のため、失敗した内向きのウェブフックのリクエストがその内容とともにログに記録されます。内容にはメッセージのテキストが含まれる場合があります。"
+    "translation": "`LogSettings.EnableWebhookDebugging` が `true` のため、失敗した内向きのウェブフックのリクエストがその内容とともにログに記録されます。内容にはメッセージのテキストが含まれる場合があります。"
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "ウェブフックのトラブルシューティング中でない限り、LogSettings.EnableWebhookDebugging を false に設定してください。"
+    "translation": "ウェブフックのトラブルシューティング中でない限り、`LogSettings.EnableWebhookDebugging` を `false` に設定してください。"
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16003,11 +15723,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel が {{.limit}} のため、メンバーが数千人いるチャンネルでも @channel、@all、@here が機能します。そのようなチャンネルでチャンネル全体へのメンションを1回行うだけで数千件の通知が一斉に送信され、遅延の急増を引き起こします。"
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` が {{.limit}} のため、メンバーが数千人いるチャンネルでも `@channel`、`@all`、`@here` が機能します。そのようなチャンネルでチャンネル全体へのメンションを1回行うだけで数千件の通知が一斉に送信され、遅延の急増を引き起こします。"
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "TeamSettings.MaxNotificationsPerChannel を5000以下に下げてください (デフォルトは1000)。チャンネルのメンバー数がこの値に達すると @channel、@all、@here は無効になるため、先に大規模なチャンネルでこれらを使用しているチームに確認してください。"
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` を5000以下に下げてください (デフォルトは1000)。チャンネルのメンバー数がこの値に達すると `@channel`、`@all`、`@here` は無効になるため、先に大規模なチャンネルでこれらを使用しているチームに確認してください。"
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16019,7 +15739,7 @@
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "システムコンソールで「パフォーマンスモニタリング」をオンにし、プラグイン > プラグイン管理 で Metrics プラグインが有効になっていることを確認してください。このプラグインはサーバー上に15日分のメトリクスを保持するため、Prometheusは必要ありません。Prometheusを運用している場合は、メトリクスのリスナー (デフォルトはポート8067) を参照するよう設定してください。"
+    "translation": "システムコンソールで「パフォーマンスモニタリング」をオンにし、プラグイン > プラグイン管理 で Metrics プラグインが有効になっていることを確認してください。このプラグインはサーバー上に15日分のメトリクスを保持するため、Prometheusは必要ありません。Prometheusを運用している場合は、メトリクスのリスナー (デフォルトはポート `8067`) を参照するよう設定してください。"
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16067,7 +15787,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "オープンファイル数の上限を引き上げてください。Mattermostのsystemdユニットで LimitNOFILE を設定するか、コンテナの nofile ulimit を引き上げてから、サーバーを再起動してください。"
+    "translation": "オープンファイル数の上限を引き上げてください。Mattermostのsystemdユニットで `LimitNOFILE` を設定するか、コンテナの `nofile` ulimit を引き上げてから、サーバーを再起動してください。"
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16079,7 +15799,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "GOMEMLIMIT をコンテナのメモリ上限の約80～90%に設定し、Goヒープ外のメモリとプラグインのプロセスのための余裕を残してください。"
+    "translation": "`GOMEMLIMIT` をコンテナのメモリ上限の約80～90%に設定し、Goヒープ外のメモリとプラグインのプロセスのための余裕を残してください。"
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16087,11 +15807,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS は {{.go_max_procs}} で、コンテナのCPU上限 ({{.cpu_limit}} CPU) を上回っています。実行可能なスレッドが余分にあると、CPUのスロットリングが増加する可能性があります。"
+    "translation": "`GOMAXPROCS` は {{.go_max_procs}} で、コンテナのCPU上限 ({{.cpu_limit}} CPU) を上回っています。実行可能なスレッドが余分にあると、CPUのスロットリングが増加する可能性があります。"
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "GOMAXPROCS の設定を解除してGoランタイムがコンテナのCPU上限に合わせて値を決めるようにしてから、サーバーを再起動してください。"
+    "translation": "`GOMAXPROCS` の設定を解除してGoランタイムがコンテナのCPU上限に合わせて値を決めるようにしてから、サーバーを再起動してください。"
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16127,7 +15847,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "このノードでMattermostが動作していることを確認し、ログとCPUおよびメモリの使用量を確認したうえで、ゴシップのポート (ClusterSettings.GossipPort) で他のノードに到達できることを確認してください。"
+    "translation": "このノードでMattermostが動作していることを確認し、ログとCPUおよびメモリの使用量を確認したうえで、ゴシップのポート (`ClusterSettings.GossipPort`) で他のノードに到達できることを確認してください。"
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16155,11 +15875,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "電子メールアドレスの確認がオフのまま、オープンサーバーと電子メールアドレスでのアカウント作成が有効になっています。TeamSettings.RestrictCreationToDomains によってアカウント作成は一部のドメインに制限されていますが、Mattermostはアドレスが許可されたドメインで終わっているかどうかだけを確認し、本人がそのアドレスを所有しているかどうかは確認しません。このサーバーにアクセスできる人は誰でも許可されたドメインでアカウントを作成し、同僚になりすますことができます。オープンなアカウント作成を意図している場合は、この検出事項をミュートしてください。"
+    "translation": "電子メールアドレスの確認がオフのまま、オープンサーバーと電子メールアドレスでのアカウント作成が有効になっています。`TeamSettings.RestrictCreationToDomains` によってアカウント作成は一部のドメインに制限されていますが、Mattermostはアドレスが許可されたドメインで終わっているかどうかだけを確認し、本人がそのアドレスを所有しているかどうかは確認しません。このサーバーにアクセスできる人は誰でも許可されたドメインでアカウントを作成し、同僚になりすますことができます。オープンなアカウント作成を意図している場合は、この検出事項をミュートしてください。"
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "EmailSettings.RequireEmailVerification を true に設定してください。先にSMTPが動作することを確認してください。電子メールアドレスを一度も確認していない既存のユーザーは、次回のログイン時に確認が必要になります。オープンなアカウント作成を望まない場合は、TeamSettings.EnableOpenServer を false に設定してください。ユーザーはチームの招待リンクから引き続き参加できるため、電子メールアドレスの確認は引き続き推奨されます。アカウント作成を組織内に限定するには、TeamSettings.RestrictCreationToDomains を電子メールアドレスの確認とあわせて設定してください。確認がない場合、この制限は回避される可能性があります。"
+    "translation": "`EmailSettings.RequireEmailVerification` を `true` に設定してください。先にSMTPが動作することを確認してください。電子メールアドレスを一度も確認していない既存のユーザーは、次回のログイン時に確認が必要になります。オープンなアカウント作成を望まない場合は、`TeamSettings.EnableOpenServer` を `false` に設定してください。ユーザーはチームの招待リンクから引き続き参加できるため、電子メールアドレスの確認は引き続き推奨されます。アカウント作成を組織内に限定するには、`TeamSettings.RestrictCreationToDomains` を電子メールアドレスの確認とあわせて設定してください。確認がない場合、この制限は回避される可能性があります。"
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16167,11 +15887,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck が false のため、クラッシュしたプラグインは自動的に再起動されません。"
+    "translation": "`PluginSettings.EnableHealthCheck` が `false` のため、クラッシュしたプラグインは自動的に再起動されません。"
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "PluginSettings.EnableHealthCheck を true に設定してください。"
+    "translation": "`PluginSettings.EnableHealthCheck` を `true` に設定してください。"
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16191,11 +15911,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable が false のため、プラグインは実行されません。これは厳しく制限された環境には適していますが、意図しない設定であることも少なくありません。"
+    "translation": "`PluginSettings.Enable` が `false` のため、プラグインは実行されません。これは厳しく制限された環境には適していますが、意図しない設定であることも少なくありません。"
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "これが想定外の場合は、PluginSettings.Enable を true に設定してください。"
+    "translation": "これが想定外の場合は、`PluginSettings.Enable` を `true` に設定してください。"
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16203,11 +15923,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents が full に設定されているため、メッセージの本文と送信者がプッシュペイロードに含まれます。このペイロードは、プッシュプロキシ、およびAppleとGoogleのプッシュサービスを経由して送信されます。"
+    "translation": "`PushNotificationContents` が `full` に設定されているため、メッセージの本文と送信者がプッシュペイロードに含まれます。このペイロードは、プッシュプロキシ、およびAppleとGoogleのプッシュサービスを経由して送信されます。"
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "プッシュ通知のプライバシーを最大限に高めるには、EmailSettings.PushNotificationContents を id_loaded に設定してください。メッセージIDのみが送信され、モバイルアプリはサーバーからメッセージの内容を取得します。その場合、通知の受信時にモバイルデバイスがサーバーに到達できる必要があるため、VPNまたは内部ネットワーク経由でしか到達できないサーバーでは、通知にメッセージの内容を表示できません。full を意図的に選択している場合は、この検出事項をミュートしてください。"
+    "translation": "プッシュ通知のプライバシーを最大限に高めるには、`EmailSettings.PushNotificationContents` を `id_loaded` に設定してください。メッセージIDのみが送信され、モバイルアプリはサーバーからメッセージの内容を取得します。その場合、通知の受信時にモバイルデバイスがサーバーに到達できる必要があるため、VPNまたは内部ネットワーク経由でしか到達できないサーバーでは、通知にメッセージの内容を表示できません。`full` を意図的に選択している場合は、この検出事項をミュートしてください。"
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16215,15 +15935,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "プッシュ通知サーバーへの接続テストに失敗しました: {{.error}}。モバイルユーザーがプッシュ通知を受信できない可能性があります。"
+    "translation": "プッシュ通知サーバーへの接続テストに失敗しました: `{{.error}}`。モバイルユーザーがプッシュ通知を受信できない可能性があります。"
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "{{.nodes}} でプッシュ通知サーバーへの接続テストに失敗しました。他のノードは接続できています。これらのノードから送信されるプッシュ通知は失敗する可能性があります。これらのノードのネットワーク、ファイアウォール、プロキシ、DNSの設定を確認してください。エラー: {{.error}}"
+    "translation": "{{.nodes}} でプッシュ通知サーバーへの接続テストに失敗しました。他のノードは接続できています。これらのノードから送信されるプッシュ通知は失敗する可能性があります。これらのノードのネットワーク、ファイアウォール、プロキシ、DNSの設定を確認してください。エラー: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "PushNotificationServer、TLS証明書、プッシュプロキシの状態を確認してください。すべてのMattermostアプリケーションノードが設定されたホストにHTTPSで到達できることを確認してから、その /version エンドポイントを確認してください。"
+    "translation": "`PushNotificationServer`、TLS証明書、プッシュプロキシの状態を確認してください。すべてのMattermostアプリケーションノードが設定されたホストにHTTPSで到達できることを確認してから、その `/version` エンドポイントを確認してください。"
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16231,11 +15951,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com はMattermostのテスト用プッシュプロキシです。SLAはなく、スループットも限られており、本番環境での使用は想定されていません。ご利用のライセンスにはMattermost Hosted Push Notification Serviceが含まれているため、PushNotificationServer を https://global.push.mattermost.com に設定してください。"
+    "translation": "`push-test.mattermost.com` はMattermostのテスト用プッシュプロキシです。SLAはなく、スループットも限られており、本番環境での使用は想定されていません。ご利用のライセンスにはMattermost Hosted Push Notification Serviceが含まれているため、`PushNotificationServer` を `https://global.push.mattermost.com` に設定してください。"
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "登録ユーザーが {{.users}} 人いますが、RateLimitSettings.Enable が false です。レート制限は、大量のリクエストや、悪意のあるクライアントまたは誤動作しているクライアントからサーバーを保護します。これだけのユーザーに加えてウェブフックやBotの統合機能がある場合、設定を誤ったクライアントが1つあるだけでAPIが飽和する可能性があります。Mattermostは組み込みのレート制限機能を小規模な環境 (数百ユーザーまで) 向けとしているため、大規模な環境では、リクエストのスロットリングはロードバランサーやAPIゲートウェイで行う方が適している場合が多くあります。"
+    "translation": "登録ユーザーが {{.users}} 人いますが、`RateLimitSettings.Enable` が `false` です。レート制限は、大量のリクエストや、悪意のあるクライアントまたは誤動作しているクライアントからサーバーを保護します。これだけのユーザーに加えてウェブフックやBotの統合機能がある場合、設定を誤ったクライアントが1つあるだけでAPIが飽和する可能性があります。Mattermostは組み込みのレート制限機能を小規模な環境 (数百ユーザーまで) 向けとしているため、大規模な環境では、リクエストのスロットリングはロードバランサーやAPIゲートウェイで行う方が適している場合が多くあります。"
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16247,11 +15967,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize は {{.size}} ですが、登録ユーザーは {{.users}} 人です。レート制限機能が追跡するクライアントはこの数までです。上限に達すると、最も長く確認されていないクライアントが破棄され、そのクライアントのリクエスト割り当てはリセットされます。そのため、ストアが小さいとレート制限の効果が弱まります。"
+    "translation": "`RateLimitSettings.MemoryStoreSize` は {{.size}} ですが、登録ユーザーは {{.users}} 人です。レート制限機能が追跡するクライアントはこの数までです。上限に達すると、最も長く確認されていないクライアントが破棄され、そのクライアントのリクエスト割り当てはリセットされます。そのため、ストアが小さいとレート制限の効果が弱まります。"
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "RateLimitSettings.MemoryStoreSize を、少なくとも登録ユーザー数まで引き上げてください。"
+    "translation": "`RateLimitSettings.MemoryStoreSize` を、少なくとも登録ユーザー数まで引き上げてください。"
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16259,11 +15979,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds は {{.value}} です。データ保持ジョブは、データベースが通常のトラフィックを処理する時間を確保するため、削除バッチの間にこの時間だけ待機します。100ミリ秒未満では、大量の削除によってデータベースが遅くなり、すべてのユーザーに影響する可能性があります。"
+    "translation": "`TimeBetweenBatchesMilliseconds` は {{.value}} です。データ保持ジョブは、データベースが通常のトラフィックを処理する時間を確保するため、削除バッチの間にこの時間だけ待機します。100ミリ秒未満では、大量の削除によってデータベースが遅くなり、すべてのユーザーに影響する可能性があります。"
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "設定で DataRetentionSettings.TimeBetweenBatchesMilliseconds を100 (デフォルト) 以上に引き上げてください。"
+    "translation": "設定で `DataRetentionSettings.TimeBetweenBatchesMilliseconds` を `100` (デフォルト) 以上に引き上げてください。"
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16275,7 +15995,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "IdPがアサーションの暗号化をサポートしている場合は、SamlSettings.Encrypt を有効にし、サービスプロバイダーの秘密鍵と公開証明書を設定してください。"
+    "translation": "IdPがアサーションの暗号化をサポートしている場合は、`SamlSettings.Encrypt` を有効にし、サービスプロバイダーの秘密鍵と公開証明書を設定してください。"
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16283,11 +16003,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "IdAttribute が空であるか、電子メールアドレスの属性を指定しているため、MattermostはSAMLアカウントを電子メールアドレスで識別しています。IdPでユーザーの電子メールアドレスが変わると、既存のアカウントとの関連付けが切れます。"
+    "translation": "`IdAttribute` が空であるか、電子メールアドレスの属性を指定しているため、MattermostはSAMLアカウントを電子メールアドレスで識別しています。IdPでユーザーの電子メールアドレスが変わると、既存のアカウントとの関連付けが切れます。"
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "安定した識別子 (objectGUID や変更不可能なIDなど) を送信するようIdPを設定してから、SamlSettings.IdAttribute にその属性の名前を設定してください。既存のアカウントは自動的に新しい識別子に移行します。各ユーザーの次回のログイン時に、Mattermostが電子メールアドレスでアカウントを見つけ、新しいIDを保存します。"
+    "translation": "安定した識別子 (`objectGUID` や変更不可能なIDなど) を送信するようIdPを設定してから、`SamlSettings.IdAttribute` にその属性の名前を設定してください。既存のアカウントは自動的に新しい識別子に移行します。各ユーザーの次回のログイン時に、Mattermostが電子メールアドレスでアカウントを見つけ、新しいIDを保存します。"
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16295,11 +16015,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute は {{.attribute}} です。ユーザー名、uid、ユーザープリンシパル名は従業員の間で再利用されることが多く、その場合、後の人が前の人のMattermostアカウントを引き継いでしまいます。"
+    "translation": "`IdAttribute` は `{{.attribute}}` です。ユーザー名、uid、ユーザープリンシパル名は従業員の間で再利用されることが多く、その場合、後の人が前の人のMattermostアカウントを引き継いでしまいます。"
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "objectGUID (AD) や変更不可能なID (Microsoft Entra ID) など、再割り当てされない識別子を使用し、識別子の再利用に関するIdPのポリシーを確認してください。"
+    "translation": "`objectGUID` (AD) や変更不可能なID (Microsoft Entra ID) など、再割り当てされない識別子を使用し、識別子の再利用に関するIdPのポリシーを確認してください。"
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16315,7 +16035,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "エラーの詳細を確認してから、SAMLの設定でIdP証明書 (IdpCertificateFile) またはIdP URL (IdpURL) を修正してください。証明書の有効期限が切れている場合は、IdPの現在の署名証明書をアップロードしてください。"
+    "translation": "エラーの詳細を確認してから、SAMLの設定でIdP証明書 (`IdpCertificateFile`) またはIdP URL (`IdpURL`) を修正してください。証明書の有効期限が切れている場合は、IdPの現在の署名証明書をアップロードしてください。"
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16327,7 +16047,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "都合の良いときに、IdPと調整のうえで SamlSettings.SignatureAlgorithm を RSAwithSHA256 に設定してください。"
+    "translation": "都合の良いときに、IdPと調整のうえで `SamlSettings.SignatureAlgorithm` を `RSAwithSHA256` に設定してください。"
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16339,7 +16059,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "SamlSettings.Verify を true に設定し、AssertionConsumerServiceURL が設定されていることを確認してください。検証にはIdP証明書が正しく設定されている必要があるため、IdPと調整のうえで有効にし、ログインをテストしてください。"
+    "translation": "`SamlSettings.Verify` を `true` に設定し、`AssertionConsumerServiceURL` が設定されていることを確認してください。検証にはIdP証明書が正しく設定されている必要があるため、IdPと調整のうえで有効にし、ログインをテストしてください。"
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16347,7 +16067,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "ワークスペースには {{.posts}} 件の投稿があり、検索はデータベースに対して実行されています。投稿が2,500,000件を超える場合はElasticsearchが推奨され、5,000,000件を超える場合は必須です。"
+    "translation": "ワークスペースには約 {{.posts}} 件の投稿があり、検索はデータベースに対して実行されています。投稿が2,500,000件を超える場合はElasticsearchが推奨され、5,000,000件を超える場合は必須です。"
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16359,11 +16079,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "ワークスペースには {{.posts}} 件の投稿があり、検索はデータベースに対して実行されています。この規模では、検索の遅延、タイムアウト、データベースのCPU使用率の急上昇が予想されます。"
+    "translation": "ワークスペースには約 {{.posts}} 件の投稿があり、検索はデータベースに対して実行されています。この規模では、検索の遅延、タイムアウト、データベースのCPU使用率の急上昇が予想されます。"
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "ElasticsearchまたはOpenSearchを導入し、初回の完全なインデックス作成を実行してから、EnableIndexing、EnableSearching、EnableAutocomplete を有効にしてください。"
+    "translation": "ElasticsearchまたはOpenSearchを導入し、初回の完全なインデックス作成を実行してから、`EnableIndexing`、`EnableSearching`、`EnableAutocomplete` を有効にしてください。"
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16379,7 +16099,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "config.json で SqlSettings.DisableDatabaseSearch を false に設定してください (または MM_SQLSETTINGS_DISABLEDATABASESEARCH=false)。"
+    "translation": "`config.json` で `SqlSettings.DisableDatabaseSearch` を `false` に設定してください (または `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false`)。"
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16427,7 +16147,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "セキュリティポリシーで禁止されていない限り、ServiceSettings.ExtendSessionLengthWithActivity を有効にしてください。"
+    "translation": "セキュリティポリシーで禁止されていない限り、`ServiceSettings.ExtendSessionLengthWithActivity` を有効にしてください。"
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16439,7 +16159,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "{{.nodes}} では既定のSMTPアドレス localhost:10025 で応答するメールサーバーがないため、これらのノードが送信するパスワードのリセットや通知などのメールは配信されません。他のノードはこのアドレスでメールサーバーに接続できます。エラー: {{.error}}"
+    "translation": "{{.nodes}} では既定のSMTPアドレス `localhost:10025` で応答するメールサーバーがないため、これらのノードが送信するパスワードのリセットや通知などのメールは配信されません。他のノードはこのアドレスでメールサーバーに接続できます。エラー: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16451,11 +16171,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "SMTPサーバーへの接続テストに失敗しました: {{.error}}"
+    "translation": "SMTPサーバーへの接続テストに失敗しました: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "{{.nodes}} でSMTPサーバーへの接続テストに失敗しました。他のノードは接続できています。これらのノードのネットワーク、ファイアウォール、プロキシ、DNSの設定を確認してください。エラー: {{.error}}"
+    "translation": "{{.nodes}} でSMTPサーバーへの接続テストに失敗しました。他のノードは接続できています。これらのノードのネットワーク、ファイアウォール、プロキシ、DNSの設定を確認してください。エラー: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16467,11 +16187,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "ServiceSettings.EnableTesting が true のため、テストモードにより開発専用のテストコマンドとエンドポイントが公開されています。"
+    "translation": "`ServiceSettings.EnableTesting` が `true` のため、テストモードにより開発専用のテストコマンドとエンドポイントが公開されています。"
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "ServiceSettings.EnableTesting を false に設定してから、サーバーを再起動してください。一部のテストエンドポイントは再起動するまで削除されません。"
+    "translation": "`ServiceSettings.EnableTesting` を `false` に設定してから、サーバーを再起動してください。一部のテストエンドポイントは再起動するまで削除されません。"
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16479,11 +16199,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "ServiceSettings.EnableInsecureOutgoingConnections が true のため、サーバーは外向きのウェブフック、スラッシュコマンド、OAuthトークンの交換、リンクプレビュー、プラグインのダウンロードなどの外向きのHTTPS接続でTLS証明書を検証しません。ネットワーク経路上の誰もが、OAuthトークンを含むその通信を読み取ったり改ざんしたりできます。"
+    "translation": "`ServiceSettings.EnableInsecureOutgoingConnections` が `true` のため、サーバーは外向きのウェブフック、スラッシュコマンド、OAuthトークンの交換、リンクプレビュー、プラグインのダウンロードなどの外向きのHTTPS接続でTLS証明書を検証しません。ネットワーク経路上の誰もが、OAuthトークンを含むその通信を読み取ったり改ざんしたりできます。"
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "すべてのMattermostサーバーのシステムトラストストアに内部CA証明書を追加してから、ServiceSettings.EnableInsecureOutgoingConnections を false に設定してください。"
+    "translation": "すべてのMattermostサーバーのシステムトラストストアに内部CA証明書を追加してから、`ServiceSettings.EnableInsecureOutgoingConnections` を `false` に設定してください。"
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16499,7 +16219,7 @@
   },
   {
     "id": "health.rule.version.unknown.line",
-    "translation": "このバージョンは、このビルドのリリース表にありません。新しいサーバーのサポートパケットを評価するには、新しいバージョンのmmctlを使用してください。"
+    "translation": "このバージョンは、このビルドのリリース表にありません。新しいサーバーのサポートパケットを評価するには、新しいバージョンの `mmctl` を使用してください。"
   },
   {
     "id": "health.rule.version.unknown.version",
@@ -16507,7 +16227,7 @@
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "{{.version}} を実行中です。最新は {{.latest}} で、2リリース以上新しくなっています。"
+    "translation": "`{{.version}}` を実行中です。最新は `{{.latest}}` で、2リリース以上新しくなっています。"
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16519,7 +16239,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "{{.version}} を実行中です。最新は {{.latest}} です。"
+    "translation": "`{{.version}}` を実行中です。最新は `{{.latest}}` です。"
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16531,23 +16251,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "Mattermost {{.version}} を実行中です。このリリース系列のサポートは {{.eol_date}} に終了しました。このリリース系列にはセキュリティパッチが提供されません。"
+    "translation": "Mattermost `{{.version}}` を実行中です。このリリース系列のサポートは {{.eol_date}} に終了しました。このリリース系列にはセキュリティパッチが提供されません。"
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "Mattermost {{.version}} を実行中です。これはサポートが終了した古いリリース系列です。このリリース系列にはセキュリティパッチが提供されません。"
+    "translation": "Mattermost `{{.version}}` を実行中です。これはサポートが終了した古いリリース系列です。このリリース系列にはセキュリティパッチが提供されません。"
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "Mattermost {{.version}} を実行中です。これはサポートが終了した古いリリース系列です。このリリース系列にはセキュリティパッチが提供されません。サポートされている最新の延長サポートリリースは {{.target}} です。"
+    "translation": "Mattermost `{{.version}}` を実行中です。これはサポートが終了した古いリリース系列です。このリリース系列にはセキュリティパッチが提供されません。サポートされている最新の延長サポートリリースは `{{.target}}` です。"
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "Mattermost {{.version}} を実行中です。このリリース系列のサポートは {{.eol_date}} に終了しました。このリリース系列にはセキュリティパッチが提供されません。最新リリースにアップグレードしてください。"
+    "translation": "Mattermost `{{.version}}` を実行中です。このリリース系列のサポートは {{.eol_date}} に終了しました。このリリース系列にはセキュリティパッチが提供されません。最新リリースにアップグレードしてください。"
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "Mattermost {{.version}} を実行中です。このリリース系列のサポートは {{.eol_date}} に終了しました。このリリース系列にはセキュリティパッチが提供されません。サポートされている最新の延長サポートリリースは {{.target}} です。"
+    "translation": "Mattermost `{{.version}}` を実行中です。このリリース系列のサポートは {{.eol_date}} に終了しました。このリリース系列にはセキュリティパッチが提供されません。サポートされている最新の延長サポートリリースは `{{.target}}` です。"
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16559,7 +16279,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "延長サポートリリース {{.esr}} の {{.version}} を実行中です。セキュリティパッチを引き続き受け取るには、{{.eol_date}} より前にアップグレードを計画してください。"
+    "translation": "延長サポートリリース `{{.esr}}` の `{{.version}}` を実行中です。セキュリティパッチを引き続き受け取るには、{{.eol_date}} より前にアップグレードを計画してください。"
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16656,5 +16376,251 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "不正なファイル作成者です。"
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "このオプションはチャンネルに適用されているため、削除できません。"
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "テストメールを送信できませんでした: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "other": "Botアカウント @{{.BotUsername}} のパーソナルアクセストークン \"{{.Description}}\" は、{{.Days}}日以内に有効期限が切れます。使用できなくなる前に、**統合機能 > Botアカウント** を開いて再生成してください。"
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "other": "パーソナルアクセストークン \"{{.Description}}\" は{{.Days}}日以内に期限切れになります。使用できなくなる前に、**プロフィール > セキュリティ** を開いて再生成してください。"
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "カーソルでは、ページの続きの起点となるオプションを、その識別子と作成日時の両方で指定する必要があります。"
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "フィールド {{.FieldId}} は削除されています。"
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "other": "フィールドのオプションが{{.Count}}個になりますが、1つのフィールドに設定できるオプションは最大{{.Max}}個です。"
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "使用中のプロパティフィールドのオプションを特定できませんでした。"
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "インデックス {{.Index}} のオプションはオプション \"{{.OptionId}}\" を指定していますが、これは既にリストに含まれています。"
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "インデックス {{.Index}} のオプションはオプション \"{{.OptionId}}\" を指定していますが、その配下にはまだオプション \"{{.ChildId}}\" があります。そのオプションも削除するか、先に移動してください。"
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "インデックス {{.Index}} のオプションにはID \"{{.OptionId}}\" が指定されていますが、オプションのIDは作成時に割り当てられます。"
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "インデックス {{.Index}} のオプションはオプション \"{{.OptionId}}\" を指定していますが、これはフィールド {{.FieldId}} がフィールド {{.SourceFieldId}} から継承しているものです。継承元のフィールドで変更してください。"
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "インデックス {{.Index}} のオプションはオプション \"{{.OptionId}}\" を指定していますが、これはフィールド {{.FieldId}} がフィールド {{.SourceFieldId}} から継承しているものです。継承元のフィールドで削除してください。"
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "インデックス {{.Index}} のオプションの名前は \"{{.Name}}\" ですが、フィールド {{.FieldId}} には既にその名前のオプションがあります。"
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "インデックス {{.Index}} のオプションはどのオプションも指定していません。"
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "インデックス {{.Index}} の項目はオプションではありません。"
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "インデックス {{.Index}} のオプションはオプション \"{{.OptionId}}\" を指定していますが、フィールド {{.FieldId}} にはそのオプションがありません。"
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "インデックス {{.Index}} のオプション \"{{.Name}}\" は \"{{.ParentName}}\" の配下に置かれていますが、これはフィールド {{.FieldId}} がフィールド {{.SourceFieldId}} から継承しているものです。オプションは、同じフィールドのオプションの配下にのみ置くことができます。"
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "インデックス {{.Index}} のオプション \"{{.Name}}\" は \"{{.ParentName}}\" の配下に置かれていますが、フィールド {{.FieldId}} にはその名前のオプションがありません。"
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "インデックス {{.Index}} のオプション \"{{.Name}}\" は自分自身の配下に置かれています。"
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "インデックス {{.Index}} のオプションには親が指定されていますが、{{.Type}} フィールドのオプションは階層を構成しません。"
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "インデックス {{.Index}} のオプションはオプション \"{{.OptionId}}\" の名前を \"{{.Name}}\" に変更しようとしていますが、フィールド {{.FieldId}} には既にその名前のオプションがあります。"
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "オプションリストにオプション \"{{.OptionId}}\" が含まれていませんが、その配下にはまだオプション \"{{.ChildId}}\" があります。そのオプションもリストから除外するか、先に移動してください。"
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "フィールド {{.SourceFieldId}} にリンクするフィールドは、そのフィールドからオプションリストを取得するため、独自のオプションリストを指定して作成することはできません。"
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "フィールド {{.FieldId}} はリンク先のテンプレートのオプション階層を使用するため、独自のオプションを持つことはできません。代わりにフィールド {{.SourceFieldId}} で変更してください。"
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "テンプレート {{.SourceFieldId}} にリンクするフィールドは、そのテンプレートからオプションリストを取得するため、独自のオプションリストを指定して作成することはできません。"
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "フィールド {{.FieldId}} には既に \"{{.Name}}\" という名前のローカルオプションがあり、そのフィールドはこのフィールドのオプションも使用しているため、そのフィールドでは同じ名前が2つのオプションを指すことになります。"
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "リクエストでオプションが指定されていません。"
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "フィールド {{.FieldId}} は個別に指定可能なオプションの導入以前に作成されたため、そのオプションリストはフィールドの一部になっています。"
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "フィールドのオプションは、ストアから読み込んだフィールドを通じてのみ変更できます。"
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "オプションのページを要求するには、正のページサイズを指定する必要があります。"
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "other": "リクエストでは{{.Count}}個のオプションが要求されていますが、1ページの上限は{{.Max}}個です。"
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "ランク付きフィールドのオプションには順序があり、その順序はフィールドのオプションリストとして書き込むことで設定されます。"
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "other": "リクエストでは{{.Count}}個のオプションが指定されていますが、1回の呼び出しで指定できるのは最大{{.Max}}個です。"
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "タイプ {{.Type}} のフィールドにはオプションがありません。"
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "チャンネル作成者はこの属性を設定できないため、必須にすることはできません。"
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "更新できません: 必須のチャンネル属性 \"{{.DependentName}}\" がこの属性にリンクしており、このマスキングではチャンネル作成者がその属性を設定できなくなります。先にその属性を任意にしてください。"
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "サーバーはこのチェックに必要な診断情報の収集を試みましたが、失敗しました。詳細に表示されるエラーに、権限の不足や読み取れないパスなどの原因が示されています。その時点のサーバーログを確認してください。エラーがこのサーバー上の原因を示していない場合は、ログを添えて報告してください。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "次のノードは、クラスターの大多数とは異なる設定で実行されています: {{.nodes}}。異なる設定項目 ({{.count}}): {{.settings}}。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "ノードが異なるビルドを実行しています。設定の差異は、すべてのノードのビルドが一致した時点でチェックされます。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "ノードの設定が分かれており、他より多く使われている設定がないため、どのノードが異なるのかを特定できません。同じ設定のノードはグループにまとめて表示されます: {{.groups}}。異なる設定項目 ({{.count}}): {{.settings}}。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}` は、最も一般的な設定を共有する {{.majority}} 個のノードとは異なる設定で実行されています。異なる設定項目 ({{.count}}): {{.settings}}。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "表示されたノードの `config.json` と `MM_*` 環境変数による上書きについて、一覧の設定を比較して一致させてから、すべてのノードで設定を再読み込みしてください。パスワードなどのシークレット値は比較されません。また、`JobSettings.RunJobs` や `ClusterSettings.AdvertiseAddress` など、ノードごとに意図的に異なる値を設定する項目は無視されます。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "クラスターノードが異なる設定で実行されています"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` が true ですが `ClusterSettings.ClusterName` が空のため、サーバーは高可用モードを開始せず、各ノードが単独で実行されます。"
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "すべてのアプリケーションノードで `ClusterSettings.ClusterName` に同じ値を設定してから、ノードを再起動してください。"
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "高可用モードが有効ですが、ClusterSettings.ClusterName が空です"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` が true ですが、現在のライセンスには高可用モードが含まれていないため、サーバーは高可用モードを開始せず、各ノードが単独で実行されます。"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "`mmctl config set ClusterSettings.Enable false` などを使って `ClusterSettings.Enable` を `false` に設定し、Mattermostを単一のアプリケーションノードで実行してください。このライセンスでは、システムコンソールに高可用のページは表示されません。高可用モードで運用する場合は、高可用モードを含むライセンスにアップグレードしてください。"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "高可用モードが有効ですが、ライセンスに含まれていません"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` が有効ですが、サーバーは検索クラスター上にCJK解析プラグイン (`analysis-nori`、`analysis-kuromoji`、`analysis-smartcn`) を1つも検出できなかったため、CJKアナライザーなしで投稿のインデックステンプレートを作成しました。韓国語、日本語、中国語の検索は、この設定がオフの場合と変わりません。サーバーがプラグイン一覧を読み取れなかった場合も、同じように表示されます。"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "サーバーが検索クラスターのバージョンを読み取れなかったため、プラグイン一覧は収集されませんでした。"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "すべての検索ノードに `analysis-nori`、`analysis-kuromoji`、`analysis-smartcn` のうち1つ以上をインストールし、それらのノードを再起動してください。プラグインが既にインストールされている場合は、Mattermostの検索ユーザーがプラグインを一覧表示できること (`GET _cat/plugins`) を確認してください。その後、すべてのMattermostサーバーを再起動して、各サーバーがプラグイン一覧を再読み込みし、CJKアナライザーを含む投稿のインデックステンプレートを書き込むようにしてから、投稿のインデックスを再構築して既存のインデックスにCJKサブフィールドを追加してください。または、`EnableCJKAnalyzers` をオフにしてください。"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "CJK解析プラグインがないままCJKアナライザーが有効になっています"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Mattermostのサーバープロセスが root として実行されており、そのプロセスが起動するプラグインも root として実行されています。サーバーまたはいずれかのプラグインに欠陥があると、攻撃者がホストを完全に制御できてしまいます。"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Mattermostのサービスは、Mattermostのディレクトリを所有する root 以外の専用ユーザーとして実行してください (例: systemdユニットで `User=mattermost` を指定)。ポート `80` または `443` にバインドするためだけに root が必要だった場合は、systemdユニットに `AmbientCapabilities=CAP_NET_BIND_SERVICE` を追加するか `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` を実行してください。または、Mattermostの前段にリバースプロキシを配置し、Mattermostを `8065` などの大きい番号のポートにバインドしてください。公式のDockerイメージはユーザーID 2000で実行されるため、コンテナ内で root として実行されている場合は、ユーザーが上書きされています。RootlessモードのDockerやユーザー名前空間を使用している場合、コンテナ内の root はホスト上では特権のないユーザーであるため、この検出事項をミュートできます。"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "サーバーが root として実行されています"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "表示名は {{.MaxLength}} 文字以内にしてください。"
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "DefaultMessageEditor の設定は markdown または rich_text のいずれかである必要があります。"
   }
 ]

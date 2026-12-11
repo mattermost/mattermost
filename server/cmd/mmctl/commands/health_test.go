@@ -709,10 +709,10 @@ Data collected: `+evaluatedAt+`
 
 Critical
   [Notifications] PushNotificationServer does not use https://
-      PushNotificationServer http://push.example.com uses http://, so push notifications are sent in cleartext.
-      → Prefix PushNotificationServer with https:// and verify reachability from the app node.
+      `+"`"+`PushNotificationServer`+"`"+` `+"`"+`http://push.example.com`+"`"+` uses `+"`"+`http://`+"`"+`, so push notifications are sent in cleartext.
+      → Prefix `+"`"+`PushNotificationServer`+"`"+` with `+"`"+`https://`+"`"+` and verify reachability from the app node.
   [Updates] Mattermost version is past end-of-life
-      Running Mattermost 11.0.4. Support for this release line ended on 2026-01-15. No security patches ship for this release line. Upgrade to the latest release.
+      Running Mattermost `+"`"+`11.0.4`+"`"+`. Support for this release line ended on 2026-01-15. No security patches ship for this release line. Upgrade to the latest release.
       → Plan a staged upgrade to a supported Extended Support Release or the latest release. Supported versions are listed at https://docs.mattermost.com/product-overview/mattermost-server-releases.html.
 
 Couldn't run
@@ -720,10 +720,12 @@ Couldn't run
       This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host memory is running low on mm.example.com (Warning)
       This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
+  Server runs as root on mm.example.com (Warning)
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host load is high on mm.example.com (Info)
       This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
 
-2 critical, 3 couldn't run`, s.printedHealthFindings())
+2 critical, 4 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output localizes a full filestore disk finding", func() {
@@ -736,8 +738,8 @@ Couldn't run
 		output := s.printedHealthFindings()
 		s.Contains(output, "\n  [Platform] File storage disk is nearly full on mm.example.com\n")
 		s.Contains(output, "\n\n3 critical, ")
-		s.Contains(output, "The volume containing FileSettings.Directory has 4.0 GiB (4.00%) available of 100.0 GiB. File uploads and other file operations can fail when the volume fills.")
-		s.Contains(output, "Immediately expand the volume or remove unrelated data from its filesystem; do not manually delete files managed by Mattermost from FileSettings.Directory. Keep at least 10% or 10 GiB available, and never less than 1 GiB.")
+		s.Contains(output, "The volume containing `FileSettings.Directory` has 4.0 GiB (4.00%) available of 100.0 GiB. File uploads and other file operations can fail when the volume fills.")
+		s.Contains(output, "Immediately expand the volume or remove unrelated data from its filesystem; do not manually delete files managed by Mattermost from `FileSettings.Directory`. Keep at least 10% or 10 GiB available, and never less than 1 GiB.")
 	})
 
 	s.Run("plain output localizes a low filestore disk finding", func() {
@@ -749,8 +751,8 @@ Couldn't run
 
 		output := s.printedHealthFindings()
 		s.Contains(output, "Warning\n  [Platform] File storage disk space is low on mm.example.com")
-		s.Contains(output, "The volume containing FileSettings.Directory has 9.0 GiB (9.00%) available of 100.0 GiB.")
-		s.Contains(output, "Expand the volume or remove unrelated data from its filesystem; do not manually delete files managed by Mattermost from FileSettings.Directory. Keep at least 10% or 10 GiB available, and never less than 1 GiB.")
+		s.Contains(output, "The volume containing `FileSettings.Directory` has 9.0 GiB (9.00%) available of 100.0 GiB.")
+		s.Contains(output, "Expand the volume or remove unrelated data from its filesystem; do not manually delete files managed by Mattermost from `FileSettings.Directory`. Keep at least 10% or 10 GiB available, and never less than 1 GiB.")
 	})
 
 	s.Run("an old packet is not reported as stopped evaluation", func() {
@@ -793,7 +795,7 @@ Couldn't run
 		s.Require().True(ok)
 		s.Equal(int64(healthTestPacketGeneratedAt), list.EvaluatedAt)
 		findings := list.Findings
-		s.Require().Len(findings, 5)
+		s.Require().Len(findings, 6)
 		codes := make([]string, 0, len(findings))
 		for _, finding := range findings {
 			codes = append(codes, finding.Code)
@@ -803,6 +805,7 @@ Couldn't run
 			"PUSH_BAD_SCHEME",
 			"NODE_HOST_MEMORY_LOW",
 			"NODE_GOMAXPROCS_ABOVE_CPU_LIMIT",
+			"PROCESS_RUNS_AS_ROOT",
 			"NODE_HOST_LOAD_HIGH",
 		}, codes)
 
@@ -828,7 +831,7 @@ Couldn't run
 		behind := healthTestFinding(findings, "VERSION_BEHIND")
 		s.Require().NotNil(behind)
 		s.Equal("firing", behind.State)
-		s.Equal("Running "+running+". Latest is "+latest+", two or more releases newer.", behind.Message)
+		s.Equal("Running `"+running+"`. Latest is `"+latest+"`, two or more releases newer.", behind.Message)
 	})
 
 	requireVersionBehindUnknown := func(findings []*model.HealthFinding) {
@@ -933,8 +936,8 @@ Couldn't run
 		s.Require().NotEqual(-1, index)
 		finding := list.Findings[index]
 		s.Equal("Posts table has many dead tuples", finding.Title)
-		s.Equal("The Posts table has 200001 estimated dead tuples (40.0% of an estimated 500000 rows), and its most recent vacuum was 15 days ago at 2026-09-10T10:00:00Z. Autovacuum does not appear to be keeping up with this table. Table and index bloat can degrade query performance and increase disk use.", finding.Message)
-		s.Contains(finding.Remediation, "verify autovacuum is enabled")
+		s.Equal("The `Posts` table has 200001 estimated dead tuples (40.0% of an estimated 500000 rows), and its most recent vacuum was 15 days ago at 2026-09-10T10:00:00Z. Autovacuum does not appear to be keeping up with this table. Table and index bloat can degrade query performance and increase disk use.", finding.Message)
+		s.Contains(finding.Remediation, "verify `autovacuum` is enabled")
 	})
 
 	s.Run("renders a Posts dead tuples finding after a recent vacuum", func() {
@@ -967,7 +970,7 @@ Couldn't run
 		})
 		s.Require().NotEqual(-1, index)
 		finding := list.Findings[index]
-		s.Equal("The Posts table has 200001 estimated dead tuples (40.0% of an estimated 500000 rows), even though it was last vacuumed at 2026-09-25T09:00:00Z. Vacuum is running but most likely cannot remove them because something is holding back cleanup, such as a long-running or idle-in-transaction session, an inactive replication slot, or an abandoned prepared transaction. Table and index bloat can degrade query performance and increase disk use.", finding.Message)
+		s.Equal("The `Posts` table has 200001 estimated dead tuples (40.0% of an estimated 500000 rows), even though it was last vacuumed at 2026-09-25T09:00:00Z. Vacuum is running but most likely cannot remove them because something is holding back cleanup, such as a long-running or idle-in-transaction session, an inactive replication slot, or an abandoned prepared transaction. Table and index bloat can degrade query performance and increase disk use.", finding.Message)
 		s.Contains(finding.Remediation, "pg_replication_slots")
 	})
 

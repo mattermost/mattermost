@@ -105,7 +105,7 @@ func TestRunHealthCheckGating(t *testing.T) {
 	})
 
 	t.Run("license below Professional fails and writes nothing", func(t *testing.T) {
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+		th.App.Srv().SetLicense(model.NewTestLicense())
 
 		require.Error(t, th.App.runHealthCheck(th.Context, svc))
 		assert.Empty(t, listHealthFindings(t, th))

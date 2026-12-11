@@ -27,6 +27,7 @@ export class SiteHealthFinding {
 
     // Expanded detail
     readonly remediationHeading: Locator;
+    readonly remediation: Locator;
     readonly openSettingLink: Locator;
     readonly docsLink: Locator;
     readonly goToSettingButton: Locator;
@@ -43,6 +44,7 @@ export class SiteHealthFinding {
         this.unmuteButton = container.getByRole('button', {name: 'Unmute', exact: true});
 
         this.remediationHeading = container.getByRole('heading', {name: 'How to fix it'});
+        this.remediation = this.remediationHeading.locator('xpath=following-sibling::p[1]');
         this.openSettingLink = container.getByRole('link', {name: 'Open this setting in the System Console'});
         this.docsLink = container.getByRole('link', {name: 'Read the documentation'});
         this.goToSettingButton = container.getByRole('button', {name: 'Go to setting'});

@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 // Each test changes a branch, and checks what check_changes.mjs says about it:
-// first a finished translation run, then a hand edit on master.
+// a finished translation run, a hand edit on a translations/* branch, and a
+// branch outside a translation run, such as master.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -78,12 +79,12 @@ describe('check_changes.mjs', () => {
             assert.match(r.stderr, /app\.title changed, but it is not in this locale's worklist/);
         });
 
-        test('rejects a carried rename with a different translation', () => {
+        test('holds a carried rename with a different translation to the rules for new work', () => {
             const r = editJSON('webapp/channels/src/i18n/de.json', (b) => {
-                b['app.remove_member'] = 'Mitglied rauswerfen';
+                b['app.remove_member'] = 'Mitglied {name} entfernen';
             });
             assert.equal(r.status, 1);
-            assert.match(r.stderr, /app\.remove_member is a rename of app\.old/);
+            assert.match(r.stderr, /de\.json: app\.remove_member: /);
         });
 
         test('rejects removing a key en.json still has', () => {
@@ -158,8 +159,8 @@ describe('check_changes.mjs', () => {
         });
     });
 
-    describe('a hand edit', () => {
-        before(() => repo.git('checkout', '-q', 'master'));
+    describe('a hand edit on a translations/* branch', () => {
+        before(() => repo.git('checkout', '-q', '-b', 'translations/fix', 'master'));
         after(() => repo.git('checkout', '-q', 'translations/test'));
 
         test('passes a correct fix without warnings, and does not treat it as a run', () => {
@@ -169,25 +170,6 @@ describe('check_changes.mjs', () => {
             assert.equal(r.status, 0, r.stdout + r.stderr);
             assert.doesNotMatch(r.stdout, /^warning:|translation run/m);
             assert.match(r.stdout, /1 catalog entries changed .*: 0 error\(s\), 0 warning\(s\)/);
-        });
-
-        test('fails a key added to en.json with no description', () => {
-            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
-                b['app.added'] = {defaultMessage: 'Export', description: ''};
-            });
-            assert.equal(r.status, 1);
-            assert.match(r.stderr, /en\.json: app\.added: added with no description/);
-
-            const s = editJSON('server/i18n/en.json', (b) => {
-                b.push({id: 'api.added', translation: 'Export failed', description: ' '});
-            });
-            assert.equal(s.status, 1);
-            assert.match(s.stderr, /server\/i18n\/en\.json: api\.added: added with no description/);
-
-            const ok = editJSON('webapp/channels/src/i18n/en.json', (b) => {
-                b['app.added'] = {defaultMessage: 'Export', description: 'Button that exports the channel to a file'};
-            });
-            assert.equal(ok.status, 0, ok.stdout + ok.stderr);
         });
 
         test('fails a fix that breaks a rule, and warns about a likely mistake', () => {
@@ -202,6 +184,136 @@ describe('check_changes.mjs', () => {
             });
             assert.equal(w.status, 0);
             assert.match(w.stdout, /warning: .*app\.title: identical to the English/);
+        });
+
+        test('warns about a path through the UI that does not use the label it names', () => {
+            const rel = 'webapp/channels/src/i18n/en.json';
+            const original = repo.read(rel);
+            const en = JSON.parse(original);
+            en['app.hello'].defaultMessage = 'Read it in Channel settings > Mail.';
+            repo.write(rel, json(en));
+            try {
+                const wrong = editJSON('webapp/channels/src/i18n/ru.json', (b) => {
+                    b['app.hello'] = 'Прочитайте в Параметрах канала > Почта.';
+                });
+                assert.equal(wrong.status, 0, wrong.stderr);
+                assert.match(wrong.stdout, /warning: .*ru\.json: app\.hello: the path step "Channel settings" uses none of this locale's labels for it: "Настройки канала" \(app\.title\)/);
+
+                const right = editJSON('webapp/channels/src/i18n/ru.json', (b) => {
+                    b['app.hello'] = 'Прочитайте в Настройках канала > Почта.';
+                });
+                assert.doesNotMatch(right.stdout, /path step/);
+            } finally {
+                repo.write(rel, original);
+            }
+        });
+    });
+
+    describe('outside a translation run', () => {
+        before(() => repo.git('checkout', '-q', 'master'));
+        after(() => repo.git('checkout', '-q', 'translations/test'));
+
+        test('fails any change to a non-English catalog', () => {
+            const r = editJSON('webapp/channels/src/i18n/ru.json', (b) => {
+                b['app.title'] = 'Параметры канала';
+            });
+            assert.equal(r.status, 1, r.stdout + r.stderr);
+            assert.match(r.stderr, /webapp\/channels\/src\/i18n\/ru\.json: changed outside a translation run/);
+            assert.match(r.stdout, /outside a translation run, so only en\.json is checked/);
+        });
+
+        test('fails removing a key en.json dropped, in either surface', () => {
+            const w = editJSON('webapp/channels/src/i18n/de.json', (b) => {
+                delete b['app.gone'];
+            });
+            assert.equal(w.status, 1);
+            assert.match(w.stderr, /de\.json: changed outside a translation run.*even to remove keys en\.json dropped/);
+
+            const s = editJSON('server/i18n/de.json', (b) => b.pop());
+            assert.equal(s.status, 1);
+            assert.match(s.stderr, /server\/i18n\/de\.json: changed outside a translation run/);
+        });
+
+        test('fails renaming a catalog away', () => {
+            repo.git('mv', 'server/i18n/de.json', 'server/i18n/de.json.bak');
+            try {
+                const r = check();
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /server\/i18n\/de\.json: changed outside a translation run/);
+            } finally {
+                repo.git('mv', 'server/i18n/de.json.bak', 'server/i18n/de.json');
+            }
+        });
+
+        test('fails adding a catalog', () => {
+            repo.write('server/i18n/fr.json', '[]\n');
+            repo.git('add', 'server/i18n/fr.json');
+            try {
+                const r = check();
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /server\/i18n\/fr\.json: changed outside a translation run/);
+            } finally {
+                repo.git('rm', '-q', '-f', 'server/i18n/fr.json');
+            }
+        });
+
+        test('fails moving the baseline', () => {
+            const r = editJSON('i18n/baseline.json', (b) => {
+                b.webapp.de = base;
+            });
+            assert.equal(r.status, 1);
+            assert.match(r.stderr, /i18n\/baseline\.json: changed outside a translation run/);
+        });
+
+        test('passes a change to en.json that leaves the translations behind', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.count'].defaultMessage = '{total, number} {total, plural, one {channel} other {channels}}';
+                delete b['app.title'];
+                b['app.added'] = {defaultMessage: 'Export', description: 'Button that exports the channel to a file'};
+            });
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+        });
+
+        test('fails a key added to en.json with no description', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.added'] = {defaultMessage: 'Export', description: ''};
+            });
+            assert.equal(r.status, 1);
+            assert.match(r.stderr, /en\.json: app\.added: added with no description/);
+
+            const s = editJSON('server/i18n/en.json', (b) => {
+                b.push({id: 'api.added', translation: 'Export failed', description: ' '});
+            });
+            assert.equal(s.status, 1);
+            assert.match(s.stderr, /server\/i18n\/en\.json: api\.added: added with no description/);
+        });
+
+        test('goes by I18N_TRANSLATION_RUN over the branch name', () => {
+            const edit = (env) => {
+                const rel = 'webapp/channels/src/i18n/ru.json';
+                const original = repo.read(rel);
+                repo.write(rel, json({...JSON.parse(original), 'app.title': 'Параметры канала'}));
+                try {
+                    return repo.runWith(env, 'check_changes.mjs', '--base', base);
+                } finally {
+                    repo.write(rel, original);
+                }
+            };
+            const run = edit({I18N_TRANSLATION_RUN: 'true'});
+            assert.equal(run.status, 0, run.stdout + run.stderr);
+
+            repo.git('checkout', '-q', 'translations/fix');
+            try {
+                const r = edit({I18N_TRANSLATION_RUN: 'false'});
+                assert.equal(r.status, 1);
+                assert.match(r.stderr, /changed outside a translation run/);
+            } finally {
+                repo.git('checkout', '-q', 'master');
+            }
+
+            const bad = repo.runWith({I18N_TRANSLATION_RUN: 'yes'}, 'check_changes.mjs', '--base', base);
+            assert.equal(bad.status, 2);
+            assert.match(bad.stderr, /set it to true or false/);
         });
     });
 });
@@ -282,7 +394,31 @@ describe('check_changes.mjs on a run master has moved past', () => {
         repo.git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'merge', '-q', '--no-edit', 'master');
         const r = repo.run('check_changes.mjs', '--upstream', 'master');
         assert.equal(r.status, 1);
-        assert.match(r.stderr, /If its target branch has moved on since the run planned, rebuild the branch from the target/);
+        assert.match(r.stderr, /If its target branch has moved on since the run planned, run the translate-i18n skill again on the merged branch/);
+    });
+
+    test('passes the merge once a fresh run translates only what master added', () => {
+        repo.git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'merge', '-q', '--no-edit', 'master');
+        const delta = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        try {
+            const plan = repo.run('plan_translations.mjs', delta, '--upstream', 'master');
+            assert.equal(plan.status, 0, plan.stderr);
+
+            const todo = JSON.parse(fs.readFileSync(path.join(delta, 'remaining', 'ru', '01.json'), 'utf8'));
+            assert.deepEqual(Object.keys(todo.webapp), ['app.later']);
+            assert.equal(todo.server, undefined);
+            fs.mkdirSync(path.dirname(path.join(delta, todo.answers)), {recursive: true});
+            fs.writeFileSync(path.join(delta, todo.answers), JSON.stringify({webapp: {'app.later': 'Попробовать позже'}}));
+            const finalize = repo.run('finalize.mjs', delta, '--no-verify');
+            assert.equal(finalize.status, 0, finalize.stdout + finalize.stderr);
+            repo.commit('Translate the strings master added');
+
+            const r = repo.run('check_changes.mjs', '--upstream', 'master');
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+            assert.match(r.stdout, /checked as a translation run/);
+        } finally {
+            fs.rmSync(delta, {recursive: true, force: true});
+        }
     });
 
     test('passes the run rebuilt from master, which translates only what master added', () => {
@@ -305,6 +441,68 @@ describe('check_changes.mjs on a run master has moved past', () => {
         const r = repo.run('check_changes.mjs', '--upstream', 'master');
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.match(r.stdout, /checked as a translation run/);
+    });
+});
+
+// The run repairs ru's app.hello, then master renames it to app.greeting. After
+// the merge, the delta run carries the repaired translation, which master's
+// catalog, the base, has never held.
+describe('check_changes.mjs on a refreshed run whose repair master renamed', () => {
+    let repo;
+    let workdir;
+    let delta;
+
+    before(() => {
+        repo = makeRepo();
+        const base = seed(repo).C;
+        workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        finishRun(repo, base, workdir);
+        repo.git('checkout', '-q', 'master');
+        const en = JSON.parse(repo.read('webapp/channels/src/i18n/en.json'));
+        en['app.greeting'] = en['app.hello'];
+        delete en['app.hello'];
+        repo.write('webapp/channels/src/i18n/en.json', json(en));
+        repo.commit('D');
+        repo.git('checkout', '-q', 'translations/test');
+        repo.git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'merge', '-q', '--no-edit', 'master');
+        delta = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        for (const args of [['plan_translations.mjs', delta, '--upstream', 'master'], ['finalize.mjs', delta, '--no-verify']]) {
+            const r = repo.run(...args);
+            assert.equal(r.status, 0, `${args[0]}: ${r.stdout}${r.stderr}`);
+        }
+        repo.commit('Translate the strings master added');
+    });
+    after(() => {
+        fs.rmSync(repo.root, {recursive: true, force: true});
+        fs.rmSync(workdir, {recursive: true, force: true});
+        fs.rmSync(delta, {recursive: true, force: true});
+    });
+
+    test('passes the repaired translation carried to the new key', () => {
+        assert.equal(JSON.parse(repo.read('webapp/channels/src/i18n/ru.json'))['app.greeting'], 'У вас новая почта');
+        const r = repo.run('check_changes.mjs', '--upstream', 'master');
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(r.stdout, /checked as a translation run/);
+    });
+
+    test('holds a carried translation the base never held to the rules for new work', () => {
+        const ru = JSON.parse(repo.read('webapp/channels/src/i18n/ru.json'));
+        ru['app.greeting'] = 'У вас {count} новая почта';
+        repo.write('webapp/channels/src/i18n/ru.json', json(ru));
+        repo.commit('Change the carried translation');
+        const r = repo.run('check_changes.mjs', '--upstream', 'master');
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /ru\.json: app\.greeting: /);
+    });
+
+    test('fails a carried rename left with no translation', () => {
+        const ru = JSON.parse(repo.read('webapp/channels/src/i18n/ru.json'));
+        ru['app.greeting'] = '';
+        repo.write('webapp/channels/src/i18n/ru.json', json(ru));
+        repo.commit('Empty the carried translation');
+        const r = repo.run('check_changes.mjs', '--upstream', 'master');
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /app\.greeting is a rename of app\.hello, but has no translation/);
     });
 });
 

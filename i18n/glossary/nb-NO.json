@@ -539,5 +539,39 @@
   "parent rule": {
     "target": "overordnet regel",
     "note": "From the catalog's 'overordnet policy' (parent policy) and 'regel' (rule). Definite 'den overordnede regelen', plural 'overordnede regler'."
+  },
+  "app node": {
+    "target": "applikasjonsnode",
+    "note": "Settled in the health check strings (health.rule.cluster_not_enabled_at_scale.remediation, health.rule.es_localhost_url.message). Masculine: en applikasjonsnode, applikasjonsnoden, applikasjonsnoder. Not 'appnode', which would suggest the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "meldingsalternativer",
+    "note": "Compounded like the catalog's menu labels 'Samtalealternativer', 'Produktalternativer' and 'Tavlealternativer'. Keep distinct from 'Meldingshandlinger' (Message actions, post_info.tooltip.actions), the menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "supportpakke",
+    "note": "Definite supportpakken."
+  },
+  "revoke": {
+    "target": "tilbakekalle",
+    "note": "Button 'Tilbakekall'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

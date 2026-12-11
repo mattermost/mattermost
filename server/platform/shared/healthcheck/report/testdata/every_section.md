@@ -17,7 +17,7 @@
 
 PushNotificationServer http://push.example.com uses http://, so push notifications are sent in cleartext.
 
-**How to fix it:** Prefix PushNotificationServer with https:// and verify reachability from the app node.
+**How to fix it:** Prefix `PushNotificationServer` with `https://` and verify reachability from the app node.
 
 [Open this setting in the System Console](https://chat.example.com/admin_console/environment/push_notification_server)
 
@@ -27,7 +27,7 @@ PushNotificationServer http://push.example.com uses http://, so push notificatio
 
 Running Mattermost 11.0.4. Support for this release line ended on 2026-01-15.
 
-**How to fix it:** Plan a staged upgrade to a supported release.
+**How to fix it:** Plan a staged upgrade to a supported release, listed at https://docs.mattermost.com/product-overview/mattermost-server-releases.html.
 
 ## Warning
 
@@ -43,9 +43,9 @@ The volume containing FileSettings.Directory has 9.0 GiB (9.00%) available of 10
 
 ## Info
 
-### \[experimental\] A rule in an area this build does not know `CUSTOM`
+### \[experimental\] A rule in an \`experimental\` area this build does not know `CUSTOM`
 
-Shown under its raw area name. Pasting `@channel` stays inert, and https://example.com/a_b stays linked.
+Shown under its raw area name. Pasting `@channel` stays inert, and https://example.com/a_b stays linked. `@all` is code, and a lone \` stays a backtick.
 
 ## Couldn't run
 
@@ -55,8 +55,8 @@ Shown under its raw area name. Pasting `@channel` stays inert, and https://examp
 ## Muted
 
 - **Site URL is not HTTPS** `SITE_URL_HTTP` (Warning): SiteURL http://chat.example.com does not use https://.
-  - **How to fix it:** Serve Mattermost over HTTPS and update SiteURL.
-- **GOMAXPROCS exceeds the container CPU limit** `GOMAXPROCS` (Warning, Couldn't run): GOMAXPROCS is 16 and the container CPU limit is 4.
+  - **How to fix it:** Serve Mattermost over HTTPS and update `SiteURL`, as described at https://docs.mattermost.com/configure/web-server.html.
+- **GOMAXPROCS exceeds the container CPU limit** `GOMAXPROCS` (Warning, Couldn't run): `GOMAXPROCS` is 16 and the container CPU limit is 4.
 
 ## Resolved
 

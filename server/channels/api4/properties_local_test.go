@@ -20,7 +20,6 @@ func TestPropertyRoutesEnabled(t *testing.T) {
 	require.False(t, propertyRoutesEnabled(&model.FeatureFlags{}))
 
 	for name, set := range map[string]func(*model.FeatureFlags){
-		"IntegratedBoards":         func(f *model.FeatureFlags) { f.IntegratedBoards = true },
 		"ManagedChannelCategories": func(f *model.FeatureFlags) { f.ManagedChannelCategories = true },
 		"ClassificationMarkings":   func(f *model.FeatureFlags) { f.ClassificationMarkings = true },
 		"SessionAttributes":        func(f *model.FeatureFlags) { f.SessionAttributes = true },
@@ -39,7 +38,6 @@ func TestPropertiesLocalRoutes(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = false
 		cfg.FeatureFlags.ManagedChannelCategories = false
 		cfg.FeatureFlags.ClassificationMarkings = false
 		cfg.FeatureFlags.SessionAttributes = false
@@ -275,7 +273,6 @@ func TestPropertiesLocalRoutesAbsentWithoutGateFlags(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = false
 		cfg.FeatureFlags.ManagedChannelCategories = false
 		cfg.FeatureFlags.ClassificationMarkings = false
 		cfg.FeatureFlags.SessionAttributes = false

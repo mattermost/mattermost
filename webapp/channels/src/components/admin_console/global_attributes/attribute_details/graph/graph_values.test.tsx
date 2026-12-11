@@ -591,7 +591,7 @@ describe('AttributeOptionsGraphValues', () => {
         );
 
         await userEvent.hover(within(getRow('Air Operations')).getByTestId('attributeOptionsGraphRow__parents'));
-        expect(await screen.findByRole('tooltip', {hidden: true})).toHaveTextContent('Parents — who this value is granted by');
+        expect(await screen.findByRole('tooltip', {hidden: true})).toHaveTextContent('Parents — the values that grant this one');
     });
 
     it('shows Delete {name} on the delete action', async () => {

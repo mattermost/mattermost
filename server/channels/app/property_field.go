@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -93,6 +94,28 @@ func (a *App) checkRequiredAttributeTransition(rctx request.CTX, callerName, gro
 		return model.NewAppError(callerName, "api.property_field.required.channels_missing_values.app_error", nil, "", http.StatusConflict)
 	}
 
+	return nil
+}
+
+// checkRequiredFieldFillable refuses a channel field that would end up
+// required while channel creators can't set it. The access_control hook
+// enforces the same rule on every path; running it here as well makes the
+// refusal win over checkRequiredAttributeTransition's channel scan, which
+// would otherwise answer first with a misleading conflict.
+func (a *App) checkRequiredFieldFillable(rctx request.CTX, callerName, groupID string, prev, next *model.PropertyField) error {
+	if !a.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() || !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+		return nil
+	}
+	if !model.IsPropertyFieldRequired(next) || !a.isAccessControlGroup(groupID) {
+		return nil
+	}
+
+	if err := a.Srv().propertyService.CheckRequiredChannelFieldFillable(rctx, next, prev); err != nil {
+		if appErr := mapPropertyServiceError(callerName, err); appErr != nil {
+			return appErr
+		}
+		return model.NewAppError(callerName, "app.property_field.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
 	return nil
 }
 
@@ -296,6 +319,9 @@ func (a *App) CreatePropertyField(rctx request.CTX, field *model.PropertyField, 
 	// already marked required. Since a new field has no ID yet, no existing
 	// channel can hold a value for it; installations with active local channels
 	// must therefore create it optional, backfill values, then mark it required.
+	if err := a.checkRequiredFieldFillable(rctx, "CreatePropertyField", field.GroupID, nil, field); err != nil {
+		return nil, model.AsAppError(err)
+	}
 	if err := a.checkRequiredAttributeTransition(rctx, "CreatePropertyField", field.GroupID, nil, field); err != nil {
 		return nil, model.AsAppError(err)
 	}
@@ -472,9 +498,9 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	}
 
 	// Load existing fields once. Used for: protected-check (gated by
-	// bypassProtectedCheck), linked-field diff invariants (always-on).
+	// bypassProtectedCheck) and linked-field diff invariants (always-on).
 
-	existingFields, err := a.Srv().propertyService.GetPropertyFields(rctx, groupID, ids)
+	existingFields, err := a.Srv().propertyService.GetPropertyFields(RequestContextWithMaster(rctx), groupID, ids)
 	if err != nil {
 		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
 			return nil, nil, appErr
@@ -483,8 +509,27 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	}
 
 	existingByID := make(map[string]*model.PropertyField, len(existingFields))
+	readUpdateAts := make(map[string]int64, len(existingFields))
 	for _, ex := range existingFields {
 		existingByID[ex.ID] = ex
+		readUpdateAts[ex.ID] = ex.UpdateAt
+	}
+
+	// Removed options are found on the stored fields, read from the primary so
+	// a lagging replica cannot hide them. The read above runs the access
+	// control hook, which empties the option list for a caller who may write
+	// options but not read them. Read after existingFields, so a write that
+	// passes the readUpdateAts check replaces this state too.
+	storedFields, err := a.Srv().Store().PropertyField().GetMany(RequestContextWithMaster(rctx), groupID, ids)
+	if err != nil {
+		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
+			return nil, nil, appErr
+		}
+		return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.update.get_existing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	storedByID := make(map[string]*model.PropertyField, len(storedFields))
+	for _, sf := range storedFields {
+		storedByID[sf.ID] = sf
 	}
 
 	for _, f := range fields {
@@ -567,17 +612,43 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 			)
 		}
 
+		if fillableErr := a.checkRequiredFieldFillable(rctx, "UpdatePropertyFields", groupID, existing, f); fillableErr != nil {
+			return nil, nil, model.AsAppError(fillableErr)
+		}
 		if transitionErr := a.checkRequiredAttributeTransition(rctx, "UpdatePropertyFields", groupID, existing, f); transitionErr != nil {
 			return nil, nil, model.AsAppError(transitionErr)
 		}
+		if a.refusesOptionsInUse() {
+			if droppedErr := a.refuseUpdateDroppingOptionsInUse(rctx, "UpdatePropertyFields", groupID, existing, f); droppedErr != nil {
+				return nil, nil, model.AsAppError(droppedErr)
+			}
+		}
 	}
 
-	updated, propagated, clearedFieldIDs, err := a.Srv().propertyService.UpdatePropertyFields(rctx, groupID, fields)
+	// Every check above ran on existingByID, and the option comparison below runs
+	// on storedByID, so the write must replace exactly that state. An option added
+	// since and dropped by this write would otherwise go unseen, and the attribute
+	// views would keep projecting it.
+	updated, propagated, clearedFieldIDs, err := a.Srv().propertyService.UpdatePropertyFieldsIfUnchanged(rctx, groupID, fields, readUpdateAts)
 	if err != nil {
 		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
 			return nil, nil, appErr
 		}
 		return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	// Before any cache is dropped, so that none can refill from the projection
+	// the refresh replaces.
+	if anyAttributeViewObjectType(updated) || anyAttributeViewObjectType(propagated) {
+		updatedByID := make(map[string]*model.PropertyField, len(updated))
+		for _, field := range updated {
+			updatedByID[field.ID] = field
+		}
+		if clearsOptionValues(clearedFieldIDs, storedByID) || slices.ContainsFunc(fields, func(f *model.PropertyField) bool {
+			return dropsOptions(f, storedByID[f.ID], updatedByID[f.ID])
+		}) {
+			a.refreshAttributeViewsAfterOptionRemoval(rctx)
+		}
 	}
 
 	// This runs before the websocket broadcast so a client reacting to the
@@ -630,6 +701,85 @@ func anyUserObjectType(fields []*model.PropertyField) bool {
 	return false
 }
 
+// anyAttributeViewObjectType reports whether any field is one of the attribute views reads: a
+// user field, which subjects match on, or a channel field, which resources do.
+func anyAttributeViewObjectType(fields []*model.PropertyField) bool {
+	for _, f := range fields {
+		if f != nil && (f.ObjectType == model.PropertyFieldObjectTypeUser || f.ObjectType == model.PropertyFieldObjectTypeChannel) {
+			return true
+		}
+	}
+	return false
+}
+
+// clearsOptionValues reports whether a type change deleted the values of a field the attribute
+// views read and that served options before the write, such as a select turned into text. Until
+// they are refreshed, the views keep projecting each deleted value's option by name.
+func clearsOptionValues(clearedFieldIDs []string, before map[string]*model.PropertyField) bool {
+	for _, id := range clearedFieldIDs {
+		if f := before[id]; f != nil && f.Type.SupportsOptions() && anyAttributeViewObjectType([]*model.PropertyField{f}) {
+			return true
+		}
+	}
+	return false
+}
+
+// dropsOptions reports whether a field write soft-deleted options: the write carried an option
+// list, which replaces the owned one, and an option the field served before is not in what it
+// serves after. A list that is withheld or cannot be read cannot be compared, so it counts as
+// dropping options whenever the write carried a list.
+func dropsOptions(incoming, before, after *model.PropertyField) bool {
+	if incoming == nil || !incoming.Type.SupportsOptions() || model.PropertyFieldOptionsOmitted(incoming.Attrs) {
+		return false
+	}
+	if before == nil || after == nil {
+		return true
+	}
+	beforeIDs, beforeOK := optionIDs(before)
+	afterIDs, afterOK := optionIDs(after)
+	if !beforeOK || !afterOK {
+		return true
+	}
+	kept := make(map[string]bool, len(afterIDs))
+	for _, id := range afterIDs {
+		kept[id] = true
+	}
+	for _, id := range beforeIDs {
+		if !kept[id] {
+			return true
+		}
+	}
+	return false
+}
+
+// optionIDs returns the identifiers in a field's inline option list, and false when the list is
+// withheld or unreadable. The list reaches the app layer as []any of map[string]any, or as typed
+// options from a Go caller, so it is read through JSON.
+func optionIDs(field *model.PropertyField) ([]string, bool) {
+	if model.PropertyFieldOptionsOmitted(field.Attrs) {
+		return nil, false
+	}
+	raw, ok := field.Attrs[model.PropertyFieldAttributeOptions]
+	if !ok || raw == nil {
+		return nil, true
+	}
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return nil, false
+	}
+	var options []struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(encoded, &options); err != nil {
+		return nil, false
+	}
+	ids := make([]string, 0, len(options))
+	for _, option := range options {
+		ids = append(ids, option.ID)
+	}
+	return ids, true
+}
+
 // isAccessControlGroup reports whether groupID is the access_control group.
 // There the AccessControlHook decides a protected field's writes from its
 // Permissions, so the app layer's blanket protected guard must not run first.
@@ -647,7 +797,9 @@ func (a *App) OrphanedPropertyFieldForDelete(field *model.PropertyField) (*model
 
 // DeletePropertyField deletes a property field.
 func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassProtectedCheck bool, connectionID string) *model.AppError {
-	existing, err := a.Srv().propertyService.GetPropertyField(rctx, groupID, id)
+	// A lagging replica could report a type without options and skip the
+	// attribute view refresh below.
+	existing, err := a.Srv().propertyService.GetPropertyField(RequestContextWithMaster(rctx), groupID, id)
 	if err != nil {
 		if appErr := mapPropertyServiceError("DeletePropertyField", err); appErr != nil {
 			return appErr
@@ -673,6 +825,11 @@ func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassPr
 			return appErr
 		}
 		return model.NewAppError("DeletePropertyField", "app.property_field.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	// Deleting the field soft-deletes the options it owns.
+	if existing.Type.SupportsOptions() && anyAttributeViewObjectType([]*model.PropertyField{existing}) {
+		a.refreshAttributeViewsAfterOptionRemoval(rctx)
 	}
 
 	// The matview filters out soft-deleted fields, so this attribute disappears from every subject

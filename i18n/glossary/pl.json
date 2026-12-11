@@ -534,5 +534,39 @@
   "parent rule": {
     "target": "reguła nadrzędna",
     "note": "Nadrzędny follows the catalog (wartość nadrzędna, nadrzędna polityka członkostwa). Feminine; plural reguły nadrzędne, genitive reguły nadrzędnej."
+  },
+  "app node": {
+    "target": "węzeł aplikacji",
+    "note": "Follows the catalog (health check: węzły aplikacji). Masculine; inflect only węzeł: plural węzły aplikacji, locative na węźle aplikacji. Aplikacja is the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "opcje wiadomości",
+    "note": "Opcje follows the catalog (Opcje, opcje formatowania). Plural; inflect only opcje, e.g. genitive opcji wiadomości. Not akcje wiadomości, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "pakiet wsparcia",
+    "note": "Not 'pakiet pomocy technicznej'."
+  },
+  "revoke": {
+    "target": "odwołać",
+    "note": "Button 'Odwołaj'. Not 'Anuluj' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

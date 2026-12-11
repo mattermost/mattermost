@@ -93,7 +93,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "Serwer SMTP, port, lub nazwa uległa zmianie. Wpisz ponownie hasło SMTP, aby przetestować połączenie."
+    "translation": "Serwer SMTP, port, nazwa użytkownika lub ustawienie weryfikacji certyfikatu uległy zmianie. Wpisz ponownie hasło SMTP, aby przetestować połączenie."
   },
   {
     "id": "api.admin.test_email.subject",
@@ -2126,10 +2126,6 @@
   {
     "id": "api.websocket_handler.invalid_param.app_error",
     "translation": "Nieprawidłowy parametr {{.Name}}."
-  },
-  {
-    "id": "app.admin.test_email.failure",
-    "translation": "Połączenie nie powiodło się: {{.Error}}"
   },
   {
     "id": "app.channel.create_channel.no_team_id.app_error",
@@ -4814,10 +4810,6 @@
   {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
     "translation": "Nijeprawidłowe ustawienia formatowania wiadomości dla użytkownika"
-  },
-  {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Nieprawidłowe ustawienia podglądu markdownów dla użytkownika"
   },
   {
     "id": "app.import.validate_user_import_data.advanced_props_email_interval.error",
@@ -11528,10 +11520,6 @@
     "translation": "SiteURL musi być skonfigurowany do używania poleceń z ukośnikiem"
   },
   {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "Posty w kartach nie są włączone na tym serwerze."
-  },
-  {
     "id": "api.post.fill_in_post_props.burn_on_read.shared_channel.app_error",
     "translation": "Spalanie postów po przeczytaniu nie jest dozwolone w udostępnionych Kanałach."
   },
@@ -11632,50 +11620,6 @@
     "translation": "Odnów swoją licencję teraz, aby kontynuować korzystanie z pełnych możliwości Mattermost."
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Nie można utworzyć widoku w usuniętym kanale."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "Widok nie należy do określonego Kanału."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Nie można usunąć widoku w usuniętym kanale."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "Widok nie należy do określonego Kanału."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Nie można uzyskać widoku z usuniętego kanału."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "Widok nie należy do określonego Kanału."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Nie możesz pobrać postów dla widoku z usuniętego kanału."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Nie można wyświetlić widoków dla usuniętego kanału."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "Widok nie należy do określonego Kanału."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Nie można zaktualizować widoku w usuniętym kanale."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Nie można zaktualizować kolejności sortowania widoku w usuniętym kanale."
-  },
-  {
     "id": "app.ai_bridge_test_helper.invalid_config",
     "translation": "Nieprawidłowa konfiguracja dla pomocnika testu mostu AI."
   },
@@ -11690,10 +11634,6 @@
   {
     "id": "app.pap.save_policy.name_exists.app_error",
     "translation": "Polityka o tej Nazwie już istnieje. Wybierz inną nazwę."
-  },
-  {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Nie można pobrać postów dla widoku."
   },
   {
     "id": "app.property_field.count_for_group.app_error",
@@ -11836,78 +11776,6 @@
     "translation": "Dodanie członka zespołu odrzucone przez wtyczkę: {{.Reason}}"
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Nie udało się policzyć wyświetleń dla Kanału."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Nie można utworzyć widoku."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Nie udało się policzyć wyświetleń dla Kanału."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "Ten Kanał osiągnął maksymalną liczbę wyświetleń."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "Widok jest wymagany."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Nie można usunąć widoku."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "Widok jest wymagany."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "Nie znaleziono widoku."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Nie można uzyskać widoku."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "Nie znaleziono widoku."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Nie możesz uzyskać wyświetleń dla tego Kanału."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Nieprawidłowe dane wejściowe podczas pobierania widoków dla Kanału."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Nie można zaktualizować widoku."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "Widok jest wymagany."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "Nie znaleziono widoku."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Nie można zaktualizować kolejności sortowania widoku."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Nieprawidłowe dane wejściowe dla aktualizacji kolejności sortowania widoku."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "Nie znaleziono widoku."
-  },
-  {
     "id": "ent.elasticsearch.healthcheck.not_started.app_error",
     "translation": "{{.Backend}} nie jest uruchomiony."
   },
@@ -11918,38 +11786,6 @@
   {
     "id": "model.config.is_valid.sql_analytics_query_timeout.app_error",
     "translation": "Nieprawidłowy limit czasu zapytania analitycznego dla ustawień SQL. Musi być liczbą dodatnią."
-  },
-  {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "Nieprawidłowy identyfikator kanału widoku."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Nieprawidłowy czas utworzenia widoku."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "Nieprawidłowy identyfikator twórcy widoku."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "Opis widoku jest zbyt długi."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "Nieprawidłowy identyfikator widoku."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "Tytuł widoku jest wymagany i nie może zawierać więcej niż 256 znaków."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Nieprawidłowy typ widoku."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Nieprawidłowy czas aktualizacji widoku."
   },
   {
     "id": "api.access_control_policy.permission_policies.feature_disabled",
@@ -12288,14 +12124,6 @@
     "translation": "Brakuje ustawień usługi Azure Blob Storage albo są one nieprawidłowe."
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Nie można uzyskać dostępu do kanałów tablic za pośrednictwem punktów końcowych /channels. Zamiast tego skorzystaj z interfejsu API /boards."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Zakładki na tablicach są zarządzane przez funkcję tablic i nie można ich tworzyć, aktualizować ani usuwać za pomocą interfejsu API zakładek."
-  },
-  {
     "id": "api.channel.discoverable_join_request.already_member.app_error",
     "translation": "Jesteś już członkiem tego kanału."
   },
@@ -12472,26 +12300,6 @@
     "translation": "Nie udało się pobrać atrybutów sesji."
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "Funkcja Zintegrowane Tablice nie jest włączona."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Nie można utworzyć kanału tablicy."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Nieprawidłowe dane kanału tablicy."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "Osiągnięto maksymalną liczbę kanałów na zespół."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Kanały tablic nie mogą być tworzone za pomocą CreateChannel. Zamiast tego użyj API /boards."
-  },
-  {
     "id": "app.channel.get_channels_by_team_with_unreads_and_with_mentions.app_error",
     "translation": "Nie można pobrać kanałów z nieprzeczytanymi wiadomościami i wzmiankami."
   },
@@ -12514,10 +12322,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "Przywrócenie kanału odrzucone przez wtyczkę: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Nie można zapisać członka kanału."
   },
   {
     "id": "app.channel.update_channel.plugin_type_mutation.app_error",
@@ -13032,36 +12836,8 @@
     "translation": "Ograniczenia grupowe można nakładać tylko na kanały publiczne i prywatne."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "Nazwa wyświetlana na tablicy nie może być pusta."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "Kanały tablicy muszą należeć do zespołu."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "Typ kanału musi to być BO (otwarta tablica) albo BP (prywatna tablica)."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "Zakładki w tablicy nie mogą odwoływać się do pliku."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "W zakładkach na forum nie można podać adresu URL obrazka."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "URL linku zakładki tablicy musi być ścieżką względną witryny zaczynającą się od /, nie może zawierać :// i nie może przekraczać maksymalnej długości."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "Zakładki w tablicy wymagają prawidłowego identyfikatora docelowego."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Identyfikator docelowy jest dozwolony tylko w przypadku typów zakładek, które odwołują się do innego elementu."
+    "translation": "Zakładki typu link i plik nie mogą mieć identyfikatora docelowego."
   },
   {
     "id": "model.channel_join_request.is_valid.channel_id.app_error",
@@ -13425,10 +13201,6 @@
   {
     "id": "app.export.generate_presigned_url.notfound.app_error",
     "translation": "Nie znaleziono pliku eksportu."
-  },
-  {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "Twój osobisty token dostępu \"{{.Description}}\" wygaśnie za {{.Days}} dni lub wcześniej. Otwórz **Profil > Bezpieczeństwo**, aby wygenerować go ponownie, zanim przestanie działać."
   },
   {
     "id": "app.notify_expiring_access_tokens.dm_final",
@@ -13921,38 +13693,6 @@
     "translation": "Nieprawidłowa wartość expires_at, musi być równa zero lub być dodatnim uniksowym znacznikiem czasu w milisekundach."
   },
   {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Kolumna Kanban ma nieprawidłowy lub brakujący identyfikator."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Nazwa kolumny Kanban nie może być pusta."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Kolumna Kanban musi mieć co najmniej jeden identyfikator opcji."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Widok Kanban musi mieć co najmniej jedną kolumnę."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Widok Kanban przekracza maksymalną liczbę kolumn."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Widok Kanban musi odwoływać się do prawidłowego identyfikatora pola właściwości."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Widok Kanban ma nieprawidłową strukturę właściwości (props)."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Widok Kanban wymaga właściwości (props) z konfiguracją group_by."
-  },
-  {
     "id": "plugin.api.update_post.mm_blocks_actions.app_error",
     "translation": "Nieprawidłowe mm_blocks_actions w aktualizacji posta przez wtyczkę."
   },
@@ -14161,10 +13901,6 @@
     "translation": "Nieprawidłowa właściwość powiadomień mention_keys użytkownika: przekroczono limit {{.MaxCount}} kluczy lub {{.MaxLength}} bajtów."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "Osobisty token dostępu \"{{.Description}}\" konta bota @{{.BotUsername}} wygaśnie za {{.Days}} dni lub wcześniej. Otwórz **Integracje > Konta botów**, aby wygenerować go ponownie, zanim przestanie działać."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "Osobisty token dostępu \"{{.Description}}\" konta bota @{{.BotUsername}} wygaśnie w ciągu 24 godzin. Otwórz **Integracje > Konta botów**, aby wygenerować go ponownie, zanim przestanie działać."
   },
@@ -14222,7 +13958,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "Opcja pola właściwości o indeksie {{.Index}} została odrzucona: {{.Reason}}."
+    "translation": "Opcja o indeksie {{.Index}} jest nieprawidłowa: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -14358,7 +14094,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "Ustawienie zadania eksportu wiadomości GlobalRelaySettings.CustomSMTPPort musi być prawidłowym numerem portu."
+    "translation": "Ustawienie eksportu wiadomości GlobalRelaySettings.CustomSMTPPort musi być prawidłowym numerem portu."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.sender_address.app_error",
@@ -14510,47 +14246,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Nieznany czas zebrania danych."
+    "translation": "Czas zebrania tych danych jest nieznany, więc nie można zmierzyć wieku ani czasu trwania. W przypadku pakietu wsparcia wygeneruj nowy. Na działającym serwerze sprawdź logi serwera pod kątem błędów."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Sekcja konfiguracji jest niedostępna."
+    "translation": "Ten serwer nie przekazał swojej konfiguracji dla tej kontroli. Pakiet wsparcia ze starszej wersji może jej nie zawierać. Na działającym serwerze sprawdź logi serwera z tego okresu."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Diagnostyka serwera jest niedostępna."
+    "translation": "Ten serwer nie przekazał danych diagnostycznych potrzebnych do tej kontroli. Pakiet wsparcia ze starszej wersji może ich nie zawierać. Na działającym serwerze sprawdź logi serwera z tego okresu."
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Historia zadań jest niedostępna."
+    "translation": "Ten serwer nie przekazał historii zadań w tle dla tej kontroli. Pakiet wsparcia ze starszej wersji może jej nie zawierać. Na działającym serwerze sprawdź logi serwera z tego okresu."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "Szczegóły licencji są niedostępne."
+    "translation": "Ten serwer nie przekazał szczegółów swojej licencji dla tej kontroli. Pakiet wsparcia ze starszej wersji może ich nie zawierać. Na działającym serwerze sprawdź logi serwera z tego okresu."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Lista wtyczek jest niedostępna."
+    "translation": "Ten serwer nie przekazał listy swoich wtyczek dla tej kontroli. Pakiet wsparcia ze starszej wersji może jej nie zawierać. Na działającym serwerze sprawdź logi serwera z tego okresu."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "Kontrola nieoczekiwanie zakończyła się błędem i nie mogła zostać ukończona."
+    "translation": "Kontrola nieoczekiwanie zakończyła się błędem i nie mogła zostać ukończona. To błąd w oprogramowaniu: zgłoś go do Mattermost wraz z logami serwera z tego okresu."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Statystyki użycia są niedostępne."
+    "translation": "Ten serwer nie przekazał swoich statystyk użycia dla tej kontroli. Pakiet wsparcia ze starszej wersji może ich nie zawierać. Na działającym serwerze sprawdź logi serwera z tego okresu."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer {{.url}} używa http://, więc powiadomienia push są wysyłane bez szyfrowania."
+    "translation": "`PushNotificationServer` `{{.url}}` używa `http://`, więc powiadomienia push są wysyłane bez szyfrowania."
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer {{.url}} ma nieprawidłowy schemat. Użytkownicy mobilni nie będą otrzymywać powiadomień."
+    "translation": "`PushNotificationServer` `{{.url}}` ma nieprawidłowy schemat. Użytkownicy mobilni nie będą otrzymywać powiadomień."
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "Dodaj prefiks https:// do PushNotificationServer i sprawdź, czy serwer jest osiągalny z węzła aplikacji."
+    "translation": "Dodaj prefiks `https://` do `PushNotificationServer` i sprawdź, czy serwer jest osiągalny z węzła aplikacji."
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14562,7 +14298,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "Ustaw PushNotificationServer na https://push.mattermost.com lub na własny serwer proxy push."
+    "translation": "Ustaw `PushNotificationServer` na `https://push.mattermost.com` lub na własny serwer proxy push."
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14570,11 +14306,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com to testowy serwer proxy push Mattermost. Nie ma umowy SLA, ma ograniczoną przepustowość i nie jest przeznaczony do użytku produkcyjnego. Dostarczanie powiadomień push na urządzenia mobilne będzie zawodne poza testami na małą skalę."
+    "translation": "`push-test.mattermost.com` to testowy serwer proxy push Mattermost. Nie ma umowy SLA, ma ograniczoną przepustowość i nie jest przeznaczony do użytku produkcyjnego. Dostarczanie powiadomień push na urządzenia mobilne będzie zawodne poza testami na małą skalę."
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "Skieruj PushNotificationServer na produkcyjny serwer proxy push: samodzielnie hostowany Mattermost Push Proxy obsługujący twoje własne kompilacje aplikacji mobilnych."
+    "translation": "Skieruj `PushNotificationServer` na produkcyjny serwer proxy push: samodzielnie hostowany Mattermost Push Proxy obsługujący twoje własne kompilacje aplikacji mobilnych."
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14582,11 +14318,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "SiteURL jest wymagany dla adresów URL webhooków, wywołań zwrotnych OAuth, danych powiadomień push na urządzenia mobilne i linków w wiadomościach e-mail. Dopóki jest pusty, integracje nie działają."
+    "translation": "`SiteURL` jest wymagany dla adresów URL webhooków, wywołań zwrotnych OAuth, danych powiadomień push na urządzenia mobilne i linków w wiadomościach e-mail. Dopóki jest pusty, integracje nie działają."
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "Ustaw SiteURL na publiczny adres URL HTTPS serwera."
+    "translation": "Ustaw `SiteURL` na publiczny adres URL HTTPS serwera."
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14594,11 +14330,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "Ustawienie URL strony ma wartość {{.url}}. Pliki cookie sesji i tokeny uwierzytelniania są przesyłane przez sieć bez szyfrowania."
+    "translation": "Ustawienie URL strony ma wartość `{{.url}}`. Pliki cookie sesji i tokeny uwierzytelniania są przesyłane przez sieć bez szyfrowania."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Udostępnij Mattermost przez HTTPS i zmień ustawienie URL strony na adres https://."
+    "translation": "Udostępnij Mattermost przez HTTPS i zmień ustawienie URL strony na adres `https://`."
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14714,7 +14450,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "Atrybuty postów wymagają licencji Enterprise."
+    "translation": "Atrybuty postów wymagają licencji Enterprise Advanced."
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15316,7 +15052,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "Jeśli twoja organizacja podlega wymogom audytowym (usługi finansowe, opieka zdrowotna, obronność, regulowany sektor publiczny), włącz rejestrowanie audytów w sekcji Konsola systemowa > Zgodność > Rejestrowanie audytów lub dodaj cel dla poziomów audytu w ExperimentalAuditSettings.AdvancedLoggingJSON i skonfiguruj rotację. W przeciwnym razie można to zignorować."
+    "translation": "Jeśli twoja organizacja podlega wymogom audytowym (usługi finansowe, opieka zdrowotna, obronność, regulowany sektor publiczny), włącz rejestrowanie audytów w sekcji Konsola systemowa > Zgodność > Rejestrowanie audytów lub dodaj cel dla poziomów audytu w `ExperimentalAuditSettings.AdvancedLoggingJSON` i skonfiguruj rotację. W przeciwnym razie można to zignorować."
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15324,11 +15060,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress wiąże port {{.port}}, który jest niższy niż 1024. W systemie Linux serwer Mattermost, który nie działa jako root, może powiązać ten port tylko dzięki uprawnieniu (capability) CAP_NET_BIND_SERVICE nadanemu jego plikowi binarnemu. Aktualizacja pakietu zastępuje plik binarny i usuwa to uprawnienie, więc po następnej aktualizacji serwer może się nie uruchomić z błędem „bind: permission denied”. Z konfiguracji nie da się odczytać, w jaki sposób nadano to uprawnienie, więc to ostrzeżenie pozostaje nawet po nadaniu go w jednostce systemd."
+    "translation": "`ServiceSettings.ListenAddress` wiąże port `{{.port}}`, który jest niższy niż 1024. W systemie Linux serwer Mattermost, który nie działa jako root, może powiązać ten port tylko dzięki uprawnieniu (capability) `CAP_NET_BIND_SERVICE` nadanemu jego plikowi binarnemu. Aktualizacja pakietu zastępuje plik binarny i usuwa to uprawnienie, więc po następnej aktualizacji serwer może się nie uruchomić z błędem „bind: permission denied”. Z konfiguracji nie da się odczytać, w jaki sposób nadano to uprawnienie, więc to ostrzeżenie pozostaje nawet po nadaniu go w jednostce systemd."
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "Dodaj AmbientCapabilities=CAP_NET_BIND_SERVICE do jednostki systemd Mattermost, aby uprawnienie przetrwało aktualizacje, lub po każdej aktualizacji ponownie uruchamiaj setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost. Możesz też umieścić przed Mattermost odwrotne proxy i powiązać Mattermost z wysokim portem, np. 8065."
+    "translation": "Dodaj `AmbientCapabilities=CAP_NET_BIND_SERVICE` do jednostki systemd Mattermost, aby uprawnienie przetrwało aktualizacje, lub po każdej aktualizacji ponownie uruchamiaj `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`. Możesz też umieścić przed Mattermost odwrotne proxy i powiązać Mattermost z wysokim portem, np. `8065`."
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15336,11 +15072,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "Węzeł lider ogłasza adres {{.address}}. Inne węzły nie mogą się z nim połączyć pod tym adresem, więc protokół gossip tworzy klaster złożony z jednego węzła, a sytuacje split-brain pozostają ukryte."
+    "translation": "Węzeł lider ogłasza adres `{{.address}}`. Inne węzły nie mogą się z nim połączyć pod tym adresem, więc protokół gossip tworzy klaster złożony z jednego węzła, a sytuacje split-brain pozostają ukryte."
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "Ustaw ClusterSettings.AdvertiseAddress na osiągalny adres IP lub nazwę DNS węzła albo pozostaw to ustawienie puste, aby użyć adresu interfejsu sieciowego. Ta kontrola odczytuje konfigurację węzła lidera, więc sprawdź to ustawienie na każdym węźle."
+    "translation": "Ustaw `ClusterSettings.AdvertiseAddress` na osiągalny adres IP lub nazwę DNS węzła albo pozostaw to ustawienie puste, aby użyć adresu interfejsu sieciowego. Ta kontrola odczytuje konfigurację węzła lidera, więc sprawdź to ustawienie na każdym węźle."
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15352,7 +15088,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "Ustaw ClusterSettings.ReadOnlyConfig na true i zarządzaj konfiguracją za pomocą pliku konfiguracyjnego lub zmiennych środowiskowych na każdym węźle albo przenieś konfigurację do bazy danych."
+    "translation": "Ustaw `ClusterSettings.ReadOnlyConfig` na `true` i zarządzaj konfiguracją za pomocą pliku konfiguracyjnego lub zmiennych środowiskowych na każdym węźle albo przenieś konfigurację do bazy danych."
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15360,7 +15096,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption ma wartość false, więc ruch między węzłami klastra nie jest szyfrowany."
+    "translation": "`ClusterSettings.EnableGossipEncryption` ma wartość false, więc ruch między węzłami klastra nie jest szyfrowany."
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15376,7 +15112,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "Rozważ ustawienie CacheSettings.CacheType na redis i skonfigurowanie CacheSettings.RedisAddress. Redis wymaga licencji z funkcją Cluster."
+    "translation": "Rozważ ustawienie `CacheSettings.CacheType` na `redis` i skonfigurowanie `CacheSettings.RedisAddress`. Redis wymaga licencji z funkcją Cluster."
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15388,7 +15124,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "Uruchom co najmniej dwa węzły aplikacji za modułem równoważenia obciążenia, ze wspólną bazą danych i wspólnym magazynem plików, a następnie włącz ClusterSettings.Enable z tą samą wartością ClusterName na każdym węźle."
+    "translation": "Uruchom co najmniej dwa węzły aplikacji za modułem równoważenia obciążenia, ze wspólną bazą danych i wspólnym magazynem plików, a następnie włącz `ClusterSettings.Enable` z tą samą wartością `ClusterName` na każdym węźle."
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15400,7 +15136,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "Uruchom co najmniej dwa węzły aplikacji za modułem równoważenia obciążenia, ze wspólną bazą danych i wspólnym magazynem plików, a następnie włącz ClusterSettings.Enable z tą samą wartością ClusterName na każdym węźle."
+    "translation": "Uruchom co najmniej dwa węzły aplikacji za modułem równoważenia obciążenia, ze wspólną bazą danych i wspólnym magazynem plików, a następnie włącz `ClusterSettings.Enable` z tą samą wartością `ClusterName` na każdym węźle."
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15412,7 +15148,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Sprawdź łączność protokołu gossip (ClusterSettings.GossipPort), reguły zapory sieciowej oraz to, czy wszystkie węzły aplikacji mają tę samą wartość ClusterName. Pusta wartość ClusterName również pozostawia węzeł samego: serwer zapisuje wtedy w dzienniku, że wysoka dostępność została wyłączona."
+    "translation": "Sprawdź łączność protokołu gossip (`ClusterSettings.GossipPort`), reguły zapory sieciowej oraz to, czy wszystkie węzły aplikacji mają tę samą wartość `ClusterName`."
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15428,7 +15164,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "Ten węzeł działa w wersji {{.version}}, podczas gdy większość węzłów działa w wersji {{.majority}}."
+    "translation": "Ten węzeł działa w wersji `{{.version}}`, podczas gdy większość węzłów działa w wersji `{{.majority}}`."
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15440,11 +15176,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory jest puste, więc raporty zgodności są zapisywane w folderze compliance w katalogu roboczym serwera. Zostaną utracone podczas aktualizacji serwera lub przebudowy jego kontenera."
+    "translation": "`ComplianceSettings.Directory` jest puste, więc raporty zgodności są zapisywane w folderze compliance w katalogu roboczym serwera. Zostaną utracone podczas aktualizacji serwera lub przebudowy jego kontenera."
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Ustaw Katalog raportu zgodności w sekcji Konsola systemowa > Zgodność > Monitorowanie zgodności (ComplianceSettings.Directory) na trwałą ścieżkę z prawem zapisu."
+    "translation": "Ustaw Katalog raportu zgodności w sekcji Konsola systemowa > Zgodność > Monitorowanie zgodności (`ComplianceSettings.Directory`) na trwałą ścieżkę z prawem zapisu."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15452,11 +15188,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "Każdy węzeł utrzymuje pulę do MaxOpenConns połączeń z serwerem podstawowym. Przy liczbie węzłów {{.nodes}} i MaxOpenConns={{.max_open}} przełączenie awaryjne bazy danych może spowodować do {{.burst}} jednoczesnych prób połączenia z nowo wypromowanym serwerem podstawowym, a host w DataSource nie wygląda na pulę połączeń (connection pooler). Jeśli przekroczy to max_connections bazy danych, odrzuci ona połączenia („sorry, too many clients already”), a przywracanie potrwa dłużej."
+    "translation": "Każdy węzeł utrzymuje pulę do `MaxOpenConns` połączeń z serwerem podstawowym. Przy liczbie węzłów {{.nodes}} i `MaxOpenConns={{.max_open}}` przełączenie awaryjne bazy danych może spowodować do {{.burst}} jednoczesnych prób połączenia z nowo wypromowanym serwerem podstawowym, a host w `DataSource` nie wygląda na pulę połączeń (connection pooler). Jeśli przekroczy to `max_connections` bazy danych, odrzuci ona połączenia („sorry, too many clients already”), a przywracanie potrwa dłużej."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "Dostosuj każdą warstwę do tego nagłego wzrostu. Najtrwalszym rozwiązaniem jest obniżenie SqlSettings.MaxOpenConns na węzeł lub umieszczenie PgBouncer (w trybie transakcji) przed bazą danych, aby przejmował nagłe fale ponownych połączeń, zamiast jedynie podnosić max_connections: każde połączenie zużywa pamięć bazy danych, więc wysoki limit grozi jej wyczerpaniem. Jeśli podnosisz max_connections, zachowaj zapas ponad ten wzrost na replikację, monitorowanie i sesje administracyjne. Rozłożenie w czasie uruchamiania węzłów podczas przełączenia awaryjnego również utrzymuje wzrost poniżej limitu."
+    "translation": "Dostosuj każdą warstwę do tego nagłego wzrostu. Najtrwalszym rozwiązaniem jest obniżenie `SqlSettings.MaxOpenConns` na węzeł lub umieszczenie PgBouncer (w trybie transakcji) przed bazą danych, aby przejmował nagłe fale ponownych połączeń, zamiast jedynie podnosić `max_connections`: każde połączenie zużywa pamięć bazy danych, więc wysoki limit grozi jej wyczerpaniem. Jeśli podnosisz `max_connections`, zachowaj zapas ponad ten wzrost na replikację, monitorowanie i sesje administracyjne. Rozłożenie w czasie uruchamiania węzłów podczas przełączenia awaryjnego również utrzymuje wzrost poniżej limitu."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15464,11 +15200,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns ({{.max_idle}}) ma wyższą wartość niż MaxOpenConns ({{.max_open}}). Warstwa database/sql języka Go bez ostrzeżenia ogranicza pulę bezczynnych połączeń do MaxOpenConns, więc nadmiarowa pojemność nie ma żadnego efektu. Nic nie jest zepsute, ale ta wartość wprowadza w błąd i zwykle oznacza, że pulę dostrajano bez wiedzy, że liczba bezczynnych połączeń nigdy nie przekracza liczby otwartych."
+    "translation": "`SqlSettings.MaxIdleConns` ({{.max_idle}}) ma wyższą wartość niż `MaxOpenConns` ({{.max_open}}). Warstwa `database/sql` języka Go bez ostrzeżenia ogranicza pulę bezczynnych połączeń do `MaxOpenConns`, więc nadmiarowa pojemność nie ma żadnego efektu. Nic nie jest zepsute, ale ta wartość wprowadza w błąd i zwykle oznacza, że pulę dostrajano bez wiedzy, że liczba bezczynnych połączeń nigdy nie przekracza liczby otwartych."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "Ustaw MaxIdleConns na wartość równą MaxOpenConns lub niższą (powszechnie zaleca się 25–50% MaxOpenConns)."
+    "translation": "Ustaw `MaxIdleConns` na wartość równą `MaxOpenConns` lub niższą (powszechnie zaleca się 25–50% `MaxOpenConns`)."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15476,11 +15212,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "Przy liczbie użytkowników {{.users}} i MaxOpenConns={{.max_open}} pod obciążeniem szczytowym możliwe jest kolejkowanie żądań po stronie aplikacji. Obecna wartość domyślna to 100 (MaxIdleConns 50, stosunek 2:1)."
+    "translation": "Przy liczbie użytkowników {{.users}} i `MaxOpenConns={{.max_open}}` pod obciążeniem szczytowym możliwe jest kolejkowanie żądań po stronie aplikacji. Obecna wartość domyślna to 100 (`MaxIdleConns` 50, stosunek 2:1)."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Jeśli zaobserwujesz kolejkowanie żądań po stronie aplikacji, podnieś SqlSettings.MaxOpenConns zgodnie z potrzebami wynikającymi z monitorowania (wartości domyślne 100/50 są punktem wyjścia). Rzeczywisty limit bazy danych to MaxOpenConns × liczba węzłów × liczba źródeł danych, więc przed podniesieniem sprawdź, czy max_connections bazy danych pokrywa tę sumę."
+    "translation": "Jeśli zaobserwujesz kolejkowanie żądań po stronie aplikacji, podnieś `SqlSettings.MaxOpenConns` zgodnie z potrzebami wynikającymi z monitorowania (wartości domyślne 100/50 są punktem wyjścia). Rzeczywisty limit bazy danych to `MaxOpenConns` × liczba węzłów × liczba źródeł danych, więc przed podniesieniem sprawdź, czy `max_connections` bazy danych pokrywa tę sumę."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15488,11 +15224,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas jest puste. Przy liczbie użytkowników {{.users}} wszystkie odczyty trafiają do serwera podstawowego. Repliki do odczytu są zalecane w większych wdrożeniach."
+    "translation": "`SqlSettings.DataSourceReplicas` jest puste. Przy liczbie użytkowników {{.users}} wszystkie odczyty trafiają do serwera podstawowego. Repliki do odczytu są zalecane w większych wdrożeniach."
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "Rozważ utworzenie repliki do odczytu i dodanie jej do SqlSettings.DataSourceReplicas."
+    "translation": "Rozważ utworzenie repliki do odczytu i dodanie jej do `SqlSettings.DataSourceReplicas`."
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15500,15 +15236,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "Przy liczbie postów {{.posts}} i wyszukiwaniu w bazie danych serwer podstawowy i repliki obsługują pełnotekstowe skanowanie. W tej skali powoduje to obciążenie procesora i przekroczenia czasu wyszukiwania."
+    "translation": "Przy liczbie postów wynoszącej około {{.posts}} i wyszukiwaniu w bazie danych serwer podstawowy i repliki obsługują pełnotekstowe skanowanie. W tej skali powoduje to obciążenie procesora i przekroczenia czasu wyszukiwania."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "Przy liczbie postów {{.posts}} i wyszukiwaniu w bazie danych serwer podstawowy i repliki obsługują pełnotekstowe skanowanie. W tej skali powoduje to obciążenie procesora i przekroczenia czasu wyszukiwania. Twoja licencja obejmuje Elasticsearch, który całkowicie przejmuje wyszukiwanie z bazy danych."
+    "translation": "Przy liczbie postów wynoszącej około {{.posts}} i wyszukiwaniu w bazie danych serwer podstawowy i repliki obsługują pełnotekstowe skanowanie. W tej skali powoduje to obciążenie procesora i przekroczenia czasu wyszukiwania. Twoja licencja obejmuje Elasticsearch, który całkowicie przejmuje wyszukiwanie z bazy danych."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "Skonfiguruj SqlSettings.DataSourceSearchReplicas."
+    "translation": "Skonfiguruj `SqlSettings.DataSourceSearchReplicas`."
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15516,11 +15252,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "Używanych jest {{.in_use}} z {{.max_open}} połączeń z podstawową bazą danych ({{.percent}}%), co stanowi co najmniej 90% MaxOpenConns. Nowe zapytania będą kolejkowane, a opóźnienia HTTP rosną."
+    "translation": "Używanych jest {{.in_use}} z {{.max_open}} połączeń z podstawową bazą danych ({{.percent}}%), co stanowi co najmniej 90% `MaxOpenConns`. Nowe zapytania będą kolejkowane, a opóźnienia HTTP rosną."
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "Podnieś SqlSettings.MaxOpenConns oraz max_connections bazy danych. Zbadaj też długo trwające zapytania."
+    "translation": "Podnieś `SqlSettings.MaxOpenConns` oraz `max_connections` bazy danych. Zbadaj też długo trwające zapytania."
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15528,7 +15264,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}} jest starszy niż minimalna obsługiwana wersja {{.minimum}}. Mattermost nadal się na nim uruchamia, ale nieobsługiwane wersje mogą prowadzić do nieoczekiwanego działania. Zaktualizuj do PostgreSQL {{.minimum}} lub nowszego."
+    "translation": "PostgreSQL `{{.version}}` jest starszy niż minimalna obsługiwana wersja `{{.minimum}}`. Mattermost nadal się na nim uruchamia, ale nieobsługiwane wersje mogą prowadzić do nieoczekiwanego działania. Zaktualizuj do PostgreSQL `{{.minimum}}` lub nowszego."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15540,23 +15276,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQL wykonuje obecnie vacuum tabeli Posts. Poczekaj, aż ten proces vacuum się zakończy, zanim ocenisz, czy potrzebny jest kolejny."
+    "translation": "PostgreSQL wykonuje obecnie vacuum tabeli `Posts`. Poczekaj, aż ten proces vacuum się zakończy, zanim ocenisz, czy potrzebny jest kolejny."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "Tabela Posts ma szacunkowo {{.dead_tuples}} martwych krotek (dead tuples) ({{.dead_percent}}% z szacowanej liczby {{.estimated_rows}} wierszy), mimo że ostatnie vacuum wykonano {{.last_vacuum}}. Vacuum działa, ale najprawdopodobniej nie może ich usunąć, ponieważ coś wstrzymuje czyszczenie, na przykład długo trwająca sesja lub sesja w stanie idle-in-transaction, nieaktywny replication slot albo porzucona prepared transaction. Rozrost tabeli i indeksów może pogorszyć wydajność zapytań i zwiększyć użycie dysku."
+    "translation": "Tabela `Posts` ma szacunkowo {{.dead_tuples}} martwych krotek (dead tuples) ({{.dead_percent}}% z szacowanej liczby {{.estimated_rows}} wierszy), mimo że ostatnie vacuum wykonano {{.last_vacuum}}. Vacuum działa, ale najprawdopodobniej nie może ich usunąć, ponieważ coś wstrzymuje czyszczenie, na przykład długo trwająca sesja lub sesja w stanie idle-in-transaction, nieaktywny replication slot albo porzucona prepared transaction. Rozrost tabeli i indeksów może pogorszyć wydajność zapytań i zwiększyć użycie dysku."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "Tabela Posts ma szacunkowo {{.dead_tuples}} martwych krotek (dead tuples) ({{.dead_percent}}% z szacowanej liczby {{.estimated_rows}} wierszy), a PostgreSQL nie ma zapisu o wykonaniu na niej vacuum od ostatniego zresetowania statystyk. Wygląda na to, że Autovacuum nie nadąża z tą tabelą. Rozrost tabeli i indeksów może pogorszyć wydajność zapytań i zwiększyć użycie dysku."
+    "translation": "Tabela `Posts` ma szacunkowo {{.dead_tuples}} martwych krotek (dead tuples) ({{.dead_percent}}% z szacowanej liczby {{.estimated_rows}} wierszy), a PostgreSQL nie ma zapisu o wykonaniu na niej vacuum od ostatniego zresetowania statystyk. Wygląda na to, że Autovacuum nie nadąża z tą tabelą. Rozrost tabeli i indeksów może pogorszyć wydajność zapytań i zwiększyć użycie dysku."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "Tabela Posts ma szacunkowo {{.dead_tuples}} martwych krotek (dead tuples) ({{.dead_percent}}% z szacowanej liczby {{.estimated_rows}} wierszy), a ostatnie vacuum wykonano {{.last_vacuum}} (dni temu: {{.age_days}}). Wygląda na to, że Autovacuum nie nadąża z tą tabelą. Rozrost tabeli i indeksów może pogorszyć wydajność zapytań i zwiększyć użycie dysku."
+    "translation": "Tabela `Posts` ma szacunkowo {{.dead_tuples}} martwych krotek (dead tuples) ({{.dead_percent}}% z szacowanej liczby {{.estimated_rows}} wierszy), a ostatnie vacuum wykonano {{.last_vacuum}} (dni temu: {{.age_days}}). Wygląda na to, że Autovacuum nie nadąża z tą tabelą. Rozrost tabeli i indeksów może pogorszyć wydajność zapytań i zwiększyć użycie dysku."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "Jeśli pg_stat_progress_vacuum pokazuje vacuum działające na tabeli Posts, pozwól mu się zakończyć, ponieważ uruchomienie ręcznego VACUUM je anuluje. Jeśli na tabeli Posts niedawno wykonano vacuum, znajdź to, co wstrzymuje czyszczenie, i zakończ lub usuń: długo trwające sesje lub sesje w stanie idle-in-transaction w pg_stat_activity, nieaktywne replication slots w pg_replication_slots oraz stare prepared transactions w pg_prepared_xacts. Następne vacuum będzie mogło wtedy usunąć martwe krotki. Jeśli na tabeli Posts dawno nie wykonano vacuum, sprawdź, czy autovacuum jest włączone globalnie i dla tabeli Posts, oraz przejrzyj dzienniki PostgreSQL pod kątem anulowanych zadań autovacuum. Jeśli autovacuum nie nadąża, obniż autovacuum_vacuum_scale_factor dla tabeli Posts i w miarę możliwości podnieś autovacuum_vacuum_cost_limit oraz autovacuum_work_mem, a następnie zaplanuj ukierunkowane VACUUM (ANALYZE) na tabeli Posts w czasie niskiego ruchu. Unikaj VACUUM FULL, chyba że zaplanujesz jego blokadę wyłączną i dodatkowe miejsce na dysku; jeśli jest dostępne, pg_repack stanowi alternatywę z mniejszym blokowaniem."
+    "translation": "Jeśli `pg_stat_progress_vacuum` pokazuje vacuum działające na tabeli `Posts`, pozwól mu się zakończyć, ponieważ uruchomienie ręcznego `VACUUM` je anuluje. Jeśli na tabeli `Posts` niedawno wykonano vacuum, znajdź to, co wstrzymuje czyszczenie, i zakończ to lub usuń: długo trwające sesje lub sesje w stanie idle-in-transaction w `pg_stat_activity`, nieaktywne replication slots w `pg_replication_slots` oraz stare prepared transactions w `pg_prepared_xacts`. Następne vacuum będzie mogło wtedy usunąć martwe krotki. Jeśli na tabeli `Posts` dawno nie wykonano vacuum, sprawdź, czy `autovacuum` jest włączone globalnie i dla tabeli `Posts`, oraz przejrzyj dzienniki PostgreSQL pod kątem anulowanych zadań autovacuum. Jeśli autovacuum nie nadąża, obniż `autovacuum_vacuum_scale_factor` dla tabeli `Posts` i w miarę możliwości podnieś `autovacuum_vacuum_cost_limit` oraz `autovacuum_work_mem`, a następnie zaplanuj ukierunkowane `VACUUM (ANALYZE)` na tabeli `Posts` w czasie niskiego ruchu. Unikaj `VACUUM FULL`, chyba że zaplanujesz jego blokadę wyłączną i dodatkowe miejsce na dysku; jeśli jest dostępne, `pg_repack` stanowi alternatywę z mniejszym blokowaniem."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15564,11 +15300,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout ma wartość {{.timeout}} s. Długie limity czasu pozwalają niekontrolowanym zapytaniom utrzymywać blokady przez cały ten czas, blokując autovacuum, migracje schematu i zapisy oczekujące na ten sam wiersz. W obciążonych bazach danych bez replik do odczytu zwiększa to ryzyko."
+    "translation": "`QueryTimeout` ma wartość {{.timeout}} s. Długie limity czasu pozwalają niekontrolowanym zapytaniom utrzymywać blokady przez cały ten czas, blokując autovacuum, migracje schematu i zapisy oczekujące na ten sam wiersz. W obciążonych bazach danych bez replik do odczytu zwiększa to ryzyko."
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "Zmniejsz SqlSettings.QueryTimeout do 30. Konkretne wolne zapytania badaj osobno, zamiast podnosić globalny limit."
+    "translation": "Zmniejsz `SqlSettings.QueryTimeout` do `30`. Konkretne wolne zapytania badaj osobno, zamiast podnosić globalny limit."
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15576,7 +15312,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "Ustawiono DataSourceReplicas, ale żadna replika nie jest osiągalna, więc odczyty trafiają awaryjnie do serwera podstawowego."
+    "translation": "Ustawiono `DataSourceReplicas`, ale żadna replika nie jest osiągalna, więc odczyty trafiają awaryjnie do serwera podstawowego."
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15592,7 +15328,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "Ustaw SqlSettings.Trace na false, chyba że aktywnie debugujesz."
+    "translation": "Ustaw `SqlSettings.Trace` na `false`, chyba że aktywnie debugujesz."
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15600,11 +15336,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "Ustawienie ServiceSettings.EnableDeveloper ma wartość true, więc użytkownicy i klienci widzą szczegółowe informacje o błędach. To ustawienie jest przeznaczone wyłącznie do celów programistycznych."
+    "translation": "Ustawienie `ServiceSettings.EnableDeveloper` ma wartość true, więc użytkownicy i klienci widzą szczegółowe informacje o błędach. To ustawienie jest przeznaczone wyłącznie do celów programistycznych."
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "Ustaw ServiceSettings.EnableDeveloper na false."
+    "translation": "Ustaw `ServiceSettings.EnableDeveloper` na `false`."
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15612,7 +15348,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "Serwer działa w systemie {{.os}}. Mattermost obsługuje w środowisku produkcyjnym system Linux; inne systemy operacyjne nadają się wyłącznie do programowania."
+    "translation": "Serwer działa w systemie `{{.os}}`. Mattermost obsługuje w środowisku produkcyjnym system Linux; inne systemy operacyjne nadają się wyłącznie do programowania."
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15628,7 +15364,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "Podnieś LiveIndexingBatchSize do wartości od 10 do 20 i dostrój ją w tym zakresie na podstawie obserwowanej liczby postów."
+    "translation": "Podnieś `LiveIndexingBatchSize` do wartości od 10 do 20 i dostrój ją w tym zakresie na podstawie obserwowanej liczby postów."
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15636,11 +15372,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize ma wartość {{.size}}. Duże żądania _bulk mogą przekroczyć http.max_content_length klastra wyszukiwania i kończyć się błędami 413, co powoduje ponowne próby i opóźnienia indeksowania."
+    "translation": "`LiveIndexingBatchSize` ma wartość `{{.size}}`. Duże żądania `_bulk` mogą przekroczyć `http.max_content_length` klastra wyszukiwania i kończyć się błędami 413, co powoduje ponowne próby i opóźnienia indeksowania."
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "Obniż LiveIndexingBatchSize do wartości od 10 do 20 lub podnieś http.max_content_length w klastrze wyszukiwania, jeśli bardzo duże partie są zamierzone."
+    "translation": "Obniż `LiveIndexingBatchSize` do wartości od 10 do 20 lub podnieś `http.max_content_length` w klastrze wyszukiwania, jeśli bardzo duże partie są zamierzone."
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15648,11 +15384,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL wskazuje na {{.host}}, co każdy węzeł aplikacji rozpoznaje jako samego siebie. Węzły bez lokalnej wyszukiwarki nie mogą indeksować ani wyszukiwać."
+    "translation": "`ConnectionURL` wskazuje na `{{.host}}`, co każdy węzeł aplikacji rozpoznaje jako samego siebie. Węzły bez lokalnej wyszukiwarki nie mogą indeksować ani wyszukiwać."
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "Ustaw ConnectionURL na nazwę hosta lub nazwę DNS usługi osiągalną dla każdego węzła aplikacji."
+    "translation": "Ustaw `ConnectionURL` na nazwę hosta lub nazwę DNS usługi osiągalną dla każdego węzła aplikacji."
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15660,7 +15396,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "Klaster wyszukiwania nie zgłasza wtyczki analysis-icu. Szablon indeksu postów używa tokenizera i normalizatora ICU, więc bez niej indeksowanie postów może się nie powieść."
+    "translation": "Klaster wyszukiwania nie zgłasza wtyczki `analysis-icu`. Szablon indeksu postów używa tokenizera i normalizatora ICU, więc bez niej indeksowanie postów może się nie powieść."
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15668,7 +15404,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "Zainstaluj wtyczkę analysis-icu na każdym węźle wyszukiwania (elasticsearch-plugin install analysis-icu lub opensearch-plugin install analysis-icu), a następnie uruchom węzły ponownie. Wymaga jej indeksowanie postów, nie tylko wyszukiwanie wielojęzyczne."
+    "translation": "Zainstaluj wtyczkę `analysis-icu` na każdym węźle wyszukiwania (`elasticsearch-plugin install analysis-icu` lub `opensearch-plugin install analysis-icu`), a następnie uruchom węzły ponownie. Wymaga jej indeksowanie postów, nie tylko wyszukiwanie wielojęzyczne."
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15676,19 +15412,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "Test połączenia z wyszukiwarką nie powiódł się: {{.error}}"
+    "translation": "Test połączenia z wyszukiwarką nie powiódł się: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "Test połączenia z wyszukiwarką nie powiódł się, a wyszukiwanie w bazie danych jest wyłączone, więc wyszukiwanie nie zwraca wyników: {{.error}}"
+    "translation": "Test połączenia z wyszukiwarką nie powiódł się, a wyszukiwanie w bazie danych jest wyłączone, więc wyszukiwanie nie zwraca wyników: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "Test połączenia z wyszukiwarką nie powiódł się na węzłach {{.nodes}}, podczas gdy pozostałe węzły mają z nią połączenie, więc wyszukiwanie i indeksowanie na tych węzłach może się nie powieść. Sprawdź ustawienia sieci, zapory, proxy i DNS na tych węzłach. Błąd: {{.error}}"
+    "translation": "Test połączenia z wyszukiwarką nie powiódł się na węzłach {{.nodes}}, podczas gdy pozostałe węzły mają z nią połączenie, więc wyszukiwanie i indeksowanie na tych węzłach może się nie powieść. Sprawdź ustawienia sieci, zapory, proxy i DNS na tych węzłach. Błąd: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "Sprawdź osiągalność ElasticsearchSettings.ConnectionURL, TLS i dane uwierzytelniające. Sprawdź kondycję klastra wyszukiwania (GET /_cluster/health)."
+    "translation": "Sprawdź osiągalność `ElasticsearchSettings.ConnectionURL`, TLS i dane uwierzytelniające. Sprawdź kondycję klastra wyszukiwania (`GET /_cluster/health`)."
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15696,11 +15432,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "SkipTLSVerification ma wartość true przy połączeniu https, więc serwer nie weryfikuje certyfikatu wyszukiwarki. Jest to dopuszczalne w zaufanej sieci wewnętrznej, ale w innych przypadkach usuwa ochronę przed atakiem typu man-in-the-middle."
+    "translation": "`SkipTLSVerification` ma wartość `true` przy połączeniu https, więc serwer nie weryfikuje certyfikatu wyszukiwarki. Jest to dopuszczalne w zaufanej sieci wewnętrznej, ale w innych przypadkach usuwa ochronę przed atakiem typu man-in-the-middle."
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "Jeśli punkt końcowy wyszukiwania znajduje się na niezaufanej ścieżce, zainstaluj jego urząd certyfikacji (CA), aby certyfikat przechodził weryfikację, i ustaw SkipTLSVerification na false. W zaufanej sieci wewnętrznej upewnij się, że to ustawienie jest zamierzone."
+    "translation": "Jeśli punkt końcowy wyszukiwania znajduje się na niezaufanej ścieżce, zainstaluj jego urząd certyfikacji (CA), aby certyfikat przechodził weryfikację, i ustaw `SkipTLSVerification` na `false`. W zaufanej sieci wewnętrznej upewnij się, że to ustawienie jest zamierzone."
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15708,11 +15444,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}} jest nowszy niż obsługiwane wersje główne ({{.min}}–{{.max}}). Zaktualizuj Mattermost do wydania, które go obsługuje, lub przywróć klaster wyszukiwania do obsługiwanej wersji."
+    "translation": "{{.backend}} `{{.version}}` jest nowszy niż obsługiwane wersje główne ({{.min}}–{{.max}}). Zaktualizuj Mattermost do wydania, które go obsługuje, lub przywróć klaster wyszukiwania do obsługiwanej wersji."
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}} jest starszy niż obsługiwane wersje główne ({{.min}}–{{.max}}). Zaktualizuj klaster wyszukiwania do obsługiwanej wersji."
+    "translation": "{{.backend}} `{{.version}}` jest starszy niż obsługiwane wersje główne ({{.min}}–{{.max}}). Zaktualizuj klaster wyszukiwania do obsługiwanej wersji."
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15732,11 +15468,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout ma wartość {{.value}} s. Określa, jak długo eksport czeka na połączenie z serwerem SMTP Global Relay, a przy wartości poniżej 30 sekund wolne połączenie powoduje niepowodzenie dostarczenia."
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` ma wartość {{.value}} s. Określa, jak długo eksport czeka na połączenie z serwerem SMTP Global Relay, a przy wartości poniżej 30 sekund wolne połączenie powoduje niepowodzenie dostarczenia."
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "Podnieś MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout do co najmniej 30 sekund. Wartość domyślna to 1800."
+    "translation": "Podnieś `MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` do co najmniej 30 sekund. Wartość domyślna to `1800`."
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15744,11 +15480,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "Na woluminie zawierającym FileSettings.Directory dostępne jest {{.available_gib}} GiB ({{.percent}}%) z {{.total_gib}} GiB. Gdy wolumin się zapełni, przesyłanie plików i inne operacje na plikach mogą kończyć się niepowodzeniem."
+    "translation": "Na woluminie zawierającym `FileSettings.Directory` dostępne jest {{.available_gib}} GiB ({{.percent}}%) z {{.total_gib}} GiB. Gdy wolumin się zapełni, przesyłanie plików i inne operacje na plikach mogą kończyć się niepowodzeniem."
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "Natychmiast powiększ wolumin lub usuń z jego systemu plików niepowiązane dane; nie usuwaj ręcznie plików zarządzanych przez Mattermost z FileSettings.Directory. Zachowaj co najmniej 10% lub 10 GiB wolnego miejsca i nigdy mniej niż 1 GiB."
+    "translation": "Natychmiast powiększ wolumin lub usuń z jego systemu plików niepowiązane dane; nie usuwaj ręcznie plików zarządzanych przez Mattermost z `FileSettings.Directory`. Zachowaj co najmniej 10% lub 10 GiB wolnego miejsca i nigdy mniej niż 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15756,11 +15492,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "Na woluminie zawierającym FileSettings.Directory dostępne jest {{.available_gib}} GiB ({{.percent}}%) z {{.total_gib}} GiB."
+    "translation": "Na woluminie zawierającym `FileSettings.Directory` dostępne jest {{.available_gib}} GiB ({{.percent}}%) z {{.total_gib}} GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "Powiększ wolumin lub usuń z jego systemu plików niepowiązane dane; nie usuwaj ręcznie plików zarządzanych przez Mattermost z FileSettings.Directory. Zachowaj co najmniej 10% lub 10 GiB wolnego miejsca i nigdy mniej niż 1 GiB."
+    "translation": "Powiększ wolumin lub usuń z jego systemu plików niepowiązane dane; nie usuwaj ręcznie plików zarządzanych przez Mattermost z `FileSettings.Directory`. Zachowaj co najmniej 10% lub 10 GiB wolnego miejsca i nigdy mniej niż 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15768,11 +15504,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "FileSettings.DriverName ma wartość local przy włączonym ClusterSettings.Enable, a FileSettings.Directory to {{.directory}}. W klastrze ten katalog musi być współdzielonym punktem montowania (NFS, EFS, GlusterFS, CephFS) zamontowanym identycznie na każdym węźle, w przeciwnym razie pliki przesłane do jednego węzła nie są widoczne na pozostałych. Z konfiguracji nie da się odczytać, czy katalog jest współdzielony, a węzeł może przejść test połączenia z magazynem plików, zapisując na własnym dysku lokalnym."
+    "translation": "`FileSettings.DriverName` ma wartość `local` przy włączonym `ClusterSettings.Enable`, a `FileSettings.Directory` to `{{.directory}}`. W klastrze ten katalog musi być współdzielonym punktem montowania (NFS, EFS, GlusterFS, CephFS) zamontowanym identycznie na każdym węźle, w przeciwnym razie pliki przesłane do jednego węzła nie są widoczne na pozostałych. Z konfiguracji nie da się odczytać, czy katalog jest współdzielony, a węzeł może przejść test połączenia z magazynem plików, zapisując na własnym dysku lokalnym."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "Na każdym węźle aplikacji uruchom findmnt ze ścieżką FileSettings.Directory. Ścieżka względna jest rozwiązywana względem katalogu roboczego Mattermost, zwykle /opt/mattermost. Każdy węzeł musi pokazywać to samo źródło zdalne, a użytkownik systemowy Mattermost musi mieć tam prawo odczytu i zapisu. Jeśli katalog nie jest współdzielonym punktem montowania, przenieś go na taki punkt lub przełącz FileSettings.DriverName na amazons3."
+    "translation": "Na każdym węźle aplikacji uruchom `findmnt` ze ścieżką `FileSettings.Directory`. Ścieżka względna jest rozwiązywana względem katalogu roboczego Mattermost, zwykle `/opt/mattermost`. Każdy węzeł musi pokazywać to samo źródło zdalne, a użytkownik systemowy Mattermost musi mieć tam prawo odczytu i zapisu. Jeśli katalog nie jest współdzielonym punktem montowania, przenieś go na taki punkt lub przełącz `FileSettings.DriverName` na `amazons3`."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15780,11 +15516,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket jest puste, więc przesyłanie plików kończy się niepowodzeniem."
+    "translation": "`FileSettings.AmazonS3Bucket` jest puste, więc przesyłanie plików kończy się niepowodzeniem."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "Ustaw FileSettings.AmazonS3Bucket oraz region i punkt końcowy."
+    "translation": "Ustaw `FileSettings.AmazonS3Bucket` oraz region i punkt końcowy."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15792,11 +15528,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL ma wartość false, więc pliki są przesyłane między serwerem a punktem końcowym S3 bez szyfrowania."
+    "translation": "`FileSettings.AmazonS3SSL` ma wartość `false`, więc pliki są przesyłane między serwerem a punktem końcowym S3 bez szyfrowania."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "Ustaw FileSettings.AmazonS3SSL na true, chyba że punkt końcowy obsługuje tylko zwykły protokół HTTP."
+    "translation": "Ustaw `FileSettings.AmazonS3SSL` na `true`, chyba że punkt końcowy obsługuje tylko zwykły protokół HTTP."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15804,15 +15540,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "Serwer nie mógł połączyć się ze swoim magazynem plików: {{.error}}. Przesyłanie i pobieranie plików może się nie powieść."
+    "translation": "Serwer nie mógł połączyć się ze swoim magazynem plików: `{{.error}}`. Przesyłanie i pobieranie plików może się nie powieść."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "Test połączenia z magazynem plików nie powiódł się na węzłach {{.nodes}}, podczas gdy pozostałe węzły mają z nim połączenie, więc przesyłanie i pobieranie plików przez te węzły może się nie powieść. Sprawdź ustawienia sieci, zapory, proxy i DNS na tych węzłach. W przypadku magazynu lokalnego sprawdź też, czy współdzielony katalog jest na nich zamontowany. Błąd: {{.error}}"
+    "translation": "Test połączenia z magazynem plików nie powiódł się na węzłach {{.nodes}}, podczas gdy pozostałe węzły mają z nim połączenie, więc przesyłanie i pobieranie plików przez te węzły może się nie powieść. Sprawdź ustawienia sieci, zapory, proxy i DNS na tych węzłach. W przypadku magazynu lokalnego sprawdź też, czy współdzielony katalog jest na nich zamontowany. Błąd: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "Sprawdź ustawienia magazynu plików, a następnie użyj opcji Sprawdź połączenie w sekcji Konsola systemowa > Środowisko > Magazyn plików. W przypadku magazynu lokalnego sprawdź, czy FileSettings.Directory istnieje i czy użytkownik systemowy Mattermost ma do niego prawo zapisu. W przypadku Amazon S3 sprawdź zasobnik, punkt końcowy i dane uwierzytelniające."
+    "translation": "Sprawdź ustawienia magazynu plików, a następnie użyj opcji Sprawdź połączenie w sekcji Konsola systemowa > Środowisko > Magazyn plików. W przypadku magazynu lokalnego sprawdź, czy `FileSettings.Directory` istnieje i czy użytkownik systemowy Mattermost ma do niego prawo zapisu. W przypadku Amazon S3 sprawdź zasobnik, punkt końcowy i dane uwierzytelniające."
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15820,11 +15556,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "Ostatnie zakończone uruchomienie zadania {{.job_type}} ({{.job_id}}) zakończyło się błędem: {{.error}}"
+    "translation": "Ostatnie zakończone uruchomienie zadania `{{.job_type}}` (`{{.job_id}}`) zakończyło się błędem: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "Ostatnie zakończone uruchomienie zadania {{.job_type}} ({{.job_id}}) zakończyło się błędem bez zapisania komunikatu o błędzie."
+    "translation": "Ostatnie zakończone uruchomienie zadania `{{.job_type}}` (`{{.job_id}}`) zakończyło się błędem bez zapisania komunikatu o błędzie."
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15836,15 +15572,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "Zadanie {{.job_type}} {{.job_id}} jest w toku, ale nie odnotowało żadnej aktywności od {{.hours}} godz. Zwykle oznacza to, że proces roboczy przestał działać w trakcie uruchomienia lub harmonogram się zablokował."
+    "translation": "Zadanie `{{.job_type}}` `{{.job_id}}` jest w toku, ale nie odnotowało żadnej aktywności od {{.hours}} godz. Zwykle oznacza to, że proces roboczy przestał działać w trakcie uruchomienia lub harmonogram się zablokował."
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "Zadanie {{.job_type}} {{.job_id}} jest w toku, ale nie odnotowało żadnej aktywności od {{.days}} dni. Zwykle oznacza to, że proces roboczy przestał działać w trakcie uruchomienia lub harmonogram się zablokował."
+    "translation": "Zadanie `{{.job_type}}` `{{.job_id}}` jest w toku, ale nie odnotowało żadnej aktywności od {{.days}} dni. Zwykle oznacza to, że proces roboczy przestał działać w trakcie uruchomienia lub harmonogram się zablokował."
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "Anuluj zablokowane zadanie na jego stronie w Konsoli systemowej, poleceniem mmctl job cancel lub przez API. Przejrzyj dzienniki serwera z okresu ostatniej aktywności zadania, a następnie uruchom je ponownie."
+    "translation": "Anuluj zablokowane zadanie na jego stronie w Konsoli systemowej, poleceniem `mmctl job cancel` lub przez API. Przejrzyj dzienniki serwera z okresu ostatniej aktywności zadania, a następnie uruchom je ponownie."
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15852,11 +15588,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "Zadanie {{.job_type}} {{.job_id}} nie zgłosiło postępu ani nie odnotowało żadnej aktywności od ponad godziny. Zwykle oznacza to, że proces roboczy przestał działać, uległ zakleszczeniu lub utracił połączenie z bazą danych przed pierwszą partią."
+    "translation": "Zadanie `{{.job_type}}` `{{.job_id}}` nie zgłosiło postępu ani nie odnotowało żadnej aktywności od ponad godziny. Zwykle oznacza to, że proces roboczy przestał działać, uległ zakleszczeniu lub utracił połączenie z bazą danych przed pierwszą partią."
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "Anuluj zadanie na jego stronie w Konsoli systemowej, poleceniem mmctl job cancel lub przez API. Przejrzyj dzienniki serwera od chwili rozpoczęcia zadania pod kątem błędów panic lub błędów połączenia, a następnie uruchom je ponownie. Jeśli problem się powtórzy, podczas zablokowania zadania pobierz profil goroutine z /debug/pprof/goroutine na serwerze metryk."
+    "translation": "Anuluj zadanie na jego stronie w Konsoli systemowej, poleceniem `mmctl job cancel` lub przez API. Przejrzyj dzienniki serwera od chwili rozpoczęcia zadania pod kątem błędów panic lub błędów połączenia, a następnie uruchom je ponownie. Jeśli problem się powtórzy, podczas zablokowania zadania pobierz profil goroutine z `/debug/pprof/goroutine` na serwerze metryk."
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15864,11 +15600,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute ma wartość {{.attribute}}. Mattermost łączy każde konto z jego wpisem w katalogu za pomocą tego atrybutu, więc gdy adres e-mail użytkownika się zmieni (ślub, zmiana marki, przeniesienie do innego działu), powiązanie zostaje zerwane, a użytkownik traci dostęp do swojego dotychczasowego konta."
+    "translation": "`IdAttribute` ma wartość `{{.attribute}}`. Mattermost łączy każde konto z jego wpisem w katalogu za pomocą tego atrybutu, więc gdy adres e-mail użytkownika się zmieni (ślub, zmiana marki, przeniesienie do innego działu), powiązanie zostaje zerwane, a użytkownik traci dostęp do swojego dotychczasowego konta."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "Zmień IdAttribute na stały atrybut, taki jak objectGUID (AD) lub entryUUID (OpenLDAP), a następnie zmigruj istniejące konta poleceniem mmctl ldap idmigrate."
+    "translation": "Zmień `IdAttribute` na stały atrybut, taki jak `objectGUID` (AD) lub `entryUUID` (OpenLDAP), a następnie zmigruj istniejące konta poleceniem `mmctl ldap idmigrate`."
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15876,11 +15612,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "Port 636 zwyczajowo wymaga niejawnego TLS (LDAPS), ale ConnectionSecurity ma wartość None lub STARTTLS. Takie połączenie ustawień zwykle oznacza błędną konfigurację, ale może być prawidłowe za serwerem proxy kończącym połączenia TLS. Sprawdź, czy logowanie i synchronizacja LDAP działają poprawnie."
+    "translation": "Port 636 zwyczajowo wymaga niejawnego TLS (LDAPS), ale `ConnectionSecurity` ma wartość `None` lub `STARTTLS`. Takie połączenie ustawień zwykle oznacza błędną konfigurację, ale może być prawidłowe za serwerem proxy kończącym połączenia TLS. Sprawdź, czy logowanie i synchronizacja LDAP działają poprawnie."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "Jeśli logowanie lub synchronizacja LDAP nie działają, ustaw ConnectionSecurity na TLS dla portu 636. Jeśli działają, żadna zmiana nie jest potrzebna."
+    "translation": "Jeśli logowanie lub synchronizacja LDAP nie działają, ustaw `ConnectionSecurity` na `TLS` dla portu 636. Jeśli działają, żadna zmiana nie jest potrzebna."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15892,7 +15628,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "Jeśli logowanie lub synchronizacja LDAP nie działają, użyj portu 636 dla TLS lub zmień ConnectionSecurity na STARTTLS dla portu 389. Jeśli działają, żadna zmiana nie jest potrzebna."
+    "translation": "Jeśli logowanie lub synchronizacja LDAP nie działają, użyj portu 636 dla TLS lub zmień `ConnectionSecurity` na `STARTTLS` dla portu 389. Jeśli działają, żadna zmiana nie jest potrzebna."
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15908,7 +15644,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Sprawdź szczegóły błędu, a następnie zweryfikuj LdapServer, LdapPort, ConnectionSecurity i dane uwierzytelniające do powiązania (bind) oraz to, czy serwery Mattermost mają połączenie z serwerem LDAP. Użyj opcji Sprawdź połączenie na stronie AD/LDAP, aby sprawdzić ponownie."
+    "translation": "Sprawdź szczegóły błędu, a następnie zweryfikuj `LdapServer`, `LdapPort`, `ConnectionSecurity` i dane uwierzytelniające do powiązania (bind) oraz to, czy serwery Mattermost mają połączenie z serwerem LDAP. Użyj opcji Sprawdź połączenie na stronie AD/LDAP, aby sprawdzić ponownie."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15916,11 +15652,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout ma wartość {{.timeout}} s. Zbyt krótkie limity czasu powodują pozorne błędy logowania i synchronizacji LDAP przy wolnych katalogach."
+    "translation": "`QueryTimeout` ma wartość {{.timeout}} s. Zbyt krótkie limity czasu powodują pozorne błędy logowania i synchronizacji LDAP przy wolnych katalogach."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "Podnieś LdapSettings.QueryTimeout do 60 sekund (wartość domyślna)."
+    "translation": "Podnieś `LdapSettings.QueryTimeout` do 60 sekund (wartość domyślna)."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15944,7 +15680,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "Zainstaluj łańcuch urzędów certyfikacji (CA) serwera LDAP na serwerach Mattermost i ustaw SkipCertificateVerification na false."
+    "translation": "Zainstaluj łańcuch urzędów certyfikacji (CA) serwera LDAP na serwerach Mattermost i ustaw `SkipCertificateVerification` na `false`."
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15952,7 +15688,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes ma wartość {{.interval_minutes}}, a ostatnie synchronizacje LDAP trwały średnio {{.avg_run_seconds}} s, czyli {{.duty_pct}}% interwału. Długie synchronizacje przy krótkim interwale utrzymują podwyższone obciążenie bazy danych i mogą zwiększać opóźnienie replik."
+    "translation": "`SyncIntervalMinutes` ma wartość `{{.interval_minutes}}`, a ostatnie synchronizacje LDAP trwały średnio {{.avg_run_seconds}} s, czyli {{.duty_pct}}% interwału. Długie synchronizacje przy krótkim interwale utrzymują podwyższone obciążenie bazy danych i mogą zwiększać opóźnienie replik."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15960,7 +15696,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "Zawęź LdapSettings.UserFilter i BaseDN, aby ograniczyć zakres przeszukiwania katalogu, lub wydłuż SyncIntervalMinutes. Dąż do tego, aby synchronizacja trwała krócej niż 25% interwału."
+    "translation": "Zawęź `LdapSettings.UserFilter` i `BaseDN`, aby ograniczyć zakres przeszukiwania katalogu, lub wydłuż `SyncIntervalMinutes`. Dąż do tego, aby synchronizacja trwała krócej niż 25% interwału."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15968,11 +15704,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "Synchronizacja LDAP przeszukuje katalog od BaseDN, więc gdy jest ono puste, synchronizacja nie może znaleźć użytkowników, których powinna aktualizować."
+    "translation": "Synchronizacja LDAP przeszukuje katalog od `BaseDN`, więc gdy jest ono puste, synchronizacja nie może znaleźć użytkowników, których powinna aktualizować."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "Ustaw LdapSettings.BaseDN na katalog główny, który chcesz synchronizować."
+    "translation": "Ustaw `LdapSettings.BaseDN` na katalog główny, który chcesz synchronizować."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -16012,23 +15748,19 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel ma wartość {{.level}}. Rejestrowanie w pliku na poziomie debugowania szybko zwiększa rozmiar plików dziennika, a dodatkowe szczegóły mogą obejmować treść żądań. Jest to w porządku podczas rozwiązywania problemów, ale nie jest idealnym ustawieniem do stałej pracy w środowisku produkcyjnym."
+    "translation": "`LogSettings.FileLevel` ma wartość `{{.level}}`. Rejestrowanie w pliku na poziomie debugowania szybko zwiększa rozmiar plików dziennika, a dodatkowe szczegóły mogą obejmować treść żądań. Jest to w porządku podczas rozwiązywania problemów, ale nie jest idealnym ustawieniem do stałej pracy w środowisku produkcyjnym."
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "Jeśli nie rozwiązujesz aktywnie problemów, ustaw LogSettings.FileLevel na INFO, aby zmniejszyć ilość logów."
+    "translation": "Jeśli nie rozwiązujesz aktywnie problemów, ustaw `LogSettings.FileLevel` na `INFO`, aby zmniejszyć ilość logów."
   },
   {
     "id": "health.rule.log_debug_prod.title",
     "translation": "Rejestrowanie w pliku na poziomie debug lub trace"
   },
   {
-    "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile ma wartość false, więc serwer nie zapisuje pliku dziennika. Pakiety pomocy technicznej (Support Packet) nie zawierają wtedy dzienników serwera, nawet jeśli zewnętrzny kolektor przechwytuje stdout lub journald, a rozwiązywanie problemów z pomocą techniczną Mattermost trwa dłużej."
-  },
-  {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "Ustaw LogSettings.EnableFile na true. Działa to równolegle z rejestrowaniem w konsoli, więc istniejący kolektor dzienników nadal będzie działać."
+    "translation": "Ustaw `LogSettings.EnableFile` na `true`. Działa to równolegle z rejestrowaniem w konsoli, więc istniejący kolektor dzienników nadal będzie działać."
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -16036,11 +15768,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging ma wartość true, więc nieudane żądania webhooków przychodzących są zapisywane w dzienniku wraz z ich treścią, która może zawierać tekst wiadomości."
+    "translation": "`LogSettings.EnableWebhookDebugging` ma wartość `true`, więc nieudane żądania webhooków przychodzących są zapisywane w dzienniku wraz z ich treścią, która może zawierać tekst wiadomości."
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "Ustaw LogSettings.EnableWebhookDebugging na false, chyba że rozwiązujesz problem z webhookiem."
+    "translation": "Ustaw `LogSettings.EnableWebhookDebugging` na `false`, chyba że rozwiązujesz problem z webhookiem."
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16048,11 +15780,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel ma wartość {{.limit}}, więc @channel, @all i @here nadal działają w kanałach z tysiącami członków. Pojedyncza wzmianka całego kanału wysyła tam jednocześnie tysiące powiadomień, co powoduje skoki opóźnień."
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` ma wartość {{.limit}}, więc `@channel`, `@all` i `@here` nadal działają w kanałach z tysiącami członków. Pojedyncza wzmianka całego kanału wysyła tam jednocześnie tysiące powiadomień, co powoduje skoki opóźnień."
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "Obniż TeamSettings.MaxNotificationsPerChannel do 5000 lub mniej (wartość domyślna to 1000). @channel, @all i @here są wyłączane, gdy kanał osiągnie tę liczbę członków, więc najpierw uzgodnij to z zespołami, które używają ich w dużych kanałach."
+    "translation": "Obniż `TeamSettings.MaxNotificationsPerChannel` do 5000 lub mniej (wartość domyślna to 1000). `@channel`, `@all` i `@here` są wyłączane, gdy kanał osiągnie tę liczbę członków, więc najpierw uzgodnij to z zespołami, które używają ich w dużych kanałach."
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16064,7 +15796,7 @@
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "Włącz Monitorowanie wydajności w Konsoli systemowej i sprawdź, czy wtyczka Metrics jest włączona w sekcji Wtyczki > Zarządzanie wtyczkami. Wtyczka przechowuje metryki z 15 dni na serwerze bez potrzeby używania Prometheus. Jeśli używasz Prometheus, skieruj go na nasłuchujący punkt metryk (domyślnie port 8067)."
+    "translation": "Włącz Monitorowanie wydajności w Konsoli systemowej i sprawdź, czy wtyczka Metrics jest włączona w sekcji Wtyczki > Zarządzanie wtyczkami. Wtyczka przechowuje metryki z 15 dni na serwerze bez potrzeby używania Prometheus. Jeśli używasz Prometheus, skieruj go na nasłuchujący punkt metryk (domyślnie port `8067`)."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16112,7 +15844,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "Podnieś limit otwartych plików: ustaw LimitNOFILE w jednostce systemd Mattermost lub podnieś ulimit nofile kontenera, a następnie uruchom serwer ponownie."
+    "translation": "Podnieś limit otwartych plików: ustaw `LimitNOFILE` w jednostce systemd Mattermost lub podnieś ulimit `nofile` kontenera, a następnie uruchom serwer ponownie."
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16124,7 +15856,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "Ustaw GOMEMLIMIT na około 80–90% limitu pamięci kontenera, pozostawiając zapas na pamięć poza stertą Go i na procesy wtyczek."
+    "translation": "Ustaw `GOMEMLIMIT` na około 80–90% limitu pamięci kontenera, pozostawiając zapas na pamięć poza stertą Go i na procesy wtyczek."
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16132,11 +15864,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS ma wartość {{.go_max_procs}}, czyli przekracza limit CPU kontenera wynoszący {{.cpu_limit}} CPU. Dodatkowe wątki gotowe do uruchomienia mogą zwiększać dławienie CPU."
+    "translation": "`GOMAXPROCS` ma wartość {{.go_max_procs}}, czyli przekracza limit CPU kontenera wynoszący {{.cpu_limit}} CPU. Dodatkowe wątki gotowe do uruchomienia mogą zwiększać dławienie CPU."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "Usuń ustawienie GOMAXPROCS, aby środowisko uruchomieniowe Go dopasowało tę wartość do limitu CPU kontenera, a następnie uruchom ponownie serwer."
+    "translation": "Usuń ustawienie `GOMAXPROCS`, aby środowisko uruchomieniowe Go dopasowało tę wartość do limitu CPU kontenera, a następnie uruchom ponownie serwer."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16172,7 +15904,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "Sprawdź, czy Mattermost działa na tym węźle, przejrzyj jego dzienniki oraz użycie CPU i pamięci, a także upewnij się, że może połączyć się z pozostałymi węzłami przez port protokołu gossip (ClusterSettings.GossipPort)."
+    "translation": "Sprawdź, czy Mattermost działa na tym węźle, przejrzyj jego dzienniki oraz użycie CPU i pamięci, a także upewnij się, że może połączyć się z pozostałymi węzłami przez port protokołu gossip (`ClusterSettings.GossipPort`)."
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16200,11 +15932,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "Otwarty serwer i rejestracja przez e-mail są włączone, a weryfikacja adresu e-mail jest wyłączona. TeamSettings.RestrictCreationToDomains ogranicza rejestrację do niektórych domen, ale Mattermost sprawdza tylko, czy adres kończy się dozwoloną domeną, a nie czy dana osoba jest jego właścicielem. Każdy, kto ma dostęp do tego serwera, może zarejestrować się w dozwolonej domenie i podawać się za współpracownika. Jeśli otwarta rejestracja jest zamierzona, wycisz ten problem."
+    "translation": "Otwarty serwer i rejestracja przez e-mail są włączone, a weryfikacja adresu e-mail jest wyłączona. `TeamSettings.RestrictCreationToDomains` ogranicza rejestrację do niektórych domen, ale Mattermost sprawdza tylko, czy adres kończy się dozwoloną domeną, a nie czy dana osoba jest jego właścicielem. Każdy, kto ma dostęp do tego serwera, może zarejestrować się w dozwolonej domenie i podawać się za współpracownika. Jeśli otwarta rejestracja jest zamierzona, wycisz ten problem."
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "Ustaw EmailSettings.RequireEmailVerification na true. Najpierw upewnij się, że SMTP działa: dotychczasowi użytkownicy, którzy nigdy nie zweryfikowali swojego adresu e-mail, będą musieli to zrobić przy następnym logowaniu. Jeśli nie chcesz otwartej rejestracji, ustaw TeamSettings.EnableOpenServer na false; użytkownicy nadal mogą dołączać przez linki z zaproszeniem do zespołu, więc weryfikacja adresu e-mail nadal jest zalecana. Aby ograniczyć rejestrację do swojej organizacji, ustaw TeamSettings.RestrictCreationToDomains razem z weryfikacją adresu e-mail; bez weryfikacji to ograniczenie można obejść."
+    "translation": "Ustaw `EmailSettings.RequireEmailVerification` na `true`. Najpierw upewnij się, że SMTP działa: dotychczasowi użytkownicy, którzy nigdy nie zweryfikowali swojego adresu e-mail, będą musieli to zrobić przy następnym logowaniu. Jeśli nie chcesz otwartej rejestracji, ustaw `TeamSettings.EnableOpenServer` na `false`; użytkownicy nadal mogą dołączać przez linki z zaproszeniem do zespołu, więc weryfikacja adresu e-mail nadal jest zalecana. Aby ograniczyć rejestrację do swojej organizacji, ustaw `TeamSettings.RestrictCreationToDomains` razem z weryfikacją adresu e-mail; bez weryfikacji to ograniczenie można obejść."
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16212,11 +15944,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck ma wartość false, więc wtyczka, która ulegnie awarii, nie jest automatycznie uruchamiana ponownie."
+    "translation": "`PluginSettings.EnableHealthCheck` ma wartość `false`, więc wtyczka, która ulegnie awarii, nie jest automatycznie uruchamiana ponownie."
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "Ustaw PluginSettings.EnableHealthCheck na true."
+    "translation": "Ustaw `PluginSettings.EnableHealthCheck` na `true`."
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16236,11 +15968,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable ma wartość false, więc żadne wtyczki nie działają. Odpowiada to niektórym ściśle zabezpieczonym wdrożeniom, ale często jest niezamierzone."
+    "translation": "`PluginSettings.Enable` ma wartość `false`, więc żadne wtyczki nie działają. Odpowiada to niektórym ściśle zabezpieczonym wdrożeniom, ale często jest niezamierzone."
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "Jeśli jest to nieoczekiwane, ustaw PluginSettings.Enable na true."
+    "translation": "Jeśli jest to nieoczekiwane, ustaw `PluginSettings.Enable` na `true`."
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16248,11 +15980,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents ma wartość full, więc tekst wiadomości i nadawca są zawarte w danych powiadomienia push, które przechodzą przez serwer proxy push oraz usługi powiadomień push Apple i Google."
+    "translation": "`PushNotificationContents` ma wartość `full`, więc tekst wiadomości i nadawca są zawarte w danych powiadomienia push, które przechodzą przez serwer proxy push oraz usługi powiadomień push Apple i Google."
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "Aby zapewnić maksymalną prywatność powiadomień push, ustaw EmailSettings.PushNotificationContents na id_loaded. Wysyłany jest wtedy tylko identyfikator wiadomości, a aplikacja mobilna pobiera treść wiadomości z serwera. Urządzenia mobilne muszą wówczas mieć połączenie z serwerem w chwili nadejścia powiadomienia, więc na serwerach dostępnych tylko przez VPN lub sieć wewnętrzną powiadomienia mogą nie pokazywać treści wiadomości. Jeśli wartość full jest celowym wyborem, wycisz ten problem."
+    "translation": "Aby zapewnić maksymalną prywatność powiadomień push, ustaw `EmailSettings.PushNotificationContents` na `id_loaded`. Wysyłany jest wtedy tylko identyfikator wiadomości, a aplikacja mobilna pobiera treść wiadomości z serwera. Urządzenia mobilne muszą wówczas mieć połączenie z serwerem w chwili nadejścia powiadomienia, więc na serwerach dostępnych tylko przez VPN lub sieć wewnętrzną powiadomienia mogą nie pokazywać treści wiadomości. Jeśli wartość `full` jest celowym wyborem, wycisz ten problem."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16260,15 +15992,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "Test połączenia z serwerem powiadomień push nie powiódł się: {{.error}}. Użytkownicy mobilni mogą nie otrzymywać powiadomień push."
+    "translation": "Test połączenia z serwerem powiadomień push nie powiódł się: `{{.error}}`. Użytkownicy mobilni mogą nie otrzymywać powiadomień push."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "Test połączenia z serwerem powiadomień push nie powiódł się na węzłach {{.nodes}}, podczas gdy pozostałe węzły mają z nim połączenie. Powiadomienia push wysyłane przez te węzły mogą nie zostać dostarczone. Sprawdź ustawienia sieci, zapory, proxy i DNS na tych węzłach. Błąd: {{.error}}"
+    "translation": "Test połączenia z serwerem powiadomień push nie powiódł się na węzłach {{.nodes}}, podczas gdy pozostałe węzły mają z nim połączenie. Powiadomienia push wysyłane przez te węzły mogą nie zostać dostarczone. Sprawdź ustawienia sieci, zapory, proxy i DNS na tych węzłach. Błąd: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "Sprawdź PushNotificationServer, certyfikaty TLS i kondycję serwera proxy push. Upewnij się, że każdy węzeł aplikacji Mattermost może połączyć się ze skonfigurowanym hostem przez HTTPS, a następnie sprawdź jego punkt końcowy /version."
+    "translation": "Sprawdź `PushNotificationServer`, certyfikaty TLS i kondycję serwera proxy push. Upewnij się, że każdy węzeł aplikacji Mattermost może połączyć się ze skonfigurowanym hostem przez HTTPS, a następnie sprawdź jego punkt końcowy `/version`."
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16276,11 +16008,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com to testowy serwer proxy push Mattermost. Nie ma umowy SLA, ma ograniczoną przepustowość i nie jest przeznaczony do użytku produkcyjnego. Twoja licencja obejmuje usługę Mattermost Hosted Push Notification Service: ustaw PushNotificationServer na https://global.push.mattermost.com."
+    "translation": "`push-test.mattermost.com` to testowy serwer proxy push Mattermost. Nie ma umowy SLA, ma ograniczoną przepustowość i nie jest przeznaczony do użytku produkcyjnego. Twoja licencja obejmuje usługę Mattermost Hosted Push Notification Service: ustaw `PushNotificationServer` na `https://global.push.mattermost.com`."
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "RateLimitSettings.Enable ma wartość false, a liczba zarejestrowanych użytkowników wynosi {{.users}}. Ograniczanie szybkości żądań chroni serwer przed zalewem żądań oraz przed nadużywającymi lub nieprawidłowo działającymi klientami; przy tak wielu użytkownikach, a do tego webhookach i integracjach botów, jeden błędnie skonfigurowany klient może przeciążyć API. Według dokumentacji Mattermost wbudowany ogranicznik szybkości jest przeznaczony dla mniejszych wdrożeń (do kilkuset użytkowników), więc w większej skali ograniczanie żądań często lepiej realizować w module równoważenia obciążenia (load balancer) lub bramie API."
+    "translation": "`RateLimitSettings.Enable` ma wartość `false`, a liczba zarejestrowanych użytkowników wynosi {{.users}}. Ograniczanie szybkości żądań chroni serwer przed zalewem żądań oraz przed nadużywającymi lub nieprawidłowo działającymi klientami; przy tak wielu użytkownikach, a do tego webhookach i integracjach botów, jeden błędnie skonfigurowany klient może przeciążyć API. Według dokumentacji Mattermost wbudowany ogranicznik szybkości jest przeznaczony dla mniejszych wdrożeń (do kilkuset użytkowników), więc w większej skali ograniczanie żądań często lepiej realizować w module równoważenia obciążenia (load balancer) lub bramie API."
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16292,11 +16024,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize ma wartość {{.size}}, ale liczba zarejestrowanych użytkowników wynosi {{.users}}. Ogranicznik szybkości śledzi co najwyżej tylu klientów; gdy magazyn jest pełny, usuwa klienta, który był aktywny najdawniej, a jego limit żądań zaczyna się od nowa, więc mały magazyn osłabia ograniczanie szybkości."
+    "translation": "`RateLimitSettings.MemoryStoreSize` ma wartość {{.size}}, ale liczba zarejestrowanych użytkowników wynosi {{.users}}. Ogranicznik szybkości śledzi co najwyżej tylu klientów; gdy magazyn jest pełny, usuwa klienta, który był aktywny najdawniej, a jego limit żądań zaczyna się od nowa, więc mały magazyn osłabia ograniczanie szybkości."
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "Podnieś RateLimitSettings.MemoryStoreSize co najmniej do liczby zarejestrowanych użytkowników."
+    "translation": "Podnieś `RateLimitSettings.MemoryStoreSize` co najmniej do liczby zarejestrowanych użytkowników."
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16304,11 +16036,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds ma wartość {{.value}}. Zadanie przechowywania danych robi taką przerwę między partiami usuwania, aby baza danych miała czas na obsługę bieżącego ruchu. Poniżej 100 ms duże operacje usuwania mogą spowalniać bazę danych dla wszystkich."
+    "translation": "`TimeBetweenBatchesMilliseconds` ma wartość {{.value}}. Zadanie przechowywania danych robi taką przerwę między partiami usuwania, aby baza danych miała czas na obsługę bieżącego ruchu. Poniżej 100 ms duże operacje usuwania mogą spowalniać bazę danych dla wszystkich."
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "Podnieś DataRetentionSettings.TimeBetweenBatchesMilliseconds w konfiguracji do co najmniej 100 (wartość domyślna)."
+    "translation": "Podnieś `DataRetentionSettings.TimeBetweenBatchesMilliseconds` w konfiguracji do co najmniej `100` (wartość domyślna)."
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16320,7 +16052,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "Jeśli twój IdP obsługuje szyfrowanie asercji, włącz SamlSettings.Encrypt i skonfiguruj klucz prywatny oraz certyfikat publiczny dostawcy usług."
+    "translation": "Jeśli twój IdP obsługuje szyfrowanie asercji, włącz `SamlSettings.Encrypt` i skonfiguruj klucz prywatny oraz certyfikat publiczny dostawcy usług."
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16328,11 +16060,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "Mattermost identyfikuje konta SAML po adresie e-mail, ponieważ IdAttribute jest puste lub wskazuje atrybut adresu e-mail. Gdy adres e-mail użytkownika zmieni się w IdP, powiązanie z jego dotychczasowym kontem zostaje zerwane."
+    "translation": "Mattermost identyfikuje konta SAML po adresie e-mail, ponieważ `IdAttribute` jest puste lub wskazuje atrybut adresu e-mail. Gdy adres e-mail użytkownika zmieni się w IdP, powiązanie z jego dotychczasowym kontem zostaje zerwane."
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "Skonfiguruj IdP tak, aby wysyłał stały identyfikator (np. objectGUID lub niezmienny identyfikator), a następnie ustaw SamlSettings.IdAttribute na nazwę tego atrybutu. Istniejące konta same przechodzą na nowy identyfikator: przy następnym logowaniu każdego użytkownika Mattermost znajduje konto po adresie e-mail i zapisuje nowy identyfikator."
+    "translation": "Skonfiguruj IdP tak, aby wysyłał stały identyfikator (np. `objectGUID` lub niezmienny identyfikator), a następnie ustaw `SamlSettings.IdAttribute` na nazwę tego atrybutu. Istniejące konta same przechodzą na nowy identyfikator: przy następnym logowaniu każdego użytkownika Mattermost znajduje konto po adresie e-mail i zapisuje nowy identyfikator."
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16340,11 +16072,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute ma wartość {{.attribute}}. Nazwy użytkowników, identyfikatory uid i nazwy główne użytkowników (UPN) są często ponownie przydzielane kolejnym pracownikom, a wtedy druga osoba przejmuje konto Mattermost pierwszej osoby."
+    "translation": "`IdAttribute` ma wartość `{{.attribute}}`. Nazwy użytkowników, identyfikatory uid i nazwy główne użytkowników (UPN) są często ponownie przydzielane kolejnym pracownikom, a wtedy druga osoba przejmuje konto Mattermost pierwszej osoby."
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Wybierz identyfikator, który nigdy nie jest ponownie przydzielany, np. objectGUID (AD) lub niezmienny identyfikator (Microsoft Entra ID), i przejrzyj zasady IdP dotyczące ponownego użycia identyfikatorów."
+    "translation": "Wybierz identyfikator, który nigdy nie jest ponownie przydzielany, np. `objectGUID` (AD) lub niezmienny identyfikator (Microsoft Entra ID), i przejrzyj zasady IdP dotyczące ponownego użycia identyfikatorów."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16360,7 +16092,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "Sprawdź szczegóły błędu, a następnie popraw certyfikat IdP (IdpCertificateFile) lub adres URL IdP (IdpURL) w ustawieniach SAML. Jeśli certyfikat wygasł, prześlij aktualny certyfikat podpisywania IdP."
+    "translation": "Sprawdź szczegóły błędu, a następnie popraw certyfikat IdP (`IdpCertificateFile`) lub adres URL IdP (`IdpURL`) w ustawieniach SAML. Jeśli certyfikat wygasł, prześlij aktualny certyfikat podpisywania IdP."
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16372,7 +16104,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "W dogodnym momencie, w porozumieniu ze swoim IdP, ustaw SamlSettings.SignatureAlgorithm na RSAwithSHA256."
+    "translation": "W dogodnym momencie, w porozumieniu ze swoim IdP, ustaw `SamlSettings.SignatureAlgorithm` na `RSAwithSHA256`."
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16384,7 +16116,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "Ustaw SamlSettings.Verify na true i upewnij się, że ustawiono AssertionConsumerServiceURL. Włącz to ustawienie w porozumieniu ze swoim IdP i przetestuj logowanie, ponieważ weryfikacja wymaga poprawnie skonfigurowanego certyfikatu IdP."
+    "translation": "Ustaw `SamlSettings.Verify` na `true` i upewnij się, że ustawiono `AssertionConsumerServiceURL`. Włącz to ustawienie w porozumieniu ze swoim IdP i przetestuj logowanie, ponieważ weryfikacja wymaga poprawnie skonfigurowanego certyfikatu IdP."
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16392,7 +16124,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "Liczba postów w obszarze roboczym: {{.posts}}, a wyszukiwanie odbywa się w bazie danych. Elasticsearch jest zalecany powyżej 2 500 000 postów i wymagany powyżej 5 000 000."
+    "translation": "Liczba postów w obszarze roboczym wynosi około {{.posts}}, a wyszukiwanie odbywa się w bazie danych. Elasticsearch jest zalecany powyżej 2 500 000 postów i wymagany powyżej 5 000 000."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16404,11 +16136,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "Liczba postów w obszarze roboczym: {{.posts}}, a wyszukiwanie odbywa się w bazie danych. W tej skali należy spodziewać się wolnego wyszukiwania, przekroczeń limitu czasu i skoków użycia CPU bazy danych."
+    "translation": "Liczba postów w obszarze roboczym wynosi około {{.posts}}, a wyszukiwanie odbywa się w bazie danych. W tej skali należy spodziewać się wolnego wyszukiwania, przekroczeń limitu czasu i skoków użycia CPU bazy danych."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "Wdróż Elasticsearch lub OpenSearch, przeprowadź pełne początkowe indeksowanie, a następnie włącz EnableIndexing, EnableSearching i EnableAutocomplete."
+    "translation": "Wdróż Elasticsearch lub OpenSearch, przeprowadź pełne początkowe indeksowanie, a następnie włącz `EnableIndexing`, `EnableSearching` i `EnableAutocomplete`."
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16424,7 +16156,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "Ustaw SqlSettings.DisableDatabaseSearch na false w config.json (lub MM_SQLSETTINGS_DISABLEDATABASESEARCH=false)."
+    "translation": "Ustaw `SqlSettings.DisableDatabaseSearch` na `false` w `config.json` (lub `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false`)."
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16472,7 +16204,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "Włącz ServiceSettings.ExtendSessionLengthWithActivity, chyba że zabraniają tego zasady bezpieczeństwa twojej organizacji."
+    "translation": "Włącz `ServiceSettings.ExtendSessionLengthWithActivity`, chyba że zabraniają tego zasady bezpieczeństwa twojej organizacji."
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16484,7 +16216,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "Pod domyślnym adresem SMTP localhost:10025 na węzłach {{.nodes}} nie odpowiada żaden serwer pocztowy, więc wiadomości e-mail wysyłane przez te węzły, takie jak resetowanie hasła i powiadomienia, nie będą dostarczane. Pozostałe węzły łączą się pod tym adresem z serwerem pocztowym. Błąd: {{.error}}"
+    "translation": "Pod domyślnym adresem SMTP `localhost:10025` na węzłach {{.nodes}} nie odpowiada żaden serwer pocztowy, więc wiadomości e-mail wysyłane przez te węzły, takie jak resetowanie hasła i powiadomienia, nie będą dostarczane. Pozostałe węzły łączą się pod tym adresem z serwerem pocztowym. Błąd: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16496,11 +16228,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "Test połączenia z serwerem SMTP nie powiódł się: {{.error}}"
+    "translation": "Test połączenia z serwerem SMTP nie powiódł się: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "Test połączenia z serwerem SMTP nie powiódł się na węzłach {{.nodes}}, podczas gdy pozostałe węzły mają z nim połączenie. Sprawdź ustawienia sieci, zapory, proxy i DNS na tych węzłach. Błąd: {{.error}}"
+    "translation": "Test połączenia z serwerem SMTP nie powiódł się na węzłach {{.nodes}}, podczas gdy pozostałe węzły mają z nim połączenie. Sprawdź ustawienia sieci, zapory, proxy i DNS na tych węzłach. Błąd: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16512,11 +16244,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "Ustawienie ServiceSettings.EnableTesting ma wartość true, więc tryb testowy udostępnia testowe polecenia i punkty końcowe przeznaczone wyłącznie do celów programistycznych."
+    "translation": "Ustawienie `ServiceSettings.EnableTesting` ma wartość `true`, więc tryb testowy udostępnia testowe polecenia i punkty końcowe przeznaczone wyłącznie do celów programistycznych."
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "Ustaw ServiceSettings.EnableTesting na false, a następnie uruchom ponownie serwer. Niektóre testowe punkty końcowe są usuwane dopiero po ponownym uruchomieniu."
+    "translation": "Ustaw `ServiceSettings.EnableTesting` na `false`, a następnie uruchom ponownie serwer. Niektóre testowe punkty końcowe są usuwane dopiero po ponownym uruchomieniu."
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16524,11 +16256,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "Ustawienie ServiceSettings.EnableInsecureOutgoingConnections ma wartość true, więc serwer nie weryfikuje certyfikatów TLS w wychodzących połączeniach HTTPS, takich jak webhooki wychodzące, polecenia po ukośniku, wymiana tokenów OAuth, podglądy linków i pobieranie wtyczek. Każdy na ścieżce sieciowej może odczytać lub zmienić ten ruch, w tym tokeny OAuth."
+    "translation": "Ustawienie `ServiceSettings.EnableInsecureOutgoingConnections` ma wartość `true`, więc serwer nie weryfikuje certyfikatów TLS w wychodzących połączeniach HTTPS, takich jak webhooki wychodzące, polecenia po ukośniku, wymiana tokenów OAuth, podglądy linków i pobieranie wtyczek. Każdy na ścieżce sieciowej może odczytać lub zmienić ten ruch, w tym tokeny OAuth."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "Dodaj certyfikat wewnętrznego urzędu certyfikacji (CA) do systemowego magazynu zaufanych certyfikatów na każdym serwerze Mattermost, a następnie ustaw ServiceSettings.EnableInsecureOutgoingConnections na false."
+    "translation": "Dodaj certyfikat wewnętrznego urzędu certyfikacji (CA) do systemowego magazynu zaufanych certyfikatów na każdym serwerze Mattermost, a następnie ustaw `ServiceSettings.EnableInsecureOutgoingConnections` na `false`."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16543,16 +16275,12 @@
     "translation": "Nie sprawdzono najnowszego wydania: ustawienie „Sprawdzaj aktualizacje bezpieczeństwa i wydań” jest wyłączone, więc serwer go nie pobiera."
   },
   {
-    "id": "health.rule.version.unknown.line",
-    "translation": "Tej wersji nie ma w tabeli wydań tej kompilacji. Aby ocenić pakiet pomocy technicznej (Support Packet) z nowszego serwera, użyj nowszej wersji mmctl."
-  },
-  {
     "id": "health.rule.version.unknown.version",
     "translation": "Wersja serwera jest nieznana lub nierozpoznana."
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "Uruchomiona wersja: {{.version}}. Najnowsza wersja to {{.latest}}, nowsza o co najmniej dwa wydania."
+    "translation": "Uruchomiona wersja: `{{.version}}`. Najnowsza wersja to `{{.latest}}`, nowsza o co najmniej dwa wydania."
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16564,7 +16292,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "Uruchomiona wersja: {{.version}}. Najnowsza wersja to {{.latest}}."
+    "translation": "Uruchomiona wersja: `{{.version}}`. Najnowsza wersja to `{{.latest}}`."
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16576,23 +16304,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "Uruchomiona wersja: Mattermost {{.version}}. Wsparcie dla tej linii wydań zakończyło się {{.eol_date}}. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń."
+    "translation": "Uruchomiona wersja: Mattermost `{{.version}}`. Wsparcie dla tej linii wydań zakończyło się {{.eol_date}}. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń."
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "Uruchomiona wersja: Mattermost {{.version}}, ze starszej linii wydań, która nie jest już wspierana. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń."
+    "translation": "Uruchomiona wersja: Mattermost `{{.version}}`, ze starszej linii wydań, która nie jest już wspierana. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń."
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "Uruchomiona wersja: Mattermost {{.version}}, ze starszej linii wydań, która nie jest już wspierana. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń. Najnowsze wspierane wydanie z rozszerzonym wsparciem to {{.target}}."
+    "translation": "Uruchomiona wersja: Mattermost `{{.version}}`, ze starszej linii wydań, która nie jest już wspierana. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń. Najnowsze wspierane wydanie z rozszerzonym wsparciem to `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "Uruchomiona wersja: Mattermost {{.version}}. Wsparcie dla tej linii wydań zakończyło się {{.eol_date}}. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń. Zaktualizuj do najnowszego wydania."
+    "translation": "Uruchomiona wersja: Mattermost `{{.version}}`. Wsparcie dla tej linii wydań zakończyło się {{.eol_date}}. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń. Zaktualizuj do najnowszego wydania."
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "Uruchomiona wersja: Mattermost {{.version}}. Wsparcie dla tej linii wydań zakończyło się {{.eol_date}}. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń. Najnowsze wspierane wydanie z rozszerzonym wsparciem to {{.target}}."
+    "translation": "Uruchomiona wersja: Mattermost `{{.version}}`. Wsparcie dla tej linii wydań zakończyło się {{.eol_date}}. Dla tej linii wydań nie są publikowane poprawki zabezpieczeń. Najnowsze wspierane wydanie z rozszerzonym wsparciem to `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16604,7 +16332,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "Uruchomiona wersja: {{.version}} z wydania z rozszerzonym wsparciem {{.esr}}. Zaplanuj aktualizację przed {{.eol_date}}, aby nadal otrzymywać poprawki zabezpieczeń."
+    "translation": "Uruchomiona wersja: `{{.version}}` z wydania z rozszerzonym wsparciem `{{.esr}}`. Zaplanuj aktualizację przed {{.eol_date}}, aby nadal otrzymywać poprawki zabezpieczeń."
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16701,5 +16429,266 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Nieprawidłowy twórca pliku."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "Ta opcja jest przypisana do kanałów i nie można jej usunąć."
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Nie udało się wysłać testowej wiadomości email: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "Osobisty token dostępu \"{{.Description}}\" konta bota @{{.BotUsername}} wygaśnie w ciągu {{.Days}} dnia. Otwórz **Integracje > Konta botów**, aby wygenerować go ponownie, zanim przestanie działać.",
+      "few": "Osobisty token dostępu \"{{.Description}}\" konta bota @{{.BotUsername}} wygaśnie w ciągu {{.Days}} dni. Otwórz **Integracje > Konta botów**, aby wygenerować go ponownie, zanim przestanie działać.",
+      "many": "Osobisty token dostępu \"{{.Description}}\" konta bota @{{.BotUsername}} wygaśnie w ciągu {{.Days}} dni. Otwórz **Integracje > Konta botów**, aby wygenerować go ponownie, zanim przestanie działać.",
+      "other": "Osobisty token dostępu \"{{.Description}}\" konta bota @{{.BotUsername}} wygaśnie w ciągu {{.Days}} dnia. Otwórz **Integracje > Konta botów**, aby wygenerować go ponownie, zanim przestanie działać."
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "Twój osobisty token dostępu \"{{.Description}}\" wygaśnie w ciągu {{.Days}} dnia. Otwórz **Profil > Bezpieczeństwo**, aby wygenerować go ponownie, zanim przestanie działać.",
+      "few": "Twój osobisty token dostępu \"{{.Description}}\" wygaśnie w ciągu {{.Days}} dni. Otwórz **Profil > Bezpieczeństwo**, aby wygenerować go ponownie, zanim przestanie działać.",
+      "many": "Twój osobisty token dostępu \"{{.Description}}\" wygaśnie w ciągu {{.Days}} dni. Otwórz **Profil > Bezpieczeństwo**, aby wygenerować go ponownie, zanim przestanie działać.",
+      "other": "Twój osobisty token dostępu \"{{.Description}}\" wygaśnie w ciągu {{.Days}} dnia. Otwórz **Profil > Bezpieczeństwo**, aby wygenerować go ponownie, zanim przestanie działać."
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "Kursor wskazuje opcję, po której zaczyna się kolejna strona, za pomocą zarówno jej identyfikatora, jak i czasu utworzenia."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "Pole {{.FieldId}} zostało usunięte."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "Pole zawierałoby {{.Count}} opcję, a żadne pole nie może zawierać więcej niż {{.Max}}.",
+      "few": "Pole zawierałoby {{.Count}} opcje, a żadne pole nie może zawierać więcej niż {{.Max}}.",
+      "many": "Pole zawierałoby {{.Count}} opcji, a żadne pole nie może zawierać więcej niż {{.Max}}.",
+      "other": "Pole zawierałoby {{.Count}} opcji, a żadne pole nie może zawierać więcej niż {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Nie można ustalić, które opcje pola właściwości są w użyciu."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "Opcja o indeksie {{.Index}} wskazuje opcję \"{{.OptionId}}\", która jest już na liście."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "Opcja o indeksie {{.Index}} wskazuje opcję \"{{.OptionId}}\", pod którą nadal znajduje się opcja \"{{.ChildId}}\"; usuń również tę opcję lub najpierw ją przenieś."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "Opcja o indeksie {{.Index}} ma identyfikator \"{{.OptionId}}\", ale identyfikator opcji jest nadawany podczas jej tworzenia."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "Opcja o indeksie {{.Index}} wskazuje opcję \"{{.OptionId}}\", którą pole {{.FieldId}} dziedziczy z pola {{.SourceFieldId}}; zmień ją w tamtym polu."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "Opcja o indeksie {{.Index}} wskazuje opcję \"{{.OptionId}}\", którą pole {{.FieldId}} dziedziczy z pola {{.SourceFieldId}}; usuń ją w tamtym polu."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "Opcja o indeksie {{.Index}} ma nazwę \"{{.Name}}\", a pole {{.FieldId}} ma już opcję o tej nazwie."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "Opcja o indeksie {{.Index}} nie wskazuje żadnej opcji."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "Element o indeksie {{.Index}} nie jest opcją."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "Opcja o indeksie {{.Index}} wskazuje opcję \"{{.OptionId}}\", której pole {{.FieldId}} nie ma."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "Opcja \"{{.Name}}\" o indeksie {{.Index}} jest umieszczona pod opcją \"{{.ParentName}}\", którą pole {{.FieldId}} dziedziczy z pola {{.SourceFieldId}}; opcję można umieścić tylko pod jedną z opcji jej własnego pola."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "Opcja \"{{.Name}}\" o indeksie {{.Index}} jest umieszczona pod \"{{.ParentName}}\", ale pole {{.FieldId}} nie ma opcji o tej nazwie."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "Opcja \"{{.Name}}\" o indeksie {{.Index}} jest umieszczona pod samą sobą."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "Opcja o indeksie {{.Index}} ma wartości nadrzędne, ale opcje pola typu {{.Type}} nie tworzą hierarchii."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "Opcja o indeksie {{.Index}} zmienia nazwę opcji \"{{.OptionId}}\" na \"{{.Name}}\", a pole {{.FieldId}} ma już opcję o tej nazwie."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "Lista opcji pomija opcję \"{{.OptionId}}\", pod którą nadal znajduje się opcja \"{{.ChildId}}\"; pomiń również tę opcję lub najpierw ją przenieś."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "Pole powiązane z polem {{.SourceFieldId}} pobiera listę opcji z tego pola, więc nie można go utworzyć z własną listą opcji."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "Pole {{.FieldId}} obsługuje hierarchię opcji szablonu, z którym jest powiązane, i nie może mieć własnych opcji; zmień je w polu {{.SourceFieldId}}."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "Pole powiązane z szablonem {{.SourceFieldId}} pobiera listę opcji z tego szablonu, więc nie można go utworzyć z własną listą opcji."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "Pole {{.FieldId}} ma już lokalną opcję o nazwie \"{{.Name}}\", a obsługuje ono również opcje tego pola, więc ta nazwa odnosiłaby się tam do dwóch opcji."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "Żądanie nie wskazuje żadnych opcji."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "Pole {{.FieldId}} powstało przed wprowadzeniem adresowalnych opcji; jego lista opcji jest częścią pola."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "Opcje pola można zmienić tylko za pomocą pola odczytanego z magazynu danych."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "Stronę opcji można pobrać tylko z dodatnim rozmiarem strony."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "Żądanie obejmuje {{.Count}} opcję, a żadna strona nie może być większa niż {{.Max}}.",
+      "few": "Żądanie obejmuje {{.Count}} opcje, a żadna strona nie może być większa niż {{.Max}}.",
+      "many": "Żądanie obejmuje {{.Count}} opcji, a żadna strona nie może być większa niż {{.Max}}.",
+      "other": "Żądanie obejmuje {{.Count}} opcji, a żadna strona nie może być większa niż {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "Opcje pola z rangami mają określoną kolejność, którą ustawia się, zapisując je jako listę opcji pola."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "Żądanie wskazuje {{.Count}} opcję, a w jednym wywołaniu można wskazać nie więcej niż {{.Max}}.",
+      "few": "Żądanie wskazuje {{.Count}} opcje, a w jednym wywołaniu można wskazać nie więcej niż {{.Max}}.",
+      "many": "Żądanie wskazuje {{.Count}} opcji, a w jednym wywołaniu można wskazać nie więcej niż {{.Max}}.",
+      "other": "Żądanie wskazuje {{.Count}} opcji, a w jednym wywołaniu można wskazać nie więcej niż {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "Pole typu {{.Type}} nie ma opcji."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "Twórcy kanałów nie mogą ustawić tego atrybutu, więc nie może on być wymagany."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Nie można zaktualizować: wymagany atrybut kanału \"{{.DependentName}}\" jest powiązany z tym atrybutem, a przy tym maskowaniu twórcy kanałów nie mogliby go ustawić. Najpierw ustaw go jako opcjonalny."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "Serwer próbował zebrać dane diagnostyczne potrzebne do tej kontroli, ale nie udało mu się. Błąd w szczegółach wyjaśnia przyczynę, np. brak uprawnienia lub nieczytelną ścieżkę. Sprawdź logi serwera z tego okresu. Jeśli błąd nie wskazuje przyczyny na tym serwerze, zgłoś go wraz z logami."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "Te węzły działają z inną konfiguracją niż większość klastra: {{.nodes}}. Różniące się ustawienia ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Węzły działają na różnych kompilacjach; rozbieżność konfiguracji zostanie sprawdzona, gdy wszystkie węzły będą zgodne."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "Węzły są podzielone między konfiguracje, z których żadna nie występuje częściej niż pozostałe, więc nie wiadomo, które węzły się różnią. Węzły o tej samej konfiguracji są zgrupowane razem: {{.groups}}. Różniące się ustawienia ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}` działa z inną konfiguracją niż węzły o najczęstszej konfiguracji (liczba węzłów: {{.majority}}). Różniące się ustawienia ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Porównaj wymienione ustawienia w `config.json` oraz nadpisania ze zmiennych środowiskowych `MM_*` na wskazanych węzłach, doprowadź do ich zgodności, a następnie ponownie załaduj konfigurację na każdym węźle. Wartości tajne, takie jak hasła, nie są porównywane, a ustawienia, które węzły celowo mają różne, takie jak `JobSettings.RunJobs` i `ClusterSettings.AdvertiseAddress`, są pomijane."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Węzły klastra działają z różnymi konfiguracjami"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` ma wartość true, ale `ClusterSettings.ClusterName` jest puste, więc serwer nie uruchamia wysokiej dostępności i każdy węzeł działa samodzielnie."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Ustaw `ClusterSettings.ClusterName` na tę samą wartość na każdym węźle aplikacji, a następnie uruchom węzły ponownie."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "Wysoka dostępność jest włączona, ale ClusterSettings.ClusterName jest puste"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` ma wartość true, ale bieżąca licencja nie obejmuje wysokiej dostępności, więc serwer jej nie uruchamia i każdy węzeł działa samodzielnie."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Ustaw `ClusterSettings.Enable` na `false`, np. za pomocą `mmctl config set ClusterSettings.Enable false`, i uruchom Mattermost na jednym węźle aplikacji. Przy tej licencji Konsola systemowa nie wyświetla strony Wysoka dostępność. Aby zamiast tego korzystać z wysokiej dostępności, przejdź na licencję, która ją obejmuje."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "Wysoka dostępność jest włączona, ale licencja jej nie obejmuje"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` jest włączone, ale serwer nie znalazł w klastrze wyszukiwania żadnej z wtyczek analizy CJK (`analysis-nori`, `analysis-kuromoji`, `analysis-smartcn`), więc zbudował szablon indeksu postów bez analizatorów CJK. Wyszukiwanie w języku koreańskim, japońskim i chińskim nie działa lepiej niż przy wyłączonym ustawieniu. Tak samo wygląda sytuacja, gdy serwer nie mógł odczytać listy wtyczek."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "Nie zebrano listy wtyczek, ponieważ serwer nie mógł odczytać wersji klastra wyszukiwania."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Zainstaluj co najmniej jedną z wtyczek `analysis-nori`, `analysis-kuromoji` lub `analysis-smartcn` na każdym węźle wyszukiwania i uruchom te węzły ponownie. Jeśli wtyczki są już zainstalowane, sprawdź, czy użytkownik wyszukiwania Mattermost może wyświetlić listę wtyczek (`GET _cat/plugins`). Następnie uruchom ponownie każdy serwer Mattermost, aby każdy z nich ponownie wczytał listę wtyczek i zapisał szablon indeksu postów z analizatorami CJK, oraz przebuduj indeks postów, aby istniejące indeksy otrzymały podpola CJK. Możesz też wyłączyć `EnableCJKAnalyzers`."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "Analizatory CJK są włączone bez wtyczki analizy CJK"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Proces serwera Mattermost działa jako użytkownik root, podobnie jak uruchamiane przez niego wtyczki. Luka w serwerze lub w dowolnej wtyczce dałaby atakującemu pełną kontrolę nad hostem."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Uruchom usługę Mattermost z konta dedykowanego użytkownika innego niż root, który jest właścicielem katalogu Mattermost, na przykład za pomocą `User=mattermost` w jednostce systemd. Jeśli uprawnienia root były potrzebne tylko do nasłuchiwania na porcie `80` lub `443`, dodaj `AmbientCapabilities=CAP_NET_BIND_SERVICE` do jednostki systemd lub uruchom `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` albo umieść przed Mattermost odwrotny serwer proxy, a Mattermost ustaw na nasłuchiwanie na wysokim porcie, takim jak `8065`. Oficjalny obraz Docker działa jako użytkownik o identyfikatorze 2000, więc root w kontenerze oznacza, że użytkownik został nadpisany. W przypadku Dockera w trybie rootless lub przestrzeni nazw użytkowników root w kontenerze jest na hoście nieuprzywilejowanym użytkownikiem i możesz wyciszyć ten problem."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Serwer działa jako root"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "Maksymalna liczba znaków w nazwie wyświetlanej: {{.MaxLength}}."
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "Ustawienie DefaultMessageEditor musi mieć wartość markdown lub rich_text."
   }
 ]

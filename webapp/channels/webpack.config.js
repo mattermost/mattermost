@@ -446,6 +446,11 @@ if (DEV) {
     // lose frames or grow in size when re-encoded by sharp.
     config.optimization = {
         ...config.optimization,
+
+        // webpack 5.111+ also minifies emitted .html, which strips the quotes from root.html's
+        // http-equiv="Content-Security-Policy" tag. The server matches that tag to rewrite root.html
+        // for subpath deployments. HtmlWebpackPlugin already minifies root.html.
+        minimizeOptions: {html: false},
         minimizer: [
             '...',
             new ImageMinimizerPlugin({

@@ -538,7 +538,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "SMTP-serveren, porten eller brukernavnet er endret. Skriv inn SMTP-passordet på nytt for å teste forbindelsen."
+    "translation": "SMTP-serveren, porten, brukernavnet eller innstillingen for sertifikatverifisering er endret. Skriv inn SMTP-passordet på nytt for å teste forbindelsen."
   },
   {
     "id": "api.admin.upload_brand_image.storage.app_error",
@@ -695,14 +695,6 @@
   {
     "id": "api.channel.add_user.to.channel.rejected",
     "translation": "Brukeren har ikke de nødvendige attributtene for å bli med i kanalen."
-  },
-  {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Board-kanaler kan ikke nås via /channels-endepunktene. Bruk /boards-API-et i stedet."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Board-bokmerker administreres av boards-funksjonen og kan ikke opprettes, oppdateres eller slettes via bokmerke-API-et."
   },
   {
     "id": "api.channel.bookmark.create_channel_bookmark.deleted_channel.forbidden.app_error",
@@ -3145,10 +3137,6 @@
     "translation": "Kan ikke poste i en slettet kanal."
   },
   {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "Kortinnlegg er ikke aktivert på denne serveren."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Ugyldig ChannelId for parameteren RootId."
   },
@@ -5269,50 +5257,6 @@
     "translation": "Kunne ikke tolke tokendataene fra e-postbekreftelsen"
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Kan ikke opprette en visning i en slettet kanal."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "Visningen tilhører ikke den angitte kanalen."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Kan ikke slette en visning i en slettet kanal."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "Visningen tilhører ikke den angitte kanalen."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Kan ikke hente en visning fra en slettet kanal."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "Visningen tilhører ikke den angitte kanalen."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Kan ikke hente innlegg for en visning fra en slettet kanal."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Kan ikke liste opp visninger for en slettet kanal."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "Visningen tilhører ikke den angitte kanalen."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Kan ikke oppdatere en visning i en slettet kanal."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Kan ikke oppdatere sorteringsrekkefølgen for visninger i en slettet kanal."
-  },
-  {
     "id": "api.web_socket.connect.upgrade.app_error",
     "translation": "URL-en er blokkert på grunn av CORS. URL: {{.BlockedOrigin}}"
   },
@@ -5475,10 +5419,6 @@
   {
     "id": "app.admin.saml.invalid_response_from_idp.app_error",
     "translation": "Kunne ikke lese svaret mottatt fra identitetsleverandøren."
-  },
-  {
-    "id": "app.admin.test_email.failure",
-    "translation": "Tilkoblingen mislyktes: {{.Error}}"
   },
   {
     "id": "app.admin.test_site_url.failure",
@@ -5655,26 +5595,6 @@
   {
     "id": "app.channel.count_urgent_posts_since.app_error",
     "translation": "Kan ikke telle innlegg som haster siden angitt dato."
-  },
-  {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "Funksjonen for integrerte Boards er ikke aktivert."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Kan ikke opprette board-kanalen."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Ugyldige data for board-kanal."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "Maksimalt antall kanaler per team er nådd."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Board-kanaler kan ikke opprettes via CreateChannel. Bruk /boards-API-et i stedet."
   },
   {
     "id": "app.channel.create_channel.internal_error",
@@ -5951,10 +5871,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "Gjenoppretting av kanalen ble avvist av plugin: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Kan ikke lagre kanalmedlemmet."
   },
   {
     "id": "app.channel.save_member.exists.app_error",
@@ -7559,10 +7475,6 @@
     "translation": "Ugyldig innstilling for samling av e-poster for brukeren"
   },
   {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Ugyldig innstilling for forhåndsvisning av Markdown for brukeren"
-  },
-  {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
     "translation": "Ugyldig innstilling for formatering av innlegg for brukeren"
   },
@@ -7899,16 +7811,8 @@
     "translation": "Kan ikke sende varslingsinnlegget."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "Det personlige tilgangstokenet «{{.Description}}» for botkontoen @{{.BotUsername}} utløper om {{.Days}} dager eller mindre. Åpne **Integrasjoner > Bot-kontoer** for å generere det på nytt før det slutter å virke."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "Det personlige tilgangstokenet «{{.Description}}» for botkontoen @{{.BotUsername}} utløper innen 24 timer. Åpne **Integrasjoner > Bot-kontoer** for å generere det på nytt før det slutter å virke."
-  },
-  {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "Det personlige tilgangstokenet ditt «{{.Description}}» utløper om {{.Days}} dager eller mindre. Åpne **Profil > Sikkerhet** for å generere det på nytt før det slutter å virke."
   },
   {
     "id": "app.notify_expiring_access_tokens.dm_final",
@@ -8527,10 +8431,6 @@
     "translation": "Lisensen din støtter ikke rapportering på innlegg."
   },
   {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Kan ikke hente innleggene for visningen."
-  },
-  {
     "id": "app.post.get_posts_since.app_error",
     "translation": "Kan ikke hente innleggene for kanalen."
   },
@@ -8848,7 +8748,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "Alternativet for egenskapsfeltet på indeks {{.Index}} {{.Reason}}."
+    "translation": "Alternativet på indeks {{.Index}} er ikke gyldig: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -10209,78 +10109,6 @@
   {
     "id": "app.valid_password_generic.app_error",
     "translation": "Passordet er ikke gyldig"
-  },
-  {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Kunne ikke telle visninger for kanalen."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Kan ikke opprette visningen."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Kunne ikke telle visninger for kanalen."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "Denne kanalen har nådd maksimalt antall visninger."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "Visning er påkrevd."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Kan ikke slette visningen."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "Visning er påkrevd."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "Fant ikke visningen."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Kan ikke hente visningen."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "Fant ikke visningen."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Kan ikke hente visninger for denne kanalen."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Ugyldige inndata ved henting av visninger for kanalen."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Kan ikke oppdatere visningen."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "Visning er påkrevd."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "Fant ikke visningen."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Kan ikke oppdatere sorteringsrekkefølgen for visningene."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Ugyldige inndata for oppdatering av sorteringsrekkefølgen for visninger."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "Fant ikke visningen."
   },
   {
     "id": "app.webhooks.analytics_incoming_count.app_error",
@@ -11695,34 +11523,6 @@
     "translation": "Oppdateringstidspunktet (UpdateAt) må være et gyldig tidspunkt."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "Visningsnavnet til tavlen kan ikke være tomt."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "Tavlekanaler må tilhøre et team."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "Kanaltypen må være BO (åpen tavle) eller BP (privat tavle)."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "Tavlebokmerker kan ikke referere til en fil."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "Tavlebokmerker kan ikke angi en bilde-URL."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "Lenke-URL-en til et tavlebokmerke må være en relativ sti på nettstedet som starter med /, kan ikke inneholde :// og kan ikke overskride maksimal lengde."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "Tavlebokmerker krever en gyldig mål-ID."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
     "translation": "Ugyldig kanal-ID."
   },
@@ -11768,7 +11568,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Mål-ID er bare tillatt for bokmerketyper som refererer til en annen enhet."
+    "translation": "Mål-ID er ikke tillatt for lenke- eller filbokmerker."
   },
   {
     "id": "model.channel_bookmark.is_valid.type.app_error",
@@ -12540,7 +12340,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "GlobalRelaySettings.CustomSMTPPort for meldingseksportjobben må være et gyldig portnummer."
+    "translation": "GlobalRelaySettings.CustomSMTPPort for meldingseksport må være et gyldig portnummer."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
@@ -14023,70 +13823,6 @@
     "translation": "kunne ikke dekode."
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "Ugyldig kanal-ID for visning."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Ugyldig opprettelsestidspunkt for visning."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "Ugyldig oppretter-ID for visning."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "Beskrivelsen av visningen er for lang."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "Ugyldig visnings-ID."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Kanban-kolonnen har en ugyldig eller manglende ID."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Navnet på Kanban-kolonnen kan ikke være tomt."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Kanban-kolonnen må ha minst én alternativ-ID."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Kanban-visningen må ha minst én kolonne."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Kanban-visningen overskrider maksimalt antall kolonner."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Kanban-visningen må referere til en gyldig egenskapsfelt-ID."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Kanban-visningen har en ugyldig props-struktur."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Kanban-visningen krever props med en group_by-konfigurasjon."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "Tittel på visningen er påkrevd og må være kortere enn 256 tegn."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Ugyldig visningstype."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Ugyldig oppdateringstidspunkt for visning."
-  },
-  {
     "id": "model.websocket_client.connect_fail.app_error",
     "translation": "Kunne ikke koble til WebSocket-serveren."
   },
@@ -14496,47 +14232,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Innsamlingstidspunktet er ukjent."
+    "translation": "Tidspunktet da disse dataene ble samlet inn, er ukjent, så alder og varighet kan ikke måles. For en supportpakke: generer en ny. På en server som kjører: sjekk serverloggene for feil."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Konfigurasjonsseksjonen er utilgjengelig."
+    "translation": "Denne serveren rapporterte ikke konfigurasjonen sin for denne sjekken. En supportpakke fra en eldre versjon inneholder den kanskje ikke. På en server som kjører: sjekk serverloggene fra det tidspunktet."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Serverdiagnostikken er utilgjengelig."
+    "translation": "Denne serveren rapporterte ikke diagnostikken denne sjekken trenger. En supportpakke fra en eldre versjon inneholder den kanskje ikke. På en server som kjører: sjekk serverloggene fra det tidspunktet."
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Jobbhistorikken er utilgjengelig."
+    "translation": "Denne serveren rapporterte ikke historikken for bakgrunnsjobber for denne sjekken. En supportpakke fra en eldre versjon inneholder den kanskje ikke. På en server som kjører: sjekk serverloggene fra det tidspunktet."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "Lisensdetaljene er utilgjengelige."
+    "translation": "Denne serveren rapporterte ikke lisensdetaljene sine for denne sjekken. En supportpakke fra en eldre versjon inneholder dem kanskje ikke. På en server som kjører: sjekk serverloggene fra det tidspunktet."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Plugin-listen er utilgjengelig."
+    "translation": "Denne serveren rapporterte ikke plugin-listen sin for denne sjekken. En supportpakke fra en eldre versjon inneholder den kanskje ikke. På en server som kjører: sjekk serverloggene fra det tidspunktet."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "Sjekken mislyktes uventet og kunne ikke fullføres."
+    "translation": "Sjekken mislyktes uventet og kunne ikke fullføres. Dette er en feil: rapporter den til Mattermost sammen med serverloggene fra det tidspunktet."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Bruksstatistikken er utilgjengelig."
+    "translation": "Denne serveren rapporterte ikke bruksstatistikken sin for denne sjekken. En supportpakke fra en eldre versjon inneholder den kanskje ikke. På en server som kjører: sjekk serverloggene fra det tidspunktet."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer {{.url}} bruker http://, så push-varsler sendes i klartekst."
+    "translation": "`PushNotificationServer` `{{.url}}` bruker `http://`, så push-varsler sendes i klartekst."
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer {{.url}} har et ugyldig URL-skjema. Mobilbrukere vil ikke motta varsler."
+    "translation": "`PushNotificationServer` `{{.url}}` har et ugyldig URL-skjema. Mobilbrukere vil ikke motta varsler."
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "Legg til https:// foran PushNotificationServer, og kontroller at den kan nås fra applikasjonsnoden."
+    "translation": "Legg til `https://` foran `PushNotificationServer`, og kontroller at den kan nås fra applikasjonsnoden."
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14548,7 +14284,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "Pek PushNotificationServer til https://push.mattermost.com eller til en selvhostet push-proxy."
+    "translation": "Pek `PushNotificationServer` til `https://push.mattermost.com` eller til en selvhostet push-proxy."
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14556,11 +14292,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com er Mattermosts test-push-proxy. Den har ingen SLA, begrenset kapasitet og er ikke ment for produksjonsbruk. Levering av push-varsler til mobil vil være upålitelig for alt utover testing i liten skala."
+    "translation": "`push-test.mattermost.com` er Mattermosts test-push-proxy. Den har ingen SLA, begrenset kapasitet og er ikke ment for produksjonsbruk. Levering av push-varsler til mobil vil være upålitelig for alt utover testing i liten skala."
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "Pek PushNotificationServer til en push-proxy for produksjon: en selvhostet Mattermost Push Proxy som betjener dine egne bygg av mobilappene."
+    "translation": "Pek `PushNotificationServer` til en push-proxy for produksjon: en selvhostet Mattermost Push Proxy som betjener dine egne bygg av mobilappene."
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14568,11 +14304,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "SiteURL kreves for webhook-URL-er, OAuth-tilbakekall, push-nyttelaster til mobil og e-postlenker. Integrasjoner fungerer ikke så lenge den er tom."
+    "translation": "`SiteURL` kreves for webhook-URL-er, OAuth-tilbakekall, push-nyttelaster til mobil og e-postlenker. Integrasjoner fungerer ikke så lenge den er tom."
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "Sett SiteURL til den offentlige HTTPS-URL-en til serveren."
+    "translation": "Sett `SiteURL` til den offentlige HTTPS-URL-en til serveren."
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14580,11 +14316,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "Nettstedets URL er {{.url}}. Sesjonsinformasjonskapsler og autentiseringstokener sendes ukryptert over nettverket."
+    "translation": "Nettstedets URL er `{{.url}}`. Sesjonsinformasjonskapsler og autentiseringstokener sendes ukryptert over nettverket."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Kjør Mattermost over HTTPS, og oppdater «Nettstedets URL» til https://-adressen."
+    "translation": "Kjør Mattermost over HTTPS, og oppdater «Nettstedets URL» til `https://`-adressen."
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14696,7 +14432,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "Meldingsattributter krever en Enterprise-lisens."
+    "translation": "Meldingsattributter krever en Enterprise Advanced-lisens."
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15286,7 +15022,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "Hvis organisasjonen din har krav til revisjon (finanstjenester, helsevesen, forsvar, regulert offentlig sektor), aktiverer du revisjonslogging under Systemkonsoll > Compliance > Revisjonslogging, eller legger til et mål for revisjonsnivåene i ExperimentalAuditSettings.AdvancedLoggingJSON, og konfigurerer rotasjon. Ellers kan dette ignoreres."
+    "translation": "Hvis organisasjonen din har krav til revisjon (finanstjenester, helsevesen, forsvar, regulert offentlig sektor), aktiverer du revisjonslogging under Systemkonsoll > Compliance > Revisjonslogging, eller legger til et mål for revisjonsnivåene i `ExperimentalAuditSettings.AdvancedLoggingJSON`, og konfigurerer rotasjon. Ellers kan dette ignoreres."
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15294,11 +15030,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress binder port {{.port}}, som er under 1024. På Linux kan en Mattermost-server som ikke kjører som root, bare binde denne porten gjennom filkapabiliteten CAP_NET_BIND_SERVICE på programfilen. En pakkeoppgradering erstatter programfilen og fjerner denne kapabiliteten, så serveren kan mislykkes i å starte etter neste oppgradering med «bind: permission denied». Konfigurasjonen kan ikke vise hvordan kapabiliteten er gitt, så denne advarselen vises fortsatt selv etter at du har gitt den gjennom systemd-enheten."
+    "translation": "`ServiceSettings.ListenAddress` binder port `{{.port}}`, som er under 1024. På Linux kan en Mattermost-server som ikke kjører som root, bare binde denne porten gjennom filkapabiliteten `CAP_NET_BIND_SERVICE` på programfilen. En pakkeoppgradering erstatter programfilen og fjerner denne kapabiliteten, så serveren kan mislykkes i å starte etter neste oppgradering med «bind: permission denied». Konfigurasjonen kan ikke vise hvordan kapabiliteten er gitt, så denne advarselen vises fortsatt selv etter at du har gitt den gjennom systemd-enheten."
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "Legg til AmbientCapabilities=CAP_NET_BIND_SERVICE i systemd-enheten for Mattermost slik at kapabiliteten overlever oppgraderinger, eller kjør setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost på nytt etter hver oppgradering. Alternativt kan du sette en omvendt proxy foran Mattermost og binde Mattermost til en høy port, for eksempel 8065."
+    "translation": "Legg til `AmbientCapabilities=CAP_NET_BIND_SERVICE` i systemd-enheten for Mattermost slik at kapabiliteten overlever oppgraderinger, eller kjør `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` på nytt etter hver oppgradering. Alternativt kan du sette en omvendt proxy foran Mattermost og binde Mattermost til en høy port, for eksempel `8065`."
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15306,11 +15042,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "Lederen annonserer {{.address}}. Andre noder kan ikke nå den på den adressen, så gossip danner en klynge med én node, og split brain-situasjoner skjules."
+    "translation": "Lederen annonserer `{{.address}}`. Andre noder kan ikke nå den på den adressen, så gossip danner en klynge med én node, og split brain-situasjoner skjules."
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "Sett ClusterSettings.AdvertiseAddress til nodens nåbare IP-adresse eller DNS-navn, eller la den stå tom for å bruke adressen til nettverksgrensesnittet. Denne sjekken leser lederens konfigurasjon, så kontroller innstillingen på hver node."
+    "translation": "Sett `ClusterSettings.AdvertiseAddress` til nodens nåbare IP-adresse eller DNS-navn, eller la den stå tom for å bruke adressen til nettverksgrensesnittet. Denne sjekken leser lederens konfigurasjon, så kontroller innstillingen på hver node."
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15322,7 +15058,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "Sett ClusterSettings.ReadOnlyConfig til true, og administrer konfigurasjonen gjennom konfigurasjonsfilen eller miljøvariabler på hver node, eller flytt konfigurasjonen inn i databasen."
+    "translation": "Sett `ClusterSettings.ReadOnlyConfig` til `true`, og administrer konfigurasjonen gjennom konfigurasjonsfilen eller miljøvariabler på hver node, eller flytt konfigurasjonen inn i databasen."
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15330,7 +15066,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption er false, så trafikken mellom klyngenodene er ikke kryptert."
+    "translation": "`ClusterSettings.EnableGossipEncryption` er false, så trafikken mellom klyngenodene er ikke kryptert."
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15346,7 +15082,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "Vurder å sette CacheSettings.CacheType til redis med CacheSettings.RedisAddress konfigurert. Redis krever en lisens med Cluster-funksjonen."
+    "translation": "Vurder å sette `CacheSettings.CacheType` til `redis` med `CacheSettings.RedisAddress` konfigurert. Redis krever en lisens med Cluster-funksjonen."
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15358,7 +15094,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "Kjør minst to applikasjonsnoder bak en lastbalanserer, med en delt database og delt fillagring, og aktiver deretter ClusterSettings.Enable med samme ClusterName på hver node."
+    "translation": "Kjør minst to applikasjonsnoder bak en lastbalanserer, med en delt database og delt fillagring, og aktiver deretter `ClusterSettings.Enable` med samme `ClusterName` på hver node."
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15370,7 +15106,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "Kjør minst to applikasjonsnoder bak en lastbalanserer, med en delt database og delt fillagring, og aktiver deretter ClusterSettings.Enable med samme ClusterName på hver node."
+    "translation": "Kjør minst to applikasjonsnoder bak en lastbalanserer, med en delt database og delt fillagring, og aktiver deretter `ClusterSettings.Enable` med samme `ClusterName` på hver node."
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15382,7 +15118,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Kontroller gossip-tilkoblingen (ClusterSettings.GossipPort), brannmurreglene og at alle applikasjonsnodene har samme ClusterName. Et tomt ClusterName holder også noden for seg selv: serveren logger da at høy tilgjengelighet er deaktivert."
+    "translation": "Kontroller gossip-tilkoblingen (`ClusterSettings.GossipPort`), brannmurreglene og at alle applikasjonsnodene har samme `ClusterName`."
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15398,7 +15134,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "Denne noden kjører {{.version}}, mens de fleste nodene kjører {{.majority}}."
+    "translation": "Denne noden kjører `{{.version}}`, mens de fleste nodene kjører `{{.majority}}`."
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15410,11 +15146,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory er tom, så compliance-rapporter skrives til en compliance-mappe under serverens arbeidskatalog. De går tapt når serveren oppgraderes eller containeren bygges på nytt."
+    "translation": "`ComplianceSettings.Directory` er tom, så compliance-rapporter skrives til en compliance-mappe under serverens arbeidskatalog. De går tapt når serveren oppgraderes eller containeren bygges på nytt."
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Sett «Katalog for compliance rapporter» under Systemkonsoll > Compliance > Compliance overvåking (ComplianceSettings.Directory) til en vedvarende, skrivbar bane."
+    "translation": "Sett «Katalog for compliance rapporter» under Systemkonsoll > Compliance > Compliance overvåking (`ComplianceSettings.Directory`) til en vedvarende, skrivbar bane."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15422,11 +15158,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "Hver node har en pool på opptil MaxOpenConns tilkoblinger til primærdatabasen. Med {{.nodes}} noder og MaxOpenConns={{.max_open}} kan en databasefailover gi opptil {{.burst}} samtidige tilkoblingsforsøk mot den nylig forfremmede primærdatabasen, og DataSource-verten ser ikke ut til å være en tilkoblingspooler. Hvis dette overstiger databasens max_connections, avviser den tilkoblinger ('sorry, too many clients already'), og gjenopprettingen tar lengre tid."
+    "translation": "Hver node har en pool på opptil `MaxOpenConns` tilkoblinger til primærdatabasen. Med {{.nodes}} noder og `MaxOpenConns={{.max_open}}` kan en databasefailover gi opptil {{.burst}} samtidige tilkoblingsforsøk mot den nylig forfremmede primærdatabasen, og `DataSource`-verten ser ikke ut til å være en tilkoblingspooler. Hvis dette overstiger databasens `max_connections`, avviser den tilkoblinger ('sorry, too many clients already'), og gjenopprettingen tar lengre tid."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "Dimensjoner hvert lag for denne toppen. Den mest varige løsningen er å senke SqlSettings.MaxOpenConns per node og/eller sette PgBouncer (transaksjonsmodus) foran databasen for å ta imot tilkoblingstopper, i stedet for bare å øke max_connections: hver tilkobling koster databaseminne, så et høyt tak gir risiko for å gå tom for minne. Hvis max_connections økes, må du beholde margin over toppen for replikering, overvåking og administrative sesjoner. Å spre oppstarten av nodene under en failover holder også toppen under taket."
+    "translation": "Dimensjoner hvert lag for denne toppen. Den mest varige løsningen er å senke `SqlSettings.MaxOpenConns` per node og/eller sette PgBouncer (transaksjonsmodus) foran databasen for å ta imot tilkoblingstopper, i stedet for bare å øke `max_connections`: hver tilkobling koster databaseminne, så et høyt tak gir risiko for å gå tom for minne. Hvis `max_connections` økes, må du beholde margin over toppen for replikering, overvåking og administrative sesjoner. Å spre oppstarten av nodene under en failover holder også toppen under taket."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15434,11 +15170,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns ({{.max_idle}}) er satt høyere enn MaxOpenConns ({{.max_open}}). database/sql-laget i Go begrenser stille den inaktive poolen til MaxOpenConns, så den ekstra inaktive kapasiteten har ingen effekt. Ingenting er ødelagt, men verdien er misvisende og tyder vanligvis på at poolen ble justert uten kjennskap til at antall inaktive aldri kan overstige antall åpne."
+    "translation": "`SqlSettings.MaxIdleConns` ({{.max_idle}}) er satt høyere enn `MaxOpenConns` ({{.max_open}}). `database/sql`-laget i Go begrenser stille den inaktive poolen til `MaxOpenConns`, så den ekstra inaktive kapasiteten har ingen effekt. Ingenting er ødelagt, men verdien er misvisende og tyder vanligvis på at poolen ble justert uten kjennskap til at antall inaktive aldri kan overstige antall åpne."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "Sett MaxIdleConns til en verdi lik eller under MaxOpenConns (en vanlig retningslinje er 25–50 % av MaxOpenConns)."
+    "translation": "Sett `MaxIdleConns` til en verdi lik eller under `MaxOpenConns` (en vanlig retningslinje er 25–50 % av `MaxOpenConns`)."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15446,11 +15182,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "Med {{.users}} brukere og MaxOpenConns={{.max_open}} kan forespørsler bli satt i kø på applikasjonssiden under belastningstopper. Gjeldende standard er 100 (MaxIdleConns 50, et forhold på 2:1)."
+    "translation": "Med {{.users}} brukere og `MaxOpenConns={{.max_open}}` kan forespørsler bli satt i kø på applikasjonssiden under belastningstopper. Gjeldende standard er 100 (`MaxIdleConns` 50, et forhold på 2:1)."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Hvis du ser at forespørsler settes i kø på applikasjonssiden, øker du SqlSettings.MaxOpenConns basert på overvåket behov (standardverdiene 100/50 er utgangspunktet). Det reelle taket for databasen er MaxOpenConns x noder x datakilder, så bekreft at databasens max_connections dekker denne summen før du øker den."
+    "translation": "Hvis du ser at forespørsler settes i kø på applikasjonssiden, øker du `SqlSettings.MaxOpenConns` basert på overvåket behov (standardverdiene 100/50 er utgangspunktet). Det reelle taket for databasen er `MaxOpenConns` x noder x datakilder, så bekreft at databasens `max_connections` dekker denne summen før du øker den."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15458,11 +15194,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas er tom. Med {{.users}} brukere går alle lesinger til primærdatabasen. Lesereplikaer anbefales for større installasjoner."
+    "translation": "`SqlSettings.DataSourceReplicas` er tom. Med {{.users}} brukere går alle lesinger til primærdatabasen. Lesereplikaer anbefales for større installasjoner."
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "Vurder å klargjøre en lesereplika og legge den til i SqlSettings.DataSourceReplicas."
+    "translation": "Vurder å klargjøre en lesereplika og legge den til i `SqlSettings.DataSourceReplicas`."
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15470,15 +15206,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "Med {{.posts}} innlegg og databasesøk tar primærdatabasen og replikaene av seg fulltekstskanninger. Dette gir CPU-press og tidsavbrudd i søk i denne skalaen."
+    "translation": "Med omtrent {{.posts}} innlegg og databasesøk belastes primærdatabasen og replikaene med fulltekstskanninger. Dette gir CPU-press og tidsavbrudd i søk i denne skalaen."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "Med {{.posts}} innlegg og databasesøk tar primærdatabasen og replikaene av seg fulltekstskanninger. Dette gir CPU-press og tidsavbrudd i søk i denne skalaen. Lisensen din inkluderer Elasticsearch, som flytter søk helt bort fra databasen."
+    "translation": "Med omtrent {{.posts}} innlegg og databasesøk belastes primærdatabasen og replikaene med fulltekstskanninger. Dette gir CPU-press og tidsavbrudd i søk i denne skalaen. Lisensen din inkluderer Elasticsearch, som flytter søk helt bort fra databasen."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "Konfigurer SqlSettings.DataSourceSearchReplicas."
+    "translation": "Konfigurer `SqlSettings.DataSourceSearchReplicas`."
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15486,11 +15222,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "{{.in_use}} av {{.max_open}} tilkoblinger til primærdatabasen er i bruk ({{.percent}} %), som er på eller over 90 % av MaxOpenConns. Nye spørringer settes i kø, og HTTP-ventetiden øker."
+    "translation": "{{.in_use}} av {{.max_open}} tilkoblinger til primærdatabasen er i bruk ({{.percent}} %), som er på eller over 90 % av `MaxOpenConns`. Nye spørringer settes i kø, og HTTP-ventetiden øker."
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "Øk SqlSettings.MaxOpenConns og databasens max_connections. Undersøk også spørringer som kjører lenge."
+    "translation": "Øk `SqlSettings.MaxOpenConns` og databasens `max_connections`. Undersøk også spørringer som kjører lenge."
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15498,7 +15234,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}} er eldre enn minste støttede versjon, {{.minimum}}. Mattermost starter fortsatt på den, men versjoner som ikke støttes, kan føre til uventet oppførsel. Oppgrader til PostgreSQL {{.minimum}} eller nyere."
+    "translation": "PostgreSQL `{{.version}}` er eldre enn minste støttede versjon, `{{.minimum}}`. Mattermost starter fortsatt på den, men versjoner som ikke støttes, kan føre til uventet oppførsel. Oppgrader til PostgreSQL `{{.minimum}}` eller nyere."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15510,23 +15246,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQL kjører vacuum på Posts-tabellen nå. La denne vacuum fullføres før du vurderer om en ny vacuum trengs."
+    "translation": "PostgreSQL kjører vacuum på `Posts`-tabellen nå. La denne vacuum fullføres før du vurderer om en ny vacuum trengs."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "Posts-tabellen har anslagsvis {{.dead_tuples}} dead tuples ({{.dead_percent}} % av anslagsvis {{.estimated_rows}} rader), selv om den sist fikk vacuum {{.last_vacuum}}. Vacuum kjører, men kan mest sannsynlig ikke fjerne dem fordi noe holder igjen oppryddingen, for eksempel en langvarig sesjon eller en sesjon i idle-in-transaction, en inaktiv replication slot eller en forlatt prepared transaction. Oppblåste tabeller og indekser kan svekke spørringsytelsen og øke diskbruken."
+    "translation": "`Posts`-tabellen har anslagsvis {{.dead_tuples}} dead tuples ({{.dead_percent}} % av anslagsvis {{.estimated_rows}} rader), selv om den sist fikk vacuum {{.last_vacuum}}. Vacuum kjører, men kan mest sannsynlig ikke fjerne dem fordi noe holder igjen oppryddingen, for eksempel en langvarig sesjon eller en sesjon i idle-in-transaction, en inaktiv replication slot eller en forlatt prepared transaction. Oppblåste tabeller og indekser kan svekke spørringsytelsen og øke diskbruken."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "Posts-tabellen har anslagsvis {{.dead_tuples}} dead tuples ({{.dead_percent}} % av anslagsvis {{.estimated_rows}} rader), og PostgreSQL har ingen registrering av at den har fått vacuum siden statistikken sist ble nullstilt. Autovacuum ser ikke ut til å holde tritt med denne tabellen. Oppblåste tabeller og indekser kan svekke spørringsytelsen og øke diskbruken."
+    "translation": "`Posts`-tabellen har anslagsvis {{.dead_tuples}} dead tuples ({{.dead_percent}} % av anslagsvis {{.estimated_rows}} rader), og PostgreSQL har ingen registrering av at den har fått vacuum siden statistikken sist ble nullstilt. Autovacuum ser ikke ut til å holde tritt med denne tabellen. Oppblåste tabeller og indekser kan svekke spørringsytelsen og øke diskbruken."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "Posts-tabellen har anslagsvis {{.dead_tuples}} dead tuples ({{.dead_percent}} % av anslagsvis {{.estimated_rows}} rader), og siste vacuum var for {{.age_days}} dager siden, {{.last_vacuum}}. Autovacuum ser ikke ut til å holde tritt med denne tabellen. Oppblåste tabeller og indekser kan svekke spørringsytelsen og øke diskbruken."
+    "translation": "`Posts`-tabellen har anslagsvis {{.dead_tuples}} dead tuples ({{.dead_percent}} % av anslagsvis {{.estimated_rows}} rader), og siste vacuum var for {{.age_days}} dager siden, {{.last_vacuum}}. Autovacuum ser ikke ut til å holde tritt med denne tabellen. Oppblåste tabeller og indekser kan svekke spørringsytelsen og øke diskbruken."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "Hvis pg_stat_progress_vacuum viser at en vacuum kjører på Posts, lar du den fullføre, siden en manuell VACUUM avbryter den. Hvis Posts nylig har fått vacuum, finner du det som holder igjen oppryddingen, og avslutter eller fjerner det: langvarige sesjoner eller sesjoner i idle-in-transaction i pg_stat_activity, inaktive replication slots i pg_replication_slots og gamle prepared transactions i pg_prepared_xacts. Neste vacuum kan da fjerne dead tuples. Hvis Posts ikke nylig har fått vacuum, kontrollerer du at autovacuum er aktivert globalt og for Posts, og ser etter avbrutte autovacuum-jobber i PostgreSQL-loggene. Hvis autovacuum ikke holder tritt, senker du autovacuum_vacuum_scale_factor for Posts og øker autovacuum_vacuum_cost_limit og autovacuum_work_mem så langt kapasiteten tillater, og planlegger deretter en målrettet VACUUM (ANALYZE) på Posts når trafikken er lav. Unngå VACUUM FULL med mindre du planlegger for den eksklusive låsen og den ekstra diskplassen; hvis tilgjengelig er pg_repack et alternativ med mindre låsing."
+    "translation": "Hvis `pg_stat_progress_vacuum` viser at en vacuum kjører på `Posts`, lar du den fullføre, siden en manuell `VACUUM` avbryter den. Hvis `Posts` nylig har fått vacuum, finner du det som holder igjen oppryddingen, og avslutter eller fjerner det: langvarige sesjoner eller sesjoner i idle-in-transaction i `pg_stat_activity`, inaktive replication slots i `pg_replication_slots` og gamle prepared transactions i `pg_prepared_xacts`. Neste vacuum kan da fjerne dead tuples. Hvis `Posts` ikke nylig har fått vacuum, kontrollerer du at `autovacuum` er aktivert globalt og for `Posts`, og ser etter avbrutte autovacuum-jobber i PostgreSQL-loggene. Hvis autovacuum ikke holder tritt, senker du `autovacuum_vacuum_scale_factor` for `Posts` og øker `autovacuum_vacuum_cost_limit` og `autovacuum_work_mem` så langt kapasiteten tillater, og planlegger deretter en målrettet `VACUUM (ANALYZE)` på `Posts` når trafikken er lav. Unngå `VACUUM FULL` med mindre du planlegger for den eksklusive låsen og den ekstra diskplassen; hvis tilgjengelig er `pg_repack` et alternativ med mindre låsing."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15534,11 +15270,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout er satt til {{.timeout}} sekunder. Lange tidsavbrudd lar løpske spørringer holde låser i hele perioden og blokkerer autovacuum, skjemamigreringer og skrivere som venter på samme rad. Dette øker risikoen på travle databaser uten lesereplikaer."
+    "translation": "`QueryTimeout` er satt til {{.timeout}} sekunder. Lange tidsavbrudd lar løpske spørringer holde låser i hele perioden og blokkerer autovacuum, skjemamigreringer og skrivere som venter på samme rad. Dette øker risikoen på travle databaser uten lesereplikaer."
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "Reduser SqlSettings.QueryTimeout til 30. Undersøk eventuelle trege spørringer hver for seg i stedet for å heve det globale taket."
+    "translation": "Reduser `SqlSettings.QueryTimeout` til `30`. Undersøk eventuelle trege spørringer hver for seg i stedet for å heve det globale taket."
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15546,7 +15282,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "DataSourceReplicas er angitt, men ingen replika kan nås, så lesinger faller tilbake til primærdatabasen."
+    "translation": "`DataSourceReplicas` er angitt, men ingen replika kan nås, så lesinger faller tilbake til primærdatabasen."
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15562,7 +15298,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "Sett SqlSettings.Trace til false med mindre du feilsøker aktivt."
+    "translation": "Sett `SqlSettings.Trace` til `false` med mindre du feilsøker aktivt."
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15570,11 +15306,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "ServiceSettings.EnableDeveloper er true, så detaljert feilinformasjon vises for brukere og klienter. Denne innstillingen er kun ment for utvikling."
+    "translation": "`ServiceSettings.EnableDeveloper` er true, så detaljert feilinformasjon vises for brukere og klienter. Denne innstillingen er kun ment for utvikling."
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "Sett ServiceSettings.EnableDeveloper til false."
+    "translation": "Sett `ServiceSettings.EnableDeveloper` til `false`."
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15582,7 +15318,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "Serveren kjører på {{.os}}. Mattermost støtter Linux i produksjon; andre operativsystemer egner seg bare til utvikling."
+    "translation": "Serveren kjører på `{{.os}}`. Mattermost støtter Linux i produksjon; andre operativsystemer egner seg bare til utvikling."
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15598,7 +15334,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "Øk LiveIndexingBatchSize til mellom 10 og 20, og finjuster innenfor dette området basert på observert innleggsfrekvens."
+    "translation": "Øk `LiveIndexingBatchSize` til mellom 10 og 20, og finjuster innenfor dette området basert på observert innleggsfrekvens."
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15606,11 +15342,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize er {{.size}}. Store _bulk-forespørsler kan overstige http.max_content_length i søkeklyngen og mislykkes med 413-feil, noe som gir nye forsøk og forsinket indeksering."
+    "translation": "`LiveIndexingBatchSize` er `{{.size}}`. Store `_bulk`-forespørsler kan overstige `http.max_content_length` i søkeklyngen og mislykkes med 413-feil, noe som gir nye forsøk og forsinket indeksering."
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "Senk LiveIndexingBatchSize til mellom 10 og 20, eller øk http.max_content_length i søkeklyngen hvis svært store bunter er tilsiktet."
+    "translation": "Senk `LiveIndexingBatchSize` til mellom 10 og 20, eller øk `http.max_content_length` i søkeklyngen hvis svært store bunter er tilsiktet."
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15618,11 +15354,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL peker til {{.host}}, som hver applikasjonsnode løser opp til seg selv. Noder uten en lokal søkemotor kan ikke indeksere eller søke."
+    "translation": "`ConnectionURL` peker til `{{.host}}`, som hver applikasjonsnode løser opp til seg selv. Noder uten en lokal søkemotor kan ikke indeksere eller søke."
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "Sett ConnectionURL til et vertsnavn eller DNS-navn for en tjeneste som alle applikasjonsnoder kan nå."
+    "translation": "Sett `ConnectionURL` til et vertsnavn eller DNS-navn for en tjeneste som alle applikasjonsnoder kan nå."
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15630,7 +15366,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "Søkeklyngen rapporterer ikke pluginen analysis-icu. Indeksmalen for innlegg bruker ICU-tokeniseringen og -normaliseringen, så indeksering av innlegg kan mislykkes uten den."
+    "translation": "Søkeklyngen rapporterer ikke pluginen `analysis-icu`. Indeksmalen for innlegg bruker ICU-tokeniseringen og -normaliseringen, så indeksering av innlegg kan mislykkes uten den."
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15638,7 +15374,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "Installer pluginen analysis-icu på hver søkenode (elasticsearch-plugin install analysis-icu eller opensearch-plugin install analysis-icu), og start deretter nodene på nytt. Indeksering av innlegg krever den, ikke bare flerspråklig søk."
+    "translation": "Installer pluginen `analysis-icu` på hver søkenode (`elasticsearch-plugin install analysis-icu` eller `opensearch-plugin install analysis-icu`), og start deretter nodene på nytt. Indeksering av innlegg krever den, ikke bare flerspråklig søk."
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15646,19 +15382,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "Tilkoblingstesten mot søkemotoren mislyktes: {{.error}}"
+    "translation": "Tilkoblingstesten mot søkemotoren mislyktes: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "Tilkoblingstesten mot søkemotoren mislyktes, og databasesøk er deaktivert, så søk gir ingen resultater: {{.error}}"
+    "translation": "Tilkoblingstesten mot søkemotoren mislyktes, og databasesøk er deaktivert, så søk gir ingen resultater: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "Tilkoblingstesten mot søkemotoren mislyktes på {{.nodes}}, mens de andre nodene når den, så søk og indeksering på disse nodene kan mislykkes. Kontroller innstillingene for nettverk, brannmur, proxy og DNS på disse nodene. Feil: {{.error}}"
+    "translation": "Tilkoblingstesten mot søkemotoren mislyktes på {{.nodes}}, mens de andre nodene når den, så søk og indeksering på disse nodene kan mislykkes. Kontroller innstillingene for nettverk, brannmur, proxy og DNS på disse nodene. Feil: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "Kontroller at ElasticsearchSettings.ConnectionURL kan nås, samt TLS og påloggingsinformasjon. Kontroller tilstanden til søkeklyngen (GET /_cluster/health)."
+    "translation": "Kontroller at `ElasticsearchSettings.ConnectionURL` kan nås, samt TLS og påloggingsinformasjon. Kontroller tilstanden til søkeklyngen (`GET /_cluster/health`)."
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15666,11 +15402,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "SkipTLSVerification er true på en https-tilkobling, så serveren validerer ikke sertifikatet til søkemotoren. Dette er akseptabelt på et pålitelig internt nettverk, men fjerner beskyttelsen mot mellommannsangrep andre steder."
+    "translation": "`SkipTLSVerification` er `true` på en https-tilkobling, så serveren validerer ikke sertifikatet til søkemotoren. Dette er akseptabelt på et pålitelig internt nettverk, men fjerner beskyttelsen mot mellommannsangrep andre steder."
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "Hvis søkeendepunktet ligger på en upålitelig vei, installerer du CA-en slik at sertifikatet valideres, og setter SkipTLSVerification til false. På et pålitelig internt nettverk bekrefter du at innstillingen er tilsiktet."
+    "translation": "Hvis søkeendepunktet ligger på en upålitelig vei, installerer du CA-en slik at sertifikatet valideres, og setter `SkipTLSVerification` til `false`. På et pålitelig internt nettverk bekrefter du at innstillingen er tilsiktet."
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15678,11 +15414,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}} er nyere enn de støttede hovedversjonene ({{.min}} til {{.max}}). Oppgrader Mattermost til en versjon som støtter den, eller flytt søkeklyngen tilbake til en støttet versjon."
+    "translation": "{{.backend}} `{{.version}}` er nyere enn de støttede hovedversjonene ({{.min}} til {{.max}}). Oppgrader Mattermost til en versjon som støtter den, eller flytt søkeklyngen tilbake til en støttet versjon."
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}} er eldre enn de støttede hovedversjonene ({{.min}} til {{.max}}). Oppgrader søkeklyngen til en støttet versjon."
+    "translation": "{{.backend}} `{{.version}}` er eldre enn de støttede hovedversjonene ({{.min}} til {{.max}}). Oppgrader søkeklyngen til en støttet versjon."
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15702,11 +15438,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout er {{.value}} sekunder. Den begrenser hvor lenge eksporten venter på å koble til SMTP-serveren til Global Relay, og under 30 sekunder fører en treg tilkobling til at leveringen mislykkes."
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` er {{.value}} sekunder. Den begrenser hvor lenge eksporten venter på å koble til SMTP-serveren til Global Relay, og under 30 sekunder fører en treg tilkobling til at leveringen mislykkes."
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "Øk MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout til minst 30 sekunder. Standard er 1800."
+    "translation": "Øk `MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` til minst 30 sekunder. Standard er `1800`."
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15714,11 +15450,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "Volumet som inneholder FileSettings.Directory, har {{.available_gib}} GiB ({{.percent}} %) tilgjengelig av {{.total_gib}} GiB. Filopplastinger og andre filoperasjoner kan mislykkes når volumet blir fullt."
+    "translation": "Volumet som inneholder `FileSettings.Directory`, har {{.available_gib}} GiB ({{.percent}} %) tilgjengelig av {{.total_gib}} GiB. Filopplastinger og andre filoperasjoner kan mislykkes når volumet blir fullt."
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "Utvid volumet umiddelbart, eller fjern urelaterte data fra filsystemet. Ikke slett filer som Mattermost administrerer, manuelt fra FileSettings.Directory. Behold minst 10 % eller 10 GiB ledig, og aldri mindre enn 1 GiB."
+    "translation": "Utvid volumet umiddelbart, eller fjern urelaterte data fra filsystemet. Ikke slett filer som Mattermost administrerer, manuelt fra `FileSettings.Directory`. Behold minst 10 % eller 10 GiB ledig, og aldri mindre enn 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15726,11 +15462,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "Volumet som inneholder FileSettings.Directory, har {{.available_gib}} GiB ({{.percent}} %) tilgjengelig av {{.total_gib}} GiB."
+    "translation": "Volumet som inneholder `FileSettings.Directory`, har {{.available_gib}} GiB ({{.percent}} %) tilgjengelig av {{.total_gib}} GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "Utvid volumet, eller fjern urelaterte data fra filsystemet. Ikke slett filer som Mattermost administrerer, manuelt fra FileSettings.Directory. Behold minst 10 % eller 10 GiB ledig, og aldri mindre enn 1 GiB."
+    "translation": "Utvid volumet, eller fjern urelaterte data fra filsystemet. Ikke slett filer som Mattermost administrerer, manuelt fra `FileSettings.Directory`. Behold minst 10 % eller 10 GiB ledig, og aldri mindre enn 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15738,11 +15474,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "FileSettings.DriverName er local med ClusterSettings.Enable på, og FileSettings.Directory er {{.directory}}. I en klynge må denne katalogen være en delt montering (NFS, EFS, GlusterFS, CephFS) som er montert likt på hver node, ellers er filer som lastes opp til én node, ikke synlige på de andre. Konfigurasjonen kan ikke vise om katalogen er delt, og en node kan bestå tilkoblingstesten for fillagring mens den skriver til sin egen lokale disk."
+    "translation": "`FileSettings.DriverName` er `local` med `ClusterSettings.Enable` på, og `FileSettings.Directory` er `{{.directory}}`. I en klynge må denne katalogen være en delt montering (NFS, EFS, GlusterFS, CephFS) som er montert likt på hver node, ellers er filer som lastes opp til én node, ikke synlige på de andre. Konfigurasjonen kan ikke vise om katalogen er delt, og en node kan bestå tilkoblingstesten for fillagring mens den skriver til sin egen lokale disk."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "Kjør findmnt med banen i FileSettings.Directory på hver applikasjonsnode. En relativ bane løses opp mot arbeidskatalogen til Mattermost, vanligvis /opt/mattermost. Alle nodene må vise samme eksterne kilde, og Mattermost-brukeren må kunne lese og skrive der. Hvis katalogen ikke er en delt montering, flytter du den til en, eller bytter FileSettings.DriverName til amazons3."
+    "translation": "Kjør `findmnt` med banen i `FileSettings.Directory` på hver applikasjonsnode. En relativ bane løses opp mot arbeidskatalogen til Mattermost, vanligvis `/opt/mattermost`. Alle nodene må vise samme eksterne kilde, og Mattermost-brukeren må kunne lese og skrive der. Hvis katalogen ikke er en delt montering, flytter du den til en, eller bytter `FileSettings.DriverName` til `amazons3`."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15750,11 +15486,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket er tom, så filopplastinger mislykkes."
+    "translation": "`FileSettings.AmazonS3Bucket` er tom, så filopplastinger mislykkes."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "Angi FileSettings.AmazonS3Bucket, sammen med region og endepunkt."
+    "translation": "Angi `FileSettings.AmazonS3Bucket`, sammen med region og endepunkt."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15762,11 +15498,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL er false, så filer overføres ukryptert mellom serveren og S3-endepunktet."
+    "translation": "`FileSettings.AmazonS3SSL` er `false`, så filer overføres ukryptert mellom serveren og S3-endepunktet."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "Sett FileSettings.AmazonS3SSL til true, med mindre endepunktet bare støtter vanlig HTTP."
+    "translation": "Sett `FileSettings.AmazonS3SSL` til `true`, med mindre endepunktet bare støtter vanlig HTTP."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15774,15 +15510,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "Serveren kunne ikke koble til fillagringen sin: {{.error}}. Opplasting og nedlasting av filer kan mislykkes."
+    "translation": "Serveren kunne ikke koble til fillagringen sin: `{{.error}}`. Opplasting og nedlasting av filer kan mislykkes."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "Tilkoblingstesten mot fillagringen mislyktes på {{.nodes}}, mens de andre nodene når den, så opplasting og nedlasting av filer gjennom disse nodene kan mislykkes. Kontroller innstillingene for nettverk, brannmur, proxy og DNS på disse nodene. For lokal lagring må du også kontrollere at den delte katalogen er montert på dem. Feil: {{.error}}"
+    "translation": "Tilkoblingstesten mot fillagringen mislyktes på {{.nodes}}, mens de andre nodene når den, så opplasting og nedlasting av filer gjennom disse nodene kan mislykkes. Kontroller innstillingene for nettverk, brannmur, proxy og DNS på disse nodene. For lokal lagring må du også kontrollere at den delte katalogen er montert på dem. Feil: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "Kontroller innstillingene for fillagring, og bruk deretter «Test tilkobling» under Systemkonsoll > Miljø > Fillagring. For lokal lagring kontrollerer du at FileSettings.Directory finnes, og at Mattermost-brukeren kan skrive til den. For Amazon S3 kontrollerer du bøtten, endepunktet og påloggingsinformasjonen."
+    "translation": "Kontroller innstillingene for fillagring, og bruk deretter «Test tilkobling» under Systemkonsoll > Miljø > Fillagring. For lokal lagring kontrollerer du at `FileSettings.Directory` finnes, og at Mattermost-brukeren kan skrive til den. For Amazon S3 kontrollerer du bøtten, endepunktet og påloggingsinformasjonen."
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15790,11 +15526,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "Den siste fullførte kjøringen av {{.job_type}} ({{.job_id}}) endte med feil: {{.error}}"
+    "translation": "Den siste fullførte kjøringen av `{{.job_type}}` (`{{.job_id}}`) endte med feil: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "Den siste fullførte kjøringen av {{.job_type}} ({{.job_id}}) endte med feil uten å registrere noen feilmelding."
+    "translation": "Den siste fullførte kjøringen av `{{.job_type}}` (`{{.job_id}}`) endte med feil uten å registrere noen feilmelding."
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15806,15 +15542,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "Jobben {{.job_type}} {{.job_id}} pågår, men har ikke registrert aktivitet på {{.hours}} timer. Dette betyr vanligvis at arbeideren stoppet midt i kjøringen, eller at planleggeren har hengt seg opp."
+    "translation": "Jobben `{{.job_type}}` `{{.job_id}}` pågår, men har ikke registrert aktivitet på {{.hours}} timer. Dette betyr vanligvis at arbeideren stoppet midt i kjøringen, eller at planleggeren har hengt seg opp."
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "Jobben {{.job_type}} {{.job_id}} pågår, men har ikke registrert aktivitet på {{.days}} dager. Dette betyr vanligvis at arbeideren stoppet midt i kjøringen, eller at planleggeren har hengt seg opp."
+    "translation": "Jobben `{{.job_type}}` `{{.job_id}}` pågår, men har ikke registrert aktivitet på {{.days}} dager. Dette betyr vanligvis at arbeideren stoppet midt i kjøringen, eller at planleggeren har hengt seg opp."
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "Avbryt den fastlåste jobben fra siden dens i systemkonsollen, med mmctl job cancel eller via API-et. Kontroller serverloggene rundt jobbens siste aktivitet, og kjør den deretter på nytt."
+    "translation": "Avbryt den fastlåste jobben fra siden dens i systemkonsollen, med `mmctl job cancel` eller via API-et. Kontroller serverloggene rundt jobbens siste aktivitet, og kjør den deretter på nytt."
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15822,11 +15558,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "Jobben {{.job_type}} {{.job_id}} har ikke rapportert noen fremdrift og har ikke registrert aktivitet på over en time. Dette betyr vanligvis at arbeideren stoppet, havnet i vranglås eller mistet databasetilkoblingen før den første bunten."
+    "translation": "Jobben `{{.job_type}}` `{{.job_id}}` har ikke rapportert noen fremdrift og har ikke registrert aktivitet på over en time. Dette betyr vanligvis at arbeideren stoppet, havnet i vranglås eller mistet databasetilkoblingen før den første bunten."
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "Avbryt jobben fra siden dens i systemkonsollen, med mmctl job cancel eller via API-et. Se etter panics eller tilkoblingsfeil i serverloggene fra jobbens starttidspunkt, og kjør den deretter på nytt. Hvis det skjer igjen, tar du en goroutine-profil fra /debug/pprof/goroutine på metrikkserveren mens jobben står fast."
+    "translation": "Avbryt jobben fra siden dens i systemkonsollen, med `mmctl job cancel` eller via API-et. Se etter panics eller tilkoblingsfeil i serverloggene fra jobbens starttidspunkt, og kjør den deretter på nytt. Hvis det skjer igjen, tar du en goroutine-profil fra `/debug/pprof/goroutine` på metrikkserveren mens jobben står fast."
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15834,11 +15570,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute er {{.attribute}}. Mattermost knytter hver konto til katalogoppføringen sin via dette attributtet, så når e-postadressen til en bruker endres (giftemål, ny merkevare, flytting til en annen avdeling), brytes koblingen, og brukeren kommer ikke lenger inn på den eksisterende kontoen sin."
+    "translation": "`IdAttribute` er `{{.attribute}}`. Mattermost knytter hver konto til katalogoppføringen sin via dette attributtet, så når e-postadressen til en bruker endres (giftemål, ny merkevare, flytting til en annen avdeling), brytes koblingen, og brukeren kommer ikke lenger inn på den eksisterende kontoen sin."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "Bytt IdAttribute til et stabilt attributt som objectGUID (AD) eller entryUUID (OpenLDAP), og migrer deretter eksisterende kontoer med mmctl ldap idmigrate."
+    "translation": "Bytt `IdAttribute` til et stabilt attributt som `objectGUID` (AD) eller `entryUUID` (OpenLDAP), og migrer deretter eksisterende kontoer med `mmctl ldap idmigrate`."
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15846,11 +15582,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "Port 636 forventer vanligvis implisitt TLS (LDAPS), men ConnectionSecurity er None eller STARTTLS. Denne kombinasjonen er vanligvis en feilkonfigurasjon, men kan være gyldig bak en proxy som terminerer TLS. Kontroller at LDAP-pålogging og -synkronisering fungerer."
+    "translation": "Port 636 forventer vanligvis implisitt TLS (LDAPS), men `ConnectionSecurity` er `None` eller `STARTTLS`. Denne kombinasjonen er vanligvis en feilkonfigurasjon, men kan være gyldig bak en proxy som terminerer TLS. Kontroller at LDAP-pålogging og -synkronisering fungerer."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "Hvis LDAP-pålogging eller -synkronisering mislykkes, setter du ConnectionSecurity til TLS for port 636. Hvis de fungerer, trengs ingen endring."
+    "translation": "Hvis LDAP-pålogging eller -synkronisering mislykkes, setter du `ConnectionSecurity` til `TLS` for port 636. Hvis de fungerer, trengs ingen endring."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15862,7 +15598,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "Hvis LDAP-pålogging eller -synkronisering mislykkes, bruker du port 636 for TLS eller bytter ConnectionSecurity til STARTTLS for port 389. Hvis de fungerer, trengs ingen endring."
+    "translation": "Hvis LDAP-pålogging eller -synkronisering mislykkes, bruker du port 636 for TLS eller bytter `ConnectionSecurity` til `STARTTLS` for port 389. Hvis de fungerer, trengs ingen endring."
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15878,7 +15614,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Se feildetaljene, og bekreft deretter LdapServer, LdapPort, ConnectionSecurity og påloggingsinformasjonen for bind, og at Mattermost-serverne kan nå LDAP-serveren. Bruk «Test tilkobling» på AD/LDAP-siden for å sjekke på nytt."
+    "translation": "Se feildetaljene, og bekreft deretter `LdapServer`, `LdapPort`, `ConnectionSecurity` og påloggingsinformasjonen for bind, og at Mattermost-serverne kan nå LDAP-serveren. Bruk «Test tilkobling» på AD/LDAP-siden for å sjekke på nytt."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15886,11 +15622,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout er {{.timeout}} sekunder. Korte tidsavbrudd gir tilfeldige feil i LDAP-pålogging og -synkronisering mot trege kataloger."
+    "translation": "`QueryTimeout` er {{.timeout}} sekunder. Korte tidsavbrudd gir tilfeldige feil i LDAP-pålogging og -synkronisering mot trege kataloger."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "Øk LdapSettings.QueryTimeout til 60 sekunder (standardverdien)."
+    "translation": "Øk `LdapSettings.QueryTimeout` til 60 sekunder (standardverdien)."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15914,7 +15650,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "Installer CA-kjeden til LDAP-serveren på Mattermost-serverne, og sett SkipCertificateVerification til false."
+    "translation": "Installer CA-kjeden til LDAP-serveren på Mattermost-serverne, og sett `SkipCertificateVerification` til `false`."
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15922,7 +15658,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes er {{.interval_minutes}}, og nylige LDAP-synkroniseringer varte i gjennomsnitt {{.avg_run_seconds}} sekunder, {{.duty_pct}} % av intervallet. Lange kjøringer med kort intervall holder databasebelastningen høy og kan øke forsinkelsen på replikaer."
+    "translation": "`SyncIntervalMinutes` er `{{.interval_minutes}}`, og nylige LDAP-synkroniseringer varte i gjennomsnitt {{.avg_run_seconds}} sekunder, {{.duty_pct}} % av intervallet. Lange kjøringer med kort intervall holder databasebelastningen høy og kan øke forsinkelsen på replikaer."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15930,7 +15666,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "Snevre inn LdapSettings.UserFilter og BaseDN for å avgrense gjennomgangen av katalogen, eller forleng SyncIntervalMinutes. Sikt mot synkroniseringer som tar mindre enn 25 % av intervallet."
+    "translation": "Snevre inn `LdapSettings.UserFilter` og `BaseDN` for å avgrense gjennomgangen av katalogen, eller forleng `SyncIntervalMinutes`. Sikt mot synkroniseringer som tar mindre enn 25 % av intervallet."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15938,11 +15674,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "LDAP-synkroniseringen søker i katalogen fra BaseDN, så når den er tom, finner ikke synkroniseringen brukerne den skal oppdatere."
+    "translation": "LDAP-synkroniseringen søker i katalogen fra `BaseDN`, så når den er tom, finner ikke synkroniseringen brukerne den skal oppdatere."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "Sett LdapSettings.BaseDN til katalogroten du vil synkronisere."
+    "translation": "Sett `LdapSettings.BaseDN` til katalogroten du vil synkronisere."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -15982,11 +15718,11 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel er {{.level}}. Fillogging på debug-nivå gjør at loggfilene vokser raskt, og de ekstra detaljene kan inneholde nyttelaster fra forespørsler. Dette er greit under feilsøking, men ikke ideelt som fast innstilling i produksjon."
+    "translation": "`LogSettings.FileLevel` er `{{.level}}`. Fillogging på debug-nivå gjør at loggfilene vokser raskt, og de ekstra detaljene kan inneholde nyttelaster fra forespørsler. Dette er greit under feilsøking, men ikke ideelt som fast innstilling i produksjon."
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "Hvis du ikke feilsøker aktivt, setter du LogSettings.FileLevel til INFO for å redusere loggmengden."
+    "translation": "Hvis du ikke feilsøker aktivt, setter du `LogSettings.FileLevel` til `INFO` for å redusere loggmengden."
   },
   {
     "id": "health.rule.log_debug_prod.title",
@@ -15994,11 +15730,11 @@
   },
   {
     "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile er false, så serveren skriver ingen loggfil. Supportpakker inneholder da ingen serverlogger, selv om en ekstern innsamler fanger opp stdout eller journald, og feilsøking med Mattermost Support tar lengre tid."
+    "translation": "`LogSettings.EnableFile` er `false`, så serveren skriver ingen loggfil. Supportpakker inneholder da ingen serverlogger, selv om en ekstern innsamler fanger opp `stdout` eller `journald`, og feilsøking med Mattermost Support tar lengre tid."
   },
   {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "Sett LogSettings.EnableFile til true. Dette fungerer sammen med konsollogging, så en eksisterende logginnsamler fortsetter å virke."
+    "translation": "Sett `LogSettings.EnableFile` til `true`. Dette fungerer sammen med konsollogging, så en eksisterende logginnsamler fortsetter å virke."
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -16006,11 +15742,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging er true, så mislykkede forespørsler til innkommende webhooker logges med nyttelasten, som kan inneholde meldingstekst."
+    "translation": "`LogSettings.EnableWebhookDebugging` er `true`, så mislykkede forespørsler til innkommende webhooker logges med nyttelasten, som kan inneholde meldingstekst."
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "Sett LogSettings.EnableWebhookDebugging til false med mindre du feilsøker en webhook."
+    "translation": "Sett `LogSettings.EnableWebhookDebugging` til `false` med mindre du feilsøker en webhook."
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16018,11 +15754,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel er {{.limit}}, så @channel, @all og @here fungerer fortsatt i kanaler med tusenvis av medlemmer. Én enkelt omtale av hele kanalen der sender ut tusenvis av varsler på en gang, noe som gir topper i ventetiden."
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` er {{.limit}}, så `@channel`, `@all` og `@here` fungerer fortsatt i kanaler med tusenvis av medlemmer. Én enkelt omtale av hele kanalen der sender ut tusenvis av varsler på en gang, noe som gir topper i ventetiden."
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "Senk TeamSettings.MaxNotificationsPerChannel til 5000 eller mindre (standard er 1000). @channel, @all og @here deaktiveres når en kanal når så mange medlemmer, så snakk først med teamene som bruker dem i store kanaler."
+    "translation": "Senk `TeamSettings.MaxNotificationsPerChannel` til 5000 eller mindre (standard er 1000). `@channel`, `@all` og `@here` deaktiveres når en kanal når så mange medlemmer, så snakk først med teamene som bruker dem i store kanaler."
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16034,7 +15770,7 @@
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "Slå på Ytelsesovervåking i systemkonsollen, og kontroller at Metrics-pluginen er aktivert under Plugins > Plugin administrasjon. Pluginen beholder 15 dager med målinger på serveren, uten at Prometheus trengs. Hvis du kjører Prometheus, peker du den mot metrikklytteren (port 8067 som standard)."
+    "translation": "Slå på Ytelsesovervåking i systemkonsollen, og kontroller at Metrics-pluginen er aktivert under Plugins > Plugin administrasjon. Pluginen beholder 15 dager med målinger på serveren, uten at Prometheus trengs. Hvis du kjører Prometheus, peker du den mot metrikklytteren (port `8067` som standard)."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16082,7 +15818,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "Øk grensen for åpne filer: sett LimitNOFILE i systemd-enheten for Mattermost, eller øk nofile-ulimit for containeren, og start deretter serveren på nytt."
+    "translation": "Øk grensen for åpne filer: sett `LimitNOFILE` i systemd-enheten for Mattermost, eller øk `nofile`-ulimit for containeren, og start deretter serveren på nytt."
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16094,7 +15830,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "Sett GOMEMLIMIT til omtrent 80–90 % av minnegrensen for containeren, slik at det blir margin til minne utenfor Go-heapen og til plugin-prosesser."
+    "translation": "Sett `GOMEMLIMIT` til omtrent 80–90 % av minnegrensen for containeren, slik at det blir margin til minne utenfor Go-heapen og til plugin-prosesser."
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16102,11 +15838,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS er {{.go_max_procs}}, over CPU-grensen for containeren på {{.cpu_limit}} CPU-er. De ekstra kjørbare trådene kan øke CPU-strupingen."
+    "translation": "`GOMAXPROCS` er {{.go_max_procs}}, over CPU-grensen for containeren på {{.cpu_limit}} CPU-er. De ekstra kjørbare trådene kan øke CPU-strupingen."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "Fjern innstillingen GOMAXPROCS slik at Go-kjøretiden tilpasser den til CPU-grensen for containeren, og start deretter serveren på nytt."
+    "translation": "Fjern innstillingen `GOMAXPROCS` slik at Go-kjøretiden tilpasser den til CPU-grensen for containeren, og start deretter serveren på nytt."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16142,7 +15878,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "Kontroller at Mattermost kjører på denne noden, gå gjennom loggene og CPU- og minnebruken, og bekreft at den kan nå de andre nodene på gossip-porten (ClusterSettings.GossipPort)."
+    "translation": "Kontroller at Mattermost kjører på denne noden, gå gjennom loggene og CPU- og minnebruken, og bekreft at den kan nå de andre nodene på gossip-porten (`ClusterSettings.GossipPort`)."
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16170,11 +15906,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "Åpen server og registrering med e-post er aktivert mens e-postverifisering er av. TeamSettings.RestrictCreationToDomains begrenser registrering til enkelte domener, men Mattermost kontrollerer bare at adressen slutter på et tillatt domene, ikke at personen eier den. Alle som kan nå denne serveren, kan registrere seg under et tillatt domene og fremstå som en kollega. Hvis åpen registrering er tilsiktet, kan du dempe dette funnet."
+    "translation": "Åpen server og registrering med e-post er aktivert mens e-postverifisering er av. `TeamSettings.RestrictCreationToDomains` begrenser registrering til enkelte domener, men Mattermost kontrollerer bare at adressen slutter på et tillatt domene, ikke at personen eier den. Alle som kan nå denne serveren, kan registrere seg under et tillatt domene og fremstå som en kollega. Hvis åpen registrering er tilsiktet, kan du dempe dette funnet."
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "Sett EmailSettings.RequireEmailVerification til true. Bekreft først at SMTP fungerer: eksisterende brukere som aldri har verifisert e-postadressen sin, må verifisere den neste gang de logger inn. Hvis du ikke vil ha åpen registrering, setter du TeamSettings.EnableOpenServer til false. Brukere kan fortsatt bli med via invitasjonslenker til team, så e-postverifisering anbefales fortsatt. For å begrense registrering til organisasjonen din setter du TeamSettings.RestrictCreationToDomains sammen med e-postverifisering; uten verifisering kan den omgås."
+    "translation": "Sett `EmailSettings.RequireEmailVerification` til `true`. Bekreft først at SMTP fungerer: eksisterende brukere som aldri har verifisert e-postadressen sin, må verifisere den neste gang de logger inn. Hvis du ikke vil ha åpen registrering, setter du `TeamSettings.EnableOpenServer` til `false`. Brukere kan fortsatt bli med via invitasjonslenker til team, så e-postverifisering anbefales fortsatt. For å begrense registrering til organisasjonen din setter du `TeamSettings.RestrictCreationToDomains` sammen med e-postverifisering; uten verifisering kan den omgås."
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16182,11 +15918,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck er false, så en plugin som krasjer, startes ikke på nytt automatisk."
+    "translation": "`PluginSettings.EnableHealthCheck` er `false`, så en plugin som krasjer, startes ikke på nytt automatisk."
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "Sett PluginSettings.EnableHealthCheck til true."
+    "translation": "Sett `PluginSettings.EnableHealthCheck` til `true`."
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16206,11 +15942,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable er false, så ingen plugins kjører. Dette passer for enkelte låste installasjoner, men er ofte utilsiktet."
+    "translation": "`PluginSettings.Enable` er `false`, så ingen plugins kjører. Dette passer for enkelte låste installasjoner, men er ofte utilsiktet."
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "Hvis dette er uventet, setter du PluginSettings.Enable til true."
+    "translation": "Hvis dette er uventet, setter du `PluginSettings.Enable` til `true`."
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16218,11 +15954,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents er satt til full, så meldingsteksten og avsenderen tas med i push-nyttelasten, som går gjennom push-proxyen og push-tjenestene til Apple og Google."
+    "translation": "`PushNotificationContents` er satt til `full`, så meldingsteksten og avsenderen tas med i push-nyttelasten, som går gjennom push-proxyen og push-tjenestene til Apple og Google."
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "For best mulig personvern i push-varsler setter du EmailSettings.PushNotificationContents til id_loaded. Da sendes bare en meldings-ID, og mobilappen henter meldingsinnholdet fra serveren. Mobilenheter må da kunne nå serveren når et varsel kommer, så på servere som bare kan nås via VPN eller et internt nettverk, kan ikke varsler vise meldingsinnhold. Hvis full er et bevisst valg, kan du dempe dette funnet."
+    "translation": "For best mulig personvern i push-varsler setter du `EmailSettings.PushNotificationContents` til `id_loaded`. Da sendes bare en meldings-ID, og mobilappen henter meldingsinnholdet fra serveren. Mobilenheter må da kunne nå serveren når et varsel kommer, så på servere som bare kan nås via VPN eller et internt nettverk, kan ikke varsler vise meldingsinnhold. Hvis `full` er et bevisst valg, kan du dempe dette funnet."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16230,15 +15966,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "Tilkoblingstesten mot serveren for push-varsler mislyktes: {{.error}}. Mobilbrukere mottar kanskje ikke push-varsler."
+    "translation": "Tilkoblingstesten mot serveren for push-varsler mislyktes: `{{.error}}`. Mobilbrukere mottar kanskje ikke push-varsler."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "Tilkoblingstesten mot serveren for push-varsler mislyktes på {{.nodes}}, mens de andre nodene når den. Push-varsler som sendes fra disse nodene, kan mislykkes. Kontroller innstillingene for nettverk, brannmur, proxy og DNS på disse nodene. Feil: {{.error}}"
+    "translation": "Tilkoblingstesten mot serveren for push-varsler mislyktes på {{.nodes}}, mens de andre nodene når den. Push-varsler som sendes fra disse nodene, kan mislykkes. Kontroller innstillingene for nettverk, brannmur, proxy og DNS på disse nodene. Feil: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "Kontroller PushNotificationServer, TLS-sertifikatene og tilstanden til push-proxyen. Bekreft at hver Mattermost-applikasjonsnode kan nå den konfigurerte verten over HTTPS, og kontroller deretter /version-endepunktet."
+    "translation": "Kontroller `PushNotificationServer`, TLS-sertifikatene og tilstanden til push-proxyen. Bekreft at hver Mattermost-applikasjonsnode kan nå den konfigurerte verten over HTTPS, og kontroller deretter `/version`-endepunktet."
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16246,11 +15982,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com er Mattermosts test-push-proxy. Den har ingen SLA, begrenset kapasitet og er ikke ment for produksjonsbruk. Lisensen din inkluderer Mattermost Hosted Push Notification Service: sett PushNotificationServer til https://global.push.mattermost.com."
+    "translation": "`push-test.mattermost.com` er Mattermosts test-push-proxy. Den har ingen SLA, begrenset kapasitet og er ikke ment for produksjonsbruk. Lisensen din inkluderer Mattermost Hosted Push Notification Service: sett `PushNotificationServer` til `https://global.push.mattermost.com`."
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "RateLimitSettings.Enable er false med {{.users}} registrerte brukere. Hastighetsbegrensning beskytter serveren mot flom av forespørsler og mot misbrukende eller feilaktige klienter. Med så mange brukere, i tillegg til webhooker og bot-integrasjoner, kan én enkelt feilkonfigurert klient mette API-et. Mattermost dokumenterer at den innebygde hastighetsbegrensningen er ment for mindre installasjoner (opptil noen hundre brukere), så i større skala håndteres struping av forespørsler ofte bedre i en lastbalanserer eller en API-gateway."
+    "translation": "`RateLimitSettings.Enable` er `false` med {{.users}} registrerte brukere. Hastighetsbegrensning beskytter serveren mot flom av forespørsler og mot misbrukende eller feilaktige klienter. Med så mange brukere, i tillegg til webhooker og bot-integrasjoner, kan én enkelt feilkonfigurert klient mette API-et. Mattermost dokumenterer at den innebygde hastighetsbegrensningen er ment for mindre installasjoner (opptil noen hundre brukere), så i større skala håndteres struping av forespørsler ofte bedre i en lastbalanserer eller en API-gateway."
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16262,11 +15998,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize er {{.size}}, men det finnes {{.users}} registrerte brukere. Hastighetsbegrensningen holder oversikt over høyst så mange klienter. Når lageret er fullt, fjernes klienten som det er lengst siden ble sett, og kvoten for forespørslene dens starter på nytt, så et lite lager svekker hastighetsbegrensningen."
+    "translation": "`RateLimitSettings.MemoryStoreSize` er {{.size}}, men det finnes {{.users}} registrerte brukere. Hastighetsbegrensningen holder oversikt over høyst så mange klienter. Når lageret er fullt, fjernes klienten som det er lengst siden ble sett, og kvoten for forespørslene dens starter på nytt, så et lite lager svekker hastighetsbegrensningen."
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "Øk RateLimitSettings.MemoryStoreSize til minst antallet registrerte brukere."
+    "translation": "Øk `RateLimitSettings.MemoryStoreSize` til minst antallet registrerte brukere."
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16274,11 +16010,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds er {{.value}}. Jobben for dataoppbevaring venter så lenge mellom hver sletteomgang for å gi databasen tid til å betjene vanlig trafikk. Under 100 ms kan store slettinger gjøre databasen treg for alle."
+    "translation": "`TimeBetweenBatchesMilliseconds` er {{.value}}. Jobben for dataoppbevaring venter så lenge mellom hver sletteomgang for å gi databasen tid til å betjene vanlig trafikk. Under 100 ms kan store slettinger gjøre databasen treg for alle."
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "Øk DataRetentionSettings.TimeBetweenBatchesMilliseconds til minst 100 (standardverdien) i konfigurasjonen."
+    "translation": "Øk `DataRetentionSettings.TimeBetweenBatchesMilliseconds` til minst `100` (standardverdien) i konfigurasjonen."
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16290,7 +16026,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "Hvis IdP-en din støtter kryptering av assertions, aktiverer du SamlSettings.Encrypt og konfigurerer den private nøkkelen og det offentlige sertifikatet for tjenesteleverandøren."
+    "translation": "Hvis IdP-en din støtter kryptering av assertions, aktiverer du `SamlSettings.Encrypt` og konfigurerer den private nøkkelen og det offentlige sertifikatet for tjenesteleverandøren."
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16298,11 +16034,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "Mattermost identifiserer SAML-kontoer etter e-postadresse, enten fordi IdAttribute er tom, eller fordi den angir et e-postattributt. Når e-postadressen til en bruker endres hos IdP-en, brytes koblingen til den eksisterende kontoen."
+    "translation": "Mattermost identifiserer SAML-kontoer etter e-postadresse, enten fordi `IdAttribute` er tom, eller fordi den angir et e-postattributt. Når e-postadressen til en bruker endres hos IdP-en, brytes koblingen til den eksisterende kontoen."
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "Konfigurer IdP-en til å sende en stabil identifikator (for eksempel objectGUID eller en uforanderlig ID), og sett deretter SamlSettings.IdAttribute til navnet på det attributtet. Eksisterende kontoer flyttes over til den nye identifikatoren av seg selv: neste gang hver bruker logger inn, finner Mattermost kontoen via e-post og lagrer den nye ID-en."
+    "translation": "Konfigurer IdP-en til å sende en stabil identifikator (for eksempel `objectGUID` eller en uforanderlig ID), og sett deretter `SamlSettings.IdAttribute` til navnet på det attributtet. Eksisterende kontoer flyttes over til den nye identifikatoren av seg selv: neste gang hver bruker logger inn, finner Mattermost kontoen via e-post og lagrer den nye ID-en."
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16310,11 +16046,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute er {{.attribute}}. Brukernavn, uid-er og user principal names blir ofte gjenbrukt for nye ansatte, og når det skjer, arver den andre personen Mattermost-kontoen til den første."
+    "translation": "`IdAttribute` er `{{.attribute}}`. Brukernavn, uid-er og user principal names blir ofte gjenbrukt for nye ansatte, og når det skjer, arver den andre personen Mattermost-kontoen til den første."
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Foretrekk en identifikator som aldri tildeles på nytt, for eksempel objectGUID (AD) eller en uforanderlig ID (Microsoft Entra ID), og gå gjennom IdP-ens regler for gjenbruk av identifikatorer."
+    "translation": "Foretrekk en identifikator som aldri tildeles på nytt, for eksempel `objectGUID` (AD) eller en uforanderlig ID (Microsoft Entra ID), og gå gjennom IdP-ens regler for gjenbruk av identifikatorer."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16330,7 +16066,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "Se feildetaljene, og rett deretter IdP-sertifikatet (IdpCertificateFile) eller IdP-URL-en (IdpURL) i SAML-innstillingene. Hvis sertifikatet har utløpt, laster du opp IdP-ens gjeldende signeringssertifikat."
+    "translation": "Se feildetaljene, og rett deretter IdP-sertifikatet (`IdpCertificateFile`) eller IdP-URL-en (`IdpURL`) i SAML-innstillingene. Hvis sertifikatet har utløpt, laster du opp IdP-ens gjeldende signeringssertifikat."
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16342,7 +16078,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "Når det passer, og i samråd med IdP-en din, setter du SamlSettings.SignatureAlgorithm til RSAwithSHA256."
+    "translation": "Når det passer, og i samråd med IdP-en din, setter du `SamlSettings.SignatureAlgorithm` til `RSAwithSHA256`."
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16354,7 +16090,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "Sett SamlSettings.Verify til true, og sørg for at AssertionConsumerServiceURL er angitt. Aktiver det i samråd med IdP-en din og test påloggingen, siden verifisering krever at IdP-sertifikatet er riktig konfigurert."
+    "translation": "Sett `SamlSettings.Verify` til `true`, og sørg for at `AssertionConsumerServiceURL` er angitt. Aktiver det i samråd med IdP-en din og test påloggingen, siden verifisering krever at IdP-sertifikatet er riktig konfigurert."
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16362,7 +16098,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "Arbeidsområdet har {{.posts}} innlegg, og søk kjøres mot databasen. Elasticsearch anbefales over 2 500 000 innlegg og kreves over 5 000 000."
+    "translation": "Arbeidsområdet har omtrent {{.posts}} innlegg, og søk kjøres mot databasen. Elasticsearch anbefales over 2 500 000 innlegg og kreves over 5 000 000."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16374,11 +16110,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "Arbeidsområdet har {{.posts}} innlegg, og søk kjøres mot databasen. I denne skalaen må du forvente trege søk, tidsavbrudd og CPU-topper i databasen."
+    "translation": "Arbeidsområdet har omtrent {{.posts}} innlegg, og søk kjøres mot databasen. I denne skalaen må du forvente trege søk, tidsavbrudd og CPU-topper i databasen."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "Installer Elasticsearch eller OpenSearch, kjør en full førstegangsindeksering, og aktiver deretter EnableIndexing, EnableSearching og EnableAutocomplete."
+    "translation": "Installer Elasticsearch eller OpenSearch, kjør en full førstegangsindeksering, og aktiver deretter `EnableIndexing`, `EnableSearching` og `EnableAutocomplete`."
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16394,7 +16130,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "Sett SqlSettings.DisableDatabaseSearch til false i config.json (eller MM_SQLSETTINGS_DISABLEDATABASESEARCH=false)."
+    "translation": "Sett `SqlSettings.DisableDatabaseSearch` til `false` i `config.json` (eller `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false`)."
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16442,7 +16178,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "Aktiver ServiceSettings.ExtendSessionLengthWithActivity med mindre sikkerhetspolicyen din forbyr det."
+    "translation": "Aktiver `ServiceSettings.ExtendSessionLengthWithActivity` med mindre sikkerhetspolicyen din forbyr det."
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16454,7 +16190,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "Ingen e-postserver svarer på standard SMTP-adressen localhost:10025 på {{.nodes}}, så e-poster som disse nodene sender, for eksempel tilbakestilling av passord og varsler, blir ikke levert. De andre nodene når en e-postserver der. Feil: {{.error}}"
+    "translation": "Ingen e-postserver svarer på standard SMTP-adressen `localhost:10025` på {{.nodes}}, så e-poster som disse nodene sender, for eksempel tilbakestilling av passord og varsler, blir ikke levert. De andre nodene når en e-postserver der. Feil: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16466,11 +16202,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "Tilkoblingstesten mot SMTP-serveren mislyktes: {{.error}}"
+    "translation": "Tilkoblingstesten mot SMTP-serveren mislyktes: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "Tilkoblingstesten mot SMTP-serveren mislyktes på {{.nodes}}, mens de andre nodene når den. Kontroller innstillingene for nettverk, brannmur, proxy og DNS på disse nodene. Feil: {{.error}}"
+    "translation": "Tilkoblingstesten mot SMTP-serveren mislyktes på {{.nodes}}, mens de andre nodene når den. Kontroller innstillingene for nettverk, brannmur, proxy og DNS på disse nodene. Feil: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16482,11 +16218,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "ServiceSettings.EnableTesting er true, så testmodus eksponerer testkommandoer og endepunkter som kun er ment for utvikling."
+    "translation": "`ServiceSettings.EnableTesting` er `true`, så testmodus eksponerer testkommandoer og endepunkter som kun er ment for utvikling."
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "Sett ServiceSettings.EnableTesting til false, og start deretter serveren på nytt. Noen testendepunkter fjernes først ved omstart."
+    "translation": "Sett `ServiceSettings.EnableTesting` til `false`, og start deretter serveren på nytt. Noen testendepunkter fjernes først ved omstart."
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16494,11 +16230,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "ServiceSettings.EnableInsecureOutgoingConnections er true, så serveren verifiserer ikke TLS-sertifikater på utgående HTTPS-tilkoblinger, som utgående webhooks, slash-kommandoer, utveksling av OAuth-tokener, forhåndsvisninger av lenker og nedlasting av plugins. Alle på nettverksveien kan lese eller endre denne trafikken, inkludert OAuth-tokener."
+    "translation": "`ServiceSettings.EnableInsecureOutgoingConnections` er `true`, så serveren verifiserer ikke TLS-sertifikater på utgående HTTPS-tilkoblinger, som utgående webhooks, slash-kommandoer, utveksling av OAuth-tokener, forhåndsvisninger av lenker og nedlasting av plugins. Alle på nettverksveien kan lese eller endre denne trafikken, inkludert OAuth-tokener."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "Legg til det interne CA-sertifikatet i systemets lager av klarerte sertifikater på hver Mattermost-server, og sett deretter ServiceSettings.EnableInsecureOutgoingConnections til false."
+    "translation": "Legg til det interne CA-sertifikatet i systemets lager av klarerte sertifikater på hver Mattermost-server, og sett deretter `ServiceSettings.EnableInsecureOutgoingConnections` til `false`."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16514,7 +16250,7 @@
   },
   {
     "id": "health.rule.version.unknown.line",
-    "translation": "Denne versjonen finnes ikke i versjonstabellen for dette bygget. Bruk en nyere mmctl for å evaluere en supportpakke fra en nyere server."
+    "translation": "Denne versjonen finnes ikke i versjonstabellen for dette bygget. Bruk en nyere `mmctl` for å evaluere en supportpakke fra en nyere server."
   },
   {
     "id": "health.rule.version.unknown.version",
@@ -16522,7 +16258,7 @@
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "Kjører {{.version}}. Siste er {{.latest}}, to eller flere versjoner nyere."
+    "translation": "Kjører `{{.version}}`. Siste er `{{.latest}}`, to eller flere versjoner nyere."
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16534,7 +16270,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "Kjører {{.version}}. Siste er {{.latest}}."
+    "translation": "Kjører `{{.version}}`. Siste er `{{.latest}}`."
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16546,23 +16282,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "Kjører Mattermost {{.version}}. Støtten for denne versjonsserien ble avsluttet {{.eol_date}}. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien."
+    "translation": "Kjører Mattermost `{{.version}}`. Støtten for denne versjonsserien ble avsluttet {{.eol_date}}. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien."
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "Kjører Mattermost {{.version}}, en eldre versjonsserie som ikke lenger støttes. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien."
+    "translation": "Kjører Mattermost `{{.version}}`, en eldre versjonsserie som ikke lenger støttes. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien."
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "Kjører Mattermost {{.version}}, en eldre versjonsserie som ikke lenger støttes. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien. Den nyeste versjonen med utvidet støtte som fortsatt støttes, er {{.target}}."
+    "translation": "Kjører Mattermost `{{.version}}`, en eldre versjonsserie som ikke lenger støttes. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien. Den nyeste versjonen med utvidet støtte som fortsatt støttes, er `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "Kjører Mattermost {{.version}}. Støtten for denne versjonsserien ble avsluttet {{.eol_date}}. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien. Oppgrader til nyeste versjon."
+    "translation": "Kjører Mattermost `{{.version}}`. Støtten for denne versjonsserien ble avsluttet {{.eol_date}}. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien. Oppgrader til nyeste versjon."
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "Kjører Mattermost {{.version}}. Støtten for denne versjonsserien ble avsluttet {{.eol_date}}. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien. Den nyeste versjonen med utvidet støtte som fortsatt støttes, er {{.target}}."
+    "translation": "Kjører Mattermost `{{.version}}`. Støtten for denne versjonsserien ble avsluttet {{.eol_date}}. Det kommer ingen sikkerhetsoppdateringer for denne versjonsserien. Den nyeste versjonen med utvidet støtte som fortsatt støttes, er `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16574,7 +16310,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "Kjører {{.version}} på versjonen med utvidet støtte {{.esr}}. Planlegg en oppgradering før {{.eol_date}} for å fortsette å motta sikkerhetsoppdateringer."
+    "translation": "Kjører `{{.version}}` på versjonen med utvidet støtte `{{.esr}}`. Planlegg en oppgradering før {{.eol_date}} for å fortsette å motta sikkerhetsoppdateringer."
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16671,5 +16407,256 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Ugyldig filoppretter."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "Dette alternativet er brukt på kanaler og kan ikke slettes."
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Kunne ikke sende test-e-posten: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "Det personlige tilgangstokenet «{{.Description}}» for botkontoen @{{.BotUsername}} utløper om {{.Days}} dag eller mindre. Åpne **Integrasjoner > Bot-kontoer** for å generere det på nytt før det slutter å virke.",
+      "other": "Det personlige tilgangstokenet «{{.Description}}» for botkontoen @{{.BotUsername}} utløper om {{.Days}} dager eller mindre. Åpne **Integrasjoner > Bot-kontoer** for å generere det på nytt før det slutter å virke."
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "Det personlige tilgangstokenet ditt «{{.Description}}» utløper om {{.Days}} dag eller mindre. Åpne **Profil > Sikkerhet** for å generere det på nytt før det slutter å virke.",
+      "other": "Det personlige tilgangstokenet ditt «{{.Description}}» utløper om {{.Days}} dager eller mindre. Åpne **Profil > Sikkerhet** for å generere det på nytt før det slutter å virke."
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "En markør angir alternativet som en side fortsetter etter, med både ID-en og opprettelsestidspunktet."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "Feltet {{.FieldId}} er slettet."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "Feltet ville fått {{.Count}} alternativ, og ingen felt kan ha flere enn {{.Max}}.",
+      "other": "Feltet ville fått {{.Count}} alternativer, og ingen felt kan ha flere enn {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Kan ikke fastslå hvilke alternativer for egenskapsfeltet som er i bruk."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "Alternativet på indeks {{.Index}} angir alternativet «{{.OptionId}}», som allerede er i listen."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "Alternativet på indeks {{.Index}} angir alternativet «{{.OptionId}}», som alternativet «{{.ChildId}}» fortsatt ligger under; fjern det også, eller flytt det først."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "Alternativet på indeks {{.Index}} har ID-en «{{.OptionId}}», men ID-en til et alternativ tildeles når alternativet opprettes."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "Alternativet på indeks {{.Index}} angir alternativet «{{.OptionId}}», som feltet {{.FieldId}} arver fra feltet {{.SourceFieldId}}; endre det der i stedet."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "Alternativet på indeks {{.Index}} angir alternativet «{{.OptionId}}», som feltet {{.FieldId}} arver fra feltet {{.SourceFieldId}}; slett det der i stedet."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "Alternativet på indeks {{.Index}} heter «{{.Name}}», et navn feltet {{.FieldId}} allerede har."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "Alternativet på indeks {{.Index}} angir ikke noe alternativ."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "Elementet på indeks {{.Index}} er ikke et alternativ."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "Alternativet på indeks {{.Index}} angir alternativet «{{.OptionId}}», som feltet {{.FieldId}} ikke har."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "Alternativet «{{.Name}}» på indeks {{.Index}} er plassert under «{{.ParentName}}», som feltet {{.FieldId}} arver fra feltet {{.SourceFieldId}}; et alternativ kan bare plasseres under et av alternativene i sitt eget felt."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "Alternativet «{{.Name}}» på indeks {{.Index}} er plassert under «{{.ParentName}}», men feltet {{.FieldId}} har ikke noe alternativ med det navnet."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "Alternativet «{{.Name}}» på indeks {{.Index}} er plassert under seg selv."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "Alternativet på indeks {{.Index}} har overordnede, men alternativene i et felt av typen {{.Type}} danner ikke noe hierarki."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "Alternativet på indeks {{.Index}} gir alternativet «{{.OptionId}}» det nye navnet «{{.Name}}», et navn feltet {{.FieldId}} allerede har."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "Alternativlisten utelater alternativet «{{.OptionId}}», som alternativet «{{.ChildId}}» fortsatt ligger under; utelat også det, eller flytt det først."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "Et felt som er koblet til feltet {{.SourceFieldId}}, henter alternativlisten sin fra det feltet og kan derfor ikke opprettes med en egen."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "Feltet {{.FieldId}} betjener alternativhierarkiet til malen det er koblet til, og kan ikke ha egne alternativer; endre dem på feltet {{.SourceFieldId}} i stedet."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "Et felt som er koblet til malen {{.SourceFieldId}}, henter alternativlisten sin fra den malen og kan derfor ikke opprettes med en egen."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "Feltet {{.FieldId}} har allerede et lokalt alternativ med navnet «{{.Name}}», og det feltet bruker også alternativene i dette feltet, så navnet ville vist til to alternativer der."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "Forespørselen angir ingen alternativer."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "Feltet {{.FieldId}} er eldre enn adresserbare alternativer; alternativlisten er en del av selve feltet."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "Alternativene for et felt kan bare endres gjennom et felt som er lest fra datalageret."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "En side med alternativer må forespørres med en positiv sidestørrelse."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "Forespørselen ber om {{.Count}} alternativ, og ingen side kan være større enn {{.Max}}.",
+      "other": "Forespørselen ber om {{.Count}} alternativer, og ingen side kan være større enn {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "Alternativene i et rangert felt har en rekkefølge, som angis ved å skrive dem som alternativlisten til feltet."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "Forespørselen angir {{.Count}} alternativ, og maksimalt {{.Max}} kan angis i ett kall.",
+      "other": "Forespørselen angir {{.Count}} alternativer, og maksimalt {{.Max}} kan angis i ett kall."
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "Et felt av typen {{.Type}} har ingen alternativer."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "Kanalopprettere kan ikke angi dette attributtet, så det kan ikke være påkrevd."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Kan ikke oppdatere: det påkrevde kanalattributtet «{{.DependentName}}» er koblet til dette attributtet, og kanalopprettere ville ikke kunne angi det med denne maskeringen. Gjør det valgfritt først."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "Serveren prøvde å samle inn diagnostikken denne sjekken trenger, men mislyktes. Feilen i detaljene forklarer hvorfor, for eksempel en manglende tillatelse eller en sti som ikke kan leses. Sjekk serverloggene fra det tidspunktet. Hvis feilen ikke peker på en årsak på denne serveren, rapporter den sammen med loggene."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "Disse nodene kjører med en annen konfigurasjon enn flertallet av klyngen: {{.nodes}}. Innstillinger som avviker ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Nodene kjører forskjellige bygg; konfigurasjonsavvik sjekkes når alle nodene samsvarer."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "Nodene er fordelt på flere konfigurasjoner uten at noen av dem er vanligere enn de andre, så det er ikke klart hvilke noder som avviker. Noder med samme konfigurasjon er gruppert sammen: {{.groups}}. Innstillinger som avviker ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}` kjører med en annen konfigurasjon enn de {{.majority}} nodene som deler den vanligste konfigurasjonen. Innstillinger som avviker ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Sammenlign de oppførte innstillingene i `config.json` og overstyringene via `MM_*`-miljøvariabler på de navngitte nodene, gjør dem like, og last deretter inn konfigurasjonen på nytt på hver node. Hemmelige verdier som passord sammenlignes ikke, og innstillinger som nodene setter forskjellig med vilje, for eksempel `JobSettings.RunJobs` og `ClusterSettings.AdvertiseAddress`, ignoreres."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Klyngenodene kjører med forskjellige konfigurasjoner"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` er true, men `ClusterSettings.ClusterName` er tom, så serveren starter ikke høy tilgjengelighet, og hver node kjører for seg selv."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Sett `ClusterSettings.ClusterName` til samme verdi på hver applikasjonsnode, og start deretter nodene på nytt."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "Høy tilgjengelighet er aktivert, men ClusterSettings.ClusterName er tom"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` er true, men den gjeldende lisensen inkluderer ikke høy tilgjengelighet, så serveren starter den ikke, og hver node kjører for seg selv."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Sett `ClusterSettings.Enable` til `false`, for eksempel med `mmctl config set ClusterSettings.Enable false`, og kjør Mattermost på én enkelt applikasjonsnode. Systemkonsollen viser ikke siden Høy tilgjengelighet med denne lisensen. Hvis du heller vil kjøre med høy tilgjengelighet, oppgraderer du til en lisens som inkluderer den."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "Høy tilgjengelighet er aktivert, men lisensen inkluderer den ikke"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` er på, men serveren fant ingen av CJK-analysepluginene (`analysis-nori`, `analysis-kuromoji`, `analysis-smartcn`) i søkeklyngen, så den bygde indeksmalen for innlegg uten CJK-analysatorer. Søk på koreansk, japansk og kinesisk fungerer ikke bedre enn med innstillingen slått av. En plugin-liste som serveren ikke kunne lese, ser likedan ut."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "Plugin-listen ble ikke samlet inn fordi serveren ikke kunne lese versjonen til søkeklyngen."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Installer minst én av `analysis-nori`, `analysis-kuromoji` eller `analysis-smartcn` på hver søkenode, og start disse nodene på nytt. Hvis pluginene allerede er installert, kontrollerer du at søkebrukeren til Mattermost kan liste opp plugins (`GET _cat/plugins`). Start deretter hver Mattermost-server på nytt, slik at hver av dem laster inn plugin-listen på nytt og skriver indeksmalen for innlegg med CJK-analysatorene, og bygg indeksen for innlegg på nytt slik at eksisterende indekser får CJK-underfeltene. Alternativt kan du slå av `EnableCJKAnalyzers`."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "CJK-analysatorer er aktivert uten en CJK-analyseplugin"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Mattermost-serverprosessen kjører som root, og det gjør også pluginene den starter. En sårbarhet i serveren eller i en hvilken som helst plugin vil gi en angriper full kontroll over verten."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Kjør Mattermost-tjenesten som en egen bruker som ikke er root, og som eier Mattermost-katalogen, for eksempel med `User=mattermost` i systemd-enheten. Hvis root bare var nødvendig for å binde port `80` eller `443`, legger du til `AmbientCapabilities=CAP_NET_BIND_SERVICE` i systemd-enheten eller kjører `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`. Alternativt kan du sette en omvendt proxy foran Mattermost og binde Mattermost til en høy port, for eksempel `8065`. Det offisielle Docker-imaget kjører som bruker-ID 2000, så root i en container betyr at brukeren er overstyrt. Med rootless Docker eller user namespaces er root i containeren en bruker uten privilegier på verten, og da kan du dempe dette funnet."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Serveren kjører som root"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "Visningsnavnet må være på {{.MaxLength}} tegn eller færre."
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "Innstillingen DefaultMessageEditor må være enten markdown eller rich_text."
   }
 ]

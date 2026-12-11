@@ -78,12 +78,13 @@ export default class SearchResultsPanel {
     }
 
     /**
-     * Hovers the result item that contains the given text and opens its "more" (dot) menu.
+     * Hovers the result item that contains the given text and opens its "more" (dot) menu
+     * with Enter, so the pointer is not left where the menu may open over it.
      */
     async openResultDotMenu(text: string) {
         const item = this.getResultByText(text).first();
         await item.hover();
-        await item.getByRole('button', {name: 'more'}).click();
+        await item.getByRole('button', {name: 'more'}).press('Enter');
     }
 
     /**
