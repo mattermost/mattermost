@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -3150,8 +3151,9 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 	}
 
 	if !options.ThreadsOnly {
-		// The page below drops threads in denied channels, so the totals must too.
-		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID)
+		// Leave denied channels out of the totals, and of the page query, which shares
+		// options. The thread queries don't skip archived channels, so neither does this.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
 		if err != nil {
 			return nil, model.AsAppError(err)
 		}
@@ -3207,7 +3209,7 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 
 	if !options.TotalsOnly {
 		eg.Go(func() error {
-			threads, err := a.threadsForUserPage(rctx, userID, teamID, options)
+			threads, err := a.threadsForUserPage(rctx, userID, teamID, options, !options.ThreadsOnly)
 			if err != nil {
 				return errors.Wrapf(err, "failed to get threads for user id=%s", userID)
 			}
@@ -3244,13 +3246,40 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 // applies when the caller leaves PageSize unset.
 const defaultThreadsPageSize = 30
 
-func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
+// threadsForUserPage reads one page of the user's threads, leaving out denied channels.
+// deniedKnown says the caller already set options.ExcludeChannelIds; otherwise it is
+// worked out here, and only once a read turns up a denied thread.
+func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts, deniedKnown bool) ([]*model.ThreadResponse, error) {
 	fetch := func(opts model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
 		return a.Srv().Store().Thread().GetThreadsForUser(rctx, userID, teamID, opts)
 	}
 
 	if !a.ChannelAccessEnforcementActive() {
 		return fetch(options)
+	}
+
+	keep := func(thread *model.ThreadResponse) bool {
+		return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
+	}
+
+	if !deniedKnown {
+		// Working out the denied list evaluates every channel the user is in, too much for
+		// each page of a scroll, so read the page first: usually nothing in it is denied.
+		page, err := fetch(options)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(page, func(thread *model.ThreadResponse) bool { return !keep(thread) }) {
+			return page, nil
+		}
+
+		// Filtering here would leave the page short and the client would stop paging, so
+		// leave denied channels out in the query and read the page again.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
+		if err != nil {
+			return nil, err
+		}
+		options.ExcludeChannelIds = denied
 	}
 
 	advance := func(opts model.GetUserThreadsOpts, page []*model.ThreadResponse) model.GetUserThreadsOpts {
@@ -3269,10 +3298,7 @@ func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, option
 	if want == 0 {
 		want = defaultThreadsPageSize
 	}
-	threads, _, truncated, err := putils.FetchUntil(options, want, fetch,
-		func(thread *model.ThreadResponse) bool {
-			return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
-		},
+	threads, _, truncated, err := putils.FetchUntil(options, want, fetch, keep,
 		func(page []*model.ThreadResponse) model.GetUserThreadsOpts {
 			return advance(options, page)
 		},
