@@ -31,6 +31,7 @@ import type {PostDraft} from 'types/store/draft';
 import AdvancedTextEditor from './advanced_text_editor';
 import type {Props} from './advanced_text_editor';
 import {COMPOSER_PLUS_TOUR_TIP_PREFERENCE} from './composer_plus_tour_tip';
+import {WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE} from './wysiwyg_editor/wysiwyg_editor_tour_tip';
 
 jest.mock('actions/views/drafts', () => ({
     ...jest.requireActual('actions/views/drafts'),
@@ -2534,13 +2535,19 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByTestId('post_textbox')).toHaveValue('\uD83D\uDE0A ');
         });
 
-        it('shows the burn-on-read tour with the formatting bar open, and not with it closed', () => {
-            const seenPlus = mergeObjects(chromeState, {
+        it('shows the burn-on-read tour only after plus and rich-text tips, and not with the formatting bar closed', () => {
+            const seenPlusAndWysiwyg = mergeObjects(chromeState, {
                 entities: {
                     preferences: {
                         myPreferences: {
                             [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
                                 category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                            [`${WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE,
                                 name: currentUserId,
                                 user_id: currentUserId,
                                 value: '1',
@@ -2552,15 +2559,18 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             const openBar = renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
-                seenPlus,
+                seenPlusAndWysiwyg,
             );
-            expect(document.querySelector('.BurnOnReadControl')).toBeInTheDocument();
+            const burnControl = document.querySelector('.BurnOnReadControl');
+            expect(burnControl).toBeInTheDocument();
+            expect(within(burnControl as HTMLElement).getByTestId('pulsating_dot')).toBeInTheDocument();
             expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
             openBar.unmount();
 
             renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
-                mergeObjects(seenPlus, {
+                mergeObjects(seenPlusAndWysiwyg, {
                     entities: {
                         preferences: {
                             myPreferences: {
@@ -2579,7 +2589,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(document.querySelector('.BurnOnReadControl')).not.toBeInTheDocument();
         });
 
-        it('holds the burn-on-read tour until the composer plus tour has been seen', async () => {
+        it('holds the burn-on-read tour until the composer plus and rich-text tours have been seen', async () => {
             renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
                 chromeState,
@@ -2589,8 +2599,69 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(plusTour).toBeInTheDocument();
             expect(screen.getByRole('button', {name: /burn-on-read/i})).toBeInTheDocument();
             expect(document.querySelector('.BurnOnReadTourTip')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
             await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
             expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+        });
+
+        it('holds the burn-on-read tour while the rich-text tip is still pending after plus', () => {
+            const seenPlus = mergeObjects(chromeState, {
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlus,
+            );
+
+            expect(screen.getByTestId('wysiwyg-editor-tour')).toBeInTheDocument();
+            const burnControl = document.querySelector('.BurnOnReadControl');
+            expect(burnControl).toBeInTheDocument();
+            expect(within(burnControl as HTMLElement).queryByTestId('pulsating_dot')).not.toBeInTheDocument();
+        });
+
+        it('shows the burn-on-read tour after plus when rich text is already enabled', () => {
+            const seenPlusWithWysiwyg = mergeObjects(chromeState, {
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.WYSIWYG_EDITOR,
+                                user_id: currentUserId,
+                                value: 'true',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlusWithWysiwyg,
+            );
+
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
+            const burnControl = document.querySelector('.BurnOnReadControl');
+            expect(burnControl).toBeInTheDocument();
+            expect(within(burnControl as HTMLElement).getByTestId('pulsating_dot')).toBeInTheDocument();
         });
 
         it('omits burn-on-read while editing', async () => {
