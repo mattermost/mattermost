@@ -303,6 +303,16 @@ func (a *App) guardAutoAddDisable(rctx request.CTX, stored *model.AccessControlP
 	return nil
 }
 
+// GuardPolicyRulesClear applies the delete-path masking check to a policy whose own
+// rules are cleared instead of deleted. The save's dropped-rule guard skips unnamed
+// non-membership rules, so it alone would let them go.
+func (a *App) GuardPolicyRulesClear(rctx request.CTX, stored *model.AccessControlPolicy) error {
+	if appErr := a.guardAutoAddDisable(rctx, stored); appErr != nil {
+		return appErr
+	}
+	return nil
+}
+
 // policyHasMaskedValuesForCaller returns true if policy contains any attribute values
 // that are not visible to callerID under the current masking rules.
 func (a *App) policyHasMaskedValuesForCaller(rctx request.CTX, policy *model.AccessControlPolicy, callerID string) (bool, *model.AppError) {

@@ -458,6 +458,10 @@
       description: |
         Deletes an access control policy by its ID.
 
+        A `channel` or `team` policy that still imports a `parent` policy is
+        not deleted: its own rules are removed and its imports are kept. To
+        detach a `parent` policy, unassign it.
+
         __Minimum server version__: 10.9
 
         ##### Permissions

@@ -6,6 +6,7 @@ package api4
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -43,6 +44,22 @@ func preserveSystemManagedFields(c *Context, policy *model.AccessControlPolicy) 
 	policy.Scope = stored.Scope
 	policy.ScopeID = stored.ScopeID
 	return nil
+}
+
+// liveImports returns the policy's imports whose parent still exists. A parent that
+// has been deleted leaves nothing to protect, and saving it back would fail.
+func liveImports(c *Context, policy *model.AccessControlPolicy) ([]string, *model.AppError) {
+	var live []string
+	for _, id := range policy.Imports {
+		if _, appErr := c.App.GetAccessControlPolicy(c.AppContext, id); appErr != nil {
+			if appErr.StatusCode == http.StatusNotFound {
+				continue
+			}
+			return nil, appErr
+		}
+		live = append(live, id)
+	}
+	return live, nil
 }
 
 // requirePolicyChannelManagementAccess gates channel-scoped policy administration on the
@@ -411,8 +428,43 @@ func deleteAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 		}
 	}
 
-	appErr := c.App.DeleteAccessControlPolicy(c.AppContext, policyID)
+	// Imports are parent assignments, which only the unassign endpoint removes; deleting
+	// the row would detach them, even for a System Admin. While one is attached, clear only
+	// the policy's own rules, through the same save as PUT so its guards apply, plus the
+	// delete-path masking check. A concurrent assign or unassign between this read and the
+	// write is not covered, as on PUT.
+	stored, appErr := c.App.GetAccessControlPolicy(c.AppContext, policyID)
 	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	live, appErr := liveImports(c, stored)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	if len(live) > 0 {
+		if err := c.App.GuardPolicyRulesClear(c.AppContext, stored); err != nil {
+			if !errors.As(err, &appErr) {
+				appErr = model.NewAppError("deleteAccessControlPolicy", "app.pap.delete_access_control_policy.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			}
+			c.Err = appErr
+			return
+		}
+		cleared := *stored
+		cleared.Imports = live
+		cleared.Rules = nil
+		if _, appErr = c.App.CreateOrUpdateAccessControlPolicy(c.AppContext, &cleared); appErr != nil {
+			c.Err = appErr
+			return
+		}
+		model.AddEventParameterToAuditRec(auditRec, "rules_cleared_imports_kept", true)
+		auditRec.Success()
+		ReturnStatusOK(w)
+		return
+	}
+
+	if appErr = c.App.DeleteAccessControlPolicy(c.AppContext, policyID); appErr != nil {
 		c.Err = appErr
 		return
 	}
