@@ -5965,7 +5965,7 @@
   },
   "admin.global_attributes.applies_to.value_rules.change.set_on_create_channel": {
     "defaultMessage": "Set when the channel is created",
-    "description": "Option in the \"Changing the value\" menu for a channel attribute in System Console > Attributes; the value can be set only when the channel is created, and never changed or added later."
+    "description": "Option in the \"Changing the value\" menu for a channel attribute in System Console > Attributes; the value can be set only when the channel is created and is never changed afterwards. A channel without a value can't be given one later, except a required attribute, which is filled in when the channel is unarchived."
   },
   "admin.global_attributes.applies_to.value_rules.change.set_on_create_post": {
     "defaultMessage": "Set when posting only (not available yet)",
@@ -20121,7 +20121,7 @@
   },
   "channel_attributes.set_on_create_hint": {
     "defaultMessage": "Can only be set now, when the channel is created.",
-    "description": "Help line under a channel attribute in the create-channel and convert-to-channel dialogs, when the attribute can only be given a value as the channel is created. Leaving it empty means the channel never gets a value."
+    "description": "Help line under a channel attribute in the create-channel and convert-to-channel dialogs, when the attribute can only be given a value as the channel is created. If it is left empty, the channel stays without a value, unless the attribute is required and the channel is later unarchived."
   },
   "channel_attributes.title": {
     "defaultMessage": "Channel attributes",
