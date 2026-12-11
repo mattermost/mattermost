@@ -25,7 +25,7 @@ func (s *MmctlE2ETestSuite) TestTokenGenerateForUserCmd() {
 	s.RunForSystemAdminAndLocal("Generate token for user", func(c client.Client) {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 
 		err := generateTokenForAUserCmdF(c, &cobra.Command{}, []string{user.Email, tokenDescription})
@@ -47,7 +47,7 @@ func (s *MmctlE2ETestSuite) TestTokenGenerateForUserCmd() {
 	s.RunForSystemAdminAndLocal("Generate token for nonexistent user", func(c client.Client) {
 		printer.Clean()
 
-		nonExistentUserEmail := s.th.GenerateTestEmail()
+		nonExistentUserEmail := model.NewTestEmail()
 
 		err := generateTokenForAUserCmdF(c, &cobra.Command{}, []string{nonExistentUserEmail, tokenDescription})
 		s.Require().NotNil(err)
@@ -61,7 +61,7 @@ func (s *MmctlE2ETestSuite) TestTokenGenerateForUserCmd() {
 	s.Run("Generate token without permission", func() {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 
 		err := generateTokenForAUserCmdF(s.th.Client, &cobra.Command{}, []string{user.Email, tokenDescription})
@@ -88,7 +88,7 @@ func (s *MmctlE2ETestSuite) TestRevokeTokenForAUserCmdF() {
 	s.RunForSystemAdminAndLocal("Revoke user access tokens", func(c client.Client) {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 
 		token, appErr := s.th.App.CreateUserAccessToken(s.th.Context, &model.UserAccessToken{
@@ -120,7 +120,7 @@ func (s *MmctlE2ETestSuite) TestRevokeTokenForAUserCmdF() {
 	s.Run("Revoke token without permission", func() {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 
 		token, appErr := s.th.App.CreateUserAccessToken(s.th.Context, &model.UserAccessToken{

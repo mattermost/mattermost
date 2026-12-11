@@ -440,7 +440,25 @@
   "message options": {
     "target": "message options"
   },
+  "Support Packet": {
+    "target": "Support Packet"
+  },
   "revoke": {
     "target": "revoke"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

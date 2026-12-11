@@ -950,11 +950,16 @@ func TestRefuseDeletingHeldOptions(t *testing.T) {
 		t.Helper()
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
+		var params map[string]any
 		got := appErr.SystemMessage(func(_ string, args ...any) string {
-			names, _ := args[0].(map[string]any)["FieldNames"].(string)
+			params, _ = args[0].(map[string]any)
+			names, _ := params["FieldNames"].(string)
 			return names
 		})
 		assert.ElementsMatch(t, names, strings.Split(got, ", "))
+		// The caller may manage options without reading values, so the message can't carry them.
+		assert.NotContains(t, params, "Count")
+		assert.NotContains(t, params, "Examples")
 	}
 	requireRefused := func(t *testing.T, err error, fieldName, count string, examples ...string) {
 		t.Helper()
