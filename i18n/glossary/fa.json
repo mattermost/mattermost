@@ -533,5 +533,20 @@
   "revoke": {
     "target": "لغو کردن",
     "note": "Cancel is انصراف; 'باطل کردن' also appears for tokens."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }
