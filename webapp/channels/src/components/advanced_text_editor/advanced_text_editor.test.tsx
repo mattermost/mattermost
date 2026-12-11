@@ -1694,6 +1694,29 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
         });
 
+        it('lets Escape close the plus menu while the tip stays open so + can reopen it', async () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusButton = screen.getByRole('button', {name: 'Message options'});
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+
+            await userEvent.keyboard('{Escape}');
+
+            await waitFor(() => expect(plusButton).toHaveAttribute('aria-expanded', 'false'));
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+
+            await userEvent.click(plusButton);
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+        });
+
         it('closes the plus menu when Got it dismisses the tour tip', async () => {
             const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
                 dispatch({
