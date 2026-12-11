@@ -187,6 +187,26 @@ describe('formatText', () => {
             expected: `"${overLongQuotedLocalPart}"@domain.com`,
         },
         {
+            name: 'overlong quoted local part containing an email is not linked',
+            run: () => doFormatText(`"${overLongQuotedLocalPart} user@example.com"@example.org`, {}, emptyEmojiMap),
+            expected: `"${overLongQuotedLocalPart} user@example.com"@example.org`,
+        },
+        {
+            name: 'overlong quoted address with overlong domain containing an email is not linked',
+            run: () => doFormatText(`"${overLongQuotedLocalPart} user@example.com"@${'b'.repeat(260)}.org`, {}, emptyEmojiMap),
+            expected: `"${overLongQuotedLocalPart} user@example.com"@${'b'.repeat(260)}.org`,
+        },
+        {
+            name: 'overlong quoted address followed by valid email links only the valid email',
+            run: () => doFormatText(`"${overLongQuotedLocalPart} user@example.com"@example.org other@example.net`, {}, emptyEmojiMap),
+            expected: `"${overLongQuotedLocalPart} user@example.com"@example.org <a class="theme" href="mailto:other@example.net" rel="noreferrer" target="_blank">other@example.net</a>`,
+        },
+        {
+            name: 'plain quoted text containing an email without trailing domain still links the email',
+            run: () => doFormatText(`He said "${'a'.repeat(70)} user@example.com" today`, {}, emptyEmojiMap),
+            expected: `He said "${'a'.repeat(70)} <a class="theme" href="mailto:user@example.com" rel="noreferrer" target="_blank">user@example.com</a>" today`,
+        },
+        {
             name: '253-character domain email',
             run: () => formatText(`a@${longDomain}`, {}, emptyEmojiMap).trim(),
             expected: `<p><a class="theme" href="mailto:a@${longDomain}" rel="noreferrer" target="_blank">a@${longDomain}</a></p>`,
@@ -290,6 +310,16 @@ describe('formatText', () => {
         {
             name: 'unclosed quoted text via doFormatText',
             buildInput: (n: number) => '"' + 'a'.repeat(n),
+            run: (input: string) => doFormatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'repeated overlong quoted email candidates via doFormatText',
+            buildInput: (n: number) => (`"${'a'.repeat(63)} user@example.com"@example.org `).repeat(Math.ceil(n / 100)),
+            run: (input: string) => doFormatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'repeated quote-at pairs via doFormatText',
+            buildInput: (n: number) => '"@'.repeat(n / 2),
             run: (input: string) => doFormatText(input, {}, emptyEmojiMap),
         },
         {
