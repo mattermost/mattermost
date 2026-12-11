@@ -40,7 +40,7 @@ func TestGetDraft(t *testing.T) {
 
 	t.Run("get draft", func(t *testing.T) {
 		draftResp, err := th.App.GetDraft(user.Id, channel.Id, "")
-		assert.Nil(t, err)
+		require.NoError(t, err)
 
 		assert.Equal(t, draft.Message, draftResp.Message)
 		assert.Equal(t, draft.ChannelId, draftResp.ChannelId)
@@ -51,7 +51,7 @@ func TestGetDraft(t *testing.T) {
 		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.AllowSyncedDrafts = true })
 
 		_, err := th.App.GetDraft(user.Id, channel.Id, "")
-		assert.NotNil(t, err)
+		require.Error(t, err)
 	})
 }
 
@@ -77,8 +77,8 @@ func TestUpsertDraft(t *testing.T) {
 		_, err := th.App.UpsertDraft(th.Context, draft, "")
 		assert.Nil(t, err)
 
-		drafts, err := th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
-		assert.Nil(t, err)
+		drafts, getErr := th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
+		require.NoError(t, getErr)
 		assert.Len(t, drafts, 1)
 		draft1 := drafts[0]
 
@@ -94,8 +94,8 @@ func TestUpsertDraft(t *testing.T) {
 		_, err = th.App.UpsertDraft(th.Context, draft, "")
 		assert.Nil(t, err)
 
-		drafts, err = th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
-		assert.Nil(t, err)
+		drafts, getErr = th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
+		require.NoError(t, getErr)
 		assert.Len(t, drafts, 1)
 		draft2 := drafts[0]
 
@@ -206,8 +206,8 @@ func TestUpdateDraft(t *testing.T) {
 		_, err := th.App.UpsertDraft(th.Context, draft1, "")
 		assert.Nil(t, err)
 
-		drafts, err := th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
-		assert.Nil(t, err)
+		drafts, getErr := th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
+		require.NoError(t, getErr)
 
 		draftResp := drafts[0]
 		assert.Equal(t, draftWithFiles.Message, draftResp.Message)
@@ -302,7 +302,7 @@ func TestGetDraftsForUser(t *testing.T) {
 
 	t.Run("get drafts", func(t *testing.T) {
 		draftResp, err := th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
-		assert.Nil(t, err)
+		require.NoError(t, err)
 
 		assert.Equal(t, draft2.Message, draftResp[0].Message)
 		assert.Equal(t, draft2.ChannelId, draftResp[0].ChannelId)
@@ -330,7 +330,7 @@ func TestGetDraftsForUser(t *testing.T) {
 		assert.ElementsMatch(t, draftWithFiles.FileIds, draftResp.FileIds)
 
 		draftsWithFilesResp, err := th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
-		assert.Nil(t, err)
+		require.NoError(t, err)
 
 		assert.Equal(t, draftWithFiles.Message, draftsWithFilesResp[0].Message)
 		assert.Equal(t, draftWithFiles.ChannelId, draftsWithFilesResp[0].ChannelId)
@@ -367,7 +367,7 @@ func TestGetDraftsForUser(t *testing.T) {
 		assert.Equal(t, fileResp1.Name, draftWithFiles.Metadata.Files[0].Name)
 
 		draftsWithFilesResp, err := th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
-		assert.Nil(t, err)
+		require.NoError(t, err)
 
 		assert.Equal(t, draftWithFiles.Message, draftsWithFilesResp[0].Message)
 		assert.Equal(t, draftWithFiles.ChannelId, draftsWithFilesResp[0].ChannelId)
@@ -382,7 +382,7 @@ func TestGetDraftsForUser(t *testing.T) {
 		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.AllowSyncedDrafts = true })
 
 		_, err := th.App.GetDraftsForUser(th.Context, user.Id, th.BasicTeam.Id)
-		assert.NotNil(t, err)
+		require.Error(t, err)
 	})
 }
 
@@ -411,7 +411,7 @@ func TestDeleteDraft(t *testing.T) {
 
 	t.Run("delete draft", func(t *testing.T) {
 		err := th.App.DeleteDraft(th.Context, draft1, "")
-		assert.Nil(t, err)
+		require.NoError(t, err)
 	})
 
 	t.Run("delete drafts feature flag", func(t *testing.T) {
@@ -419,6 +419,6 @@ func TestDeleteDraft(t *testing.T) {
 		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.AllowSyncedDrafts = true })
 
 		err := th.App.DeleteDraft(th.Context, draft1, "")
-		assert.NotNil(t, err)
+		require.Error(t, err)
 	})
 }
