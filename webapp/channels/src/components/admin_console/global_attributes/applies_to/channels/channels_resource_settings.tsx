@@ -14,6 +14,7 @@ import {isChannelFieldFillableByCreators, isPropertyFieldRequired} from 'matterm
 
 import * as Menu from 'components/menu';
 
+import type {ChannelsAboveLevel} from './channels_above_level';
 import ChannelsMissingValuesBanner from './channels_missing_values_banner';
 import type {NotifyStatus} from './channels_missing_values_banner';
 import {useChannelsWithoutValueModal} from './channels_without_value_modal';
@@ -71,6 +72,7 @@ type Props = {
     serverLevelName?: string;
     classification?: boolean;
     warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 /**
@@ -83,7 +85,7 @@ type Props = {
  * Two hosts render this component — the Applies-to card's Channels row and
  * the Classification page — and each still owns its own Save.
  */
-const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName, classification, warnWithoutLimit}: Props) => {
+const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName, classification, warnWithoutLimit, limitBreaches}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
 
@@ -413,6 +415,7 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                     serverLevelName={serverLevelName}
                     classification={classification}
                     warnWithoutLimit={warnWithoutLimit}
+                    limitBreaches={limitBreaches}
                 />
             ) : (
                 <div className='ChannelsResourceSettings__field'>

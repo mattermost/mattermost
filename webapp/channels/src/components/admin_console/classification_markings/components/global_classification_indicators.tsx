@@ -30,6 +30,14 @@ const msg = defineMessages({
     placementTopAndBottom: {id: 'admin.classification_markings.global_banner.placement.top_and_bottom', defaultMessage: 'Top and bottom'},
     levelTitle: {id: 'admin.classification_markings.global_banner.level.title', defaultMessage: 'Server classification level'},
     levelDescription: {id: 'admin.classification_markings.global_banner.level.description', defaultMessage: 'The classification of this server. When Channels has a limit set, channels can\'t be marked above this level. The global banner, when on, shows this level\'s name and color.'},
+    levelDescriptionCapped: {
+        id: 'admin.classification_markings.global_banner.level.description_capped',
+        defaultMessage: 'The classification of this server. Channels can\'t be marked above this level. The global banner, when on, shows this level\'s name and color.',
+    },
+    levelDescriptionUncapped: {
+        id: 'admin.classification_markings.global_banner.level.description_uncapped',
+        defaultMessage: 'The classification of this server. Channels can be marked above it: to stop that, set a Limit on Channels in the Classification attribute. The global banner, when on, shows this level\'s name and color.',
+    },
     levelNone: {id: 'admin.classification_markings.global_banner.level.none', defaultMessage: 'None'},
     levelMissingError: {id: 'admin.classification_markings.global_banner.level.missing_error', defaultMessage: 'The previously selected level no longer exists. Select a level from the current classification levels.'},
 });
@@ -41,9 +49,16 @@ type GlobalClassificationIndicatorsProps = {
     globalBanner: GlobalBannerConfig;
     disabled?: boolean;
     onChange: (updates: Partial<GlobalBannerConfig>) => void;
+
+    // Whether the Channels limit caps channels at this level. Undefined while
+    // value rules are off, when the help text can't tell.
+    channelsCapped?: boolean;
+
+    // Shown under the level, such as the channels above a refused one.
+    levelNotice?: React.ReactNode;
 };
 
-export default function GlobalClassificationIndicators({levels, globalBanner, disabled, onChange}: GlobalClassificationIndicatorsProps) {
+export default function GlobalClassificationIndicators({levels, globalBanner, disabled, onChange, channelsCapped, levelNotice}: GlobalClassificationIndicatorsProps) {
     const {formatMessage} = useIntl();
 
     // "None" clears the level, offered only while the banner is off: a shown banner needs a level.
@@ -102,7 +117,7 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
                     <Setting
                         inputId='DropdownInput_globalBannerLevel'
                         label={<FormattedMessage {...msg.levelTitle}/>}
-                        helpText={<FormattedMessage {...msg.levelDescription}/>}
+                        helpText={<FormattedMessage {...levelDescription(channelsCapped)}/>}
                         setByEnv={false}
                     >
                         <PresetDropdownWrapper>
@@ -121,6 +136,7 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
                                 error={levelError}
                             />
                         </PresetDropdownWrapper>
+                        {levelNotice}
                     </Setting>
                 </GlobalBannerSectionSetting>
                 <GlobalBannerSectionSetting>
@@ -164,4 +180,11 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
             </form>
         </AdminPanel>
     );
+}
+
+function levelDescription(channelsCapped: boolean | undefined) {
+    if (channelsCapped === undefined) {
+        return msg.levelDescription;
+    }
+    return channelsCapped ? msg.levelDescriptionCapped : msg.levelDescriptionUncapped;
 }
