@@ -4441,7 +4441,7 @@ func TestAccessEvaluation(t *testing.T) {
 		require.True(t, emptyTeamDecision.IsError())
 	})
 
-	t.Run("merges resource-scoped role onto middleware subject and maps action name", func(t *testing.T) {
+	t.Run("ignores request-supplied scoped roles and derives channel role server-side", func(t *testing.T) {
 		mockACS := withMockACS(t)
 		var captured model.AccessRequest
 		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
@@ -4449,11 +4449,11 @@ func TestAccessEvaluation(t *testing.T) {
 		}).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
 
 		rctx := th.Context.WithSession(userSession).WithSubject(userSubject)
-		scoped := model.Subject{}
-		scoped.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelGuestRoleId)
+		forged := model.Subject{}
+		forged.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelGuestRoleId)
 
 		decision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{
-			Subject:  scoped,
+			Subject:  forged,
 			Resource: model.Resource{ID: th.BasicChannel.Id},
 			Action:   model.PermissionAddReaction.Id,
 		})
@@ -4466,7 +4466,7 @@ func TestAccessEvaluation(t *testing.T) {
 		require.Equal(t, model.AccessControlPolicyTypeChannel, captured.Resource.Type)
 		require.Equal(t, th.BasicUser.Id, captured.Subject.ID)
 		require.Equal(t, model.SystemUserRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeSystem))
-		require.Equal(t, model.ChannelGuestRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeChannel))
+		require.Equal(t, model.ChannelAdminRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeChannel))
 	})
 
 	t.Run("resolves channel-scoped role automatically when omitted by caller", func(t *testing.T) {

@@ -179,31 +179,6 @@ func (s *Subject) Clone() *Subject {
 	return &cp
 }
 
-// ResourceScopedRoles returns the non-system ScopedRoles on s as a scope -> role map.
-func (s Subject) ResourceScopedRoles() map[string]string {
-	var roles map[string]string
-	for _, sr := range s.ScopedRoles {
-		if sr.Scope == "" || sr.Scope == AccessControlSubjectScopeSystem {
-			continue
-		}
-		if roles == nil {
-			roles = make(map[string]string, len(s.ScopedRoles))
-		}
-		if _, ok := roles[sr.Scope]; !ok {
-			roles[sr.Scope] = sr.Role
-		}
-	}
-	return roles
-}
-
-// WithResourceScope returns a copy of s with the given scope -> role entries attached.
-func (s Subject) WithResourceScope(roles map[string]string) Subject {
-	for scope, role := range roles {
-		s.SetScopedRole(scope, role)
-	}
-	return s
-}
-
 type SubjectSearchOptions struct {
 	Term   string `json:"term"`
 	TeamID string `json:"team_id"`
