@@ -43,6 +43,24 @@ func TestDownloadFromURL(t *testing.T) {
 		requests.Add(1)
 		http.Error(w, "This would fail forever", http.StatusInternalServerError)
 	})
+	mux.HandleFunc("/not-found", func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		http.NotFound(w, r)
+	})
+	mux.HandleFunc("/rate-limited-then-succeeds", func(w http.ResponseWriter, r *http.Request) {
+		if requests.Add(1) == 1 {
+			http.Error(w, "Slow down", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("Your request is successful."))
+	})
+	mux.HandleFunc("/request-timeout-then-succeeds", func(w http.ResponseWriter, r *http.Request) {
+		if requests.Add(1) == 1 {
+			http.Error(w, "Request Timeout", http.StatusRequestTimeout)
+			return
+		}
+		_, _ = w.Write([]byte("Your request is successful."))
+	})
 	mux.HandleFunc("/partial-then-complete", func(w http.ResponseWriter, r *http.Request) {
 		if requests.Add(1) == 1 {
 			// Promise more than is sent, so the client sees the connection drop mid-body.
@@ -120,8 +138,30 @@ func TestDownloadFromURL(t *testing.T) {
 		_, _, err := download(t, "/fails-forever")
 		require.Error(t, err)
 		assert.NotErrorIs(t, err, ErrDownloadTooLarge)
-		assert.Greater(t, requests.Load(), int32(1))
+		assert.EqualValues(t, 6, requests.Load())
 		requireNoTempFiles(t)
+	})
+
+	t.Run("does not retry a client error", func(t *testing.T) {
+		_, _, err := download(t, "/not-found")
+		require.Error(t, err)
+		assert.NotErrorIs(t, err, ErrDownloadTooLarge)
+		assert.EqualValues(t, 1, requests.Load())
+		requireNoTempFiles(t)
+	})
+
+	t.Run("retries when rate limited", func(t *testing.T) {
+		file, cleanup, err := download(t, "/rate-limited-then-succeeds")
+		require.NoError(t, err)
+		assert.Equal(t, "Your request is successful.", readAndCleanup(t, file, cleanup))
+		assert.EqualValues(t, 2, requests.Load())
+	})
+
+	t.Run("retries a request timeout", func(t *testing.T) {
+		file, cleanup, err := download(t, "/request-timeout-then-succeeds")
+		require.NoError(t, err)
+		assert.Equal(t, "Your request is successful.", readAndCleanup(t, file, cleanup))
+		assert.EqualValues(t, 2, requests.Load())
 	})
 
 	t.Run("discards a partial download before retrying", func(t *testing.T) {
