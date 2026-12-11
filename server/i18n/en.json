@@ -4453,6 +4453,11 @@
     "description": "API error (403) when a user updates the permissions of a custom property field (e.g. a channel attribute) in a way that would leave them unable to edit or delete the field afterwards."
   },
   {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy and editable cannot be cleared with null. To unlock the field, send change_policy \"any\" or set mutability to \"mutable\" instead.",
+    "description": "API error (400) when a request to update a channel attribute field sends change_policy or editable as null. Clearing either would otherwise be ignored and leave the field's lock in place. 'change_policy', 'editable', 'any', 'mutability' and 'mutable' are literal API field/value names; keep them in English."
+  },
+  {
     "id": "api.property_field.patch.incomplete_restrictions.app_error",
     "translation": "A submitted restrictions object must set all five permission levels: value read, value write, option read, option write and field write.",
     "description": "API error (400) when a property field update sends the restrictions part of a permissions object with some of its five permission levels left out. Leaving a level out would otherwise remove that permission, so the whole object must be sent."
@@ -11348,6 +11353,16 @@
     "description": "API error (409) when a parent bounds rule is added to a property field while stored values of that field already break it; Examples lists up to five target IDs."
   },
   {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy disagrees with the mutability or bounds in the same request. Send only mutability and bounds.",
+    "description": "API error (400) when a channel field is saved with a change_policy and a changed mutability or bounds rule that the policy does not translate to."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "This field's rules can't be expressed with change_policy. Set mutability and bounds instead.",
+    "description": "API error (400) when change_policy is written on a channel field whose mutability or bounds the old format can't describe."
+  },
+  {
     "id": "app.property_field.count_for_group.app_error",
     "translation": "Unable to count property fields for group.",
     "description": "Internal error when counting the property fields defined in a group fails; developer/log-facing."
@@ -11925,21 +11940,6 @@
     "id": "app.property_value.bounds_violated.app_error",
     "translation": "This value isn't allowed for this field.",
     "description": "API error (403) when a property value write breaks one of the field's bounds rules, such as lowering a raise-only value; the message never says what the limit is."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "This attribute can only be lowered, never raised.",
-    "description": "API error (403) when a user tries to set a ranked attribute (e.g. a classification level) to a higher value, but the field only allows lowering it."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "This attribute cannot be changed after it is set.",
-    "description": "API error (403) when a user tries to change an attribute value whose field locks it once it has been set."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "This attribute can only be raised, never lowered.",
-    "description": "API error (403) when a user tries to set a ranked attribute (e.g. a classification level) to a lower value, but the field only allows raising it."
   },
   {
     "id": "app.property_value.create.app_error",
