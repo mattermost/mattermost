@@ -22,7 +22,7 @@ import (
 )
 
 func TestGenerateSupportPacket(t *testing.T) {
-	mainHelper.Parallel(t)
+	// Not parallel: t.Setenv("MM_LOG_PATH") below panics in parallel tests.
 	th := Setup(t)
 	defer th.TearDown()
 
