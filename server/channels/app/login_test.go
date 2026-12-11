@@ -798,7 +798,7 @@ func TestAuthenticateUserForLoginNonPasswordAccountHashes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			authData := model.NewId()
 			user, appErr := th.App.CreateUser(th.Context, &model.User{
-				Email:         "success+" + model.NewId() + "@simulator.amazonses.com",
+				Email:         model.NewTestEmail(),
 				Username:      "un_" + model.NewId(),
 				EmailVerified: true,
 				AuthService:   tc.authService,

@@ -882,7 +882,7 @@ func TestCreateUserWebSocketEvent(t *testing.T) {
 		id := model.NewId()
 		guestPassword := model.NewTestPassword()
 		guest := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      guestPassword,
@@ -3355,7 +3355,7 @@ func TestUpdateUserActive(t *testing.T) {
 
 		id := model.NewId()
 		guest := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -3382,7 +3382,7 @@ func TestUpdateUserActive(t *testing.T) {
 
 		id := model.NewId()
 		guest := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -3669,7 +3669,7 @@ func TestGetUsersWithoutTeam(t *testing.T) {
 
 	user, _, err := th.Client.CreateUser(context.Background(), &model.User{
 		Username: "a000000000" + model.NewId(),
-		Email:    "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 	})
 	require.NoError(t, err)
@@ -3681,7 +3681,7 @@ func TestGetUsersWithoutTeam(t *testing.T) {
 
 	user2, _, err := th.Client.CreateUser(context.Background(), &model.User{
 		Username: "a000000001" + model.NewId(),
-		Email:    "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 	})
 	require.NoError(t, err)
@@ -4888,24 +4888,19 @@ func TestResetPassword(t *testing.T) {
 
 	// Check if the email was send to the right email address and the recovery key match
 	var resultsMailbox mail.JSONMessageHeaderInbucket
-	err = mail.RetryInbucket(10, func() error {
-		resultsMailbox, err = mail.GetMailBox(user.Email)
-		return err
-	})
-	if err != nil {
-		t.Log(err)
-		t.Log("No email was received, maybe due load on the server. Disabling this verification")
-	}
-	var recoveryTokenString string
-	if err == nil && len(resultsMailbox) > 0 {
-		require.Contains(t, resultsMailbox[0].To[0], user.Email, "Correct To recipient")
-		resultsEmail, mailErr := mail.GetMessageFromMailbox(user.Email, resultsMailbox[0].ID)
-		require.NoError(t, mailErr)
-		loc := strings.Index(resultsEmail.Body.Text, "token=")
-		require.NotEqual(t, -1, loc, "Code should be found in email")
-		loc += 6
-		recoveryTokenString = resultsEmail.Body.Text[loc : loc+model.TokenSize]
-	}
+	require.Eventually(t, func() bool {
+		var mailErr error
+		resultsMailbox, mailErr = mail.GetMailBox(user.Email)
+		return mailErr == nil && len(resultsMailbox) > 0
+	}, 45*time.Second, 200*time.Millisecond, "No password reset email was received for %s", user.Email)
+
+	require.Contains(t, resultsMailbox[0].To[0], user.Email, "Correct To recipient")
+	resultsEmail, mailErr := mail.GetMessageFromMailbox(user.Email, resultsMailbox[0].ID)
+	require.NoError(t, mailErr)
+	loc := strings.Index(resultsEmail.Body.Text, "token=")
+	require.NotEqual(t, -1, loc, "Code should be found in email")
+	loc += 6
+	recoveryTokenString := resultsEmail.Body.Text[loc : loc+model.TokenSize]
 	var recoveryToken *model.Token
 	require.Eventually(t, func() bool {
 		var tokenErr error
@@ -8493,7 +8488,7 @@ func TestGetUsersByStatus(t *testing.T) {
 		id := model.NewId()
 
 		user, err := th.App.CreateUser(th.Context, &model.User{
-			Email:    "success+" + id + "@simulator.amazonses.com",
+			Email:    model.NewTestEmail(),
 			Username: "un_" + username + "_" + id,
 			Nickname: "nn_" + id,
 			Password: userPassword,
@@ -8839,7 +8834,7 @@ func TestLoginNonPasswordAccountHashesPassword(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			authData := model.NewId()
 			user, appErr := th.App.CreateUser(th.Context, &model.User{
-				Email:         "success+" + model.NewId() + "@simulator.amazonses.com",
+				Email:         model.NewTestEmail(),
 				Username:      "un_" + model.NewId(),
 				EmailVerified: true,
 				AuthService:   tc.authService,

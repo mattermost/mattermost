@@ -287,14 +287,14 @@ func TestWebSocketStatuses(t *testing.T) {
 	team := model.Team{DisplayName: "Name", Name: "z-z-" + model.NewRandomTeamName() + "a", Email: "test@nowhere.com", Type: model.TeamOpen}
 	rteam, _, _ := client.CreateTeam(context.Background(), &team)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@simulator.amazonses.com", Nickname: "Corey Hulen", Password: model.NewTestPassword()}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword()}
 	ruser, _, err := client.CreateUser(context.Background(), &user)
 	require.NoError(t, err)
 	th.LinkUserToTeam(t, ruser, rteam)
 	_, err = th.App.Srv().Store().User().VerifyEmail(ruser.Id, ruser.Email)
 	require.NoError(t, err)
 
-	user2 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@simulator.amazonses.com", Nickname: "Corey Hulen", Password: model.NewTestPassword()}
+	user2 := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword()}
 	ruser2, _, err := client.CreateUser(context.Background(), &user2)
 	require.NoError(t, err)
 	th.LinkUserToTeam(t, ruser2, rteam)

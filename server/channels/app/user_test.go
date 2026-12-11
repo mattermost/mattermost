@@ -406,7 +406,7 @@ func TestCreateUser(t *testing.T) {
 
 		id := model.NewId()
 		user := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      *group.Name,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -453,7 +453,7 @@ func TestCreateUser(t *testing.T) {
 
 				id := model.NewId()
 				user := &model.User{
-					Email:         "success+" + id + "@simulator.amazonses.com",
+					Email:         model.NewTestEmail(),
 					Username:      username,
 					Nickname:      "nn_" + id,
 					Password:      model.NewTestPassword(),
@@ -510,7 +510,7 @@ func TestCreateUser(t *testing.T) {
 		defer tearDown()
 
 		user := &model.User{
-			Email:       model.NewId() + "success+test@example.com",
+			Email:       model.NewTestEmail(),
 			Nickname:    "Darth Vader",
 			Username:    "vader" + model.NewId(),
 			Password:    model.NewTestPassword(),
@@ -1013,7 +1013,7 @@ func TestGetUsersByStatus(t *testing.T) {
 		id := model.NewId()
 
 		user, err := th.App.CreateUser(th.Context, &model.User{
-			Email:    "success+" + id + "@simulator.amazonses.com",
+			Email:    model.NewTestEmail(),
 			Username: "un_" + username + "_" + id,
 			Nickname: "nn_" + id,
 			Password: model.NewTestPassword(),
@@ -1248,7 +1248,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 
 	t.Run("should create a user", func(t *testing.T) {
 		u, err := th.App.CreateUserWithInviteId(th.Context, &user, th.BasicTeam.InviteId, "")
@@ -1279,7 +1279,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 
 	t.Run("invalid token", func(t *testing.T) {
 		_, err := th.App.CreateUserWithToken(th.Context, &user, &model.Token{Token: "123"})

@@ -1017,7 +1017,7 @@ func (s *MmctlE2ETestSuite) TestMigrateAuthCmd() {
 	s.Require().Nil(appErr)
 
 	samlUser, appErr := s.th.App.CreateUser(s.th.Context, &model.User{
-		Email:       "success+devone@simulator.amazonses.com",
+		Email:       "success+devone@simulator.amazonses.com", // must match dev.one's mail in tests/test-data.ldif
 		Username:    "dev.one",
 		AuthData:    new("dev.one"),
 		AuthService: model.UserAuthServiceSaml,

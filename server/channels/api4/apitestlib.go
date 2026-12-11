@@ -772,7 +772,7 @@ func (th *TestHelper) CreateUserWithClient(tb testing.TB, client *model.Client4)
 func (th *TestHelper) CreateUserWithAuth(tb testing.TB, authService string) *model.User {
 	id := model.NewId()
 	user := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		EmailVerified: true,
@@ -1071,7 +1071,7 @@ func (th *TestHelper) RemoveUserFromChannel(tb testing.TB, user *model.User, cha
 
 func (th *TestHelper) GenerateTestEmail() string {
 	if *th.App.Config().EmailSettings.SMTPServer != "localhost" && os.Getenv("CI_INBUCKET_PORT") == "" {
-		return strings.ToLower("success+" + model.NewId() + "@simulator.amazonses.com")
+		return model.NewTestEmail()
 	}
 	return strings.ToLower(model.NewId() + "@localhost")
 }

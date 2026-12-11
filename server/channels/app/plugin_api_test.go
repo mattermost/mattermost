@@ -221,7 +221,7 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -249,7 +249,7 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -270,7 +270,7 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 	assert.Empty(t, preferences)
 
 	user2, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user2" + model.NewId(),
 	})
@@ -309,7 +309,7 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -344,7 +344,7 @@ func TestPluginAPIGetUsers(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -355,7 +355,7 @@ func TestPluginAPIGetUsers(t *testing.T) {
 	}()
 
 	user2, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user2" + model.NewId(),
 	})
@@ -366,7 +366,7 @@ func TestPluginAPIGetUsers(t *testing.T) {
 	}()
 
 	user3, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user3" + model.NewId(),
 	})
@@ -377,7 +377,7 @@ func TestPluginAPIGetUsers(t *testing.T) {
 	}()
 
 	user4, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user4" + model.NewId(),
 	})
@@ -444,7 +444,7 @@ func TestPluginAPIGetUsersByIds(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -455,7 +455,7 @@ func TestPluginAPIGetUsersByIds(t *testing.T) {
 	}()
 
 	user2, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user2" + model.NewId(),
 	})
@@ -466,7 +466,7 @@ func TestPluginAPIGetUsersByIds(t *testing.T) {
 	}()
 
 	user3, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user3" + model.NewId(),
 	})
@@ -512,7 +512,7 @@ func TestPluginAPIGetUsersInTeam(t *testing.T) {
 	team2 := th.CreateTeam(t)
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user1" + model.NewId(),
 	})
@@ -523,7 +523,7 @@ func TestPluginAPIGetUsersInTeam(t *testing.T) {
 	}()
 
 	user2, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user2" + model.NewId(),
 	})
@@ -534,7 +534,7 @@ func TestPluginAPIGetUsersInTeam(t *testing.T) {
 	}()
 
 	user3, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user3" + model.NewId(),
 	})
@@ -545,7 +545,7 @@ func TestPluginAPIGetUsersInTeam(t *testing.T) {
 	}()
 
 	user4, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Password: model.NewTestPassword(),
 		Username: "user4" + model.NewId(),
 	})
@@ -638,7 +638,7 @@ func TestPluginAPIUserCustomStatus(t *testing.T) {
 	api := th.SetupPluginAPI()
 
 	user1, err := th.App.CreateUser(th.Context, &model.User{
-		Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Username: "user_" + model.NewId(),
 		Password: model.NewTestPassword(),
 	})
@@ -4107,7 +4107,7 @@ func TestAPIMetrics(t *testing.T) {
 		require.True(t, th.App.GetPluginsEnvironment().IsActive(pluginID))
 
 		user1 := &model.User{
-			Email:       model.NewId() + "success+test@example.com",
+			Email:       model.NewTestEmail(),
 			Nickname:    "Darth Vader1",
 			Username:    "vader" + model.NewId(),
 			Password:    model.NewTestPassword(),

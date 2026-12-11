@@ -3363,7 +3363,7 @@ func TestCreateDirectChannelAsGuest(t *testing.T) {
 	id := model.NewId()
 	guestPassword := model.NewTestPassword()
 	guest := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      guestPassword,
@@ -3502,7 +3502,7 @@ func TestCreateGroupChannelAsGuest(t *testing.T) {
 	id := model.NewId()
 	guestPassword := model.NewTestPassword()
 	guest := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      guestPassword,
@@ -4091,7 +4091,7 @@ func TestGetPublicChannelsByIdsForTeam(t *testing.T) {
 		id := model.NewId()
 		guestPassword := model.NewTestPassword()
 		guest := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      guestPassword,
@@ -8173,7 +8173,7 @@ func TestAutocompleteChannelsForSearchGuestUsers(t *testing.T) {
 	id := model.NewId()
 	guestPassword := model.NewTestPassword()
 	guest := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      guestPassword,
@@ -8291,7 +8291,7 @@ func TestUpdateChannelScheme(t *testing.T) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 	})
 	require.NoError(t, err)

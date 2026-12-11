@@ -297,7 +297,7 @@ func (th *TestHelper) CreateDMChannel(tb testing.TB) *model.Channel {
 func (th *TestHelper) CreateUser(tb testing.TB) *model.User {
 	id := model.NewId()
 	user := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),

@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -138,14 +139,11 @@ func TestSendInviteEmails(t *testing.T) {
 	retrieveEmail := func(t *testing.T) mail.JSONMessageInbucket {
 		t.Helper()
 		var resultsMailbox mail.JSONMessageHeaderInbucket
-		err2 := mail.RetryInbucket(5, func() error {
+		require.Eventually(t, func() bool {
 			var err error
 			resultsMailbox, err = mail.GetMailBox(emailTo)
-			return err
-		})
-		if err2 != nil {
-			t.Skipf("No email was received, maybe due load on the server: %v", err2)
-		}
+			return err == nil && len(resultsMailbox) > 0
+		}, 20*time.Second, 200*time.Millisecond, "No email was received for %s", emailTo)
 		require.Len(t, resultsMailbox, 1)
 		require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 		resultsEmail, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
@@ -399,21 +397,18 @@ func TestSendCloudWelcomeEmail(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.ConfigureInbucketMail(t)
 
-	emailTo := "testclouduser@example.com"
+	emailTo := model.NewTestEmail()
 
 	t.Run("TestSendCloudWelcomeEmail", func(t *testing.T) {
 		verifyMailbox := func(t *testing.T) {
 			t.Helper()
 
 			var resultsMailbox mail.JSONMessageHeaderInbucket
-			err2 := mail.RetryInbucket(5, func() error {
+			require.Eventually(t, func() bool {
 				var err error
 				resultsMailbox, err = mail.GetMailBox(emailTo)
-				return err
-			})
-			if err2 != nil {
-				t.Skipf("No email was received, maybe due load on the server: %v", err2)
-			}
+				return err == nil && len(resultsMailbox) > 0
+			}, 20*time.Second, 200*time.Millisecond, "No email was received for %s", emailTo)
 
 			require.Len(t, resultsMailbox, 1)
 			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")

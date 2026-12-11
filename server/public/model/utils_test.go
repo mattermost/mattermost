@@ -33,6 +33,17 @@ func TestRandomString(t *testing.T) {
 	}
 }
 
+func TestNewTestEmail(t *testing.T) {
+	seen := make(map[string]bool)
+	for range 1000 {
+		email := NewTestEmail()
+		require.True(t, IsValidEmail(email), "%q should be a valid email", email)
+		require.NotContains(t, email, "+", "Inbucket would put %q in a mailbox shared with other tests", email)
+		require.False(t, seen[email], "%q was returned twice", email)
+		seen[email] = true
+	}
+}
+
 func BenchmarkNewTestPassword(b *testing.B) {
 	for range b.N {
 		NewTestPassword()

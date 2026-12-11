@@ -46,7 +46,7 @@ func (p *MyPlugin) MessageWillBePosted(_ *plugin.Context, _ *model.Post) (*model
 	if len(resultsMailbox) == 0 {
 		return nil, fmt.Sprintf("No mailbox results. Should be %v", len(resultsMailbox))
 	}
-	if !strings.ContainsAny(resultsMailbox[len(resultsMailbox)-1].To[0], to) {
+	if !strings.Contains(resultsMailbox[len(resultsMailbox)-1].To[0], to) {
 		return nil, "Result doesn't contain recipient"
 	}
 

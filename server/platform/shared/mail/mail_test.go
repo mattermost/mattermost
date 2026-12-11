@@ -118,10 +118,10 @@ func TestMailConnectionAdvanced(t *testing.T) {
 func TestSendMailUsingConfig(t *testing.T) {
 	cfg := getConfig()
 
-	emailTo := "test@example.com"
+	emailTo := fmt.Sprintf("send-mail-%d@example.com", time.Now().UnixNano())
 	emailSubject := "Testing this email"
 	emailBody := "This is a test from autobot"
-	emailCC := "test@example.com"
+	emailCC := emailTo
 
 	// Delete all the messages before check the sample email
 	DeleteMailBox(emailTo)
@@ -129,24 +129,18 @@ func TestSendMailUsingConfig(t *testing.T) {
 	err2 := SendMailUsingConfig(emailTo, emailSubject, emailBody, cfg, true, "", "", "", emailCC, "")
 	require.NoError(t, err2, "Should connect to the SMTP Server")
 
-	// Check if the email was send to the right email address
 	var resultsMailbox JSONMessageHeaderInbucket
-	err3 := RetryInbucket(5, func() error {
+	require.Eventually(t, func() bool {
 		var err error
 		resultsMailbox, err = GetMailBox(emailTo)
-		return err
-	})
-	if err3 != nil {
-		t.Log(err3)
-		t.Log("No email was received, maybe due load on the server. Skipping this verification")
-	} else {
-		if len(resultsMailbox) > 0 {
-			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
-			resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
-			require.NoError(t, err, "Could not get message from mailbox")
-			require.Contains(t, emailBody, resultsEmail.Body.Text, "Wrong received message %s", resultsEmail.Body.Text)
-		}
-	}
+		return err == nil && len(resultsMailbox) > 0
+	}, 20*time.Second, 200*time.Millisecond, "No email was received for %s", emailTo)
+
+	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+	resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+	require.NoError(t, err, "Could not get message from mailbox")
+	require.Equal(t, emailSubject, resultsEmail.Subject)
+	require.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
 }
 
 func TestSendMailPlainText(t *testing.T) {
@@ -239,40 +233,22 @@ func TestSendMailWithEmbeddedFilesUsingConfig(t *testing.T) {
 	err2 := SendMailWithEmbeddedFilesUsingConfig(emailTo, emailSubject, emailBody, embeddedFiles, cfg, true, "", "", "", emailCC, "")
 	require.NoError(t, err2, "Should connect to the SMTP Server")
 
-	// Check if the email was send to the right email address
 	var resultsMailbox JSONMessageHeaderInbucket
 	var resultsEmail JSONMessageInbucket
-	err3 := RetryInbucket(10, func() error {
+	require.Eventually(t, func() bool {
 		var err error
 		resultsMailbox, err = GetMailBox(emailTo)
-		if err != nil {
-			return err
+		if err != nil || len(resultsMailbox) == 0 {
+			return false
 		}
-		if len(resultsMailbox) == 0 {
-			return fmt.Errorf("no messages in mailbox")
-		}
-
 		resultsEmail, err = GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
-		if err != nil {
-			return err
-		}
-		if resultsEmail.Size <= embeddedFileMinSize {
-			return fmt.Errorf("message size %d does not yet reflect embedded attachments", resultsEmail.Size)
-		}
+		// The message size only reflects the embedded attachments once Inbucket has stored all of it.
+		return err == nil && resultsEmail.Size > embeddedFileMinSize
+	}, 45*time.Second, 200*time.Millisecond, "No email with embedded files was received for %s", emailTo)
 
-		return nil
-	})
-	if err3 != nil {
-		t.Log(err3)
-		t.Log("No email was received, maybe due load on the server. Skipping this verification")
-	} else {
-		if len(resultsMailbox) > 0 {
-			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
-			require.Contains(t, emailBody, resultsEmail.Body.Text, "Wrong received message %s", resultsEmail.Body.Text)
-			// Usign the message size because the inbucket API doesn't return embedded attachments through the API
-			require.Greater(t, resultsEmail.Size, embeddedFileMinSize, "the file size should be more because the embedded attachments")
-		}
-	}
+	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+	require.Equal(t, emailSubject, resultsEmail.Subject)
+	require.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
 }
 
 func TestSendMailUsingConfigAdvanced(t *testing.T) {
