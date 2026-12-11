@@ -2328,11 +2328,11 @@ func (api *PluginAPI) EvaluateAccessControl(userID, resourceType, resourceID, ac
 	return api.app.EvaluatePluginAccessRequest(api.psaPluginContext(), api.id, userID, resourceType, resourceID, action)
 }
 
-func (api *PluginAPI) EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError) {
+func (api *PluginAPI) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
 	// Same attribution as EvaluateAccessControl: the subject build reads
 	// properties on the plugin's behalf.
-	decisions, err := api.app.EvaluatePluginAccessRequestBatch(api.psaPluginContext(), api.id, userID, resourceType, action, resourceIDs)
-	return decisions, model.AsAppError(err)
+	resp, err := api.app.EvaluatePluginAccessEvaluations(api.psaPluginContext(), api.id, req)
+	return resp, model.AsAppError(err)
 }
 
 func (api *PluginAPI) SaveAccessControlPolicy(actingUserID string, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {

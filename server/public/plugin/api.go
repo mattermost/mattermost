@@ -1905,36 +1905,43 @@ type API interface {
 	// Minimum server version: 11.10
 	EvaluateAccessControl(userID, resourceType, resourceID, action string) (*model.AccessDecision, *model.AppError)
 
-	// EvaluateAccessControlBatch evaluates whether userID may perform action on
-	// each of the plugin-owned resources (resourceType, resourceIDs[i]) and
-	// returns one decision per resource ID, keyed by ID. The user's subject is
-	// built once for the whole batch, so this is the method to use when
-	// filtering a list of resources for a single user. It is the plugin form of
-	// the access control engine's "evaluate candidates" step: any future
-	// plugin-facing resource or subject search must verify candidates with these
-	// same semantics (an omitted ID is a deny, IsNoPolicy() is a vacuous allow)
-	// rather than introduce a second set.
+	// EvaluateAccessControlEvaluations answers an OpenID AuthZEN Access
+	// Evaluations request: which actions req.Subject may take on which
+	// plugin-owned resources. Use it to filter a list of resources for one
+	// user, or to check several actions on one resource. req.Subject.Type must
+	// be model.AccessEvaluationSubjectTypeUser. Each item in req.Evaluations
+	// names a resource and an action, or takes req.Resource and req.Action when
+	// it names none, and every resource's Type must be
+	// "<callingPluginID>:<type>". It is the plugin form of the access control
+	// engine's "evaluate candidates" step: any future plugin-facing resource or
+	// subject search must verify candidates with these same semantics rather
+	// than introduce a second set.
 	//
-	// Evaluation per resource is a cheap lookup once its policy is compiled; the
-	// first call for a cold policy is slower. The subject is built once but each
-	// resource is evaluated on its own, so a policy or attribute change during a
-	// call can give a mixed view across the resources.
+	// The response has one decision per item, in request order, and every item
+	// gets one. Each decision has the same semantics as EvaluateAccessControl,
+	// including IsNoPolicy(). An item that could not be evaluated, because the
+	// resource has a policy that could not be evaluated or its existence could
+	// not be determined, is a deny for which IsError() reports true, with the
+	// error message under model.AccessDecisionContextKeyError in its Context.
+	// The user's subject is built once, but each item is evaluated on its own,
+	// so a policy or attribute change during a call can give a mixed view
+	// across the items. Evaluation is a
+	// cheap lookup once a policy is compiled; the first call for a cold policy
+	// is slower.
 	//
-	// Each decision has the same semantics as EvaluateAccessControl, including
-	// IsNoPolicy(), and failures resolve the same way: when a resource could not
-	// be evaluated, the server checks whether a policy of resourceType exists
-	// for it and reports IsNoPolicy() only if none does. A resource ID that is
-	// missing from the returned map has a policy that could not be evaluated, or
-	// its existence could not be determined, and the plugin MUST treat it as a
-	// deny. The returned
-	// error covers failures that affect the whole batch (invalid arguments,
-	// more than 500 distinct resource IDs, or the store being unreachable while
-	// the access control engine is unavailable); the plugin MUST treat it as a
-	// deny for every resource.
+	// The returned error covers invalid requests (including an empty
+	// req.Evaluations or more than 500 items), and the store being unreachable
+	// when no item could be evaluated, because the access control engine is
+	// unavailable or the user could not be loaded or their subject built; the
+	// plugin MUST treat it as a deny for every item. When the engine fails on
+	// individual items, even on every item, an unreachable store gives those
+	// items an error deny instead. A nil response with a nil error means the
+	// server predates this method or the RPC call failed; treat it as a deny
+	// for every item.
 	//
 	// @tag AccessControl
 	// Minimum server version: 12.3
-	EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError)
+	EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
 
 	// SaveAccessControlPolicy creates or updates a policy whose Type is
 	// "<callingPluginID>:<type>". Version is forced to v0.5 and Active to

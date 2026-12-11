@@ -6903,14 +6903,19 @@
     "description": "API error when the caller lacks permission to manage an attribute-based access control policy; admin-facing."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Too many resources in one access control evaluation; the limit is {{.Max}}.",
-    "description": "API error (400) returned to a plugin when a batch access control evaluation asks for decisions on more distinct resource IDs than the server allows in one call. {{.Max}} is the maximum number of resource IDs."
-  },
-  {
     "id": "app.access_control.plugin.evaluation_unavailable.app_error",
     "translation": "Access control could not be evaluated for this resource.",
     "description": "API error (503) returned to a plugin when the Access Control / Policy Enforcement Point is not available to decide whether the requested resource may be accessed. The underlying reason is carried in the untranslated error detail."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "An access control evaluations request must contain at least one evaluation.",
+    "description": "API error (400) returned to a plugin when it sends a request to evaluate several access control actions at once but the list of evaluations is empty."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Too many evaluations in one access control request; the limit is {{.Max}}.",
+    "description": "API error (400) returned to a plugin when a request to evaluate several access control actions at once contains more evaluations than the server allows in one call. {{.Max}} is the maximum number of evaluations."
   },
   {
     "id": "app.access_control.plugin.invalid_acting_user.app_error",
@@ -6921,6 +6926,11 @@
     "id": "app.access_control.plugin.invalid_action.app_error",
     "translation": "The action is not a valid access control action.",
     "description": "API error (400) returned to a plugin when the action name passed to an access evaluation request is not one of the recognized access control actions. The rejected action name appears in the untranslated error detail."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "The access control evaluations request is not valid.",
+    "description": "API error (400) returned to a plugin when a request to evaluate several access control actions at once is malformed, for example when an evaluation has no resource or its subject is not a user. The specific problem appears in the untranslated error detail."
   },
   {
     "id": "app.access_control.plugin.invalid_id.app_error",

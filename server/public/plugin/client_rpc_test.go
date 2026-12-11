@@ -80,6 +80,91 @@ func TestKVListWithOptionsRPCErrors(t *testing.T) {
 	})
 }
 
+type stubEvaluateAccessControlEvaluationsAPI struct {
+	API
+	fn func(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
+}
+
+func (s *stubEvaluateAccessControlEvaluationsAPI) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	return s.fn(req)
+}
+
+func TestEvaluateAccessControlEvaluationsRPC(t *testing.T) {
+	newClient := func(t *testing.T, receiver any) *apiRPCClient {
+		t.Helper()
+		serverConn, clientConn := net.Pipe()
+		server := rpc.NewServer()
+		require.NoError(t, server.RegisterName("Plugin", receiver))
+		go server.ServeConn(serverConn)
+		client := rpc.NewClient(clientConn)
+		t.Cleanup(func() {
+			_ = client.Close()
+			_ = serverConn.Close()
+		})
+		return &apiRPCClient{client: client}
+	}
+
+	req := &model.AccessEvaluationsRequest{
+		Subject:  model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: "user1"},
+		Resource: &model.Resource{Type: "com.example.p:agent", ID: "res1"},
+		Action:   &model.AccessEvaluationAction{Name: "read"},
+		Evaluations: []model.AccessEvaluationItem{
+			{},
+			{Action: &model.AccessEvaluationAction{Name: "write"}},
+			{Action: &model.AccessEvaluationAction{Name: "manage"}},
+			{Action: &model.AccessEvaluationAction{Name: "share"}},
+		},
+	}
+
+	t.Run("request and ordered decisions round-trip over RPC", func(t *testing.T) {
+		var got *model.AccessEvaluationsRequest
+		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlEvaluationsAPI{
+			fn: func(r *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+				got = r
+				return &model.AccessEvaluationsResponse{Evaluations: []model.AccessDecision{
+					{Decision: true},
+					{Decision: false},
+					model.NewNoPolicyAccessDecision(),
+					model.NewErrorAccessDecision(errors.New("unavailable")),
+				}}, nil
+			},
+		}})
+
+		resp, appErr := c.EvaluateAccessControlEvaluations(req)
+		require.Nil(t, appErr)
+		require.Equal(t, req, got)
+		require.Len(t, resp.Evaluations, 4)
+		require.True(t, resp.Evaluations[0].Decision)
+		require.False(t, resp.Evaluations[0].IsNoPolicy())
+		require.False(t, resp.Evaluations[1].Decision)
+		require.True(t, resp.Evaluations[2].IsNoPolicy())
+		require.True(t, resp.Evaluations[3].IsError())
+		require.Equal(t, "unavailable", resp.Evaluations[3].Context[model.AccessDecisionContextKeyError])
+	})
+
+	t.Run("AppError round-trips over RPC", func(t *testing.T) {
+		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlEvaluationsAPI{
+			fn: func(_ *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+				return nil, model.NewAppError("EvaluateAccessControlEvaluations", "test.err", nil, "boom", http.StatusBadRequest)
+			},
+		}})
+
+		resp, appErr := c.EvaluateAccessControlEvaluations(req)
+		require.Nil(t, resp)
+		require.NotNil(t, appErr)
+		require.Equal(t, "test.err", appErr.Id)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("server without method returns nil response and nil error", func(t *testing.T) {
+		c := newClient(t, &legacyRPCServer{})
+
+		resp, appErr := c.EvaluateAccessControlEvaluations(req)
+		require.Nil(t, resp)
+		require.Nil(t, appErr)
+	})
+}
+
 type channelActionRPCImpl struct {
 	API
 	allow        bool

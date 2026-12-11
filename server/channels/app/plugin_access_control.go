@@ -5,7 +5,9 @@ package app
 
 import (
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -24,10 +26,10 @@ const (
 	pluginAccessControlQueryLimitMax     = 100
 )
 
-// pluginAccessControlBatchMax caps the distinct resource IDs a single
-// EvaluatePluginAccessRequestBatch call may evaluate, bounding the existence
-// probe to a single query.
-const pluginAccessControlBatchMax = 500
+// pluginAccessControlEvaluationsMax caps the items in a single
+// EvaluatePluginAccessEvaluations request, bounding the existence probe to a
+// single query.
+const pluginAccessControlEvaluationsMax = 500
 
 // pluginAccessControlScopeCheck validates resourceType's format and that its
 // plugin-ID prefix matches pluginID.
@@ -160,168 +162,194 @@ func (a *App) EvaluatePluginAccessRequest(rctx request.CTX, pluginID, userID, re
 	return &decision, nil
 }
 
-// EvaluatePluginAccessRequestBatch evaluates whether userID may perform action
-// on each plugin-owned resource in resourceIDs and returns the decisions keyed
-// by resource ID. The subject is built once; each ID is then evaluated through
-// the engine, whose compiled-policy and no-policy caches make the per-ID cost
-// a lookup once compiled. A cold batch compiles each policy first, so the first
-// call is noticeably slower than later ones.
-//
-// The subject is a snapshot but each ID is evaluated on its own, so a policy or
-// attribute change during a call can give a mixed view across the IDs.
-//
-// A resource ID absent from the result could not be evaluated and must be
-// treated as a deny by the caller. Whole-batch failures (bad arguments, batch
-// too large, store unreachable while the engine is unavailable) are returned
-// as an AppError and likewise mean deny-all.
-//
-// Failures are handled like the single-ID call: when evaluation is impossible
-// for the whole batch, or the engine errors for some IDs, existence is
-// resolved with one primary-backed store read filtered to the caller's type.
-// IDs without a row of that type are no_policy; IDs with one are omitted (fail
-// closed), matching resolvePluginPolicyExistence.
-func (a *App) EvaluatePluginAccessRequestBatch(rctx request.CTX, pluginID, userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, error) {
-	const where = "EvaluatePluginAccessRequestBatch"
+// pluginAccessEvaluation is one resource and action pair of an Access
+// Evaluations request, with the request's defaults applied.
+type pluginAccessEvaluation struct {
+	resource model.Resource
+	action   string
+}
 
-	if err := a.pluginAccessControlScopeCheck(where, pluginID, resourceType); err != nil {
-		return nil, err
+// EvaluatePluginAccessEvaluations answers an AuthZEN Access Evaluations
+// request on plugin-owned resources: one decision per item, in request order.
+// Each item takes its resource and action from the item or, failing that, the
+// request.
+//
+// Every item gets a decision. The subject is built once and each distinct
+// resource and action pair is evaluated once. When evaluation is impossible,
+// or the engine errors for some pairs, policy existence is resolved with one
+// primary-backed read: a resource without a policy of its type gets the
+// no-policy allow, and one with such a policy gets an error deny. The returned
+// error covers invalid requests, and a failed read when nothing could be
+// evaluated.
+func (a *App) EvaluatePluginAccessEvaluations(rctx request.CTX, pluginID string, req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, error) {
+	const where = "EvaluatePluginAccessEvaluations"
+
+	if req == nil {
+		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_evaluations_request.app_error", nil, "request is required", http.StatusBadRequest)
 	}
-	if !model.IsValidPolicyAction(action) {
-		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_action.app_error", nil, "action="+action, http.StatusBadRequest)
+	if req.Subject.Type != model.AccessEvaluationSubjectTypeUser {
+		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_evaluations_request.app_error", nil, "subject_type="+req.Subject.Type, http.StatusBadRequest)
 	}
-	if !model.IsValidId(userID) {
+	if !model.IsValidId(req.Subject.ID) {
 		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_id.app_error", nil, "", http.StatusBadRequest)
 	}
+	if len(req.Evaluations) == 0 {
+		return nil, model.NewAppError(where, "app.access_control.plugin.evaluations_empty.app_error", nil, "", http.StatusBadRequest)
+	}
+	if len(req.Evaluations) > pluginAccessControlEvaluationsMax {
+		return nil, model.NewAppError(where, "app.access_control.plugin.evaluations_too_large.app_error", map[string]any{"Max": pluginAccessControlEvaluationsMax}, "", http.StatusBadRequest)
+	}
 
-	ids := make([]string, 0, len(resourceIDs))
-	seen := make(map[string]struct{}, len(resourceIDs))
-	for _, id := range resourceIDs {
-		if !model.IsValidId(id) {
-			return nil, model.NewAppError(where, "app.access_control.plugin.invalid_id.app_error", nil, "resource_id="+id, http.StatusBadRequest)
+	items := make([]pluginAccessEvaluation, len(req.Evaluations))
+	for i, item := range req.Evaluations {
+		resource := req.Resource
+		if item.Resource != nil {
+			resource = item.Resource
 		}
-		if _, dup := seen[id]; dup {
+		if resource == nil {
+			return nil, model.NewAppError(where, "app.access_control.plugin.invalid_evaluations_request.app_error", nil, "resource is required", http.StatusBadRequest)
+		}
+		if err := a.pluginAccessControlScopeCheck(where, pluginID, resource.Type); err != nil {
+			return nil, err
+		}
+		if !model.IsValidId(resource.ID) {
+			return nil, model.NewAppError(where, "app.access_control.plugin.invalid_id.app_error", nil, "resource_id="+resource.ID, http.StatusBadRequest)
+		}
+
+		var action string
+		if item.Action != nil {
+			action = item.Action.Name
+		} else if req.Action != nil {
+			action = req.Action.Name
+		}
+		if !model.IsValidPolicyAction(action) {
+			return nil, model.NewAppError(where, "app.access_control.plugin.invalid_action.app_error", nil, "action="+action, http.StatusBadRequest)
+		}
+		items[i] = pluginAccessEvaluation{resource: *resource, action: action}
+	}
+
+	decisions, err := a.evaluatePluginAccessEvaluations(rctx, where, pluginID, req.Subject.ID, items)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := &model.AccessEvaluationsResponse{Evaluations: make([]model.AccessDecision, len(items))}
+	for i, item := range items {
+		resp.Evaluations[i] = decisions[item]
+	}
+	return resp, nil
+}
+
+// evaluatePluginAccessEvaluations returns a decision for every item, keyed by
+// item, evaluating each distinct item once.
+func (a *App) evaluatePluginAccessEvaluations(rctx request.CTX, where, pluginID, userID string, items []pluginAccessEvaluation) (map[pluginAccessEvaluation]model.AccessDecision, error) {
+	distinct := make([]pluginAccessEvaluation, 0, len(items))
+	seen := make(map[pluginAccessEvaluation]struct{}, len(items))
+	for _, item := range items {
+		if _, dup := seen[item]; dup {
 			continue
 		}
-		seen[id] = struct{}{}
-		ids = append(ids, id)
-	}
-	if len(ids) > pluginAccessControlBatchMax {
-		return nil, model.NewAppError(where, "app.access_control.plugin.batch_too_large.app_error", map[string]any{"Max": pluginAccessControlBatchMax}, "", http.StatusBadRequest)
-	}
-
-	decisions := make(map[string]*model.AccessDecision, len(ids))
-	if len(ids) == 0 {
-		return decisions, nil
+		seen[item] = struct{}{}
+		distinct = append(distinct, item)
 	}
 
 	if !a.pluginAccessControlAvailable() {
-		return a.resolvePluginPolicyExistenceBatch(rctx, where, pluginID, resourceType, ids, "abac_unavailable")
+		return a.pluginUnevaluatedDecisions(rctx, where, pluginID, distinct, "abac_unavailable")
 	}
 
 	user, appErr := a.GetUser(rctx, userID)
 	if appErr != nil {
-		rctx.Logger().Warn("Plugin access batch evaluation: failed to load user; resolving policy existence",
+		rctx.Logger().Warn("Plugin access evaluations: failed to load user; resolving policy existence",
 			mlog.String("plugin_id", pluginID),
 			mlog.String("user_id", userID),
 			mlog.Err(appErr))
-		return a.resolvePluginPolicyExistenceBatch(rctx, where, pluginID, resourceType, ids, "user_load_failed")
+		return a.pluginUnevaluatedDecisions(rctx, where, pluginID, distinct, "user_load_failed")
 	}
 	subject, appErr := a.BuildAccessControlSubject(rctx, userID, user.Roles, "")
 	if appErr != nil {
-		rctx.Logger().Warn("Plugin access batch evaluation: failed to build subject; resolving policy existence",
+		rctx.Logger().Warn("Plugin access evaluations: failed to build subject; resolving policy existence",
 			mlog.String("plugin_id", pluginID),
 			mlog.String("user_id", userID),
 			mlog.Err(appErr))
-		return a.resolvePluginPolicyExistenceBatch(rctx, where, pluginID, resourceType, ids, "subject_build_failed")
+		return a.pluginUnevaluatedDecisions(rctx, where, pluginID, distinct, "subject_build_failed")
 	}
 
 	acs := a.Srv().ch.AccessControl
-	var failed []string
+	decisions := make(map[pluginAccessEvaluation]model.AccessDecision, len(distinct))
+	var failed []pluginAccessEvaluation
 	var firstEvalErr error
-	for _, id := range ids {
+	for _, item := range distinct {
 		decision, evalErr := acs.AccessEvaluation(rctx, model.AccessRequest{
 			Subject:  *subject,
-			Resource: model.Resource{ID: id, Type: resourceType},
-			Action:   action,
+			Resource: item.resource,
+			Action:   item.action,
 		})
 		if evalErr != nil {
 			if firstEvalErr == nil {
 				firstEvalErr = evalErr
 			}
-			failed = append(failed, id)
+			failed = append(failed, item)
 			continue
 		}
-		d := decision
-		decisions[id] = &d
+		decisions[item] = decision
 	}
 
 	if len(failed) > 0 {
-		// One line per batch, not per ID: an evaluator outage fails every ID,
-		// and a plugin calling this per page view would otherwise flood the log.
-		rctx.Logger().Warn("Plugin access batch evaluation: evaluator errors; resolving policy existence",
+		// One line per call, not per item: an evaluator outage fails every
+		// item, and a plugin calling this per page view would otherwise flood
+		// the log.
+		rctx.Logger().Warn("Plugin access evaluations: evaluator errors; resolving policy existence",
 			mlog.String("plugin_id", pluginID),
 			mlog.Int("failed_count", len(failed)),
-			mlog.Int("resource_count", len(ids)),
+			mlog.Int("evaluation_count", len(distinct)),
 			mlog.Err(firstEvalErr))
 
-		// Leaving the IDs out on a failed probe is the deny the single-ID
-		// call returns as an error.
-		if gated, err := a.pluginGatedResourceIDs(rctx, resourceType, failed); err != nil {
-			rctx.Logger().Warn("Plugin access batch evaluation: existence fallback store read failed after evaluator errors",
-				mlog.String("plugin_id", pluginID), mlog.Int("resource_count", len(failed)), mlog.Err(err))
-		} else {
-			for _, id := range failed {
-				if _, ok := gated[id]; !ok {
-					decision := model.NewNoPolicyAccessDecision()
-					decisions[id] = &decision
-				}
+		// These failures belong to individual items, so a failed read denies
+		// them with the error instead of failing the whole call.
+		fallback, readErr := a.pluginUnevaluatedDecisions(rctx, where, pluginID, failed, "evaluator_error")
+		if readErr != nil {
+			errDecision := model.NewErrorAccessDecision(readErr)
+			for _, item := range failed {
+				decisions[item] = errDecision
 			}
+		} else {
+			maps.Copy(decisions, fallback)
 		}
 	}
 
 	return decisions, nil
 }
 
-// pluginGatedResourceIDs returns the subset of ids that have a stored policy of
-// resourceType. A row of any other type is not the caller's policy and never
-// gates the ID (see resolvePluginPolicyExistence). The read is primary-backed:
-// a replica could miss a just-saved restriction and report it as ungated.
-func (a *App) pluginGatedResourceIDs(rctx request.CTX, resourceType string, ids []string) (map[string]struct{}, error) {
+// pluginUnevaluatedDecisions answers items that could not be evaluated, with
+// the same existence rules as resolvePluginPolicyExistence: the no-policy
+// allow for a resource without a policy of its type, an error deny for one
+// with such a policy. Every resource is read in one primary-backed query, as
+// a replica could miss a just-saved policy and report it as absent. The
+// returned error means that read failed.
+func (a *App) pluginUnevaluatedDecisions(rctx request.CTX, where, pluginID string, items []pluginAccessEvaluation, reason string) (map[pluginAccessEvaluation]model.AccessDecision, error) {
+	unavailable := model.NewAppError(where, "app.access_control.plugin.evaluation_unavailable.app_error", nil, "reason="+reason, http.StatusServiceUnavailable)
+
+	ids := make([]string, 0, len(items))
+	for _, item := range items {
+		if !slices.Contains(ids, item.resource.ID) {
+			ids = append(ids, item.resource.ID)
+		}
+	}
 	types, err := a.Srv().Store().AccessControlPolicy().GetTypesByIDs(rctx, ids)
 	if err != nil {
-		return nil, err
-	}
-
-	gated := make(map[string]struct{}, len(types))
-	for id, policyType := range types {
-		if policyType == resourceType {
-			gated[id] = struct{}{}
-		}
-	}
-	return gated, nil
-}
-
-// resolvePluginPolicyExistenceBatch is the batch form of
-// resolvePluginPolicyExistence for a whole batch that cannot be evaluated.
-// Gated IDs are omitted from the result (the caller fails closed); every other
-// ID is the vacuous no-policy allow. A failing read makes existence unknown for
-// the whole batch, so it is an error rather than a partial map.
-func (a *App) resolvePluginPolicyExistenceBatch(rctx request.CTX, where, pluginID, resourceType string, ids []string, reason string) (map[string]*model.AccessDecision, error) {
-	gated, err := a.pluginGatedResourceIDs(rctx, resourceType, ids)
-	if err != nil {
-		rctx.Logger().Warn("Plugin access batch evaluation: existence fallback store read failed",
+		rctx.Logger().Warn("Plugin access evaluations: existence fallback store read failed",
 			mlog.String("plugin_id", pluginID), mlog.Int("resource_count", len(ids)),
 			mlog.String("reason", reason), mlog.Err(err))
-		return nil, model.NewAppError(where, "app.access_control.plugin.evaluation_unavailable.app_error", nil, "reason="+reason, http.StatusServiceUnavailable)
+		return nil, unavailable
 	}
 
-	decisions := make(map[string]*model.AccessDecision, len(ids))
-	for _, id := range ids {
-		if _, ok := gated[id]; ok {
+	decisions := make(map[pluginAccessEvaluation]model.AccessDecision, len(items))
+	for _, item := range items {
+		if storedType, ok := types[item.resource.ID]; ok && storedType == item.resource.Type {
+			decisions[item] = model.NewErrorAccessDecision(unavailable)
 			continue
 		}
-		decision := model.NewNoPolicyAccessDecision()
-		decisions[id] = &decision
+		decisions[item] = model.NewNoPolicyAccessDecision()
 	}
 	return decisions, nil
 }
