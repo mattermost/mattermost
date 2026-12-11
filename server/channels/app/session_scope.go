@@ -4,6 +4,7 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -58,7 +59,11 @@ func (a *App) evaluateSessionScopeWithError(rctx request.CTX, session *model.Ses
 		if scopeErr != nil || !inScope {
 			return true, false, scopeErr
 		}
-		return true, a.HasChannelReadAccess(rctx, session.UserId, target.Channel), nil
+		readAllowed, readErr := a.hasChannelReadAccessWithError(rctx, session.UserId, target.Channel)
+		if readErr != nil {
+			return true, false, readErr
+		}
+		return true, readAllowed, nil
 	case target.ChannelID != "":
 		channel, appErr := a.GetChannel(rctx, target.ChannelID)
 		if appErr != nil {
@@ -68,12 +73,16 @@ func (a *App) evaluateSessionScopeWithError(rctx request.CTX, session *model.Ses
 		if scopeErr != nil || !inScope {
 			return true, false, scopeErr
 		}
-		return true, a.HasChannelReadAccess(rctx, session.UserId, channel), nil
+		readAllowed, readErr := a.hasChannelReadAccessWithError(rctx, session.UserId, channel)
+		if readErr != nil {
+			return true, false, readErr
+		}
+		return true, readAllowed, nil
 	case target.PostID != "":
 		channel, postErr := a.Srv().Store().Channel().GetForPost(target.PostID)
 		if postErr != nil {
 			status := http.StatusInternalServerError
-			if _, ok := errors.AsType[*store.ErrNotFound](postErr); ok {
+			if _, ok := errors.AsType[*store.ErrNotFound](postErr); ok || errors.Is(postErr, sql.ErrNoRows) {
 				status = http.StatusNotFound
 			}
 			return true, false, model.NewAppError("evaluateSessionScopeWithError", "app.channel.get_for_post.app_error", nil, "", status).Wrap(postErr)
@@ -82,7 +91,11 @@ func (a *App) evaluateSessionScopeWithError(rctx request.CTX, session *model.Ses
 		if scopeErr != nil || !inScope {
 			return true, false, scopeErr
 		}
-		return true, a.HasChannelReadAccess(rctx, session.UserId, channel), nil
+		readAllowed, readErr := a.hasChannelReadAccessWithError(rctx, session.UserId, channel)
+		if readErr != nil {
+			return true, false, readErr
+		}
+		return true, readAllowed, nil
 	case target.TeamID != "":
 		if permissionID != model.PermissionViewTeam.Id && permissionID != model.PermissionListTeamChannels.Id {
 			return true, false, nil

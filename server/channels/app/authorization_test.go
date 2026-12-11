@@ -21,6 +21,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/teams"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 func TestSessionHasPermissionTo(t *testing.T) {
@@ -4381,6 +4382,89 @@ func TestSessionHasPermissionWithError(t *testing.T) {
 			require.False(t, chanGranted)
 			require.False(t, chanMember)
 			require.Error(t, chanErr)
+		})
+
+		t.Run("post lookup returns 404 on sql.ErrNoRows and 500 on store failure", func(t *testing.T) {
+			scoped, allowed, postErr := th.App.evaluateSessionScopeWithError(rctx, scopedSession, model.PermissionReadChannel.Id, SessionScopeTarget{PostID: model.NewId()})
+			require.True(t, scoped)
+			require.False(t, allowed)
+			require.Error(t, postErr)
+			var notFoundErr *model.AppError
+			require.ErrorAs(t, postErr, &notFoundErr)
+			require.Equal(t, http.StatusNotFound, notFoundErr.StatusCode)
+
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockChannelStore := mocks.ChannelStore{}
+			postID := model.NewId()
+			mockChannelStore.On("GetForPost", postID).Return(nil, fmt.Errorf("post db down"))
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			scoped, allowed, postErr = thMock.App.evaluateSessionScopeWithError(thMock.Context, scopedSession, model.PermissionReadChannel.Id, SessionScopeTarget{PostID: postID})
+			require.True(t, scoped)
+			require.False(t, allowed)
+			require.Error(t, postErr)
+			var dbErr *model.AppError
+			require.ErrorAs(t, postErr, &dbErr)
+			require.Equal(t, http.StatusInternalServerError, dbErr.StatusCode)
+		})
+
+		t.Run("channel_read_access subject and evaluation errors propagate through memo", func(t *testing.T) {
+			th2 := SetupConfig(t, func(cfg *model.Config) {
+				cfg.FeatureFlags.PermissionPolicies = true
+				cfg.FeatureFlags.ChannelPermissionActions = true
+			}).InitBasic(t)
+			th2.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+			th2.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+			})
+			origACS := th2.App.Srv().Channels().AccessControl
+			t.Cleanup(func() { th2.App.Srv().Channels().AccessControl = origACS })
+
+			listedScope := &model.SessionScope{
+				Permissions:       []string{model.PermissionReadChannel.Id},
+				Resources:         model.SessionScopeResources{ChannelIDs: []string{th2.BasicChannel.Id}},
+				CreatedByPluginID: scopeTestPluginID,
+			}
+			validScoped := mintScoped(t, th2, th2.BasicUser.Id, listedScope)
+
+			// Subject lookup failure (missing user on stand-in session with empty session Id)
+			missingUserScoped := forgeScoped(t, model.NewId(), listedScope)
+			missingUserScoped.Id = ""
+			mockSubjectErr := &einterfacesmocks.AccessControlServiceInterface{}
+			mockSubjectErr.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).Return(true, (*model.AppError)(nil))
+			th2.App.Srv().Channels().AccessControl = mockSubjectErr
+
+			memoCtx := WithChannelAccessMemo(th2.Context.WithSession(missingUserScoped))
+			require.False(t, th2.App.HasChannelReadAccess(memoCtx, missingUserScoped.UserId, th2.BasicChannel))
+			chanGranted, chanMember, chanErr := th2.App.sessionHasPermissionToChannelWithError(memoCtx, *missingUserScoped, th2.BasicChannel.Id, model.PermissionReadChannel.Id)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+			require.Error(t, chanErr)
+
+			// Evaluation failure vs completed policy denial
+			mockEvalErr := &einterfacesmocks.AccessControlServiceInterface{}
+			mockEvalErr.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).Return(true, (*model.AppError)(nil))
+			mockEvalErr.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "eval.failed", nil, "", http.StatusInternalServerError))
+			th2.App.Srv().Channels().AccessControl = mockEvalErr
+
+			evalMemoCtx := WithChannelAccessMemo(th2.Context.WithSession(validScoped))
+			require.False(t, th2.App.HasChannelReadAccess(evalMemoCtx, validScoped.UserId, th2.BasicChannel))
+			chanGranted, chanMember, chanErr = th2.App.sessionHasPermissionToChannelWithError(evalMemoCtx, *validScoped, th2.BasicChannel.Id, model.PermissionReadChannel.Id)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+			require.Error(t, chanErr)
+
+			mockPolicyDeny := &einterfacesmocks.AccessControlServiceInterface{}
+			mockPolicyDeny.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).Return(true, (*model.AppError)(nil))
+			mockPolicyDeny.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+			th2.App.Srv().Channels().AccessControl = mockPolicyDeny
+
+			denyCtx := WithChannelAccessMemo(th2.Context.WithSession(validScoped))
+			chanGranted, chanMember, chanErr = th2.App.sessionHasPermissionToChannelWithError(denyCtx, *validScoped, th2.BasicChannel.Id, model.PermissionReadChannel.Id)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+			require.NoError(t, chanErr)
 		})
 	})
 }
