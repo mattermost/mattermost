@@ -490,14 +490,13 @@ const MAX_EMAIL_DOMAIN_LENGTH = 253;
 const MAX_EMAIL_QUOTED_LOCAL_PART_LENGTH = 62;
 const emailDomainLabelCharRegex = /[\p{L}\d]/uy;
 const emailLetterCharRegex = /\p{L}/uy;
-// eslint-disable-next-line no-useless-escape
-const emailPrefixCharRegex = /[^\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~.]/uy;
+const emailQuotedPrefixCharRegex = /[^\p{L}\d]/uy;
 // eslint-disable-next-line no-useless-escape
 const emailQuotedLocalPartCharRegex = /[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]/uy;
 
 // Copied from our fork of commonmark.js
 // eslint-disable-next-line no-useless-escape
-const emailRegex = /(^|[^\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~.])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@)){0,63}|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]{1,62}")@[\p{L}\d.\-]{1,250}[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
+const emailRegex = /(?:(^|[^\p{L}\d])"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]{1,62}"|(^|[^\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~.])[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@)){0,63})@[\p{L}\d.\-]{1,250}[.]\p{L}{2,5}(?=$|[^\p{L}])/gu;
 
 function hasDomainContinuation(text: string, startIndex: number): boolean {
     let i = startIndex;
@@ -513,7 +512,7 @@ function hasDomainContinuation(text: string, startIndex: number): boolean {
     return emailDomainLabelCharRegex.test(text);
 }
 
-function hasValidEmailPrefixBefore(text: string, index: number): boolean {
+function hasValidQuotedEmailPrefixBefore(text: string, index: number): boolean {
     if (index === 0) {
         return true;
     }
@@ -527,8 +526,8 @@ function hasValidEmailPrefixBefore(text: string, index: number): boolean {
         }
     }
 
-    emailPrefixCharRegex.lastIndex = prevIndex;
-    return emailPrefixCharRegex.test(text);
+    emailQuotedPrefixCharRegex.lastIndex = prevIndex;
+    return emailQuotedPrefixCharRegex.test(text);
 }
 
 function findEmailDomainEnd(text: string, domainStart: number): number {
@@ -589,7 +588,7 @@ function findRejectedQuotedEmailRanges(text: string): Array<{start: number; end:
             break;
         }
 
-        if (!hasValidEmailPrefixBefore(text, quoteStart)) {
+        if (!hasValidQuotedEmailPrefixBefore(text, quoteStart)) {
             i = quoteStart + 1;
             continue;
         }
@@ -663,7 +662,13 @@ function autolinkEmails(text: string, tokens: Tokens) {
 
     const rejectedRanges = text.includes('"') ? findRejectedQuotedEmailRanges(text) : [];
     if (rejectedRanges.length === 0) {
-        return text.replace(emailRegex, replaceEmailWithToken);
+        return text.replace(
+            emailRegex,
+            (fullMatch: string, quotedPrefix: string | undefined, unquotedPrefix: string | undefined, offset: number) => {
+                const prefix = quotedPrefix ?? unquotedPrefix ?? '';
+                return replaceEmailWithToken(fullMatch, prefix, fullMatch.slice(prefix.length), offset);
+            },
+        );
     }
 
     let output = '';
@@ -675,8 +680,8 @@ function autolinkEmails(text: string, tokens: Tokens) {
     while (match !== null) {
         const matchStart = match.index;
         const fullMatch = match[0];
-        const prefix = match[1];
-        const email = match[2];
+        const prefix = match[1] ?? match[2] ?? '';
+        const email = fullMatch.slice(prefix.length);
         const emailStart = matchStart + prefix.length;
 
         while (rangeIndex < rejectedRanges.length && rejectedRanges[rangeIndex].end <= emailStart) {

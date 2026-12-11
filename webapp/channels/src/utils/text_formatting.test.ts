@@ -177,6 +177,16 @@ describe('formatText', () => {
             expected: '<a class="theme" href="mailto:"email"@domain.com" rel="noreferrer" target="_blank">"email"@domain.com</a>',
         },
         {
+            name: 'quoted local part email after equals sign',
+            run: () => doFormatText('contact="email"@example.org', {}, emptyEmojiMap),
+            expected: 'contact=<a class="theme" href="mailto:"email"@example.org" rel="noreferrer" target="_blank">"email"@example.org</a>',
+        },
+        {
+            name: 'quoted local part containing an email links the outer quoted address',
+            run: () => doFormatText('"a@b.com"@example.org', {}, emptyEmojiMap),
+            expected: '<a class="theme" href="mailto:"a@b.com"@example.org" rel="noreferrer" target="_blank">"a@b.com"@example.org</a>',
+        },
+        {
             name: '64-character quoted local part email',
             run: () => doFormatText(`"${longQuotedLocalPart}"@domain.com`, {}, emptyEmojiMap),
             expected: `<a class="theme" href="mailto:"${longQuotedLocalPart}"@domain.com" rel="noreferrer" target="_blank">"${longQuotedLocalPart}"@domain.com</a>`,
@@ -190,6 +200,11 @@ describe('formatText', () => {
             name: 'overlong quoted local part containing an email is not linked',
             run: () => doFormatText(`"${overLongQuotedLocalPart} user@example.com"@example.org`, {}, emptyEmojiMap),
             expected: `"${overLongQuotedLocalPart} user@example.com"@example.org`,
+        },
+        {
+            name: 'overlong quoted local part containing an email after equals sign is not linked',
+            run: () => doFormatText(`contact="${overLongQuotedLocalPart} user@example.com"@example.org`, {}, emptyEmojiMap),
+            expected: `contact="${overLongQuotedLocalPart} user@example.com"@example.org`,
         },
         {
             name: 'overlong quoted address with overlong domain containing an email is not linked',
