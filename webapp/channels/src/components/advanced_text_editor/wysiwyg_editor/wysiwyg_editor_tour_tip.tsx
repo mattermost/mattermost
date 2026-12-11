@@ -102,6 +102,7 @@ const WysiwygEditorTourTip = ({anchorId}: Props) => {
                 overlayPunchOut={overlayPunchOut}
                 placement='top-start'
                 pulsatingDotPlacement='top-end'
+
                 // Same corner as the composer plus tip — both anchor to the + button.
                 pulsatingDotTranslate={{x: 7, y: -7}}
                 step={1}

@@ -147,6 +147,7 @@ export const TourTip = ({
     const titleId = useId();
     const arrowRef = useRef<SVGSVGElement>(null);
     const tipButtonNodeRef = useRef<HTMLDivElement | null>(null);
+
     // When anchoring to an external node, wait for it so the tip doesn't open on the
     // pulsating dot and then jump sideways into place.
     const [positionReady, setPositionReady] = useState(!floatingReferenceId);
@@ -195,7 +196,7 @@ export const TourTip = ({
                 setPositionReference(tipButtonNodeRef.current);
             }
             setPositionReady(!floatingReferenceId);
-            return;
+            return undefined;
         }
 
         if (!floatingReferenceId) {
@@ -203,7 +204,7 @@ export const TourTip = ({
                 setPositionReference(tipButtonNodeRef.current);
             }
             setPositionReady(true);
-            return;
+            return undefined;
         }
 
         let cancelled = false;
