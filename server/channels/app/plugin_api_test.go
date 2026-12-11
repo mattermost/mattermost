@@ -2040,7 +2040,7 @@ func pluginAPIHookTest(t *testing.T, th *TestHelper, fileName string, id string,
 	}
 
 	// SendMail + Inbucket delivery is async; under CI load the plugin's internal
-	// RetryInbucket window can expire before the message is visible.
+	// WaitForMailbox window can expire before the message is visible.
 	if id == "test_send_mail_plugin" {
 		require.Eventually(t, func() bool {
 			return runHook() == nil

@@ -8,7 +8,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"mime"
 	"net"
@@ -180,32 +179,21 @@ func TestSendMailPlainText(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			emailTo := fmt.Sprintf("plain-text-%d@example.com", time.Now().UnixNano())
+			emailTo := model.NewTestEmail()
 			emailCC := emailTo
-			DeleteMailBox(emailTo)
 
 			err := SendMailUsingConfig(emailTo, emailSubject, test.emailBodyHTML, cfg, true, "", "", "", emailCC, "")
 			require.NoError(t, err, "Should connect to the SMTP Server")
 
-			var resultsMailbox JSONMessageHeaderInbucket
-			err = RetryInbucket(5, func() error {
-				var err2 error
-				resultsMailbox, err2 = GetMailBox(emailTo)
-				return err2
-			})
+			resultsMailbox, err := WaitForMailbox(emailTo, 20*time.Second)
+			require.NoError(t, err)
 
-			if err != nil {
-				t.Log("No email was received, maybe due load on the server. Failing this test")
-				t.Error(err)
-			} else {
-				require.NotEmpty(t, resultsMailbox, "Mailbox should contain at least one message")
-				require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
-				resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
-				require.NoError(t, err, "Could not get message from mailbox")
-				require.Contains(t, test.emailBodyHTML, resultsEmail.Body.HTML, "Wrong received message %s", resultsEmail.Body.Text)
-				require.NotEmpty(t, resultsEmail.Body.Text, "text/plain part should not be empty (MM-69721)")
-				require.Contains(t, resultsEmail.Body.Text, test.expectedBodyText, "Wrong message plain text conversion %s", resultsEmail.Body.Text)
-			}
+			assert.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+			resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+			require.NoError(t, err, "Could not get message from mailbox")
+			assert.Contains(t, test.emailBodyHTML, resultsEmail.Body.HTML, "Wrong received message %s", resultsEmail.Body.Text)
+			assert.NotEmpty(t, resultsEmail.Body.Text, "text/plain part should not be empty (MM-69721)")
+			assert.Contains(t, resultsEmail.Body.Text, test.expectedBodyText, "Wrong message plain text conversion %s", resultsEmail.Body.Text)
 		})
 	}
 }
@@ -281,14 +269,8 @@ func TestSendMailUsingConfigAdvanced(t *testing.T) {
 	require.NoError(t, err, "Should connect to the SMTP Server: %v", err)
 
 	// Check if the email was send to the right email address
-	var resultsMailbox JSONMessageHeaderInbucket
-	err = RetryInbucket(5, func() error {
-		var mailErr error
-		resultsMailbox, mailErr = GetMailBox(md.smtpTo)
-		return mailErr
-	})
-	require.NoError(t, err, "No emails found for address %s. error: %v", md.smtpTo, err)
-	require.NotEqual(t, len(resultsMailbox), 0)
+	resultsMailbox, err := WaitForMailbox(md.smtpTo, 20*time.Second)
+	require.NoError(t, err)
 
 	require.Contains(t, resultsMailbox[0].To[0], md.mimeTo, "Wrong To recipient")
 

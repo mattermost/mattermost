@@ -4823,18 +4823,8 @@ func TestUpdateUserHashedPasswordForGuestSessionAndEmail(t *testing.T) {
 		_, err = th.SystemAdminClient.UpdateUserHashedPassword(context.Background(), user.Id, passwordHash)
 		require.NoError(t, err)
 
-		var box mail.JSONMessageHeaderInbucket
-		mbErr := mail.RetryInbucket(10, func() error {
-			var getErr error
-			box, getErr = mail.GetMailBox(user.Email)
-			return getErr
-		})
-		if mbErr != nil && !strings.Contains(mbErr.Error(), "no mailbox") {
-			t.Fatalf("inbucket connection error: %v", mbErr)
-		}
-		if mbErr != nil {
-			box = nil
-		}
+		box, mbErr := mail.WaitForMailbox(user.Email, 45*time.Second)
+		require.NoError(t, mbErr)
 		// A successful hashed password update sends exactly one password change email.
 		require.Len(t, box, 1)
 		require.Contains(t, box[0].Subject, "Your password has been updated")

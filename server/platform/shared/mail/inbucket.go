@@ -189,24 +189,6 @@ func WaitForMailbox(email string, timeout time.Duration) (JSONMessageHeaderInbuc
 	}
 }
 
-func RetryInbucket(attempts int, callback func() error) (err error) {
-	for i := 0; ; i++ {
-		err = callback()
-		if err == nil {
-			return nil
-		}
-
-		if i >= (attempts - 1) {
-			break
-		}
-
-		time.Sleep(5 * time.Second)
-
-		fmt.Println("retrying...")
-	}
-	return fmt.Errorf("after %d attempts, last error: %s", attempts, err)
-}
-
 func getInbucketHost() (host string) {
 	inbucket_host := cmp.Or(os.Getenv("CI_INBUCKET_HOST"), "localhost")
 
