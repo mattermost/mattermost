@@ -5336,6 +5336,52 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 				assert.Equal(t, tc.expectedPrivacy, updatedChannel.Type)
 			})
 		}
+
+		t.Run("Archived channel converts in both directions and stays archived", func(t *testing.T) {
+			channel := th.CreatePublicChannel(t)
+			require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.SystemAdminUser.Id))
+
+			for _, privacy := range []model.ChannelType{model.ChannelTypePrivate, model.ChannelTypeOpen} {
+				updatedChannel, _, err := client.UpdateChannelPrivacy(context.Background(), channel.Id, privacy)
+				require.NoError(t, err)
+				assert.Equal(t, privacy, updatedChannel.Type)
+
+				stored, appErr := th.App.GetChannel(th.Context, channel.Id)
+				require.Nil(t, appErr)
+				assert.Equal(t, privacy, stored.Type)
+				assert.NotZero(t, stored.DeleteAt)
+
+				posts, appErr := th.App.GetPosts(th.Context, channel.Id, 0, 1)
+				require.Nil(t, appErr)
+				require.Len(t, posts.Order, 1)
+				assert.Equal(t, model.PostTypeChangeChannelPrivacy, posts.Posts[posts.Order[0]].Type)
+			}
+
+			_, resp, err := client.PatchChannel(context.Background(), channel.Id, &model.ChannelPatch{Header: model.NewPointer("new header")})
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			stored, appErr := th.App.GetChannel(th.Context, channel.Id)
+			require.Nil(t, appErr)
+			assert.Empty(t, stored.Header)
+		})
+
+		t.Run("Archived direct and group channels are rejected", func(t *testing.T) {
+			dm := th.CreateDmChannel(t, th.CreateUser(t))
+			gm, appErr := th.App.CreateGroupChannel(th.Context, []string{th.BasicUser.Id, th.BasicUser2.Id, th.CreateUser(t).Id}, th.BasicUser.Id)
+			require.Nil(t, appErr)
+
+			for _, channel := range []*model.Channel{dm, gm} {
+				require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.SystemAdminUser.Id))
+
+				_, resp, err := client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+
+				stored, appErr := th.App.GetChannel(th.Context, channel.Id)
+				require.Nil(t, appErr)
+				assert.Equal(t, channel.Type, stored.Type)
+			}
+		})
 	})
 
 	t.Run("Enforces convert channel permissions", func(t *testing.T) {
@@ -5361,6 +5407,35 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 		require.NoError(t, err)
 		_, _, err = th.Client.UpdateChannelPrivacy(context.Background(), publicChannel.Id, model.ChannelTypePrivate)
 		require.NoError(t, err)
+	})
+
+	t.Run("Enforces convert channel permissions on archived channels", func(t *testing.T) {
+		privateChannel := th.CreatePrivateChannel(t)
+		publicChannel := th.CreatePublicChannel(t)
+		require.Nil(t, th.App.DeleteChannel(th.Context, privateChannel, th.SystemAdminUser.Id))
+		require.Nil(t, th.App.DeleteChannel(th.Context, publicChannel, th.SystemAdminUser.Id))
+
+		th.LoginTeamAdmin(t)
+
+		th.RemovePermissionFromRole(t, model.PermissionConvertPublicChannelToPrivate.Id, model.TeamAdminRoleId)
+		th.RemovePermissionFromRole(t, model.PermissionConvertPrivateChannelToPublic.Id, model.TeamAdminRoleId)
+
+		_, resp, err := th.Client.UpdateChannelPrivacy(context.Background(), publicChannel.Id, model.ChannelTypePrivate)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		_, resp, err = th.Client.UpdateChannelPrivacy(context.Background(), privateChannel.Id, model.ChannelTypeOpen)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		th.AddPermissionToRole(t, model.PermissionConvertPublicChannelToPrivate.Id, model.TeamAdminRoleId)
+		th.AddPermissionToRole(t, model.PermissionConvertPrivateChannelToPublic.Id, model.TeamAdminRoleId)
+
+		updated, _, err := th.Client.UpdateChannelPrivacy(context.Background(), privateChannel.Id, model.ChannelTypeOpen)
+		require.NoError(t, err)
+		assert.Equal(t, model.ChannelTypeOpen, updated.Type)
+		updated, _, err = th.Client.UpdateChannelPrivacy(context.Background(), publicChannel.Id, model.ChannelTypePrivate)
+		require.NoError(t, err)
+		assert.Equal(t, model.ChannelTypePrivate, updated.Type)
 	})
 
 	t.Run("Required channel attributes", func(t *testing.T) {
@@ -5489,6 +5564,38 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, model.ChannelTypeOpen, updated.Type)
 				require.Empty(t, storedValues(t, field, channel.Id))
+			})
+
+			t.Run("an archived channel becomes private without a required value, and unarchiving still asks for it", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+				require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.BasicUser.Id))
+				field := createRequiredField(t)
+
+				updated, _, err := client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+				require.NoError(t, err)
+				require.Equal(t, model.ChannelTypePrivate, updated.Type)
+				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+				require.Empty(t, storedValues(t, field, channel.Id))
+
+				_, resp, err := client.RestoreChannel(context.Background(), channel.Id)
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, err, "api.channel.create_channel.missing_required_attributes.app_error")
+			})
+
+			t.Run("values sent for an archived channel are stored", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+				require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.BasicUser.Id))
+				field := createRequiredField(t)
+
+				_, _, err := client.UpdateChannelPrivacyWithPropertyValues(context.Background(), channel.Id, model.ChannelTypePrivate,
+					[]model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)}})
+				require.NoError(t, err)
+				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+
+				stored := storedValues(t, field, channel.Id)
+				require.Len(t, stored, 1)
+				require.JSONEq(t, `"ALPHA"`, string(stored[0].Value))
 			})
 
 			t.Run("the old request body still works", func(t *testing.T) {

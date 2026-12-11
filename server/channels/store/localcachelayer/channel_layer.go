@@ -255,6 +255,14 @@ func (s LocalCacheChannelStore) Update(rctx request.CTX, channel *model.Channel)
 	return updatedChannel, err
 }
 
+func (s LocalCacheChannelStore) UpdateArchivedPrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
+	updatedChannel, err := s.ChannelStore.UpdateArchivedPrivacy(rctx, channel)
+	if err == nil {
+		s.rootStore.doInvalidateCacheCluster(s.rootStore.channelByIdCache, channel.Id, nil)
+	}
+	return updatedChannel, err
+}
+
 func (s LocalCacheChannelStore) Get(id string, allowFromCache bool) (*model.Channel, error) {
 	if allowFromCache {
 		var cacheItem *model.Channel

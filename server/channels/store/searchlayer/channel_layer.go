@@ -102,6 +102,14 @@ func (c *SearchChannelStore) Save(rctx request.CTX, channel *model.Channel, maxC
 }
 
 func (c *SearchChannelStore) Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
+	return c.updateAndReindex(rctx, channel, c.ChannelStore.Update)
+}
+
+func (c *SearchChannelStore) UpdateArchivedPrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
+	return c.updateAndReindex(rctx, channel, c.ChannelStore.UpdateArchivedPrivacy)
+}
+
+func (c *SearchChannelStore) updateAndReindex(rctx request.CTX, channel *model.Channel, update func(request.CTX, *model.Channel) (*model.Channel, error)) (*model.Channel, error) {
 	// Fetch existing channel to detect type changes for post reindexing.
 	oldChannel, getErr := c.ChannelStore.Get(channel.Id, true)
 	if getErr != nil {
@@ -110,7 +118,7 @@ func (c *SearchChannelStore) Update(rctx request.CTX, channel *model.Channel) (*
 			mlog.Err(getErr))
 	}
 
-	updatedChannel, err := c.ChannelStore.Update(rctx, channel)
+	updatedChannel, err := update(rctx, channel)
 	if err == nil {
 		c.indexChannel(rctx, updatedChannel)
 		// If channel type changed, reindex all posts so their channel_type field is updated.

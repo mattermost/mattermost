@@ -530,6 +530,10 @@ func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if channel.IsGroupOrDirect() {
+		c.SetInvalidParam("channel_id")
+		return
+	}
 	wasPrivate := channel.Type == model.ChannelTypePrivate
 	channel.Type = model.ChannelType(privacy)
 

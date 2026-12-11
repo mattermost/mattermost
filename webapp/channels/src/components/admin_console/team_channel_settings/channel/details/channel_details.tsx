@@ -446,8 +446,27 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
     // not state: they only have to survive from the confirm click to handleSubmit.
     private privacyPropertyValues: ChannelPropertyValuePatchItems | undefined;
 
+    private updatePrivacy = (channelId: string): Promise<ActionResult> => {
+        const {actions} = this.props;
+        const {isPublic} = this.state;
+        const privacy = isPublic ? Constants.OPEN_CHANNEL : Constants.PRIVATE_CHANNEL;
+
+        // The page's own pending attribute values are saved separately, so only
+        // what the dialog asked for travels with the privacy change.
+        const privacyPropertyValues = this.privacyPropertyValues;
+        this.privacyPropertyValues = undefined;
+        if (!isPublic && privacyPropertyValues) {
+            return actions.updateChannelPrivacy(channelId, privacy, privacyPropertyValues);
+        }
+        return actions.updateChannelPrivacy(channelId, privacy);
+    };
+
     private handleConvertConfirm = (values?: ChannelPropertyValuePatchItems) => {
         this.privacyPropertyValues = values;
+        if (this.channelToBeArchived()) {
+            this.setState({showConvertConfirmModal: false, showArchiveConfirmModal: true});
+            return;
+        }
         this.handleSubmit();
     };
 
@@ -493,7 +512,13 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         const {isSynced, usersToRemoveCount, serverError} = this.state;
         let {isPublic, isPrivacyChanging} = this.state;
         if (this.channelToBeArchived()) {
-            this.setState({showArchiveConfirmModal: true});
+            // The privacy change is confirmed first, and applied while the channel
+            // is still live, so its required attribute values are collected before archiving.
+            if (isPrivacyChanging) {
+                this.setState({showConvertConfirmModal: true});
+            } else {
+                this.setState({showArchiveConfirmModal: true});
+            }
             return;
         }
 
@@ -546,13 +571,21 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         let saveNeeded = false;
         let sentWithRestore = new Set<string>();
 
-        if (this.channelToBeArchived()) {
-            const result = await actions.deleteChannel(channel.id);
+        // Only the privacy of an archived channel can change, so archiving
+        // drops every other pending change.
+        if (this.state.isLocalArchived) {
+            let result: ActionResult = isPrivacyChanging ? await this.updatePrivacy(channel.id) : {data: true};
+            if (!('error' in result) && this.channelToBeArchived()) {
+                result = await actions.deleteChannel(channel.id);
+            }
             if ('error' in result) {
                 serverError = <FormError error={result.error.message}/>;
                 saveNeeded = true;
             }
-            this.setState({serverError, saving: false, saveNeeded, isPrivacyChanging: false, usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}}, () => {
+
+            // Compare the latest selection with the stored type: an applied change
+            // isn't sent again, and one made while saving stays pending.
+            this.setState((state, props) => ({serverError, saving: false, saveNeeded, isPrivacyChanging: state.isPublic !== (props.channel?.type === Constants.OPEN_CHANNEL), usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}}), () => {
                 actions.setNavigationBlocked(saveNeeded);
                 if (!saveNeeded) {
                     getHistory().push('/admin_console/user_management/channels');
@@ -612,17 +645,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
 
         let privacyChangePromise;
         if (isPrivacyChanging) {
-            const privacy = isPublic ? Constants.OPEN_CHANNEL : Constants.PRIVATE_CHANNEL;
-
-            // The page's own pending attribute values were saved above, so only
-            // what the dialog asked for travels with the privacy change.
-            const privacyPropertyValues = this.privacyPropertyValues;
-            this.privacyPropertyValues = undefined;
-            if (!isPublic && privacyPropertyValues) {
-                privacyChangePromise = actions.updateChannelPrivacy(channel.id, privacy, privacyPropertyValues);
-            } else {
-                privacyChangePromise = actions.updateChannelPrivacy(channel.id, privacy);
-            }
+            privacyChangePromise = this.updatePrivacy(channel.id);
         }
 
         const patchChannelSyncable = groups.
@@ -1448,16 +1471,6 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         const removedGroups = this.props.groups.filter(missingGroup);
         const nonArchivedContent = (
             <>
-                <ConvertConfirmModal
-                    show={showConvertConfirmModal}
-                    onCancel={this.hideConvertConfirmModal}
-                    onConfirm={this.handleConvertConfirm}
-                    displayName={channel.display_name || ''}
-                    toPublic={isPublic}
-                    channelId={channel.id}
-                    pendingValues={channelAttributeValues}
-                />
-
                 {this.props.channelModerationEnabled &&
                     <ChannelModeration
                         channelPermissions={channelPermissions}
@@ -1623,7 +1636,28 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                                 showRequiredErrors={attributesBlockSave}
                             />
                         )}
-                        {!isLocalArchived && nonArchivedContent}
+                        <ConvertConfirmModal
+                            show={showConvertConfirmModal}
+                            onCancel={this.hideConvertConfirmModal}
+                            onConfirm={this.handleConvertConfirm}
+                            displayName={channel.display_name || ''}
+                            toPublic={isPublic}
+
+                            // Required attributes aren't asked for on an archived channel: unarchiving asks for them.
+                            channelId={channel.delete_at === 0 ? channel.id : undefined}
+                            pendingValues={channelAttributeValues}
+                        />
+                        {isLocalArchived ? !isSynced && (
+                            <ChannelModes
+                                isPublic={isPublic}
+                                isSynced={isSynced}
+                                isDefault={isDefault}
+                                onToggle={this.setToggles}
+                                isDisabled={this.props.isDisabled}
+                                policyEnforced={policyToggled}
+                                policyEnforcedToggleAvailable={false}
+                            />
+                        ) : nonArchivedContent}
                     </div>
                 </div>
 

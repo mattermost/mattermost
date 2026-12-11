@@ -7688,6 +7688,11 @@
     "description": "API error returned when a channel update request references an invalid channel ID."
   },
   {
+    "id": "app.channel.update_archived_privacy.conflict.app_error",
+    "translation": "The channel was unarchived or changed while its privacy was being updated. Reload the channel and try again.",
+    "description": "API error returned when changing the privacy of a channel that was archived when the request started but is no longer archived, or is not a public or private channel, when the change is written."
+  },
+  {
     "id": "app.channel.update_channel.internal_error",
     "translation": "Unable to update channel.",
     "description": "Generic API error returned when saving channel changes to the database fails."

@@ -227,6 +227,11 @@ type ChannelStore interface {
 	CreateDirectChannel(rctx request.CTX, userID *model.User, otherUserID *model.User, channelOptions ...model.ChannelOption) (*model.Channel, error)
 	SaveDirectChannel(rctx request.CTX, channel *model.Channel, member1 *model.ChannelMember, member2 *model.ChannelMember) (*model.Channel, error)
 	Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error)
+	// UpdateArchivedPrivacy writes only the Type and Discoverable flag of a channel
+	// that is stored as an archived public or private channel, which Update
+	// refuses. It returns ErrConflict when the stored channel is live, direct or
+	// group.
+	UpdateArchivedPrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error)
 	UpdateSidebarChannelCategoryOnMove(channel *model.Channel, newTeamID string) error
 	ClearSidebarOnTeamLeave(userID, teamID string) error
 	PermanentDeleteSidebarByUser(userID string) error

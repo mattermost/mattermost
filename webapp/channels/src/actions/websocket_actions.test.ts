@@ -15,7 +15,7 @@ import {
     ACCESS_CONTROL_ACTION_DOWNLOAD_FILE,
     ACCESS_CONTROL_ACTION_UPLOAD_FILE,
 } from '@mattermost/types/access_control';
-import type {ChannelType} from '@mattermost/types/channels';
+import type {Channel, ChannelType} from '@mattermost/types/channels';
 import type {Job, JobStatus} from '@mattermost/types/jobs';
 import type {Post} from '@mattermost/types/posts';
 import type {DeepPartial} from '@mattermost/types/utilities';
@@ -2222,6 +2222,56 @@ describe('handleChannelConvertedEvent', () => {
         expect(store.dispatch).not.toHaveBeenCalledWith(
             expect.objectContaining({type: 'RECEIVED_CHANNEL'}),
         );
+    });
+
+    describe('open archived channel', () => {
+        const convert = (channelOverrides: Partial<Channel>) => {
+            const original = mockState;
+            mockState = {
+                ...mockState,
+                entities: {
+                    ...mockState.entities,
+                    channels: {
+                        ...mockState.entities.channels,
+                        channels: {
+                            ...mockState.entities.channels.channels,
+                            otherChannel: {...mockState.entities.channels.channels.otherChannel, type: Constants.OPEN_CHANNEL, ...channelOverrides},
+                        },
+                    },
+                },
+            } as unknown as GlobalState;
+            jest.mocked(syncPostsInChannel).mockClear();
+
+            handleEvent({
+                event: 'channel_converted',
+                data: {channel_id: 'otherChannel', channel_type: Constants.PRIVATE_CHANNEL},
+            } as unknown as WebSocketMessage);
+            mockState = original;
+        };
+
+        test('fetches the conversion post', () => {
+            convert({delete_at: 1});
+
+            expect(syncPostsInChannel).toHaveBeenCalledWith('otherChannel', '12345');
+        });
+
+        test('does not fetch posts for a live channel', () => {
+            convert({delete_at: 0});
+
+            expect(syncPostsInChannel).not.toHaveBeenCalled();
+        });
+    });
+
+    test('does not fetch posts for an archived channel that is not open', () => {
+        mockState.entities.channels.channels[channelId].delete_at = 1;
+        jest.mocked(syncPostsInChannel).mockClear();
+
+        handleEvent({
+            event: 'channel_converted',
+            data: {channel_id: channelId, channel_type: Constants.OPEN_CHANNEL},
+        } as unknown as WebSocketMessage);
+
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
     });
 
     test('should preserve other channel properties when updating type', () => {

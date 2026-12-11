@@ -4007,6 +4007,27 @@ func (s *RetryLayerChannelStore) Update(rctx request.CTX, channel *model.Channel
 
 }
 
+func (s *RetryLayerChannelStore) UpdateArchivedPrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
+
+	tries := 0
+	for {
+		result, err := s.ChannelStore.UpdateArchivedPrivacy(rctx, channel)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerChannelStore) UpdateLastViewedAt(channelIds []string, userID string) (map[string]int64, error) {
 
 	tries := 0
