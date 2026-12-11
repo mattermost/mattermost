@@ -107,7 +107,7 @@ func (b *Bus) checkActive(pluginID string) (func() bool, error) {
 }
 
 func checkPublisher(pluginID string) error {
-	if pluginID == model.EventCorePublisherID {
+	if model.IsReservedPluginID(pluginID) {
 		return model.ErrEventDescriptorInvalid.Wrapf("publisher ID %q is reserved", pluginID)
 	}
 	return nil

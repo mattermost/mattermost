@@ -55,7 +55,15 @@ func TestEventDescriptorValidate(t *testing.T) {
 		{name: "missing label", modify: func(d *EventDescriptor) { d.Label = "" }, wantErr: "requires a label"},
 		{name: "version zero", modify: func(d *EventDescriptor) { d.Version = 0 }, wantErr: "version"},
 		{name: "unknown visibility", modify: func(d *EventDescriptor) { d.Visibility = "private" }, wantErr: "unknown visibility"},
-		{name: "invalid allowed subscriber", modify: func(d *EventDescriptor) { d.AllowedSubscribers = []string{"a/b"} }, wantErr: "invalid subscriber"},
+		{name: "invalid allowed subscriber", modify: func(d *EventDescriptor) {
+			d.Visibility = EventVisibilityAllowlist
+			d.AllowedSubscribers = []string{"a/b"}
+		}, wantErr: "invalid subscriber"},
+		{name: "allowed subscribers without allowlist visibility", modify: func(d *EventDescriptor) { d.AllowedSubscribers = []string{"allowed"} }, wantErr: "lists allowed subscribers"},
+		{name: "allowed subscribers with any visibility", modify: func(d *EventDescriptor) {
+			d.Visibility = EventVisibilityAny
+			d.AllowedSubscribers = []string{"allowed"}
+		}, wantErr: "lists allowed subscribers"},
 		{name: "invalid field", modify: func(d *EventDescriptor) { d.Fields = []EventField{{Key: "summary", Format: "email"}} }, wantErr: "summary"},
 	}
 	for _, tc := range tests {

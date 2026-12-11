@@ -5,6 +5,7 @@ package eventbus
 
 import (
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -47,10 +48,12 @@ func TestRegistry(t *testing.T) {
 
 	t.Run("no plugin can register under the core publisher ID", func(t *testing.T) {
 		tb := newTestBus(t, 0)
-		core := model.EventCorePublisherID
-		require.ErrorIs(t, tb.RegisterGroup(core, model.EventGroup{Name: "items", Label: "Items"}), model.ErrEventDescriptorInvalid)
-		require.ErrorIs(t, tb.RegisterEvent(core, itemEvent("item_created", "")), model.ErrEventDescriptorInvalid)
-		require.ErrorIs(t, tb.RegisterAction(core, createItemAction()), model.ErrEventDescriptorInvalid)
+		core := model.CoreServerPluginID
+		for _, id := range []string{core, strings.ToUpper(core)} {
+			require.ErrorIs(t, tb.RegisterGroup(id, model.EventGroup{Name: "items", Label: "Items"}), model.ErrEventDescriptorInvalid)
+			require.ErrorIs(t, tb.RegisterEvent(id, itemEvent("item_created", "")), model.ErrEventDescriptorInvalid)
+			require.ErrorIs(t, tb.RegisterAction(id, createItemAction()), model.ErrEventDescriptorInvalid)
+		}
 
 		require.NoError(t, tb.SetSubscriptions(subscriberID, []model.EventSubscription{{ID: "core", Event: core + "/*"}}, model.SubscriptionOptions{}),
 			"plugins may still subscribe to core events")
