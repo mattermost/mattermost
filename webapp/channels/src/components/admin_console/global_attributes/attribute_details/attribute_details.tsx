@@ -59,7 +59,7 @@ import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelField
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import {POST_VALUE_SETTER} from '../applies_to/posts';
 import {DEFAULT_VALUE_RULES, buildValueRulesPayload, parseValueRules, withoutRankRules} from '../applies_to/value_rules';
-import type {ValueRules, ValueRulesPayload} from '../applies_to/value_rules';
+import type {LimitChoice, ValueRules, ValueRulesPayload} from '../applies_to/value_rules';
 import {ATTRIBUTE_TYPE_DESCRIPTOR, canSyncAttributeType, getAttributeTypeDescriptor, toServerFieldType} from '../attribute_type';
 import {ATTRIBUTE_DETAILS_FROM_QUERY, GLOBAL_ATTRIBUTES_LIST_ROUTE, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from '../constants';
 import {getSourceKind, getTypeIcon, getTypeLabel, isClassificationMarkingsField} from '../global_attributes_table';
@@ -539,6 +539,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // successful DELETE/POST so a retry does not repeat a completed step.
     const persistedLinkedFieldsRef = useRef<Partial<Record<ResourceObjectType, PropertyField>>>({});
 
+    // The draft's post limit as it was when Channels was last removed.
+    const postLimitAtChannelRemoveRef = useRef<LimitChoice>('none');
+
     // Required as stored on the channel field, restored when a save is refused.
     const savedChannelRequiredRef = useRef(false);
     const originalNameRef = useRef('');
@@ -967,10 +970,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
         // Removing Channels cleared the post limit, but adding it back before
         // saving keeps the stored channel field, so save would otherwise drop
-        // the stored limit without asking. A type change still strips it.
-        const storedPost = persistedLinkedFieldsRef.current.post;
-        if (type === 'channel' && storedPost && fieldType === 'rank') {
-            setPostRules((prev) => ({...prev, limit: parseValueRules(storedPost).limit}));
+        // the limit without asking. This restores the draft's limit from before
+        // the remove, not the stored one, so an edit made before it survives.
+        // A type change still strips it.
+        if (type === 'channel' && persistedLinkedFieldsRef.current.channel && fieldType === 'rank') {
+            setPostRules((prev) => ({...prev, limit: postLimitAtChannelRemoveRef.current}));
         }
         markDirty();
     }, [appliesTo, markDirty, fieldType]);
@@ -979,8 +983,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         setAppliesTo((prev) => prev.filter((existing) => existing !== type));
 
         // Every post limit compares with the channel field, so it goes with Channels.
-        if (type === 'channel' && postRules.limit !== 'none') {
-            setPostRules({...postRules, limit: 'none'});
+        if (type === 'channel') {
+            postLimitAtChannelRemoveRef.current = postRules.limit;
+            if (postRules.limit !== 'none') {
+                setPostRules({...postRules, limit: 'none'});
+            }
         }
         markDirty();
     }, [markDirty, postRules]);
