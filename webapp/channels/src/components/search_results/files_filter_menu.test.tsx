@@ -19,7 +19,7 @@ function renderMenu(selectedFilter = 'all', onFilter = jest.fn()) {
             onFilter={onFilter}
         />,
     );
-    return {onFilter, trigger: screen.getByRole('button', {name: 'Filter'})};
+    return {onFilter, trigger: screen.getByRole('button', {name: /^Filter/})};
 }
 
 describe('components/search_results/FilesFilterMenu', () => {
@@ -80,6 +80,17 @@ describe('components/search_results/FilesFilterMenu', () => {
 
         expect(trigger).toHaveAttribute('aria-haspopup', 'true');
         expect(Boolean(trigger.querySelector('[class*="icon-button__unread-badge"]'))).toBe(shown);
+    });
+
+    test.each([
+        {selectedFilter: 'all', name: 'Filter'},
+        {selectedFilter: 'images', name: 'Filter: Images'},
+        {selectedFilter: 'video', name: 'Filter: Videos'},
+    ])('names the closed trigger after the selected type: $selectedFilter -> $name', ({selectedFilter, name}) => {
+        const {trigger} = renderMenu(selectedFilter);
+
+        expect(trigger).toHaveAccessibleName(name);
+        expect(trigger).not.toHaveAttribute('aria-pressed');
     });
 
     test('in mobile view, selecting a type with Enter calls onFilter once and closes the menu', async () => {

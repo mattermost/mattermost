@@ -14,6 +14,11 @@ const FilesFilterMenuTrigger = Menu.createMenuIconButtonTrigger({size: 'small'})
 
 const messages = defineMessages({
     filter: {id: 'channel_info_rhs.menu.files.filter', defaultMessage: 'Filter'},
+    activeFilter: {
+        id: 'channel_info_rhs.menu.files.filter.active',
+        defaultMessage: 'Filter: {fileType}',
+        description: 'Screen reader label for the file-type filter button while a file type other than "All file types" is selected; {fileType} is the selected type, such as "Images".',
+    },
     fileMenu: {id: 'channel_info_rhs.menu.files.filter.file_menu', defaultMessage: 'file menu'},
     all: {id: 'channel_info_rhs.menu.files.filter.all_file_types', defaultMessage: 'All file types'},
     documents: {id: 'channel_info_rhs.menu.files.filter.documents', defaultMessage: 'Documents'},
@@ -35,6 +40,8 @@ type Props = {
 export default function FilesFilterMenu(props: Props): JSX.Element {
     const {formatMessage} = useIntl();
     const filterLabel = formatMessage(messages.filter);
+    const activeFilter = filters.find((filter) => filter !== 'all' && filter === props.selectedFilter);
+    const triggerLabel = activeFilter ? formatMessage(messages.activeFilter, {fileType: formatMessage(messages[activeFilter])}) : filterLabel;
 
     return (
         <div className='FilesFilterMenu'>
@@ -42,7 +49,7 @@ export default function FilesFilterMenu(props: Props): JSX.Element {
                 menuButton={{
                     id: 'filesFilterButton',
                     as: FilesFilterMenuTrigger,
-                    'aria-label': filterLabel,
+                    'aria-label': triggerLabel,
                     unreadBadge: props.selectedFilter !== 'all',
                     children: <Icon glyph={<FilterVariantIcon/>}/>,
                 }}
