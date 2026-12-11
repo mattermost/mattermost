@@ -392,12 +392,12 @@ export default function AuthenticationPolicyEditor({
                             defaultMessage='Who this policy applies to'
                         />
                     }
-                    subtitle={
+                    subtitle={isDefaultBuiltIn ? undefined : (
                         <FormattedMessage
                             id='admin.auth_policies.editor.who_subtitle'
                             defaultMessage='Select attributes and values that people must have for this policy.'
                         />
-                    }
+                    )}
                     headerActions={
                         <Button
                             emphasis='tertiary'
@@ -411,7 +411,32 @@ export default function AuthenticationPolicyEditor({
                         </Button>
                     }
                 >
-                    {advancedWho ? (
+                    {isDefaultBuiltIn && (
+                        <div className='AuthConsoleSetting'>
+                            <div className='AuthConsoleSetting__label'>
+                                <FormattedMessage
+                                    id='admin.auth_policies.editor.applies_to_label'
+                                    defaultMessage='Applies to'
+                                />
+                            </div>
+                            <div className='AuthConsoleSetting__control'>
+                                <div data-testid='default-who-everyone-else'>
+                                    <FormattedMessage
+                                        id='admin.auth_policies.editor.everyone_else'
+                                        defaultMessage='Everyone else'
+                                    />
+                                </div>
+                                <p className='AuthConsoleSetting__help'>
+                                    <FormattedMessage
+                                        id='admin.auth_policies.editor.everyone_else_help'
+                                        defaultMessage='Default is always last and applies to anyone not matched by a policy above.'
+                                    />
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+                    {!isDefaultBuiltIn && (advancedWho ? (
                         <>
                             <div className='AuthConsoleSetting'>
                                 <label
@@ -538,7 +563,7 @@ export default function AuthenticationPolicyEditor({
                                 </Button>
                             </div>
                         </>
-                    )}
+                    ))}
 
                     {showSimulation && (
                         <div className='AuthConsoleSetting--compact'>

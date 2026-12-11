@@ -2291,6 +2291,10 @@
     "defaultMessage": "The built-in Default policy allows every sign-in provider enabled on this server.",
     "description": ""
   },
+  "admin.auth_policies.editor.applies_to_label": {
+    "defaultMessage": "Applies to",
+    "description": ""
+  },
   "admin.auth_policies.editor.attr_expr": {
     "defaultMessage": "Attribute expression",
     "description": ""
@@ -2313,6 +2317,14 @@
   },
   "admin.auth_policies.editor.error_title": {
     "defaultMessage": "Could not save policy",
+    "description": ""
+  },
+  "admin.auth_policies.editor.everyone_else": {
+    "defaultMessage": "Everyone else",
+    "description": ""
+  },
+  "admin.auth_policies.editor.everyone_else_help": {
+    "defaultMessage": "Default is always last and applies to anyone not matched by a policy above.",
     "description": ""
   },
   "admin.auth_policies.editor.extra_field_label": {
