@@ -161,8 +161,16 @@ export function SubMenu(props: Props) {
     }
 
     function handleSubMenuKeyDown(event: KeyboardEvent<HTMLUListElement>) {
-        if (isKeyPressed(event, Constants.KeyCodes.UP) || isKeyPressed(event, Constants.KeyCodes.DOWN)) {
-            // Stop the event from propagating upwards since that causes navigation to move by 2 items at a time
+        const isTypeahead = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey;
+        if (
+            isKeyPressed(event, Constants.KeyCodes.UP) ||
+            isKeyPressed(event, Constants.KeyCodes.DOWN) ||
+            isKeyPressed(event, Constants.KeyCodes.HOME) ||
+            isKeyPressed(event, Constants.KeyCodes.END) ||
+            isTypeahead
+        ) {
+            // The submenu renders in a portal, but React still bubbles its keys to the parent menu, which would
+            // move focus too
             event.stopPropagation();
         } else if (isKeyPressed(event, Constants.KeyCodes.ESCAPE) || isKeyPressed(event, Constants.KeyCodes.LEFT)) {
             event.preventDefault();
