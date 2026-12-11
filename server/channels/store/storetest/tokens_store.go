@@ -109,6 +109,7 @@ func testTokensCleanup(t *testing.T, rctx request.CTX, ss store.Store) {
 			return token
 		}
 		expiredPasskey := save(model.TokenTypePasskeyLogin, now-model.PasskeyCeremonyExpiryTime-1000)
+		expiredVerification := save(model.TokenTypePasskeyVerification, now-model.PasskeyCeremonyExpiryTime-1000)
 		freshPasskey := save(model.TokenTypePasskeyLogin, now)
 		otherType := save(model.TokenTypeOAuth, now-6*60*1000)
 
@@ -116,6 +117,8 @@ func testTokensCleanup(t *testing.T, rctx request.CTX, ss store.Store) {
 
 		_, err := ss.Token().GetByToken(expiredPasskey.Token)
 		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+		_, err = ss.Token().GetByToken(expiredVerification.Token)
 		require.ErrorAs(t, err, &nfErr)
 		_, err = ss.Token().GetByToken(freshPasskey.Token)
 		require.NoError(t, err)
