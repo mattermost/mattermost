@@ -32,17 +32,13 @@
 
     .channel-switcher__suggestion-box {
         position: relative;
+        display: flex;
         height: 362px;
+        flex-direction: column;
         padding: 0;
 
-        // Center the empty state in the space below the input.
-        &:has(> .no-results__wrapper) {
-            display: flex;
-            flex-direction: column;
-
-            > :not(.no-results__wrapper) {
-                flex: 0 0 auto;
-            }
+        > :not(.no-results__wrapper) {
+            flex: 0 0 auto;
         }
 
         .input-wrapper {
@@ -52,7 +48,7 @@
 
         .icon-magnify {
             position: absolute;
-            top: 1.1rem;
+            top: calc(1.1rem + 2px);
             left: 4.2rem;
             display: flex;
             width: 2rem;

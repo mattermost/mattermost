@@ -100,6 +100,8 @@ export default class PostMarkdown extends React.PureComponent<Props> {
             return <div>{renderedSystemBotMessage}</div>;
         }
 
+        // Nothing creates system_wrangler posts any more: the server's built-in move-thread feature
+        // that posted them was removed. Servers that enabled it still store them, so keep rendering them.
         if (this.props.post && this.props.post.type === Posts.POST_TYPES.WRANGLER) {
             const renderedWranglerMessage = renderWranglerSystemMessage(this.props.post);
             return <div>{renderedWranglerMessage}</div>;

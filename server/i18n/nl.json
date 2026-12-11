@@ -1309,10 +1309,6 @@
     "translation": "@all-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
   },
   {
-    "id": "api.post.disabled_channel",
-    "translation": "@kanaal-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
-  },
-  {
     "id": "api.post.disabled_here",
     "translation": "@here-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
   },
@@ -15710,10 +15706,6 @@
   {
     "id": "health.rule.log_debug_prod.title",
     "translation": "Logbestand op debug- of traceniveau"
-  },
-  {
-    "id": "health.rule.log_file_off.message",
-    "translation": "`LogSettings.EnableFile` is `false`, dus de server schrijft geen logbestand. Supportpakketten bevatten dan geen serverlogs, ook niet als een externe collector `stdout` of `journald` opvangt, en het oplossen van problemen met Mattermost Support duurt langer."
   },
   {
     "id": "health.rule.log_file_off.remediation",

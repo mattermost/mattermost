@@ -15725,10 +15725,6 @@
     "translation": "Registo em ficheiro ao nível debug ou trace"
   },
   {
-    "id": "health.rule.log_file_off.message",
-    "translation": "`LogSettings.EnableFile` é `false`, pelo que o servidor não escreve nenhum ficheiro de registo. Os Support Packets deixam então de conter registos do servidor, mesmo que um coletor externo capture `stdout` ou `journald`, e a resolução de problemas com o Suporte do Mattermost demora mais tempo."
-  },
-  {
     "id": "health.rule.log_file_off.remediation",
     "translation": "Defina `LogSettings.EnableFile` como `true`. Isto funciona em conjunto com o registo na consola, pelo que um coletor de registos existente continua a funcionar."
   },

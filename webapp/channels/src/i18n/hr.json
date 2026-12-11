@@ -997,7 +997,6 @@
   "admin.customization.enableEmojiPickerTitle": "Omogući birač emojija:",
   "admin.customization.enableGifPickerDesc": "Dopušta korisnicima odabir GIF-ova iz birača emojija.",
   "admin.customization.enableGifPickerTitle": "Omogući birač GIF-ova:",
-  "admin.customization.enableInlineLatexDesc": "Omogući prikaz Latex koda unutar teksta. Ako je isključeno, Latex se može prikazati samo u bloku koda pomoću isticanja sintakse. Pojedinosti o oblikovanju teksta potraži u našoj <link>dokumentaciji</link>.",
   "admin.customization.enableInlineLatexTitle": "Omogući prikaz Latexa unutar teksta:",
   "admin.customization.enableLatexDesc": "Omogući prikaz Latexa u blokovima koda. Ako je isključeno, Latex kod će se samo istaknuti.\n\nUključivanje Latexa ne preporučuje se u okruženjima u kojima nisu svi korisnici pouzdani.",
   "admin.customization.enableLatexTitle": "Omogući prikaz Latexa:",

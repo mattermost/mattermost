@@ -32,15 +32,15 @@ func (a *App) EnsureBot(rctx request.CTX, pluginID string, bot *model.Bot) (stri
 		return "", errors.New("passed a bot with no username")
 	}
 
-	botIDBytes, appErr := a.GetPluginKey(pluginID, botUserKey)
-	if appErr != nil {
-		return "", appErr
+	botIDBytes, err := a.GetPluginKey(pluginID, botUserKey)
+	if err != nil {
+		return "", err
 	}
 
 	// If the bot has already been created, check whether it still exists and use it
 	if botIDBytes != nil {
 		botID := string(botIDBytes)
-		if _, appErr = a.GetBot(rctx, botID, true); appErr != nil {
+		if _, appErr := a.GetBot(rctx, botID, true); appErr != nil {
 			rctx.Logger().Debug("Unable to get bot.", mlog.String("bot_id", botID), mlog.Err(appErr))
 		} else {
 			// ensure existing bot is synced with what is being created
@@ -79,12 +79,12 @@ func (a *App) EnsureBot(rctx request.CTX, pluginID string, bot *model.Bot) (stri
 		return "", fmt.Errorf("username %q is already taken by a non-bot user", bot.Username)
 	}
 
-	createdBot, err := a.CreateBot(rctx, bot)
-	if err != nil {
-		return "", fmt.Errorf("failed to create bot: %w", err)
+	createdBot, appErr := a.CreateBot(rctx, bot)
+	if appErr != nil {
+		return "", fmt.Errorf("failed to create bot: %w", appErr)
 	}
 
-	if appErr := a.SetPluginKey(pluginID, botUserKey, []byte(createdBot.UserId)); appErr != nil {
+	if appErr = a.SetPluginKey(pluginID, botUserKey, []byte(createdBot.UserId)); appErr != nil {
 		return "", fmt.Errorf("failed to set plugin key: %w", appErr)
 	}
 
