@@ -5072,7 +5072,7 @@ func TestHookDraftWillBeUpserted(t *testing.T) {
 		assert.Contains(t, appErr.Id, "rejected_by_plugin")
 
 		drafts, getErr := th.App.GetDraftsForUser(th.Context, th.BasicUser.Id, th.BasicTeam.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		assert.Empty(t, drafts)
 	})
 
