@@ -43,7 +43,7 @@ import './lib/select_project.mjs';
 
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, parseCatalog, PROJECT, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
+import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, NOT_CATALOGS, parseCatalog, PROJECT, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
 import {readGlossary, readStyle} from './lib/glossary.mjs';
 import {computePlan} from './lib/plan.mjs';
 import {changedFiles, commitTree, commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
@@ -125,7 +125,7 @@ if (baselineMoved) {
 // Outside a translation run: no change to a non-English catalog or the baseline.
 const isLocaleCatalog = (file) => Object.values(SURFACES).some(({dir}) => {
     const name = file.slice(dir.length + 1);
-    return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && name !== SOURCE;
+    return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && !NOT_CATALOGS.has(name);
 });
 if (!translationRun) {
     for (const file of changedFiles(root, base).filter((f) => isLocaleCatalog(f) || f === BASELINE)) {

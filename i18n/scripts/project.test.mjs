@@ -177,6 +177,27 @@ describe('a project other than the monorepo', () => {
         fs.rmSync(dir, {recursive: true, force: true});
     });
 
+    test('outside a translation run, holds back the catalogs beside the config but not the config', () => {
+        const own = makeRepo();
+        const config = {upstream: 'origin/main', surfaces: {app: {dir: 'i18n', format: 'icu'}}, checks: []};
+        writeConfig(own.root, config);
+        own.write('i18n/en.json', source({Ab12Cd: ['Join call', 'Button in the call banner that joins the call in progress']}));
+        own.write('i18n/de.json', json({Ab12Cd: 'Anruf beitreten'}));
+        const start = own.commit('project');
+
+        writeConfig(own.root, {...config, checks: [{name: 'catalogs', command: ['true']}]});
+        const ok = own.run('check_changes.mjs', '--base', start);
+        assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+
+        own.write('i18n/de.json', json({Ab12Cd: 'Dem Anruf beitreten'}));
+        const held = own.run('check_changes.mjs', '--base', start);
+        assert.notEqual(held.status, 0);
+        assert.match(held.stdout + held.stderr, /i18n\/de\.json: changed outside a translation run/);
+        assert.doesNotMatch(held.stdout + held.stderr, /config\.json/);
+
+        fs.rmSync(own.root, {recursive: true, force: true});
+    });
+
     test('check_glossary holds the project to the monorepo\'s locales, and its terms apart from the core\'s', () => {
         repo.write('i18n/glossary/en.json', json({
             'noise suppression': {definition: 'Filtering background noise from the microphone during a call.', partOfSpeech: 'noun', doNotTranslate: false},

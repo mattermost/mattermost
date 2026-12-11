@@ -114,7 +114,7 @@ export const formatOf = (surface) => SURFACES[surface]?.format;
 
 // Files beside the catalogs that are not catalogs, for a project whose catalogs
 // live in i18n/ itself.
-const NOT_CATALOGS = new Set([SOURCE, 'config.json', 'baseline.json', 'style.json']);
+export const NOT_CATALOGS = new Set([SOURCE, 'config.json', 'baseline.json', 'style.json']);
 
 const localeOf = (surface, file) => {
     const name = file.slice(0, -'.json'.length);
