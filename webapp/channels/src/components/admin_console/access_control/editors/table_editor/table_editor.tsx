@@ -21,7 +21,7 @@ import ValueSelectorMenu from './value_selector_menu';
 import CELHelpModal from '../../modals/cel_help/cel_help_modal';
 import type {Party, TargetParty} from '../recipient';
 import {operatorSupportsPersonTarget, parsePersonPath, personPathFor, personTargetReasonMessages, personTargetUnavailableReason, recipientChannelMixMessages, recipientFields} from '../recipient';
-import {AddAttributeButton, TestButton, TestResults, HelpText, OPERATOR_CONFIG, OPERATOR_LABELS, OperatorLabel, isMultiValueOperator, isMultiselectOperator, isGraphOperator, isRankOperator, isNativeMethodOperator, isFieldAdvertisedOperator, operatorSupportsChannelTarget, celPathFor, excludeHiddenNativeFields, isNativeField, isNativeBooleanField, hasControlledAttributeValues, allowedOperatorLabelsForField, defaultOperatorForField, isValidYoungerThanDaysValue, valuePlaceholderForOperator, RESOURCE_ATTRIBUTES_PREFIX, VISUAL_AST_ATTRIBUTE_VALUE_TYPE, SESSION_ATTRIBUTE_CEL_PREFIX, USER_ATTRIBUTE_CEL_PREFIX} from '../shared';
+import {AddAttributeButton, TestButton, TestResults, HelpText, OPERATOR_CONFIG, OPERATOR_LABELS, OperatorLabel, isMultiValueOperator, isMultiselectOperator, isGraphOperator, isRankOperator, isNativeMethodOperator, isFieldAdvertisedOperator, graphOptionOwner, operatorSupportsChannelTarget, celPathFor, excludeHiddenNativeFields, isNativeField, isNativeBooleanField, hasControlledAttributeValues, allowedOperatorLabelsForField, defaultOperatorForField, isValidYoungerThanDaysValue, valuePlaceholderForOperator, RESOURCE_ATTRIBUTES_PREFIX, VISUAL_AST_ATTRIBUTE_VALUE_TYPE, SESSION_ATTRIBUTE_CEL_PREFIX, USER_ATTRIBUTE_CEL_PREFIX} from '../shared';
 
 import './table_editor.scss';
 
@@ -57,6 +57,9 @@ export function rowToCEL(row: TableRow): string {
         if (row.operator === OperatorLabel.HAS_ANY_OF || row.operator === OperatorLabel.HAS_ALL_OF) {
             const fn = row.operator === OperatorLabel.HAS_ALL_OF ? 'hasAllOf' : 'hasAnyOf';
             return `${attributeExpr}.${fn}(${targetExpr})`;
+        }
+        if (isGraphOperator(row.operator)) {
+            return `${attributeExpr}.${row.operator}(${targetExpr})`;
         }
         const personConfig = OPERATOR_CONFIG[row.operator];
         if (personConfig?.type === 'comparison') {
@@ -298,14 +301,6 @@ export const isOperatorValidForType = (op: string, type?: string): boolean => {
     }
     return !isMultiselectOperator(op) && !isRankOperator(op) && !isNativeMethodOperator(op) && !isGraphOperator(op) && !isFieldAdvertisedOperator(op);
 };
-
-// The field whose options a graph attribute draws on: the template it links to,
-// or itself when it is the source. Two graph attributes can be compared exactly
-// when these match, which also admits the pair where the channel attribute links
-// directly to the user attribute. That is looser than the shared-template rule
-// the other option-based types use, and it is the rule the server applies when
-// the rule is saved.
-const graphOptionOwner = (field: UserPropertyField): string => field.linked_field_id || field.id;
 
 // Parses a CEL (Common Expression Language) string into a structured array of TableRow objects.
 // This allows the expression to be displayed and edited in a user-friendly table format.
