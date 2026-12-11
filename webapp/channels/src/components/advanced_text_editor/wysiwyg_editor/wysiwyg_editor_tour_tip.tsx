@@ -19,6 +19,11 @@ import './wysiwyg_editor_tour_tip.scss';
 
 export const WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE = 'wysiwyg_editor_tour_tip';
 
+export function hasSeenWysiwygEditorTourTip(state: GlobalState): boolean {
+    const currentUserId = getCurrentUserId(state);
+    return getInt(state, WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, currentUserId, 0) === 1;
+}
+
 type Props = {
     anchorId: string;
 };
@@ -26,7 +31,7 @@ type Props = {
 const WysiwygEditorTourTip = ({anchorId}: Props) => {
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
-    const hasSeenTip = useSelector((state: GlobalState) => getInt(state, WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, currentUserId, 0) === 1);
+    const hasSeenTip = useSelector(hasSeenWysiwygEditorTourTip);
     const [showTourTip, setShowTourTip] = useState(false);
     const overlayPunchOut = useMeasurePunchouts([anchorId], [anchorId]);
 

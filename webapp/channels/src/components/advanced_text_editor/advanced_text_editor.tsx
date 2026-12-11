@@ -34,7 +34,7 @@ import PostBoxIndicator from 'components/advanced_text_editor/post_box_indicator
 import {applyWysiwygFormatting} from 'components/advanced_text_editor/wysiwyg_editor/apply_wysiwyg_formatting';
 import WysiwygEditor from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
 import type {WysiwygEditorHandle} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
-import WysiwygEditorTourTip from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor_tour_tip';
+import WysiwygEditorTourTip, {hasSeenWysiwygEditorTourTip} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor_tour_tip';
 import AutoHeightSwitcher from 'components/common/auto_height_switcher';
 import {useChannelManagementAccess} from 'components/common/hooks/useChannelManagementAccess';
 import {useChannelWriteAccess} from 'components/common/hooks/useChannelWriteAccess';
@@ -308,6 +308,7 @@ const AdvancedTextEditor = ({
         return enableTutorial && (tutorialStep === tourStep);
     });
     const hasSeenComposerPlusTour = useSelector(hasSeenComposerPlusTourTip);
+    const hasSeenWysiwygTour = useSelector(hasSeenWysiwygEditorTourTip);
     const dismissComposerPlusTour = useCallback(() => {
         dispatch(savePreferences(currentUserId, [{
             user_id: currentUserId,
@@ -633,6 +634,12 @@ const AdvancedTextEditor = ({
         defaultMessage: 'Messages with attributes can’t be burn-on-read',
         description: 'Tooltip on the disabled burn-on-read button in the message composer while attributes are attached to the message being written.',
     }) : undefined;
+
+    // Composer tips run one at a time: plus → rich-text (when applicable) → burn-on-read.
+    // Preview only hides the rich-text tip; it stays "pending" so burn does not sneak in.
+    const wysiwygTourPending = !agentMode && showPlus && hasSeenComposerPlusTour && !hasSeenWysiwygTour && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
+    const showBurnOnReadTour = !agentMode && hasSeenComposerPlusTour && !wysiwygTourPending;
+
     const {
         labels: burnOnReadLabels,
         additionalControl: burnOnReadAdditionalControl,
@@ -640,7 +647,7 @@ const AdvancedTextEditor = ({
         hasBurnOnReadSet,
         handleBurnOnReadApply,
         isBurnOnReadSendable: burnOnReadSendable,
-    } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, burnOnReadBlockedReason, !agentMode && hasSeenComposerPlusTour);
+    } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, burnOnReadBlockedReason, showBurnOnReadTour);
     const visiblePriorityLabels = agentMode ? undefined : priorityLabels;
     const visibleBurnOnReadLabels = burnOnReadLabels;
     const addAttributesBlockedReason = !agentMode && hasBurnOnReadSet ? formatMessage({
@@ -1250,7 +1257,7 @@ const AdvancedTextEditor = ({
     // sits over the + button, invisible, so the picker's menu opens from there.
     const showAttributes = !agentMode && postAttributesEnabled && !isInEditMode && composerAttributes.addable.length > 0;
     const showComposerPlusTour = !agentMode && showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
-    const showWysiwygTourTip = !agentMode && showPlus && hasSeenComposerPlusTour && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip && !showPreview;
+    const showWysiwygTourTip = wysiwygTourPending && !showPreview;
 
     // AgentComposerMenu is memoised. Keep object props stable across keystrokes.
     const handleBurnOnReadApplyRef = useRef(handleBurnOnReadApply);
