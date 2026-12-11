@@ -2735,12 +2735,46 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(burnControl).toBeInTheDocument();
             expect(within(burnControl as HTMLElement).getByTestId('pulsating_dot')).toBeInTheDocument();
 
-            // Plus remains in the eligible path, so burn keeps series chrome (Previous back to plus).
+            // Only burn remains unseen — standalone CTAs, not series chrome.
             await userEvent.click(within(burnControl as HTMLElement).getByTestId('pulsating_dot'));
             expect(await screen.findByText('Burn-on-read messages')).toBeInTheDocument();
-            expect(document.getElementById('tipNextButton')).toHaveTextContent('Done');
-            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(2);
-            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
+        });
+
+        it('keeps Try it out when rich-text is the only remaining tip', async () => {
+            const seenPlusNoBurn = mergeObjects(chromeState, {
+                entities: {
+                    general: {
+                        config: {
+                            EnableBurnOnRead: 'false',
+                        },
+                    },
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlusNoBurn,
+            );
+
+            const wysiwygTour = screen.getByTestId('wysiwyg-editor-tour');
+            await userEvent.click(within(wysiwygTour).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Not now');
         });
 
         it('holds the burn-on-read tour while the Send Message onboarding tip is active', () => {
