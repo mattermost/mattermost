@@ -2706,6 +2706,11 @@
     "description": "API error returned when a request body exceeds the server's maximum allowed size."
   },
   {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "This request is outside the scope of the session.",
+    "description": "API error returned when a scoped (read-only, plugin-issued) session calls an endpoint or reads data that its scope does not cover. Distinct from a missing-permission error so callers can tell the two apart."
+  },
+  {
     "id": "api.context.server_busy.app_error",
     "translation": "Server is busy, non-critical services are temporarily unavailable.",
     "description": "API error returned while the server is in high-load ('server busy') mode and rejecting non-critical requests."
@@ -3844,6 +3849,11 @@
     "description": "API error shown to a system admin when downloading a plugin from a URL or the Marketplace fails."
   },
   {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Plugin bundle is too large. Plugins installed from a URL are limited to 1 GB, or to Maximum File Size when that is set higher.",
+    "description": "API error shown to a system admin when a plugin bundle downloaded from a URL exceeds the plugin size limit, which is 1 GB or the System Console 'Maximum File Size' setting, whichever is larger."
+  },
+  {
     "id": "api.plugin.public_key.no_file.app_error",
     "translation": "Exactly one plugin public key file must be uploaded in the public_key field.",
     "description": "Error returned by the local-mode API when a plugin-signing public key upload is missing its file; 'public_key' is the literal form field name and must not be translated."
@@ -4118,16 +4128,6 @@
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Channel not found",
     "description": "API error in an admin reporting endpoint when the channel whose posts were requested does not exist."
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Thread moving is disabled",
-    "description": "API error when a user tries to move a message thread to another channel while the Move Thread feature is disabled."
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "You do not have permission to move this thread.",
-    "description": "API error when a user lacks permission to move a message thread to another channel."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -11353,36 +11353,6 @@
     "description": "Internal error when serializing a post to JSON fails; developer/log-facing."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "This thread was moved from another channel",
-    "description": "System message shown in the destination channel atop a thread that was moved there using the move-thread feature."
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "A thread with {{.NumMessages}} messages has been moved: {{.Link}}\n",
-    "description": "System message posted in the original channel after a thread is moved; {{.NumMessages}} is the message count and {{.Link}} a permalink to the new location; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "A message has been moved: {{.Link}}\n",
-    "description": "System message posted in the original channel after a single message is moved; {{.Link}} is a permalink to its new location; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "A thread with {{.NumMessages}} messages has been moved to a Direct/Group Message\n",
-    "description": "System message posted in the original channel after a thread is moved into a Direct/Group Message; {{.NumMessages}} is the message count; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "A message has been moved to a Direct/Group Message\n",
-    "description": "System message posted in the original channel after a single message is moved into a Direct/Group Message; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Unable to remove thread",
-    "description": "Error shown when the move-thread operation fails while removing the thread from its original channel."
-  },
-  {
     "id": "app.post.overwrite.app_error",
     "translation": "Unable to overwrite the Post.",
     "description": "API error shown when overwriting an existing post ('Post' = chat message) in the database fails."
@@ -12878,6 +12848,36 @@
     "description": "Internal error when counting user sessions fails; used by System Console analytics and session expiry notifications."
   },
   {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Scoped sessions can only be created with CreateScopedSession.",
+    "description": "Error returned when a plugin or internal caller tries to create a regular session that carries a scope property."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Scoped session channels must exist and cannot be direct or group messages.",
+    "description": "Error returned when a plugin requests a scoped session listing a channel that does not exist or is a direct or group message."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Scoped sessions must expire in the future and within 24 hours of being created.",
+    "description": "Error returned when a plugin requests or extends a scoped session with an expiry in the past or more than 24 hours after the session was created."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "A scope is required to create a scoped session.",
+    "description": "Error returned when a plugin calls CreateScopedSession without a scope."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Scoped session teams must exist.",
+    "description": "Error returned when a plugin requests a scoped session granting the public channels of a team that does not exist."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Scoped sessions can only be created for active local users.",
+    "description": "Error returned when a plugin requests a scoped session for a deactivated or remote (shared channel) user."
+  },
+  {
     "id": "app.session.extend_session_expiry.app_error",
     "translation": "Unable to extend session length",
     "description": "Internal error from the plugin API when extending a login session's expiry time fails."
@@ -12926,6 +12926,11 @@
     "id": "app.session.revoke_other_sessions.empty_voip_device_id.app_error",
     "translation": "VoIP device id cannot be empty.",
     "description": "API validation error when a mobile request omits the VoIP device ID; 'VoIP' is the iOS voice-call push token type."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Unable to revoke {{.Count}} scoped sessions.",
+    "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Count is how many failed."
   },
   {
     "id": "app.session.save.app_error",
@@ -18570,11 +18575,6 @@
     "description": "Configuration validation error shown to a system admin when the retired AppsEnabled feature flag is still switched on. \"AppsEnabled\" is a literal flag name and must stay in English."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "The MoveThreadsEnabled feature flag is no longer supported and must be disabled.",
-    "description": "Configuration validation error shown to a system admin when the retired MoveThreadsEnabled feature flag is still switched on. \"MoveThreadsEnabled\" is a literal flag name and must stay in English."
-  },
-  {
     "id": "model.config.is_valid.file_driver.app_error",
     "translation": "Invalid driver name for file settings. Must be 'local', 'amazons3', or 'azureblob'.",
     "description": "Config validation error shown to system admins; 'local', 'amazons3', and 'azureblob' are literal file storage driver option values and must not be translated."
@@ -18918,11 +18918,6 @@
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Invalid Offline Persistence Timer value. Must be between {{.Min}} and {{.Max}} hours.",
     "description": "Config validation error shown to system admins configuring mobile ephemeral mode; {{.Min}} and {{.Max}} are the allowed range bounds for the offline persistence timer, in hours."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Invalid domain for move thread settings",
-    "description": "Config validation error shown to system admins for the 'move thread' feature settings when an entry in the allowed domains list is not a valid domain."
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -20363,6 +20358,31 @@
     "id": "model.session.is_valid.user_id.app_error",
     "translation": "Invalid UserId field for session.",
     "description": "API error when a login session record's UserId field is malformed; 'UserId' is the field name and can stay untranslated."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Session scope channel IDs must be valid, at most {{.Max}}.",
+    "description": "Validation error when a plugin asks for a scoped session with an invalid channel ID or too many channels. {{.Max}} is the maximum number of channels."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Session scope must name the plugin that created it.",
+    "description": "Validation error when a scoped session has no creating plugin ID."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Session scope on-behalf-of user ID is invalid.",
+    "description": "Validation error when the user ID recorded for audit on a scoped session is not a valid ID."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Session scope permissions must be a non-empty list of read permissions.",
+    "description": "Validation error when a plugin asks for a scoped session whose permission list is empty or includes a permission other than the allowed read permissions."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Session scope team IDs must be valid, at most {{.Max}}.",
+    "description": "Validation error when a plugin asks for a scoped session with an invalid team ID or too many teams in public_channel_team_ids. {{.Max}} is the maximum number of teams."
   },
   {
     "id": "model.team.is_valid.characters.app_error",

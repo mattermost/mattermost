@@ -406,7 +406,7 @@ func TestCreateUser(t *testing.T) {
 
 		id := model.NewId()
 		user := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      *group.Name,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -453,7 +453,7 @@ func TestCreateUser(t *testing.T) {
 
 				id := model.NewId()
 				user := &model.User{
-					Email:         "success+" + id + "@simulator.amazonses.com",
+					Email:         model.NewTestEmail(),
 					Username:      username,
 					Nickname:      "nn_" + id,
 					Password:      model.NewTestPassword(),
@@ -510,7 +510,7 @@ func TestCreateUser(t *testing.T) {
 		defer tearDown()
 
 		user := &model.User{
-			Email:       model.NewId() + "success+test@example.com",
+			Email:       model.NewTestEmail(),
 			Nickname:    "Darth Vader",
 			Username:    "vader" + model.NewId(),
 			Password:    model.NewTestPassword(),
@@ -825,7 +825,7 @@ func TestUpdateUserEmail(t *testing.T) {
 		})
 
 		currentEmail := user.Email
-		newEmail := th.MakeEmail()
+		newEmail := model.NewTestEmail()
 
 		user.Email = newEmail
 		user2, appErr := th.App.UpdateUser(th.Context, user, false)
@@ -853,7 +853,7 @@ func TestUpdateUserEmail(t *testing.T) {
 		_, nErr := th.App.Srv().Store().User().Save(th.Context, &botuser)
 		assert.NoError(t, nErr)
 
-		newBotEmail := th.MakeEmail()
+		newBotEmail := model.NewTestEmail()
 		botuser.Email = newBotEmail
 		botuser2, appErr := th.App.UpdateUser(th.Context, &botuser, false)
 		assert.Nil(t, appErr)
@@ -880,7 +880,7 @@ func TestUpdateUserEmail(t *testing.T) {
 			*cfg.EmailSettings.RequireEmailVerification = false
 		})
 
-		newEmail := th.MakeEmail()
+		newEmail := model.NewTestEmail()
 
 		user.Email = newEmail
 		user2, err := th.App.UpdateUser(th.Context, user, false)
@@ -896,7 +896,7 @@ func TestUpdateUserEmail(t *testing.T) {
 		_, nErr := th.App.Srv().Store().User().Save(th.Context, &botuser)
 		assert.NoError(t, nErr)
 
-		newBotEmail := th.MakeEmail()
+		newBotEmail := model.NewTestEmail()
 		botuser.Email = newBotEmail
 		botuser2, err := th.App.UpdateUser(th.Context, &botuser, false)
 		assert.Nil(t, err)
@@ -927,7 +927,7 @@ func TestUpdateUserEmail(t *testing.T) {
 
 		// we update the email a first time and update. The first
 		// token is sent with the email
-		user.Email = th.MakeEmail()
+		user.Email = model.NewTestEmail()
 		_, appErr := th.App.UpdateUser(th.Context, user, true)
 		require.Nil(t, appErr)
 
@@ -943,7 +943,7 @@ func TestUpdateUserEmail(t *testing.T) {
 		// without using the first token, we update the email a second
 		// time and another token gets sent. The first one should not
 		// work anymore and the second should work properly
-		user.Email = th.MakeEmail()
+		user.Email = model.NewTestEmail()
 		_, appErr = th.App.UpdateUser(th.Context, user, true)
 		require.Nil(t, appErr)
 
@@ -1013,7 +1013,7 @@ func TestGetUsersByStatus(t *testing.T) {
 		id := model.NewId()
 
 		user, err := th.App.CreateUser(th.Context, &model.User{
-			Email:    "success+" + id + "@simulator.amazonses.com",
+			Email:    model.NewTestEmail(),
 			Username: "un_" + username + "_" + id,
 			Nickname: "nn_" + id,
 			Password: model.NewTestPassword(),
@@ -1248,7 +1248,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 
 	t.Run("should create a user", func(t *testing.T) {
 		u, err := th.App.CreateUserWithInviteId(th.Context, &user, th.BasicTeam.InviteId, "")
@@ -1279,7 +1279,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 
 	t.Run("invalid token", func(t *testing.T) {
 		_, err := th.App.CreateUserWithToken(th.Context, &user, &model.Token{Token: "123"})
@@ -2338,7 +2338,7 @@ func TestPasswordRecovery(t *testing.T) {
 			*c.EmailSettings.RequireEmailVerification = false
 		})
 
-		th.BasicUser.Email = th.MakeEmail()
+		th.BasicUser.Email = model.NewTestEmail()
 		_, err = th.App.UpdateUser(th.Context, th.BasicUser, false)
 		assert.Nil(t, err)
 

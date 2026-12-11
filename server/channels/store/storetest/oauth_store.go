@@ -191,6 +191,15 @@ func testOAuthUpdateAccessData(t *testing.T, rctx request.CTX, ss store.Store) {
 	ra1, err := ss.OAuth().UpdateAccessData(&a1)
 	require.NoError(t, err)
 	require.NotEqual(t, ra1.RefreshToken, refreshToken, "refresh tokens didn't match")
+
+	t.Run("no access data for the client and user", func(t *testing.T) {
+		missing := a1
+		missing.ClientId = model.NewId()
+		missing.UserId = model.NewId()
+		_, err := ss.OAuth().UpdateAccessData(&missing)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+	})
 }
 
 func testOAuthStoreGetAccessData(t *testing.T, rctx request.CTX, ss store.Store) {
