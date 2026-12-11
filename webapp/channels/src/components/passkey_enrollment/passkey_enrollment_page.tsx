@@ -148,7 +148,9 @@ export default function PasskeyEnrollmentPage() {
     const [done, setDone] = useState<'added' | 'confirmed' | null>(null);
 
     const [userId] = useState(useSelector(getCurrentUserId));
-    const afterLogin = !ticket && Boolean(userId);
+
+    // An empty ticket (#ticket=) is a broken app link, not a visit after login.
+    const afterLogin = ticket === null && Boolean(userId);
     const [loginKey] = useState(() => Client4.getCSRFFromCookie());
 
     // Same rule as the login page: only a path on this site.

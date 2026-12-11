@@ -616,6 +616,16 @@ describe('PasskeyEnrollmentPage', () => {
             expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });
 
+        test('an empty ticket is an incomplete link, not a visit after login', async () => {
+            renderAfterLogin('/login/passkey/enroll#ticket=');
+
+            expect(await screen.findByText(INCOMPLETE)).toBeInTheDocument();
+            expect(await cantAddHeading()).toBeInTheDocument();
+            expect(addButton()).not.toBeInTheDocument();
+            expect(skipButton()).not.toBeInTheDocument();
+            expect(sessions).not.toHaveBeenCalled();
+        });
+
         test('a failed session lookup still shows the page', async () => {
             sessions.mockRejectedValue(new Error('offline'));
             const {history} = renderAfterLogin();
