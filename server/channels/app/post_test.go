@@ -1428,6 +1428,14 @@ func TestCreatePost(t *testing.T) {
 		mainHelper.Parallel(t)
 		th := Setup(t).InitBasic(t)
 
+		// The 1000 goroutines below would otherwise each grab their own connection (up to the
+		// pool cap of 100) and exhaust Postgres' max_connections, which is shared with every
+		// other test running in parallel.
+		masterDB := th.SQLStore.GetInternalMasterDB()
+		originalMaxOpenConns := masterDB.Stats().MaxOpenConnections
+		masterDB.SetMaxOpenConns(10)
+		t.Cleanup(func() { masterDB.SetMaxOpenConns(originalMaxOpenConns) })
+
 		channelForPreview := th.CreateChannel(t, th.BasicTeam)
 
 		for range 20 {
