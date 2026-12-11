@@ -290,7 +290,13 @@ export const TourTip = ({
                         undefined,
                 }}
             >
-                <PulsatingDot/>
+                <PulsatingDot
+                    onClick={(e) => {
+                        // Prefer the padded hit target; don't also fire the wrapper's onClick.
+                        e.stopPropagation();
+                        handleOpen?.(e);
+                    }}
+                />
             </div>
             <TourTipBackdrop
                 show={isMounted}
