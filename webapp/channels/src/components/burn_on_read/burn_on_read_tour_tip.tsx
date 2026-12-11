@@ -108,31 +108,39 @@ const BurnOnReadTourTip = ({onTryItOut, series}: Props) => {
         </>
     );
 
-    const tryItOutBtn = (
-        <FormattedMessage
-            id='burn_on_read.tour_tip.try_it_out'
-            defaultMessage='Try it out'
-        />
-    );
-
     let prevBtn: React.JSX.Element = (
         <FormattedMessage
             id='burn_on_read.tour_tip.dismiss'
             defaultMessage='Dismiss'
         />
     );
+    let nextBtn: React.JSX.Element = (
+        <FormattedMessage
+            id='burn_on_read.tour_tip.try_it_out'
+            defaultMessage='Try it out'
+        />
+    );
     let prevLeadingGlyph: React.ReactNode;
     let handlePrevious = handleDismiss;
+    let handleNext = handleTryItOut;
 
     if (!singleTip) {
+        // Series last tip finishes the tour; Try it out is only for standalone tips.
         prevBtn = (
             <FormattedMessage
                 id='generic.previous'
                 defaultMessage='Previous'
             />
         );
+        nextBtn = (
+            <FormattedMessage
+                id='tutorial_tip.done'
+                defaultMessage='Done'
+            />
+        );
         prevLeadingGlyph = <ChevronLeftIcon/>;
         handlePrevious = series?.onPrevious ?? handleDismiss;
+        handleNext = handleDismiss;
     }
 
     return (
@@ -154,11 +162,11 @@ const BurnOnReadTourTip = ({onTryItOut, series}: Props) => {
             handleOpen={handleOpen}
             handleDismiss={handleDismiss}
             handlePrevious={handlePrevious}
-            handleNext={handleTryItOut}
+            handleNext={handleNext}
             handleJump={series?.onJump}
             prevBtn={prevBtn}
             prevLeadingGlyph={prevLeadingGlyph}
-            nextBtn={tryItOutBtn}
+            nextBtn={nextBtn}
             width={352}
             tippyBlueStyle={true}
             hideBackdrop={true}

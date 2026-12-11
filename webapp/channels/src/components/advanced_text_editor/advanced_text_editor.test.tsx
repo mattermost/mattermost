@@ -2738,7 +2738,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             // Plus remains in the eligible path, so burn keeps series chrome (Previous back to plus).
             await userEvent.click(within(burnControl as HTMLElement).getByTestId('pulsating_dot'));
             expect(await screen.findByText('Burn-on-read messages')).toBeInTheDocument();
-            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Done');
             expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(2);
             expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
         });
@@ -2778,7 +2778,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             await userEvent.click(document.getElementById('tipNextButton')!);
 
             expect(await screen.findByText('Burn-on-read messages')).toBeInTheDocument();
-            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Done');
             expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(3);
             expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
 
