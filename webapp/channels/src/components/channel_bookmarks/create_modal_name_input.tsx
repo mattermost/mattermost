@@ -144,7 +144,7 @@ const CreateModalNameInput = ({
                     useLegend={false}
                 />
                 <Clear
-                    visible={Boolean(emoji)}
+                    $visible={Boolean(emoji)}
                     tabIndex={0}
                     onClick={handleEmojiClear}
                     onKeyDown={handleEmojiResetKeyDown}
@@ -159,9 +159,9 @@ const CreateModalNameInput = ({
     );
 };
 
-const Clear = styled.a<{visible: boolean}>`
+const Clear = styled.a<{$visible: boolean}>`
     font-size: 12px;
-    visibility: ${({visible}) => (visible ? 'visible' : 'hidden')};
+    visibility: ${({$visible}) => ($visible ? 'visible' : 'hidden')};
 `;
 
 const NameWrapper = styled.div`

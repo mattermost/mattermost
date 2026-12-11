@@ -36,7 +36,7 @@ import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
 import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
-import {MenuContext, useMenuContextValue} from './menu_context';
+import {InsideMenuListContext, MenuContext, useMenuContextValue} from './menu_context';
 
 import './menu.scss';
 
@@ -247,6 +247,44 @@ interface Props {
  *  <Menu.Separator/>
  * </Menu.Item>
  */
+function getCompassItems(list: HTMLElement) {
+    return Array.from(list.querySelectorAll<HTMLElement>('[role^="menuitem"]')).filter((item) => (
+        item.closest('[role="menu"]') === list && !item.matches(':disabled, [aria-disabled="true"]')
+    ));
+}
+
+// Moves focus between Compass menu items for the arrow keys, Home, End and a typed first letter, as MUI's
+// MenuList does for its own MenuItems. Returns whether it moved focus.
+function moveCompassFocus(list: HTMLElement, event: KeyboardEvent) {
+    const items = getCompassItems(list);
+    const current = items.indexOf(document.activeElement as HTMLElement);
+
+    let next: HTMLElement | undefined;
+    switch (event.key) {
+    case 'ArrowDown':
+        next = items[(current + 1) % items.length];
+        break;
+    case 'ArrowUp':
+        next = items[current <= 0 ? items.length - 1 : current - 1];
+        break;
+    case 'Home':
+        next = items[0];
+        break;
+    case 'End':
+        next = items[items.length - 1];
+        break;
+    default:
+        if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            const letter = event.key.toLowerCase();
+            const fromCurrent = [...items.slice(current + 1), ...items.slice(0, current + 1)];
+            next = fromCurrent.find((item) => item.textContent?.trim().toLowerCase().startsWith(letter));
+        }
+    }
+
+    next?.focus();
+    return Boolean(next);
+}
+
 export function Menu(props: Props) {
     const {closeMenuOnTab = true} = props;
     const theme = useSelector(getTheme);
@@ -277,6 +315,19 @@ export function Menu(props: Props) {
     // State (not ref) so MUI's anchorEl reacts when the button mounts.
     const [menuButton, setMenuButton] = useState<HTMLElement | null>(null);
     const mobileModalOpenedRef = useRef(false);
+
+    // MUI's MenuList focuses only its own MenuItems, and Compass menu items are native buttons.
+    const [compassList, setCompassList] = useState<HTMLElement | null>(null);
+    const autoFocusItem = props.menu.autoFocusItem ?? true;
+    useEffect(() => {
+        if (!compassList || !autoFocusItem || openedByHover) {
+            return;
+        }
+        const items = getCompassItems(compassList);
+        if (!items.includes(document.activeElement as HTMLElement)) {
+            items[0]?.focus();
+        }
+    }, [compassList, autoFocusItem, openedByHover]);
 
     // Mirror the controlled prop into internal state on transition.
     // undefined → no sync; release of control keeps the current state.
@@ -381,6 +432,10 @@ export function Menu(props: Props) {
     // Stop propagation so the arrow event doesn't also reach the Popover's
     // onKeyDown, which could cause double-movement.
     function handleMenuListKeyDown(event: KeyboardEvent<HTMLUListElement>) {
+        if (props.menu.compass && moveCompassFocus(event.currentTarget, event)) {
+            event.preventDefault();
+        }
+
         if (isKeyPressed(event, Constants.KeyCodes.UP) || isKeyPressed(event, Constants.KeyCodes.DOWN)) {
             event.stopPropagation();
         }
@@ -643,21 +698,20 @@ export function Menu(props: Props) {
                         // so the trigger behind it stays usable. Paper stays
                         // interactive so the list itself still receives them.
                         style={pointerEventsPassThrough ? {pointerEvents: 'none'} : undefined}
-                        PaperProps={{
-                            style: paperStyle,
-                            onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
-                            onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
-                        }}
-                        transitionDuration={compass ? 0 : undefined}
-                        TransitionProps={{
-                            mountOnEnter: true,
-                            unmountOnExit: true,
-                            timeout: compass ? 0 : {
-                                enter: MENU_OPEN_ANIMATION_DURATION,
-                                exit: MENU_CLOSE_ANIMATION_DURATION,
-                            },
+                        transitionDuration={compass ? 0 : {
+                            enter: MENU_OPEN_ANIMATION_DURATION,
+                            exit: MENU_CLOSE_ANIMATION_DURATION,
                         }}
                         slotProps={{
+                            paper: {
+                                style: paperStyle,
+                                onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
+                                onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
+                            },
+                            transition: {
+                                mountOnEnter: true,
+                                unmountOnExit: true,
+                            },
                             root: {
                                 slotProps: {
                                     backdrop: {
@@ -698,10 +752,13 @@ export function Menu(props: Props) {
                                         minWidth: props.menu.minWidth,
                                         maxWidth: props.menu.maxWidth,
                                     }}
-                                    autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
+                                    ref={compass ? setCompassList : undefined}
+                                    autoFocusItem={autoFocusItem && isMenuOpen && !openedByHover}
                                     onKeyDown={handleMenuListKeyDown}
                                 >
-                                    {props.children}
+                                    <InsideMenuListContext.Provider value={true}>
+                                        {props.children}
+                                    </InsideMenuListContext.Provider>
                                 </MuiMenuList>
                             ),
                         })}
@@ -767,9 +824,11 @@ function MenuModal(props: MenuModalProps) {
                     onClick={handleModalClickCapture}
                     className={props.className}
                 >
-                    {props.menuHeader}
-                    {props.children}
-                    {props.menuFooter}
+                    <InsideMenuListContext.Provider value={true}>
+                        {props.menuHeader}
+                        {props.children}
+                        {props.menuFooter}
+                    </InsideMenuListContext.Provider>
                 </MuiMenuList>
             </GenericModal>
         </CompassDesignProvider>

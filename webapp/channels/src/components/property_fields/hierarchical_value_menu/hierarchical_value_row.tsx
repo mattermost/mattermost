@@ -26,11 +26,10 @@ const ROW_BASE_INSET = 20;
 const ROW_DEPTH_INSET = 16;
 
 /**
- * Menu.Item spreads caller onKeyDown last, replacing its own handler. ButtonBase
- * then synthesises a click from the same Enter keydown, so onClick must ignore
- * event.type === 'keydown' or Enter fires twice (select + expand on a branch).
+ * MUI turns Enter and Space on a menu item into a click. Such a click has no pointer
+ * position, so its detail (the click count) is 0.
  */
-export const isKeydownSynthesisedClick = (event: React.SyntheticEvent) => event.type === 'keydown';
+const isKeyboardClick = (event: React.MouseEvent) => event.detail === 0;
 
 // MenuList clones the active child and injects these; they must reach Menu.Item.
 type ForwardedMuiItemProps = Partial<Pick<MuiMenuItemProps, 'tabIndex' | 'autoFocus'>>;
@@ -71,8 +70,10 @@ export default function HierarchicalValueRow({
     const showInsideCount = isBranch && !isExpanded && insideCount > 0;
     const insideCountId = `${rowId}-inside`;
 
-    const activate = (event: React.MouseEvent<HTMLLIElement> | React.KeyboardEvent<HTMLLIElement>) => {
-        if (isKeydownSynthesisedClick(event)) {
+    const activate = (event: React.MouseEvent<HTMLLIElement>) => {
+        // From the keyboard, a row selects; a branch expands with the arrow keys instead.
+        if (isKeyboardClick(event)) {
+            onToggleSelect();
             return;
         }
 
@@ -92,10 +93,9 @@ export default function HierarchicalValueRow({
     };
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLLIElement>) => {
+        // MUI activates the row with a click; keep the key from the menu's own handlers.
         if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
             event.stopPropagation();
-            onToggleSelect();
             return;
         }
 

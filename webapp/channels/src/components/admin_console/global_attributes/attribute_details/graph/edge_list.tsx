@@ -312,17 +312,19 @@ export function EdgeList({
                         anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}
                         transformOrigin={{vertical: 'top', horizontal: 'left'}}
                         marginThreshold={0}
-                        PaperProps={{
-                            className: SUGGESTIONS_PAPER_CLASS,
-                            style: {
-                                width: searchFieldBox.offsetWidth,
-                                pointerEvents: 'auto',
-                            },
-                            onMouseDown: (event: React.MouseEvent<HTMLDivElement>) => {
-                                event.preventDefault();
-                            },
-                            onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
-                                event.stopPropagation();
+                        slotProps={{
+                            paper: {
+                                className: SUGGESTIONS_PAPER_CLASS,
+                                style: {
+                                    width: searchFieldBox.offsetWidth,
+                                    pointerEvents: 'auto',
+                                },
+                                onMouseDown: (event: React.MouseEvent<HTMLDivElement>) => {
+                                    event.preventDefault();
+                                },
+                                onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+                                    event.stopPropagation();
+                                },
                             },
                         }}
                     >

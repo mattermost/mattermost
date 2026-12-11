@@ -879,3 +879,55 @@ describe('Menu — compass surface and above-trigger margin', () => {
         expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
 });
+
+describe('Menu — compass keyboard navigation', () => {
+    test('focuses the first item on open and moves between enabled items with the arrow keys, Home, End and a letter', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'compass-keys-button',
+                    'aria-label': 'compass keys button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'compass-keys-menu',
+                    'aria-label': 'compass keys menu',
+                    compass: true,
+                }}
+            >
+                <MenuItem labels={<span>{'Alpha'}</span>}/>
+                <MenuItem
+                    labels={<span>{'Beta'}</span>}
+                    disabled={true}
+                />
+                <MenuItem labels={<span>{'Gamma'}</span>}/>
+                <MenuItem labels={<span>{'Delta'}</span>}/>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass keys button'));
+        const alpha = await screen.findByRole('menuitem', {name: 'Alpha'});
+        const gamma = screen.getByRole('menuitem', {name: 'Gamma'});
+        const delta = screen.getByRole('menuitem', {name: 'Delta'});
+
+        await waitFor(() => expect(alpha).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}');
+        expect(gamma).toHaveFocus();
+
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+        expect(alpha).toHaveFocus();
+
+        await userEvent.keyboard('{ArrowUp}');
+        expect(delta).toHaveFocus();
+
+        await userEvent.keyboard('{Home}');
+        expect(alpha).toHaveFocus();
+
+        await userEvent.keyboard('{End}');
+        expect(delta).toHaveFocus();
+
+        await userEvent.keyboard('g');
+        expect(gamma).toHaveFocus();
+    });
+});
