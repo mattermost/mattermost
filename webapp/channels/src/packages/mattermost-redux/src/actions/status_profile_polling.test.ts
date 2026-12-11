@@ -173,8 +173,10 @@ describe('Actions.StatusProfilePolling', () => {
             await new Promise((resolve) => setTimeout(resolve, 300));
             expect(profileRequests).toEqual([]);
 
-            await waitFor(() => expect(profileRequests).toEqual([missingUserIds]));
-            expect(store.getState().entities.users.profiles.author).toBeDefined();
+            await waitFor(() => {
+                expect(profileRequests).toEqual([missingUserIds]);
+                expect(store.getState().entities.users.profiles.author).toBeDefined();
+            });
         });
 
         it('requests the status of each user once, polling only users whose profile is already loaded', async () => {
