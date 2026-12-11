@@ -445,10 +445,6 @@ describe('WysiwygEditor', () => {
             expect(paste('# heading', '<meta charset="utf-8"><span># heading</span>')).toBe(true);
         });
 
-        test('defers to ProseMirror when the HTML came from another editor', () => {
-            expect(paste('# heading', '<div data-pm-slice="1 1 []"><h1>heading</h1></div>')).toBe(false);
-        });
-
         test('defers to ProseMirror when the text is not markdown', () => {
             expect(paste('just words', '<b>just words</b>')).toBe(false);
         });

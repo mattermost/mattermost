@@ -11,7 +11,7 @@ import {TableCell} from '@tiptap/extension-table-cell';
 import {TableHeader} from '@tiptap/extension-table-header';
 import {TableRow} from '@tiptap/extension-table-row';
 import {Markdown} from '@tiptap/markdown';
-import type {Node as PMNode} from '@tiptap/pm/model';
+import type {Node as PMNode, Slice} from '@tiptap/pm/model';
 import {splitListItem} from '@tiptap/pm/schema-list';
 import {Plugin, PluginKey, Selection, TextSelection} from '@tiptap/pm/state';
 import {Decoration, DecorationSet} from '@tiptap/pm/view';
@@ -64,7 +64,20 @@ const getVSCodeLanguage = (data?: string): string | undefined => {
     return language && canHighlight(language) ? language : undefined;
 };
 
-const MARKDOWN_PASTE_PATTERNS = /(?:^```|^~~~|^#{1,6}\s|^[*-]\s|^\d+\.\s|^>\s|\*\*\S.*?\S\*\*|\b__\S.*?\S__\b|~~\S.*?\S~~|`[^`\n]+`|^\|.*\|$|\[[^\]]+\]\([^)]+\))/m;
+const MARKDOWN_PASTE_PATTERNS = /(?:^```|^~~~|^#{1,6}\s|^[ \t]*(?:[*+-]|\d+[.)])\s|^>\s|(?:^|[^*_\w])(\*{1,3}|_{1,3})[^\s*_](?:.*?[^\s*_])?\1(?![*_\w])|~~\S.*?\S~~|`[^`\n]+`|^\|.*\|[ \t\r]*$|\[[^\]]+\]\([^)]+\))/m;
+
+// A slice copied from a ProseMirror editor keeps its own formatting, but one holding only plain
+// paragraphs may still be Markdown source, typed somewhere it wasn't converted.
+const isPlainTextSlice = (slice: Slice) => {
+    let plain = true;
+    slice.content.descendants((node) => {
+        if (node.isText ? node.marks.length > 0 : !['paragraph', 'hardBreak'].includes(node.type.name)) {
+            plain = false;
+        }
+        return plain;
+    });
+    return plain;
+};
 
 function buildEmojiDecorations(doc: PMNode): DecorationSet {
     const decorations: Decoration[] = [];
@@ -307,6 +320,7 @@ const WysiwygEditor = forwardRef<WysiwygEditorHandle, Props>(({
             openOnClick: false,
             autolink: true,
             linkOnPaste: true,
+            markdownLinks: true,
         }),
         Placeholder.configure({
             placeholder: () => placeholderRef.current,
@@ -394,7 +408,7 @@ const WysiwygEditor = forwardRef<WysiwygEditorHandle, Props>(({
                     ...(disabledRef.current ? {'aria-disabled': 'true', 'data-disabled': 'true'} : {'aria-disabled': 'false'}),
                 }),
             }),
-            handlePaste: (_view, event) => {
+            handlePaste: (_view, event, slice) => {
                 if (jsonMode) {
                     return false;
                 }
@@ -406,7 +420,7 @@ const WysiwygEditor = forwardRef<WysiwygEditorHandle, Props>(({
                 }
 
                 const html = clipboard?.getData('text/html');
-                if (html?.includes('data-pm-slice')) {
+                if (html?.includes('data-pm-slice') && !isPlainTextSlice(slice)) {
                     return false;
                 }
 
