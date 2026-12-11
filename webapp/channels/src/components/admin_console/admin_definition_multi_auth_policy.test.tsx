@@ -45,6 +45,7 @@ function evalCheck(check: Check | undefined, config: Partial<AdminConfig>, licen
 
 describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
     const authSubsections = AdminDefinition.authentication.subsections;
+    const reportingSubsections = AdminDefinition.reporting.subsections;
     const envSubsections = AdminDefinition.environment.subsections;
 
     test('registers Release 1A routes with expected components and emergency route before policies list', () => {
@@ -60,8 +61,8 @@ describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
         expect(authSubsections.session_policies.url).toBe('authentication/session_policies');
         expect((authSubsections.session_policies.schema as any).component).toBe(SessionPoliciesPage);
 
-        expect(authSubsections.sign_in_log.url).toBe('authentication/sign_in_log');
-        expect((authSubsections.sign_in_log.schema as any).component).toBe(SignInLogPage);
+        expect(reportingSubsections.sign_in_log.url).toBe('authentication/sign_in_log');
+        expect((reportingSubsections.sign_in_log.schema as any).component).toBe(SignInLogPage);
 
         expect(envSubsections.session_lengths_redirect.url).toBe('environment/session_lengths');
         expect((envSubsections.session_lengths_redirect.schema as any).component).toBe(SessionLengthsRedirect);
@@ -71,7 +72,7 @@ describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
         expect(evalCheck(authSubsections.authentication_policies.isHidden, flagOff)).toBe(true);
         expect(evalCheck(authSubsections.authentication_policies_emergency.isHidden, flagOff)).toBe(true);
         expect(evalCheck(authSubsections.session_policies.isHidden, flagOff)).toBe(true);
-        expect(evalCheck(authSubsections.sign_in_log.isHidden, flagOff)).toBe(true);
+        expect(evalCheck(reportingSubsections.sign_in_log.isHidden, flagOff)).toBe(true);
         expect(evalCheck(envSubsections.session_lengths_redirect.isHidden, flagOff)).toBe(true);
         expect(evalCheck(envSubsections.session_lengths.isHidden, flagOff)).toBe(false);
 
@@ -92,7 +93,7 @@ describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
         expect(evalCheck(authSubsections.authentication_policies.isHidden, flagOn)).toBe(false);
         expect(evalCheck(authSubsections.authentication_policies_emergency.isHidden, flagOn)).toBe(false);
         expect(evalCheck(authSubsections.session_policies.isHidden, flagOn)).toBe(false);
-        expect(evalCheck(authSubsections.sign_in_log.isHidden, flagOn)).toBe(false);
+        expect(evalCheck(reportingSubsections.sign_in_log.isHidden, flagOn)).toBe(false);
         expect(evalCheck(envSubsections.session_lengths_redirect.isHidden, flagOn)).toBe(false);
         expect(evalCheck(envSubsections.session_lengths.isHidden, flagOn)).toBe(true);
 
@@ -109,7 +110,7 @@ describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
         expect(evalCheck(authSubsections.authentication_policies.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
         expect(evalCheck(authSubsections.authentication_policies_emergency.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
         expect(evalCheck(authSubsections.session_policies.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
-        expect(evalCheck(authSubsections.sign_in_log.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
+        expect(evalCheck(reportingSubsections.sign_in_log.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
 
         const legacySessionLengthsOnly: ConsoleAccess = {
             read: {[RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS]: true},

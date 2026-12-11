@@ -439,6 +439,18 @@ const AdminDefinition: AdminDefinitionType = {
                     component: ServerLogs,
                 },
             },
+            sign_in_log: {
+                url: 'authentication/sign_in_log',
+                title: defineMessage({id: 'admin.sidebar.signInLog', defaultMessage: 'Sign-in Log'}),
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGN_IN_LOG)),
+                ),
+                schema: {
+                    id: 'SignInLog',
+                    component: SignInLogPage,
+                },
+            },
         },
     },
     user_management: {
@@ -4546,6 +4558,49 @@ const AdminDefinition: AdminDefinitionType = {
         sectionTitle: defineMessage({id: 'admin.sidebar.authentication', defaultMessage: 'Authentication'}),
         isHidden: it.not(it.userHasReadPermissionOnSomeResources(RESOURCE_KEYS.AUTHENTICATION)),
         subsections: {
+            authentication_policies_emergency: {
+                url: 'authentication/policies/emergency',
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
+                ),
+                schema: {
+                    id: 'EmergencyAccessPolicy',
+                    component: EmergencyAccessPage,
+                },
+            },
+            authentication_policies: {
+                url: 'authentication/policies',
+                title: defineMessage({id: 'admin.sidebar.authenticationPolicies', defaultMessage: 'Authentication Policies'}),
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
+                ),
+                isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
+                schema: {
+                    id: 'AuthenticationPolicies',
+                    component: AuthenticationPoliciesPage,
+                },
+            },
+            session_policies: {
+                url: 'authentication/session_policies',
+                title: defineMessage({id: 'admin.sidebar.sessionPolicies', defaultMessage: 'Session Policies'}),
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.all(
+                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SESSION_POLICIES)),
+                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS)),
+                    ),
+                ),
+                isDisabled: it.all(
+                    it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SESSION_POLICIES)),
+                    it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS)),
+                ),
+                schema: {
+                    id: 'SessionPolicies',
+                    component: SessionPoliciesPage,
+                },
+            },
             signup: {
                 url: 'authentication/signup',
                 title: defineMessage({id: 'admin.sidebar.signup', defaultMessage: 'Signup'}),
@@ -6139,61 +6194,6 @@ const AdminDefinition: AdminDefinitionType = {
                     ],
                 },
                 restrictedIndicator: getRestrictedIndicator(true),
-            },
-            authentication_policies_emergency: {
-                url: 'authentication/policies/emergency',
-                isHidden: it.any(
-                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
-                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
-                ),
-                schema: {
-                    id: 'EmergencyAccessPolicy',
-                    component: EmergencyAccessPage,
-                },
-            },
-            authentication_policies: {
-                url: 'authentication/policies',
-                title: defineMessage({id: 'admin.sidebar.authenticationPolicies', defaultMessage: 'Authentication Policies'}),
-                isHidden: it.any(
-                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
-                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
-                ),
-                isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
-                schema: {
-                    id: 'AuthenticationPolicies',
-                    component: AuthenticationPoliciesPage,
-                },
-            },
-            session_policies: {
-                url: 'authentication/session_policies',
-                title: defineMessage({id: 'admin.sidebar.sessionPolicies', defaultMessage: 'Session Policies'}),
-                isHidden: it.any(
-                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
-                    it.all(
-                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SESSION_POLICIES)),
-                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS)),
-                    ),
-                ),
-                isDisabled: it.all(
-                    it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SESSION_POLICIES)),
-                    it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS)),
-                ),
-                schema: {
-                    id: 'SessionPolicies',
-                    component: SessionPoliciesPage,
-                },
-            },
-            sign_in_log: {
-                url: 'authentication/sign_in_log',
-                title: defineMessage({id: 'admin.sidebar.signInLog', defaultMessage: 'Sign-in Log'}),
-                isHidden: it.any(
-                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
-                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGN_IN_LOG)),
-                ),
-                schema: {
-                    id: 'SignInLog',
-                    component: SignInLogPage,
-                },
             },
         },
     },
