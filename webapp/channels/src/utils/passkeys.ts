@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {PasskeyAssertionCredential, PasskeyCreationOptionsJSON, PasskeyRegistrationCredential} from '@mattermost/types/passkeys';
+import type {PasskeyAssertionCredential, PasskeyCreationOptionsJSON, PasskeyRegistrationCredential, PasskeyRequestOptionsJSON} from '@mattermost/types/passkeys';
 
 // Hand-written rather than PublicKeyCredential.parseCreationOptionsFromJSON / toJSON(), which
 // are missing from older browsers (Safari before 18.4, for one).
@@ -45,7 +45,7 @@ export function registrationToJSON(credential: PublicKeyCredential): PasskeyRegi
     };
 }
 
-export function requestOptionsFromJSON(json: PublicKeyCredentialRequestOptionsJSON): PublicKeyCredentialRequestOptions {
+export function requestOptionsFromJSON(json: PasskeyRequestOptionsJSON): PublicKeyCredentialRequestOptions {
     return {
         ...json,
         challenge: base64urlDecode(json.challenge),
