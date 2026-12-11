@@ -8256,6 +8256,17 @@ func (c *Client4) PatchPropertyField(ctx context.Context, groupName, objectType,
 	return DecodeJSONFromResponse[*PropertyField](r)
 }
 
+// GetPropertyFieldValueCount returns how many live, non-empty values the field
+// holds across every target.
+func (c *Client4) GetPropertyFieldValueCount(ctx context.Context, groupName, objectType, fieldID string) (*PropertyFieldValueCount, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.propertyFieldRoute(groupName, objectType, fieldID).Join("values", "count"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PropertyFieldValueCount](r)
+}
+
 func (c *Client4) DeletePropertyField(ctx context.Context, groupName, objectType, fieldID string) (*Response, error) {
 	r, err := c.doAPIDelete(ctx, c.propertyFieldRoute(groupName, objectType, fieldID))
 	if err != nil {

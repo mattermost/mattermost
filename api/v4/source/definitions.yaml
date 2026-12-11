@@ -763,6 +763,16 @@ components:
         total_count:
           type: integer
           format: int64
+    PropertyFieldValueCount:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+          description: >
+            Live, non-empty values stored for the field across every target.
+            Empty is null, an empty string, or an empty array. Soft-deleted
+            rows are excluded.
     ChannelAttributeComplianceSummary:
       type: object
       properties:
