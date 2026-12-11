@@ -34255,10 +34255,6 @@
     "defaultMessage": "You can't start new direct messages",
     "description": "Tooltip on the disabled message or call button for someone the user has no direct message with yet, when a permission policy stops the user starting direct and group messages. Shown in the profile popover and member lists."
   },
-  "user_profile.send.dm.start_denied.aria_label": {
-    "defaultMessage": "Cannot message {user}. You can't start new direct messages.",
-    "description": "Accessible label for the disabled message button in the profile popover when a permission policy stops the user starting direct messages; {user} is the other person's username."
-  },
   "user_profile.send.dm.start_denied_for_user": {
     "defaultMessage": "You can't start a conversation with this person",
     "description": "Tooltip on the disabled message or call button for someone the user has no direct message with yet, when a permission policy rule about that person, not the user, stops the conversation. Other people can still be messaged. Shown in the profile popover and member lists."
@@ -34266,6 +34262,10 @@
   "user_profile.send.dm.start_denied_for_user.aria_label": {
     "defaultMessage": "Cannot message {user}. You can't start a conversation with this person.",
     "description": "Accessible label for the disabled message button in the profile popover when a permission policy rule about that person stops the user starting a conversation with them; {user} is the other person's username."
+  },
+  "user_profile.send.dm.start_denied.aria_label": {
+    "defaultMessage": "Cannot message {user}. You can't start new direct messages.",
+    "description": "Accessible label for the disabled message button in the profile popover when a permission policy stops the user starting direct messages; {user} is the other person's username."
   },
   "user_profile.send.dm.yourself": {
     "defaultMessage": "Send yourself a message",
