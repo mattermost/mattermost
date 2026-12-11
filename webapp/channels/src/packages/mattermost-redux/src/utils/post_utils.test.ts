@@ -801,5 +801,43 @@ describe('PostUtils', () => {
 
             expect(shouldUpdatePost(post, stored)).toBe(false);
         });
+
+        // The server resolves ~channel mentions for each viewer on every fetch, so losing or
+        // regaining read access to the mentioned channel changes them without touching update_at.
+        describe('channel mentions', () => {
+            const secret = {display_name: 'Secret', team_name: 'team1'};
+            const withMentions = (channelMentions?: Record<string, unknown>) => TestHelper.getPostMock({
+                ...storedPost,
+                props: channelMentions ? {channel_mentions: channelMentions} : {},
+            });
+
+            it('should return true when a mention is no longer resolved', () => {
+                expect(shouldUpdatePost(withMentions(), withMentions({secret}))).toBe(true);
+            });
+
+            it('should return true when a mention becomes resolved', () => {
+                expect(shouldUpdatePost(withMentions({secret}), withMentions())).toBe(true);
+            });
+
+            it('should return true when one of several mentions is no longer resolved', () => {
+                const town = {display_name: 'Town Square', team_name: 'team1'};
+
+                expect(shouldUpdatePost(withMentions({town}), withMentions({town, secret}))).toBe(true);
+            });
+
+            it('should return true when a mentioned channel was renamed', () => {
+                expect(shouldUpdatePost(withMentions({secret: {...secret, display_name: 'Renamed'}}), withMentions({secret}))).toBe(true);
+            });
+
+            // Websocket events keep the channel id the server uses for its own checks; fetches
+            // strip it. That difference alone must not churn the stored post.
+            it('should return false when only the channel id differs', () => {
+                expect(shouldUpdatePost(withMentions({secret}), withMentions({secret: {...secret, id: 'channel1'}}))).toBe(false);
+            });
+
+            it('should return false when the mentions are the same', () => {
+                expect(shouldUpdatePost(withMentions({secret}), withMentions({secret: {...secret}}))).toBe(false);
+            });
+        });
     });
 });

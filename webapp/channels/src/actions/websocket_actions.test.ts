@@ -1140,13 +1140,17 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('dispatches RECEIVED_CHANNEL with parsed channel and invalidates attribute cache', () => {
-        // Current channel differs from the updated channel, so no post reconciliation.
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'other-channel'}}));
         const channel = {
             id: 'channel-ac-1',
             team_id: 'team-1',
             policy_enforced: true,
         };
+
+        // Current channel differs from the updated channel, so no post reconciliation.
+        const testStore = configureStore(withPermissionPolicies({channels: {
+            currentChannelId: 'other-channel',
+            channels: {[channel.id]: {...channel, policy_enforced: false}},
+        }}));
         const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({
             data: {
                 channel: JSON.stringify(channel),
@@ -1178,8 +1182,8 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('refetches the posts when the updated channel is the one being viewed', () => {
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-ac-1'}}));
         const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: channel.id, channels: {[channel.id]: channel}}}));
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
 
@@ -1189,18 +1193,31 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('updates the channel but drops no render state when permission policies are disabled', () => {
+        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
         const testStore = configureStore({
             entities: {
                 general: {config: {FeatureFlagPermissionPolicies: 'false'}},
-                channels: {currentChannelId: 'channel-ac-1'},
+                channels: {currentChannelId: channel.id, channels: {[channel.id]: channel}},
             },
         });
-        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
 
         const types = testStore.getActions().map((a) => a.type);
         expect(types).toEqual([ChannelTypes.RECEIVED_CHANNEL]);
+    });
+
+    // The channel was dropped when read access went. Re-adding it here would bring back
+    // the record without the membership, so the reconcile restores both together.
+    test('does not re-add a channel the client dropped, and leaves it to the reconcile', () => {
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'other-channel', channels: {}}}));
+        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
+
+        testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
+
+        const types = testStore.getActions().map((a) => a.type);
+        expect(types).not.toContain(ChannelTypes.RECEIVED_CHANNEL);
+        expect(types).toContain('MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER');
     });
 
     test('does nothing without the channel when permission policies are disabled', () => {
@@ -1213,8 +1230,8 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
         expect(invalidateAccessControlAttributesCache).not.toHaveBeenCalled();
     });
 
-    test('only reconciles when the server left the channel out for a denied member', () => {
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-ac-1'}}));
+    test('refetches posts and reconciles when the server left the channel out for a denied member', () => {
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-in-view'}}));
         const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({
             broadcast: {channel_id: 'channel-ac-1'},
             data: {channel: ''},
@@ -1222,9 +1239,14 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(msg));
 
-        // No channel record to store, and nothing to refetch from a channel the member
-        // can no longer read; the reconcile drops it.
-        expect(testStore.getActions()).toEqual([{type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'}]);
+        // No channel record to store; the reconcile drops the channel. Posts in every channel
+        // are dropped and the one in view refetched, because a ~mention of the denied channel
+        // anywhere still shows the name and link it resolved to before.
+        expect(testStore.getActions()).toEqual([
+            {type: PostTypes.RESET_POSTS_IN_CHANNEL},
+            {type: 'MOCK_LOAD_UNREADS', channelId: 'channel-in-view'},
+            {type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'},
+        ]);
         expect(invalidateAccessControlAttributesCache).not.toHaveBeenCalled();
     });
 });

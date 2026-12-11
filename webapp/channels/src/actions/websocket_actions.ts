@@ -910,10 +910,12 @@ export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated)
 
 export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.ChannelAccessControlUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
-        // The server leaves the channel out for a member its read rules deny. All that
-        // member needs is to drop the channel, which the reconcile does.
+        // The server leaves the channel out for a member its read rules deny. The reconcile
+        // drops the channel; the refetch is for posts in other channels that ~mention it,
+        // which were resolved to its name and link while the member could still read it.
         if (!msg.data.channel) {
             if (isPermissionPoliciesEnabled(doGetState())) {
+                doDispatch(refreshPostsAfterPolicyChange());
                 doDispatch(reconcileChannelReadAccessWithJitter());
             }
             return;
@@ -923,7 +925,13 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
         // Refresh the channel record so consumers see the latest
         // policy_enforced flag (and any other access-control-derived fields).
-        doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        // Only a channel the client still holds: one it dropped when read access went
+        // comes back with its membership from the reconcile below. Re-added here without
+        // one, the reconcile could not tell if access went again, and its name would keep
+        // resolving in ~mentions.
+        if (getChannel(doGetState(), channel.id)) {
+            doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        }
 
         // Drop any cached access control attributes for this channel so
         // consumers (e.g. the channel invite modal banner) refetch the
@@ -944,7 +952,8 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
 // Posts already loaded were sanitized under the old policy. Off-screen channels just lose their
 // chunks and reload on next visit; the channel in view is refetched explicitly, rather than via
-// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList.
+// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList. A
+// permalink view reloads the range around its focused post itself (PostList.componentDidUpdate).
 //
 // loadUnreads and not loadLatestPosts: the unread endpoint carries no ETag, so it cannot 304 onto
 // the metadata the old policy produced.
