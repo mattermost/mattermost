@@ -16,6 +16,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/config"
 )
 
 const CustomDefaultsEnvVar = "MM_CUSTOM_DEFAULTS_PATH"
@@ -64,6 +65,25 @@ func getConfigDSN(command *cobra.Command, env map[string]string) string {
 	configDSN = cmp.Or(configDSN, "config.json")
 
 	return configDSN
+}
+
+// describeConfigDSN returns the config source in a form safe to log: a file path as given,
+// or a database DSN with its credentials masked. A DSN that cannot be masked is never returned.
+func describeConfigDSN(dsn string) string {
+	if config.IsDatabaseDSN(dsn) {
+		sanitized, err := model.SanitizeDataSource(model.DatabaseDriverPostgres, dsn)
+		if err != nil {
+			return "(unparseable database DSN)"
+		}
+		return sanitized
+	}
+
+	// Unsupported schemes such as mysql:// fall through to the file store but may still hold credentials.
+	if strings.Contains(dsn, "://") {
+		return "(unsupported DSN)"
+	}
+
+	return dsn
 }
 
 func loadCustomDefaults() (*model.Config, error) {

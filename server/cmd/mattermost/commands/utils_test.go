@@ -8,7 +8,46 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
+
+func TestDescribeConfigDSN(t *testing.T) {
+	cases := []struct {
+		Name     string
+		DSN      string
+		Expected string
+	}{
+		{
+			Name:     "relative file path",
+			DSN:      "config.json",
+			Expected: "config.json",
+		},
+		{
+			Name:     "postgres DSN",
+			DSN:      "postgres://mmuser:secretpass@db.example.com:5432/mattermost?sslmode=disable",
+			Expected: "postgres://****:****@db.example.com:5432/mattermost?sslmode=disable",
+		},
+		{
+			Name:     "unparseable postgres DSN",
+			DSN:      "postgres://mmuser:secret/pass@db.example.com:5432/mattermost",
+			Expected: "(unparseable database DSN)",
+		},
+		{
+			Name:     "unsupported scheme",
+			DSN:      "mysql://mmuser:secretpass@tcp(db.example.com:3306)/mattermost",
+			Expected: "(unsupported DSN)",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			got := describeConfigDSN(tc.DSN)
+			assert.Equal(t, tc.Expected, got)
+			assert.NotContains(t, got, "secret")
+		})
+	}
+}
 
 func TestPrintMap(t *testing.T) {
 	inputCases := []any{
