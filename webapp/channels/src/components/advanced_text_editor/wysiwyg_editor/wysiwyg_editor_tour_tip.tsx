@@ -128,7 +128,7 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
     );
     let nextBtn: React.JSX.Element = (
         <FormattedMessage
-            id='wysiwyg_editor.tour_tip.try_now'
+            id='wysiwyg_editor.tour_tip.try_it_out'
             defaultMessage='Try now'
             description='Primary button on the standalone rich text editor tour tip that enables the editor.'
         />

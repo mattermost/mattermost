@@ -2587,6 +2587,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             );
             expect(screen.queryByTestId('formattingBarContainer')).not.toBeInTheDocument();
             expect(document.querySelector('.BurnOnReadControl')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('pulsating_dot')).not.toBeInTheDocument();
         });
 
         it('holds the burn-on-read tour until the composer plus and rich-text tours have been seen', async () => {

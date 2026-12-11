@@ -649,7 +649,9 @@ const AdvancedTextEditor = ({
     // from the path and let burn jump the queue while processing.
     const plusTourEligible = !agentMode && showPlusButton && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip;
     const wysiwygTourEligible = !agentMode && showPlusButton && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
-    const burnTourEligible = !agentMode && !rootId && !isInEditMode && !showSendTutorialTip && burnOnReadFeatureEnabled && burnOnReadAllowedByPolicy;
+    // Burn tip mounts only on the formatting-bar control; keep it out of the
+    // path while the bar is closed so Next cannot land on an invisible step.
+    const burnTourEligible = !agentMode && !rootId && !isInEditMode && !showSendTutorialTip && showFormattingBar && burnOnReadFeatureEnabled && burnOnReadAllowedByPolicy;
     const composerTourSequence = useMemo(() => resolveComposerTourSequence({
         plusEligible: plusTourEligible,
         wysiwygEligible: wysiwygTourEligible,
