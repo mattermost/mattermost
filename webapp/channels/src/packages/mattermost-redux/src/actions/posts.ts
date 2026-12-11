@@ -655,7 +655,6 @@ export function getPostThread(rootId: string, fetchThreads = true, lastUpdateAt 
     return async (dispatch, getState) => {
         const state = getState();
         const collapsedThreadsEnabled = isCollapsedThreadsEnabled(state);
-        const enabledUserStatuses = getIsUserStatusesConfigEnabled(state);
 
         let posts;
         const options: FetchPaginatedThreadOptions = {
@@ -680,9 +679,7 @@ export function getPostThread(rootId: string, fetchThreads = true, lastUpdateAt 
             receivedPostsInThread(posts, rootId),
         ]));
 
-        if (enabledUserStatuses) {
-            dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
-        }
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -721,7 +718,7 @@ export function getNewestPostThread(rootId: string): ActionFuncAsync {
             receivedPosts(posts),
             receivedPostsInThread(posts, rootId),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -743,7 +740,7 @@ export function getPosts(channelId: string, page = 0, perPage = Posts.POST_CHUNK
             receivedPosts(posts),
             receivedPostsInChannel(posts, channelId, page === 0, posts.prev_post_id === ''),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -785,7 +782,7 @@ export function getPostsUnread(channelId: string, fetchThreads = true, collapsed
         }
 
         dispatch(batchActions(actions));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -807,7 +804,7 @@ export function getPostsSince(channelId: string, since: number, fetchThreads = t
             receivedPosts(posts),
             receivedPostsSince(posts, channelId),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -829,7 +826,7 @@ export function getPostsBefore(channelId: string, postId: string, page = 0, perP
             receivedPosts(posts),
             receivedPostsBefore(posts, channelId, postId, posts.prev_post_id === ''),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -851,7 +848,7 @@ export function getPostsAfter(channelId: string, postId: string, page = 0, perPa
             receivedPosts(posts),
             receivedPostsAfter(posts, channelId, postId, posts.next_post_id === ''),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -898,7 +895,7 @@ export function getPostsAround(channelId: string, postId: string, perPage = Post
             receivedPosts(posts),
             receivedPostsInChannel(posts, channelId, after.next_post_id === '', before.prev_post_id === ''),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
