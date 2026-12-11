@@ -1,16 +1,21 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import React from 'react';
 import {IntlProvider} from 'react-intl';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 
 import type {AuthenticationPolicy, SessionPolicy} from '@mattermost/types/authentication_policies';
+import type {ClientLicense} from '@mattermost/types/config';
 
 import {Client4} from 'mattermost-redux/client';
 
+import {LicenseSkus} from 'utils/constants';
+
 import AuthenticationPoliciesList, {orderPoliciesForDisplay} from './authentication_policies_list';
 import AuthenticationPolicyEditor from './authentication_policy_editor';
+
+import AuthenticationPoliciesPage, {EmergencyAccessPage, isAuthPolicyLicensed, isEnterpriseAdvancedOnly} from './index';
 
 const wrap = (ui: React.ReactElement) => (
     <IntlProvider locale='en'>
@@ -130,6 +135,13 @@ describe('AuthenticationPolicyEditor', () => {
         expect(screen.getByLabelText('Attribute expression')).toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText('Policy name'), {target: {value: 'New Policy'}});
+        fireEvent.change(screen.getByLabelText('Mode'), {target: {value: 'enforced'}});
+        fireEvent.change(screen.getByLabelText('Roles (comma-separated)'), {target: {value: 'system_admin'}});
+        fireEvent.change(screen.getByLabelText('Attribute expression'), {target: {value: 'user.attributes.Dept == "Eng"'}});
+        fireEvent.click(screen.getByLabelText('SAML 2.0'));
+        fireEvent.click(screen.getByLabelText('Require MFA'));
+        fireEvent.click(screen.getByLabelText('Provider MFA'));
+        fireEvent.click(screen.getByLabelText('Authenticator app (TOTP)'));
         fireEvent.change(screen.getByLabelText('Session policy'), {target: {value: 'sp1'}});
         expect(screen.getByTestId('session-policy-summary')).toHaveTextContent('Web: 12h, Mobile: 0h');
 
@@ -144,6 +156,97 @@ describe('AuthenticationPolicyEditor', () => {
         await waitFor(() => {
             expect(createSpy).toHaveBeenCalled();
             expect(onSaved).toHaveBeenCalled();
+        });
+    });
+});
+
+describe('AuthenticationPoliciesPage & EmergencyAccessPage', () => {
+    const policies: AuthenticationPolicy[] = [
+        {id: 'emerg', name: 'Emergency access', built_in: 'emergency_access', mode: 'enforced', position: 0, mfa_required: true},
+        {id: 'p1', name: 'Admins', mode: 'enforced', position: 1, mfa_required: true},
+        {id: 'def', name: 'Default', built_in: 'default', mode: 'enforced', position: 99, mfa_required: false},
+    ];
+
+    beforeEach(() => {
+        jest.restoreAllMocks();
+        jest.spyOn(Client4, 'getCopiedSettingsStatus').mockResolvedValue({copied_keys: [], drifted_keys: [], copied_at: 0});
+    });
+
+    test('computes Enterprise/Entry and Enterprise Advanced licensing correctly', () => {
+        expect(isAuthPolicyLicensed(undefined)).toBe(false);
+        expect(isAuthPolicyLicensed({IsLicensed: 'true', SkuShortName: LicenseSkus.Professional} as ClientLicense)).toBe(false);
+        expect(isAuthPolicyLicensed({IsLicensed: 'true', SkuShortName: LicenseSkus.Enterprise} as ClientLicense)).toBe(true);
+        expect(isAuthPolicyLicensed({IsLicensed: 'true', SkuShortName: LicenseSkus.Entry} as ClientLicense)).toBe(true);
+        expect(isAuthPolicyLicensed({IsLicensed: 'true', SkuShortName: LicenseSkus.EnterpriseAdvanced} as ClientLicense)).toBe(true);
+
+        expect(isEnterpriseAdvancedOnly({IsLicensed: 'true', SkuShortName: LicenseSkus.Entry} as ClientLicense)).toBe(false);
+        expect(isEnterpriseAdvancedOnly({IsLicensed: 'true', SkuShortName: LicenseSkus.Enterprise} as ClientLicense)).toBe(false);
+        expect(isEnterpriseAdvancedOnly({IsLicensed: 'true', SkuShortName: LicenseSkus.EnterpriseAdvanced} as ClientLicense)).toBe(true);
+    });
+
+    test('navigates between list, create, edit, and emergency access views', async () => {
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue(policies);
+        jest.spyOn(Client4, 'getSessionPolicies').mockResolvedValue([{id: 'sp1', name: 'Default'}]);
+        jest.spyOn(Client4, 'getEmergencyAccessAccounts').mockResolvedValue([]);
+
+        render(wrap(
+            <AuthenticationPoliciesPage
+                license={{IsLicensed: 'true', SkuShortName: LicenseSkus.Enterprise} as ClientLicense}
+                isCurrentUserSystemAdmin={true}
+            />,
+        ));
+
+        await waitFor(() => {
+            expect(screen.getByText('Admins')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByRole('button', {name: 'Add policy'}));
+        await waitFor(() => {
+            expect(screen.getByText('New authentication policy')).toBeInTheDocument();
+        });
+        fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+
+        await waitFor(() => {
+            expect(screen.getByText('Admins')).toBeInTheDocument();
+        });
+
+        const editButtons = screen.getAllByRole('button', {name: 'Edit'});
+        fireEvent.click(editButtons[0]);
+        await waitFor(() => {
+            expect(screen.getByText('Emergency access')).toBeInTheDocument();
+        });
+        fireEvent.click(screen.getByRole('button', {name: 'Back to Authentication Policies'}));
+
+        await waitFor(() => {
+            expect(screen.getByText('Admins')).toBeInTheDocument();
+        });
+
+        jest.spyOn(Client4, 'getSessionPolicies').mockRejectedValueOnce(new Error('network'));
+        fireEvent.click(screen.getAllByRole('button', {name: 'Edit'})[1]);
+        await waitFor(() => {
+            expect(screen.getByDisplayValue('Admins')).toBeInTheDocument();
+        });
+    });
+
+    test('EmergencyAccessPage loads built-in emergency policy and handles missing/error states', async () => {
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValueOnce(policies);
+        jest.spyOn(Client4, 'getEmergencyAccessAccounts').mockResolvedValue([]);
+
+        render(wrap(<EmergencyAccessPage isCurrentUserSystemAdmin={true}/>));
+        await waitFor(() => {
+            expect(screen.getByText('Emergency access')).toBeInTheDocument();
+        });
+
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValueOnce([]);
+        render(wrap(<EmergencyAccessPage isCurrentUserSystemAdmin={false}/>));
+        await waitFor(() => {
+            expect(screen.getByText('Emergency access policy not found')).toBeInTheDocument();
+        });
+
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockRejectedValueOnce(new Error('boom'));
+        render(wrap(<EmergencyAccessPage isCurrentUserSystemAdmin={false}/>));
+        await waitFor(() => {
+            expect(screen.getByText('boom')).toBeInTheDocument();
         });
     });
 });
