@@ -104,6 +104,209 @@ describe('formatText', () => {
         const output = formatText('some text\nand some more ![](https://example.com/image.png)', {}, emptyEmojiMap);
         expect(output).toContain('<br/>');
     });
+
+    const longLocalPart = 'a'.repeat(64);
+    const overLongLocalPart = 'a'.repeat(65);
+    const longQuotedLocalPart = 'a'.repeat(62);
+    const overLongQuotedLocalPart = 'a'.repeat(63);
+    const longDomainPrefix = 'a'.repeat(253);
+    const overLongDomainPrefix = 'a'.repeat(254);
+    const longChannelName = 'a'.repeat(64);
+    const overLongChannelName = 'a'.repeat(65);
+    const sampleTeam = {id: 'team1', name: 'myteam', display_name: 'My Team'};
+
+    test.each([
+        {
+            name: '64-character local part email',
+            run: () => formatText(`${longLocalPart}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:${longLocalPart}@domain.com" rel="noreferrer" target="_blank">${longLocalPart}@domain.com</a></p>`,
+        },
+        {
+            name: '65-character local part is not linked as email',
+            run: () => formatText(`${overLongLocalPart}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPart}@domain.com</p>`,
+        },
+        {
+            name: 'quoted local part email',
+            run: () => doFormatText('"email"@domain.com', {}, emptyEmojiMap),
+            expected: '<a class="theme" href="mailto:"email"@domain.com" rel="noreferrer" target="_blank">"email"@domain.com</a>',
+        },
+        {
+            name: '64-character quoted local part email',
+            run: () => doFormatText(`"${longQuotedLocalPart}"@domain.com`, {}, emptyEmojiMap),
+            expected: `<a class="theme" href="mailto:"${longQuotedLocalPart}"@domain.com" rel="noreferrer" target="_blank">"${longQuotedLocalPart}"@domain.com</a>`,
+        },
+        {
+            name: '65-character quoted local part is not linked as email',
+            run: () => doFormatText(`"${overLongQuotedLocalPart}"@domain.com`, {}, emptyEmojiMap),
+            expected: `"${overLongQuotedLocalPart}"@domain.com`,
+        },
+        {
+            name: '253-character domain prefix email',
+            run: () => formatText(`a@${longDomainPrefix}.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:a@${longDomainPrefix}.com" rel="noreferrer" target="_blank">a@${longDomainPrefix}.com</a></p>`,
+        },
+        {
+            name: '254-character domain prefix is not linked as email',
+            run: () => formatText(`a@${overLongDomainPrefix}.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongDomainPrefix}.com</p>`,
+        },
+        {
+            name: '64-character channel mention with trailing punctuation',
+            run: () => formatText(
+                `~${longChannelName}...`,
+                {
+                    channelNamesMap: {[longChannelName]: 'Long Channel'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ).trim(),
+            expected: `<p><a class="mention-link" href="/myteam/channels/${longChannelName}" data-channel-mention="${longChannelName}">~Long Channel</a>...</p>`,
+        },
+        {
+            name: '65-character channel name is not linked',
+            run: () => formatText(
+                `~${overLongChannelName}`,
+                {
+                    channelNamesMap: {[overLongChannelName]: 'Over Long Channel'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ).trim(),
+            expected: `<p>~${overLongChannelName}</p>`,
+        },
+        {
+            name: 'uppercase channel mention with extended trailing punctuation',
+            run: () => formatText(
+                `~TOWN-SQUARE${'.'.repeat(100)}`,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ).trim(),
+            expected: `<p><a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~Town Square</a>${'.'.repeat(100)}</p>`,
+        },
+    ])('formats boundary-length emails and channel mentions: $name', ({run, expected}) => {
+        expect(run()).toBe(expected);
+    });
+
+    test.each([
+        {
+            name: 'percent sign runs',
+            buildInput: (n: number) => '%'.repeat(n),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'backtick runs',
+            buildInput: (n: number) => '`'.repeat(n),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'Unicode decimal digit runs',
+            buildInput: (n: number) => '٠'.repeat(n),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'unclosed quoted text via doFormatText',
+            buildInput: (n: number) => '"' + 'a'.repeat(n),
+            run: (input: string) => doFormatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'repeated domain-like sequences after @',
+            buildInput: (n: number) => ('%'.repeat(64) + '@' + '.'.repeat(253) + '!').repeat(Math.ceil(n / 320)),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'percent sign runs with markdown disabled',
+            buildInput: (n: number) => '%'.repeat(n),
+            run: (input: string) => formatText(input, {markdown: false}, emptyEmojiMap),
+        },
+        {
+            name: 'percent sign runs with LinkOnlyRenderer',
+            buildInput: (n: number) => '%'.repeat(n),
+            run: (input: string) => formatText(input, {markdown: false, renderer: new LinkOnlyRenderer()}, emptyEmojiMap),
+        },
+        {
+            name: 'channel mention prefixes with trailing periods',
+            buildInput: (n: number) => ' ~' + '.'.repeat(n),
+            run: (input: string) => formatText(
+                input,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ),
+        },
+        {
+            name: 'channel mention prefixes with trailing hyphens and underscores via doFormatText',
+            buildInput: (n: number) => ' ~' + '-_'.repeat(n / 2),
+            run: (input: string) => doFormatText(
+                input,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ),
+        },
+        {
+            name: 'valid channel mention with long trailing periods',
+            buildInput: (n: number) => ' ~town-square' + '.'.repeat(n),
+            run: (input: string) => formatText(
+                input,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ),
+        },
+        {
+            name: 'over-length channel prefix with trailing periods',
+            buildInput: (n: number) => ' ~' + 'a'.repeat(65) + '.'.repeat(n),
+            run: (input: string) => formatText(
+                input,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ),
+        },
+    ])('formatting time grows proportionally for long $name', ({buildInput, run}) => {
+        const baseLength = 4000;
+        const scaledLength = baseLength * 4;
+        const maxGrowthRatio = 6;
+        const minDenominatorMs = 5;
+        const measurementRuns = 3;
+
+        const measureBest = (input: string): number => {
+            let bestMs = Number.POSITIVE_INFINITY;
+            for (let i = 0; i < measurementRuns; i++) {
+                const start = performance.now();
+                run(input);
+                bestMs = Math.min(bestMs, performance.now() - start);
+            }
+            return bestMs;
+        };
+
+        // Warm up before measuring.
+        run(buildInput(200));
+
+        const baseMs = measureBest(buildInput(baseLength));
+        const scaledMs = measureBest(buildInput(scaledLength));
+        const ratio = scaledMs / Math.max(baseMs, minDenominatorMs);
+        const round = (value: number) => Math.round(value * 10) / 10;
+
+        let report = 'within budget';
+        if (ratio > maxGrowthRatio) {
+            report = `over budget: ${baseLength} chars took ${round(baseMs)} ms and ${scaledLength} chars took ${round(scaledMs)} ms, a ratio of ${round(ratio)}x where at most ${maxGrowthRatio}x is allowed`;
+        }
+
+        expect(report).toBe('within budget');
+    });
 });
 
 describe('autolinkAtMentions', () => {

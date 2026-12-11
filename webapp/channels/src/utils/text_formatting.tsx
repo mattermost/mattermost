@@ -488,7 +488,7 @@ export function sanitizeHtml(text: string): string {
 
 // Copied from our fork of commonmark.js
 // eslint-disable-next-line no-useless-escape
-const emailRegex = /(^|[^\p{L}\d])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@))*|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]+")@[\p{L}\d.\-]+[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
+const emailRegex = /(^|[^\p{L}\d])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@)){0,63}|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]{1,62}")@[\p{L}\d.\-]{1,253}[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
 
 // Convert emails into tokens
 function autolinkEmails(text: string, tokens: Tokens) {
@@ -562,7 +562,7 @@ export function autolinkChannelMentions(
     team?: Team,
 ) {
     function channelMentionExists(c: string) {
-        return Object.hasOwn(channelNamesMap, c);
+        return c.length <= Constants.MAX_CHANNELNAME_LENGTH && Object.hasOwn(channelNamesMap, c);
     }
     function addToken(channelName: string, teamName: string, mention: string, displayName: string) {
         const index = tokens.size;
@@ -618,9 +618,13 @@ export function autolinkChannelMentions(
         // Not an exact match, attempt to truncate any punctuation to see if we can find a channel
         const originalChannelName = channelNameLower;
 
-        for (let c = channelNameLower.length; c > 0; c--) {
-            if (punctuationRegex.test(channelNameLower[c - 1])) {
-                channelNameLower = channelNameLower.substring(0, c - 1);
+        for (let c = originalChannelName.length; c > 0; c--) {
+            if (punctuationRegex.test(originalChannelName[c - 1])) {
+                if (c - 1 > Constants.MAX_CHANNELNAME_LENGTH) {
+                    continue;
+                }
+
+                channelNameLower = originalChannelName.substring(0, c - 1);
 
                 if (channelMentionExists(channelNameLower)) {
                     const suffix = originalChannelName.substr(c - 1);
