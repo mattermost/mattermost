@@ -936,15 +936,20 @@ func (a *App) GetUsersByGroupChannelIds(rctx request.CTX, channelIDs []string, a
 	if a.DirectAndGroupHidden(rctx, rctx.Session().UserId) {
 		return map[string][]*model.User{}, nil
 	}
-	channelIDs = a.FilterReadableConversationIDs(rctx, rctx.Session().UserId, channelIDs)
-	if len(channelIDs) == 0 {
-		return map[string][]*model.User{}, nil
-	}
-
 	usersByChannelId, err := a.Srv().Store().User().GetProfileByGroupChannelIdsForUser(rctx.Session().UserId, channelIDs)
 	if err != nil {
 		return nil, model.NewAppError("GetUsersByGroupChannelIds", "app.user.get_profile_by_group_channel_ids_for_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+
+	// Filtered after the query, which keeps only the user's own conversations, so the
+	// read checks are bounded by those rather than by however many ids the request sent.
+	readable := a.FilterReadableConversationIDs(rctx, rctx.Session().UserId, slices.Collect(maps.Keys(usersByChannelId)))
+	for channelID := range usersByChannelId {
+		if !slices.Contains(readable, channelID) {
+			delete(usersByChannelId, channelID)
+		}
+	}
+
 	for channelID, userList := range usersByChannelId {
 		usersByChannelId[channelID] = a.sanitizeProfiles(userList, asAdmin)
 	}

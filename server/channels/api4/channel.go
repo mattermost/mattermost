@@ -3573,6 +3573,22 @@ func convertGroupMessageToChannel(c *Context, w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// The converted channel falls under channel policies alone, so the DM/GM Read rules
+	// must allow the converter and every other member, or the conversion would hand the
+	// history to someone those rules keep out of it.
+	if !requireChannelReadAccessByID(c, c.Params.ChannelId) {
+		return
+	}
+	channel, appErr := c.App.GetChannel(c.AppContext, c.Params.ChannelId)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	if channel.Type == model.ChannelTypeGroup && !c.App.ConversationReadableByAllMembers(c.AppContext, channel) {
+		c.Err = model.NewAppError("Api4.convertGroupMessageToChannel", "api.channel.gm_to_channel_conversion.member_read_denied.app_error", nil, "channelId="+c.Params.ChannelId, http.StatusForbidden)
+		return
+	}
+
 	auditRec := c.MakeAuditRecord(model.AuditEventConvertGroupMessageToChannel, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterToAuditRec(auditRec, "channel_id", gmConversionRequest.ChannelID)

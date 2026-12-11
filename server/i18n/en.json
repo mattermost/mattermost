@@ -72,7 +72,7 @@
   {
     "id": "api.access_control_policy.channel_permission_actions.feature_disabled",
     "translation": "Channel permission actions feature is not enabled.",
-    "description": "API error for admins saving an access control policy that uses a channel permission action (such as channel read access) while that feature is not enabled on the server."
+    "description": "API error for admins saving an access control policy that uses a channel permission action (such as channel read access) or a direct and group message action while that feature is not enabled on the server."
   },
   {
     "id": "api.access_control_policy.channel_permission_policies.feature_disabled",
@@ -713,6 +713,11 @@
     "id": "api.channel.get_channel_moderations.license.error",
     "translation": "Your license does not support channel moderation",
     "description": "API error when reading channel moderation settings without a license that includes channel moderation."
+  },
+  {
+    "id": "api.channel.gm_to_channel_conversion.member_read_denied.app_error",
+    "translation": "A permission policy keeps some members of this group message from reading it, so it can't be converted to a channel.",
+    "description": "API error when converting a group message to a private channel is refused because a direct and group message Read permission policy denies at least one of its members."
   },
   {
     "id": "api.channel.gm_to_channel_conversion.not_allowed_for_user.request_error",
@@ -17206,13 +17211,13 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
+    "translation": "Channel access and direct and group message actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, or a direct and group message action (start, read or write), but whose role is a custom role. Such a policy would never apply, because these actions are evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
-    "translation": "A channel access rule on a permission policy can't specify its own role. The policy's role applies.",
-    "description": "Validation error when saving a system permission policy with a Channel Read Access, Channel Write Access or Manage Channel rule that sets its own role, as channel policy rules do. The role of a permission policy is set on the policy, not on each rule."
+    "translation": "A channel access or direct and group message rule on a permission policy can't specify its own role. The policy's role applies.",
+    "description": "Validation error when saving a system permission policy with a Channel Read Access, Channel Write Access, Manage Channel or direct and group message rule that sets its own role, as channel policy rules do. The role of a permission policy is set on the policy, not on each rule."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_management_access_type.app_error",

@@ -4,6 +4,7 @@
 package app
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -73,6 +74,28 @@ func TestDMGMReadPerConversation(t *testing.T) {
 		ids := []string{f.th.BasicChannel.Id, f.dm.Id, f.gm.Id}
 		require.Equal(t, []string{f.th.BasicChannel.Id, f.dm.Id}, f.th.App.FilterReadableConversationIDs(f.rctx, f.th.BasicUser.Id, ids))
 		require.Equal(t, []string{f.th.BasicChannel.Id, f.dm.Id}, f.th.App.FilterChannelIDsByReadAccess(f.rctx, f.th.BasicUser.Id, ids))
+	})
+
+	t.Run("group message profiles drop denied conversations and never evaluate others'", func(t *testing.T) {
+		f := setupDMGMAccessTest(t)
+		third := f.th.CreateUser(t)
+		readable := f.th.CreateGroupChannel(t, f.th.BasicUser2, third)
+		foreign, appErr := f.th.App.CreateGroupChannel(f.th.Context, []string{f.th.BasicUser2.Id, f.th.SystemAdminUser.Id, third.Id}, f.th.BasicUser2.Id)
+		require.Nil(t, appErr)
+		requests := governPerConversation(t, f)
+
+		usersByChannelID, appErr := f.th.App.GetUsersByGroupChannelIds(f.rctx, []string{f.gm.Id, readable.Id, foreign.Id, model.NewId()}, false)
+		require.Nil(t, appErr)
+		require.ElementsMatch(t, []string{readable.Id}, slices.Collect(maps.Keys(usersByChannelID)))
+
+		// Only the user's own group messages are evaluated: the one they aren't in, and the
+		// id that names nothing, never reach the access control service.
+		// Only the foreign group message pairs third with SystemAdminUser.
+		for _, req := range *requests {
+			paired := pairedWith(req)
+			require.False(t, slices.Contains(paired, third.Id) && slices.Contains(paired, f.th.SystemAdminUser.Id),
+				"evaluated a group message the user isn't in")
+		}
 	})
 
 	t.Run("lists are left alone while one decision covers every conversation", func(t *testing.T) {

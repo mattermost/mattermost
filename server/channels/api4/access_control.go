@@ -129,6 +129,11 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 				return
 			}
 		}
+		// Users named as context.other_user must be ones the session user can see, or the
+		// decision would reveal how a rule judges someone hidden from them.
+		if req.Context != nil && len(req.Context.OtherUserIDs) > 0 && !requireVisibleOtherUsers(c, req.Context.OtherUserIDs) {
+			return
+		}
 	default:
 		c.Err = model.NewAppError("searchAccessControlDecisionActions", "api.access_control.decision.unsupported_resource_type.app_error", map[string]any{"Type": req.Resource.Type}, "", http.StatusBadRequest)
 		return
@@ -148,6 +153,43 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 	if _, err := w.Write(js); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// requireVisibleOtherUsers refuses unless every id other than the session user's names an
+// existing user the session user can see. A missing user is refused like a hidden one, so
+// the answer doesn't tell whether an id exists.
+func requireVisibleOtherUsers(c *Context, userIDs []string) bool {
+	sessionUserID := c.AppContext.Session().UserId
+	others := make([]string, 0, len(userIDs))
+	for _, id := range userIDs {
+		if id == sessionUserID || slices.Contains(others, id) {
+			continue
+		}
+		canSee, appErr := c.App.UserCanSeeOtherUser(c.AppContext, sessionUserID, id)
+		if appErr != nil {
+			c.Err = appErr
+			return false
+		}
+		if !canSee {
+			c.SetPermissionError(model.PermissionViewMembers)
+			return false
+		}
+		others = append(others, id)
+	}
+	if len(others) == 0 {
+		return true
+	}
+
+	users, appErr := c.App.GetUsers(c.AppContext, others)
+	if appErr != nil {
+		c.Err = appErr
+		return false
+	}
+	if len(users) != len(others) {
+		c.SetPermissionError(model.PermissionViewMembers)
+		return false
+	}
+	return true
 }
 
 func createAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Request) {

@@ -299,6 +299,34 @@ func (a *App) FilterReadableConversationIDs(rctx request.CTX, userID string, cha
 	return FilterReadableConversations(rctx, a, userID, channelIDs, func(id string) string { return id })
 }
 
+// ConversationReadableByAllMembers reports whether every member of the conversation may
+// read it. Converting a group message to a private channel puts it under channel policies,
+// which would give its history to a member a DM/GM Read rule keeps out of it. Deactivated
+// members count, since reactivating them would bring them back into the channel. A failure
+// to load the members counts as a denial.
+func (a *App) ConversationReadableByAllMembers(rctx request.CTX, channel *model.Channel) bool {
+	if !a.ChannelAccessEnforcementActive() {
+		return true
+	}
+
+	memberIDs, err := a.Srv().Store().Channel().GetAllChannelMemberIdsByChannelId(channel.Id)
+	if err != nil {
+		rctx.Logger().Warn("Failed to load conversation members to check direct and group message read access; denying",
+			mlog.String("channel_id", channel.Id),
+			mlog.Err(err),
+		)
+		return false
+	}
+
+	rctx = WithChannelAccessMemo(rctx)
+	for _, memberID := range memberIDs {
+		if !a.HasChannelReadAccess(rctx, memberID, channel) {
+			return false
+		}
+	}
+	return true
+}
+
 // DirectAndGroupReadPerConversation reports whether a rule about the other members decides,
 // conversation by conversation, which of the user's direct and group messages they may read.
 // A list that DirectAndGroupHidden doesn't empty must then drop each denied conversation,
