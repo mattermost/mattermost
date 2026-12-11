@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator, Request} from '@playwright/test';
+import type {Locator, Request, Response} from '@playwright/test';
 import {expect} from '@playwright/test';
 
 import ChannelsWithoutValueModal from './channels_without_value_modal';
@@ -30,6 +30,23 @@ export const LISTING_TEST_IDS = {
 } as const;
 
 const LISTING_SEARCH_ROUTE = '/api/v4/properties/groups/access_control/attributes/search';
+
+// Body of a listing search request; a filter left at "All" is omitted.
+type ListingSearchBody = {term?: string; source?: string; resource_type?: string};
+
+const LISTING_SOURCE_VALUES: Partial<Record<ListingSourceFilter, string>> = {
+    'Managed here': 'managed',
+    'AD/LDAP': 'ldap',
+    SAML: 'saml',
+    'OpenID Connect': 'openid',
+    Plugin: 'plugin',
+};
+
+const LISTING_RESOURCE_TYPE_VALUES: Partial<Record<ListingResourceTypeFilter, string>> = {
+    Users: 'user',
+    Channels: 'channel',
+    Posts: 'post',
+};
 
 // The switch is a visually hidden checkbox under its <label>, which takes the
 // pointer, so the click goes to the label.
@@ -312,46 +329,59 @@ export default class GlobalAttributes {
     }
 
     /**
-     * Resolves once the listing endpoint answers a request
-     * (the term is debounced client-side, so waiting on the response is what
-     * proves the results reflect it).
+     * Runs `action`, then waits until the listing shows the answer to the request
+     * `matches` accepts: the term is debounced client-side, and the page's first
+     * listing request can still be in flight when `action` starts.
      */
-    private waitForListingResponse() {
-        return this.container
-            .page()
-            .waitForResponse((response) => response.url().includes(LISTING_SEARCH_ROUTE) && response.ok());
+    private async waitForListing(matches: (search: ListingSearchBody) => boolean, action: () => Promise<void>) {
+        const isMatch = (response: Response) =>
+            response.url().includes(LISTING_SEARCH_ROUTE) &&
+            response.ok() &&
+            matches(response.request().postDataJSON() ?? {});
+        const [response] = await Promise.all([this.container.page().waitForResponse(isMatch), action()]);
+        const {rows} = (await response.json()) as {rows: unknown[]};
+        await expect(this.rows).toHaveCount(rows.length);
     }
 
     async search(term: string) {
-        const response = this.waitForListingResponse();
-        await this.searchInput.fill(term);
-        await response;
+        await this.waitForListing(
+            (search) => search.term === (term.trim() || undefined),
+            () => this.searchInput.fill(term),
+        );
     }
 
     async clearSearch() {
-        const response = this.waitForListingResponse();
-        await this.searchInput.clear();
-        await response;
+        await this.waitForListing(
+            (search) => search.term === undefined,
+            () => this.searchInput.clear(),
+        );
     }
 
     async selectSourceFilter(source: ListingSourceFilter) {
-        const response = this.waitForListingResponse();
-        await this.sourceFilter.click();
-        await this.container.page().getByRole('menuitemradio', {name: source, exact: true}).click();
-        await response;
+        await this.waitForListing(
+            (search) => search.source === LISTING_SOURCE_VALUES[source],
+            async () => {
+                await this.sourceFilter.click();
+                await this.container.page().getByRole('menuitemradio', {name: source, exact: true}).click();
+            },
+        );
     }
 
     async selectResourceTypeFilter(resourceType: ListingResourceTypeFilter) {
-        const response = this.waitForListingResponse();
-        await this.resourceTypeFilter.click();
-        await this.container.page().getByRole('menuitemradio', {name: resourceType, exact: true}).click();
-        await response;
+        await this.waitForListing(
+            (search) => search.resource_type === LISTING_RESOURCE_TYPE_VALUES[resourceType],
+            async () => {
+                await this.resourceTypeFilter.click();
+                await this.container.page().getByRole('menuitemradio', {name: resourceType, exact: true}).click();
+            },
+        );
     }
 
     async clearFilters() {
-        const response = this.waitForListingResponse();
-        await this.clearFiltersButton.click();
-        await response;
+        await this.waitForListing(
+            (search) => !search.term && !search.source && !search.resource_type,
+            () => this.clearFiltersButton.click(),
+        );
     }
 
     async gotoNewAttribute() {

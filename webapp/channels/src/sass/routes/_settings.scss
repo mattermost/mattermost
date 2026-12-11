@@ -350,8 +350,6 @@
                     }
 
                     .premade-themes {
-                        margin-bottom: 10px;
-
                         .theme-label {
                             overflow: hidden;
                             margin-top: 5px;
@@ -365,6 +363,10 @@
                             border: none;
                             background: none;
                             text-align: start;
+
+                            label {
+                                margin-bottom: 0;
+                            }
                         }
 
                         label {
@@ -392,6 +394,10 @@
 
                     .theme-elements {
                         padding-left: 16px;
+
+                        &:first-child .theme-elements__header {
+                            margin-top: 0;
+                        }
 
                         .element {
                             margin-right: 10px;

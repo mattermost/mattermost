@@ -29,6 +29,16 @@ type valueWriteConditions struct {
 	// keepFieldIDs are the fields whose rows a delete of everything on a
 	// target must leave alone.
 	keepFieldIDs []string
+	// pendingAudit holds the write's bounds_not_enforced events. The write can
+	// still fail after its pre-hooks, so the value audit hook emits them from
+	// its post-hooks, once the store write has landed.
+	pendingAudit []pendingAuditEvent
+}
+
+// pendingAuditEvent is a held-back audit event and the group whose sink takes it.
+type pendingAuditEvent struct {
+	groupID string
+	event   ValueAuditEvent
 }
 
 type valueWriteConditionsKey struct{}

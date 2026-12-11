@@ -6,7 +6,10 @@ package properties
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -69,7 +72,7 @@ func TestBoundsParent(t *testing.T) {
 
 	postChannels := map[string]string{}
 	newHook := func(resolver PostChannelResolver) *BoundsHook {
-		return NewBoundsHook(th.service, func() bool { return true }, resolver)
+		return NewBoundsHook(th.service, func() bool { return true }, resolver, nil)
 	}
 	mapResolver := func(_ request.CTX, postID string) (string, error) { return postChannels[postID], nil }
 
@@ -239,7 +242,7 @@ func TestCheckParentRule(t *testing.T) {
 			postID:    model.NewId(),
 		}
 		postChannels[c.postID] = c.channelID
-		c.hook = NewBoundsHook(th.service, func() bool { return true }, resolver)
+		c.hook = NewBoundsHook(th.service, func() bool { return true }, resolver, nil)
 		return c
 	}
 	// set stores a value straight through the service; no hooks are registered, so nothing validates it.
@@ -332,7 +335,7 @@ func TestCheckParentRule(t *testing.T) {
 			createDirect(model.PropertyFieldObjectTypeSystem)
 			channelID, postID := model.NewId(), model.NewId()
 			postChannels[postID] = channelID
-			hook := NewBoundsHook(th.service, func() bool { return true }, resolver)
+			hook := NewBoundsHook(th.service, func() bool { return true }, resolver, nil)
 
 			err := hook.checkParentRule(rctx, post, below, &model.PropertyValue{FieldID: post.ID, TargetID: postID, Value: opt("optlow")})
 			require.ErrorIs(t, err, errBoundsCheckFailed)
@@ -415,7 +418,7 @@ func TestEnforceMutability(t *testing.T) {
 	create(model.PropertyFieldObjectTypeSystem, nil)
 	parentRuleField := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}})
 	noRuleField := createDirect(model.PropertyFieldObjectTypeChannel)
-	hook := NewBoundsHook(th.service, func() bool { return true }, nil)
+	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil)
 	th.service.AddHook(hook)
 	// Registered after the bounds hook, so it sees what the hook recorded.
 	recorder := &recordingHook{}
@@ -648,7 +651,7 @@ func TestEnforceSelfRules(t *testing.T) {
 	create(model.PropertyFieldObjectTypeSystem, nil)
 	raiseOnly := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}})
 	lowerOnly := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceSelf}})
-	hook := NewBoundsHook(th.service, func() bool { return true }, nil)
+	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil)
 	th.service.AddHook(hook)
 	injector := &injectingHook{}
 	th.service.AddHook(injector)
@@ -787,7 +790,7 @@ func TestEnforceParentRules(t *testing.T) {
 		}
 		return "", errors.New("no such post")
 	}
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, resolver))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, resolver, nil))
 	// Registered after the bounds hook, so it sees what the hook recorded.
 	recorder := &recordingHook{}
 	th.service.AddHook(recorder)
@@ -873,6 +876,121 @@ func TestEnforceParentRules(t *testing.T) {
 			assert.NotContains(t, appErr.Error(), secret)
 		}
 	})
+
+	t.Run("a batch writing a channel and the system together is refused", func(t *testing.T) {
+		// Its own group, so no other subtest's values limit the writes accepted at the end.
+		gid, createIn, _ := boundsSetup(t, th, rctx)
+		sys := createIn(model.PropertyFieldObjectTypeSystem, nil)
+		ch := createIn(model.PropertyFieldObjectTypeChannel, below)
+		unruled := createIn(model.PropertyFieldObjectTypeChannel, nil)
+		channelID := model.NewId()
+		sysValue := func(raw string) *model.PropertyValue {
+			return &model.PropertyValue{GroupID: gid, FieldID: sys.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(raw)}
+		}
+		chValue := func(f *model.PropertyField, raw string) *model.PropertyValue {
+			return &model.PropertyValue{GroupID: gid, FieldID: f.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: channelID, Value: json.RawMessage(raw)}
+		}
+		storedCount := func() int {
+			vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: gid, PerPage: 10})
+			require.NoError(t, err)
+			return len(vals)
+		}
+
+		// Each check reads the other's stored value, so High->Low and Low->High would both pass.
+		_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, opt("opthigh")), sysValue(opt("optlow"))})
+		require.ErrorIs(t, err, ErrInvalidValue)
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, `null`), sysValue(`null`)})
+		require.ErrorIs(t, err, ErrInvalidValue, "a clear counts as a write")
+		assert.Equal(t, 0, storedCount())
+
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(unruled, opt("opthigh")), sysValue(opt("optlow"))})
+		require.NoError(t, err, "a channel field with no parent rule can go with the system")
+
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, opt("optlow"))})
+		require.NoError(t, err)
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{sysValue(opt("optmid"))})
+		require.NoError(t, err)
+	})
+}
+
+func TestBoundsHookValidateValueWrite(t *testing.T) {
+	th := Setup(t)
+	rctx := th.Context
+	groupID, create, _ := boundsSetup(t, th, rctx)
+	system := create(model.PropertyFieldObjectTypeSystem, nil)
+	raiseOnly := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}})
+	belowParent := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}})
+	writeOnce := th.CreatePropertyFieldDirect(t, &model.PropertyField{
+		GroupID:    groupID,
+		ObjectType: model.PropertyFieldObjectTypeChannel,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Type:       model.PropertyFieldTypeText,
+		Name:       "f " + model.NewId(),
+		Mutability: model.PropertyFieldMutabilityWriteOnce,
+	})
+
+	var events []ValueAuditEvent
+	audit := NewPropertyValueAuditHook()
+	audit.RegisterGroup(groupID, func(_ request.CTX, e ValueAuditEvent) { events = append(events, e) })
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit))
+
+	opt := func(id string) string { return `"` + id + `"` }
+	// seed writes straight to the store, past the hooks.
+	seed := func(f *model.PropertyField, targetType, targetID, raw string) {
+		_, err := th.dbStore.PropertyValue().Upsert([]*model.PropertyValue{{GroupID: groupID, FieldID: f.ID, TargetType: targetType, TargetID: targetID, Value: json.RawMessage(raw)}})
+		require.NoError(t, err)
+	}
+	stored := func(f *model.PropertyField, targetID string) string {
+		vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: groupID, FieldID: f.ID, TargetIDs: []string{targetID}, PerPage: 10})
+		require.NoError(t, err)
+		if len(vals) == 0 {
+			return ""
+		}
+		return string(vals[0].Value)
+	}
+	seed(system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optmid"))
+
+	for _, tc := range []struct {
+		name   string
+		field  *model.PropertyField
+		stored string // "" seeds nothing
+		write  string
+		wantID string // "" means the write passes
+	}{
+		{"write-once refuses a change", writeOnce, `"a"`, `"b"`, "app.property_value.write_once.app_error"},
+		{"a self rule refuses a lower value", raiseOnly, opt("opthigh"), opt("optlow"), "app.property_value.bounds_violated.app_error"},
+		{"a parent rule refuses a value above the parent's", belowParent, "", opt("opthigh"), "app.property_value.bounds_violated.app_error"},
+		{"a write within every rule passes", belowParent, "", opt("optmid"), ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			events = nil
+			target := model.NewId()
+			if tc.stored != "" {
+				seed(tc.field, model.PropertyValueTargetTypeChannel, target, tc.stored)
+			}
+
+			err := th.service.ValidatePropertyValueWrite(rctx, []*model.PropertyValue{{GroupID: groupID, FieldID: tc.field.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: target, Value: json.RawMessage(tc.write)}})
+			if tc.wantID == "" {
+				require.NoError(t, err)
+			} else {
+				requireAppErrorID(t, err, tc.wantID, http.StatusForbidden)
+			}
+			assert.Equal(t, tc.stored, stored(tc.field, target), "a check-only pass writes nothing")
+			assert.Empty(t, events, "a check-only pass audits nothing")
+		})
+	}
+
+	t.Run("without Enterprise Advanced it passes what the write would let through", func(t *testing.T) {
+		prev := th.service.licenseProvider
+		th.service.licenseProvider = func() *model.License { return nil }
+		t.Cleanup(func() { th.service.licenseProvider = prev })
+		events = nil
+		target := model.NewId()
+		seed(writeOnce, model.PropertyValueTargetTypeChannel, target, `"a"`)
+
+		require.NoError(t, th.service.ValidatePropertyValueWrite(rctx, []*model.PropertyValue{{GroupID: groupID, FieldID: writeOnce.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: target, Value: json.RawMessage(`"b"`)}}))
+		assert.Empty(t, events)
+	})
 }
 
 func TestClearRefusal(t *testing.T) {
@@ -896,7 +1014,10 @@ func TestClearRefusal(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			field := &model.PropertyField{ID: model.NewId(), Mutability: tc.mutability, Bounds: tc.bounds}
-			err := clearRefusal(field)
+			_, err := clearRefusal(field)
+			if err != nil {
+				err = boundsRefusal(err)
+			}
 			// A clear is refused exactly when the write path compares with the stored value.
 			assert.Equal(t, storedValueMatters(field), err != nil)
 			if tc.wantID == "" {
@@ -935,7 +1056,7 @@ func TestRefuseLockedDeletes(t *testing.T) {
 	parentOnlyChannel := create(model.PropertyFieldObjectTypeChannel, parentRule)
 	mutableChannel := createDirect(model.PropertyFieldObjectTypeChannel)
 	th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, groupID))
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil))
 	// Registered after the bounds hook, so it runs once that hook has judged the delete.
 	injector := &deleteInjectingHook{}
 	th.service.AddHook(injector)
@@ -1114,7 +1235,7 @@ func TestRefuseMisaddressedUpdate(t *testing.T) {
 	rctx := th.Context
 	groupID, create, _ := boundsSetup(t, th, rctx)
 	create(model.PropertyFieldObjectTypeSystem, nil)
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil))
 
 	newField := func(mutability model.PropertyFieldMutability) *model.PropertyField {
 		return th.CreatePropertyFieldDirect(t, &model.PropertyField{
@@ -1218,7 +1339,7 @@ func TestRefuseMisaddressedUpdate(t *testing.T) {
 func TestBoundsHookValueGate(t *testing.T) {
 	th := Setup(t)
 	rctx := th.Context
-	hook := NewBoundsHook(th.service, func() bool { return true }, nil)
+	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil)
 
 	// run calls every value pre-hook on one value and returns what each gave back.
 	type outcome struct {
@@ -1290,9 +1411,921 @@ func TestBoundsHookValueGate(t *testing.T) {
 	})
 }
 
+func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
+	th := Setup(t)
+	rctx := th.Context
+	below := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}}
+	above := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceParent}}
+	self := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}}
+	team := th.CreateTeam(t)
+	const containedID = "app.property_value.bounds_contained_values.app_error"
+	const containedChannelID = "app.property_value.bounds_contained_values_channel.app_error"
+	const checkFailedID = "app.property_value.bounds_check_failed.app_error"
+	channelType := model.PropertyValueTargetTypeChannel
+
+	type fixture struct {
+		systemField, channelField, userField, postField *model.PropertyField
+		// createDirect adds a field linked to the template straight to the store, with no bounds.
+		createDirect func(objectType string) *model.PropertyField
+		// create adds a field through the service with the bounds passed, so one can be made after others.
+		create func(objectType string, bounds model.PropertyBounds) *model.PropertyField
+	}
+	// setupAll gives each subtest its own group, with each field holding the bounds passed for it.
+	setupAll := func(t *testing.T, channelBounds, userBounds, postBounds model.PropertyBounds) fixture {
+		t.Helper()
+		_, create, createDirect := boundsSetup(t, th, rctx)
+		f := fixture{
+			create:       create,
+			systemField:  create(model.PropertyFieldObjectTypeSystem, nil),
+			channelField: create(model.PropertyFieldObjectTypeChannel, channelBounds),
+			userField:    create(model.PropertyFieldObjectTypeUser, userBounds),
+			postField:    create(model.PropertyFieldObjectTypePost, postBounds),
+			createDirect: createDirect,
+		}
+		// The service is shared, so take the hook back off: a later subtest would otherwise run it too.
+		hooks := th.service.hooks
+		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil))
+		t.Cleanup(func() { th.service.hooks = hooks })
+		return f
+	}
+	// setup leaves the channel and user fields without rules and gives the post field postBounds.
+	setup := func(t *testing.T, postBounds model.PropertyBounds) fixture {
+		t.Helper()
+		return setupAll(t, nil, nil, postBounds)
+	}
+	// seed writes straight to the store, past the hooks.
+	seed := func(f *model.PropertyField, targetType, targetID, raw string) {
+		t.Helper()
+		_, err := th.dbStore.PropertyValue().Upsert([]*model.PropertyValue{{GroupID: f.GroupID, FieldID: f.ID, TargetType: targetType, TargetID: targetID, Value: json.RawMessage(raw)}})
+		require.NoError(t, err)
+	}
+	// channel returns a channel holding optionID for the channel field; "" leaves it with no value.
+	channel := func(f fixture, optionID string) string {
+		t.Helper()
+		id := th.CreateChannel(t, team.Id).Id
+		if optionID != "" {
+			seed(f.channelField, channelType, id, `"`+optionID+`"`)
+		}
+		return id
+	}
+	post := func(f fixture, channelID, optionID string) string {
+		t.Helper()
+		p, err := th.dbStore.Post().Save(rctx, &model.Post{ChannelId: channelID, UserId: model.NewId(), Message: "m " + model.NewId()})
+		require.NoError(t, err)
+		seed(f.postField, model.PropertyValueTargetTypePost, p.Id, `"`+optionID+`"`)
+		return p.Id
+	}
+	write := func(f fixture, channelID, raw string) error {
+		_, err := th.service.UpsertPropertyValue(rctx, &model.PropertyValue{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: channelID, Value: json.RawMessage(raw)})
+		return err
+	}
+	stored := func(f fixture, channelID string) string {
+		t.Helper()
+		vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetIDs: []string{channelID}, PerPage: 10})
+		require.NoError(t, err)
+		if len(vals) == 0 {
+			return ""
+		}
+		return string(vals[0].Value)
+	}
+
+	t.Run("lowering a channel below a post is refused", func(t *testing.T) {
+		f := setup(t, below)
+		x := channel(f, "optmid")
+		mid := post(f, x, "optmid")
+		post(f, x, "optlow")
+
+		err := write(f, x, `"optlow"`)
+		requireAppErrorID(t, err, containedChannelID, http.StatusConflict)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Contains(t, appErr.DetailedError, ": target "+x+": 1 contained values of field "+f.postField.ID+" out of bounds, e.g. "+mid)
+		// The writer may not be allowed to read the posts' values, so only the details name them. The
+		// translate func prints whatever params the message would be filled from.
+		appErr.Translate(func(id string, args ...any) string { return fmt.Sprint(id, args) })
+		assert.NotContains(t, appErr.Message, mid)
+		assert.NotContains(t, appErr.Message, "1")
+		assert.Equal(t, `"optmid"`, stored(f, x))
+
+		require.NoError(t, write(f, x, `"opthigh"`))
+	})
+
+	t.Run("clearing is allowed", func(t *testing.T) {
+		f := setup(t, below)
+		x, y := channel(f, "optmid"), channel(f, "optmid")
+		post(f, x, "optmid")
+		post(f, y, "optmid")
+		require.NoError(t, write(f, x, `null`))
+
+		row, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetIDs: []string{y}, PerPage: 1})
+		require.NoError(t, err)
+		row[0].DeleteAt = model.GetMillis()
+		_, err = th.service.UpdatePropertyValue(rctx, f.channelField.GroupID, row[0])
+		require.NoError(t, err)
+	})
+
+	t.Run("setting a value where there was none is checked", func(t *testing.T) {
+		f := setup(t, below)
+		y := channel(f, "")
+		post(f, y, "opthigh")
+		requireAppErrorID(t, write(f, y, `"optmid"`), containedChannelID, http.StatusConflict)
+		assert.Equal(t, "", stored(f, y))
+		require.NoError(t, write(f, y, `"opthigh"`))
+	})
+
+	t.Run("a deleted post doesn't block", func(t *testing.T) {
+		f := setup(t, below)
+		x := channel(f, "optmid")
+		gone := post(f, x, "opthigh")
+		require.NoError(t, th.dbStore.Post().Delete(rctx, gone, model.GetMillis(), model.NewId()))
+		require.NoError(t, write(f, x, `"optlow"`))
+	})
+
+	t.Run("an at_or_above post rule refuses raising", func(t *testing.T) {
+		f := setup(t, above)
+		x := channel(f, "optlow")
+		post(f, x, "optlow")
+		requireAppErrorID(t, write(f, x, `"optmid"`), containedChannelID, http.StatusConflict)
+		require.NoError(t, write(f, x, `"optlow"`))
+	})
+
+	t.Run("a post field with no parent rule leaves the channel free", func(t *testing.T) {
+		for name, bounds := range map[string]model.PropertyBounds{"none": nil, "self only": self} {
+			f := setup(t, bounds)
+			x := channel(f, "optmid")
+			post(f, x, "opthigh")
+			require.NoError(t, write(f, x, `"optlow"`), name)
+		}
+	})
+
+	t.Run("re-saving the stored value is never refused", func(t *testing.T) {
+		f := setup(t, below)
+		x := channel(f, "optmid")
+		post(f, x, "opthigh")
+		require.NoError(t, write(f, x, `"optmid"`))
+	})
+
+	t.Run("a refused batch writes nothing", func(t *testing.T) {
+		f := setup(t, below)
+		x, y := channel(f, "optmid"), channel(f, "optmid")
+		post(f, x, "optmid")
+		_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{
+			{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: y, Value: json.RawMessage(`"opthigh"`)},
+			{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: x, Value: json.RawMessage(`"optlow"`)},
+		})
+		requireAppErrorID(t, err, containedChannelID, http.StatusConflict)
+		assert.Equal(t, `"optmid"`, stored(f, x))
+		assert.Equal(t, `"optmid"`, stored(f, y))
+	})
+
+	t.Run("a value that can't be ranked is refused", func(t *testing.T) {
+		f := setup(t, below)
+		x := channel(f, "optmid")
+		post(f, x, "optmid")
+		err := write(f, x, `"optmid2"`)
+		requireAppErrorID(t, err, checkFailedID, http.StatusConflict)
+		require.ErrorIs(t, err, errBoundsCheckFailed)
+		assert.Equal(t, `"optmid"`, stored(f, x))
+	})
+
+	t.Run("a post value that can't be ranked counts as out of bounds", func(t *testing.T) {
+		f := setup(t, below)
+		x := channel(f, "optmid")
+		post(f, x, "optgone")
+		requireAppErrorID(t, write(f, x, `"opthigh"`), containedChannelID, http.StatusConflict)
+	})
+
+	t.Run("a refusal never names an option", func(t *testing.T) {
+		f := setup(t, below)
+		x := channel(f, "optmid")
+		post(f, x, "optmid")
+		var appErr *model.AppError
+		require.ErrorAs(t, write(f, x, `"optlow"`), &appErr)
+		for _, secret := range []string{"optlow", "optmid", "opthigh"} {
+			assert.NotContains(t, appErr.Message, secret)
+			assert.NotContains(t, appErr.DetailedError, secret)
+			assert.NotContains(t, appErr.Error(), secret)
+		}
+	})
+
+	// systemWrite writes the server's value; "" clears it.
+	systemWrite := func(f fixture, raw string) error {
+		_, err := th.service.UpsertPropertyValue(rctx, &model.PropertyValue{GroupID: f.systemField.GroupID, FieldID: f.systemField.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(raw)})
+		return err
+	}
+	seedSystem := func(f fixture, optionID string) {
+		t.Helper()
+		seed(f.systemField, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, `"`+optionID+`"`)
+	}
+	systemStored := func(f fixture) string {
+		t.Helper()
+		vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: f.systemField.GroupID, FieldID: f.systemField.ID, PerPage: 10})
+		require.NoError(t, err)
+		if len(vals) == 0 {
+			return ""
+		}
+		return string(vals[0].Value)
+	}
+
+	t.Run("lowering the server below a channel is refused", func(t *testing.T) {
+		f := setupAll(t, below, nil, nil)
+		seedSystem(f, "opthigh")
+		a := channel(f, "optmid")
+		channel(f, "optlow")
+
+		err := systemWrite(f, `"optlow"`)
+		requireAppErrorID(t, err, containedID, http.StatusConflict)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Contains(t, appErr.DetailedError, ": 1 contained values")
+		assert.Contains(t, appErr.DetailedError, "e.g. "+a)
+		assert.Equal(t, `"opthigh"`, systemStored(f))
+
+		require.NoError(t, systemWrite(f, `"optmid"`))
+		require.NoError(t, systemWrite(f, `null`))
+	})
+
+	t.Run("setting the server where there was none is checked", func(t *testing.T) {
+		f := setupAll(t, below, nil, nil)
+		channel(f, "opthigh")
+		requireAppErrorID(t, systemWrite(f, `"optmid"`), containedID, http.StatusConflict)
+		assert.Equal(t, "", systemStored(f))
+		require.NoError(t, systemWrite(f, `"opthigh"`))
+	})
+
+	t.Run("lowering the server below a user is refused", func(t *testing.T) {
+		f := setupAll(t, nil, below, nil)
+		seedSystem(f, "opthigh")
+		u := th.CreateUser(t)
+		seed(f.userField, model.PropertyValueTargetTypeUser, u.Id, `"opthigh"`)
+		err := systemWrite(f, `"optmid"`)
+		requireAppErrorID(t, err, containedID, http.StatusConflict)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Contains(t, appErr.DetailedError, "e.g. "+u.Id)
+	})
+
+	t.Run("posts in channels with no value are held to the server", func(t *testing.T) {
+		f := setupAll(t, below, nil, below)
+		seedSystem(f, "opthigh")
+		a, z := channel(f, "optmid"), channel(f, "")
+		post(f, a, "optmid")
+		zPost := post(f, z, "opthigh")
+
+		err := systemWrite(f, `"optmid"`)
+		requireAppErrorID(t, err, containedID, http.StatusConflict)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Contains(t, appErr.DetailedError, ": 1 contained values")
+		assert.Contains(t, appErr.DetailedError, "e.g. "+zPost)
+	})
+
+	t.Run("a channel field with no rule leaves its channels and posts free", func(t *testing.T) {
+		f := setupAll(t, nil, nil, below)
+		seedSystem(f, "opthigh")
+		a, z := channel(f, "opthigh"), channel(f, "")
+		post(f, a, "opthigh")
+		post(f, z, "opthigh")
+		require.NoError(t, systemWrite(f, `"optlow"`))
+	})
+
+	t.Run("a post in a channel with a value is held to the channel, not the server", func(t *testing.T) {
+		f := setupAll(t, below, nil, below)
+		seedSystem(f, "opthigh")
+		a := channel(f, "optmid")
+		post(f, a, "opthigh")
+		require.NoError(t, systemWrite(f, `"optmid"`))
+	})
+
+	t.Run("re-saving the server's stored value is never refused", func(t *testing.T) {
+		f := setupAll(t, below, nil, nil)
+		seedSystem(f, "optmid")
+		channel(f, "opthigh")
+		require.NoError(t, systemWrite(f, `"optmid"`))
+	})
+
+	t.Run("a value breaking two parent rules is counted once", func(t *testing.T) {
+		both := append(slices.Clone(below), above...)
+		// requireOneBreach checks the refusal counts one value and names it once.
+		requireOneBreach := func(t *testing.T, err error, id, target string) {
+			t.Helper()
+			requireAppErrorID(t, err, id, http.StatusConflict)
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
+			assert.Contains(t, appErr.DetailedError, ": 1 contained values")
+			assert.Equal(t, 1, strings.Count(appErr.DetailedError, target), appErr.DetailedError)
+		}
+
+		// An option the template lacks is outside both rules.
+		f := setupAll(t, nil, nil, both)
+		x := channel(f, "opthigh")
+		gone := post(f, x, "optgone")
+		requireOneBreach(t, write(f, x, `"optmid"`), containedChannelID, gone)
+
+		// Posts in a channel with no value fall back to the server through a channel field with both rules.
+		f = setupAll(t, both, nil, both)
+		seedSystem(f, "opthigh")
+		fallback := post(f, channel(f, ""), "optgone")
+		requireOneBreach(t, systemWrite(f, `"optmid"`), containedID, fallback)
+	})
+
+	// searches counts the field searches whose object types are exactly types, in any order.
+	searches := func(c *fieldSearchRecorder, types ...string) int {
+		n := 0
+		for _, got := range c.objectTypes {
+			if slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(types))) {
+				n++
+			}
+		}
+		return n
+	}
+	// record counts the field searches made from here on.
+	record := func(t *testing.T) *fieldSearchRecorder {
+		t.Helper()
+		c := &fieldSearchRecorder{PropertyFieldStore: th.service.fieldStore}
+		th.service.fieldStore = c
+		t.Cleanup(func() { th.service.fieldStore = c.PropertyFieldStore })
+		return c
+	}
+
+	// withPostFields gives the fixture's template n more post fields, so n+1 in all.
+	withPostFields := func(f fixture, n int) {
+		t.Helper()
+		for range n {
+			f.createDirect(model.PropertyFieldObjectTypePost)
+		}
+	}
+
+	t.Run("a ruled child field past the first page is seen by the container check", func(t *testing.T) {
+		f := setupAll(t, nil, nil, nil)
+		withPostFields(f, 100)
+		f.postField = f.create(model.PropertyFieldObjectTypePost, below)
+		x := channel(f, "optmid")
+		post(f, x, "optmid")
+		c := record(t)
+
+		requireAppErrorID(t, write(f, x, `"optlow"`), containedChannelID, http.StatusConflict)
+		assert.Equal(t, `"optmid"`, stored(f, x))
+		// Two searches prove a second page was read, even if CreateAt ties put the ruled field on page one.
+		assert.Equal(t, 2, searches(c, model.PropertyFieldObjectTypePost))
+	})
+
+	t.Run("more than a page of unruled child fields writes and deletes normally", func(t *testing.T) {
+		f := setupAll(t, nil, nil, nil)
+		withPostFields(f, 100)
+		x := channel(f, "optmid")
+
+		require.NoError(t, write(f, x, `"optlow"`))
+		require.NoError(t, th.service.DeletePropertyField(rctx, f.channelField.GroupID, f.channelField.ID))
+	})
+
+	t.Run("the delete guard sees a ruled child field past the first page", func(t *testing.T) {
+		f := setupAll(t, nil, nil, nil)
+		withPostFields(f, 100)
+		f.create(model.PropertyFieldObjectTypePost, below)
+
+		err := th.service.DeletePropertyField(rctx, f.channelField.GroupID, f.channelField.ID)
+		requireAppErrorID(t, err, "app.property_field.delete.parent_rule_dependents.app_error", http.StatusConflict)
+		_, err = th.service.GetPropertyField(rctx, f.channelField.GroupID, f.channelField.ID)
+		require.NoError(t, err)
+	})
+
+	t.Run("a batch of values of one field looks up its child fields once", func(t *testing.T) {
+		f := setup(t, below)
+		var batch []*model.PropertyValue
+		for range 3 {
+			x := channel(f, "")
+			post(f, x, "optlow")
+			batch = append(batch, &model.PropertyValue{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: x, Value: json.RawMessage(`"optmid"`)})
+		}
+		c := record(t)
+
+		_, err := th.service.UpsertPropertyValues(rctx, batch)
+		require.NoError(t, err)
+		assert.Equal(t, 1, searches(c, model.PropertyFieldObjectTypePost))
+	})
+
+	t.Run("a batch of values of several fields looks each one up once", func(t *testing.T) {
+		f := setupAll(t, nil, nil, below)
+		a, b := channel(f, ""), channel(f, "")
+		batch := []*model.PropertyValue{
+			{GroupID: f.systemField.GroupID, FieldID: f.systemField.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optmid"`)},
+			{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: a, Value: json.RawMessage(`"optmid"`)},
+			{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: b, Value: json.RawMessage(`"optmid"`)},
+		}
+		c := record(t)
+
+		_, err := th.service.UpsertPropertyValues(rctx, batch)
+		require.NoError(t, err)
+		assert.Equal(t, 1, searches(c, model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypeUser))
+		assert.Equal(t, 1, searches(c, model.PropertyFieldObjectTypePost))
+	})
+}
+
+// fieldSearchRecorder records the object types of each SearchPropertyFields call.
+type fieldSearchRecorder struct {
+	store.PropertyFieldStore
+	objectTypes [][]string
+}
+
+func (c *fieldSearchRecorder) SearchPropertyFields(rctx request.CTX, opts model.PropertyFieldSearchOpts) ([]*model.PropertyField, error) {
+	c.objectTypes = append(c.objectTypes, opts.ObjectTypes)
+	return c.PropertyFieldStore.SearchPropertyFields(rctx, opts)
+}
+
 func first(values []*model.PropertyValue) *model.PropertyValue {
 	if len(values) == 0 {
 		return nil
 	}
 	return values[0]
+}
+
+func TestBoundsEnforcementByLicense(t *testing.T) {
+	th := Setup(t)
+	rctx := th.Context
+	team := th.CreateTeam(t)
+	opt := func(id string) string { return `"` + id + `"` }
+	channelType := model.PropertyValueTargetTypeChannel
+	base := slices.Clone(th.service.hooks)
+
+	type fixture struct {
+		groupID                      string
+		system, below, raise, locked *model.PropertyField
+		events                       *[]ValueAuditEvent
+		recorded                     *int
+	}
+	// setup gives each subtest its own group, whose bounds hook audits into f.events.
+	setup := func(t *testing.T, provider LicenseProvider) fixture {
+		t.Helper()
+		groupID, create, _ := boundsSetup(t, th, rctx)
+		f := fixture{groupID: groupID, events: &[]ValueAuditEvent{}, recorded: new(int)}
+		f.system = create(model.PropertyFieldObjectTypeSystem, nil)
+		f.below = create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}})
+		f.raise = create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}})
+		f.locked = th.CreatePropertyFieldDirect(t, &model.PropertyField{
+			GroupID:    groupID,
+			ObjectType: model.PropertyFieldObjectTypeChannel,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Type:       model.PropertyFieldTypeText,
+			Name:       "f " + model.NewId(),
+			Mutability: model.PropertyFieldMutabilityWriteOnce,
+		})
+
+		audit := NewPropertyValueAuditHook()
+		// Only the bounds events: the hook also records every write that lands.
+		audit.RegisterGroup(groupID, func(_ request.CTX, e ValueAuditEvent) {
+			if e.Action == ValueAuditActionBoundsRefused || e.Action == ValueAuditActionBoundsNotEnforced {
+				*f.events = append(*f.events, e)
+			}
+		})
+		// The bounds hook acts on every v3 group, so one left over from another subtest, or from an
+		// earlier setup in this one, would judge this group's writes and audit into another sink.
+		hooks := th.service.hooks
+		t.Cleanup(func() { th.service.hooks = hooks })
+		th.service.hooks = slices.Clone(base)
+		th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, groupID))
+		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit))
+		// Registered after the bounds hook, so it sees what the hook recorded.
+		th.service.AddHook(&recordingHook{record: func(c *valueWriteConditions) { *f.recorded += len(c.read) }})
+		// Its post-hooks emit the breaks let through, once the write lands.
+		th.service.AddHook(audit)
+
+		prev := th.service.licenseProvider
+		th.service.licenseProvider = provider
+		t.Cleanup(func() { th.service.licenseProvider = prev })
+		return f
+	}
+	// seed writes straight to the store, past the hooks.
+	seed := func(field *model.PropertyField, targetType, targetID, raw string) {
+		t.Helper()
+		_, err := th.dbStore.PropertyValue().Upsert([]*model.PropertyValue{{GroupID: field.GroupID, FieldID: field.ID, TargetType: targetType, TargetID: targetID, Value: json.RawMessage(raw)}})
+		require.NoError(t, err)
+	}
+	pv := func(field *model.PropertyField, targetType, targetID, raw string) *model.PropertyValue {
+		return &model.PropertyValue{GroupID: field.GroupID, FieldID: field.ID, TargetType: targetType, TargetID: targetID, Value: json.RawMessage(raw)}
+	}
+	stored := func(field *model.PropertyField, targetID string) string {
+		t.Helper()
+		vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: field.GroupID, FieldID: field.ID, TargetIDs: []string{targetID}, PerPage: 10})
+		require.NoError(t, err)
+		if len(vals) == 0 {
+			return ""
+		}
+		return string(vals[0].Value)
+	}
+
+	rowOrNil := func(field *model.PropertyField, targetID string) *model.PropertyValue {
+		t.Helper()
+		vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: field.GroupID, FieldID: field.ID, TargetIDs: []string{targetID}, PerPage: 10})
+		require.NoError(t, err)
+		if len(vals) == 0 {
+			return nil
+		}
+		return vals[0]
+	}
+	rowOf := func(field *model.PropertyField, targetID string) *model.PropertyValue {
+		t.Helper()
+		row := rowOrNil(field, targetID)
+		require.NotNil(t, row)
+		return row
+	}
+
+	enterprise := func() *model.License { return model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise) }
+	licenses := []struct {
+		name     string
+		provider LicenseProvider
+		enforced bool
+	}{
+		{"no provider", nil, true},
+		{"Enterprise", enterprise, false},
+	}
+
+	// A case seeds what its break needs and returns the write that breaks, with the value stored
+	// before it and the audit event expected for it.
+	type breakCase struct {
+		name  string
+		build func(f fixture) (write *model.PropertyValue, before string, want ValueAuditEvent)
+	}
+	cases := []breakCase{
+		{"write-once overwrite", func(f fixture) (*model.PropertyValue, string, ValueAuditEvent) {
+			target := model.NewId()
+			seed(f.locked, channelType, target, `"a"`)
+			return pv(f.locked, channelType, target, `"b"`), `"a"`,
+				ValueAuditEvent{BoundsRule: "write_once", BoundsReason: ValueAuditBoundsReasonViolated}
+		}},
+		{"lowering a raise-only value", func(f fixture) (*model.PropertyValue, string, ValueAuditEvent) {
+			target := model.NewId()
+			seed(f.raise, channelType, target, opt("optmid"))
+			return pv(f.raise, channelType, target, opt("optlow")), opt("optmid"),
+				ValueAuditEvent{BoundsRule: "at_or_above self", BoundsReason: ValueAuditBoundsReasonViolated}
+		}},
+		{"above the system's value", func(f fixture) (*model.PropertyValue, string, ValueAuditEvent) {
+			seed(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optmid"))
+			return pv(f.below, channelType, model.NewId(), opt("opthigh")), "",
+				ValueAuditEvent{BoundsRule: "at_or_below parent", BoundsReason: ValueAuditBoundsReasonViolated}
+		}},
+		{"above the system's value over a stored value", func(f fixture) (*model.PropertyValue, string, ValueAuditEvent) {
+			seed(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optmid"))
+			target := model.NewId()
+			seed(f.below, channelType, target, opt("optlow"))
+			return pv(f.below, channelType, target, opt("opthigh")), opt("optlow"),
+				ValueAuditEvent{BoundsRule: "at_or_below parent", BoundsReason: ValueAuditBoundsReasonViolated}
+		}},
+		{"an unrankable parent value", func(f fixture) (*model.PropertyValue, string, ValueAuditEvent) {
+			seed(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optgone"))
+			return pv(f.below, channelType, model.NewId(), opt("optlow")), "",
+				ValueAuditEvent{BoundsRule: "at_or_below parent", BoundsReason: ValueAuditBoundsReasonCheckFailed}
+		}},
+		{"a server value that would strand a channel", func(f fixture) (*model.PropertyValue, string, ValueAuditEvent) {
+			seed(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("opthigh"))
+			seed(f.below, channelType, th.CreateChannel(t, team.Id).Id, opt("optmid"))
+			return pv(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optlow")), opt("opthigh"),
+				ValueAuditEvent{BoundsRule: "contained_values", BoundsReason: ValueAuditBoundsReasonViolated, BoundsAffected: 1}
+		}},
+	}
+
+	for _, l := range licenses {
+		for _, c := range cases {
+			t.Run(l.name+"/"+c.name, func(t *testing.T) {
+				f := setup(t, l.provider)
+				write, before, want := c.build(f)
+				fieldByID := map[string]*model.PropertyField{f.locked.ID: f.locked, f.raise.ID: f.raise, f.below.ID: f.below, f.system.ID: f.system}
+				field := fieldByID[write.FieldID]
+				// Read before the write, because a lapse write replaces the row.
+				prior := rowOrNil(field, write.TargetID)
+
+				_, err := th.service.UpsertPropertyValue(rctx, write)
+
+				want.TargetType, want.TargetID, want.FieldID = write.TargetType, write.TargetID, write.FieldID
+				want.Action = ValueAuditActionBoundsNotEnforced
+				after := string(write.Value)
+				if l.enforced {
+					require.Error(t, err)
+					want.Action = ValueAuditActionBoundsRefused
+					after = before
+				} else {
+					require.NoError(t, err)
+				}
+				assert.Equal(t, after, stored(field, write.TargetID))
+
+				require.Len(t, *f.events, 1)
+				got := (*f.events)[0]
+				require.NotNil(t, got.Current)
+				assert.Equal(t, write.Value, got.Current.Value)
+				got.Current = nil
+				if prior == nil {
+					assert.Nil(t, got.Prev)
+				} else {
+					require.NotNil(t, got.Prev)
+					assert.Equal(t, prior.ID, got.Prev.ID)
+					assert.Equal(t, string(prior.Value), string(got.Prev.Value))
+					want.ValueID = prior.ID
+				}
+				got.Prev = nil
+				assert.Equal(t, want, got)
+			})
+		}
+	}
+
+	t.Run("a lapse audits every broken rule of every value and writes no condition", func(t *testing.T) {
+		f := setup(t, enterprise)
+		a, b := model.NewId(), model.NewId()
+		seed(f.locked, channelType, a, `"a"`)
+		seed(f.raise, channelType, b, opt("optmid"))
+		rowA, rowB := rowOf(f.locked, a), rowOf(f.raise, b)
+
+		_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{
+			pv(f.locked, channelType, a, `"b"`),
+			pv(f.raise, channelType, b, opt("optlow")),
+		})
+		require.NoError(t, err)
+		assert.Equal(t, `"b"`, stored(f.locked, a))
+		assert.Equal(t, opt("optlow"), stored(f.raise, b))
+		require.Len(t, *f.events, 2)
+		assert.Equal(t, "write_once", (*f.events)[0].BoundsRule)
+		assert.Equal(t, "at_or_above self", (*f.events)[1].BoundsRule)
+		for i, row := range []*model.PropertyValue{rowA, rowB} {
+			e := (*f.events)[i]
+			require.NotNil(t, e.Prev)
+			assert.Equal(t, row.ID, e.ValueID)
+			assert.Equal(t, row.ID, e.Prev.ID)
+			assert.Equal(t, string(row.Value), string(e.Prev.Value))
+		}
+		assert.Zero(t, *f.recorded)
+	})
+
+	t.Run("an enforced request stops at the first break", func(t *testing.T) {
+		f := setup(t, nil)
+		a, b := model.NewId(), model.NewId()
+		seed(f.locked, channelType, a, `"a"`)
+		seed(f.raise, channelType, b, opt("optmid"))
+
+		_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{
+			pv(f.locked, channelType, a, `"b"`),
+			pv(f.raise, channelType, b, opt("optlow")),
+		})
+		require.Error(t, err)
+		require.Len(t, *f.events, 1)
+	})
+
+	t.Run("an enforced write that breaks nothing records its conditions", func(t *testing.T) {
+		f := setup(t, nil)
+		target := model.NewId()
+		seed(f.raise, channelType, target, opt("optmid"))
+		_, err := th.service.UpsertPropertyValue(rctx, pv(f.raise, channelType, target, opt("opthigh")))
+		require.NoError(t, err)
+		assert.Positive(t, *f.recorded)
+	})
+
+	t.Run("a write that breaks nothing is not audited", func(t *testing.T) {
+		for _, l := range licenses {
+			f := setup(t, l.provider)
+			target := model.NewId()
+			seed(f.raise, channelType, target, opt("optmid"))
+			_, err := th.service.UpsertPropertyValue(rctx, pv(f.raise, channelType, target, opt("opthigh")))
+			require.NoError(t, err, l.name)
+			_, err = th.service.UpsertPropertyValue(rctx, pv(f.locked, channelType, model.NewId(), `"first"`))
+			require.NoError(t, err, l.name)
+			assert.Empty(t, *f.events, l.name)
+		}
+	})
+
+	t.Run("an error that is not a refusal is not audited", func(t *testing.T) {
+		f := setup(t, enterprise)
+		v := pv(f.locked, channelType, model.NewId(), `"x"`)
+		_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{v, v})
+		require.Error(t, err)
+		assert.Empty(t, *f.events)
+	})
+
+	t.Run("a batch writing a channel and the system together is refused only when enforced", func(t *testing.T) {
+		for _, l := range licenses {
+			f := setup(t, l.provider)
+			target := model.NewId()
+			_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{
+				pv(f.below, channelType, target, opt("opthigh")),
+				pv(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optlow")),
+			})
+			if l.enforced {
+				require.ErrorIs(t, err, ErrInvalidValue, l.name)
+				assert.Equal(t, "", stored(f.below, target), l.name)
+				continue
+			}
+			require.NoError(t, err, l.name)
+			assert.Equal(t, opt("opthigh"), stored(f.below, target), l.name)
+			assert.Equal(t, opt("optlow"), stored(f.system, model.PropertyValueSystemTargetID), l.name)
+		}
+	})
+
+	t.Run("a lapse audits a break only once its write lands", func(t *testing.T) {
+		f := setup(t, enterprise)
+		target := model.NewId()
+		seed(f.locked, channelType, target, `"a"`)
+
+		// The break passes the checks, then the store refuses a second row for the target.
+		_, err := th.service.CreatePropertyValue(rctx, pv(f.locked, channelType, target, `"b"`))
+		require.Error(t, err)
+		assert.Equal(t, `"a"`, stored(f.locked, target))
+		assert.Empty(t, *f.events)
+
+		_, err = th.service.UpsertPropertyValue(rctx, pv(f.locked, channelType, target, `"b"`))
+		require.NoError(t, err)
+		require.Len(t, *f.events, 1)
+		assert.Equal(t, ValueAuditActionBoundsNotEnforced, (*f.events)[0].Action)
+		assert.Equal(t, "write_once", (*f.events)[0].BoundsRule)
+	})
+
+	t.Run("a failed read of the row for the audit record changes nothing but the record", func(t *testing.T) {
+		for _, l := range licenses {
+			f := setup(t, l.provider)
+			seed(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optmid"))
+			target := model.NewId()
+			// The parent-only field's own row is read only for the audit record, so failing every read
+			// of it fails only that one.
+			original := th.service.valueStore
+			th.service.valueStore = &fieldSearchFailingValueStore{PropertyValueStore: original, fieldID: f.below.ID}
+			buffer := captureMaskingFailureLog(t, th)
+
+			_, err := th.service.UpsertPropertyValue(rctx, pv(f.below, channelType, target, opt("opthigh")))
+			th.service.valueStore = original
+
+			want := opt("opthigh")
+			wantAction := ValueAuditActionBoundsNotEnforced
+			if l.enforced {
+				requireAppErrorID(t, err, "app.property_value.bounds_violated.app_error", http.StatusForbidden)
+				want, wantAction = "", ValueAuditActionBoundsRefused
+			} else {
+				require.NoError(t, err, l.name)
+			}
+			assert.Equal(t, want, stored(f.below, target), l.name)
+			require.Len(t, *f.events, 1, l.name)
+			assert.Equal(t, wantAction, (*f.events)[0].Action, l.name)
+			assert.Nil(t, (*f.events)[0].Prev, l.name)
+			requireWarnLogged(t, th, buffer, "Failed to read the stored value for the bounds audit record")
+		}
+	})
+
+	// The deletes of a set locked value, by license: each is refused and audited once with no
+	// provider, and goes ahead and is audited as not enforced during a lapse.
+	for _, l := range licenses {
+		wantAction := ValueAuditActionBoundsNotEnforced
+		if l.enforced {
+			wantAction = ValueAuditActionBoundsRefused
+		}
+		// gone is what a delete leaves of a row it was asked to delete.
+		gone := func(field *model.PropertyField, targetID, before string) {
+			t.Helper()
+			if l.enforced {
+				assert.Equal(t, before, stored(field, targetID), l.name)
+			} else {
+				assert.Equal(t, "", stored(field, targetID), l.name)
+			}
+		}
+
+		t.Run(l.name+"/a delete by ID", func(t *testing.T) {
+			f := setup(t, l.provider)
+			target := model.NewId()
+			seed(f.locked, channelType, target, `"a"`)
+			row := rowOf(f.locked, target)
+
+			err := th.service.DeletePropertyValue(rctx, f.groupID, row.ID)
+			assert.Equal(t, l.enforced, err != nil)
+			gone(f.locked, target, `"a"`)
+			require.Len(t, *f.events, 1)
+			got := (*f.events)[0]
+			require.NotNil(t, got.Prev)
+			assert.Equal(t, row.ID, got.Prev.ID)
+			got.Prev = nil
+			assert.Equal(t, ValueAuditEvent{Action: wantAction, TargetType: channelType, TargetID: target, FieldID: f.locked.ID, ValueID: row.ID, BoundsRule: "write_once", BoundsReason: ValueAuditBoundsReasonViolated}, got)
+		})
+
+		t.Run(l.name+"/a delete by ID of a field with only a self rule", func(t *testing.T) {
+			f := setup(t, l.provider)
+			target := model.NewId()
+			seed(f.raise, channelType, target, opt("optmid"))
+
+			err := th.service.DeletePropertyValue(rctx, f.groupID, rowOf(f.raise, target).ID)
+			assert.Equal(t, l.enforced, err != nil)
+			gone(f.raise, target, opt("optmid"))
+			require.Len(t, *f.events, 1)
+			assert.Equal(t, wantAction, (*f.events)[0].Action)
+			assert.Equal(t, "at_or_above self", (*f.events)[0].BoundsRule)
+		})
+
+		t.Run(l.name+"/every value of a field", func(t *testing.T) {
+			f := setup(t, l.provider)
+			target := model.NewId()
+			seed(f.locked, channelType, target, `"a"`)
+
+			err := th.service.DeletePropertyValuesForField(rctx, f.groupID, f.locked.ID)
+			assert.Equal(t, l.enforced, err != nil)
+			gone(f.locked, target, `"a"`)
+			require.Len(t, *f.events, 1)
+			assert.Equal(t, ValueAuditEvent{Action: wantAction, FieldID: f.locked.ID, BoundsRule: "write_once", BoundsReason: ValueAuditBoundsReasonViolated}, (*f.events)[0])
+		})
+
+		t.Run(l.name+"/every value on a target", func(t *testing.T) {
+			f := setup(t, l.provider)
+			target := model.NewId()
+			seed(f.locked, channelType, target, `"a"`)
+			seed(f.raise, channelType, target, opt("optmid"))
+			seed(f.below, channelType, target, opt("optlow"))
+
+			err := th.service.DeletePropertyValuesForTarget(rctx, f.groupID, channelType, target)
+			assert.Equal(t, l.enforced, err != nil)
+			gone(f.locked, target, `"a"`)
+			gone(f.raise, target, opt("optmid"))
+			if l.enforced {
+				// Refused whole, on the first locked value.
+				require.Len(t, *f.events, 1)
+				assert.Equal(t, ValueAuditActionBoundsRefused, (*f.events)[0].Action)
+				require.NotNil(t, (*f.events)[0].Prev)
+				assert.NotEmpty(t, (*f.events)[0].ValueID)
+				assert.Equal(t, (*f.events)[0].Prev.ID, (*f.events)[0].ValueID)
+				assert.Equal(t, opt("optlow"), stored(f.below, target))
+				return
+			}
+			assert.Equal(t, "", stored(f.below, target))
+			require.Len(t, *f.events, 2)
+			rules := map[string]string{}
+			for _, e := range *f.events {
+				assert.Equal(t, ValueAuditActionBoundsNotEnforced, e.Action)
+				assert.Equal(t, ValueAuditBoundsReasonViolated, e.BoundsReason)
+				assert.Equal(t, target, e.TargetID)
+				require.NotNil(t, e.Prev)
+				assert.NotEmpty(t, e.ValueID)
+				assert.Equal(t, e.Prev.ID, e.ValueID)
+				rules[e.FieldID] = e.BoundsRule
+			}
+			assert.Equal(t, map[string]string{f.locked.ID: "write_once", f.raise.ID: "at_or_above self"}, rules)
+		})
+
+		t.Run(l.name+"/a delete of an unlocked value is not audited", func(t *testing.T) {
+			f := setup(t, l.provider)
+			target := model.NewId()
+			seed(f.below, channelType, target, opt("optlow"))
+
+			require.NoError(t, th.service.DeletePropertyValue(rctx, f.groupID, rowOf(f.below, target).ID))
+			assert.Equal(t, "", stored(f.below, target))
+			assert.Empty(t, *f.events)
+		})
+
+		// The bounds check is the last refusal, so a delete another rule refuses leaves no audit record.
+		t.Run(l.name+"/a delete by ID of a locked required value is refused as required, unaudited", func(t *testing.T) {
+			f := setup(t, l.provider)
+			required := th.CreatePropertyFieldDirect(t, &model.PropertyField{
+				GroupID:    f.groupID,
+				ObjectType: model.PropertyFieldObjectTypeChannel,
+				TargetType: string(model.PropertyFieldTargetLevelSystem),
+				Type:       model.PropertyFieldTypeText,
+				Name:       "f " + model.NewId(),
+				Mutability: model.PropertyFieldMutabilityWriteOnce,
+				Attrs:      model.StringInterface{model.PropertyFieldAttrRequired: true},
+			})
+			target := model.NewId()
+			seed(required, channelType, target, `"a"`)
+
+			err := th.service.DeletePropertyValue(rctx, f.groupID, rowOf(required, target).ID)
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
+			assert.Equal(t, "app.property_value.required.app_error", appErr.Id)
+			assert.Equal(t, `"a"`, stored(required, target))
+			assert.Empty(t, *f.events)
+		})
+
+		t.Run(l.name+"/a target-wide delete of a locked required value is refused as required, unaudited", func(t *testing.T) {
+			f := setup(t, l.provider)
+			required := th.CreatePropertyFieldDirect(t, &model.PropertyField{
+				GroupID:    f.groupID,
+				ObjectType: model.PropertyFieldObjectTypeChannel,
+				TargetType: string(model.PropertyFieldTargetLevelSystem),
+				Type:       model.PropertyFieldTypeText,
+				Name:       "f " + model.NewId(),
+				Mutability: model.PropertyFieldMutabilityWriteOnce,
+				Attrs:      model.StringInterface{model.PropertyFieldAttrRequired: true},
+			})
+			target := model.NewId()
+			seed(required, channelType, target, `"a"`)
+
+			err := th.service.DeletePropertyValuesForTarget(rctx, f.groupID, channelType, target)
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
+			assert.Equal(t, "app.property_value.required.app_error", appErr.Id)
+			assert.Equal(t, `"a"`, stored(required, target))
+			assert.Empty(t, *f.events)
+		})
+	}
+}
+
+// fieldSearchFailingValueStore fails every value search of one field and passes the rest through.
+type fieldSearchFailingValueStore struct {
+	store.PropertyValueStore
+	fieldID string
+}
+
+func (s *fieldSearchFailingValueStore) SearchPropertyValues(rctx request.CTX, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, error) {
+	if opts.FieldID == s.fieldID {
+		return nil, errors.New("forced failure for test")
+	}
+	return s.PropertyValueStore.SearchPropertyValues(rctx, opts)
 }

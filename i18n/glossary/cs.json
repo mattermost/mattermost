@@ -547,5 +547,38 @@
   "parent rule": {
     "target": "nadřazené pravidlo",
     "note": "Follows the catalog's 'nadřazená zásada' (parent policy) and 'nadřazená hodnota', with 'pravidlo' for rule. Neuter ('nadřazeného pravidla', plural 'nadřazená pravidla')."
+  },
+  "app node": {
+    "target": "aplikační uzel",
+    "note": "Follows the catalog (health check: aplikační uzly). Masculine inanimate; plural aplikační uzly, locative na aplikačním uzlu. Aplikační means the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "možnosti zprávy",
+    "note": "Možnosti follows the catalog (Možnosti, možnosti formátování). Feminine plural; inflect only možnosti, e.g. instrumental možnostmi zprávy. Not akce pro zprávy, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "balíček podpory"
+  },
+  "revoke": {
+    "target": "odvolat",
+    "note": "Not 'zrušit', which is the Cancel button (Zrušit)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

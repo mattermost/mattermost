@@ -104,8 +104,8 @@ func PermissionsFromLegacy(field *PropertyField, opts LegacyConversionOpts) *Per
 		// access_control, so any plugin could act on it. The wildcard keeps that
 		// access, now visible on the field and revocable.
 		grants = []Grant{{
-			Identity: Identity{Type: PropertyOwnerTypePlugin, ID: "*"},
-			Allow:    unguardedGroupPluginAllow(field),
+			Type: PropertyOwnerTypePlugin, ID: "*",
+			Allow: unguardedGroupPluginAllow(field),
 		}}
 	}
 	if opts.Template != nil {
@@ -458,9 +458,9 @@ func grantsFromLegacy(field *PropertyField) []Grant {
 			return
 		}
 		byIdentity[key] = &Grant{
-			Identity: Identity{Type: key.typ, ID: key.id},
-			Scopes:   scopes,
-			Allow:    allow,
+			Type: key.typ, ID: key.id,
+			Scopes: scopes,
+			Allow:  allow,
 		}
 	}
 

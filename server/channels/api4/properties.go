@@ -867,6 +867,20 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Patch deletes nil-valued attr keys, so past this point a null
+	// change_policy or editable is indistinguishable from leaving it out, and
+	// the hook re-derives both from the stored lock. A client that reads a
+	// missing key as unlocked sends null to unlock, so refuse it rather than
+	// return 200 with the lock intact.
+	if group.Name == model.AccessControlPropertyGroupName && patch.Attrs != nil {
+		for _, key := range []string{model.PropertyFieldAttrChangePolicy, model.PropertyFieldAttrEditable} {
+			if value, ok := (*patch.Attrs)[key]; ok && value == nil {
+				c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.change_policy_null.app_error", nil, "", http.StatusBadRequest)
+				return
+			}
+		}
+	}
+
 	existingField.Permissions = patchedPermissions
 	existingField.Bounds = patchedBounds
 	existingField.Mutability = patchedMutability

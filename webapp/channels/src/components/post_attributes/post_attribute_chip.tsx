@@ -141,8 +141,8 @@ function OptionsChip({field, value}: {field: PropertyField; value: PropertyValue
                 <span className='PostAttributeChip__usersLabel'>
                     <FormattedMessage
                         id='post_attributes.chip.options_more'
-                        defaultMessage='{name} <more>+ {count, number} more</more>'
-                        description='Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are.'
+                        defaultMessage='{name} <more>{count, plural, one {+ # more} other {+ # more}}</more>'
+                        description='Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are, and selects the plural form.'
                         values={{
                             name: <span className='PostAttributeChip__userName'>{labels[0]}</span>,
                             more: (chunks) => <span className='PostAttributeChip__usersMore'>{chunks}</span>,
@@ -344,8 +344,8 @@ function MultiUserChip({userIds}: {userIds: string[]}) {
             <span className='PostAttributeChip__usersLabel'>
                 <FormattedMessage
                     id='post_attributes.chip.users_more'
-                    defaultMessage='{name} <more>+ {count, number} more</more>'
-                    description='Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are.'
+                    defaultMessage='{name} <more>{count, plural, one {+ # more} other {+ # more}}</more>'
+                    description='Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are, and selects the plural form.'
                     values={{
                         name: <span className='PostAttributeChip__userName'>{names[0]}</span>,
                         more: (chunks) => <span className='PostAttributeChip__usersMore'>{chunks}</span>,
