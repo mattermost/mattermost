@@ -188,7 +188,9 @@ test('MM-T2053 a dashed username still shows in recent mentions', {tag: '@accoun
     // * Recent mentions shows the username and the message, then the panel closes
     await channelsPage.searchResultsPanel.toBeVisible();
     await expect(channelsPage.searchResultsPanel.getResultByText(message)).toBeVisible();
-    await expect(channelsPage.searchResultsPanel.container.getByText(nextUsername).first()).toBeVisible();
+    await expect(channelsPage.searchResultsPanel.getResultByText(message).locator('.user-popover')).toHaveText(
+        nextUsername,
+    );
     await channelsPage.globalHeader.recentMentionsButton.click();
     await channelsPage.searchResultsPanel.notToBeVisible();
 });
