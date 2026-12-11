@@ -10763,6 +10763,18 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		require.Contains(t, breaches.Targets, th.BasicChannel.Id)
 	})
 
+	t.Run("a system value body is trimmed as a write of it would be", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, below)
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "opthigh")
+		body := &model.PropertyBoundsBreachesRequest{Value: &model.PropertyValue{FieldID: f.system.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optmid "`)}}
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 1, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+	})
+
 	t.Run("channel and system bodies in access_control need Enterprise Advanced, as channel attribute reads do", func(t *testing.T) {
 		// Without any Enterprise license the access_control group can't be read at all.
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))

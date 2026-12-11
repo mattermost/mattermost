@@ -22,6 +22,8 @@ func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *m
 	if req.Field != nil {
 		counts, values, err = a.Srv().propertyService.FieldBoundsBreaches(rctx, groupID, req.Field, targetType, page*perPage, perPage)
 	} else {
+		// Trimmed as a write of this value is, so the list matches what that write would check.
+		req.Value.Value = model.SanitizePropertyValue(req.Value.Value)
 		counts, values, err = a.Srv().propertyService.ValueBoundsBreaches(rctx, groupID, req.Value, targetType, page*perPage, perPage)
 	}
 	if err != nil {
