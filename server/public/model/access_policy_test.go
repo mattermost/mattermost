@@ -6,8 +6,8 @@ package model
 import (
 	"encoding/json"
 	"errors"
-	"maps"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -2299,7 +2299,7 @@ func TestAccessControlPolicyRuleValues(t *testing.T) {
 
 func TestSystemSettingPolicyValidation(t *testing.T) {
 	t.Run("registry is empty by default", func(t *testing.T) {
-		require.Empty(t, systemSettingDefinitions)
+		require.Empty(t, SystemSettingDefinitions)
 		_, ok := LookupSystemSettingDefinition("UnknownSetting")
 		require.False(t, ok)
 	})
@@ -2325,6 +2325,9 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 				}
 				return nil
 			},
+			Format: func(val any) string {
+				return strconv.FormatBool(val.(bool))
+			},
 		},
 		testStringKey: {
 			Validate: func(val any) error {
@@ -2339,6 +2342,9 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 					return appErr
 				}
 				return nil
+			},
+			Format: func(val any) string {
+				return val.(string)
 			},
 		},
 		testNumberKey: {
@@ -2365,6 +2371,16 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 				}
 				return nil
 			},
+			Format: func(val any) string {
+				switch n := val.(type) {
+				case int:
+					return strconv.Itoa(n)
+				case int64:
+					return strconv.FormatInt(n, 10)
+				default:
+					return strconv.FormatInt(int64(val.(float64)), 10)
+				}
+			},
 		},
 		testSelectKey: {
 			Validate: func(val any) error {
@@ -2380,14 +2396,16 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 				}
 				return nil
 			},
+			Format: func(val any) string {
+				return val.(string)
+			},
 		},
 	}
-	maps.Copy(systemSettingDefinitions, testDefs)
+	prevDefs := SystemSettingDefinitions
 	t.Cleanup(func() {
-		for key := range testDefs {
-			delete(systemSettingDefinitions, key)
-		}
+		SystemSettingDefinitions = prevDefs
 	})
+	SystemSettingDefinitions = testDefs
 
 	newRule := func(expr string, values map[string]any, actions ...string) AccessControlPolicyRule {
 		r := AccessControlPolicyRule{
@@ -2451,6 +2469,35 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		require.Error(t, strDef.ValidateValue(42))
 
 		require.Error(t, (SystemSettingDefinition{}).ValidateValue("anything"))
+
+		got, err := boolDef.FormatClientValue(true)
+		require.NoError(t, err)
+		require.Equal(t, "true", got)
+		got, err = boolDef.FormatClientValue(false)
+		require.NoError(t, err)
+		require.Equal(t, "false", got)
+		_, err = boolDef.FormatClientValue("true")
+		require.Error(t, err)
+		_, err = boolDef.FormatClientValue(nil)
+		require.Error(t, err)
+
+		got, err = numDef.FormatClientValue(42)
+		require.NoError(t, err)
+		require.Equal(t, "42", got)
+		got, err = numDef.FormatClientValue(float64(100))
+		require.NoError(t, err)
+		require.Equal(t, "100", got)
+		_, err = numDef.FormatClientValue(-10)
+		require.Error(t, err)
+
+		got, err = strDef.FormatClientValue("Finance Workspace")
+		require.NoError(t, err)
+		require.Equal(t, "Finance Workspace", got)
+
+		_, err = (SystemSettingDefinition{Validate: boolDef.Validate}).FormatClientValue(true)
+		require.Error(t, err)
+		_, err = (SystemSettingDefinition{Format: boolDef.Format}).FormatClientValue(true)
+		require.Error(t, err)
 	})
 
 	t.Run("valid multi-setting single rule and multi-rule policies round-trip JSON", func(t *testing.T) {
