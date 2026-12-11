@@ -89,7 +89,7 @@ func localAddPluginPublicKey(c *Context, w http.ResponseWriter, r *http.Request)
 		return
 	}
 	name := files[0].Filename
-	model.AddEventParameterToAuditRec(auditRec, "name", name)
+	auditRec.AddEventParameter("name", name)
 
 	file, err := files[0].Open()
 	if err != nil {
@@ -116,7 +116,7 @@ func localDeletePluginPublicKey(c *Context, w http.ResponseWriter, r *http.Reque
 	defer c.LogAuditRec(auditRec)
 
 	name := mux.Vars(r)["public_key_name"]
-	model.AddEventParameterToAuditRec(auditRec, "name", name)
+	auditRec.AddEventParameter("name", name)
 
 	if !c.App.IsPluginPublicKeyFile(name) {
 		c.Err = model.NewAppError("localDeletePluginPublicKey", "api.plugin.public_key.not_found.app_error", map[string]any{"Name": name}, "", http.StatusNotFound)

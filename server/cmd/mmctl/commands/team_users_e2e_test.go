@@ -17,13 +17,13 @@ import (
 func (s *MmctlE2ETestSuite) TestTeamUserAddCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	team, appErr := s.th.App.CreateTeam(s.th.Context, &model.Team{
 		DisplayName: "dn_" + model.NewId(),
 		Name:        api4.GenerateTestTeamName(),
-		Email:       s.th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	})
 	s.Require().Nil(appErr)
@@ -171,13 +171,13 @@ func (s *MmctlE2ETestSuite) TestTeamUsersRemoveCmdF() {
 	s.RunForSystemAdminAndLocal("Remove user from team", func(c client.Client) {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 
 		team := model.Team{
 			DisplayName: "dn_" + model.NewId(),
 			Name:        api4.GenerateTestTeamName(),
-			Email:       s.th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		}
 		_, appErr = s.th.App.CreateTeamWithUser(s.th.Context, &team, user.Id)
@@ -197,7 +197,7 @@ func (s *MmctlE2ETestSuite) TestTeamUsersRemoveCmdF() {
 	s.RunForSystemAdminAndLocal("Remove user from non-existent team", func(c client.Client) {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 
 		nonexistentTeamName := model.NewId()
@@ -211,13 +211,13 @@ func (s *MmctlE2ETestSuite) TestTeamUsersRemoveCmdF() {
 	s.Run("Remove user from team without permissions", func() {
 		printer.Clean()
 
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 
 		team := model.Team{
 			DisplayName: "dn_" + model.NewId(),
 			Name:        api4.GenerateTestTeamName(),
-			Email:       s.th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Type:        model.TeamOpen,
 		}
 		_, appErr = s.th.App.CreateTeamWithUser(s.th.Context, &team, user.Id)

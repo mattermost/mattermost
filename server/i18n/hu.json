@@ -15753,10 +15753,6 @@
     "translation": "A Mattermost nem rögzít teljesítménymetrikákat, például az adatbázis-kapcsolatokat, a kérések késleltetését és a szerver terhelését. Ezek nélkül nincs visszatekinthető előzmény, amikor a felhasználók lassúságot jeleznek, és nincs mit megosztani a Mattermost támogatási csapatával."
   },
   {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Kapcsolja be a Teljesítmény monitorozás (Performance Monitoring) beállítást a Rendszerkonzolon, és ellenőrizze, hogy a Metrics bővítmény engedélyezve van-e a Bővítmények > Bővítmény kezelés oldalon. A bővítmény 15 napnyi metrikát tárol a szerveren, Prometheus nélkül. Ha Prometheust futtat, irányítsa a metrikafigyelőre (alapértelmezés szerint ez a `8067` port)."
-  },
-  {
     "id": "health.rule.metrics_off.title",
     "translation": "A teljesítménymonitorozás ki van kapcsolva"
   },
