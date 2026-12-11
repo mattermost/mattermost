@@ -141,7 +141,7 @@ func (a *App) SessionHasPermissionToChannel(rctx request.CTX, session model.Sess
 		return allowed, false
 	}
 
-	hasPermission, isMember, _ = a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permission.Id)
+	hasPermission, isMember, _, _ = a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permission.Id)
 	if !hasPermission {
 		return hasPermission, isMember
 	}
@@ -189,45 +189,47 @@ func (a *App) sessionHasPermissionToChannelWithError(rctx request.CTX, session m
 		return allowed, false, scopeErr
 	}
 
-	return a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permissionID)
+	hasPermission, isMember, _, err := a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permissionID)
+	return hasPermission, isMember, err
 }
 
-func (a *App) sessionHasPermissionToChannelRBAC(rctx request.CTX, session model.Session, channel *model.Channel, permissionID string) (hasPermission bool, isMember bool, retErr error) {
+func (a *App) sessionHasPermissionToChannelRBAC(rctx request.CTX, session model.Session, channel *model.Channel, permissionID string) (hasPermission bool, isMember bool, memberKnown bool, retErr error) {
 	if session.IsUnrestricted() {
-		return true, false, nil
+		return true, false, false, nil
 	}
 
 	ids, err := a.Srv().Store().Channel().GetAllChannelMembersForUser(rctx, session.UserId, true, true)
 	if err != nil {
-		return false, false, model.NewAppError("sessionHasPermissionToChannelWithError", "app.channel.get_all_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return false, false, false, model.NewAppError("sessionHasPermissionToChannelWithError", "app.channel.get_all_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+	memberKnown = true
 
 	if roles, ok := ids[channel.Id]; ok {
 		isMember = true
 		granted, roleErr := a.rolesGrantPermissionWithError(strings.Fields(roles), permissionID)
 		if roleErr != nil {
-			return false, isMember, roleErr
+			return false, isMember, memberKnown, roleErr
 		}
 		if granted {
-			return true, isMember, nil
+			return true, isMember, memberKnown, nil
 		}
 	}
 
 	sysAdmin, sysAdminErr := a.rolesGrantPermissionWithError(session.GetUserRoles(), model.PermissionManageSystem.Id)
 	if sysAdminErr != nil {
-		return false, isMember, sysAdminErr
+		return false, isMember, memberKnown, sysAdminErr
 	}
 	if sysAdmin {
-		return true, isMember, nil
+		return true, isMember, memberKnown, nil
 	}
 
 	if channel.TeamId != "" {
 		granted, teamErr := a.sessionHasPermissionToTeamWithError(session, channel.TeamId, permissionID)
-		return granted, isMember, teamErr
+		return granted, isMember, memberKnown, teamErr
 	}
 
 	granted, sysErr := a.sessionHasPermissionToWithError(session, permissionID)
-	return granted, isMember, sysErr
+	return granted, isMember, memberKnown, sysErr
 }
 
 // SessionHasPermissionToChannels returns true only if user has access to all channels.
@@ -618,9 +620,20 @@ func (a *App) evaluateRBAC(rctx request.CTX, req model.AccessRequest) (model.Acc
 
 	switch req.Resource.Type {
 	case model.AccessControlPolicyTypeChannel:
-		var isMember bool
-		d.Decision, isMember, err = a.sessionHasPermissionToChannelWithError(rctx, *rctx.Session(), req.Resource.ID, req.Action)
-		d.Context = map[string]any{model.AccessDecisionContextKeyIsMember: isMember}
+		channel, chanErr := a.channelForPermissionCheck(rctx, req.Resource.ID)
+		if chanErr != nil {
+			err = chanErr
+			break
+		}
+		if scoped, allowed, scopeErr := a.evaluateSessionScopeWithError(rctx, rctx.Session(), req.Action, SessionScopeTarget{Channel: channel}); scoped {
+			d.Decision, err = allowed, scopeErr
+			break
+		}
+		var isMember, memberKnown bool
+		d.Decision, isMember, memberKnown, err = a.sessionHasPermissionToChannelRBAC(rctx, *rctx.Session(), channel, req.Action)
+		if memberKnown {
+			d.Context = map[string]any{model.AccessDecisionContextKeyIsMember: isMember}
+		}
 	case model.AccessControlPolicyTypeTeam:
 		d.Decision, err = a.sessionHasPermissionToTeamWithError(*rctx.Session(), req.Resource.ID, req.Action)
 	default:
@@ -654,8 +667,13 @@ func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model
 	if req.Action == model.PermissionManageSystem.Id {
 		registered = false
 	}
-	if registered && req.Resource.Type == "" {
-		req.Resource.Type = entry.ResourceType
+	if registered {
+		if req.Resource.Type == "" {
+			req.Resource.Type = entry.ResourceType
+		} else if req.Resource.Type != entry.ResourceType {
+			err := model.NewAppError("AccessEvaluation", "app.access_control.invalid_resource.app_error", nil, "resource type does not match action", http.StatusBadRequest)
+			return model.NewErrorAccessDecision(err), err
+		}
 	}
 
 	rbac, err := a.evaluateRBAC(rctx, req)

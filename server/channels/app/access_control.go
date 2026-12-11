@@ -63,10 +63,10 @@ func (a *App) hasStoredPolicy(rctx request.CTX, action string, resource model.Re
 		return true, nil
 	}
 
-	// SearchPolicies above only checks system-level permission policies; a
-	// resource-scoped request can also be governed by a core policy of the
-	// requested resource type bound directly to the resource (or inherited from
-	// a parent policy via imports).
+	// SearchPolicies above checks permission-type policies (which the PDP
+	// evaluates globally across all teams); a resource-scoped request can also
+	// be governed by a core policy of the requested resource type bound
+	// directly to the resource (or inherited from a parent policy via imports).
 	if resource.ID != "" && (resource.Type == model.AccessControlPolicyTypeChannel || resource.Type == model.AccessControlPolicyTypeTeam) {
 		types, err := a.Srv().Store().AccessControlPolicy().GetTypesByIDs(rctx, []string{resource.ID})
 		if err != nil {
