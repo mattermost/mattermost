@@ -131,11 +131,11 @@ func TestSendMailUsingConfig(t *testing.T) {
 	resultsMailbox, err := WaitForMailbox(emailTo, 20*time.Second)
 	require.NoError(t, err)
 
-	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+	assert.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 	resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
 	require.NoError(t, err, "Could not get message from mailbox")
-	require.Equal(t, emailSubject, resultsEmail.Subject)
-	require.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
+	assert.Equal(t, emailSubject, resultsEmail.Subject)
+	assert.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
 }
 
 func TestSendMailPlainText(t *testing.T) {
@@ -233,11 +233,11 @@ func TestSendMailWithEmbeddedFilesUsingConfig(t *testing.T) {
 		return err == nil && resultsMailbox[0].Size > embeddedFileMinSize
 	}, 45*time.Second, 200*time.Millisecond, "No email with embedded files was received for %s", emailTo)
 
-	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+	assert.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 	resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
 	require.NoError(t, err, "Could not get message from mailbox")
-	require.Equal(t, emailSubject, resultsEmail.Subject)
-	require.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
+	assert.Equal(t, emailSubject, resultsEmail.Subject)
+	assert.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
 }
 
 func TestSendMailUsingConfigAdvanced(t *testing.T) {

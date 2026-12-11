@@ -4890,7 +4890,7 @@ func TestResetPassword(t *testing.T) {
 	resultsMailbox, mailErr := mail.WaitForMailbox(user.Email, 45*time.Second)
 	require.NoError(t, mailErr)
 
-	require.Contains(t, resultsMailbox[0].To[0], user.Email, "Correct To recipient")
+	assert.Contains(t, resultsMailbox[0].To[0], user.Email, "Correct To recipient")
 	resultsEmail, mailErr := mail.GetMessageFromMailbox(user.Email, resultsMailbox[0].ID)
 	require.NoError(t, mailErr)
 	loc := strings.Index(resultsEmail.Body.Text, "token=")

@@ -5343,8 +5343,8 @@ func requireLastMailSubject(t *testing.T, email, expectedSubject string) {
 	require.NoError(t, err)
 
 	lastMail := resultsMailbox[len(resultsMailbox)-1]
-	require.Contains(t, lastMail.To[0], email, "Wrong To recipient")
+	assert.Contains(t, lastMail.To[0], email, "Wrong To recipient")
 	resultsEmail, err := mail.GetMessageFromMailbox(email, lastMail.ID)
 	require.NoError(t, err)
-	require.Equal(t, expectedSubject, resultsEmail.Subject, "Wrong Subject")
+	assert.Equal(t, expectedSubject, resultsEmail.Subject, "Wrong Subject")
 }
