@@ -830,7 +830,7 @@ func (o *Post) PreCommit() {
 		o.FileIds = []string{}
 	}
 
-	o.Message = RemoveObjectReplacementCharacters(o.Message)
+	o.Message = SanitizeMessageText(o.Message)
 
 	o.GenerateActionIds()
 

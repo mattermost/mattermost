@@ -171,17 +171,17 @@ func (a *App) deduplicateCreatePost(rctx request.CTX, post *model.Post) (foundPo
 	return actualPost, nil
 }
 
-// stripPostObjectReplacementCharacters strips U+FFFC from the message before mentions, hashtags
-// and plugin hooks read it, and reports whether the message contained nothing else.
-func stripPostObjectReplacementCharacters(post *model.Post) bool {
-	stripped := model.RemoveObjectReplacementCharacters(post.Message)
-	onlyObjectReplacementCharacters := post.Message != "" && stripped == ""
-	post.Message = stripped
-	return onlyObjectReplacementCharacters
+// sanitizePostMessage removes the characters model.SanitizeMessageText removes before mentions,
+// hashtags and plugin hooks read the message, and reports whether the message contained nothing else.
+func sanitizePostMessage(post *model.Post) bool {
+	sanitized := model.SanitizeMessageText(post.Message)
+	onlyRemovedCharacters := post.Message != "" && sanitized == ""
+	post.Message = sanitized
+	return onlyRemovedCharacters
 }
 
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
-	if stripPostObjectReplacementCharacters(post) && len(post.FileIds) == 0 && len(post.Attachments()) == 0 {
+	if sanitizePostMessage(post) && len(post.FileIds) == 0 && len(post.Attachments()) == 0 {
 		return nil, false, model.NewAppError("CreatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -1015,7 +1015,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 
 	receivedUpdatedPost.SanitizeProps()
 	receivedMessage := receivedUpdatedPost.Message
-	onlyObjectReplacementCharacters := stripPostObjectReplacementCharacters(receivedUpdatedPost)
+	onlyRemovedCharacters := sanitizePostMessage(receivedUpdatedPost)
 
 	// Read the row we are about to mutate from master. The post may have been written
 	// milliseconds ago, so a replica that has not caught up yet would report it missing
@@ -1074,17 +1074,18 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	}
 
 	// A caller that sends back the stored message (a pin, or a plugin update) did not edit it,
-	// so a legacy message that still contains U+FFFC is neither rejected nor rewritten here.
+	// so a legacy message that still contains U+FFFC is not rejected and does not count as an
+	// edit. The store still sanitizes it when it saves the post.
 	if receivedMessage == oldPost.Message {
 		receivedUpdatedPost.Message = oldPost.Message
-		onlyObjectReplacementCharacters = false
+		onlyRemovedCharacters = false
 	}
 
 	effectiveFileIds, effectiveAttachments := oldPost.FileIds, oldPost.Attachments()
 	if !updatePostOptions.SafeUpdate {
 		effectiveFileIds, effectiveAttachments = receivedUpdatedPost.FileIds, receivedUpdatedPost.Attachments()
 	}
-	if onlyObjectReplacementCharacters && len(effectiveFileIds) == 0 && len(effectiveAttachments) == 0 {
+	if onlyRemovedCharacters && len(effectiveFileIds) == 0 && len(effectiveAttachments) == 0 {
 		return nil, false, model.NewAppError("UpdatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -1184,7 +1185,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		newPost.EditAt = model.GetMillis()
 	}
 
-	if onlyObjectReplacementCharacters && len(newPost.FileIds) == 0 && len(newPost.Attachments()) == 0 {
+	if onlyRemovedCharacters && len(newPost.FileIds) == 0 && len(newPost.Attachments()) == 0 {
 		return nil, false, model.NewAppError("UpdatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 

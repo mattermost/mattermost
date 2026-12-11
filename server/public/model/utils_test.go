@@ -1230,7 +1230,7 @@ func TestSanitizeUnicode(t *testing.T) {
 	}
 }
 
-func TestRemoveObjectReplacementCharacters(t *testing.T) {
+func TestSanitizeMessageText(t *testing.T) {
 	tests := []struct {
 		name string
 		arg  string
@@ -1246,7 +1246,7 @@ func TestRemoveObjectReplacementCharacters(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, RemoveObjectReplacementCharacters(tt.arg))
+			assert.Equal(t, tt.want, SanitizeMessageText(tt.arg))
 		})
 	}
 
@@ -1261,7 +1261,7 @@ func TestRemoveObjectReplacementCharacters(t *testing.T) {
 			"newlines and tabs":       "one\ntwo\r\nthree\tfour",
 			"invalid UTF-8":           "a\xffb\xef\xbfc",
 		} {
-			assert.Equal(t, []byte(s), []byte(RemoveObjectReplacementCharacters(s)), name)
+			assert.Equal(t, []byte(s), []byte(SanitizeMessageText(s)), name)
 		}
 	})
 }
