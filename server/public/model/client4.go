@@ -2029,8 +2029,9 @@ func (c *Client4) RevokeUserAccessToken(ctx context.Context, tokenId string) (*R
 	return BuildResponse(r), nil
 }
 
-// GetPasskeysForUser returns the passkeys registered to the user, oldest first. Credential
-// material is never returned. Only the user themselves may list their passkeys.
+// GetPasskeysForUser returns the passkeys registered to the user, oldest first. Each passkey's
+// credential ID and user handle are returned, but never its public key. Only the user themselves may
+// list their passkeys.
 func (c *Client4) GetPasskeysForUser(ctx context.Context, userID string) ([]*Passkey, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.userRoute(userID).Join("passkeys"), "")
 	if err != nil {
@@ -2070,6 +2071,61 @@ func (c *Client4) FinishPasskeyRegistration(ctx context.Context, userID string, 
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[*Passkey](r)
+}
+
+// CreatePasskeyEnrollmentTicket asks for a single-use ticket that lets the system browser enroll a
+// passkey for the calling session. Only the user themselves may do this.
+func (c *Client4) CreatePasskeyEnrollmentTicket(ctx context.Context, userID string) (*PasskeyEnrollmentTicket, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.userRoute(userID).Join("passkeys", "enrollment", "ticket"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyEnrollmentTicket](r)
+}
+
+// BeginPasskeyRegistrationWithTicket starts a registration ceremony for the user who issued the
+// enrollment ticket. It needs no session: the ticket decides the account.
+func (c *Client4) BeginPasskeyRegistrationWithTicket(ctx context.Context, ticket string) (*PasskeyRegistrationOptions, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "registration", "begin"), &PasskeyEnrollmentTicket{Ticket: ticket})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyRegistrationOptions](r)
+}
+
+// FinishPasskeyRegistrationWithTicket completes the ceremony begun by
+// BeginPasskeyRegistrationWithTicket and returns the new passkey. It needs no session.
+func (c *Client4) FinishPasskeyRegistrationWithTicket(ctx context.Context, finish *PasskeyRegistrationFinish) (*Passkey, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "registration", "finish"), finish)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Passkey](r)
+}
+
+// BeginPasskeyVerificationWithTicket starts a ceremony that proves the device holds one of the
+// passkeys of the user who issued the enrollment ticket. It needs no session.
+func (c *Client4) BeginPasskeyVerificationWithTicket(ctx context.Context, ticket string) (*PasskeyLoginOptions, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "verification", "begin"), &PasskeyEnrollmentTicket{Ticket: ticket})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyLoginOptions](r)
+}
+
+// FinishPasskeyVerificationWithTicket completes the ceremony begun by
+// BeginPasskeyVerificationWithTicket. It needs no session and, unlike FinishPasskeyLogin, starts none.
+func (c *Client4) FinishPasskeyVerificationWithTicket(ctx context.Context, finish *PasskeyLoginFinish) (*Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "verification", "finish"), finish)
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
 }
 
 // BeginPasskeyLogin starts a usernameless passkey sign-in ceremony and returns the options to hand
