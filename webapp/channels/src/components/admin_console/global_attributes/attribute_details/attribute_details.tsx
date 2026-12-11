@@ -1011,8 +1011,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
         setAppliesTo((prev) => [...prev, type]);
 
-        // Removing System reset the channel limit, but the system field was
-        // never deleted, so without this Save would drop the stored limit unseen.
+        // Removing System resets the channel limit, but the system field is only
+        // deleted on Save; re-added, it keeps the stored limit, or Save drops it unseen.
         const storedChannel = persistedLinkedFieldsRef.current.channel;
         if (type === 'system' && storedChannel && fieldType === 'rank') {
             setChannelResource((prev) => ({...prev, rules: {...prev.rules, limit: parseValueRules(storedChannel).limit}}));
