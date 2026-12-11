@@ -41,6 +41,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(container).toMatchSnapshot();
@@ -69,6 +70,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(container).toMatchSnapshot();
@@ -97,6 +99,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(container).toMatchSnapshot();
@@ -125,6 +128,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(screen.getByText('Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.')).toBeInTheDocument();
@@ -153,6 +157,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
         expect(screen.queryByText('Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.')).not.toBeInTheDocument();
@@ -181,6 +186,7 @@ describe('components/ElasticSearchSettings', () => {
             <ElasticSearchSettings
                 config={config as AdminConfig}
                 isDisabled={false}
+                isCurrentUserSystemAdmin={true}
             />,
         );
 
@@ -200,5 +206,101 @@ describe('components/ElasticSearchSettings', () => {
 
         // After successful test, save button should be enabled
         expect(screen.getByTestId('saveSetting')).not.toBeDisabled();
+    });
+
+    test('disables connection settings for non-system-admins while keeping non-connection settings enabled', () => {
+        const config = {
+            ElasticsearchSettings: {
+                ConnectionURL: 'https://es.example.com:9200',
+                Backend: 'elasticsearch',
+                SkipTLSVerification: false,
+                CA: '',
+                ClientCert: '',
+                ClientKey: '',
+                Username: 'elastic',
+                Password: 'password',
+                Sniff: false,
+                EnableIndexing: true,
+                EnableSearching: true,
+                EnableAutocomplete: false,
+                EnableSearchPublicChannelsWithoutMembership: false,
+                IgnoredPurgeIndexes: '',
+            },
+        };
+
+        renderWithContext(
+            <ElasticSearchSettings
+                config={config as AdminConfig}
+                isDisabled={false}
+                isCurrentUserSystemAdmin={false}
+            />,
+        );
+
+        for (const testId of [
+            'backendinput',
+            'connectionUrlinput',
+            'cainput',
+            'clientCertinput',
+            'clientKeyinput',
+            'skipTLSVerificationtrue',
+            'usernameinput',
+            'passwordinput',
+            'snifftrue',
+        ]) {
+            expect(screen.getByTestId(testId)).toBeDisabled();
+        }
+
+        for (const testId of [
+            'enableIndexingtrue',
+            'ignoredPurgeIndexesinput',
+            'enableSearchingtrue',
+            'enableAutocompletetrue',
+            'enableSearchPublicChannelsWithoutMembershiptrue',
+        ]) {
+            expect(screen.getByTestId(testId)).toBeEnabled();
+        }
+    });
+
+    test('enables connection settings for system admins when indexing is enabled', () => {
+        const config = {
+            ElasticsearchSettings: {
+                ConnectionURL: 'https://es.example.com:9200',
+                Backend: 'elasticsearch',
+                SkipTLSVerification: false,
+                CA: '',
+                ClientCert: '',
+                ClientKey: '',
+                Username: 'elastic',
+                Password: 'password',
+                Sniff: false,
+                EnableIndexing: true,
+                EnableSearching: true,
+                EnableAutocomplete: false,
+                EnableSearchPublicChannelsWithoutMembership: false,
+                IgnoredPurgeIndexes: '',
+            },
+        };
+
+        renderWithContext(
+            <ElasticSearchSettings
+                config={config as AdminConfig}
+                isDisabled={false}
+                isCurrentUserSystemAdmin={true}
+            />,
+        );
+
+        for (const testId of [
+            'backendinput',
+            'connectionUrlinput',
+            'cainput',
+            'clientCertinput',
+            'clientKeyinput',
+            'skipTLSVerificationtrue',
+            'usernameinput',
+            'passwordinput',
+            'snifftrue',
+        ]) {
+            expect(screen.getByTestId(testId)).toBeEnabled();
+        }
     });
 });
