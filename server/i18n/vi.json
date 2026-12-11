@@ -36,10 +36,6 @@
     "translation": "Thuộc tính tên người dùng không hợp lệ. Phải được thiết lập."
   },
   {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "Lưu giữ tin nhắn phải là một ngày hoặc lâu hơn."
-  },
-  {
     "id": "api.templates.mfa_deactivated_body.info",
     "translation": "Xác thực đa yếu tố đã bị xóa khỏi tài khoản của bạn trên {{.SiteURL}}."
   },
@@ -176,10 +172,6 @@
     "translation": "Không thể thêm người dùng ban đầu vào ảnh hồ sơ mặc định"
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "Tin nhắn xuất ra từ GlobalRelaySettings.SmtpPassword phải được đặt"
-  },
-  {
     "id": "api.admin.saml.failure_save_idp_certificate_file.app_error",
     "translation": "Không thể lưu tệp tin certificate."
   },
@@ -254,10 +246,6 @@
     "translation": "Không thể gia nhập team với vai trò khách từ liên kết mời. Hãy yêu cầu một email để mời gia nhập team."
   },
   {
-    "id": "app.admin.test_email.failure",
-    "translation": "Kết nối không thành công: {{.Error}}"
-  },
-  {
     "id": "api.admin.saml.not_available.app_error",
     "translation": "SAML 2.0 không được cấu hình hoặc không hổ trợ trên máy chủ này."
   },
@@ -272,10 +260,6 @@
   {
     "id": "api.channel.post_update_channel_displayname_message_and_forget.retrieve_user.error",
     "translation": "Không thể truy xuất người dùng trong khi cập nhật trường kênh DisplayName"
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
-    "translation": "Tin nhắn xuất ra từ GlobalRelaySettings.SmtpPassword phải được đặt"
   },
   {
     "id": "store.sql_command.save.get.app_error",
@@ -2338,10 +2322,6 @@
     "translation": "Email không hợp lệ"
   },
   {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Cài đặt xem trước đánh dấu không hợp lệ cho người dùng"
-  },
-  {
     "id": "store.sql_user.get_for_login.app_error",
     "translation": "Không thể tìm thấy một tài khoản hiện có phù hợp với thông tin của bạn. Đội này có thể yêu cầu lời mời từ chủ nhóm để tham gia."
   },
@@ -3240,10 +3220,6 @@
   {
     "id": "model.user.is_valid.password_limit.app_error",
     "translation": "Không thể đặt mật khẩu trên 72 ký tự do giới hạn của bcrypt."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Tin nhắn được xuất từ GlobalRelaySettings.CustomerType phải được đặt từ 'A9' hoặc 'A10'"
   },
   {
     "id": "model.bot.is_valid.username.app_error",
@@ -4482,10 +4458,6 @@
     "translation": "%v đã được gỡ khỏi kênh"
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
-    "translation": "Tin nhắn xuất từ ExportFormat được đặt từ 'globalrelay', nhưng GlobalRelaySettings đang thiếu"
-  },
-  {
     "id": "api.command_me.hint",
     "translation": "[message]"
   },
@@ -4911,7 +4883,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "Máy chủ, cổng hoặc tên người dùng SMTP đã thay đổi. Vui lòng nhập lại mật khẩu SMTP để kiểm thử kết nối."
+    "translation": "Máy chủ, cổng, tên người dùng SMTP hoặc cài đặt xác minh chứng chỉ đã thay đổi. Vui lòng nhập lại mật khẩu SMTP để kiểm thử kết nối."
   },
   {
     "id": "api.command.execute_command.create_post_failed.app_error",
@@ -8502,14 +8474,6 @@
     "translation": "Không thể xây dựng chủ thể kiểm soát truy cập cho người dùng."
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Không thể truy cập các kênh Boards qua các endpoint /channels. Vui lòng sử dụng API /boards thay thế."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Dấu trang Boards được quản lý bởi tính năng Boards và không thể được tạo, cập nhật hoặc xoá thông qua API dấu trang."
-  },
-  {
     "id": "api.channel.discoverable_join_request.already_member.app_error",
     "translation": "Bạn đã là thành viên của kênh này."
   },
@@ -9092,10 +9056,6 @@
   {
     "id": "api.post.create_post.can_not_post_in_restricted_dm.error",
     "translation": "Không thể đăng vào kênh tin nhắn trực tiếp bị hạn chế."
-  },
-  {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "Bài đăng dạng thẻ (card) chưa được bật trên máy chủ này."
   },
   {
     "id": "api.post.create_post.silent_notification.app_error",
@@ -9810,50 +9770,6 @@
     "translation": "Ảnh hồ sơ do quản trị viên hệ thống của bạn quản lý và không thể thay đổi."
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Không thể tạo chế độ xem trong kênh đã bị xóa."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "Chế độ xem không thuộc về kênh được chỉ định."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Không thể xóa chế độ xem trong kênh đã bị xóa."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "Chế độ xem không thuộc về kênh được chỉ định."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Không thể lấy chế độ xem từ kênh đã bị xóa."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "Chế độ xem không thuộc về kênh được chỉ định."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Không thể lấy bài đăng cho chế độ xem từ kênh đã bị xóa."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Không thể liệt kê chế độ xem cho kênh đã bị xóa."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "Chế độ xem không thuộc về kênh được chỉ định."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Không thể cập nhật chế độ xem trong kênh đã bị xóa."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Không thể cập nhật thứ tự sắp xếp chế độ xem trong kênh đã bị xóa."
-  },
-  {
     "id": "api.web_socket.connect.upgrade.app_error",
     "translation": "URL bị chặn do CORS. Url: {{.BlockedOrigin}}"
   },
@@ -10030,26 +9946,6 @@
     "translation": "Không thể sắp xếp dấu trang. Không tìm thấy."
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "Tính năng Boards tích hợp chưa được bật."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Không thể tạo kênh bảng."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Dữ liệu kênh bảng không hợp lệ."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "Đã đạt đến số lượng kênh tối đa cho mỗi nhóm."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Không thể tạo kênh bảng qua CreateChannel. Hãy sử dụng API /boards thay thế."
-  },
-  {
     "id": "app.channel.create_channel.space_type.app_error",
     "translation": "Không thể tạo kênh Space qua điểm cuối này."
   },
@@ -10112,10 +10008,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "Việc khôi phục kênh đã bị plugin từ chối: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Không thể lưu thành viên kênh."
   },
   {
     "id": "app.channel.set_members.context_cancelled.app_error",
@@ -10954,10 +10846,6 @@
     "translation": "Nếu bạn nhận được thông báo thử nghiệm này, tức là nó đã hoạt động!"
   },
   {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "Mã thông báo truy cập cá nhân \"{{.Description}}\" của bạn sẽ hết hạn trong vòng {{.Days}} ngày hoặc ít hơn. Hãy mở **Hồ sơ > Bảo mật** để tạo lại mã trước khi nó ngừng hoạt động."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.dm_final",
     "translation": "Mã thông báo truy cập cá nhân \"{{.Description}}\" của bạn sẽ hết hạn trong vòng 24 giờ. Hãy mở **Hồ sơ > Bảo mật** để tạo lại mã trước khi nó ngừng hoạt động."
   },
@@ -11268,10 +11156,6 @@
   {
     "id": "app.post.get_posts_for_reporting.license_error",
     "translation": "Giấy phép của bạn không hỗ trợ báo cáo về bài đăng."
-  },
-  {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Không thể lấy các bài đăng cho khung hiển thị."
   },
   {
     "id": "app.post.move_thread.from_another_channel",
@@ -12154,78 +12038,6 @@
     "translation": "Không thể tạo lại mã thông báo truy cập."
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Không thể đếm các chế độ xem cho kênh."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Không thể tạo chế độ xem."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Không thể đếm các chế độ xem cho kênh."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "Kênh này đã đạt đến số lượng chế độ xem tối đa."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "Cần có chế độ xem."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Không thể xóa chế độ xem."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "Cần có chế độ xem."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "Không tìm thấy chế độ xem."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Không thể lấy chế độ xem."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "Không tìm thấy chế độ xem."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Không thể lấy các chế độ xem cho kênh này."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Dữ liệu đầu vào không hợp lệ khi lấy các chế độ xem cho kênh."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Không thể cập nhật chế độ xem."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "Cần có chế độ xem."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "Không tìm thấy chế độ xem."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Không thể cập nhật thứ tự sắp xếp của chế độ xem."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Dữ liệu đầu vào không hợp lệ khi cập nhật thứ tự sắp xếp chế độ xem."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "Không tìm thấy chế độ xem."
-  },
-  {
     "id": "app.webhooks.get_incoming_count.app_error",
     "translation": "Không thể lấy webhook cho teamID={{.TeamID}}, userID={{.UserID}}, err={{.Error}}."
   },
@@ -12866,34 +12678,6 @@
     "translation": "Chỉ kênh công khai và kênh riêng tư mới có thể bị ràng buộc theo nhóm."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "Tên hiển thị của bảng không được để trống."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "Kênh bảng phải thuộc về một nhóm."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "Loại kênh phải là BO (bảng mở) hoặc BP (bảng riêng tư)."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "Dấu trang bảng không thể tham chiếu đến tệp."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "Dấu trang bảng không thể đặt URL hình ảnh."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "URL liên kết của dấu trang bảng phải là đường dẫn tương đối trong trang bắt đầu bằng /, không được chứa :// và không được vượt quá độ dài tối đa."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "Dấu trang bảng cần có ID đích hợp lệ."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
     "translation": "ID kênh không hợp lệ."
   },
@@ -12939,7 +12723,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "ID đích chỉ được phép cho các loại dấu trang tham chiếu đến một thực thể khác."
+    "translation": "ID đích không được phép đối với dấu trang liên kết hoặc dấu trang tệp."
   },
   {
     "id": "model.channel_bookmark.is_valid.type.app_error",
@@ -13766,70 +13550,6 @@
     "translation": "Cột sắp xếp được cung cấp không hợp lệ."
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "ID kênh của chế độ xem không hợp lệ."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Thời gian tạo chế độ xem không hợp lệ."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "ID người tạo chế độ xem không hợp lệ."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "Mô tả của chế độ xem quá dài."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "ID chế độ xem không hợp lệ."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Cột Kanban có ID không hợp lệ hoặc bị thiếu."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Tên cột Kanban không được để trống."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Cột Kanban phải có ít nhất một ID tùy chọn."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Chế độ xem Kanban phải có ít nhất một cột."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Chế độ xem Kanban vượt quá số cột tối đa."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Chế độ xem Kanban phải tham chiếu đến một ID trường thuộc tính hợp lệ."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Chế độ xem Kanban có cấu trúc props không hợp lệ."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Chế độ xem Kanban yêu cầu props có cấu hình group_by."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "Tiêu đề chế độ xem là bắt buộc và phải ít hơn 256 ký tự."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Loại chế độ xem không hợp lệ."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Thời gian cập nhật chế độ xem không hợp lệ."
-  },
-  {
     "id": "oauth.gitlab.tos.error",
     "translation": "Điều khoản dịch vụ của GitLab đã được cập nhật. Vui lòng truy cập {{.URL}} để chấp nhận, sau đó thử đăng nhập lại vào Mattermost."
   },
@@ -14134,10 +13854,6 @@
     "translation": "Notify Prop mention_keys không hợp lệ cho người dùng: vượt quá giới hạn {{.MaxCount}} khóa hoặc {{.MaxLength}} byte."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "Mã thông báo truy cập cá nhân \"{{.Description}}\" của tài khoản bot @{{.BotUsername}} sẽ hết hạn trong vòng {{.Days}} ngày hoặc ít hơn. Hãy mở **Tích hợp > Tài khoản Bot** để tạo lại mã thông báo trước khi nó ngừng hoạt động."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "Mã thông báo truy cập cá nhân \"{{.Description}}\" của tài khoản bot @{{.BotUsername}} sẽ hết hạn trong vòng 24 giờ. Hãy mở **Tích hợp > Tài khoản Bot** để tạo lại mã thông báo trước khi nó ngừng hoạt động."
   },
@@ -14195,7 +13911,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "Tùy chọn trường thuộc tính tại chỉ mục {{.Index}}: {{.Reason}}."
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} không hợp lệ: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -14331,7 +14047,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "GlobalRelaySettings.CustomSMTPPort của công việc xuất tin nhắn phải là số cổng hợp lệ."
+    "translation": "GlobalRelaySettings.CustomSMTPPort cho việc xuất tin nhắn phải là số cổng hợp lệ."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.sender_address.app_error",
@@ -14483,47 +14199,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Không rõ thời điểm thu thập."
+    "translation": "Không rõ thời điểm thu thập dữ liệu này, nên không thể đo thời gian tồn tại và khoảng thời gian. Với Gói hỗ trợ, hãy tạo một gói mới. Trên máy chủ đang chạy, hãy kiểm tra nhật ký máy chủ để tìm lỗi."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Không có phần cấu hình."
+    "translation": "Máy chủ này không báo cáo cấu hình của nó cho lần kiểm tra này. Gói hỗ trợ từ phiên bản cũ hơn có thể không bao gồm thông tin này. Trên máy chủ đang chạy, hãy kiểm tra nhật ký máy chủ từ thời điểm đó."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Không có dữ liệu chẩn đoán máy chủ."
+    "translation": "Máy chủ này không báo cáo dữ liệu chẩn đoán mà lần kiểm tra này cần. Gói hỗ trợ từ phiên bản cũ hơn có thể không bao gồm dữ liệu này. Trên máy chủ đang chạy, hãy kiểm tra nhật ký máy chủ từ thời điểm đó."
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Không có lịch sử công việc."
+    "translation": "Máy chủ này không báo cáo lịch sử công việc nền cho lần kiểm tra này. Gói hỗ trợ từ phiên bản cũ hơn có thể không bao gồm thông tin này. Trên máy chủ đang chạy, hãy kiểm tra nhật ký máy chủ từ thời điểm đó."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "Không có thông tin chi tiết về giấy phép."
+    "translation": "Máy chủ này không báo cáo thông tin chi tiết về giấy phép cho lần kiểm tra này. Gói hỗ trợ từ phiên bản cũ hơn có thể không bao gồm thông tin này. Trên máy chủ đang chạy, hãy kiểm tra nhật ký máy chủ từ thời điểm đó."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Không có danh sách plugin."
+    "translation": "Máy chủ này không báo cáo danh sách plugin cho lần kiểm tra này. Gói hỗ trợ từ phiên bản cũ hơn có thể không bao gồm thông tin này. Trên máy chủ đang chạy, hãy kiểm tra nhật ký máy chủ từ thời điểm đó."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "Kiểm tra gặp lỗi bất ngờ và không thể hoàn tất."
+    "translation": "Lần kiểm tra gặp lỗi bất ngờ và không thể hoàn tất. Đây là lỗi phần mềm: hãy báo cáo cho Mattermost kèm theo nhật ký máy chủ từ thời điểm đó."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Không có thống kê sử dụng."
+    "translation": "Máy chủ này không báo cáo thống kê sử dụng cho lần kiểm tra này. Gói hỗ trợ từ phiên bản cũ hơn có thể không bao gồm thông tin này. Trên máy chủ đang chạy, hãy kiểm tra nhật ký máy chủ từ thời điểm đó."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer {{.url}} sử dụng http://, nên thông báo đẩy được gửi dưới dạng văn bản không mã hóa."
+    "translation": "`PushNotificationServer` `{{.url}}` sử dụng `http://`, nên thông báo đẩy được gửi dưới dạng văn bản không mã hóa."
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer {{.url}} có giao thức không hợp lệ. Người dùng di động sẽ không nhận được thông báo."
+    "translation": "`PushNotificationServer` `{{.url}}` có giao thức không hợp lệ. Người dùng di động sẽ không nhận được thông báo."
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "Thêm tiền tố https:// vào PushNotificationServer và xác minh rằng máy chủ đó có thể truy cập được từ nút ứng dụng."
+    "translation": "Thêm tiền tố `https://` vào `PushNotificationServer` và xác minh rằng máy chủ đó có thể truy cập được từ nút ứng dụng."
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14535,7 +14251,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "Trỏ PushNotificationServer đến https://push.mattermost.com hoặc một proxy đẩy tự lưu trữ."
+    "translation": "Trỏ `PushNotificationServer` đến `https://push.mattermost.com` hoặc một proxy đẩy tự lưu trữ."
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14543,11 +14259,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com là proxy đẩy dùng để thử nghiệm của Mattermost. Proxy này không có SLA, thông lượng hạn chế và không dành cho môi trường sản xuất. Việc gửi thông báo đẩy đến thiết bị di động sẽ không ổn định khi vượt quá quy mô thử nghiệm nhỏ."
+    "translation": "`push-test.mattermost.com` là proxy đẩy dùng để thử nghiệm của Mattermost. Proxy này không có SLA, thông lượng hạn chế và không dành cho môi trường sản xuất. Việc gửi thông báo đẩy đến thiết bị di động sẽ không ổn định khi vượt quá quy mô thử nghiệm nhỏ."
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "Trỏ PushNotificationServer tới một proxy đẩy dành cho môi trường sản xuất: một Mattermost Push Proxy tự lưu trữ, phục vụ các bản dựng ứng dụng di động của riêng bạn."
+    "translation": "Trỏ `PushNotificationServer` tới một proxy đẩy dành cho môi trường sản xuất: một Mattermost Push Proxy tự lưu trữ, phục vụ các bản dựng ứng dụng di động của riêng bạn."
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14555,11 +14271,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "SiteURL là bắt buộc cho URL webhook, callback OAuth, nội dung thông báo đẩy di động và liên kết trong email. Các tích hợp sẽ bị hỏng khi giá trị này để trống."
+    "translation": "`SiteURL` là bắt buộc cho URL webhook, callback OAuth, nội dung thông báo đẩy di động và liên kết trong email. Các tích hợp sẽ bị hỏng khi giá trị này để trống."
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "Đặt SiteURL thành URL HTTPS công khai của máy chủ."
+    "translation": "Đặt `SiteURL` thành URL HTTPS công khai của máy chủ."
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14567,11 +14283,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "URL trang web là {{.url}}. Cookie phiên và token xác thực được truyền qua mạng mà không được mã hóa."
+    "translation": "URL trang web là `{{.url}}`. Cookie phiên và token xác thực được truyền qua mạng mà không được mã hóa."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Phục vụ Mattermost qua HTTPS và cập nhật URL trang web thành địa chỉ https://."
+    "translation": "Phục vụ Mattermost qua HTTPS và cập nhật URL trang web thành địa chỉ `https://`."
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14687,7 +14403,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "Thuộc tính bài đăng yêu cầu giấy phép Enterprise."
+    "translation": "Thuộc tính bài đăng yêu cầu giấy phép Enterprise Advanced."
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15271,7 +14987,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "Nếu tổ chức của bạn có yêu cầu kiểm toán (dịch vụ tài chính, y tế, quốc phòng, khu vực công được quản lý), hãy bật ghi nhật ký kiểm toán trong Bảng điều khiển Hệ thống > Tuân thủ > Ghi nhật ký kiểm toán, hoặc thêm một đích cho các cấp kiểm toán vào ExperimentalAuditSettings.AdvancedLoggingJSON, và cấu hình xoay vòng nhật ký. Nếu không, có thể bỏ qua cảnh báo này."
+    "translation": "Nếu tổ chức của bạn có yêu cầu kiểm toán (dịch vụ tài chính, y tế, quốc phòng, khu vực công được quản lý), hãy bật ghi nhật ký kiểm toán trong Bảng điều khiển Hệ thống > Tuân thủ > Ghi nhật ký kiểm toán, hoặc thêm một đích cho các cấp kiểm toán vào `ExperimentalAuditSettings.AdvancedLoggingJSON`, và cấu hình xoay vòng nhật ký. Nếu không, có thể bỏ qua cảnh báo này."
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15279,11 +14995,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress gắn với cổng {{.port}}, thấp hơn 1024. Trên Linux, máy chủ Mattermost không chạy dưới quyền root chỉ có thể gắn với cổng này thông qua file capability CAP_NET_BIND_SERVICE trên tệp thực thi của nó. Việc nâng cấp gói sẽ thay thế tệp thực thi và xóa capability đó, nên máy chủ có thể không khởi động được sau lần nâng cấp tiếp theo với lỗi \"bind: permission denied\". Cấu hình không thể cho biết capability được cấp như thế nào, nên cảnh báo này vẫn hiển thị ngay cả sau khi bạn cấp nó thông qua systemd unit."
+    "translation": "`ServiceSettings.ListenAddress` gắn với cổng `{{.port}}`, thấp hơn 1024. Trên Linux, máy chủ Mattermost không chạy dưới quyền root chỉ có thể gắn với cổng này thông qua file capability `CAP_NET_BIND_SERVICE` trên tệp thực thi của nó. Việc nâng cấp gói sẽ thay thế tệp thực thi và xóa capability đó, nên máy chủ có thể không khởi động được sau lần nâng cấp tiếp theo với lỗi \"bind: permission denied\". Cấu hình không thể cho biết capability được cấp như thế nào, nên cảnh báo này vẫn hiển thị ngay cả sau khi bạn cấp nó thông qua systemd unit."
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "Thêm AmbientCapabilities=CAP_NET_BIND_SERVICE vào systemd unit của Mattermost để capability được giữ lại qua các lần nâng cấp, hoặc chạy lại setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost sau mỗi lần nâng cấp. Ngoài ra, có thể đặt một reverse proxy phía trước Mattermost và gắn Mattermost với một cổng cao như 8065."
+    "translation": "Thêm `AmbientCapabilities=CAP_NET_BIND_SERVICE` vào systemd unit của Mattermost để capability được giữ lại qua các lần nâng cấp, hoặc chạy lại `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` sau mỗi lần nâng cấp. Ngoài ra, có thể đặt một reverse proxy phía trước Mattermost và gắn Mattermost với một cổng cao như `8065`."
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15291,11 +15007,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "Nút leader quảng bá địa chỉ {{.address}}. Các nút khác không thể kết nối tới nút này tại địa chỉ đó, nên gossip tạo thành một cụm chỉ có một nút và tình trạng split brain bị che giấu."
+    "translation": "Nút leader quảng bá địa chỉ `{{.address}}`. Các nút khác không thể kết nối tới nút này tại địa chỉ đó, nên gossip tạo thành một cụm chỉ có một nút và tình trạng split brain bị che giấu."
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "Đặt ClusterSettings.AdvertiseAddress thành địa chỉ IP hoặc tên DNS có thể truy cập được của nút, hoặc để trống để dùng địa chỉ của giao diện mạng. Kiểm tra này đọc cấu hình của nút leader, vì vậy hãy xem lại cài đặt này trên mọi nút."
+    "translation": "Đặt `ClusterSettings.AdvertiseAddress` thành địa chỉ IP hoặc tên DNS có thể truy cập được của nút, hoặc để trống để dùng địa chỉ của giao diện mạng. Kiểm tra này đọc cấu hình của nút leader, vì vậy hãy xem lại cài đặt này trên mọi nút."
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15307,7 +15023,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "Đặt ClusterSettings.ReadOnlyConfig thành true và quản lý cấu hình thông qua tệp cấu hình hoặc biến môi trường trên mọi nút, hoặc chuyển cấu hình vào cơ sở dữ liệu."
+    "translation": "Đặt `ClusterSettings.ReadOnlyConfig` thành `true` và quản lý cấu hình thông qua tệp cấu hình hoặc biến môi trường trên mọi nút, hoặc chuyển cấu hình vào cơ sở dữ liệu."
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15315,7 +15031,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption là false, nên lưu lượng giữa các nút trong cụm không được mã hóa."
+    "translation": "`ClusterSettings.EnableGossipEncryption` là false, nên lưu lượng giữa các nút trong cụm không được mã hóa."
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15331,7 +15047,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "Cân nhắc đặt CacheSettings.CacheType thành redis và cấu hình CacheSettings.RedisAddress. Redis yêu cầu giấy phép có tính năng Cluster."
+    "translation": "Cân nhắc đặt `CacheSettings.CacheType` thành `redis` và cấu hình `CacheSettings.RedisAddress`. Redis yêu cầu giấy phép có tính năng Cluster."
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15343,7 +15059,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "Chạy ít nhất hai nút ứng dụng phía sau một bộ cân bằng tải, với cơ sở dữ liệu dùng chung và bộ lưu trữ tệp dùng chung, sau đó bật ClusterSettings.Enable với cùng một ClusterName trên mọi nút."
+    "translation": "Chạy ít nhất hai nút ứng dụng phía sau một bộ cân bằng tải, với cơ sở dữ liệu dùng chung và bộ lưu trữ tệp dùng chung, sau đó bật `ClusterSettings.Enable` với cùng một `ClusterName` trên mọi nút."
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15355,7 +15071,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "Chạy ít nhất hai nút ứng dụng phía sau một bộ cân bằng tải, với cơ sở dữ liệu dùng chung và bộ lưu trữ tệp dùng chung, sau đó bật ClusterSettings.Enable với cùng một ClusterName trên mọi nút."
+    "translation": "Chạy ít nhất hai nút ứng dụng phía sau một bộ cân bằng tải, với cơ sở dữ liệu dùng chung và bộ lưu trữ tệp dùng chung, sau đó bật `ClusterSettings.Enable` với cùng một `ClusterName` trên mọi nút."
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15367,7 +15083,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Kiểm tra kết nối gossip (ClusterSettings.GossipPort), các quy tắc tường lửa, và đảm bảo mọi nút ứng dụng dùng chung một ClusterName. ClusterName để trống cũng khiến nút hoạt động riêng lẻ: khi đó máy chủ sẽ ghi nhật ký rằng tính sẵn sàng cao đã bị tắt."
+    "translation": "Kiểm tra kết nối gossip (`ClusterSettings.GossipPort`), các quy tắc tường lửa, và đảm bảo mọi nút ứng dụng dùng chung một `ClusterName`."
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15383,7 +15099,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "Nút này chạy {{.version}}, trong khi phần lớn các nút chạy {{.majority}}."
+    "translation": "Nút này chạy `{{.version}}`, trong khi phần lớn các nút chạy `{{.majority}}`."
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15395,11 +15111,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory đang để trống, nên báo cáo tuân thủ được ghi vào thư mục compliance bên trong thư mục làm việc của máy chủ. Các báo cáo này sẽ bị mất khi máy chủ được nâng cấp hoặc container của máy chủ được dựng lại."
+    "translation": "`ComplianceSettings.Directory` đang để trống, nên báo cáo tuân thủ được ghi vào thư mục compliance bên trong thư mục làm việc của máy chủ. Các báo cáo này sẽ bị mất khi máy chủ được nâng cấp hoặc container của máy chủ được dựng lại."
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Đặt Thư mục Báo cáo Tuân thủ trong Bảng điều khiển Hệ thống > Tuân thủ > Giám Sát Tuân Thủ (ComplianceSettings.Directory) thành một đường dẫn lâu dài và có thể ghi được."
+    "translation": "Đặt Thư mục Báo cáo Tuân thủ trong Bảng điều khiển Hệ thống > Tuân thủ > Giám Sát Tuân Thủ (`ComplianceSettings.Directory`) thành một đường dẫn lâu dài và có thể ghi được."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15407,11 +15123,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "Mỗi nút giữ một nhóm tối đa MaxOpenConns kết nối tới máy chủ chính. Với {{.nodes}} nút và MaxOpenConns={{.max_open}}, một lần chuyển đổi dự phòng cơ sở dữ liệu có thể tạo ra tới {{.burst}} lượt kết nối đồng thời tới máy chủ chính vừa được nâng cấp, và máy chủ DataSource không có vẻ là một connection pooler. Nếu con số đó vượt quá max_connections của cơ sở dữ liệu, cơ sở dữ liệu sẽ từ chối kết nối ('sorry, too many clients already') và quá trình khôi phục sẽ lâu hơn."
+    "translation": "Mỗi nút giữ một nhóm tối đa `MaxOpenConns` kết nối tới máy chủ chính. Với {{.nodes}} nút và `MaxOpenConns={{.max_open}}`, một lần chuyển đổi dự phòng cơ sở dữ liệu có thể tạo ra tới {{.burst}} lượt kết nối đồng thời tới máy chủ vừa được nâng lên làm máy chủ chính, và máy chủ `DataSource` không có vẻ là một connection pooler. Nếu con số đó vượt quá `max_connections` của cơ sở dữ liệu, cơ sở dữ liệu sẽ từ chối kết nối ('sorry, too many clients already') và quá trình khôi phục sẽ lâu hơn."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "Hãy định cỡ mọi tầng theo đợt tăng đột biến này. Cách khắc phục bền vững nhất là giảm SqlSettings.MaxOpenConns trên mỗi nút và/hoặc đặt PgBouncer (chế độ transaction) phía trước cơ sở dữ liệu để hấp thụ các đợt kết nối lại, thay vì chỉ tăng max_connections: mỗi kết nối tốn bộ nhớ của cơ sở dữ liệu, nên mức trần cao có nguy cơ gây hết bộ nhớ. Nếu tăng max_connections, hãy chừa khoảng dư trên mức tăng đột biến cho sao chép, giám sát và các phiên quản trị. Khởi động các nút lệch thời điểm trong lúc chuyển đổi dự phòng cũng giúp giữ mức tăng đột biến dưới mức trần."
+    "translation": "Hãy định cỡ mọi tầng theo đợt tăng đột biến này. Cách khắc phục bền vững nhất là giảm `SqlSettings.MaxOpenConns` trên mỗi nút và/hoặc đặt PgBouncer (chế độ transaction) phía trước cơ sở dữ liệu để hấp thụ các đợt kết nối lại, thay vì chỉ tăng `max_connections`: mỗi kết nối tốn bộ nhớ của cơ sở dữ liệu, nên mức trần cao có nguy cơ gây hết bộ nhớ. Nếu tăng `max_connections`, hãy chừa khoảng dư trên mức tăng đột biến cho sao chép, giám sát và các phiên quản trị. Khởi động các nút lệch thời điểm trong lúc chuyển đổi dự phòng cũng giúp giữ mức tăng đột biến dưới mức trần."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15419,11 +15135,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns ({{.max_idle}}) được đặt cao hơn MaxOpenConns ({{.max_open}}). Tầng database/sql của Go âm thầm giới hạn nhóm kết nối nhàn rỗi ở mức MaxOpenConns, nên dung lượng nhàn rỗi dư thừa không có tác dụng. Không có gì bị hỏng, nhưng giá trị này gây hiểu nhầm và thường cho thấy nhóm kết nối đã được tinh chỉnh mà không biết rằng số kết nối nhàn rỗi không bao giờ vượt quá số kết nối mở."
+    "translation": "`SqlSettings.MaxIdleConns` ({{.max_idle}}) được đặt cao hơn `MaxOpenConns` ({{.max_open}}). Tầng `database/sql` của Go âm thầm giới hạn nhóm kết nối nhàn rỗi ở mức `MaxOpenConns`, nên dung lượng nhàn rỗi dư thừa không có tác dụng. Không có gì bị hỏng, nhưng giá trị này gây hiểu nhầm và thường cho thấy nhóm kết nối đã được tinh chỉnh mà không biết rằng số kết nối nhàn rỗi không bao giờ vượt quá số kết nối mở."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "Đặt MaxIdleConns thành giá trị bằng hoặc thấp hơn MaxOpenConns (hướng dẫn phổ biến là 25-50% của MaxOpenConns)."
+    "translation": "Đặt `MaxIdleConns` thành giá trị bằng hoặc thấp hơn `MaxOpenConns` (hướng dẫn phổ biến là 25-50% của `MaxOpenConns`)."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15431,11 +15147,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "Với {{.users}} người dùng và MaxOpenConns={{.max_open}}, các yêu cầu có thể bị xếp hàng ở phía ứng dụng khi tải tăng đột biến. Giá trị mặc định hiện tại là 100 (MaxIdleConns 50, tỷ lệ 2:1)."
+    "translation": "Với {{.users}} người dùng và `MaxOpenConns={{.max_open}}`, các yêu cầu có thể bị xếp hàng ở phía ứng dụng khi tải tăng đột biến. Giá trị mặc định hiện tại là 100 (`MaxIdleConns` 50, tỷ lệ 2:1)."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Nếu thấy yêu cầu bị xếp hàng ở phía ứng dụng, hãy tăng SqlSettings.MaxOpenConns dựa trên nhu cầu được giám sát (mặc định 100/50 là mức cơ sở). Mức trần thực tế của cơ sở dữ liệu là MaxOpenConns x số nút x số nguồn dữ liệu, vì vậy hãy xác nhận max_connections của cơ sở dữ liệu đáp ứng tổng đó trước khi tăng."
+    "translation": "Nếu thấy yêu cầu bị xếp hàng ở phía ứng dụng, hãy tăng `SqlSettings.MaxOpenConns` dựa trên nhu cầu được giám sát (mặc định 100/50 là mức cơ sở). Mức trần thực tế của cơ sở dữ liệu là `MaxOpenConns` x số nút x số nguồn dữ liệu, vì vậy hãy xác nhận `max_connections` của cơ sở dữ liệu đáp ứng tổng đó trước khi tăng."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15443,11 +15159,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas đang để trống. Với {{.users}} người dùng, mọi thao tác đọc đều đi vào máy chủ chính. Nên dùng bản sao chỉ đọc (read replica) cho các triển khai lớn hơn."
+    "translation": "`SqlSettings.DataSourceReplicas` đang để trống. Với {{.users}} người dùng, mọi thao tác đọc đều đi vào máy chủ chính. Nên dùng bản sao chỉ đọc (read replica) cho các triển khai lớn hơn."
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "Cân nhắc cấp phát một bản sao chỉ đọc và thêm nó vào SqlSettings.DataSourceReplicas."
+    "translation": "Cân nhắc cấp phát một bản sao chỉ đọc và thêm nó vào `SqlSettings.DataSourceReplicas`."
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15455,15 +15171,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "Với {{.posts}} bài đăng và tìm kiếm bằng cơ sở dữ liệu, máy chủ chính và các bản sao phải gánh các lượt quét toàn văn. Điều này gây áp lực CPU và làm tìm kiếm bị hết thời gian chờ ở quy mô này."
+    "translation": "Với khoảng {{.posts}} bài đăng và tìm kiếm bằng cơ sở dữ liệu, máy chủ chính và các bản sao phải gánh các lượt quét toàn văn. Điều này gây áp lực CPU và làm tìm kiếm bị hết thời gian chờ ở quy mô này."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "Với {{.posts}} bài đăng và tìm kiếm bằng cơ sở dữ liệu, máy chủ chính và các bản sao phải gánh các lượt quét toàn văn. Điều này gây áp lực CPU và làm tìm kiếm bị hết thời gian chờ ở quy mô này. Giấy phép của bạn bao gồm Elasticsearch, giúp chuyển hoàn toàn việc tìm kiếm ra khỏi cơ sở dữ liệu."
+    "translation": "Với khoảng {{.posts}} bài đăng và tìm kiếm bằng cơ sở dữ liệu, máy chủ chính và các bản sao phải gánh các lượt quét toàn văn. Điều này gây áp lực CPU và làm tìm kiếm bị hết thời gian chờ ở quy mô này. Giấy phép của bạn bao gồm Elasticsearch, giúp chuyển hoàn toàn việc tìm kiếm ra khỏi cơ sở dữ liệu."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "Cấu hình SqlSettings.DataSourceSearchReplicas."
+    "translation": "Cấu hình `SqlSettings.DataSourceSearchReplicas`."
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15471,11 +15187,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "{{.in_use}} trên {{.max_open}} kết nối cơ sở dữ liệu chính đang được sử dụng ({{.percent}}%), bằng hoặc vượt 90% MaxOpenConns. Các truy vấn mới sẽ phải xếp hàng và độ trễ HTTP tăng lên."
+    "translation": "{{.in_use}} trên {{.max_open}} kết nối cơ sở dữ liệu chính đang được sử dụng ({{.percent}}%), bằng hoặc vượt 90% `MaxOpenConns`. Các truy vấn mới sẽ phải xếp hàng và độ trễ HTTP tăng lên."
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "Tăng SqlSettings.MaxOpenConns và max_connections của cơ sở dữ liệu. Đồng thời điều tra các truy vấn chạy lâu."
+    "translation": "Tăng `SqlSettings.MaxOpenConns` và `max_connections` của cơ sở dữ liệu. Đồng thời điều tra các truy vấn chạy lâu."
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15483,7 +15199,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}} thấp hơn phiên bản tối thiểu được hỗ trợ, {{.minimum}}. Mattermost vẫn khởi động được trên phiên bản này, nhưng các phiên bản không được hỗ trợ có thể dẫn đến hành vi không mong muốn. Hãy nâng cấp lên PostgreSQL {{.minimum}} trở lên."
+    "translation": "PostgreSQL `{{.version}}` thấp hơn phiên bản tối thiểu được hỗ trợ, `{{.minimum}}`. Mattermost vẫn khởi động được trên phiên bản này, nhưng các phiên bản không được hỗ trợ có thể dẫn đến hành vi không mong muốn. Hãy nâng cấp lên PostgreSQL `{{.minimum}}` trở lên."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15495,23 +15211,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQL hiện đang vacuum bảng Posts. Hãy để lần vacuum đó hoàn tất trước khi đánh giá có cần vacuum lần nữa hay không."
+    "translation": "PostgreSQL hiện đang vacuum bảng `Posts`. Hãy để lần vacuum đó hoàn tất trước khi đánh giá có cần vacuum lần nữa hay không."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "Bảng Posts có khoảng {{.dead_tuples}} dead tuples ước tính ({{.dead_percent}}% trên khoảng {{.estimated_rows}} hàng ước tính), mặc dù lần vacuum gần nhất là lúc {{.last_vacuum}}. Vacuum đang chạy nhưng nhiều khả năng không thể loại bỏ chúng vì có thứ gì đó đang cản trở việc dọn dẹp, chẳng hạn như một phiên chạy lâu hoặc ở trạng thái idle-in-transaction, một replication slot không hoạt động, hoặc một prepared transaction bị bỏ dở. Tình trạng phình to của bảng và chỉ mục có thể làm giảm hiệu năng truy vấn và tăng dung lượng đĩa sử dụng."
+    "translation": "Bảng `Posts` có khoảng {{.dead_tuples}} dead tuples ước tính ({{.dead_percent}}% trên khoảng {{.estimated_rows}} hàng ước tính), mặc dù lần vacuum gần nhất là lúc {{.last_vacuum}}. Vacuum đang chạy nhưng nhiều khả năng không thể loại bỏ chúng vì có thứ gì đó đang cản trở việc dọn dẹp, chẳng hạn như một phiên chạy lâu hoặc ở trạng thái idle-in-transaction, một replication slot không hoạt động, hoặc một prepared transaction bị bỏ dở. Tình trạng phình to của bảng và chỉ mục có thể làm giảm hiệu năng truy vấn và tăng dung lượng đĩa sử dụng."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "Bảng Posts có khoảng {{.dead_tuples}} dead tuples ước tính ({{.dead_percent}}% trên khoảng {{.estimated_rows}} hàng ước tính), và PostgreSQL không có bản ghi nào về việc bảng được vacuum kể từ lần cuối thống kê được đặt lại. Autovacuum có vẻ không theo kịp bảng này. Tình trạng phình to của bảng và chỉ mục có thể làm giảm hiệu năng truy vấn và tăng dung lượng đĩa sử dụng."
+    "translation": "Bảng `Posts` có khoảng {{.dead_tuples}} dead tuples ước tính ({{.dead_percent}}% trên khoảng {{.estimated_rows}} hàng ước tính), và PostgreSQL không có bản ghi nào về việc bảng được vacuum kể từ lần cuối thống kê được đặt lại. Autovacuum có vẻ không theo kịp bảng này. Tình trạng phình to của bảng và chỉ mục có thể làm giảm hiệu năng truy vấn và tăng dung lượng đĩa sử dụng."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "Bảng Posts có khoảng {{.dead_tuples}} dead tuples ước tính ({{.dead_percent}}% trên khoảng {{.estimated_rows}} hàng ước tính), và lần vacuum gần nhất là {{.age_days}} ngày trước, lúc {{.last_vacuum}}. Autovacuum có vẻ không theo kịp bảng này. Tình trạng phình to của bảng và chỉ mục có thể làm giảm hiệu năng truy vấn và tăng dung lượng đĩa sử dụng."
+    "translation": "Bảng `Posts` có khoảng {{.dead_tuples}} dead tuples ước tính ({{.dead_percent}}% trên khoảng {{.estimated_rows}} hàng ước tính), và lần vacuum gần nhất là {{.age_days}} ngày trước, lúc {{.last_vacuum}}. Autovacuum có vẻ không theo kịp bảng này. Tình trạng phình to của bảng và chỉ mục có thể làm giảm hiệu năng truy vấn và tăng dung lượng đĩa sử dụng."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "Nếu pg_stat_progress_vacuum cho thấy một lần vacuum đang chạy trên Posts, hãy để nó hoàn tất, vì bắt đầu một lệnh VACUUM thủ công sẽ hủy nó. Nếu Posts vừa được vacuum gần đây, hãy tìm thứ đang cản trở việc dọn dẹp và kết thúc hoặc gỡ bỏ nó: các phiên chạy lâu hoặc idle-in-transaction trong pg_stat_activity, các replication slot không hoạt động trong pg_replication_slots, và các prepared transaction cũ trong pg_prepared_xacts. Khi đó lần vacuum tiếp theo có thể loại bỏ các dead tuples. Nếu Posts chưa được vacuum gần đây, hãy xác minh autovacuum đã được bật trên toàn hệ thống và cho Posts, đồng thời kiểm tra nhật ký PostgreSQL để tìm các tác vụ autovacuum bị hủy. Nếu autovacuum không theo kịp, hãy giảm autovacuum_vacuum_scale_factor cho Posts và tăng autovacuum_vacuum_cost_limit và autovacuum_work_mem trong phạm vi tài nguyên cho phép, rồi lên lịch một lệnh VACUUM (ANALYZE) nhắm vào Posts trong thời gian ít lưu lượng. Tránh dùng VACUUM FULL trừ khi bạn đã tính đến khóa độc quyền và dung lượng đĩa bổ sung mà nó cần; nếu có sẵn, pg_repack là giải pháp thay thế ít khóa hơn."
+    "translation": "Nếu `pg_stat_progress_vacuum` cho thấy một lần vacuum đang chạy trên `Posts`, hãy để nó hoàn tất, vì bắt đầu một lệnh `VACUUM` thủ công sẽ hủy nó. Nếu `Posts` vừa được vacuum gần đây, hãy tìm thứ đang cản trở việc dọn dẹp và kết thúc hoặc gỡ bỏ nó: các phiên chạy lâu hoặc idle-in-transaction trong `pg_stat_activity`, các replication slot không hoạt động trong `pg_replication_slots`, và các prepared transaction cũ trong `pg_prepared_xacts`. Khi đó lần vacuum tiếp theo có thể loại bỏ các dead tuples. Nếu `Posts` chưa được vacuum gần đây, hãy xác minh `autovacuum` đã được bật trên toàn hệ thống và cho `Posts`, đồng thời kiểm tra nhật ký PostgreSQL để tìm các tác vụ autovacuum bị hủy. Nếu autovacuum không theo kịp, hãy giảm `autovacuum_vacuum_scale_factor` cho `Posts` và tăng `autovacuum_vacuum_cost_limit` và `autovacuum_work_mem` trong phạm vi tài nguyên cho phép, rồi lên lịch một lệnh `VACUUM (ANALYZE)` nhắm vào `Posts` trong thời gian ít lưu lượng. Tránh dùng `VACUUM FULL` trừ khi bạn đã tính đến khóa độc quyền và dung lượng đĩa bổ sung mà nó cần; nếu có sẵn, `pg_repack` là giải pháp thay thế ít khóa hơn."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15519,11 +15235,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout được đặt là {{.timeout}} giây. Thời gian chờ dài cho phép các truy vấn mất kiểm soát giữ khóa trong suốt thời gian đó, chặn autovacuum, việc di chuyển lược đồ và các thao tác ghi đang chờ trên cùng một hàng. Điều này làm tăng rủi ro trên các cơ sở dữ liệu bận rộn không có bản sao chỉ đọc."
+    "translation": "`QueryTimeout` được đặt là {{.timeout}} giây. Thời gian chờ dài cho phép các truy vấn mất kiểm soát giữ khóa trong suốt thời gian đó, chặn autovacuum, việc di chuyển lược đồ và các thao tác ghi đang chờ trên cùng một hàng. Điều này làm tăng rủi ro trên các cơ sở dữ liệu bận rộn không có bản sao chỉ đọc."
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "Giảm SqlSettings.QueryTimeout xuống 30. Hãy điều tra riêng từng truy vấn chậm cụ thể thay vì tăng mức trần chung."
+    "translation": "Giảm `SqlSettings.QueryTimeout` xuống `30`. Hãy điều tra riêng từng truy vấn chậm cụ thể thay vì tăng mức trần chung."
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15531,7 +15247,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "DataSourceReplicas đã được đặt nhưng không thể truy cập bản sao nào, nên các thao tác đọc đang quay về máy chủ chính."
+    "translation": "`DataSourceReplicas` đã được đặt nhưng không thể truy cập bản sao nào, nên các thao tác đọc đang quay về máy chủ chính."
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15547,7 +15263,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "Đặt SqlSettings.Trace thành false trừ khi đang gỡ lỗi."
+    "translation": "Đặt `SqlSettings.Trace` thành `false` trừ khi đang gỡ lỗi."
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15555,11 +15271,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "ServiceSettings.EnableDeveloper đang là true, nên thông tin lỗi chi tiết được hiển thị cho người dùng và ứng dụng khách. Cài đặt này chỉ dành cho mục đích phát triển."
+    "translation": "`ServiceSettings.EnableDeveloper` đang là true, nên thông tin lỗi chi tiết được hiển thị cho người dùng và ứng dụng khách. Cài đặt này chỉ dành cho mục đích phát triển."
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "Đặt ServiceSettings.EnableDeveloper thành false."
+    "translation": "Đặt `ServiceSettings.EnableDeveloper` thành `false`."
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15567,7 +15283,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "Máy chủ đang chạy trên {{.os}}. Mattermost hỗ trợ Linux cho môi trường sản xuất; các hệ điều hành khác chỉ phù hợp cho phát triển."
+    "translation": "Máy chủ đang chạy trên `{{.os}}`. Mattermost hỗ trợ Linux cho môi trường sản xuất; các hệ điều hành khác chỉ phù hợp cho phát triển."
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15583,7 +15299,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "Tăng LiveIndexingBatchSize lên trong khoảng từ 10 đến 20, và tinh chỉnh trong khoảng đó dựa trên tốc độ bài đăng quan sát được."
+    "translation": "Tăng `LiveIndexingBatchSize` lên trong khoảng từ 10 đến 20, và tinh chỉnh trong khoảng đó dựa trên tốc độ bài đăng quan sát được."
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15591,11 +15307,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize là {{.size}}. Các yêu cầu _bulk lớn có thể vượt quá http.max_content_length của cụm tìm kiếm và thất bại với lỗi 413, gây ra thử lại và làm chậm việc lập chỉ mục."
+    "translation": "`LiveIndexingBatchSize` là `{{.size}}`. Các yêu cầu `_bulk` lớn có thể vượt quá `http.max_content_length` của cụm tìm kiếm và thất bại với lỗi 413, gây ra thử lại và làm chậm việc lập chỉ mục."
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "Giảm LiveIndexingBatchSize xuống trong khoảng từ 10 đến 20, hoặc tăng http.max_content_length trên cụm tìm kiếm nếu bạn chủ ý dùng các lô rất lớn."
+    "translation": "Giảm `LiveIndexingBatchSize` xuống trong khoảng từ 10 đến 20, hoặc tăng `http.max_content_length` trên cụm tìm kiếm nếu bạn chủ ý dùng các lô rất lớn."
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15603,11 +15319,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL trỏ đến {{.host}}, địa chỉ mà mỗi nút ứng dụng phân giải thành chính nó. Các nút không có công cụ tìm kiếm cục bộ sẽ không thể lập chỉ mục hoặc tìm kiếm."
+    "translation": "`ConnectionURL` trỏ đến `{{.host}}`, địa chỉ mà mỗi nút ứng dụng phân giải thành chính nó. Các nút không có công cụ tìm kiếm cục bộ sẽ không thể lập chỉ mục hoặc tìm kiếm."
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "Đặt ConnectionURL thành một tên máy chủ hoặc tên DNS dịch vụ mà mọi nút ứng dụng đều có thể truy cập."
+    "translation": "Đặt `ConnectionURL` thành một tên máy chủ hoặc tên DNS dịch vụ mà mọi nút ứng dụng đều có thể truy cập."
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15615,7 +15331,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "Cụm tìm kiếm không báo cáo plugin analysis-icu. Mẫu chỉ mục bài đăng sử dụng tokenizer và normalizer ICU, nên việc lập chỉ mục bài đăng có thể thất bại nếu thiếu plugin này."
+    "translation": "Cụm tìm kiếm không báo cáo plugin `analysis-icu`. Mẫu chỉ mục bài đăng sử dụng tokenizer và normalizer ICU, nên việc lập chỉ mục bài đăng có thể thất bại nếu thiếu plugin này."
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15623,7 +15339,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "Cài đặt plugin analysis-icu trên mọi nút tìm kiếm (elasticsearch-plugin install analysis-icu, hoặc opensearch-plugin install analysis-icu), sau đó khởi động lại các nút. Việc lập chỉ mục bài đăng cần plugin này, không chỉ tìm kiếm đa ngôn ngữ."
+    "translation": "Cài đặt plugin `analysis-icu` trên mọi nút tìm kiếm (`elasticsearch-plugin install analysis-icu`, hoặc `opensearch-plugin install analysis-icu`), sau đó khởi động lại các nút. Việc lập chỉ mục bài đăng cần plugin này, không chỉ tìm kiếm đa ngôn ngữ."
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15631,19 +15347,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "Kiểm tra kết nối tới công cụ tìm kiếm không thành công: {{.error}}"
+    "translation": "Kiểm tra kết nối tới công cụ tìm kiếm không thành công: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "Kiểm tra kết nối tới công cụ tìm kiếm không thành công và tìm kiếm bằng cơ sở dữ liệu đang tắt, nên tìm kiếm không trả về kết quả nào: {{.error}}"
+    "translation": "Kiểm tra kết nối tới công cụ tìm kiếm không thành công và tìm kiếm bằng cơ sở dữ liệu đang tắt, nên tìm kiếm không trả về kết quả nào: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "Kiểm tra kết nối tới công cụ tìm kiếm không thành công trên {{.nodes}}, trong khi các nút khác vẫn kết nối được, nên việc tìm kiếm và lập chỉ mục trên các nút đó có thể thất bại. Hãy kiểm tra cài đặt mạng, tường lửa, proxy và DNS trên các nút đó. Lỗi: {{.error}}"
+    "translation": "Kiểm tra kết nối tới công cụ tìm kiếm không thành công trên {{.nodes}}, trong khi các nút khác vẫn kết nối được, nên việc tìm kiếm và lập chỉ mục trên các nút đó có thể thất bại. Hãy kiểm tra cài đặt mạng, tường lửa, proxy và DNS trên các nút đó. Lỗi: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "Xác minh khả năng truy cập, TLS và thông tin xác thực của ElasticsearchSettings.ConnectionURL. Kiểm tra tình trạng của cụm tìm kiếm (GET /_cluster/health)."
+    "translation": "Xác minh khả năng truy cập, TLS và thông tin xác thực của `ElasticsearchSettings.ConnectionURL`. Kiểm tra tình trạng của cụm tìm kiếm (`GET /_cluster/health`)."
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15651,11 +15367,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "SkipTLSVerification là true trên một kết nối https, nên máy chủ không xác thực chứng chỉ của công cụ tìm kiếm. Điều này chấp nhận được trên mạng nội bộ đáng tin cậy, nhưng ở những nơi khác sẽ mất khả năng bảo vệ trước tấn công xen giữa (man-in-the-middle)."
+    "translation": "`SkipTLSVerification` là `true` trên một kết nối https, nên máy chủ không xác thực chứng chỉ của công cụ tìm kiếm. Điều này chấp nhận được trên mạng nội bộ đáng tin cậy, nhưng ở những nơi khác sẽ mất khả năng bảo vệ trước tấn công xen giữa (man-in-the-middle)."
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "Nếu endpoint tìm kiếm nằm trên đường truyền không đáng tin cậy, hãy cài đặt CA của nó để chứng chỉ được xác thực và đặt SkipTLSVerification thành false. Trên mạng nội bộ đáng tin cậy, hãy xác nhận rằng cài đặt này là có chủ ý."
+    "translation": "Nếu endpoint tìm kiếm nằm trên đường truyền không đáng tin cậy, hãy cài đặt CA của nó để chứng chỉ được xác thực và đặt `SkipTLSVerification` thành `false`. Trên mạng nội bộ đáng tin cậy, hãy xác nhận rằng cài đặt này là có chủ ý."
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15663,11 +15379,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}} mới hơn các phiên bản chính được hỗ trợ ({{.min}} đến {{.max}}). Hãy nâng cấp Mattermost lên bản phát hành có hỗ trợ phiên bản này, hoặc chuyển cụm tìm kiếm về một phiên bản được hỗ trợ."
+    "translation": "{{.backend}} `{{.version}}` mới hơn các phiên bản chính được hỗ trợ ({{.min}} đến {{.max}}). Hãy nâng cấp Mattermost lên bản phát hành có hỗ trợ phiên bản này, hoặc chuyển cụm tìm kiếm về một phiên bản được hỗ trợ."
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}} cũ hơn các phiên bản chính được hỗ trợ ({{.min}} đến {{.max}}). Hãy nâng cấp cụm tìm kiếm lên một phiên bản được hỗ trợ."
+    "translation": "{{.backend}} `{{.version}}` cũ hơn các phiên bản chính được hỗ trợ ({{.min}} đến {{.max}}). Hãy nâng cấp cụm tìm kiếm lên một phiên bản được hỗ trợ."
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15687,11 +15403,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout là {{.value}} giây. Giá trị này giới hạn thời gian quá trình xuất chờ kết nối tới máy chủ SMTP của Global Relay, và nếu dưới 30 giây thì một kết nối chậm sẽ khiến việc gửi thất bại."
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` là {{.value}} giây. Giá trị này giới hạn thời gian quá trình xuất chờ kết nối tới máy chủ SMTP của Global Relay, và nếu dưới 30 giây thì một kết nối chậm sẽ khiến việc gửi thất bại."
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "Tăng MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout lên ít nhất 30 giây. Giá trị mặc định là 1800."
+    "translation": "Tăng `MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` lên ít nhất 30 giây. Giá trị mặc định là `1800`."
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15699,11 +15415,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "Ổ đĩa chứa FileSettings.Directory còn trống {{.available_gib}} GiB ({{.percent}}%) trên tổng {{.total_gib}} GiB. Việc tải tệp lên và các thao tác tệp khác có thể thất bại khi ổ đĩa đầy."
+    "translation": "Ổ đĩa chứa `FileSettings.Directory` còn trống {{.available_gib}} GiB ({{.percent}}%) trên tổng {{.total_gib}} GiB. Việc tải tệp lên và các thao tác tệp khác có thể thất bại khi ổ đĩa đầy."
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "Hãy mở rộng ổ đĩa ngay lập tức hoặc xóa dữ liệu không liên quan khỏi hệ thống tệp của ổ đĩa đó; không xóa thủ công các tệp do Mattermost quản lý khỏi FileSettings.Directory. Giữ dung lượng trống ít nhất 10% hoặc 10 GiB, và không bao giờ dưới 1 GiB."
+    "translation": "Hãy mở rộng ổ đĩa ngay lập tức hoặc xóa dữ liệu không liên quan khỏi hệ thống tệp của ổ đĩa đó; không xóa thủ công các tệp do Mattermost quản lý khỏi `FileSettings.Directory`. Giữ dung lượng trống ít nhất 10% hoặc 10 GiB, và không bao giờ dưới 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15711,11 +15427,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "Ổ đĩa chứa FileSettings.Directory còn trống {{.available_gib}} GiB ({{.percent}}%) trên tổng {{.total_gib}} GiB."
+    "translation": "Ổ đĩa chứa `FileSettings.Directory` còn trống {{.available_gib}} GiB ({{.percent}}%) trên tổng {{.total_gib}} GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "Mở rộng ổ đĩa hoặc xóa dữ liệu không liên quan khỏi hệ thống tệp của ổ đĩa đó; không xóa thủ công các tệp do Mattermost quản lý khỏi FileSettings.Directory. Giữ dung lượng trống ít nhất 10% hoặc 10 GiB, và không bao giờ dưới 1 GiB."
+    "translation": "Mở rộng ổ đĩa hoặc xóa dữ liệu không liên quan khỏi hệ thống tệp của ổ đĩa đó; không xóa thủ công các tệp do Mattermost quản lý khỏi `FileSettings.Directory`. Giữ dung lượng trống ít nhất 10% hoặc 10 GiB, và không bao giờ dưới 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15723,11 +15439,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "FileSettings.DriverName là local trong khi ClusterSettings.Enable đang bật, và FileSettings.Directory là {{.directory}}. Trong một cụm, thư mục này phải là một điểm gắn kết dùng chung (NFS, EFS, GlusterFS, CephFS) được gắn kết giống hệt nhau trên mọi nút, nếu không các tệp được tải lên một nút sẽ không hiển thị trên các nút khác. Cấu hình không thể cho biết thư mục có được dùng chung hay không, và một nút vẫn có thể vượt qua kiểm tra kết nối lưu trữ tệp trong khi đang ghi vào ổ đĩa cục bộ của riêng nó."
+    "translation": "`FileSettings.DriverName` là `local` trong khi `ClusterSettings.Enable` đang bật, và `FileSettings.Directory` là `{{.directory}}`. Trong một cụm, thư mục này phải là một điểm gắn kết dùng chung (NFS, EFS, GlusterFS, CephFS) được gắn kết giống hệt nhau trên mọi nút, nếu không các tệp được tải lên một nút sẽ không hiển thị trên các nút khác. Cấu hình không thể cho biết thư mục có được dùng chung hay không, và một nút vẫn có thể vượt qua kiểm tra kết nối lưu trữ tệp trong khi đang ghi vào ổ đĩa cục bộ của riêng nó."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "Trên mọi nút ứng dụng, hãy chạy findmnt với đường dẫn FileSettings.Directory. Đường dẫn tương đối được phân giải theo thư mục làm việc của Mattermost, thường là /opt/mattermost. Mọi nút phải hiển thị cùng một nguồn từ xa, và người dùng hệ điều hành chạy Mattermost phải có quyền đọc và ghi tại đó. Nếu thư mục không phải là điểm gắn kết dùng chung, hãy chuyển nó sang một điểm gắn kết dùng chung hoặc chuyển FileSettings.DriverName sang amazons3."
+    "translation": "Trên mọi nút ứng dụng, hãy chạy `findmnt` với đường dẫn `FileSettings.Directory`. Đường dẫn tương đối được phân giải theo thư mục làm việc của Mattermost, thường là `/opt/mattermost`. Mọi nút phải hiển thị cùng một nguồn từ xa, và người dùng hệ điều hành chạy Mattermost phải có quyền đọc và ghi tại đó. Nếu thư mục không phải là điểm gắn kết dùng chung, hãy chuyển nó sang một điểm gắn kết dùng chung hoặc chuyển `FileSettings.DriverName` sang `amazons3`."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15735,11 +15451,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket đang để trống, nên việc tải tệp lên sẽ thất bại."
+    "translation": "`FileSettings.AmazonS3Bucket` đang để trống, nên việc tải tệp lên sẽ thất bại."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "Đặt FileSettings.AmazonS3Bucket, cùng với vùng (region) và endpoint."
+    "translation": "Đặt `FileSettings.AmazonS3Bucket`, cùng với vùng (region) và endpoint."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15747,11 +15463,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL là false, nên tệp được truyền giữa máy chủ và endpoint S3 mà không được mã hóa."
+    "translation": "`FileSettings.AmazonS3SSL` là `false`, nên tệp được truyền giữa máy chủ và endpoint S3 mà không được mã hóa."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "Đặt FileSettings.AmazonS3SSL thành true, trừ khi endpoint chỉ hỗ trợ HTTP thông thường."
+    "translation": "Đặt `FileSettings.AmazonS3SSL` thành `true`, trừ khi endpoint chỉ hỗ trợ HTTP thông thường."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15759,15 +15475,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "Máy chủ không thể kết nối tới bộ lưu trữ tệp của mình: {{.error}}. Việc tải lên và tải xuống tệp có thể thất bại."
+    "translation": "Máy chủ không thể kết nối tới bộ lưu trữ tệp của mình: `{{.error}}`. Việc tải lên và tải xuống tệp có thể thất bại."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "Kiểm tra kết nối tới bộ lưu trữ tệp không thành công trên {{.nodes}}, trong khi các nút khác vẫn kết nối được, nên việc tải lên và tải xuống tệp qua các nút đó có thể thất bại. Hãy kiểm tra cài đặt mạng, tường lửa, proxy và DNS trên các nút đó. Với lưu trữ cục bộ, cũng hãy kiểm tra rằng thư mục dùng chung đã được gắn kết trên các nút đó. Lỗi: {{.error}}"
+    "translation": "Kiểm tra kết nối tới bộ lưu trữ tệp không thành công trên {{.nodes}}, trong khi các nút khác vẫn kết nối được, nên việc tải lên và tải xuống tệp qua các nút đó có thể thất bại. Hãy kiểm tra cài đặt mạng, tường lửa, proxy và DNS trên các nút đó. Với lưu trữ cục bộ, cũng hãy kiểm tra rằng thư mục dùng chung đã được gắn kết trên các nút đó. Lỗi: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "Kiểm tra cài đặt lưu trữ tệp, sau đó dùng Kiểm tra kết nối trong Bảng điều khiển Hệ thống > Môi trường > Lưu trữ Tệp. Với lưu trữ cục bộ, hãy kiểm tra rằng FileSettings.Directory tồn tại và người dùng hệ điều hành chạy Mattermost có thể ghi vào đó. Với Amazon S3, hãy kiểm tra bucket, endpoint và thông tin xác thực."
+    "translation": "Kiểm tra cài đặt lưu trữ tệp, sau đó dùng Kiểm tra kết nối trong Bảng điều khiển Hệ thống > Môi trường > Lưu trữ Tệp. Với lưu trữ cục bộ, hãy kiểm tra rằng `FileSettings.Directory` tồn tại và người dùng hệ điều hành chạy Mattermost có thể ghi vào đó. Với Amazon S3, hãy kiểm tra bucket, endpoint và thông tin xác thực."
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15775,11 +15491,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "Lượt chạy {{.job_type}} đã kết thúc gần nhất ({{.job_id}}) kết thúc với lỗi: {{.error}}"
+    "translation": "Lượt chạy `{{.job_type}}` đã kết thúc gần nhất (`{{.job_id}}`) kết thúc với lỗi: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "Lượt chạy {{.job_type}} đã kết thúc gần nhất ({{.job_id}}) kết thúc với lỗi nhưng không ghi lại thông báo lỗi nào."
+    "translation": "Lượt chạy `{{.job_type}}` đã kết thúc gần nhất (`{{.job_id}}`) kết thúc với lỗi nhưng không ghi lại thông báo lỗi nào."
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15791,15 +15507,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "Công việc {{.job_type}} {{.job_id}} đang chạy nhưng không ghi nhận hoạt động nào trong {{.hours}} giờ. Điều này thường có nghĩa là worker đã dừng giữa chừng hoặc bộ lập lịch đã bị treo."
+    "translation": "Công việc `{{.job_type}}` `{{.job_id}}` đang chạy nhưng không ghi nhận hoạt động nào trong {{.hours}} giờ. Điều này thường có nghĩa là worker đã dừng giữa chừng hoặc bộ lập lịch đã bị treo."
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "Công việc {{.job_type}} {{.job_id}} đang chạy nhưng không ghi nhận hoạt động nào trong {{.days}} ngày. Điều này thường có nghĩa là worker đã dừng giữa chừng hoặc bộ lập lịch đã bị treo."
+    "translation": "Công việc `{{.job_type}}` `{{.job_id}}` đang chạy nhưng không ghi nhận hoạt động nào trong {{.days}} ngày. Điều này thường có nghĩa là worker đã dừng giữa chừng hoặc bộ lập lịch đã bị treo."
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "Hủy công việc bị treo từ trang của nó trong Bảng điều khiển Hệ thống, bằng mmctl job cancel, hoặc thông qua API. Kiểm tra nhật ký máy chủ quanh thời điểm hoạt động cuối cùng của công việc, sau đó chạy lại."
+    "translation": "Hủy công việc bị treo từ trang của nó trong Bảng điều khiển Hệ thống, bằng `mmctl job cancel`, hoặc thông qua API. Kiểm tra nhật ký máy chủ quanh thời điểm hoạt động cuối cùng của công việc, sau đó chạy lại."
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15807,11 +15523,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "Công việc {{.job_type}} {{.job_id}} chưa báo cáo tiến độ nào và không ghi nhận hoạt động nào trong hơn một giờ. Điều này thường có nghĩa là worker đã dừng, bị khóa chết (deadlock), hoặc mất kết nối cơ sở dữ liệu trước lô đầu tiên."
+    "translation": "Công việc `{{.job_type}}` `{{.job_id}}` chưa báo cáo tiến độ nào và không ghi nhận hoạt động nào trong hơn một giờ. Điều này thường có nghĩa là worker đã dừng, bị khóa chết (deadlock), hoặc mất kết nối cơ sở dữ liệu trước lô đầu tiên."
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "Hủy công việc từ trang của nó trong Bảng điều khiển Hệ thống, bằng mmctl job cancel, hoặc thông qua API. Kiểm tra nhật ký máy chủ từ thời điểm công việc bắt đầu để tìm panic hoặc lỗi kết nối, sau đó chạy lại. Nếu sự cố lặp lại, hãy thu thập một goroutine profile từ /debug/pprof/goroutine trên máy chủ số liệu trong khi công việc đang bị treo."
+    "translation": "Hủy công việc từ trang của nó trong Bảng điều khiển Hệ thống, bằng `mmctl job cancel`, hoặc thông qua API. Kiểm tra nhật ký máy chủ từ thời điểm công việc bắt đầu để tìm panic hoặc lỗi kết nối, sau đó chạy lại. Nếu sự cố lặp lại, hãy thu thập một goroutine profile từ `/debug/pprof/goroutine` trên máy chủ số liệu trong khi công việc đang bị treo."
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15819,11 +15535,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute là {{.attribute}}. Mattermost liên kết mỗi tài khoản với mục thư mục tương ứng bằng thuộc tính này, nên khi email của người dùng thay đổi (kết hôn, đổi thương hiệu, chuyển phòng ban), liên kết sẽ bị đứt và người dùng không thể truy cập tài khoản hiện có của mình nữa."
+    "translation": "`IdAttribute` là `{{.attribute}}`. Mattermost liên kết mỗi tài khoản với mục thư mục tương ứng bằng thuộc tính này, nên khi email của người dùng thay đổi (kết hôn, đổi thương hiệu, chuyển phòng ban), liên kết sẽ bị đứt và người dùng không thể truy cập tài khoản hiện có của mình nữa."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "Chuyển IdAttribute sang một thuộc tính ổn định như objectGUID (AD) hoặc entryUUID (OpenLDAP), sau đó di chuyển các tài khoản hiện có bằng mmctl ldap idmigrate."
+    "translation": "Chuyển `IdAttribute` sang một thuộc tính ổn định như `objectGUID` (AD) hoặc `entryUUID` (OpenLDAP), sau đó di chuyển các tài khoản hiện có bằng `mmctl ldap idmigrate`."
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15831,11 +15547,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "Theo quy ước, cổng 636 dùng TLS ngầm định (LDAPS), nhưng ConnectionSecurity là None hoặc STARTTLS. Tổ hợp này thường là cấu hình sai, nhưng có thể hợp lệ khi đặt sau một proxy kết thúc TLS. Hãy xác minh rằng việc đăng nhập và đồng bộ LDAP đang thành công."
+    "translation": "Theo quy ước, cổng 636 dùng TLS ngầm định (LDAPS), nhưng `ConnectionSecurity` là `None` hoặc `STARTTLS`. Tổ hợp này thường là cấu hình sai, nhưng có thể hợp lệ khi đặt sau một proxy kết thúc TLS. Hãy xác minh rằng việc đăng nhập và đồng bộ LDAP đang thành công."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "Nếu việc đăng nhập hoặc đồng bộ LDAP đang thất bại, hãy đặt ConnectionSecurity thành TLS cho cổng 636. Nếu chúng vẫn hoạt động, không cần thay đổi gì."
+    "translation": "Nếu việc đăng nhập hoặc đồng bộ LDAP đang thất bại, hãy đặt `ConnectionSecurity` thành `TLS` cho cổng 636. Nếu chúng vẫn hoạt động, không cần thay đổi gì."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15847,7 +15563,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "Nếu việc đăng nhập hoặc đồng bộ LDAP đang thất bại, hãy dùng cổng 636 cho TLS hoặc chuyển ConnectionSecurity sang STARTTLS cho cổng 389. Nếu chúng vẫn hoạt động, không cần thay đổi gì."
+    "translation": "Nếu việc đăng nhập hoặc đồng bộ LDAP đang thất bại, hãy dùng cổng 636 cho TLS hoặc chuyển `ConnectionSecurity` sang `STARTTLS` cho cổng 389. Nếu chúng vẫn hoạt động, không cần thay đổi gì."
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15863,7 +15579,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Kiểm tra chi tiết lỗi, sau đó xác nhận LdapServer, LdapPort, ConnectionSecurity và thông tin xác thực bind, đồng thời đảm bảo các máy chủ Mattermost có thể kết nối tới máy chủ LDAP. Dùng Kiểm tra kết nối trên trang AD/LDAP để kiểm tra lại."
+    "translation": "Kiểm tra chi tiết lỗi, sau đó xác nhận `LdapServer`, `LdapPort`, `ConnectionSecurity` và thông tin xác thực bind, đồng thời đảm bảo các máy chủ Mattermost có thể kết nối tới máy chủ LDAP. Dùng Kiểm tra kết nối trên trang AD/LDAP để kiểm tra lại."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15871,11 +15587,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout là {{.timeout}} giây. Thời gian chờ quá ngắn gây ra các lỗi đăng nhập và đồng bộ LDAP không đáng có trên các thư mục phản hồi chậm."
+    "translation": "`QueryTimeout` là {{.timeout}} giây. Thời gian chờ quá ngắn gây ra các lỗi đăng nhập và đồng bộ LDAP không đáng có trên các thư mục phản hồi chậm."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "Tăng LdapSettings.QueryTimeout lên 60 giây (giá trị mặc định)."
+    "translation": "Tăng `LdapSettings.QueryTimeout` lên 60 giây (giá trị mặc định)."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15899,7 +15615,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "Cài đặt chuỗi CA của máy chủ LDAP trên các máy chủ Mattermost và đặt SkipCertificateVerification thành false."
+    "translation": "Cài đặt chuỗi CA của máy chủ LDAP trên các máy chủ Mattermost và đặt `SkipCertificateVerification` thành `false`."
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15907,7 +15623,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes là {{.interval_minutes}}, và các lượt đồng bộ LDAP gần đây chạy trung bình {{.avg_run_seconds}} giây, bằng {{.duty_pct}}% khoảng thời gian đồng bộ. Các lượt chạy dài với khoảng thời gian ngắn khiến tải cơ sở dữ liệu luôn ở mức cao và có thể làm tăng độ trễ của bản sao."
+    "translation": "`SyncIntervalMinutes` là `{{.interval_minutes}}`, và các lượt đồng bộ LDAP gần đây chạy trung bình {{.avg_run_seconds}} giây, bằng {{.duty_pct}}% khoảng thời gian đồng bộ. Các lượt chạy dài với khoảng thời gian ngắn khiến tải cơ sở dữ liệu luôn ở mức cao và có thể làm tăng độ trễ của bản sao."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15915,7 +15631,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "Thu hẹp LdapSettings.UserFilter và BaseDN để giới hạn phạm vi duyệt thư mục, hoặc tăng SyncIntervalMinutes. Hãy nhắm tới các lượt đồng bộ chiếm ít hơn 25% khoảng thời gian đồng bộ."
+    "translation": "Thu hẹp `LdapSettings.UserFilter` và `BaseDN` để giới hạn phạm vi duyệt thư mục, hoặc tăng `SyncIntervalMinutes`. Hãy nhắm tới các lượt đồng bộ chiếm ít hơn 25% khoảng thời gian đồng bộ."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15923,11 +15639,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "Đồng bộ LDAP tìm kiếm thư mục bắt đầu từ BaseDN, nên khi giá trị này để trống, quá trình đồng bộ không thể tìm thấy những người dùng cần cập nhật."
+    "translation": "Đồng bộ LDAP tìm kiếm thư mục bắt đầu từ `BaseDN`, nên khi giá trị này để trống, quá trình đồng bộ không thể tìm thấy những người dùng cần cập nhật."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "Đặt LdapSettings.BaseDN thành gốc thư mục mà bạn muốn đồng bộ."
+    "translation": "Đặt `LdapSettings.BaseDN` thành gốc thư mục mà bạn muốn đồng bộ."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -15967,23 +15683,19 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel là {{.level}}. Ghi nhật ký vào tệp ở cấp debug khiến tệp nhật ký tăng kích thước nhanh, và các chi tiết bổ sung có thể bao gồm nội dung yêu cầu. Điều này chấp nhận được khi đang khắc phục sự cố, nhưng không phù hợp làm cài đặt lâu dài cho môi trường sản xuất."
+    "translation": "`LogSettings.FileLevel` là `{{.level}}`. Ghi nhật ký vào tệp ở cấp debug khiến tệp nhật ký tăng kích thước nhanh, và các chi tiết bổ sung có thể bao gồm nội dung yêu cầu. Điều này chấp nhận được khi đang khắc phục sự cố, nhưng không phù hợp làm cài đặt lâu dài cho môi trường sản xuất."
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "Nếu bạn không đang khắc phục sự cố, hãy đặt LogSettings.FileLevel thành INFO để giảm lượng nhật ký."
+    "translation": "Nếu bạn không đang khắc phục sự cố, hãy đặt `LogSettings.FileLevel` thành `INFO` để giảm lượng nhật ký."
   },
   {
     "id": "health.rule.log_debug_prod.title",
     "translation": "Ghi nhật ký vào tệp ở cấp debug hoặc trace"
   },
   {
-    "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile là false, nên máy chủ không ghi tệp nhật ký nào. Khi đó Support Packet sẽ không chứa nhật ký máy chủ, ngay cả khi một trình thu thập bên ngoài ghi lại stdout hoặc journald, và việc khắc phục sự cố cùng Bộ phận Hỗ trợ của Mattermost sẽ mất nhiều thời gian hơn."
-  },
-  {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "Đặt LogSettings.EnableFile thành true. Cài đặt này hoạt động song song với ghi nhật ký ra console, nên trình thu thập nhật ký hiện có vẫn tiếp tục hoạt động."
+    "translation": "Đặt `LogSettings.EnableFile` thành `true`. Cài đặt này hoạt động song song với ghi nhật ký ra console, nên trình thu thập nhật ký hiện có vẫn tiếp tục hoạt động."
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -15991,11 +15703,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging là true, nên các yêu cầu webhook đến bị lỗi được ghi nhật ký kèm theo nội dung, vốn có thể chứa văn bản tin nhắn."
+    "translation": "`LogSettings.EnableWebhookDebugging` là `true`, nên các yêu cầu webhook đến bị lỗi được ghi nhật ký kèm theo nội dung, vốn có thể chứa văn bản tin nhắn."
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "Đặt LogSettings.EnableWebhookDebugging thành false trừ khi bạn đang khắc phục sự cố một webhook."
+    "translation": "Đặt `LogSettings.EnableWebhookDebugging` thành `false` trừ khi bạn đang khắc phục sự cố một webhook."
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16003,11 +15715,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel là {{.limit}}, nên @channel, @all và @here vẫn hoạt động trong các kênh có hàng nghìn thành viên. Ở đó, chỉ một lượt đề cập toàn kênh cũng tạo ra hàng nghìn thông báo cùng lúc, gây ra các đợt tăng đột biến về độ trễ."
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` là {{.limit}}, nên `@channel`, `@all` và `@here` vẫn hoạt động trong các kênh có hàng nghìn thành viên. Ở đó, chỉ một lượt đề cập toàn kênh cũng tạo ra hàng nghìn thông báo cùng lúc, gây ra các đợt tăng đột biến về độ trễ."
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "Giảm TeamSettings.MaxNotificationsPerChannel xuống 5000 hoặc thấp hơn (mặc định là 1000). @channel, @all và @here sẽ bị tắt khi một kênh đạt đến số thành viên này, vì vậy trước tiên hãy trao đổi với các nhóm đang dùng chúng trong các kênh lớn."
+    "translation": "Giảm `TeamSettings.MaxNotificationsPerChannel` xuống 5000 hoặc thấp hơn (mặc định là 1000). `@channel`, `@all` và `@here` sẽ bị tắt khi một kênh đạt đến số thành viên này, vì vậy trước tiên hãy trao đổi với các nhóm đang dùng chúng trong các kênh lớn."
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16019,7 +15731,7 @@
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "Bật Giám sát Hiệu suất trong Bảng điều khiển Hệ thống, và kiểm tra rằng plugin Metrics đã được bật trong Plugins > Quản lý Plugin. Plugin này lưu giữ số liệu của 15 ngày trên máy chủ mà không cần Prometheus. Nếu bạn dùng Prometheus, hãy trỏ nó tới cổng lắng nghe số liệu (mặc định là cổng 8067)."
+    "translation": "Bật Giám sát Hiệu suất trong Bảng điều khiển Hệ thống, và kiểm tra rằng plugin Metrics đã được bật trong Plugins > Quản lý Plugin. Plugin này lưu giữ số liệu của 15 ngày trên máy chủ mà không cần Prometheus. Nếu bạn dùng Prometheus, hãy trỏ nó tới cổng lắng nghe số liệu (mặc định là cổng `8067`)."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16067,7 +15779,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "Tăng giới hạn số tệp được mở: đặt LimitNOFILE trong systemd unit của Mattermost, hoặc tăng ulimit nofile của container, sau đó khởi động lại máy chủ."
+    "translation": "Tăng giới hạn số tệp được mở: đặt `LimitNOFILE` trong systemd unit của Mattermost, hoặc tăng ulimit `nofile` của container, sau đó khởi động lại máy chủ."
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16079,7 +15791,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "Đặt GOMEMLIMIT ở khoảng 80–90% giới hạn bộ nhớ của container, chừa khoảng dư cho bộ nhớ nằm ngoài heap của Go và cho các tiến trình plugin."
+    "translation": "Đặt `GOMEMLIMIT` ở khoảng 80–90% giới hạn bộ nhớ của container, chừa khoảng dư cho bộ nhớ nằm ngoài heap của Go và cho các tiến trình plugin."
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16087,11 +15799,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS là {{.go_max_procs}}, cao hơn giới hạn CPU của container là {{.cpu_limit}} CPU. Các luồng thực thi dư thừa có thể làm tăng mức điều tiết CPU."
+    "translation": "`GOMAXPROCS` là {{.go_max_procs}}, cao hơn giới hạn CPU của container là {{.cpu_limit}} CPU. Các luồng thực thi dư thừa có thể làm tăng mức điều tiết CPU."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "Bỏ đặt GOMAXPROCS để Go runtime tự định cỡ theo giới hạn CPU của container, sau đó khởi động lại máy chủ."
+    "translation": "Bỏ đặt `GOMAXPROCS` để Go runtime tự định cỡ theo giới hạn CPU của container, sau đó khởi động lại máy chủ."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16127,7 +15839,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "Kiểm tra rằng Mattermost đang chạy trên nút này, xem lại nhật ký cũng như mức sử dụng CPU và bộ nhớ của nút, và xác nhận nút có thể kết nối tới các nút khác qua cổng gossip (ClusterSettings.GossipPort)."
+    "translation": "Kiểm tra rằng Mattermost đang chạy trên nút này, xem lại nhật ký cũng như mức sử dụng CPU và bộ nhớ của nút, và xác nhận nút có thể kết nối tới các nút khác qua cổng gossip (`ClusterSettings.GossipPort`)."
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16155,11 +15867,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "Máy chủ mở và đăng ký bằng email đang được bật trong khi xác minh email đang tắt. TeamSettings.RestrictCreationToDomains giới hạn việc đăng ký ở một số tên miền, nhưng Mattermost chỉ kiểm tra rằng địa chỉ kết thúc bằng một tên miền được cho phép, chứ không kiểm tra người đó có sở hữu địa chỉ hay không. Bất kỳ ai truy cập được máy chủ này đều có thể đăng ký dưới một tên miền được cho phép và trông như một đồng nghiệp. Nếu bạn chủ ý cho phép đăng ký mở, hãy ẩn phát hiện này."
+    "translation": "Máy chủ mở và đăng ký bằng email đang được bật trong khi xác minh email đang tắt. `TeamSettings.RestrictCreationToDomains` giới hạn việc đăng ký ở một số tên miền, nhưng Mattermost chỉ kiểm tra rằng địa chỉ kết thúc bằng một tên miền được cho phép, chứ không kiểm tra người đó có sở hữu địa chỉ hay không. Bất kỳ ai truy cập được máy chủ này đều có thể đăng ký dưới một tên miền được cho phép và trông như một đồng nghiệp. Nếu bạn chủ ý cho phép đăng ký mở, hãy ẩn phát hiện này."
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "Đặt EmailSettings.RequireEmailVerification thành true. Trước tiên hãy xác nhận SMTP hoạt động: những người dùng hiện có chưa từng xác minh địa chỉ email sẽ phải xác minh ở lần đăng nhập tiếp theo. Nếu bạn không muốn cho phép đăng ký mở, hãy đặt TeamSettings.EnableOpenServer thành false; người dùng vẫn có thể tham gia qua liên kết mời vào nhóm, nên vẫn nên bật xác minh email. Để giới hạn việc đăng ký trong tổ chức của bạn, hãy đặt TeamSettings.RestrictCreationToDomains cùng với xác minh email; nếu không có xác minh, giới hạn này có thể bị vượt qua."
+    "translation": "Đặt `EmailSettings.RequireEmailVerification` thành `true`. Trước tiên hãy xác nhận SMTP hoạt động: những người dùng hiện có chưa từng xác minh địa chỉ email sẽ phải xác minh ở lần đăng nhập tiếp theo. Nếu bạn không muốn cho phép đăng ký mở, hãy đặt `TeamSettings.EnableOpenServer` thành `false`; người dùng vẫn có thể tham gia qua liên kết mời vào nhóm, nên vẫn nên bật xác minh email. Để giới hạn việc đăng ký trong tổ chức của bạn, hãy đặt `TeamSettings.RestrictCreationToDomains` cùng với xác minh email; nếu không có xác minh, giới hạn này có thể bị vượt qua."
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16167,11 +15879,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck là false, nên plugin bị lỗi dừng đột ngột sẽ không được tự động khởi động lại."
+    "translation": "`PluginSettings.EnableHealthCheck` là `false`, nên plugin bị lỗi dừng đột ngột sẽ không được tự động khởi động lại."
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "Đặt PluginSettings.EnableHealthCheck thành true."
+    "translation": "Đặt `PluginSettings.EnableHealthCheck` thành `true`."
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16191,11 +15903,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable là false, nên không có plugin nào chạy. Điều này phù hợp với một số triển khai bị khóa chặt, nhưng thường là ngoài ý muốn."
+    "translation": "`PluginSettings.Enable` là `false`, nên không có plugin nào chạy. Điều này phù hợp với một số triển khai bị khóa chặt, nhưng thường là ngoài ý muốn."
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "Nếu điều này nằm ngoài dự kiến, hãy đặt PluginSettings.Enable thành true."
+    "translation": "Nếu điều này nằm ngoài dự kiến, hãy đặt `PluginSettings.Enable` thành `true`."
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16203,11 +15915,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents được đặt là full, nên văn bản tin nhắn và người gửi được đưa vào nội dung thông báo đẩy, vốn được truyền qua proxy đẩy và các dịch vụ thông báo đẩy của Apple và Google."
+    "translation": "`PushNotificationContents` được đặt là `full`, nên văn bản tin nhắn và người gửi được đưa vào nội dung thông báo đẩy, vốn được truyền qua proxy đẩy và các dịch vụ thông báo đẩy của Apple và Google."
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "Để bảo vệ quyền riêng tư của thông báo đẩy ở mức tối đa, hãy đặt EmailSettings.PushNotificationContents thành id_loaded. Khi đó chỉ ID của tin nhắn được gửi đi, và ứng dụng di động sẽ tải nội dung tin nhắn từ máy chủ. Thiết bị di động khi đó phải truy cập được máy chủ lúc nhận thông báo, nên trên các máy chủ chỉ truy cập được qua VPN hoặc mạng nội bộ, thông báo sẽ không thể hiển thị nội dung tin nhắn. Nếu bạn chủ ý chọn full, hãy ẩn phát hiện này."
+    "translation": "Để bảo vệ quyền riêng tư của thông báo đẩy ở mức tối đa, hãy đặt `EmailSettings.PushNotificationContents` thành `id_loaded`. Khi đó chỉ ID của tin nhắn được gửi đi, và ứng dụng di động sẽ tải nội dung tin nhắn từ máy chủ. Thiết bị di động khi đó phải truy cập được máy chủ lúc nhận thông báo, nên trên các máy chủ chỉ truy cập được qua VPN hoặc mạng nội bộ, thông báo sẽ không thể hiển thị nội dung tin nhắn. Nếu bạn chủ ý chọn `full`, hãy ẩn phát hiện này."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16215,15 +15927,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "Kiểm tra kết nối tới máy chủ thông báo đẩy không thành công: {{.error}}. Người dùng di động có thể không nhận được thông báo đẩy."
+    "translation": "Kiểm tra kết nối tới máy chủ thông báo đẩy không thành công: `{{.error}}`. Người dùng di động có thể không nhận được thông báo đẩy."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "Kiểm tra kết nối tới máy chủ thông báo đẩy không thành công trên {{.nodes}}, trong khi các nút khác vẫn kết nối được. Thông báo đẩy được gửi từ các nút đó có thể thất bại. Hãy kiểm tra cài đặt mạng, tường lửa, proxy và DNS trên các nút đó. Lỗi: {{.error}}"
+    "translation": "Kiểm tra kết nối tới máy chủ thông báo đẩy không thành công trên {{.nodes}}, trong khi các nút khác vẫn kết nối được. Thông báo đẩy được gửi từ các nút đó có thể thất bại. Hãy kiểm tra cài đặt mạng, tường lửa, proxy và DNS trên các nút đó. Lỗi: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "Kiểm tra PushNotificationServer, chứng chỉ TLS và tình trạng của proxy đẩy. Xác nhận mọi nút ứng dụng Mattermost đều có thể kết nối tới máy chủ đã cấu hình qua HTTPS, sau đó kiểm tra endpoint /version của máy chủ đó."
+    "translation": "Kiểm tra `PushNotificationServer`, chứng chỉ TLS và tình trạng của proxy đẩy. Xác nhận mọi nút ứng dụng Mattermost đều có thể kết nối tới máy chủ đã cấu hình qua HTTPS, sau đó kiểm tra endpoint `/version` của máy chủ đó."
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16231,11 +15943,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com là proxy đẩy dùng để thử nghiệm của Mattermost. Proxy này không có SLA, thông lượng hạn chế và không dành cho môi trường sản xuất. Giấy phép của bạn bao gồm Mattermost Hosted Push Notification Service: hãy đặt PushNotificationServer thành https://global.push.mattermost.com."
+    "translation": "`push-test.mattermost.com` là proxy đẩy dùng để thử nghiệm của Mattermost. Proxy này không có SLA, thông lượng hạn chế và không dành cho môi trường sản xuất. Giấy phép của bạn bao gồm Mattermost Hosted Push Notification Service: hãy đặt `PushNotificationServer` thành `https://global.push.mattermost.com`."
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "RateLimitSettings.Enable là false trong khi có {{.users}} người dùng đã đăng ký. Giới hạn tốc độ bảo vệ máy chủ khỏi các đợt yêu cầu ồ ạt và các ứng dụng khách lạm dụng hoặc hoạt động sai; với số lượng người dùng lớn như vậy cùng với webhook và các tích hợp bot, chỉ một ứng dụng khách bị cấu hình sai cũng có thể làm bão hòa API. Mattermost ghi trong tài liệu rằng bộ giới hạn tốc độ tích hợp sẵn dành cho các triển khai nhỏ hơn (tối đa vài trăm người dùng), nên ở quy mô lớn hơn, việc điều tiết yêu cầu thường được xử lý tốt hơn tại bộ cân bằng tải hoặc API gateway."
+    "translation": "`RateLimitSettings.Enable` là `false` trong khi có {{.users}} người dùng đã đăng ký. Giới hạn tốc độ bảo vệ máy chủ khỏi các đợt yêu cầu ồ ạt và các ứng dụng khách lạm dụng hoặc hoạt động sai; với số lượng người dùng lớn như vậy cùng với webhook và các tích hợp bot, chỉ một ứng dụng khách bị cấu hình sai cũng có thể làm bão hòa API. Mattermost ghi trong tài liệu rằng bộ giới hạn tốc độ tích hợp sẵn dành cho các triển khai nhỏ hơn (tối đa vài trăm người dùng), nên ở quy mô lớn hơn, việc điều tiết yêu cầu thường được xử lý tốt hơn tại bộ cân bằng tải hoặc API gateway."
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16247,11 +15959,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize là {{.size}}, nhưng có {{.users}} người dùng đã đăng ký. Bộ giới hạn tốc độ chỉ theo dõi tối đa bằng ấy ứng dụng khách; khi đầy, nó sẽ loại bỏ ứng dụng khách lâu nhất chưa xuất hiện lại, và hạn mức yêu cầu của ứng dụng khách đó sẽ bắt đầu lại từ đầu, nên một bộ lưu trữ nhỏ sẽ làm suy yếu việc giới hạn tốc độ."
+    "translation": "`RateLimitSettings.MemoryStoreSize` là {{.size}}, nhưng có {{.users}} người dùng đã đăng ký. Bộ giới hạn tốc độ chỉ theo dõi tối đa bằng ấy ứng dụng khách; khi đầy, nó sẽ loại bỏ ứng dụng khách lâu nhất chưa xuất hiện lại, và hạn mức yêu cầu của ứng dụng khách đó sẽ bắt đầu lại từ đầu, nên một bộ lưu trữ nhỏ sẽ làm suy yếu việc giới hạn tốc độ."
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "Tăng RateLimitSettings.MemoryStoreSize lên ít nhất bằng số người dùng đã đăng ký."
+    "translation": "Tăng `RateLimitSettings.MemoryStoreSize` lên ít nhất bằng số người dùng đã đăng ký."
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16259,11 +15971,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds là {{.value}}. Công việc lưu giữ dữ liệu tạm dừng trong khoảng thời gian này giữa các lô xóa để cơ sở dữ liệu có thời gian phục vụ lưu lượng thực tế. Dưới 100 ms, các lần xóa lớn có thể làm chậm cơ sở dữ liệu đối với mọi người."
+    "translation": "`TimeBetweenBatchesMilliseconds` là {{.value}}. Công việc lưu giữ dữ liệu tạm dừng trong khoảng thời gian này giữa các lô xóa để cơ sở dữ liệu có thời gian phục vụ lưu lượng thực tế. Dưới 100 ms, các lần xóa lớn có thể làm chậm cơ sở dữ liệu đối với mọi người."
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "Tăng DataRetentionSettings.TimeBetweenBatchesMilliseconds lên ít nhất 100 (giá trị mặc định) trong cấu hình."
+    "translation": "Tăng `DataRetentionSettings.TimeBetweenBatchesMilliseconds` lên ít nhất `100` (giá trị mặc định) trong cấu hình."
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16275,7 +15987,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "Nếu IdP của bạn hỗ trợ mã hóa assertion, hãy bật SamlSettings.Encrypt và cấu hình khóa riêng tư và chứng chỉ công khai của nhà cung cấp dịch vụ."
+    "translation": "Nếu IdP của bạn hỗ trợ mã hóa assertion, hãy bật `SamlSettings.Encrypt` và cấu hình khóa riêng tư và chứng chỉ công khai của nhà cung cấp dịch vụ."
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16283,11 +15995,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "Mattermost định danh tài khoản SAML theo địa chỉ email, vì IdAttribute đang để trống hoặc đang chỉ định một thuộc tính email. Khi email của người dùng thay đổi tại IdP, liên kết tới tài khoản hiện có của họ sẽ bị đứt."
+    "translation": "Mattermost định danh tài khoản SAML theo địa chỉ email, vì `IdAttribute` đang để trống hoặc đang chỉ định một thuộc tính email. Khi email của người dùng thay đổi tại IdP, liên kết tới tài khoản hiện có của họ sẽ bị đứt."
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "Cấu hình IdP để gửi một mã định danh ổn định (chẳng hạn như objectGUID hoặc một ID bất biến), sau đó đặt SamlSettings.IdAttribute thành tên của thuộc tính đó. Các tài khoản hiện có sẽ tự chuyển sang mã định danh mới: ở lần đăng nhập tiếp theo của mỗi người dùng, Mattermost tìm tài khoản theo email và lưu ID mới."
+    "translation": "Cấu hình IdP để gửi một mã định danh ổn định (chẳng hạn như `objectGUID` hoặc một ID bất biến), sau đó đặt `SamlSettings.IdAttribute` thành tên của thuộc tính đó. Các tài khoản hiện có sẽ tự chuyển sang mã định danh mới: ở lần đăng nhập tiếp theo của mỗi người dùng, Mattermost tìm tài khoản theo email và lưu ID mới."
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16295,11 +16007,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute là {{.attribute}}. Tên người dùng, uid và user principal name thường được tái sử dụng giữa các nhân viên, và khi điều đó xảy ra, người thứ hai sẽ thừa hưởng tài khoản Mattermost của người thứ nhất."
+    "translation": "`IdAttribute` là `{{.attribute}}`. Tên người dùng, uid và user principal name thường được tái sử dụng giữa các nhân viên, và khi điều đó xảy ra, người thứ hai sẽ thừa hưởng tài khoản Mattermost của người thứ nhất."
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Nên dùng một mã định danh không bao giờ được gán lại, chẳng hạn như objectGUID (AD) hoặc một ID bất biến (Microsoft Entra ID), và xem lại chính sách của IdP về việc tái sử dụng mã định danh."
+    "translation": "Nên dùng một mã định danh không bao giờ được gán lại, chẳng hạn như `objectGUID` (AD) hoặc một ID bất biến (Microsoft Entra ID), và xem lại chính sách của IdP về việc tái sử dụng mã định danh."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16315,7 +16027,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "Kiểm tra chi tiết lỗi, sau đó sửa chứng chỉ IdP (IdpCertificateFile) hoặc URL IdP (IdpURL) trong cài đặt SAML. Nếu chứng chỉ đã hết hạn, hãy tải lên chứng chỉ ký hiện tại của IdP."
+    "translation": "Kiểm tra chi tiết lỗi, sau đó sửa chứng chỉ IdP (`IdpCertificateFile`) hoặc URL IdP (`IdpURL`) trong cài đặt SAML. Nếu chứng chỉ đã hết hạn, hãy tải lên chứng chỉ ký hiện tại của IdP."
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16327,7 +16039,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "Khi thuận tiện, và có phối hợp với IdP của bạn, hãy đặt SamlSettings.SignatureAlgorithm thành RSAwithSHA256."
+    "translation": "Khi thuận tiện, và có phối hợp với IdP của bạn, hãy đặt `SamlSettings.SignatureAlgorithm` thành `RSAwithSHA256`."
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16339,7 +16051,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "Đặt SamlSettings.Verify thành true và đảm bảo AssertionConsumerServiceURL đã được đặt. Hãy bật cài đặt này khi có phối hợp với IdP của bạn và thử đăng nhập, vì việc xác minh yêu cầu chứng chỉ IdP được cấu hình chính xác."
+    "translation": "Đặt `SamlSettings.Verify` thành `true` và đảm bảo `AssertionConsumerServiceURL` đã được đặt. Hãy bật cài đặt này khi có phối hợp với IdP của bạn và thử đăng nhập, vì việc xác minh yêu cầu chứng chỉ IdP được cấu hình chính xác."
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16347,7 +16059,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "Không gian làm việc có {{.posts}} bài đăng và tìm kiếm đang chạy trên cơ sở dữ liệu. Nên dùng Elasticsearch khi vượt quá 2.500.000 bài đăng và bắt buộc khi vượt quá 5.000.000 bài đăng."
+    "translation": "Không gian làm việc có khoảng {{.posts}} bài đăng và tìm kiếm đang chạy trên cơ sở dữ liệu. Nên dùng Elasticsearch khi vượt quá 2.500.000 bài đăng và bắt buộc khi vượt quá 5.000.000 bài đăng."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16359,11 +16071,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "Không gian làm việc có {{.posts}} bài đăng và tìm kiếm đang chạy trên cơ sở dữ liệu. Ở quy mô này, hãy lường trước việc tìm kiếm chậm, hết thời gian chờ và các đợt tăng đột biến CPU của cơ sở dữ liệu."
+    "translation": "Không gian làm việc có khoảng {{.posts}} bài đăng và tìm kiếm đang chạy trên cơ sở dữ liệu. Ở quy mô này, hãy lường trước việc tìm kiếm chậm, hết thời gian chờ và các đợt tăng đột biến CPU của cơ sở dữ liệu."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "Triển khai Elasticsearch hoặc OpenSearch, chạy lập chỉ mục ban đầu toàn bộ, sau đó bật EnableIndexing, EnableSearching và EnableAutocomplete."
+    "translation": "Triển khai Elasticsearch hoặc OpenSearch, chạy lập chỉ mục ban đầu toàn bộ, sau đó bật `EnableIndexing`, `EnableSearching` và `EnableAutocomplete`."
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16379,7 +16091,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "Đặt SqlSettings.DisableDatabaseSearch thành false trong config.json (hoặc MM_SQLSETTINGS_DISABLEDATABASESEARCH=false)."
+    "translation": "Đặt `SqlSettings.DisableDatabaseSearch` thành `false` trong `config.json` (hoặc `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false`)."
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16427,7 +16139,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "Bật ServiceSettings.ExtendSessionLengthWithActivity trừ khi chính sách bảo mật của bạn không cho phép."
+    "translation": "Bật `ServiceSettings.ExtendSessionLengthWithActivity` trừ khi chính sách bảo mật của bạn không cho phép."
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16439,7 +16151,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "Không có máy chủ thư nào phản hồi tại địa chỉ SMTP mặc định localhost:10025 trên {{.nodes}}, nên các email mà những nút đó gửi, chẳng hạn như đặt lại mật khẩu và thông báo, sẽ không được gửi đến nơi. Các nút khác kết nối được tới một máy chủ thư tại địa chỉ đó. Lỗi: {{.error}}"
+    "translation": "Không có máy chủ thư nào phản hồi tại địa chỉ SMTP mặc định `localhost:10025` trên {{.nodes}}, nên các email mà những nút đó gửi, chẳng hạn như đặt lại mật khẩu và thông báo, sẽ không được gửi đến nơi. Các nút khác kết nối được tới một máy chủ thư tại địa chỉ đó. Lỗi: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16451,11 +16163,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "Kiểm tra kết nối tới máy chủ SMTP không thành công: {{.error}}"
+    "translation": "Kiểm tra kết nối tới máy chủ SMTP không thành công: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "Kiểm tra kết nối tới máy chủ SMTP không thành công trên {{.nodes}}, trong khi các nút khác vẫn kết nối được. Hãy kiểm tra cài đặt mạng, tường lửa, proxy và DNS trên các nút đó. Lỗi: {{.error}}"
+    "translation": "Kiểm tra kết nối tới máy chủ SMTP không thành công trên {{.nodes}}, trong khi các nút khác vẫn kết nối được. Hãy kiểm tra cài đặt mạng, tường lửa, proxy và DNS trên các nút đó. Lỗi: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16467,11 +16179,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "ServiceSettings.EnableTesting đang là true, nên chế độ kiểm thử để lộ các lệnh và điểm cuối kiểm thử vốn chỉ dành cho mục đích phát triển."
+    "translation": "`ServiceSettings.EnableTesting` đang là `true`, nên chế độ kiểm thử để lộ các lệnh và điểm cuối kiểm thử vốn chỉ dành cho mục đích phát triển."
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "Đặt ServiceSettings.EnableTesting thành false, sau đó khởi động lại máy chủ. Một số điểm cuối kiểm thử chỉ bị gỡ bỏ khi khởi động lại."
+    "translation": "Đặt `ServiceSettings.EnableTesting` thành `false`, sau đó khởi động lại máy chủ. Một số điểm cuối kiểm thử chỉ bị gỡ bỏ khi khởi động lại."
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16479,11 +16191,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "ServiceSettings.EnableInsecureOutgoingConnections đang là true, nên máy chủ không xác minh chứng chỉ TLS trên các kết nối HTTPS đi, chẳng hạn như webhook đi, lệnh gạch chéo, trao đổi mã thông báo OAuth, bản xem trước liên kết và tải xuống plugin. Bất kỳ ai trên đường truyền mạng đều có thể đọc hoặc thay đổi lưu lượng đó, bao gồm cả mã thông báo OAuth."
+    "translation": "`ServiceSettings.EnableInsecureOutgoingConnections` đang là `true`, nên máy chủ không xác minh chứng chỉ TLS trên các kết nối HTTPS đi, chẳng hạn như webhook đi, lệnh gạch chéo, trao đổi mã thông báo OAuth, bản xem trước liên kết và tải xuống plugin. Bất kỳ ai trên đường truyền mạng đều có thể đọc hoặc thay đổi lưu lượng đó, bao gồm cả mã thông báo OAuth."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "Thêm chứng chỉ CA nội bộ vào kho tin cậy của hệ thống trên mọi máy chủ Mattermost, sau đó đặt ServiceSettings.EnableInsecureOutgoingConnections thành false."
+    "translation": "Thêm chứng chỉ CA nội bộ vào kho tin cậy của hệ thống trên mọi máy chủ Mattermost, sau đó đặt `ServiceSettings.EnableInsecureOutgoingConnections` thành `false`."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16498,16 +16210,12 @@
     "translation": "Chưa kiểm tra phiên bản mới nhất: Kiểm tra cập nhật bảo mật và bản phát hành đang tắt, nên máy chủ không tải thông tin này."
   },
   {
-    "id": "health.rule.version.unknown.line",
-    "translation": "Phiên bản này không có trong bảng phát hành của bản dựng này. Để đánh giá Support Packet từ một máy chủ mới hơn, hãy dùng phiên bản mmctl mới hơn."
-  },
-  {
     "id": "health.rule.version.unknown.version",
     "translation": "Phiên bản máy chủ không xác định hoặc không nhận diện được."
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "Đang chạy {{.version}}. Phiên bản mới nhất là {{.latest}}, mới hơn từ hai bản phát hành trở lên."
+    "translation": "Đang chạy `{{.version}}`. Phiên bản mới nhất là `{{.latest}}`, mới hơn từ hai bản phát hành trở lên."
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16519,7 +16227,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "Đang chạy {{.version}}. Phiên bản mới nhất là {{.latest}}."
+    "translation": "Đang chạy `{{.version}}`. Phiên bản mới nhất là `{{.latest}}`."
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16531,23 +16239,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "Đang chạy Mattermost {{.version}}. Dòng phát hành này đã hết thời gian hỗ trợ vào {{.eol_date}}. Dòng phát hành này không còn nhận được bản vá bảo mật."
+    "translation": "Đang chạy Mattermost `{{.version}}`. Dòng phát hành này đã hết thời gian hỗ trợ vào {{.eol_date}}. Dòng phát hành này không còn nhận được bản vá bảo mật."
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "Đang chạy Mattermost {{.version}}, một dòng phát hành cũ không còn được hỗ trợ. Dòng phát hành này không còn nhận được bản vá bảo mật."
+    "translation": "Đang chạy Mattermost `{{.version}}`, một dòng phát hành cũ không còn được hỗ trợ. Dòng phát hành này không còn nhận được bản vá bảo mật."
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "Đang chạy Mattermost {{.version}}, một dòng phát hành cũ không còn được hỗ trợ. Dòng phát hành này không còn nhận được bản vá bảo mật. Bản phát hành hỗ trợ mở rộng mới nhất còn được hỗ trợ là {{.target}}."
+    "translation": "Đang chạy Mattermost `{{.version}}`, một dòng phát hành cũ không còn được hỗ trợ. Dòng phát hành này không còn nhận được bản vá bảo mật. Bản phát hành hỗ trợ mở rộng mới nhất còn được hỗ trợ là `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "Đang chạy Mattermost {{.version}}. Dòng phát hành này đã hết thời gian hỗ trợ vào {{.eol_date}}. Dòng phát hành này không còn nhận được bản vá bảo mật. Hãy nâng cấp lên bản phát hành mới nhất."
+    "translation": "Đang chạy Mattermost `{{.version}}`. Dòng phát hành này đã hết thời gian hỗ trợ vào {{.eol_date}}. Dòng phát hành này không còn nhận được bản vá bảo mật. Hãy nâng cấp lên bản phát hành mới nhất."
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "Đang chạy Mattermost {{.version}}. Dòng phát hành này đã hết thời gian hỗ trợ vào {{.eol_date}}. Dòng phát hành này không còn nhận được bản vá bảo mật. Bản phát hành hỗ trợ mở rộng mới nhất còn được hỗ trợ là {{.target}}."
+    "translation": "Đang chạy Mattermost `{{.version}}`. Dòng phát hành này đã hết thời gian hỗ trợ vào {{.eol_date}}. Dòng phát hành này không còn nhận được bản vá bảo mật. Bản phát hành hỗ trợ mở rộng mới nhất còn được hỗ trợ là `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16559,7 +16267,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "Đang chạy {{.version}} trên Bản phát hành hỗ trợ mở rộng {{.esr}}. Hãy lên kế hoạch nâng cấp trước {{.eol_date}} để tiếp tục nhận các bản vá bảo mật."
+    "translation": "Đang chạy `{{.version}}` trên Bản phát hành hỗ trợ mở rộng `{{.esr}}`. Hãy lên kế hoạch nâng cấp trước {{.eol_date}} để tiếp tục nhận các bản vá bảo mật."
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16656,5 +16364,251 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Người tạo tệp không hợp lệ."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "Tùy chọn này đang được áp dụng cho các kênh và không thể bị xóa."
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Không thể gửi email kiểm thử: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "other": "Mã thông báo truy cập cá nhân \"{{.Description}}\" của tài khoản bot @{{.BotUsername}} sẽ hết hạn trong vòng {{.Days}} ngày tới. Hãy mở **Tích hợp > Tài khoản Bot** để tạo lại mã thông báo trước khi nó ngừng hoạt động."
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "other": "Mã thông báo truy cập cá nhân \"{{.Description}}\" của bạn sẽ hết hạn trong vòng {{.Days}} ngày tới. Hãy mở **Hồ sơ > Bảo mật** để tạo lại mã thông báo trước khi nó ngừng hoạt động."
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "Con trỏ phải xác định tùy chọn mà trang tiếp tục sau đó bằng cả mã định danh lẫn thời gian tạo của tùy chọn đó."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "Trường {{.FieldId}} đã bị xóa."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "other": "Trường sẽ chứa {{.Count}} tùy chọn, nhưng không trường nào được chứa quá {{.Max}} tùy chọn."
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Không thể xác định những tùy chọn trường thuộc tính nào đang được sử dụng."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} chỉ định tùy chọn \"{{.OptionId}}\", vốn đã có trong danh sách."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} chỉ định tùy chọn \"{{.OptionId}}\", nhưng tùy chọn \"{{.ChildId}}\" vẫn nằm dưới nó; hãy xóa cả tùy chọn đó hoặc di chuyển nó trước."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} mang ID \"{{.OptionId}}\", nhưng ID của một tùy chọn được gán khi tùy chọn đó được tạo."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} chỉ định tùy chọn \"{{.OptionId}}\", mà trường {{.FieldId}} kế thừa từ trường {{.SourceFieldId}}; hãy thay đổi nó ở trường đó."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} chỉ định tùy chọn \"{{.OptionId}}\", mà trường {{.FieldId}} kế thừa từ trường {{.SourceFieldId}}; hãy xóa nó ở trường đó."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} có tên \"{{.Name}}\", nhưng trường {{.FieldId}} đã có tùy chọn mang tên này."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} không chỉ định tùy chọn nào."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "Mục tại chỉ mục {{.Index}} không phải là một tùy chọn."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} chỉ định tùy chọn \"{{.OptionId}}\", mà trường {{.FieldId}} không có."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "Tùy chọn \"{{.Name}}\" tại chỉ mục {{.Index}} được đặt dưới \"{{.ParentName}}\", mà trường {{.FieldId}} kế thừa từ trường {{.SourceFieldId}}; một tùy chọn chỉ có thể được đặt dưới một trong các tùy chọn của chính trường chứa nó."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "Tùy chọn \"{{.Name}}\" tại chỉ mục {{.Index}} được đặt dưới \"{{.ParentName}}\", nhưng trường {{.FieldId}} không có tùy chọn nào mang tên đó."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "Tùy chọn \"{{.Name}}\" tại chỉ mục {{.Index}} được đặt dưới chính nó."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} có giá trị cha, nhưng các tùy chọn của trường loại {{.Type}} không tạo thành phân cấp."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "Tùy chọn tại chỉ mục {{.Index}} đổi tên tùy chọn \"{{.OptionId}}\" thành \"{{.Name}}\", nhưng trường {{.FieldId}} đã có tùy chọn mang tên này."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "Danh sách tùy chọn bỏ sót tùy chọn \"{{.OptionId}}\", nhưng tùy chọn \"{{.ChildId}}\" vẫn nằm dưới nó; hãy bỏ cả tùy chọn đó ra hoặc di chuyển nó trước."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "Trường liên kết đến trường {{.SourceFieldId}} lấy danh sách tùy chọn từ trường đó, nên không thể được tạo với danh sách tùy chọn riêng."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "Trường {{.FieldId}} phục vụ phân cấp tùy chọn của mẫu mà nó liên kết đến và không thể sở hữu tùy chọn riêng; hãy thay đổi chúng trên trường {{.SourceFieldId}}."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "Trường liên kết đến mẫu {{.SourceFieldId}} lấy danh sách tùy chọn từ mẫu đó, nên không thể được tạo với danh sách tùy chọn riêng."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "Trường {{.FieldId}} đã có một tùy chọn cục bộ tên \"{{.Name}}\", và trường đó cũng sử dụng các tùy chọn của trường này, nên tại đó tên này sẽ trỏ đến hai tùy chọn."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "Yêu cầu không chỉ định tùy chọn nào."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "Trường {{.FieldId}} được tạo trước khi tùy chọn có thể được truy cập riêng lẻ; danh sách tùy chọn của nó là một phần của trường."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "Chỉ có thể thay đổi tùy chọn của một trường thông qua trường được đọc từ kho lưu trữ."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "Phải yêu cầu một trang tùy chọn với kích thước trang là số dương."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "other": "Yêu cầu lấy {{.Count}} tùy chọn, nhưng không trang nào được lớn hơn {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "Các tùy chọn của trường thứ hạng có thứ tự, được thiết lập bằng cách ghi chúng làm danh sách tùy chọn của trường."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "other": "Yêu cầu chỉ định {{.Count}} tùy chọn, nhưng mỗi lần gọi chỉ được chỉ định tối đa {{.Max}} tùy chọn."
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "Trường loại {{.Type}} không có tùy chọn."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "Người tạo kênh không thể đặt thuộc tính này, nên không thể đặt thuộc tính này là bắt buộc."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Không thể cập nhật: thuộc tính kênh bắt buộc \"{{.DependentName}}\" liên kết đến thuộc tính này, và người tạo kênh sẽ không thể đặt giá trị cho nó theo cơ chế che giá trị này. Hãy chuyển nó thành không bắt buộc trước."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "Máy chủ đã cố thu thập dữ liệu chẩn đoán mà lần kiểm tra này cần, nhưng thất bại. Lỗi trong phần chi tiết cho biết lý do, chẳng hạn như thiếu quyền hoặc đường dẫn không đọc được. Hãy kiểm tra nhật ký máy chủ từ thời điểm đó. Nếu lỗi không chỉ ra nguyên nhân nào trên máy chủ này, hãy báo cáo lỗi kèm theo nhật ký."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "Các nút này đang chạy với cấu hình khác với phần lớn cụm: {{.nodes}}. Các cài đặt khác nhau ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Các nút đang chạy các bản dựng khác nhau; sự sai lệch cấu hình sẽ được kiểm tra khi tất cả các nút khớp nhau."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "Các nút được chia ra giữa nhiều cấu hình, không có cấu hình nào phổ biến hơn các cấu hình khác, nên không rõ những nút nào khác biệt. Các nút có cùng cấu hình được nhóm lại với nhau: {{.groups}}. Các cài đặt khác nhau ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}` đang chạy với cấu hình khác với {{.majority}} nút có chung cấu hình phổ biến nhất. Các cài đặt khác nhau ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "So sánh các cài đặt được liệt kê trong `config.json` và các biến môi trường ghi đè `MM_*` trên các nút được nêu tên, làm cho chúng khớp nhau, rồi tải lại cấu hình trên mọi nút. Các giá trị bí mật như mật khẩu không được so sánh, và các cài đặt mà các nút cố ý đặt khác nhau, chẳng hạn như `JobSettings.RunJobs` và `ClusterSettings.AdvertiseAddress`, sẽ được bỏ qua."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Các nút trong cụm đang chạy với cấu hình khác nhau"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` là true nhưng `ClusterSettings.ClusterName` đang để trống, nên máy chủ không khởi động tính sẵn sàng cao và mỗi nút chạy riêng lẻ."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Đặt `ClusterSettings.ClusterName` thành cùng một giá trị trên mọi nút ứng dụng, sau đó khởi động lại các nút."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "Tính sẵn sàng cao đã được bật nhưng ClusterSettings.ClusterName đang để trống"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` là true, nhưng giấy phép hiện tại không bao gồm tính sẵn sàng cao, nên máy chủ không khởi động tính năng này và mỗi nút chạy riêng lẻ."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Đặt `ClusterSettings.Enable` thành `false`, ví dụ bằng `mmctl config set ClusterSettings.Enable false`, và chạy Mattermost trên một nút ứng dụng duy nhất. Bảng điều khiển Hệ thống không hiển thị trang Tính sẵn sàng cao với giấy phép này. Để chạy tính sẵn sàng cao, hãy nâng cấp lên giấy phép có bao gồm tính năng này."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "Tính sẵn sàng cao đã được bật nhưng giấy phép không bao gồm tính năng này"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` đang bật, nhưng máy chủ không tìm thấy plugin phân tích CJK nào (`analysis-nori`, `analysis-kuromoji`, `analysis-smartcn`) trên cụm tìm kiếm, nên máy chủ đã tạo mẫu chỉ mục bài đăng mà không có bộ phân tích CJK. Tìm kiếm tiếng Hàn, tiếng Nhật và tiếng Trung không tốt hơn so với khi tắt cài đặt này. Trường hợp máy chủ không đọc được danh sách plugin cũng có biểu hiện giống như vậy."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "Danh sách plugin chưa được thu thập vì máy chủ không thể đọc phiên bản của cụm tìm kiếm."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Cài đặt ít nhất một trong các plugin `analysis-nori`, `analysis-kuromoji` hoặc `analysis-smartcn` trên mọi nút tìm kiếm và khởi động lại các nút đó. Nếu các plugin đã được cài đặt, hãy kiểm tra xem người dùng tìm kiếm của Mattermost có thể liệt kê plugin hay không (`GET _cat/plugins`). Sau đó khởi động lại mọi máy chủ Mattermost để mỗi máy chủ tải lại danh sách plugin và ghi mẫu chỉ mục bài đăng với các bộ phân tích CJK, rồi xây dựng lại chỉ mục bài đăng để các chỉ mục hiện có nhận được các trường con CJK. Ngoài ra, bạn có thể tắt `EnableCJKAnalyzers`."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "Bộ phân tích CJK đã được bật nhưng không có plugin phân tích CJK"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Tiến trình máy chủ Mattermost đang chạy dưới quyền root, và các plugin do nó khởi chạy cũng vậy. Một lỗ hổng trong máy chủ hoặc trong bất kỳ plugin nào sẽ cho phép kẻ tấn công toàn quyền kiểm soát máy host."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Chạy dịch vụ Mattermost dưới một người dùng riêng không phải root và sở hữu thư mục Mattermost, ví dụ bằng `User=mattermost` trong systemd unit. Nếu chỉ cần root để gắn với cổng `80` hoặc `443`, hãy thêm `AmbientCapabilities=CAP_NET_BIND_SERVICE` vào systemd unit hoặc chạy `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, hoặc đặt một reverse proxy phía trước Mattermost và gắn Mattermost với một cổng cao như `8065`. Image Docker chính thức chạy với ID người dùng 2000, nên nếu tiến trình chạy dưới quyền root trong container thì người dùng đã bị ghi đè. Với rootless Docker hoặc user namespace, root trong container là một người dùng không có đặc quyền trên máy host, và bạn có thể ẩn phát hiện này."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Máy chủ chạy dưới quyền root"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "Tên hiển thị phải có tối đa {{.MaxLength}} ký tự."
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "Cài đặt DefaultMessageEditor phải là markdown hoặc rich_text."
   }
 ]

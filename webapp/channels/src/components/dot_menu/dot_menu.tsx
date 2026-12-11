@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React, {type JSX} from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {
@@ -18,7 +18,6 @@ import {
     FormatQuoteOpenIcon,
     LinkVariantIcon,
     MarkAsUnreadIcon,
-    MessageArrowRightOutlineIcon,
     MessageCheckOutlineIcon,
     MessageMinusOutlineIcon,
     PencilOutlineIcon,
@@ -41,13 +40,13 @@ import DeletePostModal from 'components/delete_post_modal';
 import FlagPostModal from 'components/flag_message_modal/flag_post_modal';
 import ForwardPostModal from 'components/forward_post_modal';
 import * as Menu from 'components/menu';
-import MoveThreadModal from 'components/move_thread_modal';
 import ChannelPermissionGate from 'components/permissions_gates/channel_permission_gate';
 import PostAttributesModal from 'components/post_attributes/post_attributes_modal';
 
 import {createBurnOnReadDeleteModalHandlers} from 'hooks/useBurnOnReadDeleteModal';
 import {Locations, ModalIdentifiers, Constants} from 'utils/constants';
 import DelayedAction from 'utils/delayed_action';
+import {injectIntl} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
 import * as PostUtils from 'utils/post_utils';
 import * as Utils from 'utils/utils';
@@ -103,7 +102,6 @@ type Props = {
     isMobileView: boolean;
     timezone?: string;
     isMilitaryTime: boolean;
-    canMove: boolean;
     canReply: boolean;
     canForward: boolean;
     canFollowThread: boolean;
@@ -364,23 +362,6 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         });
     };
 
-    handleMoveThreadMenuItemActivated = (e: ChangeEvent): void => {
-        e.preventDefault();
-        if (!this.props.canMove) {
-            return;
-        }
-
-        const moveThreadModalData = {
-            modalId: ModalIdentifiers.MOVE_THREAD_MODAL,
-            dialogType: MoveThreadModal,
-            dialogProps: {
-                post: this.props.post,
-            },
-        };
-
-        this.props.actions.openModal(moveThreadModalData);
-    };
-
     handleForwardMenuItemActivated = (): void => {
         if (!this.props.canForward) {
             // adding this early return since only hiding the Item from the menu is not enough,
@@ -500,14 +481,6 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         case Keyboard.isKeyPressed(event, Constants.KeyCodes.DELETE):
             forceCloseMenu();
             this.handleDeleteMenuItemActivated();
-            break;
-
-            // move thread
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.W):
-            if (this.props.canMove) {
-                forceCloseMenu();
-                this.handleMoveThreadMenuItemActivated(event);
-            }
             break;
 
             // pin / unpin
@@ -644,7 +617,6 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         const showSave = !isSystemMessage && !this.props.isUnrevealedBurnOnReadPost;
         const showRemind = !isSystemMessage;
         const showPin = Boolean(this.props.canPin && !isSystemMessage && !this.props.isReadOnly && !isBurnOnReadPost);
-        const showMove = Boolean(!isSystemMessage && this.props.canMove);
         const showShowTranslation = !isSystemMessage && showTranslation;
         const showCopyText = !isSystemMessage && !isBurnOnReadPost;
         const showQuote = !isSystemMessage && !isBurnOnReadPost && this.canQuotePost();
@@ -657,7 +629,7 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         // 2. BoR post meeting above criteria
         const showDelete = (!isBurnOnReadPost && this.state.canDelete) || shouldShowDeleteForBoR;
 
-        const firstSectionHasItems = showReply || showQuote || showForward || showReactions || showFollowPost || showMarkAsUnread || showSave || showRemind || showPin || showMove;
+        const firstSectionHasItems = showReply || showQuote || showForward || showReactions || showFollowPost || showMarkAsUnread || showSave || showRemind || showPin;
         const showPostAttributes = Boolean(!isSystemMessage && !this.props.isUnrevealedBurnOnReadPost && this.props.hasPostAttributes);
         const secondSectionHasItems = showPostAttributes || showShowTranslation || showCopyText || showCopyLink;
         const thirdSectionHasItems = showEdit || showDelete || showFlagContent;
@@ -804,19 +776,6 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                         leadingElement={this.props.post.is_pinned ? <PinIcon size={18}/> : <PinOutlineIcon size={18}/>}
                         trailingElements={<ShortcutKey shortcutKey='P'/>}
                         onClick={this.handlePinMenuItemActivated}
-                    />
-                }
-                {showMove &&
-                    <Menu.Item
-                        id={`move_thread_${this.props.post.id}`}
-                        labels={
-                            <FormattedMessage
-                                id={'post_info.move_thread'}
-                                defaultMessage={'Move Thread'}
-                            />}
-                        leadingElement={<MessageArrowRightOutlineIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='W'/>}
-                        onClick={this.handleMoveThreadMenuItemActivated}
                     />
                 }
                 {firstSectionHasItems && secondSectionHasItems && <Menu.Separator/>}

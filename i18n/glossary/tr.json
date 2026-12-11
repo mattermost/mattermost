@@ -228,7 +228,7 @@
   },
   "mute": {
     "target": "bildirimleri kapat",
-    "note": "For channels/categories the repo renders mute as 'bildirimleri kapat' (turn off notifications), e.g. 'Mute Channel' = 'Kanal bildirimlerini kapat'; 'unmute' = 'bildirimleri aç'. Distinct from Calls microphone mute = 'sesi kapat'."
+    "note": "For channels/categories the repo renders mute as 'bildirimleri kapat' (turn off notifications), e.g. 'Mute Channel' = 'Kanal bildirimlerini kapat'; 'unmute' = 'bildirimleri aç'. Distinct from Calls microphone mute = 'sesi kapat'. For a Site health finding the dashboard says 'Sessize al' ('bu bulguyu sessize alın'); muted = 'sessize alınmış'; unmute = 'Sessizden çıkar'. Not 'bildirimleri kapat': a finding has no notifications."
   },
   "follow": {
     "target": "izle",
@@ -508,5 +508,38 @@
   "parent rule": {
     "target": "üst kural",
     "note": "Follows 'üst ilke' for parent policy. Plural 'üst kurallar'; possessive 'üst kuralı'."
+  },
+  "app node": {
+    "target": "uygulama düğümü",
+    "note": "Already settled in the health check strings; 'düğüm' is the catalog's word for a cluster node. Plural 'uygulama düğümleri'."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "ileti seçenekleri",
+    "note": "No precedent. Built from 'ileti önceliği' (message priority) and 'biçimlendirme seçenekleri' (formatting options). Not 'İleti işlemleri', which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "destek paketi"
+  },
+  "revoke": {
+    "target": "iptal etmek",
+    "note": "For sessions the catalog says 'oturumları kapatmak'. Never a bare 'İptal' label, which is the Cancel button."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

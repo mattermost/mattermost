@@ -29,7 +29,7 @@ import {getRegularSearchTeam, getSearchTerms, getSearchType} from 'selectors/rhs
 
 import a11yController from 'utils/a11y_controller_instance';
 import {focusElement} from 'utils/a11y_utils';
-import {RootHtmlPortalId, Constants} from 'utils/constants';
+import {RootHtmlPortalId, Constants, A11yCustomEventTypes} from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
 import {isServerVersionGreaterThanOrEqualTo} from 'utils/server_version';
 
@@ -126,6 +126,7 @@ const NewSearch = (): JSX.Element => {
     const [focused, setFocused] = useState<boolean>(false);
     const [currentChannel, setCurrentChannel] = useState('');
     const searchBoxRef = useRef<HTMLDivElement | null>(null);
+    const openedByRegionNavigationRef = useRef(false);
 
     const {refs, floatingStyles, context: floatingContext} = useFloating<HTMLDivElement>({
         open: focused,
@@ -156,7 +157,9 @@ const NewSearch = (): JSX.Element => {
                 setFocused(false);
             }
 
-            if (Keyboard.cmdOrCtrlPressed(e) && Keyboard.isKeyPressed(e, Constants.KeyCodes.F6)) {
+            // Region navigation closes the search box, unless it has just moved to the search box region
+            const isRegionNavigation = Keyboard.isKeyPressed(e, Constants.KeyCodes.F6) && (isDesktopApp() || Keyboard.cmdOrCtrlPressed(e));
+            if (isRegionNavigation && a11yController.activeRegion !== searchButtonRef.current) {
                 e.preventDefault();
                 setCurrentChannel('');
                 setFocused(false);
@@ -182,7 +185,7 @@ const NewSearch = (): JSX.Element => {
         return () => {
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [currentChannelName]);
+    }, [currentChannelName, searchButtonRef]);
 
     useEffect(() => {
         const handleClick = (e: MouseEvent) => {
@@ -221,21 +224,39 @@ const NewSearch = (): JSX.Element => {
 
     const openSearchBoxOnKeyPress = useCallback(
         (e: React.KeyboardEvent) => {
-            if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Meta') {
-                return;
+            if (Keyboard.isKeyPressed(e, Constants.KeyCodes.ENTER) || Keyboard.isKeyPressed(e, Constants.KeyCodes.SPACE)) {
+                openSearchBox();
             }
-
-            if (Keyboard.isKeyPressed(e, Constants.KeyCodes.TAB)) {
-                return;
-            }
-            if (Keyboard.cmdOrCtrlPressed(e) && Keyboard.isKeyPressed(e, Constants.KeyCodes.F6)) {
-                setFocused(false);
-                return;
-            }
-            openSearchBox();
         },
         [openSearchBox],
     );
+
+    useEffect(() => {
+        const searchButton = searchButtonRef.current;
+
+        // The a11y controller also activates this region when it receives focus from Tab or a click,
+        // so only open the search box when the region was reached with region navigation (Ctrl/Cmd+F6).
+        const handleA11yActivate = () => {
+            if (a11yController.f6KeyIsPressed) {
+                openedByRegionNavigationRef.current = true;
+                openSearchBox();
+            }
+        };
+
+        searchButton?.addEventListener(A11yCustomEventTypes.ACTIVATE, handleA11yActivate);
+        return () => {
+            searchButton?.removeEventListener(A11yCustomEventTypes.ACTIVATE, handleA11yActivate);
+        };
+    }, [openSearchBox, searchButtonRef]);
+
+    // Focusing the search input is not navigation within a region, so it must not make the
+    // next Ctrl/Cmd+Shift+F6 start from the first region instead of the one before Search.
+    const handleSearchBoxFocus = useCallback(() => {
+        if (openedByRegionNavigationRef.current) {
+            openedByRegionNavigationRef.current = false;
+            a11yController.resetNavigation = false;
+        }
+    }, []);
 
     const runSearch = useCallback(
         (searchType: string, searchTeam: string, searchTerms: string) => {
@@ -327,7 +348,7 @@ const NewSearch = (): JSX.Element => {
                         <SearchBoxContainer
                             ref={refs.setFloating}
                             style={floatingStyles}
-                            {...getFloatingProps()}
+                            {...getFloatingProps({onFocus: handleSearchBoxFocus})}
                             aria-label={intl.formatMessage({
                                 id: 'search_bar.search_box',
                                 defaultMessage: 'Search box',

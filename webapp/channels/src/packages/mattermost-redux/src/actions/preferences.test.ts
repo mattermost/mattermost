@@ -5,10 +5,11 @@ import nock from 'nock';
 
 import {CollapsedThreads} from '@mattermost/types/config';
 
-import {UserTypes} from 'mattermost-redux/action_types';
+import {PreferenceTypes, UserTypes} from 'mattermost-redux/action_types';
 import * as Actions from 'mattermost-redux/actions/preferences';
 import {loadMe} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
+import {Preferences} from 'mattermost-redux/constants';
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 
 import TestHelper from '../../test/test_helper';
@@ -232,6 +233,122 @@ describe('Actions.Preferences', () => {
         expect(myPreferences[`theme--${team.id}`].value).toEqual(JSON.stringify(newTheme));
     });
 
+    describe('saveSystemThemePreferences', () => {
+        it('saves the flag and both global slots in one request, preserving the team theme', async () => {
+            const userId = TestHelper.basicUser!.id;
+            const teamTheme = {user_id: userId, category: 'theme', name: 'team1', value: '{"type":"Sapphire"}'};
+            store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [teamTheme]});
+
+            const light = Preferences.THEMES.quartz;
+            const dark = Preferences.THEMES.indigo;
+            const flag = {user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'true'};
+            const lightPreference = {user_id: userId, category: 'light_theme', name: '', value: JSON.stringify(light)};
+            const darkPreference = {user_id: userId, category: 'dark_theme', name: '', value: JSON.stringify(dark)};
+            const request = nock(Client4.getUsersRoute()).
+                put(`/${userId}/preferences`, [flag, lightPreference, darkPreference]).
+                reply(200, OK_RESPONSE);
+
+            const save = store.dispatch(Actions.saveSystemThemePreferences({enabled: true, light, dark}));
+            expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--team1': teamTheme});
+            expect(await save).toEqual({data: true});
+            expect(request.isDone()).toBe(true);
+
+            const disabledFlag = {...flag, value: 'false'};
+            const disable = nock(Client4.getUsersRoute()).
+                put(`/${userId}/preferences`, [disabledFlag]).
+                reply(200, OK_RESPONSE);
+
+            expect(await store.dispatch(Actions.saveSystemThemePreferences({enabled: false}))).toEqual({data: true});
+            expect(disable.isDone()).toBe(true);
+            expect(store.getState().entities.preferences.myPreferences).toEqual({
+                'display_settings--sync_theme_with_os': disabledFlag,
+                'light_theme--': lightPreference,
+                'dark_theme--': darkPreference,
+                'theme--team1': teamTheme,
+            });
+        });
+
+        it('disables sync and changes the selected team theme in a single request', async () => {
+            const userId = TestHelper.basicUser!.id;
+            const manual = Preferences.THEMES.indigo;
+            const request = nock(Client4.getUsersRoute()).
+                put(`/${userId}/preferences`, [
+                    {user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'},
+                    {user_id: userId, category: 'theme', name: 'team1', value: JSON.stringify(manual)},
+                ]).
+                reply(200, OK_RESPONSE);
+
+            expect(await store.dispatch(Actions.saveSystemThemePreferences({enabled: false, manual, teamId: 'team1'}))).toEqual({data: true});
+            expect(request.isDone()).toBe(true);
+        });
+
+        it('returns a failed partial-slot save without losing the previous preferences', async () => {
+            const userId = TestHelper.basicUser!.id;
+            const oldDark = {user_id: userId, category: 'dark_theme', name: '', value: '{"type":"Onyx"}'};
+            const oldFlag = {user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'};
+            store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [oldDark, oldFlag]});
+
+            const dark = Preferences.THEMES.indigo;
+            const request = nock(Client4.getUsersRoute()).
+                put(`/${userId}/preferences`, [{...oldFlag, value: 'true'}, {...oldDark, value: JSON.stringify(dark)}]).
+                reply(400, {id: 'bad.preference', message: 'Save failed', status_code: 400});
+
+            const result = await store.dispatch(Actions.saveSystemThemePreferences({enabled: true, dark}));
+            expect(request.isDone()).toBe(true);
+            expect(result.error).toMatchObject({message: 'Save failed'});
+            expect(result.data).toBeUndefined();
+            expect(store.getState().entities.preferences.myPreferences).toEqual({
+                'dark_theme--': oldDark,
+                'display_settings--sync_theme_with_os': oldFlag,
+            });
+        });
+    });
+
+    it('retains failed override deletions and retries only the remaining teams', async () => {
+        const userId = TestHelper.basicUser!.id;
+        const overrides = Array.from({length: 101}, (_, i) => ({
+            user_id: userId, category: 'theme', name: `team${i}`, value: '{"type":"Sapphire"}',
+        }));
+        const globalTheme = {...overrides[0], name: ''};
+        store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [globalTheme, ...overrides]});
+
+        const route = `/${userId}/preferences/delete`;
+        nock(Client4.getUsersRoute()).post(route, overrides.slice(0, 100)).reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).post(route, overrides.slice(100)).reply(503, {message: 'Unavailable'});
+        const remaining = {'theme--': globalTheme, 'theme--team100': overrides[100]};
+
+        expect((await store.dispatch(Actions.deleteTeamSpecificThemes(userId))).error).toBeDefined();
+        expect(store.getState().entities.preferences.myPreferences).toEqual(remaining);
+
+        nock(Client4.getUsersRoute()).post(route, overrides.slice(100)).reply(200, OK_RESPONSE);
+        expect(await store.dispatch(Actions.deleteTeamSpecificThemes(userId))).toEqual({data: true});
+        expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--': globalTheme});
+    });
+
+    it('does not delete another account’s overrides when the account changes before cleanup', async () => {
+        const userId = TestHelper.basicUser!.id;
+        const override = {user_id: userId, category: 'theme', name: 'team', value: '{"type":"Sapphire"}'};
+        store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [override]});
+        expect(await store.dispatch(Actions.deleteTeamSpecificThemes('previous-user'))).toEqual({data: false});
+        expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--team': override});
+    });
+
+    it('does not apply a stale deletion response or start another batch after the account changes', async () => {
+        const userId = TestHelper.basicUser!.id;
+        const overrides = Array.from({length: 101}, (_, i) => ({
+            user_id: userId, category: 'theme', name: `team${i}`, value: '{"type":"Sapphire"}',
+        }));
+        store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: overrides});
+
+        const firstBatch = nock(Client4.getUsersRoute()).post(`/${userId}/preferences/delete`, overrides.slice(0, 100)).reply(() => {
+            store.dispatch({type: UserTypes.RECEIVED_ME, data: {...TestHelper.basicUser!, id: 'other-user'}});
+            return [200, OK_RESPONSE];
+        });
+        expect(await store.dispatch(Actions.deleteTeamSpecificThemes(userId))).toEqual({data: false});
+        expect(firstBatch.isDone()).toBe(true);
+        expect(Object.values(store.getState().entities.preferences.myPreferences)).toHaveLength(101);
+    });
+
     it('deleteTeamSpecificThemes', async () => {
         const user = TestHelper.basicUser!;
         TestHelper.mockLogin();
@@ -281,7 +398,7 @@ describe('Actions.Preferences', () => {
         nock(Client4.getUsersRoute()).
             post(`/${user.id}/preferences/delete`).
             reply(200, OK_RESPONSE);
-        await store.dispatch(Actions.deleteTeamSpecificThemes());
+        await store.dispatch(Actions.deleteTeamSpecificThemes(user.id));
 
         const state = store.getState();
         const {myPreferences} = state.entities.preferences;

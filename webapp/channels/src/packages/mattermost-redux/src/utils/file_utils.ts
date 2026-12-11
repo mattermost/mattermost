@@ -52,6 +52,12 @@ export function getFileType(file: FileInfo): string {
     }) || 'other';
 }
 
+// Only a zero-byte image is known to be broken without loading it. Browsers can display some images
+// the server can't decode, so other broken images are detected when they fail to load.
+export function isEmptyImage(fileInfo: FileInfo): boolean {
+    return getFileType(fileInfo) === 'image' && fileInfo.size === 0;
+}
+
 export function getFileUrl(fileId: string): string {
     return Client4.getFileRoute(fileId);
 }

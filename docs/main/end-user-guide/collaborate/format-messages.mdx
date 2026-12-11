@@ -125,6 +125,18 @@ Create labeled links by putting the desired text in square brackets `[ ]` and th
 
 Renders as: [Check out Mattermost!](https://mattermost.com/)
 
+#### Reference-style links
+
+Put a label in square brackets `[ ]` in your text, then define it on its own line with a colon `:` followed by the URL. The definition line isn't displayed.
+
+``` text
+Read the release notes [1] before upgrading.
+
+[1]: https://docs.mattermost.com/product-overview/mattermost-server-releases
+```
+
+Renders as: Read the release notes [1](https://docs.mattermost.com/product-overview/mattermost-server-releases) before upgrading.
+
 #### Phone links
 
 Create a link to a phone number by typing `tel:` followed by the number, such as `tel:+15551234567`. To show different text, put the text in square brackets `[ ]` and the `tel:` link in round brackets `( )`.

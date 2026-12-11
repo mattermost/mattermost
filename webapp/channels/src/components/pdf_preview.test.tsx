@@ -156,6 +156,52 @@ describe('component/PDFPreview', () => {
         expect(container.querySelectorAll('canvas')).toHaveLength(100);
     });
 
+    test('should show at most maxPages pages', async () => {
+        const {container} = render(
+            <PDFPreview
+                {...requiredProps}
+                maxPages={1}
+            />,
+        );
+
+        await waitFor(() => {
+            expect(container.querySelector('.post-code')).toBeInTheDocument();
+        });
+
+        expect(container.querySelectorAll('canvas')).toHaveLength(1);
+    });
+
+    test('should report the first page\'s aspect ratio once it renders', async () => {
+        mockGetDocument.mockReturnValue(loadingTask(Promise.resolve(mockDocument(2, jest.fn(() => Promise.resolve(mockPage(100, 200)))))));
+        const onFirstPageRendered = jest.fn();
+
+        render(
+            <PDFPreview
+                {...requiredProps}
+                onFirstPageRendered={onFirstPageRendered}
+            />,
+        );
+
+        await waitFor(() => expect(onFirstPageRendered).toHaveBeenCalledWith(0.5));
+        expect(onFirstPageRendered).toHaveBeenCalledTimes(1);
+    });
+
+    test('should call onLoadError when the PDF can\'t be loaded', async () => {
+        const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+        mockGetDocument.mockReturnValue(loadingTask(Promise.reject(new Error('Failed to load PDF'))));
+        const onLoadError = jest.fn();
+
+        renderWithContext(
+            <PDFPreview
+                {...requiredProps}
+                onLoadError={onLoadError}
+            />,
+        );
+
+        await waitFor(() => expect(onLoadError).toHaveBeenCalledTimes(1));
+        log.mockRestore();
+    });
+
     test('should show the latest file when an earlier file finishes loading last', async () => {
         const first = deferred<ReturnType<typeof mockDocument>>();
         const second = deferred<ReturnType<typeof mockDocument>>();

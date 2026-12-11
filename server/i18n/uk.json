@@ -93,7 +93,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "Змінено SMTP-сервер, порт або ім'я користувача. Будь ласка, введіть пароль SMTP ще раз, щоб перевірити з'єднання."
+    "translation": "Змінено SMTP-сервер, порт, ім'я користувача або параметр перевірки сертифіката. Будь ласка, введіть пароль SMTP ще раз, щоб перевірити з'єднання."
   },
   {
     "id": "api.admin.test_email.subject",
@@ -2126,10 +2126,6 @@
   {
     "id": "api.websocket_handler.invalid_param.app_error",
     "translation": "Неправильний параметр {{.Name}}."
-  },
-  {
-    "id": "app.admin.test_email.failure",
-    "translation": "Не вдалося встановити з'єднання: {{.Error}}"
   },
   {
     "id": "app.channel.create_channel.no_team_id.app_error",
@@ -4814,10 +4810,6 @@
   {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
     "translation": "Неправильне налаштування форматування публікації для Користувача"
-  },
-  {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Невірне налаштування попереднього перегляду Markdown для користувача"
   },
   {
     "id": "app.import.validate_user_import_data.advanced_props_email_interval.error",
@@ -10008,14 +10000,6 @@
     "translation": "Не вдалося сформувати суб'єкт контролю доступу для користувача."
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Канали дошок недоступні через кінцеві точки /channels. Натомість використовуйте API /boards."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Закладки дошок керуються функцією дошок, і їх не можна створювати, оновлювати або видаляти через API закладок."
-  },
-  {
     "id": "api.channel.discoverable_join_request.already_member.app_error",
     "translation": "Ви вже є учасником цього каналу."
   },
@@ -10433,10 +10417,6 @@
   {
     "id": "api.post.create_post.can_not_post_in_restricted_dm.error",
     "translation": "Неможливо опублікувати допис в обмеженому каналі приватних повідомлень."
-  },
-  {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "Дописи типу «card» не ввімкнено на цьому сервері."
   },
   {
     "id": "api.post.create_post.silent_notification.app_error",
@@ -10937,50 +10917,6 @@
     "translation": "Зображення профілю керується вашим системним адміністратором і не може бути змінене."
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Неможливо створити подання у видаленому каналі."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "Подання не належить до вказаного каналу."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Неможливо видалити подання у видаленому каналі."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "Подання не належить до вказаного каналу."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Неможливо отримати подання з видаленого каналу."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "Подання не належить до вказаного каналу."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Неможливо отримати дописи для подання з видаленого каналу."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Неможливо отримати список подань для видаленого каналу."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "Подання не належить до вказаного каналу."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Неможливо оновити подання у видаленому каналі."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Неможливо оновити порядок сортування подань у видаленому каналі."
-  },
-  {
     "id": "api.webhook.incoming.user_membership.app_error",
     "translation": "Користувач вебхука має бути учасником цільової команди або каналу."
   },
@@ -11109,26 +11045,6 @@
     "translation": "Додавання учасника каналу відхилено плагіном: {{.Reason}}"
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "Функцію інтегрованих дощок (Boards) не ввімкнено."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Не вдалося створити канал дошки."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Некоректні дані каналу дошки."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "Досягнуто максимальної кількості каналів на команду."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Канали дощок не можна створювати через CreateChannel. Використовуйте натомість API /boards."
-  },
-  {
     "id": "app.channel.create_channel.space_type.app_error",
     "translation": "Канали-простори не можна створювати через цю кінцеву точку."
   },
@@ -11175,10 +11091,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "Відновлення каналу відхилено плагіном: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Не вдалося зберегти учасника каналу."
   },
   {
     "id": "app.channel.set_members.context_cancelled.app_error",
@@ -11867,10 +11779,6 @@
     "translation": "Не вдалося встановити керовану категорію для каналу."
   },
   {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "Термін дії вашого персонального токена доступу \"{{.Description}}\" спливе через {{.Days}} днів або раніше. Відкрийте **Профіль > Безпека**, щоб повторно згенерувати його, перш ніж він перестане працювати."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.dm_final",
     "translation": "Термін дії вашого персонального токена доступу \"{{.Description}}\" спливе протягом 24 годин. Відкрийте **Профіль > Безпека**, щоб повторно згенерувати його, перш ніж він перестане працювати."
   },
@@ -12165,10 +12073,6 @@
   {
     "id": "app.post.get_posts_for_reporting.license_error",
     "translation": "Ваша ліцензія не підтримує звітування за дописами."
-  },
-  {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Не вдалося отримати дописи для перегляду."
   },
   {
     "id": "app.post.rewrite.agent_call_failed",
@@ -12825,78 +12729,6 @@
     "translation": "Не вдалося повторно згенерувати токен доступу."
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Не вдалося порахувати подання для каналу."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Не вдалося створити подання."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Не вдалося порахувати подання для каналу."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "Цей канал досяг максимальної кількості подань."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "Потрібно вказати подання."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Не вдалося видалити подання."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "Потрібно вказати подання."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "Подання не знайдено."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Не вдалося отримати подання."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "Подання не знайдено."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Не вдалося отримати подання для цього каналу."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Неправильні вхідні дані при отриманні подань для каналу."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Не вдалося оновити подання."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "Потрібно вказати подання."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "Подання не знайдено."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Не вдалося оновити порядок сортування подань."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Неправильні вхідні дані для оновлення порядку сортування подань."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "Подання не знайдено."
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Не вдалося витягти дані з попереднього завдання."
   },
@@ -13257,36 +13089,8 @@
     "translation": "Лише публічні та приватні канали можуть бути обмежені групами."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "Відображуване ім'я дошки не може бути порожнім."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "Канали-дошки мають належати команді."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "Тип каналу має бути BO (відкрита дошка) або BP (приватна дошка)."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "Закладки на дошки не можуть посилатися на файл."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "Закладки на дошки не можуть встановлювати URL-адресу зображення."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "URL-адреса посилання закладки на дошку має бути відносним шляхом сайту, що починається з /, не повинна містити :// і не повинна перевищувати максимальну довжину."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "Закладки на дошки потребують дійсного ідентифікатора цілі."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Ідентифікатор цілі дозволений лише для типів закладок, що посилаються на інший об'єкт."
+    "translation": "Ідентифікатор цілі не дозволено для закладок типу «посилання» або «файл»."
   },
   {
     "id": "model.channel_join_request.is_valid.channel_id.app_error",
@@ -13853,70 +13657,6 @@
     "translation": "Вказаний фільтр гостей недійсний."
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "Недійсний ідентифікатор каналу подання."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Недійсний час створення подання."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "Недійсний ідентифікатор автора подання."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "Опис подання занадто довгий."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "Недійсний ідентифікатор подання."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Стовпець Kanban має недійсний або відсутній ідентифікатор."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Назва стовпця Kanban не може бути порожньою."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Стовпець Kanban повинен мати принаймні один ідентифікатор опції."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Подання Kanban повинно мати принаймні один стовпець."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Подання Kanban перевищує максимальну кількість стовпців."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Подання Kanban повинно посилатися на дійсний ідентифікатор поля властивості."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Подання Kanban має недійсну структуру props."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Подання Kanban потребує props із конфігурацією group_by."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "Заголовок подання є обов'язковим і має містити менше 256 символів."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Недійсний тип подання."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Недійсний час оновлення подання."
-  },
-  {
     "id": "plugin.api.update_post.mm_blocks_actions.app_error",
     "translation": "Недійсні mm_blocks_actions в оновленні допису плагіна."
   },
@@ -14161,10 +13901,6 @@
     "translation": "Некоректна властивість сповіщень mention_keys для користувача: перевищено обмеження в {{.MaxCount}} ключів або {{.MaxLength}} байтів."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "Термін дії персонального токена доступу «{{.Description}}» для облікового запису бота @{{.BotUsername}} спливе через {{.Days}} дн. або менше. Відкрийте **Інтеграції > Облікові записи ботів**, щоб згенерувати його повторно, перш ніж він перестане працювати."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "Термін дії персонального токена доступу «{{.Description}}» для облікового запису бота @{{.BotUsername}} спливе протягом 24 годин. Відкрийте **Інтеграції > Облікові записи ботів**, щоб згенерувати його повторно, перш ніж він перестане працювати."
   },
@@ -14222,7 +13958,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "Опція поля властивості з індексом {{.Index}}: {{.Reason}}."
+    "translation": "Опція з індексом {{.Index}} недійсна: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -14358,7 +14094,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "Для завдання експорту повідомлень GlobalRelaySettings.CustomSMTPPort має бути дійсним номером порту."
+    "translation": "Для експорту повідомлень значення GlobalRelaySettings.CustomSMTPPort має бути дійсним номером порту."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.sender_address.app_error",
@@ -14510,47 +14246,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Час збору даних невідомий."
+    "translation": "Час збору цих даних невідомий, тому неможливо виміряти вік і тривалість. Для пакета підтримки згенеруйте новий. На запущеному сервері перевірте журнали сервера на наявність помилок."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Розділ конфігурації недоступний."
+    "translation": "Цей сервер не надав свою конфігурацію для цієї перевірки. Пакет підтримки зі старішої версії може її не містити. На запущеному сервері перевірте журнали сервера за той час."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Діагностика сервера недоступна."
+    "translation": "Цей сервер не надав діагностичні дані, потрібні для цієї перевірки. Пакет підтримки зі старішої версії може їх не містити. На запущеному сервері перевірте журнали сервера за той час."
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Історія завдань недоступна."
+    "translation": "Цей сервер не надав історію фонових завдань для цієї перевірки. Пакет підтримки зі старішої версії може її не містити. На запущеному сервері перевірте журнали сервера за той час."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "Відомості про ліцензію недоступні."
+    "translation": "Цей сервер не надав відомості про свою ліцензію для цієї перевірки. Пакет підтримки зі старішої версії може їх не містити. На запущеному сервері перевірте журнали сервера за той час."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Список плагінів недоступний."
+    "translation": "Цей сервер не надав список плагінів для цієї перевірки. Пакет підтримки зі старішої версії може його не містити. На запущеному сервері перевірте журнали сервера за той час."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "Перевірку неочікувано перервано збоєм, і її не вдалося завершити."
+    "translation": "Перевірку неочікувано перервано збоєм, і її не вдалося завершити. Це помилка в програмі: повідомте про неї Mattermost, додавши журнали сервера за той час."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Статистика використання недоступна."
+    "translation": "Цей сервер не надав статистику використання для цієї перевірки. Пакет підтримки зі старішої версії може її не містити. На запущеному сервері перевірте журнали сервера за той час."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer {{.url}} використовує http://, тому push-сповіщення надсилаються відкритим текстом."
+    "translation": "`PushNotificationServer` `{{.url}}` використовує `http://`, тому push-сповіщення надсилаються відкритим текстом."
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer {{.url}} має недійсну схему. Користувачі мобільних пристроїв не отримуватимуть сповіщень."
+    "translation": "`PushNotificationServer` `{{.url}}` має недійсну схему. Користувачі мобільних пристроїв не отримуватимуть сповіщень."
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "Додайте до PushNotificationServer префікс https:// і перевірте його доступність із вузла застосунку."
+    "translation": "Додайте до `PushNotificationServer` префікс `https://` і перевірте його доступність із вузла застосунку."
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14562,7 +14298,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "Укажіть у PushNotificationServer https://push.mattermost.com або власний push-проксі."
+    "translation": "Укажіть у `PushNotificationServer` `https://push.mattermost.com` або власний push-проксі."
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14570,11 +14306,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com — це тестовий push-проксі Mattermost. Він не має SLA, має обмежену пропускну здатність і не призначений для робочого використання. Доставка push-сповіщень на мобільні пристрої буде ненадійною для будь-чого, крім невеликого тестування."
+    "translation": "`push-test.mattermost.com` — це тестовий push-проксі Mattermost. Він не має SLA, має обмежену пропускну здатність і не призначений для робочого використання. Доставка push-сповіщень на мобільні пристрої буде ненадійною для будь-чого, крім невеликого тестування."
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "Спрямуйте PushNotificationServer на робочий push-проксі: власний розгорнутий Mattermost Push Proxy, що обслуговує ваші власні збірки мобільних застосунків."
+    "translation": "Спрямуйте `PushNotificationServer` на робочий push-проксі: власний розгорнутий Mattermost Push Proxy, що обслуговує ваші власні збірки мобільних застосунків."
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14582,11 +14318,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "SiteURL потрібен для URL-адрес вебхуків, зворотних викликів OAuth, даних push-сповіщень для мобільних пристроїв і посилань в електронних листах. Поки він порожній, інтеграції не працюють."
+    "translation": "`SiteURL` потрібен для URL-адрес вебхуків, зворотних викликів OAuth, даних push-сповіщень для мобільних пристроїв і посилань в електронних листах. Поки він порожній, інтеграції не працюють."
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "Установіть для SiteURL публічну HTTPS-адресу сервера."
+    "translation": "Установіть для `SiteURL` публічну HTTPS-адресу сервера."
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14594,11 +14330,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "URL-адреса сайту має значення {{.url}}. Файли cookie сесії та токени автентифікації передаються мережею без шифрування."
+    "translation": "URL-адреса сайту має значення `{{.url}}`. Файли cookie сесії та токени автентифікації передаються мережею без шифрування."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Обслуговуйте Mattermost через HTTPS і змініть URL-адресу сайту на адресу з https://."
+    "translation": "Обслуговуйте Mattermost через HTTPS і змініть URL-адресу сайту на адресу з `https://`."
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14714,7 +14450,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "Атрибути допису потребують ліцензії Enterprise."
+    "translation": "Атрибути допису потребують ліцензії Enterprise Advanced."
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15316,7 +15052,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "Якщо ваша організація має вимоги до аудиту (фінансові послуги, охорона здоров'я, оборона, регульований державний сектор), увімкніть журналювання аудиту в розділі Системна консоль > Відповідність > Ведення журналу аудиту або додайте до ExperimentalAuditSettings.AdvancedLoggingJSON призначення для рівнів аудиту, і налаштуйте ротацію. Інакше це можна ігнорувати."
+    "translation": "Якщо ваша організація має вимоги до аудиту (фінансові послуги, охорона здоров'я, оборона, регульований державний сектор), увімкніть журналювання аудиту в розділі Системна консоль > Відповідність > Ведення журналу аудиту або додайте до `ExperimentalAuditSettings.AdvancedLoggingJSON` призначення для рівнів аудиту, і налаштуйте ротацію. Інакше це можна ігнорувати."
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15324,11 +15060,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress прив'язується до порту {{.port}}, номер якого менший за 1024. У Linux сервер Mattermost, який працює не від імені root, може прив'язатися до цього порту лише завдяки файловій можливості CAP_NET_BIND_SERVICE на своєму виконуваному файлі. Оновлення пакета замінює виконуваний файл і скидає цю можливість, тому після наступного оновлення сервер може не запуститися з помилкою «bind: permission denied». З конфігурації не видно, як надано цю можливість, тому це попередження залишається, навіть якщо ви надали її через юніт systemd."
+    "translation": "`ServiceSettings.ListenAddress` прив'язується до порту `{{.port}}`, номер якого менший за 1024. У Linux сервер Mattermost, який працює не від імені root, може прив'язатися до цього порту лише завдяки файловій можливості `CAP_NET_BIND_SERVICE` на своєму виконуваному файлі. Оновлення пакета замінює виконуваний файл і скидає цю можливість, тому після наступного оновлення сервер може не запуститися з помилкою «bind: permission denied». З конфігурації не видно, як надано цю можливість, тому це попередження залишається, навіть якщо ви надали її через юніт systemd."
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "Додайте AmbientCapabilities=CAP_NET_BIND_SERVICE до юніта systemd Mattermost, щоб ця можливість зберігалася після оновлень, або повторно виконуйте setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost після кожного оновлення. Або ж розмістіть перед Mattermost зворотний проксі й прив'яжіть Mattermost до високого порту, наприклад 8065."
+    "translation": "Додайте `AmbientCapabilities=CAP_NET_BIND_SERVICE` до юніта systemd Mattermost, щоб ця можливість зберігалася після оновлень, або повторно виконуйте `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` після кожного оновлення. Або ж розмістіть перед Mattermost зворотний проксі й прив'яжіть Mattermost до високого порту, наприклад `8065`."
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15336,11 +15072,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "Лідер оголошує адресу {{.address}}. Інші вузли не можуть зв'язатися з ним за цією адресою, тому gossip утворює кластер з одного вузла, а розщеплення кластера залишаються непоміченими."
+    "translation": "Лідер оголошує адресу `{{.address}}`. Інші вузли не можуть зв'язатися з ним за цією адресою, тому gossip утворює кластер з одного вузла, а розщеплення кластера залишаються непоміченими."
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "Установіть для ClusterSettings.AdvertiseAddress доступну IP-адресу або DNS-ім'я вузла чи залиште значення порожнім, щоб використовувати адресу мережевого інтерфейсу. Ця перевірка читає конфігурацію лідера, тому перевірте це налаштування на кожному вузлі."
+    "translation": "Установіть для `ClusterSettings.AdvertiseAddress` доступну IP-адресу або DNS-ім'я вузла чи залиште значення порожнім, щоб використовувати адресу мережевого інтерфейсу. Ця перевірка читає конфігурацію лідера, тому перевірте це налаштування на кожному вузлі."
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15352,7 +15088,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "Установіть ClusterSettings.ReadOnlyConfig у true і керуйте конфігурацією через файл конфігурації або змінні середовища на кожному вузлі чи перенесіть конфігурацію в базу даних."
+    "translation": "Установіть `ClusterSettings.ReadOnlyConfig` у `true` і керуйте конфігурацією через файл конфігурації або змінні середовища на кожному вузлі чи перенесіть конфігурацію в базу даних."
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15360,7 +15096,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption має значення false, тому трафік між вузлами кластера не шифрується."
+    "translation": "`ClusterSettings.EnableGossipEncryption` має значення false, тому трафік між вузлами кластера не шифрується."
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15376,7 +15112,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "Розгляньте можливість установити CacheSettings.CacheType у значення redis і налаштувати CacheSettings.RedisAddress. Для Redis потрібна ліцензія з функцією Cluster."
+    "translation": "Розгляньте можливість установити `CacheSettings.CacheType` у значення `redis` і налаштувати `CacheSettings.RedisAddress`. Для Redis потрібна ліцензія з функцією Cluster."
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15388,7 +15124,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "Запустіть щонайменше два вузли застосунку за балансувальником навантаження зі спільною базою даних і спільним файловим сховищем, а потім увімкніть ClusterSettings.Enable з однаковим ClusterName на кожному вузлі."
+    "translation": "Запустіть щонайменше два вузли застосунку за балансувальником навантаження зі спільною базою даних і спільним файловим сховищем, а потім увімкніть `ClusterSettings.Enable` з однаковим `ClusterName` на кожному вузлі."
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15400,7 +15136,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "Запустіть щонайменше два вузли застосунку за балансувальником навантаження зі спільною базою даних і спільним файловим сховищем, а потім увімкніть ClusterSettings.Enable з однаковим ClusterName на кожному вузлі."
+    "translation": "Запустіть щонайменше два вузли застосунку за балансувальником навантаження зі спільною базою даних і спільним файловим сховищем, а потім увімкніть `ClusterSettings.Enable` з однаковим `ClusterName` на кожному вузлі."
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15412,7 +15148,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Перевірте з'єднання gossip (ClusterSettings.GossipPort), правила брандмауера та те, що всі вузли застосунку мають однакове ClusterName. Порожнє ClusterName також залишає вузол відокремленим: тоді сервер записує в журнал, що високу доступність вимкнено."
+    "translation": "Перевірте з'єднання gossip (`ClusterSettings.GossipPort`), правила брандмауера та те, що всі вузли застосунку мають однакове `ClusterName`."
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15428,7 +15164,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "Цей вузол працює на версії {{.version}}, тоді як більшість вузлів — на {{.majority}}."
+    "translation": "Цей вузол працює на версії `{{.version}}`, тоді як більшість вузлів — на `{{.majority}}`."
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15440,11 +15176,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory порожній, тому звіти про відповідність записуються в папку звітів у робочому каталозі сервера. Вони втрачаються під час оновлення сервера або перебудови його контейнера."
+    "translation": "`ComplianceSettings.Directory` порожній, тому звіти про відповідність записуються в папку звітів у робочому каталозі сервера. Вони втрачаються під час оновлення сервера або перебудови його контейнера."
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Укажіть у полі «Каталог звітів про відповідність» у розділі Системна консоль > Відповідність > Моніторинг відповідності (ComplianceSettings.Directory) постійний шлях із правом на запис."
+    "translation": "Укажіть у полі «Каталог звітів про відповідність» у розділі Системна консоль > Відповідність > Моніторинг відповідності (`ComplianceSettings.Directory`) постійний шлях із правом на запис."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15452,11 +15188,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "Кожен вузол утримує пул до MaxOpenConns з'єднань із первинною базою даних. Коли вузлів {{.nodes}}, а MaxOpenConns={{.max_open}}, перемикання бази даних у разі збою може спричинити до {{.burst}} одночасних спроб з'єднання з новою первинною базою, а хост DataSource не схожий на пул з'єднань. Якщо це перевищує max_connections бази даних, вона відхиляє з'єднання («sorry, too many clients already»), і відновлення триває довше."
+    "translation": "Кожен вузол утримує пул до `MaxOpenConns` з'єднань із первинною базою даних. Коли вузлів {{.nodes}}, а `MaxOpenConns={{.max_open}}`, перемикання бази даних у разі збою може спричинити до {{.burst}} одночасних спроб з'єднання з новою первинною базою, а хост `DataSource` не схожий на пул з'єднань. Якщо це перевищує `max_connections` бази даних, вона відхиляє з'єднання («sorry, too many clients already»), і відновлення триває довше."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "Розрахуйте кожен рівень з урахуванням цього сплеску. Найнадійніше рішення — зменшити SqlSettings.MaxOpenConns на вузол і/або розмістити PgBouncer (у режимі транзакцій) перед базою даних, щоб поглинати сплески повторних з'єднань, а не лише збільшувати max_connections: кожне з'єднання споживає пам'ять бази даних, тому високе обмеження загрожує її вичерпанням. Якщо max_connections збільшено, залиште запас понад сплеск для реплікації, моніторингу та адміністративних сесій. Поетапний запуск вузлів під час перемикання також утримує сплеск нижче обмеження."
+    "translation": "Розрахуйте кожен рівень з урахуванням цього сплеску. Найнадійніше рішення — зменшити `SqlSettings.MaxOpenConns` на вузол і/або розмістити PgBouncer (у режимі транзакцій) перед базою даних, щоб поглинати сплески повторних з'єднань, а не лише збільшувати `max_connections`: кожне з'єднання споживає пам'ять бази даних, тому високе обмеження загрожує її вичерпанням. Якщо `max_connections` збільшено, залиште запас понад сплеск для реплікації, моніторингу та адміністративних сесій. Поетапний запуск вузлів під час перемикання також утримує сплеск нижче обмеження."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15464,11 +15200,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns ({{.max_idle}}) має більше значення, ніж MaxOpenConns ({{.max_open}}). Рівень database/sql у Go непомітно обмежує пул неактивних з'єднань значенням MaxOpenConns, тому додаткова ємність для неактивних з'єднань нічого не дає. Нічого не зламано, але це значення вводить в оману й зазвичай свідчить про те, що пул налаштовували, не знаючи, що кількість неактивних з'єднань ніколи не може перевищити кількість відкритих."
+    "translation": "`SqlSettings.MaxIdleConns` ({{.max_idle}}) має більше значення, ніж `MaxOpenConns` ({{.max_open}}). Рівень `database/sql` у Go непомітно обмежує пул неактивних з'єднань значенням `MaxOpenConns`, тому додаткова ємність для неактивних з'єднань нічого не дає. Нічого не зламано, але це значення вводить в оману й зазвичай свідчить про те, що пул налаштовували, не знаючи, що кількість неактивних з'єднань ніколи не може перевищити кількість відкритих."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "Установіть для MaxIdleConns значення, що не перевищує MaxOpenConns (поширена рекомендація — 25–50% від MaxOpenConns)."
+    "translation": "Установіть для `MaxIdleConns` значення, що не перевищує `MaxOpenConns` (поширена рекомендація — 25–50% від `MaxOpenConns`)."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15476,11 +15212,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "Користувачів: {{.users}}, MaxOpenConns={{.max_open}}, тому за пікового навантаження на боці застосунку можлива черга запитів. Поточне типове значення — 100 (MaxIdleConns 50, співвідношення 2:1)."
+    "translation": "Користувачів: {{.users}}, `MaxOpenConns={{.max_open}}`, тому за пікового навантаження на боці застосунку можлива черга запитів. Поточне типове значення — 100 (`MaxIdleConns` 50, співвідношення 2:1)."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Якщо на боці застосунку спостерігається черга запитів, збільште SqlSettings.MaxOpenConns відповідно до потреби, виявленої моніторингом (типові значення 100/50 є відправною точкою). Фактичне обмеження бази даних дорівнює MaxOpenConns × кількість вузлів × кількість джерел даних, тож перш ніж збільшувати значення, переконайтеся, що max_connections бази даних покриває цю суму."
+    "translation": "Якщо на боці застосунку спостерігається черга запитів, збільште `SqlSettings.MaxOpenConns` відповідно до потреби, виявленої моніторингом (типові значення 100/50 є відправною точкою). Фактичне обмеження бази даних дорівнює `MaxOpenConns` × кількість вузлів × кількість джерел даних, тож перш ніж збільшувати значення, переконайтеся, що `max_connections` бази даних покриває цю суму."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15488,11 +15224,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas порожній. Користувачів: {{.users}}, і всі операції читання надходять до первинної бази даних. Для більших розгортань рекомендовано репліки для читання."
+    "translation": "`SqlSettings.DataSourceReplicas` порожній. Користувачів: {{.users}}, і всі операції читання надходять до первинної бази даних. Для більших розгортань рекомендовано репліки для читання."
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "Розгляньте можливість створити репліку для читання й додати її до SqlSettings.DataSourceReplicas."
+    "translation": "Розгляньте можливість створити репліку для читання й додати її до `SqlSettings.DataSourceReplicas`."
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15500,15 +15236,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "Дописів: {{.posts}}, а пошук виконується в базі даних, тому первинна база й репліки виконують повнотекстові сканування. За такого масштабу це навантажує CPU і спричиняє тайм-аути пошуку."
+    "translation": "Дописів: близько {{.posts}}, а пошук виконується в базі даних, тому первинна база й репліки виконують повнотекстові сканування. За такого масштабу це навантажує CPU і спричиняє тайм-аути пошуку."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "Дописів: {{.posts}}, а пошук виконується в базі даних, тому первинна база й репліки виконують повнотекстові сканування. За такого масштабу це навантажує CPU і спричиняє тайм-аути пошуку. Ваша ліцензія включає Elasticsearch, який повністю знімає пошук з бази даних."
+    "translation": "Дописів: близько {{.posts}}, а пошук виконується в базі даних, тому первинна база й репліки виконують повнотекстові сканування. За такого масштабу це навантажує CPU і спричиняє тайм-аути пошуку. Ваша ліцензія включає Elasticsearch, який повністю знімає пошук з бази даних."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "Налаштуйте SqlSettings.DataSourceSearchReplicas."
+    "translation": "Налаштуйте `SqlSettings.DataSourceSearchReplicas`."
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15516,11 +15252,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "Використовується {{.in_use}} з {{.max_open}} з'єднань із первинною базою даних ({{.percent}}%), тобто 90% від MaxOpenConns або більше. Нові запити ставитимуться в чергу, а затримка HTTP зростає."
+    "translation": "Використовується {{.in_use}} з {{.max_open}} з'єднань із первинною базою даних ({{.percent}}%), тобто 90% від `MaxOpenConns` або більше. Нові запити ставитимуться в чергу, а затримка HTTP зростає."
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "Збільште SqlSettings.MaxOpenConns і max_connections бази даних. Також дослідіть довготривалі запити."
+    "translation": "Збільште `SqlSettings.MaxOpenConns` і `max_connections` бази даних. Також дослідіть довготривалі запити."
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15528,7 +15264,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "Версія PostgreSQL {{.version}} нижча за мінімальну підтримувану версію {{.minimum}}. Mattermost усе ще запускається на ній, але непідтримувані версії можуть призводити до неочікуваної поведінки. Оновіть PostgreSQL до версії {{.minimum}} або новішої."
+    "translation": "Версія PostgreSQL `{{.version}}` нижча за мінімальну підтримувану версію `{{.minimum}}`. Mattermost усе ще запускається на ній, але непідтримувані версії можуть призводити до неочікуваної поведінки. Оновіть PostgreSQL до версії `{{.minimum}}` або новішої."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15540,23 +15276,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQL зараз виконує vacuum для таблиці Posts. Дочекайтеся завершення цього vacuum, перш ніж оцінювати, чи потрібен ще один."
+    "translation": "PostgreSQL зараз виконує vacuum для таблиці `Posts`. Дочекайтеся завершення цього vacuum, перш ніж оцінювати, чи потрібен ще один."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "Таблиця Posts містить приблизно {{.dead_tuples}} dead tuples ({{.dead_percent}}% від приблизно {{.estimated_rows}} рядків), хоча востаннє vacuum для неї виконувався {{.last_vacuum}}. Vacuum працює, але, найімовірніше, не може їх видалити, бо щось стримує очищення, наприклад довготривала сесія або сесія в стані idle-in-transaction, неактивний replication slot чи покинута prepared transaction. Розростання таблиці та індексів може погіршити продуктивність запитів і збільшити використання диска."
+    "translation": "Таблиця `Posts` містить приблизно {{.dead_tuples}} dead tuples ({{.dead_percent}}% від приблизно {{.estimated_rows}} рядків), хоча востаннє vacuum для неї виконувався {{.last_vacuum}}. Vacuum працює, але, найімовірніше, не може їх видалити, бо щось стримує очищення, наприклад довготривала сесія або сесія в стані idle-in-transaction, неактивний replication slot чи покинута prepared transaction. Розростання таблиці та індексів може погіршити продуктивність запитів і збільшити використання диска."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "Таблиця Posts містить приблизно {{.dead_tuples}} dead tuples ({{.dead_percent}}% від приблизно {{.estimated_rows}} рядків), і PostgreSQL не має записів про виконання vacuum для неї з моменту останнього скидання статистики. Схоже, Autovacuum не встигає обробляти цю таблицю. Розростання таблиці та індексів може погіршити продуктивність запитів і збільшити використання диска."
+    "translation": "Таблиця `Posts` містить приблизно {{.dead_tuples}} dead tuples ({{.dead_percent}}% від приблизно {{.estimated_rows}} рядків), і PostgreSQL не має записів про виконання vacuum для неї з моменту останнього скидання статистики. Схоже, Autovacuum не встигає обробляти цю таблицю. Розростання таблиці та індексів може погіршити продуктивність запитів і збільшити використання диска."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "Таблиця Posts містить приблизно {{.dead_tuples}} dead tuples ({{.dead_percent}}% від приблизно {{.estimated_rows}} рядків), а востаннє vacuum для неї виконувався {{.last_vacuum}} (днів тому: {{.age_days}}). Схоже, Autovacuum не встигає обробляти цю таблицю. Розростання таблиці та індексів може погіршити продуктивність запитів і збільшити використання диска."
+    "translation": "Таблиця `Posts` містить приблизно {{.dead_tuples}} dead tuples ({{.dead_percent}}% від приблизно {{.estimated_rows}} рядків), а востаннє vacuum для неї виконувався {{.last_vacuum}} (днів тому: {{.age_days}}). Схоже, Autovacuum не встигає обробляти цю таблицю. Розростання таблиці та індексів може погіршити продуктивність запитів і збільшити використання диска."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "Якщо pg_stat_progress_vacuum показує, що для Posts виконується vacuum, дочекайтеся його завершення, оскільки запуск VACUUM вручну скасує його. Якщо vacuum для Posts виконувався нещодавно, знайдіть, що стримує очищення, і завершіть або видаліть це: довготривалі сесії або сесії в стані idle-in-transaction у pg_stat_activity, неактивні replication slots у pg_replication_slots і старі prepared transactions у pg_prepared_xacts. Після цього наступний vacuum зможе видалити dead tuples. Якщо vacuum для Posts нещодавно не виконувався, переконайтеся, що autovacuum увімкнено глобально й для Posts, і перевірте журнали PostgreSQL на наявність скасованих завдань autovacuum. Якщо autovacuum не встигає, зменште autovacuum_vacuum_scale_factor для Posts і збільште autovacuum_vacuum_cost_limit та autovacuum_work_mem, наскільки дозволяють ресурси, а потім заплануйте цільовий VACUUM (ANALYZE) для Posts у період низького трафіку. Уникайте VACUUM FULL, якщо не плануєте його ексклюзивне блокування й додатковий дисковий простір; за наявності pg_repack є альтернативою з меншим блокуванням."
+    "translation": "Якщо `pg_stat_progress_vacuum` показує, що для `Posts` виконується vacuum, дочекайтеся його завершення, оскільки запуск `VACUUM` вручну скасує його. Якщо vacuum для `Posts` виконувався нещодавно, знайдіть, що стримує очищення, і завершіть або видаліть це: довготривалі сесії або сесії в стані idle-in-transaction у `pg_stat_activity`, неактивні replication slots у `pg_replication_slots` і старі prepared transactions у `pg_prepared_xacts`. Після цього наступний vacuum зможе видалити dead tuples. Якщо vacuum для `Posts` нещодавно не виконувався, переконайтеся, що `autovacuum` увімкнено глобально й для `Posts`, і перевірте журнали PostgreSQL на наявність скасованих завдань autovacuum. Якщо autovacuum не встигає, зменште `autovacuum_vacuum_scale_factor` для `Posts` і збільште `autovacuum_vacuum_cost_limit` та `autovacuum_work_mem`, наскільки дозволяють ресурси, а потім заплануйте цільовий `VACUUM (ANALYZE)` для `Posts` у період низького трафіку. Уникайте `VACUUM FULL`, якщо не плануєте його ексклюзивне блокування й додатковий дисковий простір; за наявності `pg_repack` є альтернативою з меншим блокуванням."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15564,11 +15300,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout має значення {{.timeout}} с. Довгі тайм-аути дозволяють некерованим запитам утримувати блокування впродовж усього цього часу, блокуючи autovacuum, міграції схеми й операції запису, що чекають на той самий рядок. На завантажених базах даних без реплік для читання це посилює ризик."
+    "translation": "`QueryTimeout` має значення {{.timeout}} с. Довгі тайм-аути дозволяють некерованим запитам утримувати блокування впродовж усього цього часу, блокуючи autovacuum, міграції схеми й операції запису, що чекають на той самий рядок. На завантажених базах даних без реплік для читання це посилює ризик."
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "Зменште SqlSettings.QueryTimeout до 30. Досліджуйте конкретні повільні запити окремо, а не збільшуйте глобальне обмеження."
+    "translation": "Зменште `SqlSettings.QueryTimeout` до `30`. Досліджуйте конкретні повільні запити окремо, а не збільшуйте глобальне обмеження."
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15576,7 +15312,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "DataSourceReplicas задано, але жодна репліка недоступна, тому операції читання повертаються до первинної бази даних."
+    "translation": "`DataSourceReplicas` задано, але жодна репліка недоступна, тому операції читання повертаються до первинної бази даних."
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15592,7 +15328,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "Установіть SqlSettings.Trace у false, якщо ви не налагоджуєте систему саме зараз."
+    "translation": "Установіть `SqlSettings.Trace` у `false`, якщо ви не налагоджуєте систему саме зараз."
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15600,11 +15336,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "ServiceSettings.EnableDeveloper має значення true, тому користувачам і клієнтам показується детальна інформація про помилки. Цей параметр призначений лише для розробки."
+    "translation": "`ServiceSettings.EnableDeveloper` має значення true, тому користувачам і клієнтам показується детальна інформація про помилки. Цей параметр призначений лише для розробки."
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "Установіть для ServiceSettings.EnableDeveloper значення false."
+    "translation": "Установіть для `ServiceSettings.EnableDeveloper` значення `false`."
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15612,7 +15348,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "Сервер працює на {{.os}}. Mattermost підтримує Linux для робочого використання; інші операційні системи придатні лише для розробки."
+    "translation": "Сервер працює на `{{.os}}`. Mattermost підтримує Linux для робочого використання; інші операційні системи придатні лише для розробки."
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15628,7 +15364,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "Збільште LiveIndexingBatchSize до значення від 10 до 20 і налаштуйте його в цьому діапазоні з урахуванням фактичної частоти дописів."
+    "translation": "Збільште `LiveIndexingBatchSize` до значення від 10 до 20 і налаштуйте його в цьому діапазоні з урахуванням фактичної частоти дописів."
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15636,11 +15372,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize має значення {{.size}}. Великі запити _bulk можуть перевищувати http.max_content_length кластера пошуку й завершуватися помилками 413, що спричиняє повторні спроби та відставання індексування."
+    "translation": "`LiveIndexingBatchSize` має значення `{{.size}}`. Великі запити `_bulk` можуть перевищувати `http.max_content_length` кластера пошуку й завершуватися помилками 413, що спричиняє повторні спроби та відставання індексування."
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "Зменште LiveIndexingBatchSize до значення від 10 до 20 або збільште http.max_content_length у кластері пошуку, якщо дуже великі пакети використовуються навмисно."
+    "translation": "Зменште `LiveIndexingBatchSize` до значення від 10 до 20 або збільште `http.max_content_length` у кластері пошуку, якщо дуже великі пакети використовуються навмисно."
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15648,11 +15384,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL вказує на {{.host}}, що кожен вузол застосунку розпізнає як самого себе. Вузли без локальної пошукової системи не можуть індексувати чи шукати."
+    "translation": "`ConnectionURL` вказує на `{{.host}}`, що кожен вузол застосунку розпізнає як самого себе. Вузли без локальної пошукової системи не можуть індексувати чи шукати."
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "Установіть для ConnectionURL ім'я хоста або DNS-ім'я служби, доступне з кожного вузла застосунку."
+    "translation": "Установіть для `ConnectionURL` ім'я хоста або DNS-ім'я служби, доступне з кожного вузла застосунку."
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15660,7 +15396,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "Кластер пошуку не повідомляє про плагін analysis-icu. Шаблон індексу дописів використовує токенізатор і нормалізатор ICU, тому без нього індексування дописів може завершуватися помилкою."
+    "translation": "Кластер пошуку не повідомляє про плагін `analysis-icu`. Шаблон індексу дописів використовує токенізатор і нормалізатор ICU, тому без нього індексування дописів може завершуватися помилкою."
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15668,7 +15404,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "Установіть плагін analysis-icu на кожен вузол пошуку (elasticsearch-plugin install analysis-icu або opensearch-plugin install analysis-icu), а потім перезапустіть вузли. Він потрібен для індексування дописів, а не лише для багатомовного пошуку."
+    "translation": "Установіть плагін `analysis-icu` на кожен вузол пошуку (`elasticsearch-plugin install analysis-icu` або `opensearch-plugin install analysis-icu`), а потім перезапустіть вузли. Він потрібен для індексування дописів, а не лише для багатомовного пошуку."
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15676,19 +15412,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "Перевірка з'єднання з пошуковою системою завершилася помилкою: {{.error}}"
+    "translation": "Перевірка з'єднання з пошуковою системою завершилася помилкою: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "Перевірка з'єднання з пошуковою системою завершилася помилкою, а пошук у базі даних вимкнено, тому пошук не повертає результатів: {{.error}}"
+    "translation": "Перевірка з'єднання з пошуковою системою завершилася помилкою, а пошук у базі даних вимкнено, тому пошук не повертає результатів: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "Перевірка з'єднання з пошуковою системою завершилася помилкою на вузлах {{.nodes}}, тоді як інші вузли мають до неї доступ, тому пошук та індексування на цих вузлах можуть не працювати. Перевірте налаштування мережі, брандмауера, проксі та DNS на цих вузлах. Помилка: {{.error}}"
+    "translation": "Перевірка з'єднання з пошуковою системою завершилася помилкою на вузлах {{.nodes}}, тоді як інші вузли мають до неї доступ, тому пошук та індексування на цих вузлах можуть не працювати. Перевірте налаштування мережі, брандмауера, проксі та DNS на цих вузлах. Помилка: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "Перевірте доступність ElasticsearchSettings.ConnectionURL, TLS і облікові дані. Перевірте стан кластера пошуку (GET /_cluster/health)."
+    "translation": "Перевірте доступність `ElasticsearchSettings.ConnectionURL`, TLS і облікові дані. Перевірте стан кластера пошуку (`GET /_cluster/health`)."
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15696,11 +15432,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "SkipTLSVerification має значення true для HTTPS-з'єднання, тому сервер не перевіряє сертифікат пошукової системи. Це прийнятно в довіреній внутрішній мережі, але в інших випадках позбавляє захисту від атаки «людина посередині»."
+    "translation": "`SkipTLSVerification` має значення `true` для HTTPS-з'єднання, тому сервер не перевіряє сертифікат пошукової системи. Це прийнятно в довіреній внутрішній мережі, але в інших випадках позбавляє захисту від атаки «людина посередині»."
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "Якщо кінцева точка пошуку розташована на недовіреному шляху, установіть сертифікат її центру сертифікації (CA), щоб сертифікат проходив перевірку, і встановіть SkipTLSVerification у false. У довіреній внутрішній мережі переконайтеся, що це налаштування задано навмисно."
+    "translation": "Якщо кінцева точка пошуку розташована на недовіреному шляху, установіть сертифікат її центру сертифікації (CA), щоб сертифікат проходив перевірку, і встановіть `SkipTLSVerification` у `false`. У довіреній внутрішній мережі переконайтеся, що це налаштування задано навмисно."
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15708,11 +15444,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}} новіша за підтримувані основні версії (від {{.min}} до {{.max}}). Оновіть Mattermost до випуску, який її підтримує, або поверніть кластер пошуку до підтримуваної версії."
+    "translation": "{{.backend}} `{{.version}}` новіша за підтримувані основні версії (від {{.min}} до {{.max}}). Оновіть Mattermost до випуску, який її підтримує, або поверніть кластер пошуку до підтримуваної версії."
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}} старіша за підтримувані основні версії (від {{.min}} до {{.max}}). Оновіть кластер пошуку до підтримуваної версії."
+    "translation": "{{.backend}} `{{.version}}` старіша за підтримувані основні версії (від {{.min}} до {{.max}}). Оновіть кластер пошуку до підтримуваної версії."
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15732,11 +15468,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout має значення {{.value}} с. Це налаштування обмежує час, протягом якого експорт чекає на з'єднання з SMTP-сервером Global Relay, і якщо воно менше за 30 секунд, повільне з'єднання призводить до збою доставки."
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` має значення {{.value}} с. Це налаштування обмежує час, протягом якого експорт чекає на з'єднання з SMTP-сервером Global Relay, і якщо воно менше за 30 секунд, повільне з'єднання призводить до збою доставки."
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "Збільште MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout щонайменше до 30 секунд. Типове значення — 1800."
+    "translation": "Збільште `MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` щонайменше до 30 секунд. Типове значення — `1800`."
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15744,11 +15480,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "На томі з FileSettings.Directory доступно {{.available_gib}} GiB ({{.percent}}%) із {{.total_gib}} GiB. Коли том заповниться, завантаження файлів та інші операції з файлами можуть завершуватися помилкою."
+    "translation": "На томі з `FileSettings.Directory` доступно {{.available_gib}} GiB ({{.percent}}%) із {{.total_gib}} GiB. Коли том заповниться, завантаження файлів та інші операції з файлами можуть завершуватися помилкою."
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "Негайно розширте том або видаліть із його файлової системи сторонні дані; не видаляйте вручну файли, якими керує Mattermost, із FileSettings.Directory. Залишайте вільними щонайменше 10% або 10 GiB, і ніколи не менше ніж 1 GiB."
+    "translation": "Негайно розширте том або видаліть із його файлової системи сторонні дані; не видаляйте вручну файли, якими керує Mattermost, із `FileSettings.Directory`. Залишайте вільними щонайменше 10% або 10 GiB, і ніколи не менше ніж 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15756,11 +15492,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "На томі з FileSettings.Directory доступно {{.available_gib}} GiB ({{.percent}}%) із {{.total_gib}} GiB."
+    "translation": "На томі з `FileSettings.Directory` доступно {{.available_gib}} GiB ({{.percent}}%) із {{.total_gib}} GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "Розширте том або видаліть із його файлової системи сторонні дані; не видаляйте вручну файли, якими керує Mattermost, із FileSettings.Directory. Залишайте вільними щонайменше 10% або 10 GiB, і ніколи не менше ніж 1 GiB."
+    "translation": "Розширте том або видаліть із його файлової системи сторонні дані; не видаляйте вручну файли, якими керує Mattermost, із `FileSettings.Directory`. Залишайте вільними щонайменше 10% або 10 GiB, і ніколи не менше ніж 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15768,11 +15504,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "FileSettings.DriverName має значення local, ClusterSettings.Enable увімкнено, а FileSettings.Directory має значення {{.directory}}. У кластері цей каталог має бути спільною точкою монтування (NFS, EFS, GlusterFS, CephFS), однаково змонтованою на кожному вузлі, інакше файли, завантажені на один вузол, не видно на інших. З конфігурації не видно, чи є каталог спільним, а вузол може пройти перевірку з'єднання з файловим сховищем, записуючи дані на власний локальний диск."
+    "translation": "`FileSettings.DriverName` має значення `local`, `ClusterSettings.Enable` увімкнено, а `FileSettings.Directory` має значення `{{.directory}}`. У кластері цей каталог має бути спільною точкою монтування (NFS, EFS, GlusterFS, CephFS), однаково змонтованою на кожному вузлі, інакше файли, завантажені на один вузол, не видно на інших. З конфігурації не видно, чи є каталог спільним, а вузол може пройти перевірку з'єднання з файловим сховищем, записуючи дані на власний локальний диск."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "На кожному вузлі застосунку виконайте findmnt зі шляхом FileSettings.Directory. Відносний шлях розв'язується відносно робочого каталогу Mattermost, зазвичай /opt/mattermost. Кожен вузол має показувати те саме віддалене джерело, а користувач Mattermost повинен мати там права на читання й запис. Якщо каталог не є спільною точкою монтування, перенесіть його на таку або змініть FileSettings.DriverName на amazons3."
+    "translation": "На кожному вузлі застосунку виконайте `findmnt` зі шляхом `FileSettings.Directory`. Відносний шлях розв'язується відносно робочого каталогу Mattermost, зазвичай `/opt/mattermost`. Кожен вузол має показувати те саме віддалене джерело, а користувач Mattermost повинен мати там права на читання й запис. Якщо каталог не є спільною точкою монтування, перенесіть його на таку або змініть `FileSettings.DriverName` на `amazons3`."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15780,11 +15516,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket порожнє, тому завантаження файлів завершуються помилкою."
+    "translation": "`FileSettings.AmazonS3Bucket` порожнє, тому завантаження файлів завершуються помилкою."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "Задайте FileSettings.AmazonS3Bucket, а також регіон і кінцеву точку."
+    "translation": "Задайте `FileSettings.AmazonS3Bucket`, а також регіон і кінцеву точку."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15792,11 +15528,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL має значення false, тому файли передаються між сервером і кінцевою точкою S3 без шифрування."
+    "translation": "`FileSettings.AmazonS3SSL` має значення `false`, тому файли передаються між сервером і кінцевою точкою S3 без шифрування."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "Установіть для FileSettings.AmazonS3SSL значення true, якщо тільки кінцева точка не підтримує лише звичайний HTTP."
+    "translation": "Установіть для `FileSettings.AmazonS3SSL` значення `true`, якщо тільки кінцева точка не підтримує лише звичайний HTTP."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15804,15 +15540,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "Серверу не вдалося підключитися до файлового сховища: {{.error}}. Завантаження та звантаження файлів можуть завершуватися помилкою."
+    "translation": "Серверу не вдалося підключитися до файлового сховища: `{{.error}}`. Завантаження та звантаження файлів можуть завершуватися помилкою."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "Перевірка з'єднання з файловим сховищем завершилася помилкою на вузлах {{.nodes}}, тоді як інші вузли мають до нього доступ, тому завантаження та звантаження файлів через ці вузли можуть не працювати. Перевірте налаштування мережі, брандмауера, проксі та DNS на цих вузлах. Для локального сховища також перевірте, чи змонтовано на них спільний каталог. Помилка: {{.error}}"
+    "translation": "Перевірка з'єднання з файловим сховищем завершилася помилкою на вузлах {{.nodes}}, тоді як інші вузли мають до нього доступ, тому завантаження та звантаження файлів через ці вузли можуть не працювати. Перевірте налаштування мережі, брандмауера, проксі та DNS на цих вузлах. Для локального сховища також перевірте, чи змонтовано на них спільний каталог. Помилка: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "Перевірте налаштування файлового сховища, а потім натисніть «Перевірити з'єднання» в розділі Системна консоль > Середовище > Файлове Сховище. Для локального сховища перевірте, чи існує FileSettings.Directory і чи може користувач Mattermost записувати в нього. Для Amazon S3 перевірте бакет, кінцеву точку та облікові дані."
+    "translation": "Перевірте налаштування файлового сховища, а потім натисніть «Перевірити з'єднання» в розділі Системна консоль > Середовище > Файлове Сховище. Для локального сховища перевірте, чи існує `FileSettings.Directory` і чи може користувач Mattermost записувати в нього. Для Amazon S3 перевірте бакет, кінцеву точку та облікові дані."
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15820,11 +15556,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "Останній завершений запуск {{.job_type}} ({{.job_id}}) закінчився помилкою: {{.error}}"
+    "translation": "Останній завершений запуск `{{.job_type}}` (`{{.job_id}}`) закінчився помилкою: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "Останній завершений запуск {{.job_type}} ({{.job_id}}) закінчився помилкою, але повідомлення про помилку не записано."
+    "translation": "Останній завершений запуск `{{.job_type}}` (`{{.job_id}}`) закінчився помилкою, але повідомлення про помилку не записано."
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15836,15 +15572,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "Завдання {{.job_type}} {{.job_id}} виконується, але не реєструє жодної активності вже {{.hours}} год. Зазвичай це означає, що обробник аварійно завершився посеред запуску або планувальник завис."
+    "translation": "Завдання `{{.job_type}}` `{{.job_id}}` виконується, але не реєструє жодної активності вже {{.hours}} год. Зазвичай це означає, що обробник аварійно завершився посеред запуску або планувальник завис."
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "Завдання {{.job_type}} {{.job_id}} виконується, але не реєструє жодної активності вже {{.days}} дн. Зазвичай це означає, що обробник аварійно завершився посеред запуску або планувальник завис."
+    "translation": "Завдання `{{.job_type}}` `{{.job_id}}` виконується, але не реєструє жодної активності вже {{.days}} дн. Зазвичай це означає, що обробник аварійно завершився посеред запуску або планувальник завис."
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "Скасуйте зависле завдання на його сторінці в Системній консолі, командою mmctl job cancel або через API. Перегляньте журнали сервера за час останньої активності завдання, а потім запустіть його знову."
+    "translation": "Скасуйте зависле завдання на його сторінці в Системній консолі, командою `mmctl job cancel` або через API. Перегляньте журнали сервера за час останньої активності завдання, а потім запустіть його знову."
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15852,11 +15588,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "Завдання {{.job_type}} {{.job_id}} не повідомило про жодний поступ і не реєструє активності вже понад годину. Зазвичай це означає, що обробник аварійно завершився, потрапив у взаємне блокування або втратив з'єднання з базою даних до першого пакета."
+    "translation": "Завдання `{{.job_type}}` `{{.job_id}}` не повідомило про жодний поступ і не реєструє активності вже понад годину. Зазвичай це означає, що обробник аварійно завершився, потрапив у взаємне блокування або втратив з'єднання з базою даних до першого пакета."
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "Скасуйте завдання на його сторінці в Системній консолі, командою mmctl job cancel або через API. Перегляньте журнали сервера від часу початку завдання на наявність panic або помилок з'єднання, а потім запустіть його знову. Якщо проблема повториться, поки завдання зависло, зніміть профіль goroutine з /debug/pprof/goroutine на сервері метрик."
+    "translation": "Скасуйте завдання на його сторінці в Системній консолі, командою `mmctl job cancel` або через API. Перегляньте журнали сервера від часу початку завдання на наявність panic або помилок з'єднання, а потім запустіть його знову. Якщо проблема повториться, поки завдання зависло, зніміть профіль goroutine з `/debug/pprof/goroutine` на сервері метрик."
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15864,11 +15600,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute має значення {{.attribute}}. Mattermost пов'язує кожен обліковий запис із його записом у каталозі за цим атрибутом, тому коли електронна адреса користувача змінюється (шлюб, ребрендинг, перехід до іншого відділу), зв'язок розривається і користувач більше не може отримати доступ до свого наявного облікового запису."
+    "translation": "`IdAttribute` має значення `{{.attribute}}`. Mattermost пов'язує кожен обліковий запис із його записом у каталозі за цим атрибутом, тому коли електронна адреса користувача змінюється (шлюб, ребрендинг, перехід до іншого відділу), зв'язок розривається і користувач більше не може отримати доступ до свого наявного облікового запису."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "Змініть IdAttribute на стабільний атрибут, наприклад objectGUID (AD) або entryUUID (OpenLDAP), а потім перенесіть наявні облікові записи командою mmctl ldap idmigrate."
+    "translation": "Змініть `IdAttribute` на стабільний атрибут, наприклад `objectGUID` (AD) або `entryUUID` (OpenLDAP), а потім перенесіть наявні облікові записи командою `mmctl ldap idmigrate`."
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15876,11 +15612,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "Порт 636 зазвичай передбачає неявний TLS (LDAPS), але ConnectionSecurity має значення None або STARTTLS. Така комбінація зазвичай є помилкою конфігурації, але може бути коректною за проксі, що завершує TLS. Переконайтеся, що вхід і синхронізація LDAP працюють успішно."
+    "translation": "Порт 636 зазвичай передбачає неявний TLS (LDAPS), але `ConnectionSecurity` має значення `None` або `STARTTLS`. Така комбінація зазвичай є помилкою конфігурації, але може бути коректною за проксі, що завершує TLS. Переконайтеся, що вхід і синхронізація LDAP працюють успішно."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "Якщо вхід або синхронізація LDAP не працюють, установіть для ConnectionSecurity значення TLS для порту 636. Якщо вони працюють, нічого змінювати не потрібно."
+    "translation": "Якщо вхід або синхронізація LDAP не працюють, установіть для `ConnectionSecurity` значення `TLS` для порту 636. Якщо вони працюють, нічого змінювати не потрібно."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15892,7 +15628,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "Якщо вхід або синхронізація LDAP не працюють, використовуйте порт 636 для TLS або змініть ConnectionSecurity на STARTTLS для порту 389. Якщо вони працюють, нічого змінювати не потрібно."
+    "translation": "Якщо вхід або синхронізація LDAP не працюють, використовуйте порт 636 для TLS або змініть `ConnectionSecurity` на `STARTTLS` для порту 389. Якщо вони працюють, нічого змінювати не потрібно."
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15908,7 +15644,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Перегляньте відомості про помилку, потім перевірте LdapServer, LdapPort, ConnectionSecurity та облікові дані для прив'язки, а також чи можуть сервери Mattermost підключитися до сервера LDAP. Щоб перевірити знову, натисніть «Перевірити з'єднання» на сторінці AD/LDAP."
+    "translation": "Перегляньте відомості про помилку, потім перевірте `LdapServer`, `LdapPort`, `ConnectionSecurity` та облікові дані для прив'язки, а також чи можуть сервери Mattermost підключитися до сервера LDAP. Щоб перевірити знову, натисніть «Перевірити з'єднання» на сторінці AD/LDAP."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15916,11 +15652,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout має значення {{.timeout}} с. Надто короткі тайм-аути спричиняють хибні збої входу та синхронізації LDAP на повільних каталогах."
+    "translation": "`QueryTimeout` має значення {{.timeout}} с. Надто короткі тайм-аути спричиняють хибні збої входу та синхронізації LDAP на повільних каталогах."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "Збільште LdapSettings.QueryTimeout до 60 секунд (типове значення)."
+    "translation": "Збільште `LdapSettings.QueryTimeout` до 60 секунд (типове значення)."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15944,7 +15680,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "Установіть ланцюжок сертифікатів CA сервера LDAP на серверах Mattermost і встановіть для SkipCertificateVerification значення false."
+    "translation": "Установіть ланцюжок сертифікатів CA сервера LDAP на серверах Mattermost і встановіть для `SkipCertificateVerification` значення `false`."
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15952,7 +15688,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes має значення {{.interval_minutes}}, а останні запуски синхронізації LDAP тривали в середньому {{.avg_run_seconds}} с, тобто {{.duty_pct}}% інтервалу. Довгі запуски з коротким інтервалом утримують високе навантаження на базу даних і можуть збільшувати відставання реплік."
+    "translation": "`SyncIntervalMinutes` має значення `{{.interval_minutes}}`, а останні запуски синхронізації LDAP тривали в середньому {{.avg_run_seconds}} с, тобто {{.duty_pct}}% інтервалу. Довгі запуски з коротким інтервалом утримують високе навантаження на базу даних і можуть збільшувати відставання реплік."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15960,7 +15696,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "Звузьте LdapSettings.UserFilter і BaseDN, щоб обмежити обхід каталогу, або збільште SyncIntervalMinutes. Прагніть, щоб запуски синхронізації тривали менше ніж 25% інтервалу."
+    "translation": "Звузьте `LdapSettings.UserFilter` і `BaseDN`, щоб обмежити обхід каталогу, або збільште `SyncIntervalMinutes`. Прагніть, щоб запуски синхронізації тривали менше ніж 25% інтервалу."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15968,11 +15704,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "Синхронізація LDAP шукає в каталозі, починаючи з BaseDN, тому коли він порожній, синхронізація не може знайти користувачів, яких має оновити."
+    "translation": "Синхронізація LDAP шукає в каталозі, починаючи з `BaseDN`, тому коли він порожній, синхронізація не може знайти користувачів, яких має оновити."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "Установіть для LdapSettings.BaseDN корінь каталогу, який потрібно синхронізувати."
+    "translation": "Установіть для `LdapSettings.BaseDN` корінь каталогу, який потрібно синхронізувати."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -16012,11 +15748,11 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel має значення {{.level}}. Журналювання у файл на рівні налагодження швидко збільшує файли журналів, а додаткові подробиці можуть містити вміст запитів. Під час усунення несправностей це нормально, але як постійне налаштування для робочого середовища це не найкращий варіант."
+    "translation": "`LogSettings.FileLevel` має значення `{{.level}}`. Журналювання у файл на рівні налагодження швидко збільшує файли журналів, а додаткові подробиці можуть містити вміст запитів. Під час усунення несправностей це нормально, але як постійне налаштування для робочого середовища це не найкращий варіант."
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "Якщо ви зараз не усуваєте несправності, установіть для LogSettings.FileLevel значення INFO, щоб зменшити обсяг журналів."
+    "translation": "Якщо ви зараз не усуваєте несправності, установіть для `LogSettings.FileLevel` значення `INFO`, щоб зменшити обсяг журналів."
   },
   {
     "id": "health.rule.log_debug_prod.title",
@@ -16024,11 +15760,11 @@
   },
   {
     "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile має значення false, тому сервер не записує файл журналу. Тоді пакети підтримки не містять журналів сервера, навіть якщо зовнішній збирач отримує stdout або journald, і усунення несправностей разом зі службою підтримки Mattermost триває довше."
+    "translation": "`LogSettings.EnableFile` має значення `false`, тому сервер не записує файл журналу. Тоді пакети підтримки не містять журналів сервера, навіть якщо зовнішній збирач отримує `stdout` або `journald`, і усунення несправностей разом зі службою підтримки Mattermost триває довше."
   },
   {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "Установіть для LogSettings.EnableFile значення true. Це працює разом із журналюванням у консоль, тож наявний збирач журналів продовжить працювати."
+    "translation": "Установіть для `LogSettings.EnableFile` значення `true`. Це працює разом із журналюванням у консоль, тож наявний збирач журналів продовжить працювати."
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -16036,11 +15772,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging має значення true, тому невдалі запити вхідних вебхуків записуються в журнал разом із вмістом, який може містити текст повідомлень."
+    "translation": "`LogSettings.EnableWebhookDebugging` має значення `true`, тому невдалі запити вхідних вебхуків записуються в журнал разом із вмістом, який може містити текст повідомлень."
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "Установіть для LogSettings.EnableWebhookDebugging значення false, якщо ви не усуваєте несправності вебхука."
+    "translation": "Установіть для `LogSettings.EnableWebhookDebugging` значення `false`, якщо ви не усуваєте несправності вебхука."
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16048,11 +15784,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel має значення {{.limit}}, тому @channel, @all і @here працюють навіть у каналах із тисячами учасників. Одна згадка всього каналу там розсилає тисячі сповіщень одночасно, що спричиняє стрибки затримки."
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` має значення {{.limit}}, тому `@channel`, `@all` і `@here` працюють навіть у каналах із тисячами учасників. Одна згадка всього каналу там розсилає тисячі сповіщень одночасно, що спричиняє стрибки затримки."
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "Зменште TeamSettings.MaxNotificationsPerChannel до 5000 або менше (типове значення — 1000). @channel, @all і @here вимикаються, щойно в каналі стає стільки учасників, тому спершу узгодьте це з командами, які використовують їх у великих каналах."
+    "translation": "Зменште `TeamSettings.MaxNotificationsPerChannel` до 5000 або менше (типове значення — 1000). `@channel`, `@all` і `@here` вимикаються, щойно в каналі стає стільки учасників, тому спершу узгодьте це з командами, які використовують їх у великих каналах."
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16064,7 +15800,7 @@
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "Увімкніть «Моніторинг продуктивності» в Системній консолі та перевірте, чи ввімкнено плагін Metrics у розділі Плагіни > Керування плагінами. Плагін зберігає метрики за 15 днів на сервері, без потреби в Prometheus. Якщо ви використовуєте Prometheus, спрямуйте його на слухач метрик (типово порт 8067)."
+    "translation": "Увімкніть «Моніторинг продуктивності» в Системній консолі та перевірте, чи ввімкнено плагін Metrics у розділі Плагіни > Керування плагінами. Плагін зберігає метрики за 15 днів на сервері, без потреби в Prometheus. Якщо ви використовуєте Prometheus, спрямуйте його на слухач метрик (типово порт `8067`)."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16112,7 +15848,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "Збільште ліміт відкритих файлів: задайте LimitNOFILE в systemd-юніті Mattermost або збільште ulimit nofile контейнера, а потім перезапустіть сервер."
+    "translation": "Збільште ліміт відкритих файлів: задайте `LimitNOFILE` в systemd-юніті Mattermost або збільште ulimit `nofile` контейнера, а потім перезапустіть сервер."
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16124,7 +15860,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "Установіть GOMEMLIMIT приблизно на 80–90% ліміту пам'яті контейнера, залишивши запас для пам'яті поза купою Go і для процесів плагінів."
+    "translation": "Установіть `GOMEMLIMIT` приблизно на 80–90% ліміту пам'яті контейнера, залишивши запас для пам'яті поза купою Go і для процесів плагінів."
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16132,11 +15868,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS має значення {{.go_max_procs}}, що перевищує ліміт CPU контейнера ({{.cpu_limit}} CPU). Додаткові готові до виконання потоки можуть посилювати обмеження CPU."
+    "translation": "`GOMAXPROCS` має значення {{.go_max_procs}}, що перевищує ліміт CPU контейнера ({{.cpu_limit}} CPU). Додаткові готові до виконання потоки можуть посилювати обмеження CPU."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "Скиньте GOMAXPROCS, щоб середовище виконання Go визначало його за лімітом CPU контейнера, а потім перезапустіть сервер."
+    "translation": "Скиньте `GOMAXPROCS`, щоб середовище виконання Go визначало його за лімітом CPU контейнера, а потім перезапустіть сервер."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16172,7 +15908,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "Переконайтеся, що Mattermost запущено на цьому вузлі, перегляньте його журнали та використання CPU й пам'яті, а також перевірте, чи може він підключитися до інших вузлів через порт gossip (ClusterSettings.GossipPort)."
+    "translation": "Переконайтеся, що Mattermost запущено на цьому вузлі, перегляньте його журнали та використання CPU й пам'яті, а також перевірте, чи може він підключитися до інших вузлів через порт gossip (`ClusterSettings.GossipPort`)."
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16200,11 +15936,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "Відкритий сервер і реєстрацію за електронною поштою ввімкнено, а підтвердження електронної пошти вимкнено. TeamSettings.RestrictCreationToDomains обмежує реєстрацію деякими доменами, але Mattermost перевіряє лише те, що адреса закінчується дозволеним доменом, а не те, що вона належить цій людині. Будь-хто, хто має доступ до цього сервера, може зареєструватися з адресою в дозволеному домені й видавати себе за колегу. Якщо відкрита реєстрація задумана навмисно, заглушіть цей результат перевірки."
+    "translation": "Відкритий сервер і реєстрацію за електронною поштою ввімкнено, а підтвердження електронної пошти вимкнено. `TeamSettings.RestrictCreationToDomains` обмежує реєстрацію деякими доменами, але Mattermost перевіряє лише те, що адреса закінчується дозволеним доменом, а не те, що вона належить цій людині. Будь-хто, хто має доступ до цього сервера, може зареєструватися з адресою в дозволеному домені й видавати себе за колегу. Якщо відкрита реєстрація задумана навмисно, заглушіть цей результат перевірки."
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "Установіть для EmailSettings.RequireEmailVerification значення true. Спершу переконайтеся, що SMTP працює: наявні користувачі, які ніколи не підтверджували свою електронну адресу, мусять підтвердити її під час наступного входу. Якщо відкрита реєстрація вам не потрібна, установіть для TeamSettings.EnableOpenServer значення false; користувачі все одно зможуть приєднуватися за посиланнями-запрошеннями до команди, тому підтвердження електронної пошти все одно рекомендоване. Щоб обмежити реєстрацію своєю організацією, задайте TeamSettings.RestrictCreationToDomains разом із підтвердженням електронної пошти; без підтвердження це обмеження можна обійти."
+    "translation": "Установіть для `EmailSettings.RequireEmailVerification` значення `true`. Спершу переконайтеся, що SMTP працює: наявні користувачі, які ніколи не підтверджували свою електронну адресу, мусять підтвердити її під час наступного входу. Якщо відкрита реєстрація вам не потрібна, установіть для `TeamSettings.EnableOpenServer` значення `false`; користувачі все одно зможуть приєднуватися за посиланнями-запрошеннями до команди, тому підтвердження електронної пошти все одно рекомендоване. Щоб обмежити реєстрацію своєю організацією, задайте `TeamSettings.RestrictCreationToDomains` разом із підтвердженням електронної пошти; без підтвердження це обмеження можна обійти."
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16212,11 +15948,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck має значення false, тому плагін, що аварійно завершився, не перезапускається автоматично."
+    "translation": "`PluginSettings.EnableHealthCheck` має значення `false`, тому плагін, що аварійно завершився, не перезапускається автоматично."
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "Установіть для PluginSettings.EnableHealthCheck значення true."
+    "translation": "Установіть для `PluginSettings.EnableHealthCheck` значення `true`."
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16236,11 +15972,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable має значення false, тому жоден плагін не працює. Це підходить для деяких розгортань із суворими обмеженнями, але часто буває ненавмисним."
+    "translation": "`PluginSettings.Enable` має значення `false`, тому жоден плагін не працює. Це підходить для деяких розгортань із суворими обмеженнями, але часто буває ненавмисним."
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "Якщо це неочікувано, установіть для PluginSettings.Enable значення true."
+    "translation": "Якщо це неочікувано, установіть для `PluginSettings.Enable` значення `true`."
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16248,11 +15984,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents має значення full, тому текст повідомлення та відправник включаються до вмісту push-сповіщення, яке проходить через push-проксі та push-служби Apple і Google."
+    "translation": "`PushNotificationContents` має значення `full`, тому текст повідомлення та відправник включаються до вмісту push-сповіщення, яке проходить через push-проксі та push-служби Apple і Google."
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "Для максимальної конфіденційності push-сповіщень установіть для EmailSettings.PushNotificationContents значення id_loaded. Тоді надсилається лише ідентифікатор повідомлення, а мобільний застосунок отримує вміст повідомлення із сервера. У такому разі мобільні пристрої повинні мати доступ до сервера, коли надходить сповіщення, тому на серверах, доступних лише через VPN або внутрішню мережу, сповіщення не зможуть показувати вміст повідомлень. Якщо значення full вибрано свідомо, заглушіть цей результат перевірки."
+    "translation": "Для максимальної конфіденційності push-сповіщень установіть для `EmailSettings.PushNotificationContents` значення `id_loaded`. Тоді надсилається лише ідентифікатор повідомлення, а мобільний застосунок отримує вміст повідомлення із сервера. У такому разі мобільні пристрої повинні мати доступ до сервера, коли надходить сповіщення, тому на серверах, доступних лише через VPN або внутрішню мережу, сповіщення не зможуть показувати вміст повідомлень. Якщо значення `full` вибрано свідомо, заглушіть цей результат перевірки."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16260,15 +15996,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "Перевірка з'єднання із сервером push-сповіщень завершилася помилкою: {{.error}}. Користувачі мобільних пристроїв можуть не отримувати push-сповіщень."
+    "translation": "Перевірка з'єднання із сервером push-сповіщень завершилася помилкою: `{{.error}}`. Користувачі мобільних пристроїв можуть не отримувати push-сповіщень."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "Перевірка з'єднання із сервером push-сповіщень завершилася помилкою на вузлах {{.nodes}}, тоді як інші вузли мають до нього доступ. Push-сповіщення, надіслані цими вузлами, можуть не доставлятися. Перевірте налаштування мережі, брандмауера, проксі та DNS на цих вузлах. Помилка: {{.error}}"
+    "translation": "Перевірка з'єднання із сервером push-сповіщень завершилася помилкою на вузлах {{.nodes}}, тоді як інші вузли мають до нього доступ. Push-сповіщення, надіслані цими вузлами, можуть не доставлятися. Перевірте налаштування мережі, брандмауера, проксі та DNS на цих вузлах. Помилка: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "Перевірте PushNotificationServer, сертифікати TLS і стан push-проксі. Переконайтеся, що кожен вузол застосунку Mattermost може підключитися до налаштованого хоста через HTTPS, а потім перевірте його кінцеву точку /version."
+    "translation": "Перевірте `PushNotificationServer`, сертифікати TLS і стан push-проксі. Переконайтеся, що кожен вузол застосунку Mattermost може підключитися до налаштованого хоста через HTTPS, а потім перевірте його кінцеву точку `/version`."
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16276,11 +16012,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com — це тестовий push-проксі Mattermost. Він не має SLA, має обмежену пропускну здатність і не призначений для робочого використання. Ваша ліцензія включає службу Mattermost Hosted Push Notification Service: установіть для PushNotificationServer значення https://global.push.mattermost.com."
+    "translation": "`push-test.mattermost.com` — це тестовий push-проксі Mattermost. Він не має SLA, має обмежену пропускну здатність і не призначений для робочого використання. Ваша ліцензія включає службу Mattermost Hosted Push Notification Service: установіть для `PushNotificationServer` значення `https://global.push.mattermost.com`."
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "RateLimitSettings.Enable має значення false, а кількість зареєстрованих користувачів становить {{.users}}. Обмеження швидкості захищає сервер від потоків запитів і зловмисних або несправних клієнтів; за такої кількості користувачів, а також вебхуків та інтеграцій ботів, один неправильно налаштований клієнт може перевантажити API. За документацією Mattermost вбудований обмежувач швидкості призначений для менших розгортань (до кількох сотень користувачів), тож у більшому масштабі обмеження запитів часто краще виконувати на балансувальнику навантаження або API-шлюзі."
+    "translation": "`RateLimitSettings.Enable` має значення `false`, а кількість зареєстрованих користувачів становить {{.users}}. Обмеження швидкості захищає сервер від потоків запитів і зловмисних або несправних клієнтів; за такої кількості користувачів, а також вебхуків та інтеграцій ботів, один неправильно налаштований клієнт може перевантажити API. За документацією Mattermost вбудований обмежувач швидкості призначений для менших розгортань (до кількох сотень користувачів), тож у більшому масштабі обмеження запитів часто краще виконувати на балансувальнику навантаження або API-шлюзі."
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16292,11 +16028,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize має значення {{.size}}, а кількість зареєстрованих користувачів становить {{.users}}. Обмежувач швидкості відстежує щонайбільше стільки клієнтів; коли сховище заповнене, він вилучає клієнта, якого бачив найдавніше, і квота запитів цього клієнта починається заново, тож мале сховище послаблює обмеження швидкості."
+    "translation": "`RateLimitSettings.MemoryStoreSize` має значення {{.size}}, а кількість зареєстрованих користувачів становить {{.users}}. Обмежувач швидкості відстежує щонайбільше стільки клієнтів; коли сховище заповнене, він вилучає клієнта, якого бачив найдавніше, і квота запитів цього клієнта починається заново, тож мале сховище послаблює обмеження швидкості."
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "Збільште RateLimitSettings.MemoryStoreSize щонайменше до кількості зареєстрованих користувачів."
+    "translation": "Збільште `RateLimitSettings.MemoryStoreSize` щонайменше до кількості зареєстрованих користувачів."
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16304,11 +16040,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds має значення {{.value}}. Завдання зберігання даних робить таку паузу між пакетами видалення, щоб база даних встигала обслуговувати робочий трафік. Якщо пауза менша за 100 мс, масове видалення може сповільнювати базу даних для всіх."
+    "translation": "`TimeBetweenBatchesMilliseconds` має значення {{.value}}. Завдання зберігання даних робить таку паузу між пакетами видалення, щоб база даних встигала обслуговувати робочий трафік. Якщо пауза менша за 100 мс, масове видалення може сповільнювати базу даних для всіх."
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "Збільште DataRetentionSettings.TimeBetweenBatchesMilliseconds у конфігурації щонайменше до 100 (типове значення)."
+    "translation": "Збільште `DataRetentionSettings.TimeBetweenBatchesMilliseconds` у конфігурації щонайменше до `100` (типове значення)."
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16320,7 +16056,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "Якщо ваш IdP підтримує шифрування тверджень, увімкніть SamlSettings.Encrypt і налаштуйте закритий ключ і відкритий сертифікат постачальника послуг."
+    "translation": "Якщо ваш IdP підтримує шифрування тверджень, увімкніть `SamlSettings.Encrypt` і налаштуйте закритий ключ і відкритий сертифікат постачальника послуг."
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16328,11 +16064,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "Mattermost ідентифікує облікові записи SAML за електронною адресою, оскільки IdAttribute порожній або містить назву атрибута електронної пошти. Коли електронна адреса користувача змінюється в IdP, зв'язок із його наявним обліковим записом розривається."
+    "translation": "Mattermost ідентифікує облікові записи SAML за електронною адресою, оскільки `IdAttribute` порожній або містить назву атрибута електронної пошти. Коли електронна адреса користувача змінюється в IdP, зв'язок із його наявним обліковим записом розривається."
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "Налаштуйте IdP так, щоб він надсилав стабільний ідентифікатор (наприклад, objectGUID або незмінний ID), а потім установіть для SamlSettings.IdAttribute назву цього атрибута. Наявні облікові записи перейдуть на новий ідентифікатор самостійно: під час наступного входу кожного користувача Mattermost знайде обліковий запис за електронною адресою й збереже новий ID."
+    "translation": "Налаштуйте IdP так, щоб він надсилав стабільний ідентифікатор (наприклад, `objectGUID` або незмінний ID), а потім установіть для `SamlSettings.IdAttribute` назву цього атрибута. Наявні облікові записи перейдуть на новий ідентифікатор самостійно: під час наступного входу кожного користувача Mattermost знайде обліковий запис за електронною адресою й збереже новий ID."
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16340,11 +16076,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute має значення {{.attribute}}. Імена користувачів, uid і основні імена користувачів (UPN) часто повторно призначаються іншим працівникам, і тоді друга людина успадковує обліковий запис Mattermost першої."
+    "translation": "`IdAttribute` має значення `{{.attribute}}`. Імена користувачів, uid і основні імена користувачів (UPN) часто повторно призначаються іншим працівникам, і тоді друга людина успадковує обліковий запис Mattermost першої."
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Віддавайте перевагу ідентифікатору, який ніколи не призначається повторно, наприклад objectGUID (AD) або незмінному ID (Microsoft Entra ID), і перегляньте політику IdP щодо повторного використання ідентифікаторів."
+    "translation": "Віддавайте перевагу ідентифікатору, який ніколи не призначається повторно, наприклад `objectGUID` (AD) або незмінному ID (Microsoft Entra ID), і перегляньте політику IdP щодо повторного використання ідентифікаторів."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16360,7 +16096,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "Перегляньте відомості про помилку, а потім виправте сертифікат IdP (IdpCertificateFile) або URL-адресу IdP (IdpURL) у налаштуваннях SAML. Якщо термін дії сертифіката закінчився, завантажте поточний сертифікат підпису IdP."
+    "translation": "Перегляньте відомості про помилку, а потім виправте сертифікат IdP (`IdpCertificateFile`) або URL-адресу IdP (`IdpURL`) у налаштуваннях SAML. Якщо термін дії сертифіката закінчився, завантажте поточний сертифікат підпису IdP."
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16372,7 +16108,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "Коли буде зручно, узгодивши з вашим IdP, установіть для SamlSettings.SignatureAlgorithm значення RSAwithSHA256."
+    "translation": "Коли буде зручно, узгодивши з вашим IdP, установіть для `SamlSettings.SignatureAlgorithm` значення `RSAwithSHA256`."
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16384,7 +16120,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "Установіть для SamlSettings.Verify значення true і переконайтеся, що AssertionConsumerServiceURL задано. Увімкніть це, узгодивши з вашим IdP, і перевірте вхід, оскільки для перевірки потрібно, щоб сертифікат IdP було налаштовано правильно."
+    "translation": "Установіть для `SamlSettings.Verify` значення `true` і переконайтеся, що `AssertionConsumerServiceURL` задано. Увімкніть це, узгодивши з вашим IdP, і перевірте вхід, оскільки для перевірки потрібно, щоб сертифікат IdP було налаштовано правильно."
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16392,7 +16128,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "Кількість дописів у робочому просторі: {{.posts}}, а пошук виконується в базі даних. Elasticsearch рекомендовано, якщо дописів понад 2 500 000, і обов'язковий, якщо їх понад 5 000 000."
+    "translation": "Приблизна кількість дописів у робочому просторі: {{.posts}}, а пошук виконується в базі даних. Elasticsearch рекомендовано, якщо дописів понад 2 500 000, і обов’язковий, якщо їх понад 5 000 000."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16404,11 +16140,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "Кількість дописів у робочому просторі: {{.posts}}, а пошук виконується в базі даних. У такому масштабі очікуйте повільного пошуку, тайм-аутів і стрибків навантаження на CPU бази даних."
+    "translation": "Приблизна кількість дописів у робочому просторі: {{.posts}}, а пошук виконується в базі даних. У такому масштабі очікуйте повільного пошуку, тайм-аутів і стрибків навантаження на CPU бази даних."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "Розгорніть Elasticsearch або OpenSearch, виконайте повне початкове індексування, а потім увімкніть EnableIndexing, EnableSearching і EnableAutocomplete."
+    "translation": "Розгорніть Elasticsearch або OpenSearch, виконайте повне початкове індексування, а потім увімкніть `EnableIndexing`, `EnableSearching` і `EnableAutocomplete`."
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16424,7 +16160,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "Установіть для SqlSettings.DisableDatabaseSearch значення false у config.json (або MM_SQLSETTINGS_DISABLEDATABASESEARCH=false)."
+    "translation": "Установіть для `SqlSettings.DisableDatabaseSearch` значення `false` у `config.json` (або `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false`)."
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16472,7 +16208,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "Увімкніть ServiceSettings.ExtendSessionLengthWithActivity, якщо це не заборонено вашою політикою безпеки."
+    "translation": "Увімкніть `ServiceSettings.ExtendSessionLengthWithActivity`, якщо це не заборонено вашою політикою безпеки."
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16484,7 +16220,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "За типовою адресою SMTP localhost:10025 на вузлах {{.nodes}} не відповідає жоден поштовий сервер, тому листи, які надсилають ці вузли, як-от для скидання пароля та сповіщення, не доставлятимуться. Інші вузли знаходять поштовий сервер за цією адресою. Помилка: {{.error}}"
+    "translation": "За типовою адресою SMTP `localhost:10025` на вузлах {{.nodes}} не відповідає жоден поштовий сервер, тому листи, які надсилають ці вузли, як-от для скидання пароля та сповіщення, не доставлятимуться. Інші вузли знаходять поштовий сервер за цією адресою. Помилка: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16496,11 +16232,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "Перевірка з'єднання із сервером SMTP завершилася помилкою: {{.error}}"
+    "translation": "Перевірка з'єднання із сервером SMTP завершилася помилкою: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "Перевірка з'єднання із сервером SMTP завершилася помилкою на вузлах {{.nodes}}, тоді як інші вузли мають до нього доступ. Перевірте налаштування мережі, брандмауера, проксі та DNS на цих вузлах. Помилка: {{.error}}"
+    "translation": "Перевірка з'єднання із сервером SMTP завершилася помилкою на вузлах {{.nodes}}, тоді як інші вузли мають до нього доступ. Перевірте налаштування мережі, брандмауера, проксі та DNS на цих вузлах. Помилка: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16512,11 +16248,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "ServiceSettings.EnableTesting має значення true, тому режим тестування відкриває тестові команди й кінцеві точки, призначені лише для розробки."
+    "translation": "`ServiceSettings.EnableTesting` має значення `true`, тому режим тестування відкриває тестові команди й кінцеві точки, призначені лише для розробки."
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "Установіть для ServiceSettings.EnableTesting значення false, а потім перезапустіть сервер. Деякі тестові кінцеві точки видаляються лише після перезапуску."
+    "translation": "Установіть для `ServiceSettings.EnableTesting` значення `false`, а потім перезапустіть сервер. Деякі тестові кінцеві точки видаляються лише після перезапуску."
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16524,11 +16260,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "ServiceSettings.EnableInsecureOutgoingConnections має значення true, тому сервер не перевіряє TLS-сертифікати у вихідних HTTPS-з’єднаннях, як-от вихідних вебхуках, швидких командах, обміні токенами OAuth, попередньому перегляді посилань і завантаженні плагінів. Будь-хто на мережевому шляху може прочитати або змінити цей трафік, зокрема токени OAuth."
+    "translation": "`ServiceSettings.EnableInsecureOutgoingConnections` має значення `true`, тому сервер не перевіряє TLS-сертифікати у вихідних HTTPS-з’єднаннях, як-от вихідних вебхуках, швидких командах, обміні токенами OAuth, попередньому перегляді посилань і завантаженні плагінів. Будь-хто на мережевому шляху може прочитати або змінити цей трафік, зокрема токени OAuth."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "Додайте сертифікат внутрішнього центру сертифікації до системного сховища довірених сертифікатів на кожному сервері Mattermost, а потім установіть для ServiceSettings.EnableInsecureOutgoingConnections значення false."
+    "translation": "Додайте сертифікат внутрішнього центру сертифікації до системного сховища довірених сертифікатів на кожному сервері Mattermost, а потім установіть для `ServiceSettings.EnableInsecureOutgoingConnections` значення `false`."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16544,7 +16280,7 @@
   },
   {
     "id": "health.rule.version.unknown.line",
-    "translation": "Цієї версії немає в таблиці випусків цієї збірки. Щоб оцінити пакет підтримки з новішого сервера, використовуйте новіший mmctl."
+    "translation": "Цієї версії немає в таблиці випусків цієї збірки. Щоб оцінити пакет підтримки з новішого сервера, використовуйте новіший `mmctl`."
   },
   {
     "id": "health.rule.version.unknown.version",
@@ -16552,7 +16288,7 @@
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "Запущено {{.version}}. Останній випуск — {{.latest}}, на два або більше випусків новіший."
+    "translation": "Запущено `{{.version}}`. Останній випуск — `{{.latest}}`, на два або більше випусків новіший."
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16564,7 +16300,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "Запущено {{.version}}. Останній випуск — {{.latest}}."
+    "translation": "Запущено `{{.version}}`. Останній випуск — `{{.latest}}`."
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16576,23 +16312,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "Запущено Mattermost {{.version}}. Підтримку цієї лінійки випусків завершено {{.eol_date}}. Для цієї лінійки випусків більше не випускаються виправлення безпеки."
+    "translation": "Запущено Mattermost `{{.version}}`. Підтримку цієї лінійки випусків завершено {{.eol_date}}. Для цієї лінійки випусків більше не випускаються виправлення безпеки."
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "Запущено Mattermost {{.version}} — старішу лінійку випусків, яка більше не підтримується. Для цієї лінійки випусків більше не випускаються виправлення безпеки."
+    "translation": "Запущено Mattermost `{{.version}}` — старішу лінійку випусків, яка більше не підтримується. Для цієї лінійки випусків більше не випускаються виправлення безпеки."
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "Запущено Mattermost {{.version}} — старішу лінійку випусків, яка більше не підтримується. Для цієї лінійки випусків більше не випускаються виправлення безпеки. Найновіший підтримуваний випуск із розширеною підтримкою — {{.target}}."
+    "translation": "Запущено Mattermost `{{.version}}` — старішу лінійку випусків, яка більше не підтримується. Для цієї лінійки випусків більше не випускаються виправлення безпеки. Найновіший підтримуваний випуск із розширеною підтримкою — `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "Запущено Mattermost {{.version}}. Підтримку цієї лінійки випусків завершено {{.eol_date}}. Для цієї лінійки випусків більше не випускаються виправлення безпеки. Оновіться до останнього випуску."
+    "translation": "Запущено Mattermost `{{.version}}`. Підтримку цієї лінійки випусків завершено {{.eol_date}}. Для цієї лінійки випусків більше не випускаються виправлення безпеки. Оновіться до останнього випуску."
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "Запущено Mattermost {{.version}}. Підтримку цієї лінійки випусків завершено {{.eol_date}}. Для цієї лінійки випусків більше не випускаються виправлення безпеки. Найновіший підтримуваний випуск із розширеною підтримкою — {{.target}}."
+    "translation": "Запущено Mattermost `{{.version}}`. Підтримку цієї лінійки випусків завершено {{.eol_date}}. Для цієї лінійки випусків більше не випускаються виправлення безпеки. Найновіший підтримуваний випуск із розширеною підтримкою — `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16604,7 +16340,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "Запущено {{.version}} у випуску із розширеною підтримкою {{.esr}}. Заплануйте оновлення до {{.eol_date}}, щоб і далі отримувати виправлення безпеки."
+    "translation": "Запущено `{{.version}}` у випуску із розширеною підтримкою `{{.esr}}`. Заплануйте оновлення до {{.eol_date}}, щоб і далі отримувати виправлення безпеки."
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16701,5 +16437,266 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Недійсний автор файлу."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "Цю опцію застосовано до каналів, і її не можна видалити."
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Не вдалося надіслати тестовий лист: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "Термін дії персонального токена доступу «{{.Description}}» для облікового запису бота @{{.BotUsername}} спливе через {{.Days}} день або менше. Відкрийте **Інтеграції > Облікові записи ботів**, щоб згенерувати його повторно, перш ніж він перестане працювати.",
+      "few": "Термін дії персонального токена доступу «{{.Description}}» для облікового запису бота @{{.BotUsername}} спливе через {{.Days}} дні або менше. Відкрийте **Інтеграції > Облікові записи ботів**, щоб згенерувати його повторно, перш ніж він перестане працювати.",
+      "many": "Термін дії персонального токена доступу «{{.Description}}» для облікового запису бота @{{.BotUsername}} спливе через {{.Days}} днів або менше. Відкрийте **Інтеграції > Облікові записи ботів**, щоб згенерувати його повторно, перш ніж він перестане працювати.",
+      "other": "Термін дії персонального токена доступу «{{.Description}}» для облікового запису бота @{{.BotUsername}} спливе через {{.Days}} дня або менше. Відкрийте **Інтеграції > Облікові записи ботів**, щоб згенерувати його повторно, перш ніж він перестане працювати."
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "Термін дії вашого персонального токена доступу «{{.Description}}» спливе через {{.Days}} день або менше. Відкрийте **Профіль > Безпека**, щоб повторно згенерувати його, перш ніж він перестане працювати.",
+      "few": "Термін дії вашого персонального токена доступу «{{.Description}}» спливе через {{.Days}} дні або менше. Відкрийте **Профіль > Безпека**, щоб повторно згенерувати його, перш ніж він перестане працювати.",
+      "many": "Термін дії вашого персонального токена доступу «{{.Description}}» спливе через {{.Days}} днів або менше. Відкрийте **Профіль > Безпека**, щоб повторно згенерувати його, перш ніж він перестане працювати.",
+      "other": "Термін дії вашого персонального токена доступу «{{.Description}}» спливе через {{.Days}} дня або менше. Відкрийте **Профіль > Безпека**, щоб повторно згенерувати його, перш ніж він перестане працювати."
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "Курсор має вказувати опцію, після якої продовжується сторінка, і за її ідентифікатором, і за часом її створення."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "Поле {{.FieldId}} видалено."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "Поле містило б {{.Count}} опцію, а жодне поле не може містити більше {{.Max}}.",
+      "few": "Поле містило б {{.Count}} опції, а жодне поле не може містити більше {{.Max}}.",
+      "many": "Поле містило б {{.Count}} опцій, а жодне поле не може містити більше {{.Max}}.",
+      "other": "Поле містило б {{.Count}} опції, а жодне поле не може містити більше {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Не вдалося визначити, які опції поля властивості використовуються."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "Опція з індексом {{.Index}} вказує опцію «{{.OptionId}}», яка вже є в списку."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "Опція з індексом {{.Index}} вказує опцію «{{.OptionId}}», під якою досі розташована опція «{{.ChildId}}»; вилучіть і її або спершу перемістіть."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "Опція з індексом {{.Index}} містить ідентифікатор «{{.OptionId}}», але ідентифікатор опції призначається під час її створення."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "Опція з індексом {{.Index}} вказує опцію «{{.OptionId}}», яку поле {{.FieldId}} успадковує від поля {{.SourceFieldId}}; змініть її там."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "Опція з індексом {{.Index}} вказує опцію «{{.OptionId}}», яку поле {{.FieldId}} успадковує від поля {{.SourceFieldId}}; видаліть її там."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "Опція з індексом {{.Index}} має назву «{{.Name}}», яка вже є в полі {{.FieldId}}."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "Опція з індексом {{.Index}} не вказує жодної опції."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "Елемент з індексом {{.Index}} не є опцією."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "Опція з індексом {{.Index}} вказує опцію «{{.OptionId}}», якої немає в полі {{.FieldId}}."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "Опцію «{{.Name}}» з індексом {{.Index}} розміщено під «{{.ParentName}}», яку поле {{.FieldId}} успадковує від поля {{.SourceFieldId}}; опцію можна розмістити лише під однією з опцій її власного поля."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "Опцію «{{.Name}}» з індексом {{.Index}} розміщено під «{{.ParentName}}», але в полі {{.FieldId}} немає опції з такою назвою."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "Опцію «{{.Name}}» з індексом {{.Index}} розміщено під нею самою."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "Опція з індексом {{.Index}} має батьківські значення, але опції поля типу {{.Type}} не утворюють ієрархії."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "Опція з індексом {{.Index}} перейменовує опцію «{{.OptionId}}» на «{{.Name}}», яка вже є в полі {{.FieldId}}."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "Список опцій не містить опції «{{.OptionId}}», під якою досі розташована опція «{{.ChildId}}»; не включайте і її або спершу перемістіть."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "Поле, зв’язане з полем {{.SourceFieldId}}, бере список опцій із цього поля, тому його не можна створити з власним списком."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "Поле {{.FieldId}} використовує ієрархію опцій шаблону, з яким воно зв’язане, і не може мати власних опцій; змініть їх у полі {{.SourceFieldId}}."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "Поле, зв’язане з шаблоном {{.SourceFieldId}}, бере список опцій із цього шаблону, тому його не можна створити з власним списком."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "Поле {{.FieldId}} уже має локальну опцію з назвою «{{.Name}}», а воно також використовує опції цього поля, тож ця назва вказувала б там на дві опції."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "Запит не вказує жодної опції."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "Поле {{.FieldId}} створено до появи окремо адресованих опцій; його список опцій є частиною поля."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "Опції поля можна змінювати лише через поле, прочитане зі сховища."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "Розмір сторінки опцій має бути додатним числом."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "Запитано {{.Count}} опцію, але сторінка не може містити більше {{.Max}}.",
+      "few": "Запитано {{.Count}} опції, але сторінка не може містити більше {{.Max}}.",
+      "many": "Запитано {{.Count}} опцій, але сторінка не може містити більше {{.Max}}.",
+      "other": "Запитано {{.Count}} опції, але сторінка не може містити більше {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "Опції рангового поля мають порядок, який задається лише записом їх як списку опцій поля."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "Запит вказує {{.Count}} опцію, а за один виклик можна вказати не більше {{.Max}}.",
+      "few": "Запит вказує {{.Count}} опції, а за один виклик можна вказати не більше {{.Max}}.",
+      "many": "Запит вказує {{.Count}} опцій, а за один виклик можна вказати не більше {{.Max}}.",
+      "other": "Запит вказує {{.Count}} опції, а за один виклик можна вказати не більше {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "Поле типу {{.Type}} не має опцій."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "Творці каналів не можуть задати цей атрибут, тому його не можна зробити обов’язковим."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Неможливо оновити: обов’язковий атрибут каналу «{{.DependentName}}» зв’язаний із цим атрибутом, і творці каналів не змогли б задати його за такого маскування. Спочатку зробіть його необов’язковим."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "Сервер спробував зібрати діагностичні дані, потрібні для цієї перевірки, але не зміг. Помилка в подробицях пояснює причину, наприклад відсутній дозвіл або недоступний для читання шлях. Перевірте журнали сервера за той час. Якщо помилка не вказує на причину на цьому сервері, повідомте про неї, додавши журнали."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "Ці вузли працюють з конфігурацією, відмінною від конфігурації більшості вузлів кластера: {{.nodes}}. Відмінні налаштування ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Вузли працюють на різних збірках; розбіжність конфігурації буде перевірено, коли всі вузли збігатимуться."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "Вузли розподілено між конфігураціями, і жодна з них не переважає, тому незрозуміло, які вузли відрізняються. Вузли з однаковою конфігурацією згруповано: {{.groups}}. Відмінні налаштування ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}` працює з конфігурацією, що відрізняється від найпоширенішої (її мають вузлів: {{.majority}}). Відмінні налаштування ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Порівняйте наведені налаштування в `config.json` і перевизначення через змінні середовища `MM_*` на зазначених вузлах, узгодьте їх, а потім перезавантажте конфігурацію на кожному вузлі. Секретні значення, як-от паролі, не порівнюються, а налаштування, які вузли навмисно задають по-різному, як-от `JobSettings.RunJobs` і `ClusterSettings.AdvertiseAddress`, ігноруються."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Вузли кластера працюють з різними конфігураціями"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` має значення true, але `ClusterSettings.ClusterName` порожній, тому сервер не запускає режим високої доступності, і кожен вузол працює окремо."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Установіть для `ClusterSettings.ClusterName` однакове значення на кожному вузлі застосунку, а потім перезапустіть вузли."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "Високу доступність увімкнено, але ClusterSettings.ClusterName порожній"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` має значення true, але поточна ліцензія не включає високу доступність, тому сервер не запускає її, і кожен вузол працює окремо."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Установіть для `ClusterSettings.Enable` значення `false`, наприклад командою `mmctl config set ClusterSettings.Enable false`, і запускайте Mattermost на одному вузлі застосунку. За цієї ліцензії системна консоль не показує сторінку «Висока доступність». Щоб натомість використовувати високу доступність, перейдіть на ліцензію, яка її включає."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "Високу доступність увімкнено, але ліцензія її не включає"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` увімкнено, але сервер не знайшов у кластері пошуку жодного з плагінів аналізу CJK (`analysis-nori`, `analysis-kuromoji`, `analysis-smartcn`), тому створив шаблон індексу дописів без аналізаторів CJK. Пошук корейською, японською та китайською працює не краще, ніж із вимкненим параметром. Так само це виглядає, коли сервер не зміг прочитати список плагінів."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "Список плагінів не зібрано, оскільки серверу не вдалося прочитати версію кластера пошуку."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Установіть принаймні один із плагінів `analysis-nori`, `analysis-kuromoji` або `analysis-smartcn` на кожен вузол пошуку й перезапустіть ці вузли. Якщо плагіни вже встановлено, перевірте, що користувач пошуку Mattermost може отримати список плагінів (`GET _cat/plugins`). Потім перезапустіть кожен сервер Mattermost, щоб кожен із них перезавантажив список плагінів і записав шаблон індексу дописів з аналізаторами CJK, і перебудуйте індекс дописів, щоб наявні індекси отримали підполя CJK. Або ж вимкніть `EnableCJKAnalyzers`."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "Аналізатори CJK увімкнено без плагіна аналізу CJK"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Процес сервера Mattermost працює від імені root, як і плагіни, які він запускає. Вразливість у сервері або в будь-якому плагіні дасть зловмиснику повний контроль над хостом."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Запускайте службу Mattermost від імені окремого користувача без прав root, якому належить каталог Mattermost, наприклад за допомогою `User=mattermost` у systemd-юніті. Якщо root був потрібен лише для прив’язки до порту `80` або `443`, додайте `AmbientCapabilities=CAP_NET_BIND_SERVICE` до systemd-юніта або виконайте `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, або розмістіть перед Mattermost зворотний проксі, а сам Mattermost прив’яжіть до високого порту, наприклад `8065`. Офіційний образ Docker працює від імені користувача з ID 2000, тож root у контейнері означає, що користувача було перевизначено. Якщо використовується Docker без прав root (rootless) або простори імен користувачів, root у контейнері є непривілейованим користувачем на хості, і ви можете заглушити цей результат перевірки."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Сервер працює від імені root"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "Відображуване ім’я має містити не більше {{.MaxLength}} символів."
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "Налаштування DefaultMessageEditor повинно мати значення markdown або rich_text."
   }
 ]

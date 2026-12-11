@@ -11,22 +11,31 @@
 // default where HEAD leaves --upstream. The working tree is compared with the
 // base, so uncommitted changes count.
 //
-// Every branch: each translation it adds or changes passes the rules a
-// translation run's answers do (lib/rules.mjs), as errors; what a run would
-// have to acknowledge is printed as a warning. Each key it adds to either
-// en.json has a description, which every translator of it reads. The catalogs
-// as they stand are not checked here, so a branch is answerable only for what
-// it changes.
+// Every branch: each key it adds to either en.json has a description, which
+// every translator of it reads.
 //
-// A branch that moves i18n/baseline.json is a translation run, since only
-// finalize.mjs moves it, and is held to what plan_translations.mjs would have
-// given it from the base:
+// Only a translations/* branch changes a non-English catalog or
+// i18n/baseline.json (lib/translation_run.mjs says how that is decided). Any
+// other branch that does fails, even to remove keys en.json dropped or to fix
+// a translation its English change broke: the next run does both, and an edit
+// here conflicts with it.
+//
+// A translations/* branch: each translation it adds or changes passes the
+// rules a translation run's answers do (lib/rules.mjs), as errors; what a run
+// would have to acknowledge is printed as a warning. The catalogs as they
+// stand are not checked here, so a branch is answerable only for what it
+// changes.
+//
+// A translations/* branch that moves i18n/baseline.json is a translation run,
+// since only finalize.mjs moves it, and is held to what plan_translations.mjs
+// would have given it from the base:
 //
 //   - it changes only catalogs, baseline.json and the glossary; in en.json,
 //     only descriptions that were empty; in the glossary, only new terms
 //   - it removes only keys en.json no longer has, adds only worklist keys and
-//     carried renames, with the carried translation, and changes only worklist
-//     keys, repairs among them
+//     carried renames, and changes only worklist keys, repairs among them; a
+//     carried rename holds the old key's translation as it is, or one held to
+//     the rules for new work
 //   - each baseline entry it moves, it moves to the base, and only once every
 //     worklist key for that surface and locale has a translation
 import {parseArgs} from 'util';
@@ -36,6 +45,8 @@ import {readGlossary, readStyle} from './lib/glossary.mjs';
 import {computePlan} from './lib/plan.mjs';
 import {changedFiles, commitTree, commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
 import {checkTranslation} from './lib/rules.mjs';
+import {isTranslationRun, TRANSLATION_BRANCH_PREFIX} from './lib/translation_run.mjs';
+import {Labels} from './lib/ui_paths.mjs';
 
 const usage = 'usage: node i18n/scripts/check_changes.mjs [--upstream <ref> | --base <rev>]';
 let options;
@@ -47,6 +58,13 @@ try {
 }
 
 const root = process.cwd();
+let translationRun;
+try {
+    translationRun = isTranslationRun(root);
+} catch (e) {
+    console.error(e.message);
+    process.exit(2);
+}
 const base = options.values.base ? revParse(root, options.values.base) : mergeBase(root, 'HEAD', options.values.upstream);
 if (!base) {
     console.error(options.values.base ?
@@ -86,8 +104,9 @@ for (const surface of Object.keys(SURFACES)) {
     }
 }
 
-// A base with no baseline is before the pipeline existed: nothing to hold a run to.
-const baselineMoved = then.read(BASELINE) !== null && head.read(BASELINE) !== then.read(BASELINE);
+// A base with no baseline is before the pipeline existed: nothing to hold a run
+// to. Outside a translation run, moving it is an error of its own, above.
+const baselineMoved = translationRun && then.read(BASELINE) !== null && head.read(BASELINE) !== then.read(BASELINE);
 
 // What a run was given to do: the plan from the base, as the run made it.
 let plan = null;
@@ -100,23 +119,40 @@ if (baselineMoved) {
     }
 }
 
-// Every branch: what it writes is held to the rules for new work. A run
+// Outside a translation run: no change to a non-English catalog or the baseline.
+const isLocaleCatalog = (file) => Object.values(SURFACES).some(({dir}) => {
+    const name = file.slice(dir.length + 1);
+    return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && name !== SOURCE;
+});
+if (!translationRun) {
+    for (const file of changedFiles(root, base).filter((f) => isLocaleCatalog(f) || f === BASELINE)) {
+        errors.push(`${file}: changed outside a translation run. Only a ${TRANSLATION_BRANCH_PREFIX}* branch changes a non-English catalog or ${BASELINE}, even to remove keys en.json dropped or to fix a translation the English change broke; revert it, and the next translation run does both`);
+    }
+}
+
+// A translation run: what it writes is held to the rules for new work. A run
 // is judged by the glossary it started from, so a term it adds cannot exempt
-// its own translations. A rename a run carries is not new work: it is the
-// catalog's own translation under a new key, checked as the old key was.
+// its own translations. The UI paths it writes are checked against the labels
+// as the branch leaves them, so one that corrects a label and the paths that
+// name it together passes. A rename that carries the base's translation as it
+// is is not new work: it is the catalog's own translation under a new key,
+// checked as the old key was. One that carries any other translation, such as
+// one an earlier run on the branch repaired before the target renamed its key,
+// is new work.
 const guidance = baselineMoved ? then : head;
-for (const surface of Object.keys(SURFACES)) {
+for (const surface of translationRun ? Object.keys(SURFACES) : []) {
     const en = readSource(head, surface);
     for (const [locale, {added, changed, after}] of Object.entries(changes[surface])) {
         const glossary = readGlossary(guidance, locale);
         const style = readStyle(guidance, locale);
         const carry = plan?.surfaces[surface].locales[locale]?.carry || {};
+        const labels = new Labels(head, locale);
         for (const k of [...added, ...changed]) {
             const value = after.get(k);
             if (!en.has(k) || isBlank(value) || (carry[k] && same(value, changes[surface][locale].before.get(carry[k])))) {
                 continue;
             }
-            for (const f of checkTranslation({item: en.get(k), value, locale, surface, glossary, style})) {
+            for (const f of checkTranslation({item: en.get(k), value, locale, surface, glossary, style, labels})) {
                 (f.severity === 'error' ? errors : warnings).push(`${catalogPath(surface, locale)}: ${k}: ${f.message}`);
             }
         }
@@ -231,7 +267,7 @@ function checkRun() {
                 continue;
             }
             if (to !== base && isAncestor(root, to, base)) {
-                fail(`${BASELINE}: ${surface}/${locale} moved to ${to}, but a run moves it to its base, ${base}. If its target branch has moved on since the run planned, rebuild the branch from the target and finalize again; the translate-i18n skill's "Refreshing a run" says how`);
+                fail(`${BASELINE}: ${surface}/${locale} moved to ${to}, but a run moves it to its base, ${base}. If its target branch has moved on since the run planned, run the translate-i18n skill again on the merged branch to translate what the target added; its "Refreshing a run" says how`);
                 continue;
             }
             if (to !== base) {
@@ -247,7 +283,7 @@ function checkRun() {
     }
 
     for (const [surface, byLocale] of Object.entries(changes)) {
-        for (const [locale, {added, changed, removed, before, after}] of Object.entries(byLocale)) {
+        for (const [locale, {added, changed, removed, after}] of Object.entries(byLocale)) {
             const l = plan.surfaces[surface].locales[locale];
             const where = catalogPath(surface, locale);
             if (!l) {
@@ -267,8 +303,8 @@ function checkRun() {
             }
             for (const k of [...added, ...changed]) {
                 if (l.carry[k]) {
-                    if (!same(after.get(k), before.get(l.carry[k]))) {
-                        fail(`${where}: ${k} is a rename of ${l.carry[k]}, whose translation it carries as it is`);
+                    if (isBlank(after.get(k))) {
+                        fail(`${where}: ${k} is a rename of ${l.carry[k]}, but has no translation`);
                     }
                 } else if (!l.items[k]) {
                     fail(`${where}: ${k} changed, but it is not in this locale's worklist`);
@@ -285,5 +321,9 @@ for (const e of errors) {
     console.error(`error: ${e}`);
 }
 const touched = Object.values(changes).flatMap((byLocale) => Object.values(byLocale)).reduce((n, c) => n + c.added.length + c.changed.length + c.removed.length, 0);
-console.log(`\n${touched} catalog entries changed since ${base}${baselineMoved ? ', checked as a translation run' : ''}: ${errors.length} error(s), ${warnings.length} warning(s)`);
+let mode = baselineMoved ? ', checked as a translation run' : '';
+if (!translationRun) {
+    mode = ', outside a translation run, so only en.json is checked';
+}
+console.log(`\n${touched} catalog entries changed since ${base}${mode}: ${errors.length} error(s), ${warnings.length} warning(s)`);
 process.exit(errors.length ? 1 : 0);
