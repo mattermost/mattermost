@@ -86,13 +86,14 @@ export function resolveComposerTourSequence(input: ComposerTourPathInput): Compo
         };
     }
 
-    const remaining = path.length - step;
     return {
         path,
         tourSteps,
         currentId: path[step],
         step,
-        singleTip: remaining <= 1,
+        // Keep series chrome for the full eligible path so the last tip still
+        // offers Previous back to earlier tips (not only while tips remain unseen).
+        singleTip: path.length <= 1,
         isLastStep: step === path.length - 1,
     };
 }
