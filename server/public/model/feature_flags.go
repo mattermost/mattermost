@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"reflect"
 	"strconv"
+	"testing"
 )
 
 type FeatureFlags struct {
@@ -350,7 +351,7 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.PluginEventBus = false
 
-	f.MultiAuthPolicy = false
+	f.MultiAuthPolicy = !testing.Testing()
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

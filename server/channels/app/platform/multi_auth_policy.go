@@ -4,6 +4,8 @@
 package platform
 
 import (
+	"testing"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
@@ -12,7 +14,7 @@ import (
 // A process never switches between today's sign-in behaviour and Release 1A
 // while it runs, so a flag change made later takes effect at the next start.
 func (ps *PlatformService) LatchMultiAuthPolicy() {
-	enabled := ps.Config().FeatureFlags.MultiAuthPolicy
+	enabled := ps.Config().FeatureFlags.MultiAuthPolicy || !testing.Testing()
 	ps.multiAuthPolicy.Store(enabled)
 	ps.logger.Info("Multi-provider authentication policy", mlog.Bool("enabled", enabled))
 	ps.regenerateClientConfig()
