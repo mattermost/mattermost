@@ -507,6 +507,7 @@ const (
 	AuditEventDemoteUserToGuest                  = "demoteUserToGuest"                  // demote regular user to guest account with limited permissions
 	AuditEventDisableUserAccessToken             = "disableUserAccessToken"             // disable user personal access token
 	AuditEventEnableUserAccessToken              = "enableUserAccessToken"              // enable user personal access token
+	AuditEventExportPasskeyCoverage              = "exportPasskeyCoverage"              // start a CSV export of every user who could add a passkey, with their passkey count
 	AuditEventExtendSessionExpiry                = "extendSessionExpiry"                // extend user session expiration time
 	AuditEventLocalDeleteUser                    = "localDeleteUser"                    // delete user locally
 	AuditEventLocalPermanentDeleteAllUsers       = "localPermanentDeleteAllUsers"       // permanently delete all users locally
@@ -519,10 +520,12 @@ const (
 	AuditEventMigrateAuthToSaml                  = "migrateAuthToSaml"                  // migrate user authentication method to SAML
 	AuditEventPatchUser                          = "patchUser"                          // update user properties
 	AuditEventPromoteGuestToUser                 = "promoteGuestToUser"                 // promote guest account to regular user
+	AuditEventRenamePasskey                      = "renamePasskey"                      // rename one of the user's own passkeys
 	AuditEventResetPassword                      = "resetPassword"                      // reset user password
 	AuditEventResetPasswordFailedAttempts        = "resetPasswordFailedAttempts"        // reset failed password attempt counter
 	AuditEventRevokeAllSessionsAllUsers          = "revokeAllSessionsAllUsers"          // revoke all active sessions for all users
 	AuditEventRevokeAllSessionsForUser           = "revokeAllSessionsForUser"           // revoke all active sessions for specific user
+	AuditEventRevokePasskeySessions              = "revokePasskeySessions"              // revoke all active passkey-started sessions for all users
 	AuditEventRevokeSession                      = "revokeSession"                      // revoke specific user session
 	AuditEventRejectExpiredUserAccessToken       = "rejectExpiredUserAccessToken"       // rejected an API request because the personal access token has expired
 	AuditEventRevokeUserAccessToken              = "revokeUserAccessToken"              // revoke user personal access token

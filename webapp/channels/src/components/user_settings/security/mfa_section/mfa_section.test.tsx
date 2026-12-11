@@ -40,6 +40,31 @@ describe('MfaSection', () => {
                 expect(screen.getByText('An error has occurred')).toBeInTheDocument();
             });
         });
+
+        describe('in a session that started with a passkey', () => {
+            beforeEach(() => {
+                document.cookie = 'MMLOGINMETHOD=passkey';
+            });
+
+            afterEach(() => {
+                document.cookie = 'MMLOGINMETHOD=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+            });
+
+            test.each([true, false])('shows a hint instead of the MFA controls when mfaActive is %s', (mfaActive) => {
+                renderWithContext(
+                    <MfaSection
+                        {...baseProps}
+                        mfaActive={mfaActive}
+                    />,
+                );
+
+                expect(screen.getByText('You logged in with a passkey. To change multi-factor authentication, log out and log in with your password.')).toBeInTheDocument();
+                expect(screen.queryByText('Add MFA to Account')).not.toBeInTheDocument();
+                expect(screen.queryByText('Remove MFA from Account')).not.toBeInTheDocument();
+                expect(screen.queryByText('Reset MFA on Account')).not.toBeInTheDocument();
+                expect(screen.queryByText(/^(Adding|Removing) multi-factor authentication/)).not.toBeInTheDocument();
+            });
+        });
     });
 
     describe('setupMfa', () => {

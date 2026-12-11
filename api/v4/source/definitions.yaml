@@ -3166,6 +3166,43 @@ components:
         is_active:
           type: boolean
           description: Indicates whether the token is active
+    Passkey:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the passkey
+        user_id:
+          type: string
+          description: The user the passkey belongs to
+        name:
+          type: string
+          description: The name of the passkey
+        create_at:
+          type: integer
+          format: int64
+          description: The time the passkey was registered, in milliseconds since the Unix epoch
+        last_used_at:
+          type: integer
+          format: int64
+          description: The time the passkey was last used to log in or to confirm it as an existing passkey, in milliseconds since the Unix epoch. 0 if it has never been used.
+        credential_id:
+          type: string
+          description: The WebAuthn credential ID, base64url without padding. Browsers use it to tell a passkey manager which passkeys the server still accepts.
+        user_handle:
+          type: string
+          description: The WebAuthn user handle the passkey was registered under, base64url without padding. A user's passkeys usually share one handle, but can have more than one.
+    PasskeyCoverage:
+      type: object
+      properties:
+        users:
+          type: integer
+          format: int64
+          description: Users who could add a passkey (active, not bots, not remote users; guests included)
+        users_without_passkey:
+          type: integer
+          format: int64
+          description: How many of those users have no passkey
     GlobalDataRetentionPolicy:
       type: object
       properties:

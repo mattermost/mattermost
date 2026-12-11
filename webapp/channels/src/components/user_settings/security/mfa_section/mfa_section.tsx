@@ -12,6 +12,7 @@ import SettingItemMin from 'components/setting_item_min';
 import type SettingItemMinComponent from 'components/setting_item_min';
 
 import {getHistory} from 'utils/browser_history';
+import {isPasskeySession} from 'utils/route';
 
 const SECTION_MFA = 'mfa';
 
@@ -111,6 +112,19 @@ export default class MfaSection extends React.PureComponent<Props, State> {
     };
 
     private renderContent = () => {
+        // The server refuses a passkey session's changes to its own MFA, so offer none.
+        if (isPasskeySession()) {
+            return (
+                <div className='setting-list__hint pb-3'>
+                    <FormattedMessage
+                        id='user.settings.mfa.passkeySessionHint'
+                        defaultMessage='You logged in with a passkey. To change multi-factor authentication, log out and log in with your password.'
+                        description='Shown in Profile > Security in place of the add, remove or reset multi-factor authentication button when the current session started with a passkey, which cannot change multi-factor authentication.'
+                    />
+                </div>
+            );
+        }
+
         let content;
 
         if (this.props.mfaActive) {
@@ -212,7 +226,7 @@ export default class MfaSection extends React.PureComponent<Props, State> {
             <SettingItemMax
                 title={title}
                 inputs={this.renderContent()}
-                extraInfo={this.renderHelpText()}
+                extraInfo={isPasskeySession() ? undefined : this.renderHelpText()}
                 serverError={this.state.serverError}
                 updateSection={this.props.updateSection}
             />

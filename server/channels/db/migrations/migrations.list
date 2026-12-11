@@ -487,3 +487,7 @@ channels/db/migrations/postgres/000245_add_bounds_and_mutability_to_property_fie
 channels/db/migrations/postgres/000245_add_bounds_and_mutability_to_property_fields.up.sql
 channels/db/migrations/postgres/000246_omit_attributes_naming_deleted_options.down.sql
 channels/db/migrations/postgres/000246_omit_attributes_naming_deleted_options.up.sql
+channels/db/migrations/postgres/000247_create_passkeys.down.sql
+channels/db/migrations/postgres/000247_create_passkeys.up.sql
+channels/db/migrations/postgres/000248_create_passkeys_userid_index.down.sql
+channels/db/migrations/postgres/000248_create_passkeys_userid_index.up.sql

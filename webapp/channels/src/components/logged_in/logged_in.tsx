@@ -7,6 +7,8 @@ import {Redirect} from 'react-router-dom';
 import {isAndroid, isIos} from '@mattermost/shared/utils/user_agent';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {Client4} from 'mattermost-redux/client';
+
 import * as GlobalActions from 'actions/global_actions';
 import * as WebSocketActions from 'actions/websocket_actions';
 import BrowserStore from 'stores/browser_store';
@@ -18,6 +20,7 @@ import {ensureAuthenticatedPluginsLoaded} from 'plugins';
 import Constants from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
 import {isKeyPressed} from 'utils/keyboard';
+import {isPasskeyEnrollmentDue, isPasskeyEnrollmentHandled, setPasskeyEnrollmentHandled} from 'utils/passkeys';
 import {getBrowserTimezone} from 'utils/timezone';
 import {doesCookieContainsMMUserId} from 'utils/utils';
 
@@ -43,11 +46,17 @@ export type Props = {
         getCustomProfileAttributeFields: () => void;
     };
     showTermsOfService: boolean;
+    passkeyEnrollmentEnabled: boolean;
     location: {
         pathname: string;
         search: string;
     };
 };
+
+// The MFA and terms pages are steps of the login itself, and a popout is a window of an app already past the page.
+function isPasskeyEnrollmentExempt(pathname: string) {
+    return pathname.startsWith('/mfa') || pathname === '/terms_of_service' || pathname.startsWith('/_popout');
+}
 
 export default class LoggedIn extends React.PureComponent<Props> {
     private cleanupDesktopListeners?: () => void;
@@ -123,6 +132,7 @@ export default class LoggedIn extends React.PureComponent<Props> {
     public componentWillUnmount(): void {
         WebSocketActions.close();
 
+        window.removeEventListener('beforeunload', this.handleBeforeUnload);
         window.removeEventListener('keydown', this.handleBackSpace);
         window.removeEventListener('focus', this.onFocusListener);
         window.removeEventListener('blur', this.onBlurListener);
@@ -144,6 +154,19 @@ export default class LoggedIn extends React.PureComponent<Props> {
         } else if (this.props.showTermsOfService) {
             if (this.props.location.pathname !== '/terms_of_service') {
                 return <Redirect to={'/terms_of_service?redirect_to=' + encodeURIComponent(this.props.location.pathname)}/>;
+            }
+        } else if (!isPasskeyEnrollmentExempt(this.props.location.pathname)) {
+            // Decided once per login per page load, by the first render to get here: enrollment turned on mid-session
+            // must not pull the user out of what they are doing, and a failed localStorage write must not loop.
+            const loginKey = Client4.getCSRFFromCookie();
+            if (!isPasskeyEnrollmentHandled(loginKey)) {
+                setPasskeyEnrollmentHandled(loginKey);
+                if (this.props.passkeyEnrollmentEnabled && isPasskeyEnrollmentDue(this.props.currentUser!.id)) {
+                    // A page, after MFA and the terms, so it finishes before the channel view opens its own dialogs.
+                    // The query string goes along: deep links and URL actions (?action=…) must still work once the
+                    // user continues.
+                    return <Redirect to={'/login/passkey/enroll?redirect_to=' + encodeURIComponent(this.props.location.pathname + this.props.location.search)}/>;
+                }
             }
         }
 
