@@ -5631,6 +5631,10 @@
     "defaultMessage": "These channels are marked higher than {level}, and the attribute's Channels row is set to \"{rule}\", so they can't be lowered. To lower them, put the server level back to its saved value, set Changing the value on that Channels row to \"Can be changed at any time\", then save. Lower each channel, then set the server level and \"{rule}\" again.",
     "description": "Introduction of the System Console \"Channels above {level}\" list after a server level was refused, when the Channels row's \"Changing the value\" setting ({rule}, e.g. \"Can only be raised\") stops lowering a channel. \"Changing the value\" and \"Can be changed at any time\" are names of a setting and a choice on that row."
   },
+  "admin.global_attributes.applies_to.channels.above_level_modal.others_only": {
+    "defaultMessage": "No channels are above {level} any more, but {count, plural, one {# user is} other {# users are}} still above it.",
+    "description": "Shown in place of the System Console \"Channels above {level}\" list when no channel or post is above {level} any longer but some users still hold a value above it, so saving again would still be refused; {count} is how many users."
+  },
   "admin.global_attributes.applies_to.channels.above_level_modal.posts": {
     "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} above {level} too.",
     "description": "Line in the System Console \"Channels above {level}\" list counting posts that are also above {level}: posts in channels with no value of the attribute, which are compared with the server level instead."
