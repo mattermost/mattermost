@@ -4143,7 +4143,7 @@ func TestFillInPostProps(t *testing.T) {
 
 		id := model.NewId()
 		guest := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -4177,7 +4177,7 @@ func TestFillInPostProps(t *testing.T) {
 
 		id := model.NewId()
 		guest := &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -4654,7 +4654,7 @@ func TestCollapsedThreadFetch(t *testing.T) {
 	t.Run("should sanitize participant data", func(t *testing.T) {
 		id := model.NewId()
 		user3, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			AuthData:      new("bobbytables"),

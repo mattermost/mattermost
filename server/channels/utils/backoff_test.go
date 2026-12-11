@@ -5,6 +5,7 @@ package utils
 
 import (
 	"testing"
+	"time"
 
 	"github.com/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -62,4 +63,55 @@ func TestProgressiveRetry(t *testing.T) {
 			assert.Equal(t, tt.expectedRetries, retries)
 		})
 	}
+}
+
+func TestProgressiveRetryPermanent(t *testing.T) {
+	t.Run("stops after a permanent error and returns the unwrapped error", func(t *testing.T) {
+		retries := 0
+		cause := errors.New("not found")
+
+		err := ProgressiveRetry(func() error {
+			retries++
+			return Permanent(cause)
+		})
+
+		require.Error(t, err)
+		assert.Same(t, cause, err)
+		assert.Equal(t, 1, retries)
+	})
+
+	t.Run("stops after a wrapped permanent error", func(t *testing.T) {
+		retries := 0
+		cause := errors.New("not found")
+
+		err := ProgressiveRetry(func() error {
+			retries++
+			if retries == 2 {
+				return errors.Wrap(Permanent(cause), "wrapped")
+			}
+			return errors.New("temporary")
+		})
+
+		require.Error(t, err)
+		assert.Same(t, cause, err)
+		assert.Equal(t, 2, retries)
+	})
+
+	t.Run("permanent nil is nil", func(t *testing.T) {
+		assert.NoError(t, Permanent(nil))
+	})
+}
+
+func TestCustomProgressiveRetryDoesNotSleepAfterLastAttempt(t *testing.T) {
+	retries := 0
+	start := time.Now()
+
+	err := CustomProgressiveRetry(func() error {
+		retries++
+		return errors.New("temporary")
+	}, []time.Duration{time.Millisecond, 10 * time.Second})
+
+	require.Error(t, err)
+	assert.Equal(t, 2, retries)
+	assert.Less(t, time.Since(start), 5*time.Second)
 }

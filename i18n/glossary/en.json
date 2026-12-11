@@ -1206,5 +1206,33 @@
       "revoking",
       "revocation"
     ]
+  },
+  "@channel": {
+    "definition": "Special mention that notifies every member of a channel. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "@all": {
+    "definition": "Special mention that notifies every member of a channel, like @channel. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "@here": {
+    "definition": "Special mention that notifies the members of a channel who are online. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "Microsoft Intune": {
+    "definition": "Microsoft's mobile application management service, which an organization can require to protect its data in the Mattermost mobile app.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true,
+    "aliases": [
+      "Intune"
+    ]
+  },
+  "LaTeX": {
+    "definition": "The typesetting language Mattermost renders in messages for mathematical notation; a proper name with fixed capitalization.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
   }
 }

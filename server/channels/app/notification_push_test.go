@@ -2081,7 +2081,7 @@ func BenchmarkPushNotificationThroughput(b *testing.B) {
 		id := model.NewId()
 		u := &model.User{
 			Id:            id,
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),

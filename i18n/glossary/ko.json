@@ -518,5 +518,20 @@
   "revoke": {
     "target": "해지",
     "note": "Verb: 해지하다 (세션 해지, 토큰 해지). Never 취소, which is the Cancel button: with it, the Revoke sessions dialog showed two 취소 buttons."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }
