@@ -67,8 +67,8 @@ const ComposerPlusTourTip = ({
     onOpenMenu,
     series,
 }: Props) => {
-    // Start expanded when remounted with expandTip (e.g. after a rewrite unmount).
-    const [showTourTip, setShowTourTip] = useState(expandTip);
+    // Start expanded when remounted with expandTip / series startOpen (menu open or series nav).
+    const [showTourTip, setShowTourTip] = useState(expandTip || Boolean(series?.startOpen));
 
     // Expand when the + menu opens while this tip is still mounted.
     const [wasExpandTip, setWasExpandTip] = useState(expandTip);
@@ -95,6 +95,16 @@ const ComposerPlusTourTip = ({
         setShowTourTip(false);
         onDismiss();
     }, [onDismiss]);
+
+    const handleNext = useCallback((e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setShowTourTip(false);
+        if (!singleTip && !series?.isLastStep) {
+            series?.onAdvance?.();
+        }
+        onDismiss();
+    }, [onDismiss, series, singleTip]);
 
     const nextBtn = singleTip ? (
         <FormattedMessage
@@ -138,7 +148,7 @@ const ComposerPlusTourTip = ({
                 handleOpen={handleOpen}
                 handleDismiss={handleDismiss}
                 handlePrevious={series?.onPrevious ?? handleDismiss}
-                handleNext={handleDismiss}
+                handleNext={handleNext}
                 handleJump={series?.onJump}
                 prevBtn={prevBtn}
                 prevLeadingGlyph={singleTip ? undefined : <ChevronLeftIcon/>}

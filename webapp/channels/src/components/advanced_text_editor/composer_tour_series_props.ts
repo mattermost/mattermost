@@ -12,6 +12,12 @@ export type ComposerTourSeriesProps = {
     step: number;
     singleTip: boolean;
     isLastStep: boolean;
+
+    // When true, the newly mounted tip opens its card (Next / Previous / Jump).
+    startOpen?: boolean;
+
+    // Call before marking the current tip seen so the next tip can start open.
+    onAdvance?: () => void;
     onPrevious?: (e: React.MouseEvent) => void;
     onJump?: (e: React.MouseEvent, jumpStep: number) => void;
 };

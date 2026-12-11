@@ -55,6 +55,7 @@ describe('ComposerPlusTourTip', () => {
     it('shows series chrome when multiple composer tips remain', async () => {
         const onDismiss = jest.fn();
         const onPrevious = jest.fn();
+        const onAdvance = jest.fn();
         renderWithContext(
             <div>
                 <button id='plus-series'>{'Message options'}</button>
@@ -71,6 +72,7 @@ describe('ComposerPlusTourTip', () => {
                         singleTip: false,
                         isLastStep: false,
                         onPrevious,
+                        onAdvance,
                     }}
                 />
             </div>,
@@ -81,6 +83,7 @@ describe('ComposerPlusTourTip', () => {
         expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(3);
 
         await userEvent.click(document.getElementById('tipNextButton')!);
+        expect(onAdvance).toHaveBeenCalledTimes(1);
         expect(onDismiss).toHaveBeenCalledTimes(1);
     });
 

@@ -679,6 +679,26 @@ const AdvancedTextEditor = ({
         }]));
     }, [currentUserId, dispatch]);
 
+    // One-shot: open the tip card when series Next/Previous/Jump remounts a tip.
+    const [composerTourStartOpen, setComposerTourStartOpen] = useState(false);
+    const requestComposerTourStartOpen = useCallback((targetId?: ComposerTourTipId) => {
+        setComposerTourStartOpen(true);
+        if (targetId === ComposerTourTipId.PLUS) {
+            setPlusMenuForcedOpen(true);
+            return;
+        }
+        setPlusMenuForcedOpen(undefined);
+    }, []);
+
+    useEffect(() => {
+        // Consume after the active tip changes so the new mount sees startOpen.
+        setComposerTourStartOpen((open) => (open ? false : open));
+    }, [composerTourSequence.currentId]);
+
+    const handleComposerTourAdvance = useCallback(() => {
+        requestComposerTourStartOpen();
+    }, [requestComposerTourStartOpen]);
+
     const handleComposerTourPrevious = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -686,9 +706,10 @@ const AdvancedTextEditor = ({
         if (step <= 0) {
             return;
         }
-        setPlusMenuForcedOpen(undefined);
-        setComposerTourSeen(path[step - 1], false);
-    }, [composerTourSequence, setComposerTourSeen]);
+        const previousId = path[step - 1];
+        requestComposerTourStartOpen(previousId);
+        setComposerTourSeen(previousId, false);
+    }, [composerTourSequence, requestComposerTourStartOpen, setComposerTourSeen]);
 
     const handleComposerTourJump = useCallback((e: React.MouseEvent, jumpStep: number) => {
         e.preventDefault();
@@ -697,11 +718,11 @@ const AdvancedTextEditor = ({
         if (jumpStep < 0 || jumpStep >= path.length || jumpStep === step) {
             return;
         }
-        setPlusMenuForcedOpen(undefined);
+        requestComposerTourStartOpen(path[jumpStep]);
         path.forEach((tipId, index) => {
             setComposerTourSeen(tipId, index < jumpStep);
         });
-    }, [composerTourSequence, setComposerTourSeen]);
+    }, [composerTourSequence, requestComposerTourStartOpen, setComposerTourSeen]);
 
     const composerTourSeries = useMemo((): ComposerTourSeriesProps | undefined => {
         if (!composerTourSequence.currentId) {
@@ -712,10 +733,18 @@ const AdvancedTextEditor = ({
             step: composerTourSequence.step,
             singleTip: composerTourSequence.singleTip,
             isLastStep: composerTourSequence.isLastStep,
+            startOpen: composerTourStartOpen,
+            onAdvance: handleComposerTourAdvance,
             onPrevious: handleComposerTourPrevious,
             onJump: handleComposerTourJump,
         };
-    }, [composerTourSequence, handleComposerTourJump, handleComposerTourPrevious]);
+    }, [
+        composerTourSequence,
+        composerTourStartOpen,
+        handleComposerTourAdvance,
+        handleComposerTourJump,
+        handleComposerTourPrevious,
+    ]);
 
     const showComposerPlusTour = composerTourSequence.currentId === ComposerTourTipId.PLUS;
     const wysiwygTourPending = composerTourSequence.currentId === ComposerTourTipId.WYSIWYG;
