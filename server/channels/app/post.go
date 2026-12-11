@@ -1185,10 +1185,6 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		newPost.EditAt = model.GetMillis()
 	}
 
-	if onlyRemovedCharacters && len(newPost.FileIds) == 0 && len(newPost.Attachments()) == 0 {
-		return nil, false, model.NewAppError("UpdatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
-	}
-
 	if appErr = a.FillInPostProps(rctx, newPost, nil); appErr != nil {
 		return nil, false, appErr
 	}
