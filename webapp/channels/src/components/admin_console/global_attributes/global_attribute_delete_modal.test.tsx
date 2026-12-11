@@ -130,6 +130,20 @@ describe('GlobalAttributeDeleteModal', () => {
         expect(confirm).toBeEnabled();
     });
 
+    it('replaces a warm cached count with the unavailable warning when refresh fails', async () => {
+        jest.spyOn(Client4, 'getPropertyFieldValueCount').
+            mockResolvedValueOnce({count: 0}).
+            mockRejectedValueOnce(new Error('nope'));
+        await refreshAttributeFieldValueCount('user', 'user-field');
+
+        renderModal({valueImpact: {kind: 'stored', objectType: 'user', fieldId: 'user-field'}});
+
+        expect(screen.getByText(/no stored values were found/i)).toBeInTheDocument();
+        expect(await screen.findByText(/permanently delete every value stored for it/i)).toBeInTheDocument();
+        expect(screen.queryByText(/no stored values were found/i)).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole('button', {name: /^delete$/i})).toBeEnabled());
+    });
+
     it('falls back to a value-loss warning when the count cannot be loaded', async () => {
         jest.spyOn(Client4, 'getPropertyFieldValueCount').mockRejectedValue(new Error('nope'));
 

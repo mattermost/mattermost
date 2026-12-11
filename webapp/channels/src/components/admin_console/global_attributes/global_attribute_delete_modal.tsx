@@ -115,9 +115,9 @@ function GlobalAttributeDeleteModal({name, onConfirm, onExited, isOrphaned = fal
                 return;
             }
             if (result === 'error') {
-                if (!hadWarm) {
-                    setCountState('error');
-                }
+                // Prefer the unavailable-count warning over a stale warm value
+                // (e.g. cached 0 after values were added and the refresh failed).
+                setCountState('error');
                 return;
             }
             setCount(result);
