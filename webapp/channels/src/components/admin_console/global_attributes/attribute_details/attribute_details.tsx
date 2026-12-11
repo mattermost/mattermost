@@ -59,7 +59,7 @@ import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelField
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import {POST_VALUE_SETTER} from '../applies_to/posts';
 import {DEFAULT_VALUE_RULES, buildValueRulesPayload, parseValueRules, withoutRankRules} from '../applies_to/value_rules';
-import type {ValueRules, ValueRulesPayload} from '../applies_to/value_rules';
+import type {LimitChoice, ValueRules, ValueRulesPayload} from '../applies_to/value_rules';
 import {ATTRIBUTE_TYPE_DESCRIPTOR, canSyncAttributeType, getAttributeTypeDescriptor, toServerFieldType} from '../attribute_type';
 import {ATTRIBUTE_DETAILS_FROM_QUERY, GLOBAL_ATTRIBUTES_LIST_ROUTE, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from '../constants';
 import {getSourceKind, getTypeIcon, getTypeLabel, isClassificationMarkingsField} from '../global_attributes_table';
@@ -575,6 +575,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // successful DELETE/POST so a retry does not repeat a completed step.
     const persistedLinkedFieldsRef = useRef<Partial<Record<ResourceObjectType, PropertyField>>>({});
 
+    const postLimitAtChannelRemoveRef = useRef<LimitChoice>('none');
+    const channelLimitAtSystemRemoveRef = useRef<LimitChoice>('none');
+
     // Required as stored on the channel field, restored when a save is refused.
     const savedChannelRequiredRef = useRef(false);
     const originalNameRef = useRef('');
@@ -1013,17 +1016,18 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
         // Removing Channels cleared the post limit, but adding it back before
         // saving keeps the stored channel field, so save would otherwise drop
-        // the stored limit without asking. A type change still strips it.
-        const storedPost = persistedLinkedFieldsRef.current.post;
-        if (type === 'channel' && storedPost && fieldType === 'rank') {
-            setPostRules((prev) => ({...prev, limit: parseValueRules(storedPost).limit}));
+        // the limit without asking. This restores the draft's limit from before
+        // the remove, not the stored one, so an edit made before it survives.
+        // A type change still strips it.
+        if (type === 'channel' && persistedLinkedFieldsRef.current.channel && fieldType === 'rank') {
+            setPostRules((prev) => ({...prev, limit: postLimitAtChannelRemoveRef.current}));
         }
 
         // Removing System resets the channel limit, but the system field is only
-        // deleted on Save; re-added, it keeps the stored limit, or Save drops it unseen.
-        const storedChannel = persistedLinkedFieldsRef.current.channel;
-        if (type === 'system' && storedChannel && fieldType === 'rank') {
-            setChannelResource((prev) => ({...prev, rules: {...prev.rules, limit: parseValueRules(storedChannel).limit}}));
+        // deleted on Save; re-added, it keeps the channel limit the draft held
+        // before the remove, or Save drops it unseen.
+        if (type === 'system' && persistedLinkedFieldsRef.current.system && fieldType === 'rank') {
+            setChannelResource((prev) => ({...prev, rules: {...prev.rules, limit: channelLimitAtSystemRemoveRef.current}}));
         }
         markDirty();
     }, [appliesTo, markDirty, fieldType]);
@@ -1033,11 +1037,17 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
         // Every post limit compares with the channel field, so it goes with
         // Channels; likewise a channel limit with System.
-        if (type === 'channel' && postRules.limit !== 'none') {
-            setPostRules({...postRules, limit: 'none'});
+        if (type === 'channel') {
+            postLimitAtChannelRemoveRef.current = postRules.limit;
+            if (postRules.limit !== 'none') {
+                setPostRules({...postRules, limit: 'none'});
+            }
         }
-        if (type === 'system' && channelResource.rules.limit !== 'none') {
-            setChannelResource({...channelResource, rules: {...channelResource.rules, limit: 'none'}});
+        if (type === 'system') {
+            channelLimitAtSystemRemoveRef.current = channelResource.rules.limit;
+            if (channelResource.rules.limit !== 'none') {
+                setChannelResource({...channelResource, rules: {...channelResource.rules, limit: 'none'}});
+            }
         }
         markDirty();
     }, [markDirty, postRules, channelResource]);
@@ -1165,9 +1175,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         markDirty();
         setExternalLinks((prev) => ({...prev, [source]: value}));
         if (value && !canSyncAttributeType(fieldType)) {
-            setFieldType('text');
+            // A full type change, so rules only Rank can hold are cleared too.
+            handleTypeChange('text');
         }
-    }, [externalLinks, fieldType, markDirty]);
+    }, [externalLinks, fieldType, handleTypeChange, markDirty]);
 
     const handleDisplayNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         setDisplayName(e.target.value);

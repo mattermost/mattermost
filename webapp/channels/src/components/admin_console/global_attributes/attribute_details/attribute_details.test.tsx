@@ -1192,6 +1192,32 @@ describe('AttributeDetails', () => {
             expect(attrs).not.toHaveProperty('saml');
         });
 
+        it('clears a Rank draft\'s rank-only post rule when linking a source converts it to Text', async () => {
+            const template = {id: 'template_id_1234567890abcdef', name: 'clearance', type: 'text', target_type: 'system', target_id: ''} as PropertyField;
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(template);
+
+            renderWithContext(
+                <div>
+                    <AttributeDetails/>
+                    <ModalController/>
+                </div>,
+                mergeObjects(ALL_RESOURCES_STATE, {
+                    entities: {general: {config: {FeatureFlagPropertyFieldBounds: 'true', FeatureFlagPropertyFieldPermissionsV3: 'true'}}},
+                }),
+            );
+            await userEvent.type(screen.getByTestId('attributeDisplayNameInput'), 'Clearance');
+            await userEvent.click(screen.getByTestId('attributeTypeMenuButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Ranked'}));
+            await addResourceAndExpand('Posts', 'post');
+            await userEvent.click(screen.getByTestId('postValueChangeButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can only be raised'}));
+            await linkViaMenu(/AD\/LDAP/, 'employeeID');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'post', expect.objectContaining({bounds: [], mutability: 'mutable'}));
+        });
+
         it('sends attrs.ldap and attrs.saml in the create payload when linked, omitting both when not', async () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 
@@ -4429,6 +4455,30 @@ describe('AttributeDetails', () => {
                 expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'post', 'post-field', {bounds, mutability: 'mutable'});
             });
 
+            it('keeps a post channel limit cleared in the draft when Channels is removed and added back before saving', async () => {
+                mockLoadedField(rankTemplate(), [
+                    makeLinked('channel', 'channel-field', {type: 'rank'}),
+                    makeLinked('post', 'post-field', {type: 'rank', bounds: [{operator: 'at_or_below', reference: 'parent'}]}),
+                ]);
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                    Promise.resolve(objectType === 'template' ? rankTemplate() : makeLinked(objectType as 'channel' | 'post', id, {type: 'rank'}))
+                ));
+
+                renderEdit(rulesState);
+                await waitForForm();
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+                await userEvent.click(screen.getByTestId('postValueLimitButton'));
+                await userEvent.click(screen.getByRole('menuitemradio', {name: 'No limit'}));
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-remove'));
+                await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-channel')).not.toBeInTheDocument());
+                await addResource('Channels', 'channel');
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'post', 'post-field', {bounds: [], mutability: 'mutable'});
+            });
+
             it('deletes a post field with a channel limit before the channel field when both are removed', async () => {
                 mockLoadedField(rankTemplate(), [
                     makeLinked('channel', 'channel-field', {type: 'rank'}),
@@ -4709,6 +4759,31 @@ describe('AttributeDetails', () => {
 
                     await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
                     expect(patchPropertyField.mock.calls.find((call) => call[1] === 'channel')?.[3]).toMatchObject({bounds: atOrBelowParent});
+                });
+
+                it('keeps a Channels limit cleared in the draft when System is removed and added back before saving', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-1'}]);
+                    const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                        Promise.resolve(objectType === 'template' ? rankTemplateWithLevels() : makeLinked('channel', id, {type: 'rank'}))
+                    ));
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                    await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+                    await userEvent.click(screen.getByRole('menuitemradio', {name: 'No limit'}));
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-remove'));
+                    await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-system')).not.toBeInTheDocument());
+                    await addResource('System', 'system');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                    expect(patchPropertyField.mock.calls.find((call) => call[1] === 'channel')?.[3]).toMatchObject({bounds: []});
                 });
 
                 it('writes a lowered value only after the stored Channels limit is dropped', async () => {
