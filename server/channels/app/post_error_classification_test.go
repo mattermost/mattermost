@@ -194,3 +194,143 @@ func TestPostStoreErrorClassification(t *testing.T) {
 		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
 	})
 }
+
+func TestPostStoreErrorClassificationCreateUpdateDelete(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	mockStore := &storemocks.Store{}
+	postMock := &storemocks.PostStore{}
+	channelMock := &storemocks.ChannelStore{}
+	systemMock := &storemocks.SystemStore{}
+	userMock := &storemocks.UserStore{}
+	tempPostMock := &storemocks.TemporaryPostStore{}
+	mockStore.On("Close").Return(nil)
+	mockStore.On("Post").Return(postMock)
+	mockStore.On("Channel").Return(channelMock)
+	mockStore.On("System").Return(systemMock)
+	mockStore.On("User").Return(userMock)
+	mockStore.On("TemporaryPost").Return(tempPostMock)
+	originalStore := th.App.Srv().Store()
+	th.App.Srv().SetStore(mockStore)
+	t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
+
+	notFound := fmt.Errorf("query: %w", store.NewErrNotFound("Post", model.NewId()))
+	invalid := fmt.Errorf("query: %w", store.NewErrInvalidInput("Post", "Id", "x"))
+	plain := errors.New("db down")
+
+	reset := func() {
+		postMock.ExpectedCalls = nil
+		channelMock.ExpectedCalls = nil
+		systemMock.ExpectedCalls = nil
+		userMock.ExpectedCalls = nil
+		tempPostMock.ExpectedCalls = nil
+	}
+
+	type tc struct {
+		err    error
+		id     string
+		status int
+	}
+
+	check := func(t *testing.T, c tc, got *model.AppError) {
+		require.NotNil(t, got)
+		assert.Equal(t, c.id, got.Id)
+		assert.Equal(t, c.status, got.StatusCode)
+	}
+
+	t.Run("CreatePost user lookup", func(t *testing.T) {
+		for i, c := range []tc{
+			{notFound, MissingAccountError, http.StatusNotFound},
+			{plain, "app.user.get.app_error", http.StatusInternalServerError},
+		} {
+			t.Run(fmt.Sprint(i), func(t *testing.T) {
+				reset()
+				channelMock.On("Get", mock.Anything, mock.Anything).Return(&model.Channel{Id: model.NewId(), Type: model.ChannelTypeOpen}, nil)
+				userMock.On("Get", mock.Anything, mock.Anything).Return(nil, c.err)
+				_, _, appErr := th.App.CreatePostMissingChannelWithFlags(th.Context, &model.Post{ChannelId: model.NewId(), UserId: model.NewId()}, model.CreatePostFlags{})
+				check(t, c, appErr)
+			})
+		}
+	})
+
+	t.Run("UpdatePost lookup", func(t *testing.T) {
+		for i, c := range []tc{
+			{invalid, "app.post.get.app_error", http.StatusBadRequest},
+			{notFound, "app.post.get.app_error", http.StatusNotFound},
+			{plain, "app.post.get.app_error", http.StatusInternalServerError},
+		} {
+			t.Run(fmt.Sprint(i), func(t *testing.T) {
+				reset()
+				postMock.On("GetSingle", mock.Anything, mock.Anything, false).Return(nil, c.err)
+				_, _, appErr := th.App.UpdatePost(th.Context, &model.Post{Id: model.NewId()}, nil)
+				check(t, c, appErr)
+			})
+		}
+	})
+
+	t.Run("DeletePost delete", func(t *testing.T) {
+		for i, c := range []tc{
+			{notFound, "app.post.delete.app_error", http.StatusNotFound},
+			{plain, "app.post.delete.app_error", http.StatusInternalServerError},
+		} {
+			t.Run(fmt.Sprint(i), func(t *testing.T) {
+				reset()
+				post := &model.Post{Id: model.NewId(), ChannelId: model.NewId()}
+				postMock.On("GetSingle", mock.Anything, post.Id, false).Return(post, nil)
+				postMock.On("Delete", mock.Anything, post.Id, mock.Anything, mock.Anything).Return(c.err)
+				channelMock.On("Get", post.ChannelId, mock.Anything).Return(&model.Channel{Id: post.ChannelId, Type: model.ChannelTypeOpen}, nil)
+				_, appErr := th.App.DeletePost(th.Context, post.Id, model.NewId())
+				check(t, c, appErr)
+			})
+		}
+	})
+
+	t.Run("ComputeLastAccessiblePostTime", func(t *testing.T) {
+		reset()
+		systemMock.On("GetByName", model.SystemLastAccessiblePostTime).Return(nil, notFound)
+		require.NoError(t, th.App.ComputeLastAccessiblePostTime())
+
+		reset()
+		systemMock.On("GetByName", model.SystemLastAccessiblePostTime).Return(nil, plain)
+		err := th.App.ComputeLastAccessiblePostTime()
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.system.get_by_name.app_error", appErr.Id)
+		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+	})
+
+	t.Run("searchPostsForUserPage", func(t *testing.T) {
+		reset()
+		inner := model.NewAppError("Search", "app.post.search.inner", nil, "", http.StatusTeapot)
+		postMock.On("SearchPostsForUser", mock.Anything, mock.Anything, mock.Anything, mock.Anything, 0, 10).Return(nil, inner).Once()
+		_, _, _, err := th.App.searchPostsForUserPage(th.Context, nil, model.NewId(), "", 0, 10)
+		assert.Same(t, inner, err)
+
+		postMock.On("SearchPostsForUser", mock.Anything, mock.Anything, mock.Anything, mock.Anything, 0, 10).Return(nil, plain).Once()
+		_, _, _, err = th.App.searchPostsForUserPage(th.Context, nil, model.NewId(), "", 0, 10)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.post.search.app_error", appErr.Id)
+		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+	})
+
+	t.Run("processBroadcastHookForBurnOnRead", func(t *testing.T) {
+		post := &model.Post{Id: model.NewId()}
+		deleted := model.NewWebSocketEvent(model.WebsocketEventPostDeleted, "", "", "", nil, "")
+		edited := model.NewWebSocketEvent(model.WebsocketEventPostEdited, "", "", "", nil, "")
+
+		reset()
+		tempPostMock.On("Get", mock.Anything, post.Id, true).Return(nil, notFound)
+		assert.Nil(t, th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, deleted))
+		appErr := th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, edited)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.post.get_post.app_error", appErr.Id)
+
+		reset()
+		tempPostMock.On("Get", mock.Anything, post.Id, true).Return(nil, plain)
+		appErr = th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, deleted)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.post.get_post.app_error", appErr.Id)
+	})
+}
