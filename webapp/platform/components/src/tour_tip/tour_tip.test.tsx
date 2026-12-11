@@ -167,6 +167,30 @@ describe('TourTip', () => {
         menu.remove();
     });
 
+    test('rebinds to a remounted floatingReferenceId node while the tip stays open', async () => {
+        const menu = document.createElement('div');
+        menu.id = 'tour-tip-menu-anchor';
+        document.body.appendChild(menu);
+
+        renderTourTip({
+            show: true,
+            floatingReferenceId: 'tour-tip-menu-anchor',
+            placement: 'right-start',
+            offset: [0, 12],
+        });
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+        menu.remove();
+        const remounted = document.createElement('div');
+        remounted.id = 'tour-tip-menu-anchor';
+        document.body.appendChild(remounted);
+
+        // Poll interval re-resolves the same id to the new node; tip stays mounted.
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        remounted.remove();
+    });
+
     // appearance='inverted' resolves to --sidebar-text, which is dark on Quartz.
     // The tip box is --button-bg, so the link carries its own class and takes
     // --button-fg from the brand colour instead.
