@@ -4,6 +4,10 @@
 package model
 
 import (
+	"encoding/json"
+	"errors"
+	"math"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -2228,5 +2232,639 @@ func TestCreateBurnOnReadPostAction(t *testing.T) {
 			}},
 		}
 		require.Nil(t, policy.accessPolicyVersionV0_4())
+	})
+}
+
+func TestAccessControlPolicyRuleValues(t *testing.T) {
+	t.Run("nil rule reports nil values", func(t *testing.T) {
+		var rule *AccessControlPolicyRule
+		require.Nil(t, rule.Values())
+		rule.SetValues(map[string]any{"MobileEnableBiometrics": true})
+	})
+
+	t.Run("absent or empty metadata reports nil values", func(t *testing.T) {
+		rule := &AccessControlPolicyRule{Actions: []string{"MobileEnableBiometrics"}}
+		require.Nil(t, rule.Values())
+
+		rule.Metadata = map[string]any{AccessControlRuleMetadataValues: map[string]any{}}
+		require.Nil(t, rule.Values())
+	})
+
+	t.Run("setting values then clearing leaves no residue", func(t *testing.T) {
+		rule := &AccessControlPolicyRule{Actions: []string{"MobileEnableBiometrics"}}
+
+		input := map[string]any{"MobileEnableBiometrics": true}
+		rule.SetValues(input)
+		// Mutating caller input or returned map must not mutate stored metadata.
+		input["MobileEnableBiometrics"] = false
+		require.Equal(t, map[string]any{"MobileEnableBiometrics": true}, rule.Values())
+
+		got := rule.Values()
+		got["MobileEnableBiometrics"] = false
+		require.Equal(t, map[string]any{"MobileEnableBiometrics": true}, rule.Values())
+		require.Equal(t, map[string]any{
+			AccessControlRuleMetadataValues: map[string]any{"MobileEnableBiometrics": true},
+		}, rule.Metadata)
+
+		rule.SetValues(nil)
+		require.Nil(t, rule.Values())
+		require.Nil(t, rule.Metadata)
+	})
+
+	t.Run("clearing values preserves other metadata keys", func(t *testing.T) {
+		rule := &AccessControlPolicyRule{
+			Metadata: map[string]any{
+				AccessControlRuleMetadataValues: map[string]any{"MobileEnableBiometrics": true},
+				"future_key":                    "v",
+			},
+		}
+		rule.SetValues(map[string]any{})
+		require.Equal(t, map[string]any{"future_key": "v"}, rule.Metadata)
+	})
+
+	t.Run("non-map[string]any metadata values report nil", func(t *testing.T) {
+		rule := &AccessControlPolicyRule{}
+		for _, malformed := range []any{
+			nil,
+			"true",
+			true,
+			[]string{"true"},
+			map[string]string{"MobileEnableBiometrics": "true"},
+		} {
+			rule.Metadata = map[string]any{AccessControlRuleMetadataValues: malformed}
+			require.Nil(t, rule.Values())
+		}
+	})
+}
+
+func TestSystemSettingPolicyValidation(t *testing.T) {
+	t.Run("registry is empty by default", func(t *testing.T) {
+		require.Empty(t, SystemSettingDefinitions)
+		_, ok := LookupSystemSettingDefinition("UnknownSetting")
+		require.False(t, ok)
+	})
+
+	t.Run("default feature flag is disabled", func(t *testing.T) {
+		var flags FeatureFlags
+		flags.SetDefaults()
+		require.False(t, flags.SystemSettingPolicies)
+	})
+
+	const (
+		testBoolKey   = "TestBoolSetting"
+		testStringKey = "TestStringSetting"
+		testNumberKey = "TestNumberSetting"
+		testSelectKey = "TestSelectSetting"
+	)
+
+	testDefs := map[string]SystemSettingDefinition{
+		testBoolKey: {
+			Validate: func(val any) error {
+				if _, ok := val.(bool); !ok {
+					return errors.New("value must be a boolean")
+				}
+				return nil
+			},
+			Format: func(val any) string {
+				return strconv.FormatBool(val.(bool))
+			},
+		},
+		testStringKey: {
+			Validate: func(val any) error {
+				v, ok := val.(string)
+				if !ok {
+					return errors.New("value must be a string")
+				}
+				var cfg Config
+				cfg.SetDefaults()
+				cfg.TeamSettings.SiteName = &v
+				if appErr := cfg.TeamSettings.isValid(); appErr != nil {
+					return appErr
+				}
+				return nil
+			},
+			Format: func(val any) string {
+				return val.(string)
+			},
+		},
+		testNumberKey: {
+			Validate: func(val any) error {
+				var v int64
+				switch n := val.(type) {
+				case int:
+					v = int64(n)
+				case int64:
+					v = n
+				case float64:
+					if math.IsNaN(n) || math.IsInf(n, 0) || math.Trunc(n) != n || n < -float64(1<<63) || n >= float64(1<<63) {
+						return errors.New("value must be an integer")
+					}
+					v = int64(n)
+				default:
+					return errors.New("value must be an integer")
+				}
+				var cfg Config
+				cfg.SetDefaults()
+				cfg.TeamSettings.UserStatusAwayTimeout = &v
+				if appErr := cfg.TeamSettings.isValid(); appErr != nil {
+					return appErr
+				}
+				return nil
+			},
+			Format: func(val any) string {
+				switch n := val.(type) {
+				case int:
+					return strconv.Itoa(n)
+				case int64:
+					return strconv.FormatInt(n, 10)
+				default:
+					return strconv.FormatInt(int64(val.(float64)), 10)
+				}
+			},
+		},
+		testSelectKey: {
+			Validate: func(val any) error {
+				v, ok := val.(string)
+				if !ok {
+					return errors.New("value must be a string")
+				}
+				var cfg Config
+				cfg.SetDefaults()
+				cfg.TeamSettings.TeammateNameDisplay = &v
+				if appErr := cfg.TeamSettings.isValid(); appErr != nil {
+					return appErr
+				}
+				return nil
+			},
+			Format: func(val any) string {
+				return val.(string)
+			},
+		},
+	}
+	prevDefs := SystemSettingDefinitions
+	t.Cleanup(func() {
+		SystemSettingDefinitions = prevDefs
+	})
+	SystemSettingDefinitions = testDefs
+
+	newRule := func(expr string, values map[string]any, actions ...string) AccessControlPolicyRule {
+		r := AccessControlPolicyRule{
+			Actions:    actions,
+			Expression: expr,
+		}
+		r.SetValues(values)
+		return r
+	}
+
+	validPolicy := func() *AccessControlPolicy {
+		return &AccessControlPolicy{
+			ID:       NewId(),
+			Name:     "Scoped settings for Finance",
+			Type:     AccessControlPolicyTypeSystemSetting,
+			Revision: 0,
+			Version:  AccessControlPolicyVersionV0_3,
+			Roles:    []string{SystemUserRoleId},
+			Rules: []AccessControlPolicyRule{
+				newRule(`user.attributes.Department == "Finance"`, map[string]any{testBoolKey: true}, testBoolKey),
+			},
+		}
+	}
+
+	t.Run("LookupSystemSettingDefinition and ValidateValue run setting adapters", func(t *testing.T) {
+		boolDef, ok := LookupSystemSettingDefinition(testBoolKey)
+		require.True(t, ok)
+		require.NoError(t, boolDef.ValidateValue(true))
+		require.NoError(t, boolDef.ValidateValue(false))
+		require.Error(t, boolDef.ValidateValue("true"))
+		require.Error(t, boolDef.ValidateValue(1))
+		require.Error(t, boolDef.ValidateValue(nil))
+
+		numDef, ok := LookupSystemSettingDefinition(testNumberKey)
+		require.True(t, ok)
+		require.NoError(t, numDef.ValidateValue(42))
+		require.NoError(t, numDef.ValidateValue(int64(300)))
+		require.NoError(t, numDef.ValidateValue(float64(100)))
+		require.Error(t, numDef.ValidateValue(0))
+		require.Error(t, numDef.ValidateValue(-10))
+		require.Error(t, numDef.ValidateValue(3.14))
+		require.Error(t, numDef.ValidateValue(math.NaN()))
+		require.Error(t, numDef.ValidateValue(math.Inf(1)))
+		require.Error(t, numDef.ValidateValue(float64(1<<63)))
+		require.Error(t, numDef.ValidateValue("42"))
+		require.Error(t, numDef.ValidateValue(true))
+
+		selectDef, ok := LookupSystemSettingDefinition(testSelectKey)
+		require.True(t, ok)
+		require.NoError(t, selectDef.ValidateValue(ShowUsername))
+		require.NoError(t, selectDef.ValidateValue(ShowFullName))
+		require.Error(t, selectDef.ValidateValue("invalid_display_mode"))
+		require.Error(t, selectDef.ValidateValue(1))
+
+		strDef, ok := LookupSystemSettingDefinition(testStringKey)
+		require.True(t, ok)
+		require.NoError(t, strDef.ValidateValue("Finance Workspace"))
+		require.NoError(t, strDef.ValidateValue(""))
+		require.Error(t, strDef.ValidateValue(strings.Repeat("a", SitenameMaxLength+1)))
+		require.Error(t, strDef.ValidateValue(true))
+		require.Error(t, strDef.ValidateValue(42))
+
+		require.Error(t, (SystemSettingDefinition{}).ValidateValue("anything"))
+
+		got, err := boolDef.FormatClientValue(true)
+		require.NoError(t, err)
+		require.Equal(t, "true", got)
+		got, err = boolDef.FormatClientValue(false)
+		require.NoError(t, err)
+		require.Equal(t, "false", got)
+		_, err = boolDef.FormatClientValue("true")
+		require.Error(t, err)
+		_, err = boolDef.FormatClientValue(nil)
+		require.Error(t, err)
+
+		got, err = numDef.FormatClientValue(42)
+		require.NoError(t, err)
+		require.Equal(t, "42", got)
+		got, err = numDef.FormatClientValue(float64(100))
+		require.NoError(t, err)
+		require.Equal(t, "100", got)
+		_, err = numDef.FormatClientValue(-10)
+		require.Error(t, err)
+
+		got, err = strDef.FormatClientValue("Finance Workspace")
+		require.NoError(t, err)
+		require.Equal(t, "Finance Workspace", got)
+
+		_, err = (SystemSettingDefinition{Validate: boolDef.Validate}).FormatClientValue(true)
+		require.Error(t, err)
+		_, err = (SystemSettingDefinition{Format: boolDef.Format}).FormatClientValue(true)
+		require.Error(t, err)
+	})
+
+	t.Run("valid multi-setting single rule and multi-rule policies round-trip JSON", func(t *testing.T) {
+		expr := `user.attributes.Department == "Finance"`
+
+		// Single rule configuring multiple settings via Actions + Metadata["values"]
+		singleRulePolicy := validPolicy()
+		singleRulePolicy.Rules = []AccessControlPolicyRule{{
+			Name:       "Finance settings",
+			Actions:    []string{testBoolKey, testStringKey, testNumberKey, testSelectKey},
+			Expression: expr,
+		}}
+		singleRulePolicy.Rules[0].SetValues(map[string]any{
+			testBoolKey:   false,
+			testStringKey: "custom",
+			testNumberKey: 100,
+			testSelectKey: ShowFullName,
+		})
+		require.Nil(t, singleRulePolicy.IsValid())
+
+		raw, marshalErr := json.Marshal(singleRulePolicy)
+		require.NoError(t, marshalErr)
+		var decoded AccessControlPolicy
+		require.NoError(t, json.Unmarshal(raw, &decoded))
+		require.Nil(t, decoded.IsValid())
+		// JSON unmarshals numbers into float64 inside map[string]any.
+		require.Equal(t, map[string]any{
+			testBoolKey:   false,
+			testStringKey: "custom",
+			testNumberKey: float64(100),
+			testSelectKey: ShowFullName,
+		}, decoded.Rules[0].Values())
+
+		// Multiple rules sharing the same expression across distinct settings
+		multiRulePolicy := validPolicy()
+		multiRulePolicy.Rules = []AccessControlPolicyRule{
+			newRule(expr, map[string]any{testBoolKey: false}, testBoolKey),
+			newRule(expr, map[string]any{testStringKey: "custom"}, testStringKey),
+			newRule(expr, map[string]any{testNumberKey: 100}, testNumberKey),
+			newRule(expr, map[string]any{testSelectKey: ShowFullName}, testSelectKey),
+		}
+		require.Nil(t, multiRulePolicy.IsValid())
+	})
+
+	t.Run("rejects system_setting type outside v0.3", func(t *testing.T) {
+		for _, version := range []string{AccessControlPolicyVersionV0_1, AccessControlPolicyVersionV0_2, AccessControlPolicyVersionV0_4} {
+			p := validPolicy()
+			p.Version = version
+			err := p.IsValid()
+			require.NotNil(t, err, version)
+			require.Equal(t, "model.access_policy.is_valid.type.app_error", err.Id, version)
+		}
+
+		p := validPolicy()
+		p.Version = AccessControlPolicyVersionV0_5
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.plugin_type.app_error", err.Id)
+	})
+
+	t.Run("requires non-empty name within max length", func(t *testing.T) {
+		p := validPolicy()
+		p.Name = ""
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.name.app_error", err.Id)
+
+		p.Name = strings.Repeat("a", MaxPolicyNameLength+1)
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.name.app_error", err.Id)
+	})
+
+	t.Run("requires at least one rule", func(t *testing.T) {
+		p := validPolicy()
+		p.Rules = nil
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.rules.app_error", err.Id)
+	})
+
+	t.Run("requires single role", func(t *testing.T) {
+		p := validPolicy()
+		p.Roles = nil
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.roles.app_error", err.Id)
+
+		p.Roles = []string{"   "}
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.roles.app_error", err.Id)
+
+		p.Roles = []string{SystemUserRoleId, SystemAdminRoleId}
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.roles.app_error", err.Id)
+	})
+
+	t.Run("accepts only supported human system roles", func(t *testing.T) {
+		for _, role := range []string{SystemUserRoleId, SystemAdminRoleId, SystemGuestRoleId} {
+			p := validPolicy()
+			p.Roles = []string{role}
+			require.Nil(t, p.IsValid(), "expected role %q to be valid", role)
+		}
+
+		for _, badRole := range []string{AccessControlPolicyRoleSystemBot, SystemManagerRoleId, "custom_system_role", ChannelUserRoleId, TeamAdminRoleId} {
+			p := validPolicy()
+			p.Roles = []string{badRole}
+			err := p.IsValid()
+			require.NotNil(t, err, "expected role %q to be rejected", badRole)
+			require.Equal(t, "model.access_policy.is_valid.system_setting_role.app_error", err.Id)
+		}
+	})
+
+	t.Run("rejects imports and scope", func(t *testing.T) {
+		p := validPolicy()
+		p.Imports = []string{NewId()}
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.imports.app_error", err.Id)
+
+		p = validPolicy()
+		p.Scope = AccessControlPolicyScopeTeam
+		p.ScopeID = NewId()
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.scope.app_error", err.Id)
+
+		p = validPolicy()
+		p.ScopeID = NewId()
+		err = p.accessPolicyVersionV0_3()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.scope.app_error", err.Id)
+	})
+
+	t.Run("rejects empty actions", func(t *testing.T) {
+		p := validPolicy()
+		p.Rules[0].Actions = nil
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.actions.app_error", err.Id)
+	})
+
+	t.Run("rejects unknown setting key", func(t *testing.T) {
+		p := validPolicy()
+		p.Rules[0].Actions = []string{"SiteURL"}
+		p.Rules[0].SetValues(map[string]any{"SiteURL": "https://example.com"})
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.system_setting_key.app_error", err.Id)
+	})
+
+	t.Run("rejects duplicate setting key within one rule or across rules", func(t *testing.T) {
+		p := validPolicy()
+		p.Rules[0].Actions = []string{testBoolKey, testBoolKey}
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.system_setting_duplicate_key.app_error", err.Id)
+
+		p = validPolicy()
+		p.Rules = append(p.Rules, newRule(p.Rules[0].Expression, map[string]any{testBoolKey: false}, testBoolKey))
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.system_setting_duplicate_key.app_error", err.Id)
+	})
+
+	t.Run("rejects missing, mismatched, or invalid setting values", func(t *testing.T) {
+		p := validPolicy()
+		p.Rules[0].Metadata = nil
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
+
+		for _, badVal := range []any{nil, "true", "false", 1, 0} {
+			p = validPolicy()
+			p.Rules[0].SetValues(map[string]any{testBoolKey: badVal})
+			err = p.IsValid()
+			require.NotNil(t, err, "expected error for value %#v", badVal)
+			require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
+		}
+
+		for _, badNum := range []any{"42", 3.14, 0, -5, true, nil} {
+			p = validPolicy()
+			p.Rules[0].Actions = []string{testNumberKey}
+			p.Rules[0].SetValues(map[string]any{testNumberKey: badNum})
+			err = p.IsValid()
+			require.NotNil(t, err, "expected error for number value %#v", badNum)
+			require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
+		}
+
+		p = validPolicy()
+		p.Rules[0].Actions = []string{testSelectKey}
+		p.Rules[0].SetValues(map[string]any{testSelectKey: "opt_c"})
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.system_setting_value.app_error", err.Id)
+
+		// Extra key in metadata.values that is not in rule.Actions
+		p = validPolicy()
+		p.Rules[0].SetValues(map[string]any{
+			testBoolKey:   true,
+			testStringKey: "unexpected",
+		})
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.rule_metadata_values_mismatch.app_error", err.Id)
+
+		// Non-object metadata.values
+		for _, badContainer := range []any{nil, "true", []any{true}, map[string]string{testBoolKey: "true"}} {
+			p = validPolicy()
+			p.Rules[0].Metadata = map[string]any{
+				AccessControlRuleMetadataValues: badContainer,
+			}
+			err = p.IsValid()
+			require.NotNil(t, err)
+			require.Equal(t, "model.access_policy.is_valid.rule_metadata_values_type.app_error", err.Id)
+		}
+	})
+
+	t.Run("rejects rule role, oversized rule name, empty expression, and invalid metadata", func(t *testing.T) {
+		p := validPolicy()
+		p.Rules[0].Role = ChannelUserRoleId
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.rule_role.app_error", err.Id)
+
+		p = validPolicy()
+		p.Rules[0].Name = strings.Repeat("a", MaxPolicyNameLength+1)
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.rule_name.app_error", err.Id)
+
+		p = validPolicy()
+		p.Rules[0].Expression = "   "
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.rule_expression.app_error", err.Id)
+
+		p = validPolicy()
+		p.Rules[0].Metadata[AccessControlRuleMetadataAutoAdd] = AccessControlAutoAddAlways
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.rule_metadata_auto_add.app_error", err.Id)
+	})
+
+	t.Run("enforces shared expression across multiple rules", func(t *testing.T) {
+		p := validPolicy()
+		p.Rules = append(p.Rules, newRule(`user.attributes.Department == "Engineering"`, map[string]any{testStringKey: "allowed"}, testStringKey))
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.system_setting_expression_mismatch.app_error", err.Id)
+	})
+
+	t.Run("rejects metadata values on non-system_setting policies across v0.1 through v0.5", func(t *testing.T) {
+		withValues := func(r AccessControlPolicyRule) AccessControlPolicyRule {
+			r.SetValues(map[string]any{testBoolKey: true})
+			return r
+		}
+
+		cases := []struct {
+			name     string
+			policy   *AccessControlPolicy
+			validate func(p *AccessControlPolicy) *AppError
+		}{
+			{
+				name: "v0.1",
+				policy: &AccessControlPolicy{
+					ID:      NewId(),
+					Name:    "Parent v0.1",
+					Type:    AccessControlPolicyTypeParent,
+					Version: AccessControlPolicyVersionV0_1,
+					Rules:   []AccessControlPolicyRule{withValues(AccessControlPolicyRule{Actions: []string{"*"}, Expression: "true"})},
+				},
+				validate: (*AccessControlPolicy).accessPolicyVersionV0_1,
+			},
+			{
+				name: "v0.2",
+				policy: &AccessControlPolicy{
+					ID:      NewId(),
+					Name:    "Parent v0.2",
+					Type:    AccessControlPolicyTypeParent,
+					Version: AccessControlPolicyVersionV0_2,
+					Rules:   []AccessControlPolicyRule{withValues(AccessControlPolicyRule{Actions: []string{"*"}, Expression: "true"})},
+				},
+				validate: (*AccessControlPolicy).accessPolicyVersionV0_2,
+			},
+			{
+				name: "v0.3",
+				policy: &AccessControlPolicy{
+					ID:      NewId(),
+					Name:    "Perm v0.3",
+					Type:    AccessControlPolicyTypePermission,
+					Version: AccessControlPolicyVersionV0_3,
+					Roles:   []string{SystemUserRoleId},
+					Rules:   []AccessControlPolicyRule{withValues(AccessControlPolicyRule{Actions: []string{AccessControlPolicyActionUploadFileAttachment}, Expression: "true"})},
+				},
+				validate: (*AccessControlPolicy).accessPolicyVersionV0_3,
+			},
+			{
+				name: "v0.4",
+				policy: &AccessControlPolicy{
+					ID:      NewId(),
+					Type:    AccessControlPolicyTypeChannel,
+					Version: AccessControlPolicyVersionV0_4,
+					Rules:   []AccessControlPolicyRule{withValues(AccessControlPolicyRule{Actions: []string{AccessControlPolicyActionMembership}, Expression: "true"})},
+				},
+				validate: (*AccessControlPolicy).accessPolicyVersionV0_4,
+			},
+			{
+				name: "v0.5",
+				policy: &AccessControlPolicy{
+					ID:      NewId(),
+					Name:    "Plugin v0.5",
+					Type:    testPluginPolicyType,
+					Version: AccessControlPolicyVersionV0_5,
+					Rules:   []AccessControlPolicyRule{withValues(AccessControlPolicyRule{Actions: []string{"use"}, Expression: "true"})},
+				},
+				validate: (*AccessControlPolicy).accessPolicyVersionV0_5,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				err := tc.validate(tc.policy)
+				require.NotNil(t, err)
+				require.Equal(t, "model.access_policy.is_valid.rule_metadata_values.app_error", err.Id)
+
+				err = tc.policy.IsValid()
+				require.NotNil(t, err)
+				require.Equal(t, "model.access_policy.is_valid.rule_metadata_values.app_error", err.Id)
+			})
+		}
+	})
+
+	t.Run("rejects inherit involving system_setting policy across v0.1 through v0.4", func(t *testing.T) {
+		parent := &AccessControlPolicy{
+			ID:      NewId(),
+			Name:    "Parent",
+			Type:    AccessControlPolicyTypeParent,
+			Version: AccessControlPolicyVersionV0_3,
+			Rules:   []AccessControlPolicyRule{{Actions: []string{AccessControlPolicyActionMembership}, Expression: "true"}},
+		}
+
+		for _, version := range []string{
+			AccessControlPolicyVersionV0_1,
+			AccessControlPolicyVersionV0_2,
+			AccessControlPolicyVersionV0_3,
+			AccessControlPolicyVersionV0_4,
+		} {
+			sysChild := validPolicy()
+			sysChild.Version = version
+			err := sysChild.Inherit(parent)
+			require.NotNil(t, err, version)
+			require.Equal(t, "model.access_policy.inherit.permission.app_error", err.Id, version)
+			require.Empty(t, sysChild.Imports, version)
+
+			chanChild := &AccessControlPolicy{
+				ID:      NewId(),
+				Type:    AccessControlPolicyTypeChannel,
+				Version: version,
+				Rules:   []AccessControlPolicyRule{{Actions: []string{AccessControlPolicyActionMembership}, Expression: "true"}},
+			}
+			err = chanChild.Inherit(validPolicy())
+			require.NotNil(t, err, version)
+			require.Equal(t, "model.access_policy.inherit.permission.app_error", err.Id, version)
+			require.Empty(t, chanChild.Imports, version)
+		}
 	})
 }
