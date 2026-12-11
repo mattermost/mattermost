@@ -16,7 +16,7 @@ test('MM-T105 Long post with multiple attachments', {tag: '@messaging'}, async (
     const longText = Array.from({length: 80}, () => 'The quick brown fox jumps over the lazy dog.').join('\n');
 
     // # Attach four images and post a long message
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     const postCreate = channelsPage.centerView.postCreate;
@@ -40,15 +40,15 @@ test('MM-T105 Long post with multiple attachments', {tag: '@messaging'}, async (
 
     // # Open the first image and step through the rest
     await tiles.first().click();
-    const modals = page.locator('.file-preview-modal');
-    await expect(modals.first()).toBeVisible();
-    await expect(modals.first()).toContainText('1 of 4');
+    const preview = channelsPage.imagePreviewModal;
+    await preview.toBeVisible();
+    await expect(preview.container).toContainText('1 of 4');
     for (let index = 2; index <= 4; index++) {
-        await page.locator('#previewArrowRight').click();
-        await expect(modals.first()).toContainText(`${index} of 4`);
+        await preview.nextButton.click();
+        await expect(preview.container).toContainText(`${index} of 4`);
     }
 
     // # Close the preview
-    await page.keyboard.press('Escape');
-    await expect(modals).toHaveCount(0);
+    await preview.closeWithEscape();
+    await expect(preview.container).toHaveCount(0);
 });
