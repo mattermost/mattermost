@@ -544,6 +544,13 @@ function apiDisableTutorials(userId: string) {
             name: userId,
             value: '1',
         },
+        {
+            // With plus dismissed, the burn tip pulses on the BoR control and steals clicks/hovers in enterprise specs.
+            user_id: userId,
+            category: 'burn_on_read_tour_tip',
+            name: userId,
+            value: '1',
+        },
     ];
 
     return cy.apiSaveUserPreference(preferences, userId);
