@@ -10650,6 +10650,24 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		require.Equal(t, []string{high.Id}, targetIDs(breaches))
 	})
 
+	t.Run("a channel value body is refused to a caller who may manage the channel's properties but not read it", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelEveryone, nil)
+		hidden := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+		seed(t, f.post, model.PropertyValueTargetTypePost, th.CreatePostWithClient(t, th.SystemAdminClient, hidden).Id, "opthigh")
+		th.AddPermissionToRole(t, model.PermissionManagePrivateChannelProperties.Id, model.TeamUserRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManagePrivateChannelProperties.Id, model.TeamUserRoleId)
+		f.channel.Permissions.Grants = []model.Grant{{
+			Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
+			Allow:    []string{model.PropertyActionValueWrite},
+		}}
+		_, err := store.PropertyField().Update(group.ID, []*model.PropertyField{f.channel}, map[string]int64{f.channel.ID: f.channel.UpdateAt})
+		require.NoError(t, err)
+
+		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, hidden.Id, "optmid"), "", 0, 60)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.property.bounds_breaches.contained_values_hidden.app_error")
+	})
+
 	t.Run("a system value body needs a system admin", func(t *testing.T) {
 		f := setup(t, model.PermissionLevelMember, below)
 		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "opthigh")
