@@ -2060,9 +2060,13 @@ func (a *App) importReplies(rctx request.CTX, data []imports.ReplyImportData, po
 			return model.NewAppError("importReplies", "app.post.get_posts_created_at.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 
+		cleanedMessage := model.SanitizeMessageText(*replyData.Message)
 		var reply *model.Post
 		for _, r := range replies {
-			if r.Message == *replyData.Message && r.RootId == post.Id {
+			if r.RootId != post.Id {
+				continue
+			}
+			if r.Message == *replyData.Message || (r.UserId == user.Id && model.SanitizeMessageText(r.Message) == cleanedMessage) {
 				reply = r
 				break
 			}
@@ -2074,7 +2078,7 @@ func (a *App) importReplies(rctx request.CTX, data []imports.ReplyImportData, po
 		reply.UserId = user.Id
 		reply.ChannelId = post.ChannelId
 		reply.RootId = post.Id
-		reply.Message = *replyData.Message
+		reply.Message = cleanedMessage
 		reply.CreateAt = effectiveCreateAt
 		if replyData.Props != nil {
 			reply.Props = *replyData.Props
@@ -2648,9 +2652,10 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 			return line.LineNumber, model.NewAppError("importMultiplePostLines", "app.post.get_posts_created_at.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 
+		cleanedMessage := model.SanitizeMessageText(*line.Post.Message)
 		var post *model.Post
 		for _, p := range posts {
-			if p.Message == *line.Post.Message {
+			if p.Message == *line.Post.Message || (p.UserId == user.Id && model.SanitizeMessageText(p.Message) == cleanedMessage) {
 				post = p
 				break
 			}
@@ -2661,7 +2666,7 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 		}
 
 		post.ChannelId = channel.Id
-		post.Message = *line.Post.Message
+		post.Message = cleanedMessage
 		post.UserId = user.Id
 		post.CreateAt = *line.Post.CreateAt
 		post.Hashtags, _ = model.ParseHashtags(post.Message)
@@ -3300,9 +3305,10 @@ func (a *App) importMultipleDirectPostLines(rctx request.CTX, lines []imports.Li
 			return line.LineNumber, model.NewAppError("BulkImport", "app.post.get_posts_created_at.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 
+		cleanedMessage := model.SanitizeMessageText(*line.DirectPost.Message)
 		var post *model.Post
 		for _, p := range posts {
-			if p.Message == *line.DirectPost.Message {
+			if p.Message == *line.DirectPost.Message || (p.UserId == user.Id && model.SanitizeMessageText(p.Message) == cleanedMessage) {
 				post = p
 				break
 			}
@@ -3313,7 +3319,7 @@ func (a *App) importMultipleDirectPostLines(rctx request.CTX, lines []imports.Li
 		}
 
 		post.ChannelId = channel.Id
-		post.Message = *line.DirectPost.Message
+		post.Message = cleanedMessage
 		post.UserId = user.Id
 		post.CreateAt = *line.DirectPost.CreateAt
 		post.Hashtags, _ = model.ParseHashtags(post.Message)

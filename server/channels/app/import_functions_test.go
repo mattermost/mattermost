@@ -3217,6 +3217,35 @@ func TestImportimportMultiplePostLines(t *testing.T) {
 		require.False(t, postBool, "Post properties not as expected")
 	})
 
+	t.Run("re-importing a message with object replacement characters overwrites the stored post", func(t *testing.T) {
+		importTime := model.GetMillis()
+		data := imports.LineImportWorkerData{
+			LineImportData: imports.LineImportData{
+				Post: &imports.PostImportData{
+					Team:     &teamName,
+					Channel:  &channelName,
+					User:     &username,
+					Message:  new("a\uFFFCb"),
+					CreateAt: &importTime,
+				},
+			},
+			LineNumber: 1,
+		}
+
+		for range 2 {
+			errLine, appErr := th.App.importMultiplePostLines(th.Context, []imports.LineImportWorkerData{data}, false, true, false, &imports.ImportReport{})
+			require.Nil(t, appErr)
+			require.Equal(t, 0, errLine)
+		}
+		assertionCount++
+		AssertAllPostsCount(t, th.App, initialPostCount, assertionCount, team.Id)
+
+		posts, nErr := th.App.Srv().Store().Post().GetPostsCreatedAt(channel.Id, importTime)
+		require.NoError(t, nErr)
+		require.Len(t, posts, 1)
+		require.Equal(t, "ab", posts[0].Message)
+	})
+
 	t.Run("import the post with a different time", func(t *testing.T) {
 		// Save the post with a different time.
 		newTime := createAt + 1
@@ -7649,4 +7678,49 @@ func BenchmarkCompareFilesContent(b *testing.B) {
 			}
 		})
 	})
+}
+
+func TestImportDirectPostAndReplyWithObjectReplacementCharacters(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	channel, appErr := th.App.GetOrCreateDirectChannel(th.Context, th.BasicUser.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+
+	postTime := model.GetMillis()
+	replyTime := postTime + 1
+	data := imports.LineImportWorkerData{
+		LineImportData: imports.LineImportData{
+			DirectPost: &imports.DirectPostImportData{
+				ChannelMembers: &[]string{th.BasicUser.Username, th.BasicUser2.Username},
+				User:           new(th.BasicUser.Username),
+				Message:        new("a\uFFFCb"),
+				CreateAt:       &postTime,
+				Replies: &[]imports.ReplyImportData{{
+					User:     new(th.BasicUser2.Username),
+					Message:  new("c\uFFFCd"),
+					CreateAt: &replyTime,
+				}},
+			},
+		},
+		LineNumber: 1,
+	}
+
+	// Importing the same line twice must overwrite the stored post and reply, not duplicate them.
+	for range 2 {
+		errLine, appErr := th.App.importMultipleDirectPostLines(th.Context, []imports.LineImportWorkerData{data}, false, true, false, &imports.ImportReport{})
+		require.Nil(t, appErr)
+		require.Equal(t, 0, errLine)
+	}
+
+	posts, err := th.App.Srv().Store().Post().GetPostsCreatedAt(channel.Id, postTime)
+	require.NoError(t, err)
+	require.Len(t, posts, 1)
+	require.Equal(t, "ab", posts[0].Message)
+
+	replies, err := th.App.Srv().Store().Post().GetPostsCreatedAt(channel.Id, replyTime)
+	require.NoError(t, err)
+	require.Len(t, replies, 1)
+	require.Equal(t, "cd", replies[0].Message)
+	require.Equal(t, posts[0].Id, replies[0].RootId)
 }

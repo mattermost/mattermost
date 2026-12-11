@@ -168,7 +168,23 @@ func (a *App) deduplicateCreatePost(rctx request.CTX, post *model.Post) (foundPo
 	return actualPost, nil
 }
 
+// sanitizePostMessage removes the characters model.SanitizeMessageText removes before mentions,
+// hashtags and plugin hooks read the message, and reports whether the message contained nothing
+// else apart from whitespace. A post synced from a remote cluster is cleaned but never reported:
+// a remote on an older version still sends such posts, and rejecting them only makes sync retry
+// a post that has no content.
+func sanitizePostMessage(post *model.Post) bool {
+	sanitized := model.SanitizeMessageText(post.Message)
+	onlyRemovedCharacters := sanitized != post.Message && strings.TrimSpace(sanitized) == ""
+	post.Message = sanitized
+	return onlyRemovedCharacters && !post.IsRemote()
+}
+
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
+	if sanitizePostMessage(post) && len(post.FileIds) == 0 && len(post.Attachments()) == 0 {
+		return nil, false, model.NewAppError("CreatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	if !a.Config().FeatureFlags.EnableSharedChannelsDMs && channel.IsShared() && (channel.Type == model.ChannelTypeDirect || channel.Type == model.ChannelTypeGroup) {
 		return nil, false, model.NewAppError("CreatePost", "app.post.create_post.shared_dm_or_gm.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -995,6 +1011,8 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	}
 
 	receivedUpdatedPost.SanitizeProps()
+	receivedMessage := receivedUpdatedPost.Message
+	onlyRemovedCharacters := sanitizePostMessage(receivedUpdatedPost)
 
 	// Read the row we are about to mutate from master. The post may have been written
 	// milliseconds ago, so a replica that has not caught up yet would report it missing
@@ -1047,6 +1065,22 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	if restrictDM {
 		err := model.NewAppError("UpdatePost", "api.post.update_post.can_not_update_post_in_restricted_dm.error", nil, "", http.StatusBadRequest)
 		return nil, false, err
+	}
+
+	// A caller that sends back the stored message (a pin, or a plugin update) did not edit it,
+	// so a legacy message that still contains U+FFFC is not rejected and does not count as an
+	// edit. The store still sanitizes it when it saves the post.
+	if receivedMessage == oldPost.Message {
+		receivedUpdatedPost.Message = oldPost.Message
+		onlyRemovedCharacters = false
+	}
+
+	effectiveFileIds, effectiveAttachments := oldPost.FileIds, oldPost.Attachments()
+	if !updatePostOptions.SafeUpdate {
+		effectiveFileIds, effectiveAttachments = receivedUpdatedPost.FileIds, receivedUpdatedPost.Attachments()
+	}
+	if onlyRemovedCharacters && len(effectiveFileIds) == 0 && len(effectiveAttachments) == 0 {
+		return nil, false, model.NewAppError("UpdatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	newPost := oldPost.Clone()

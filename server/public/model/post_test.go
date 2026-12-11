@@ -139,6 +139,12 @@ func TestPostPreSave(t *testing.T) {
 	o.Etag()
 }
 
+func TestPostPreCommitRemovesObjectReplacementCharacters(t *testing.T) {
+	o := Post{Message: "\uFFFC\uFFFCedited\uFFFC \U0001F468\u200D\U0001F469 \u202Bשלום\u202C\n"}
+	o.PreCommit()
+	require.Equal(t, "edited \U0001F468\u200D\U0001F469 \u202Bשלום\u202C\n", o.Message)
+}
+
 func TestIsSystemMessagePostType(t *testing.T) {
 	for _, tc := range []struct {
 		postType string

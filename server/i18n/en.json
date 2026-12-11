@@ -4100,6 +4100,11 @@
     "description": "API error in an admin reporting endpoint when the channel whose posts were requested does not exist."
   },
   {
+    "id": "api.post.object_replacement_characters_only.app_error",
+    "translation": "Message cannot be empty.",
+    "description": "API error when a post is created or edited with a message made only of invisible object replacement characters (U+FFFC), which the server removes, and no attached files."
+  },
+  {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
     "translation": "Burn-on-read posts cannot be updated.",
     "description": "API error when editing a burn-on-read (self-destructing) post, which is not allowed."

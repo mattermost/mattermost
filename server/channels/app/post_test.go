@@ -7387,3 +7387,32 @@ func TestCheckPostRemindersWithoutSystemAdmin(t *testing.T) {
 	testlib.AssertNoLog(t, strings.NewReader(logs), mlog.LvlError.Name, "Failed to get system bot")
 	testlib.AssertLog(t, strings.NewReader(logs), mlog.LvlDebug.Name, "Skipping post reminders because there is no system admin to own the system bot")
 }
+
+func TestCreateAndUpdateRemotePostWithOnlyObjectReplacementCharacters(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	// A remote on an older version can still sync a message that is only U+FFFC.
+	// It is cleaned, not rejected, so sync does not keep retrying it. Shared channel
+	// sync updates posts with AllowIdentityPropsUpdate, which keeps the RemoteId.
+	remoteID := model.NewId()
+	created, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser.Id,
+		Message:   "\uFFFC",
+		RemoteId:  &remoteID,
+	}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	require.Empty(t, created.Message)
+
+	synced := created.Clone()
+	synced.Message = "edited"
+	edited, _, appErr := th.App.UpdatePost(th.Context, synced, &model.UpdatePostOptions{AllowIdentityPropsUpdate: true})
+	require.Nil(t, appErr)
+
+	synced = edited.Clone()
+	synced.Message = "\uFFFC"
+	updated, _, appErr := th.App.UpdatePost(th.Context, synced, &model.UpdatePostOptions{AllowIdentityPropsUpdate: true})
+	require.Nil(t, appErr)
+	require.Empty(t, updated.Message)
+}
