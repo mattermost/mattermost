@@ -282,6 +282,58 @@ func (a *App) SessionHasPermissionToUser(session model.Session, userID string) b
 	return true
 }
 
+func (a *App) SessionHasPermissionToUserCredentials(rctx request.CTX, session model.Session, user *model.User) bool {
+	if user == nil || user.Id == "" {
+		return false
+	}
+	if session.IsUnrestricted() || a.SessionHasPermissionTo(session, model.PermissionManageSystem) {
+		return true
+	}
+	if session.UserId == user.Id {
+		return true
+	}
+	if user.IsSystemAdmin() {
+		return false
+	}
+
+	targetRoleNames := user.GetRoles()
+	targetRoles, err := a.GetRolesByNames(targetRoleNames)
+	if err != nil {
+		rctx.Logger().Error("Failed to get roles from database", mlog.Array("role_names", targetRoleNames), mlog.Err(err))
+		return false
+	}
+
+	callerRoleNames := session.GetUserRoles()
+	callerRoles, err := a.GetRolesByNames(callerRoleNames)
+	if err != nil {
+		rctx.Logger().Error("Failed to get roles from database", mlog.Array("role_names", callerRoleNames), mlog.Err(err))
+		return false
+	}
+
+	callerPerms := make(map[string]struct{})
+	for _, role := range callerRoles {
+		if role.DeleteAt != 0 {
+			continue
+		}
+		for _, perm := range role.Permissions {
+			callerPerms[perm] = struct{}{}
+		}
+	}
+
+	for _, role := range targetRoles {
+		if role.DeleteAt != 0 {
+			continue
+		}
+		for _, perm := range role.Permissions {
+			if _, ok := callerPerms[perm]; !ok {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
 func (a *App) SessionHasPermissionToUserOrBot(rctx request.CTX, session model.Session, userID string) bool {
 	if session.IsUnrestricted() {
 		return true
