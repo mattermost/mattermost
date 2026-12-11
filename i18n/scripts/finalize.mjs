@@ -117,11 +117,12 @@ if (invalid) {
     process.exit(1);
 }
 
-// 3. Every catalog.
+// 3. Every catalog. A file the run creates, such as a project's first
+// baseline, is null among the originals, and restoring removes it.
 const originals = new Map();
 const write = (rel, text) => {
     const file = path.join(root, rel);
-    const before = fs.readFileSync(file, 'utf8');
+    const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
     if (before !== text) {
         if (!originals.has(file)) {
             originals.set(file, before);
@@ -133,7 +134,9 @@ const restore = () => {
     const failed = [];
     for (const [file, text] of originals) {
         try {
-            if (fs.readFileSync(file, 'utf8') !== text) {
+            if (text === null) {
+                fs.rmSync(file, {force: true});
+            } else if (fs.readFileSync(file, 'utf8') !== text) {
                 fs.writeFileSync(file, text);
             }
         } catch (e) {

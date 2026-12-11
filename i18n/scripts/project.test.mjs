@@ -177,6 +177,27 @@ describe('a project other than the monorepo', () => {
         fs.rmSync(dir, {recursive: true, force: true});
     });
 
+    test('finalizes a project\'s first run, which writes its first baseline', () => {
+        const first = makeRepo();
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-project-first-'));
+        writeConfig(first.root, {upstream: 'origin/main', surfaces: {app: {dir: 'i18n', format: 'icu'}}, checks: []});
+        first.write('i18n/en.json', source({Ab12Cd: ['Join call', 'Button in the call banner that joins the call in progress']}));
+        first.write('i18n/de.json', json({}));
+        const start = first.commit('project');
+
+        const r = first.run('plan_translations.mjs', dir, '--base', start);
+        assert.equal(r.status, 0, r.stderr);
+        const file = path.join(dir, 'translations', 'de', 'all.json');
+        fs.mkdirSync(path.dirname(file), {recursive: true});
+        fs.writeFileSync(file, JSON.stringify({app: {Ab12Cd: 'Anruf beitreten'}}));
+        const f = first.run('finalize.mjs', dir, '--no-verify');
+        assert.equal(f.status, 0, f.stdout + f.stderr);
+        assert.deepEqual(JSON.parse(first.read('i18n/baseline.json')), {app: {de: start}});
+
+        fs.rmSync(first.root, {recursive: true, force: true});
+        fs.rmSync(dir, {recursive: true, force: true});
+    });
+
     test('outside a translation run, holds back the catalogs beside the config but not the config', () => {
         const own = makeRepo();
         const config = {upstream: 'origin/main', surfaces: {app: {dir: 'i18n', format: 'icu'}}, checks: []};
