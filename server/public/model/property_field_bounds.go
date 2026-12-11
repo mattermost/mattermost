@@ -199,3 +199,42 @@ func (pf *PropertyField) validateBounds() *AppError {
 	}
 	return nil
 }
+
+// PropertyBoundsBreachesRequest names one proposed change whose stored-value breaches to list:
+// exactly one of Field and Value. Field is a field's new bounds and mutability, read from its ID,
+// Bounds and Mutability only; nil Bounds and an empty Mutability keep the stored ones, as on update.
+// Value is a container's new value: the server's, or a channel's.
+type PropertyBoundsBreachesRequest struct {
+	Field *PropertyField `json:"field,omitempty"`
+	Value *PropertyValue `json:"value,omitempty"`
+}
+
+// PropertyBoundsBreach is a stored value that a proposed change would leave out of bounds.
+type PropertyBoundsBreach struct {
+	FieldID    string          `json:"field_id"`
+	TargetType string          `json:"target_type"`
+	TargetID   string          `json:"target_id"`
+	Value      json.RawMessage `json:"value"`
+}
+
+// PropertyBoundsBreachTarget is a short summary of a breach's target, for a client that can't look
+// the target up itself, such as a private channel on another team.
+type PropertyBoundsBreachTarget struct {
+	Name            string      `json:"name"`
+	DisplayName     string      `json:"display_name"`
+	Type            ChannelType `json:"type"`
+	TeamID          string      `json:"team_id"`
+	TeamDisplayName string      `json:"team_display_name"`
+}
+
+// PropertyBoundsBreaches is one page of the stored values a proposed change would leave out of
+// bounds, ordered by the rank of the value, highest first, then by target ID. TotalCount counts
+// them all, including those the caller may not read, which Breaches leaves out, and
+// TargetTypeCounts counts them by target type; both cover every target type, even when the page
+// holds one. Targets summarizes the targets that have a summary (channels), by target ID.
+type PropertyBoundsBreaches struct {
+	TotalCount       int64                                  `json:"total_count"`
+	TargetTypeCounts map[string]int64                       `json:"target_type_counts"`
+	Breaches         []*PropertyBoundsBreach                `json:"breaches"`
+	Targets          map[string]*PropertyBoundsBreachTarget `json:"targets"`
+}

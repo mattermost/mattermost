@@ -1364,6 +1364,18 @@ type PostValueScope struct {
 	ChannelValue string
 }
 
+// OutsideOptionsQuery matches the live, non-empty values of a field that name
+// an option outside OptionIDs: a string value whose text is not listed, an
+// array with an element that is not listed, or any other non-empty value. A
+// nil Scope matches every value of the field; a scope only values on live
+// posts that match it.
+type OutsideOptionsQuery struct {
+	GroupID   string
+	FieldID   string
+	OptionIDs []string
+	Scope     *PostValueScope
+}
+
 type PropertyValueStore interface {
 	Create(value *model.PropertyValue) (*model.PropertyValue, error)
 	CreateMany(values []*model.PropertyValue) ([]*model.PropertyValue, error)
@@ -1401,13 +1413,14 @@ type PropertyValueStore interface {
 	// template together with the fields linking to it to cover every value
 	// that points at the template's options.
 	GetReferencedOptionIDs(groupID string, fieldIDs []string) ([]string, error)
-	// CountValuesOutsideOptions counts the live, non-empty values of a field
-	// that name an option outside optionIDs: a string value whose text is not
-	// listed, an array with an element that is not listed, or any other
-	// non-empty value. It returns that count and the target IDs of up to
-	// examples of them, lowest first. A nil scope counts every value of the
-	// field; a scope counts only values on live posts that match it.
-	CountValuesOutsideOptions(groupID, fieldID string, optionIDs []string, scope *PostValueScope, examples int) (int64, []string, error)
+	// ListValuesOutsideOptions returns how many values the queries match
+	// together, by target type, and the limit of them that follow the first
+	// offset, ordered by the rank ranks gives the option a value names,
+	// highest first (a value with no rank, such as an array, last), then by
+	// target ID and field ID. A non-empty targetType narrows the page, not
+	// the counts, to values of that target type. A value two queries match is
+	// counted and listed twice. No queries match nothing.
+	ListValuesOutsideOptions(queries []OutsideOptionsQuery, ranks map[string]int, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error)
 	// CountValuesHoldingOptions counts the live values of a field that name
 	// one of optionIDs: a string value whose text is listed, or an array with
 	// a listed element. Empty values and values of any other shape never

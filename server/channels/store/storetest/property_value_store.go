@@ -35,7 +35,7 @@ func TestPropertyValueStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("UpsertIfUnchanged", func(t *testing.T) { testUpsertIfUnchanged(t, rctx, ss) })
 	t.Run("UpdateIfUnchanged", func(t *testing.T) { testUpdateIfUnchanged(t, rctx, ss) })
 	t.Run("GetReferencedOptionIDs", func(t *testing.T) { testGetReferencedOptionIDs(t, rctx, ss) })
-	t.Run("CountValuesOutsideOptions", func(t *testing.T) { testCountValuesOutsideOptions(t, rctx, ss) })
+	t.Run("ListValuesOutsideOptions", func(t *testing.T) { testListValuesOutsideOptions(t, rctx, ss) })
 	t.Run("CountValuesHoldingOptions", func(t *testing.T) { testCountValuesHoldingOptions(t, rctx, ss) })
 	t.Run("SelectOptionIDsInUse", func(t *testing.T) { testSelectOptionIDsInUse(t, rctx, ss) })
 }
@@ -2237,7 +2237,7 @@ func testGetReferencedOptionIDs(t *testing.T, _ request.CTX, ss store.Store) {
 	})
 }
 
-func testCountValuesOutsideOptions(t *testing.T, rctx request.CTX, ss store.Store) {
+func testListValuesOutsideOptions(t *testing.T, rctx request.CTX, ss store.Store) {
 	groupID := model.NewId()
 	fieldID := model.NewId()
 	optA, optB, optC := model.NewId(), model.NewId(), model.NewId()
@@ -2255,24 +2255,46 @@ func testCountValuesOutsideOptions(t *testing.T, rctx request.CTX, ss store.Stor
 		require.NoError(t, err)
 		return value
 	}
+	// list pages one field's values, as a single query, and returns how many match in all and the
+	// page's target IDs.
+	list := func(t *testing.T, q store.OutsideOptionsQuery, ranks map[string]int, offset, limit int) (int64, []string) {
+		t.Helper()
+		counts, values, err := ss.PropertyValue().ListValuesOutsideOptions([]store.OutsideOptionsQuery{q}, ranks, "", offset, limit)
+		require.NoError(t, err)
+		var n int64
+		for _, c := range counts {
+			n += c
+		}
+		targets := make([]string, len(values))
+		for i, v := range values {
+			targets[i] = v.TargetID
+		}
+		return n, targets
+	}
 	count := func(t *testing.T, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string) {
 		t.Helper()
-		n, targets, err := ss.PropertyValue().CountValuesOutsideOptions(groupID, fieldID, optionIDs, scope, examples)
-		require.NoError(t, err)
-		return n, targets
+		return list(t, store.OutsideOptionsQuery{GroupID: groupID, FieldID: fieldID, OptionIDs: optionIDs, Scope: scope}, nil, 0, examples)
 	}
 
 	t.Run("should fail on input that cannot be counted", func(t *testing.T) {
 		var invalidErr *store.ErrInvalidInput
 
-		_, _, err := ss.PropertyValue().CountValuesOutsideOptions(groupID, "", allowed, nil, 1)
-		require.ErrorAs(t, err, &invalidErr)
+		listOne := func(q store.OutsideOptionsQuery, offset, limit int) error {
+			_, _, err := ss.PropertyValue().ListValuesOutsideOptions([]store.OutsideOptionsQuery{q}, nil, "", offset, limit)
+			return err
+		}
 
-		_, _, err = ss.PropertyValue().CountValuesOutsideOptions(groupID, fieldID, allowed, nil, -1)
-		require.ErrorAs(t, err, &invalidErr)
+		require.ErrorAs(t, listOne(store.OutsideOptionsQuery{GroupID: groupID, OptionIDs: allowed}, 0, 1), &invalidErr)
+		require.ErrorAs(t, listOne(store.OutsideOptionsQuery{GroupID: groupID, FieldID: fieldID, OptionIDs: allowed}, 0, -1), &invalidErr)
+		require.ErrorAs(t, listOne(store.OutsideOptionsQuery{GroupID: groupID, FieldID: fieldID, OptionIDs: allowed}, -1, 1), &invalidErr)
+		require.ErrorAs(t, listOne(store.OutsideOptionsQuery{GroupID: groupID, FieldID: fieldID, OptionIDs: allowed, Scope: &store.PostValueScope{ChannelValue: optA}}, 0, 1), &invalidErr)
+	})
 
-		_, _, err = ss.PropertyValue().CountValuesOutsideOptions(groupID, fieldID, allowed, &store.PostValueScope{ChannelValue: optA}, 1)
-		require.ErrorAs(t, err, &invalidErr)
+	t.Run("should match nothing without queries", func(t *testing.T) {
+		counts, values, err := ss.PropertyValue().ListValuesOutsideOptions(nil, nil, "", 0, 10)
+		require.NoError(t, err)
+		require.Empty(t, counts)
+		require.Empty(t, values)
 	})
 
 	t.Run("should count only non-empty values that name an option outside the set", func(t *testing.T) {
@@ -2317,18 +2339,93 @@ func testCountValuesOutsideOptions(t *testing.T, rctx request.CTX, ss store.Stor
 		require.EqualValues(t, 7, n)
 	})
 
-	t.Run("should return the lowest target IDs as examples", func(t *testing.T) {
+	t.Run("should order by rank, highest first, then by target ID, and page", func(t *testing.T) {
 		g, f := model.NewId(), model.NewId()
-		ids := []string{model.NewId(), model.NewId(), model.NewId()}
-		for _, id := range ids {
+		optD := model.NewId()
+		ranks := map[string]int{optA: 1, optC: 3, optD: 2}
+		cIDs := []string{model.NewId(), model.NewId()}
+		slices.Sort(cIDs)
+		for _, id := range cIDs {
 			put(t, g, f, "test_type", id, `"`+optC+`"`)
 		}
-		slices.Sort(ids)
+		d := put(t, g, f, "test_type", model.NewId(), `"`+optD+`"`)
+		unranked := put(t, g, f, "test_type", model.NewId(), `["`+optC+`"]`)
+		q := store.OutsideOptionsQuery{GroupID: g, FieldID: f, OptionIDs: allowed}
 
-		n, examples, err := ss.PropertyValue().CountValuesOutsideOptions(g, f, allowed, nil, 1)
+		n, targets := list(t, q, ranks, 0, 10)
+		require.EqualValues(t, 4, n)
+		require.Equal(t, []string{cIDs[0], cIDs[1], d.TargetID, unranked.TargetID}, targets)
+
+		n, targets = list(t, q, ranks, 1, 2)
+		require.EqualValues(t, 4, n)
+		require.Equal(t, []string{cIDs[1], d.TargetID}, targets)
+
+		n, targets = list(t, q, ranks, 4, 2)
+		require.EqualValues(t, 4, n)
+		require.Empty(t, targets)
+
+		n, targets = list(t, q, nil, 0, 1)
+		require.EqualValues(t, 4, n)
+		require.Equal(t, []string{slices.Min([]string{cIDs[0], d.TargetID, unranked.TargetID})}, targets)
+	})
+
+	t.Run("should list the values of every query together", func(t *testing.T) {
+		g, f1, f2 := model.NewId(), model.NewId(), model.NewId()
+		ranks := map[string]int{optA: 1, optB: 2, optC: 3}
+		low := put(t, g, f1, "test_type", model.NewId(), `"`+optB+`"`)
+		high := put(t, g, f2, "test_type", model.NewId(), `"`+optC+`"`)
+		put(t, g, f2, "test_type", model.NewId(), `"`+optA+`"`)
+
+		counts, values, err := ss.PropertyValue().ListValuesOutsideOptions([]store.OutsideOptionsQuery{
+			{GroupID: g, FieldID: f1, OptionIDs: []string{optA}},
+			{GroupID: g, FieldID: f2, OptionIDs: []string{optA, optB}},
+		}, ranks, "", 0, 10)
 		require.NoError(t, err)
-		require.EqualValues(t, 3, n)
-		require.Equal(t, ids[:1], examples)
+		require.Equal(t, map[string]int64{"test_type": 2}, counts)
+		require.Len(t, values, 2)
+		require.Equal(t, high.ID, values[0].ID)
+		require.Equal(t, f2, values[0].FieldID)
+		require.JSONEq(t, `"`+optC+`"`, string(values[0].Value))
+		require.Equal(t, low.ID, values[1].ID)
+		require.Equal(t, f1, values[1].FieldID)
+	})
+
+	t.Run("should count each target type and page through one", func(t *testing.T) {
+		g, channelField, postField := model.NewId(), model.NewId(), model.NewId()
+		ranks := map[string]int{optA: 1, optB: 2, optC: 3}
+		channels := []string{model.NewId(), model.NewId()}
+		slices.Sort(channels)
+		for _, id := range channels {
+			put(t, g, channelField, model.PropertyValueTargetTypeChannel, id, `"`+optB+`"`)
+		}
+		post := put(t, g, postField, model.PropertyValueTargetTypePost, model.NewId(), `"`+optC+`"`)
+		queries := []store.OutsideOptionsQuery{
+			{GroupID: g, FieldID: channelField, OptionIDs: []string{optA}},
+			{GroupID: g, FieldID: postField, OptionIDs: []string{optA}},
+		}
+		all := map[string]int64{model.PropertyValueTargetTypeChannel: 2, model.PropertyValueTargetTypePost: 1}
+
+		counts, values, err := ss.PropertyValue().ListValuesOutsideOptions(queries, ranks, "", 0, 10)
+		require.NoError(t, err)
+		require.Equal(t, all, counts)
+		require.Len(t, values, 3)
+
+		counts, values, err = ss.PropertyValue().ListValuesOutsideOptions(queries, ranks, model.PropertyValueTargetTypeChannel, 1, 10)
+		require.NoError(t, err)
+		require.Equal(t, all, counts)
+		require.Len(t, values, 1)
+		require.Equal(t, channels[1], values[0].TargetID)
+
+		counts, values, err = ss.PropertyValue().ListValuesOutsideOptions(queries, ranks, model.PropertyValueTargetTypePost, 0, 10)
+		require.NoError(t, err)
+		require.Equal(t, all, counts)
+		require.Len(t, values, 1)
+		require.Equal(t, post.ID, values[0].ID)
+
+		counts, values, err = ss.PropertyValue().ListValuesOutsideOptions(queries, ranks, model.PropertyValueTargetTypeUser, 0, 10)
+		require.NoError(t, err)
+		require.Equal(t, all, counts)
+		require.Empty(t, values)
 	})
 
 	t.Run("with a scope", func(t *testing.T) {
@@ -2347,9 +2444,7 @@ func testCountValuesOutsideOptions(t *testing.T, rctx request.CTX, ss store.Stor
 
 		countScope := func(t *testing.T, scope *store.PostValueScope) (int64, []string) {
 			t.Helper()
-			n, targets, err := ss.PropertyValue().CountValuesOutsideOptions(g, f, allowed, scope, 10)
-			require.NoError(t, err)
-			return n, targets
+			return list(t, store.OutsideOptionsQuery{GroupID: g, FieldID: f, OptionIDs: allowed, Scope: scope}, nil, 0, 10)
 		}
 
 		t.Run("should count the value on a channel only without a scope", func(t *testing.T) {

@@ -182,6 +182,8 @@ const (
 const (
 	AuditEventGetPropertyValues   = "getPropertyValues"   // get property values for target
 	AuditEventPatchPropertyValues = "patchPropertyValues" // update property values for target
+
+	AuditEventGetPropertyBoundsBreaches = "getPropertyBoundsBreaches" // list the stored values a proposed bounds or container value change would leave out of bounds
 )
 
 // Channel Attribute Compliance

@@ -495,6 +495,33 @@ func TestExempt(t *testing.T) {
 	})
 }
 
+func TestMasksValues(t *testing.T) {
+	th := Setup(t).RegisterCPAPropertyGroup(t)
+	h := th.service.accessControlHookForTests()
+	require.NotNil(t, h)
+
+	exempt := model.NewId()
+	masked := th.CreatePropertyFieldDirect(t, maskedField(th.CPAGroupID, "Masked-"+model.NewId(), model.PropertyFieldTypeText,
+		&model.Masking{Except: []model.Identity{{Type: model.PropertyOwnerTypeUser, ID: exempt}}}))
+	plain := th.CreatePropertyFieldDirect(t, maskedField(th.CPAGroupID, "Plain-"+model.NewId(), model.PropertyFieldTypeText, nil))
+
+	for name, tc := range map[string]struct {
+		field    *model.PropertyField
+		callerID string
+		want     bool
+	}{
+		"a masked field masks a caller it doesn't except": {masked, model.NewId(), true},
+		"a masked field doesn't mask a caller it excepts": {masked, exempt, false},
+		"a field without masking masks nobody":            {plain, model.NewId(), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := h.MasksValues(RequestContextWithCallerID(th.Context, tc.callerID), tc.field)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
 // countingPropertyValueStore wraps a store.PropertyValueStore and counts calls
 // to SearchPropertyValues, so a test can assert a batch read resolved a
 // caller's holdings once rather than once per value it masked.
