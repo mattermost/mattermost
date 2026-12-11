@@ -1309,10 +1309,6 @@
     "translation": "@all-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
   },
   {
-    "id": "api.post.disabled_channel",
-    "translation": "@kanaal-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
-  },
-  {
     "id": "api.post.disabled_here",
     "translation": "@here-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
   },
@@ -3569,14 +3565,6 @@
   {
     "id": "model.config.is_valid.message_export.export_type.app_error",
     "translation": "Message export job ExportFormat moet of 'actiantie', of 'csv' of 'globalrelay' zijn."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
-    "translation": "Message export job ExportFormat is ingesteld op 'globalrelay', maar GlobalRelaySettings ontbreken."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Message export GlobalRelaySettings.CustomerType moet worden ingesteld op \"A9\", \"A10\" of \"CUSTOM\"."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
@@ -15024,10 +15012,6 @@
     "translation": "Er is geen actief doel voor auditlogs en deze werkruimte heeft {{.users}} geregistreerde gebruikers. Beheeracties, aanmeldingen en configuratiewijzigingen laten geen apart auditspoor achter. Dit is een lacune voor naleving en forensisch onderzoek, geen stabiliteitsrisico."
   },
   {
-    "id": "health.rule.audit_log_off.remediation",
-    "translation": "Als je organisatie auditvereisten heeft (financiële dienstverlening, gezondheidszorg, defensie, gereguleerde publieke sector), schakel dan auditlogging in via Systeemconsole > Voldoet aan > Auditlogging, of voeg een doel voor de auditniveaus toe aan `ExperimentalAuditSettings.AdvancedLoggingJSON`, en configureer rotatie. Anders kun je dit negeren."
-  },
-  {
     "id": "health.rule.audit_log_off.title",
     "translation": "Auditlogging uitgeschakeld"
   },
@@ -15150,10 +15134,6 @@
   {
     "id": "health.rule.compliance_no_dir.message",
     "translation": "`ComplianceSettings.Directory` is leeg, dus nalevingsrapporten worden naar een nalevingsmap onder de werkmap van de server geschreven. Ze gaan verloren wanneer de server wordt geüpgraded of de container opnieuw wordt opgebouwd."
-  },
-  {
-    "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Stel Nalevingsrapport Map in Systeemconsole > Voldoet aan > Nalevingsmonitoring (`ComplianceSettings.Directory`) in op een blijvend, beschrijfbaar pad."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15730,10 +15710,6 @@
   {
     "id": "health.rule.log_debug_prod.title",
     "translation": "Logbestand op debug- of traceniveau"
-  },
-  {
-    "id": "health.rule.log_file_off.message",
-    "translation": "`LogSettings.EnableFile` is `false`, dus de server schrijft geen logbestand. Supportpakketten bevatten dan geen serverlogs, ook niet als een externe collector `stdout` of `journald` opvangt, en het oplossen van problemen met Mattermost Support duurt langer."
   },
   {
     "id": "health.rule.log_file_off.remediation",

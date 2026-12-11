@@ -7,19 +7,14 @@ import type {Moment} from 'moment-timezone';
 import moment from 'moment-timezone';
 import React, {PureComponent} from 'react';
 import type {ReactNode} from 'react';
-import {
-    injectIntl,
-    FormattedMessage,
-} from 'react-intl';
-import type {
-    IntlShape,
-    FormatDateOptions,
-    FormatRelativeTimeOptions} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {IntlShape, FormatDateOptions, FormatRelativeTimeOptions} from 'react-intl';
 import {isValidElementType} from 'react-is';
 
 import type {RequireOnlyOne} from '@mattermost/types/utilities';
 
 import {isSameYear, isWithin, isEqual, getDiff, getMillisUntilNextDay} from 'utils/datetime';
+import {injectIntl} from 'utils/inject_intl';
 import {resolve} from 'utils/resolvable';
 import type {Resolvable} from 'utils/resolvable';
 
