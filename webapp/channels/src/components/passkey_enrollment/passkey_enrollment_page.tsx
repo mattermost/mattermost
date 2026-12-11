@@ -20,7 +20,8 @@ import ColumnLayout from 'components/header_footer_route/content_layouts/column'
 import InitialLoadingScreen from 'components/initial_loading_screen';
 import LoadingScreen from 'components/loading_screen';
 
-import {createPasskey, currentSessionCanAddPasskey, setPasskeyEnrollmentHandled, verifyPasskey} from 'utils/passkeys';
+import {isEmbedded} from 'utils/embed';
+import {canRunPasskeyCeremony, createPasskey, currentSessionCanAddPasskey, setPasskeyEnrollmentHandled, verifyPasskey} from 'utils/passkeys';
 
 import {sharedMessages, verifyErrors} from './messages';
 
@@ -55,7 +56,7 @@ const messages = defineMessages({
     unsupported: {
         id: 'passkey_enrollment_page.unsupported',
         defaultMessage: 'This browser can\'t create passkeys. Open this page in a different browser.',
-        description: 'Shown when the browser opening the passkey enrollment page has no WebAuthn support.',
+        description: 'Shown when the browser opening the passkey enrollment page has no WebAuthn support, or opens it inside another site\'s frame, where passkeys are refused.',
     },
     desktop: {
         id: 'passkey_enrollment_page.desktop',
@@ -191,7 +192,8 @@ export default function PasskeyEnrollmentPage() {
     if (isDesktopApp()) {
         title = messages.cantAdd;
         message = formatMessage(messages.desktop);
-    } else if (typeof window.PublicKeyCredential === 'undefined') {
+    } else if (typeof window.PublicKeyCredential === 'undefined' || isEmbedded()) {
+        // Inside another site's frame the browser refuses the ceremony, so it gets the same answer as no WebAuthn.
         title = messages.cantAdd;
         message = formatMessage(messages.unsupported);
     } else if (!ticket && !afterLogin) {
@@ -241,7 +243,7 @@ export default function PasskeyEnrollmentPage() {
         }
     };
 
-    const canStart = (Boolean(ticket) || afterLogin) && !isDesktopApp() && typeof window.PublicKeyCredential !== 'undefined';
+    const canStart = (Boolean(ticket) || afterLogin) && canRunPasskeyCeremony();
     useEffect(() => {
         if (!canStart) {
             return undefined;

@@ -28865,7 +28865,7 @@
   },
   "passkey_enrollment_page.unsupported": {
     "defaultMessage": "This browser can't create passkeys. Open this page in a different browser.",
-    "description": "Shown when the browser opening the passkey enrollment page has no WebAuthn support."
+    "description": "Shown when the browser opening the passkey enrollment page has no WebAuthn support, or opens it inside another site's frame, where passkeys are refused."
   },
   "passkey_enrollment.add": {
     "defaultMessage": "Add passkey",

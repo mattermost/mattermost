@@ -14,6 +14,7 @@ import LocalStorageStore from 'stores/local_storage_store';
 import InitialLoadingScreen from 'components/initial_loading_screen';
 
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {isEmbedded} from 'utils/embed';
 import {isPasskeyEnrollmentHandled, setPasskeyEnrollmentHandled} from 'utils/passkeys';
 
 import PasskeyEnrollmentPage from './passkey_enrollment_page';
@@ -25,9 +26,14 @@ jest.mock('@mattermost/shared/utils/user_agent', () => ({
     isDesktopApp: jest.fn(() => false),
 }));
 
+jest.mock('utils/embed', () => ({
+    isEmbedded: jest.fn(() => false),
+}));
+
 jest.mock('components/initial_loading_screen', () => ({stop: jest.fn()}));
 
 const isDesktopAppMock = jest.mocked(isDesktopApp);
+const isEmbeddedMock = jest.mocked(isEmbedded);
 
 const beginResult = {
     ceremony_id: 'cer1',
@@ -113,6 +119,7 @@ describe('PasskeyEnrollmentPage', () => {
     beforeEach(() => {
         localStorage.clear();
         isDesktopAppMock.mockReturnValue(false);
+        isEmbeddedMock.mockReturnValue(false);
 
         beginRegistration = jest.spyOn(Client4, 'beginPasskeyEnrollmentRegistration').mockResolvedValue(beginResult);
         finishRegistration = jest.spyOn(Client4, 'finishPasskeyEnrollmentRegistration').mockResolvedValue({user_id: 'u1'} as never);
@@ -290,6 +297,17 @@ describe('PasskeyEnrollmentPage', () => {
         renderPage();
 
         expect(await screen.findByText(OPEN_IN_BROWSER)).toBeInTheDocument();
+        expect(await cantAddHeading()).toBeInTheDocument();
+        expect(addButton()).not.toBeInTheDocument();
+        expect(existingButton()).not.toBeInTheDocument();
+        expect(beginRegistration).not.toHaveBeenCalled();
+    });
+
+    test('inside another site\'s frame gets the cannot-create text and no button', async () => {
+        isEmbeddedMock.mockReturnValue(true);
+        renderPage();
+
+        expect(await screen.findByText(NO_WEBAUTHN)).toBeInTheDocument();
         expect(await cantAddHeading()).toBeInTheDocument();
         expect(addButton()).not.toBeInTheDocument();
         expect(existingButton()).not.toBeInTheDocument();
