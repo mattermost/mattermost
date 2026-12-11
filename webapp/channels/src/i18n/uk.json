@@ -5680,7 +5680,6 @@
   "commercial_support_modal.basic_contents.included.usage": "Статистика використання: користувачі, дописи, канали, команди",
   "commercial_support_modal.basic_contents.label": "Базовий вміст",
   "commercial_support_modal.basic_contents.whats_included": "Що входить",
-  "commercial_support_modal.description": "Якщо у вас виникли проблеми, <supportLink>надішліть запит до служби підтримки</supportLink>. Для полегшення усунення несправностей рекомендуємо завантажити наведений нижче пакет даних для підтримки, який містить додаткову інформацію про ваше середовище Mattermost.",
   "commercial_support_modal.download_contents": "Виберіть вміст вашого пакету підтримки для завантаження",
   "commercial_support_modal.download_error": "Не вдалося завантажити пакет підтримки. Спробуйте ще раз.",
   "commercial_support_modal.required": "(обов’язково)",

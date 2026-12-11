@@ -5663,7 +5663,6 @@
   "combined_system_message.removed_from_team.one_you": "Du **togs bort från teamet**.",
   "combined_system_message.removed_from_team.two": "{firstUser} och {secondUser} **togs bort från teamet**.",
   "combined_system_message.you": "Du",
-  "commercial_support.download_support_packet": "Ladda ner Systemdetaljer",
   "commercial_support.title": "Kommersiell support",
   "commercial_support_modal.basic_contents.description": "Serverversion, licensinformation, systemdiagnostik, sanerad konfiguration, användningsstatistik, jobbstatus, behörigheter, pluginlista, databasschema och prestandaprofiler. Innehåller inte meddelandeinnehåll.",
   "commercial_support_modal.basic_contents.included.config": "Konfiguration med autentiseringsuppgifter borttagna",
