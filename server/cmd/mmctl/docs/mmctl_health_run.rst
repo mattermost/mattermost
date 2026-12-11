@@ -31,6 +31,7 @@ Options
   -h, --help[=true|false]               help for run
       --include-muted[=true|false]      Include muted findings
       --include-resolved[=true|false]   Include resolved findings
+      --locale string                   Language of the report, as a server locale code such as de, ja or pt-BR (default "en")
 
 Options inherited from parent commands
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
