@@ -2583,8 +2583,8 @@ func TestSharedChannelDMCreatedOnFollowerSyncsFirstPost(t *testing.T) {
 	th.Server.Platform().SharedChannelSyncHandler(event, false)
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
-		value, appErr := th.App.GetPluginKey(pluginID, post.Id)
-		assert.Nil(c, appErr)
+		value, err := th.App.GetPluginKey(pluginID, post.Id)
+		assert.NoError(c, err)
 		assert.Equal(c, post.Message, string(value))
 	}, 10*time.Second, 100*time.Millisecond, "the first post of the DM was not synced to the plugin remote")
 }
