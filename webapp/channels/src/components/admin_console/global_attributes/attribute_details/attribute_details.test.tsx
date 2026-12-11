@@ -1192,6 +1192,32 @@ describe('AttributeDetails', () => {
             expect(attrs).not.toHaveProperty('saml');
         });
 
+        it('clears a Rank draft\'s rank-only post rule when linking a source converts it to Text', async () => {
+            const template = {id: 'template_id_1234567890abcdef', name: 'clearance', type: 'text', target_type: 'system', target_id: ''} as PropertyField;
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(template);
+
+            renderWithContext(
+                <div>
+                    <AttributeDetails/>
+                    <ModalController/>
+                </div>,
+                mergeObjects(ALL_RESOURCES_STATE, {
+                    entities: {general: {config: {FeatureFlagPropertyFieldBounds: 'true', FeatureFlagPropertyFieldPermissionsV3: 'true'}}},
+                }),
+            );
+            await userEvent.type(screen.getByTestId('attributeDisplayNameInput'), 'Clearance');
+            await userEvent.click(screen.getByTestId('attributeTypeMenuButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Ranked'}));
+            await addResourceAndExpand('Posts', 'post');
+            await userEvent.click(screen.getByTestId('postValueChangeButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can only be raised'}));
+            await linkViaMenu(/AD\/LDAP/, 'employeeID');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'post', expect.objectContaining({bounds: [], mutability: 'mutable'}));
+        });
+
         it('sends attrs.ldap and attrs.saml in the create payload when linked, omitting both when not', async () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 

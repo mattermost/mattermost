@@ -1110,9 +1110,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         markDirty();
         setExternalLinks((prev) => ({...prev, [source]: value}));
         if (value && !canSyncAttributeType(fieldType)) {
-            setFieldType('text');
+            // A full type change, so rules only Rank can hold are cleared too.
+            handleTypeChange('text');
         }
-    }, [externalLinks, fieldType, markDirty]);
+    }, [externalLinks, fieldType, handleTypeChange, markDirty]);
 
     const handleDisplayNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         setDisplayName(e.target.value);
