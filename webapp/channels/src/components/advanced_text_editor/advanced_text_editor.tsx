@@ -1445,12 +1445,6 @@ const AdvancedTextEditor = ({
                     series={composerTourSeries}
                 />
             )}
-            {showWysiwygTourTip && (
-                <WysiwygEditorTourTip
-                    anchorId={plusButtonId}
-                    series={composerTourSeries}
-                />
-            )}
             <AgentComposerMenu
                 buttonId={plusButtonId}
                 menuId={plusMenuId}
@@ -1580,6 +1574,12 @@ const AdvancedTextEditor = ({
                         )}
                         <div className='AdvancedTextEditor__message'>
                             {messageEditor}
+                            {showWysiwygTourTip && (
+                                <WysiwygEditorTourTip
+                                    anchorId={textboxId}
+                                    series={composerTourSeries}
+                                />
+                            )}
                             {rewriteIsProcessing && (
                                 <div className='rewrite-overlay'/>
                             )}

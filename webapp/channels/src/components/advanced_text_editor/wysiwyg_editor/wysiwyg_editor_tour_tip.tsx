@@ -174,7 +174,7 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
                 placement='top-start'
                 pulsatingDotPlacement='top-end'
 
-                // Same corner as the composer plus tip — both anchor to the + button.
+                // Top-right of the message box (#post_textbox / AdvancedTextEditor__message).
                 pulsatingDotTranslate={{x: 7, y: -7}}
 
                 // TourTip hides Previous when step === 0; single-tip keeps step 1 so Dismiss shows.
