@@ -1070,10 +1070,7 @@ func (th *TestHelper) RemoveUserFromChannel(tb testing.TB, user *model.User, cha
 }
 
 func (th *TestHelper) GenerateTestEmail() string {
-	if *th.App.Config().EmailSettings.SMTPServer != "localhost" && os.Getenv("CI_INBUCKET_PORT") == "" {
-		return model.NewTestEmail()
-	}
-	return strings.ToLower(model.NewId() + "@localhost")
+	return model.NewTestEmail()
 }
 
 func (th *TestHelper) CreateGroup(tb testing.TB) *model.Group {
