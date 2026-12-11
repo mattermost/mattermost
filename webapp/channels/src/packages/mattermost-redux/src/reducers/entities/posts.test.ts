@@ -1361,6 +1361,28 @@ describe('postsInChannel', () => {
             expect(nextState).toBe(state);
         });
 
+        it('should store a new post after pending posts when the recent block has no other posts', () => {
+            const state = deepFreeze({
+                channel1: [
+                    {order: ['post3', 'post2'], recent: false},
+                    {order: ['pending'], recent: true},
+                ],
+            });
+
+            const post1 = {id: 'post1', channel_id: 'channel1', create_at: 1};
+            const nextState = reducers.postsInChannel(state, {
+                type: PostTypes.RECEIVED_NEW_POST,
+                data: post1,
+            }, {}, toPostsRecord({pending: {id: 'pending', pending_post_id: 'pending', create_at: 5}, post1, post2: {create_at: 2}, post3: {create_at: 3}}));
+
+            expect(nextState).toEqual({
+                channel1: [
+                    {order: ['post3', 'post2'], recent: false},
+                    {order: ['pending', 'post1'], recent: true},
+                ],
+            });
+        });
+
         it('should store a new post that is older than all loaded posts at the end when the oldest posts are loaded', () => {
             const state = deepFreeze({
                 channel1: [

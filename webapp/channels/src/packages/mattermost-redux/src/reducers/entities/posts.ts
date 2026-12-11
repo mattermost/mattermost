@@ -668,7 +668,8 @@ function getNewPostIndex(block: PostOrderBlock, post: Post, posts: Record<string
         return index;
     }
 
-    return block.oldest || block.order.length === 0 ? block.order.length : -1;
+    const hasConfirmedPosts = block.order.some((id) => !isPostPendingOrFailed(posts[id]));
+    return block.oldest || !hasConfirmedPosts ? block.order.length : -1;
 }
 
 export function postsInChannel(state: Record<string, PostOrderBlock[]> = {}, action: MMReduxAction, prevPosts: IDMappedObjects<Post>, nextPosts: Record<string, Post>) {
