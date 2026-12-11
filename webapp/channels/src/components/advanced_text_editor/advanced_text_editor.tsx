@@ -24,6 +24,7 @@ import type {CreatePostOptions} from 'actions/post_actions';
 import type {SubmitPostReturnType} from 'actions/views/create_comment';
 import {removeDraft, updateDraft} from 'actions/views/drafts';
 import {openModal} from 'actions/views/modals';
+import {BURN_ON_READ_TOUR_TIP_PREFERENCE, hasSeenBurnOnReadTourTip, isBurnOnReadEnabled} from 'selectors/burn_on_read';
 import {makeGetDraft} from 'selectors/drafts';
 import {getSelectedPostFocussedAt} from 'selectors/rhs';
 import {connectionErrorCount} from 'selectors/views/system';
@@ -34,10 +35,11 @@ import PostBoxIndicator from 'components/advanced_text_editor/post_box_indicator
 import {applyWysiwygFormatting} from 'components/advanced_text_editor/wysiwyg_editor/apply_wysiwyg_formatting';
 import WysiwygEditor from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
 import type {WysiwygEditorHandle} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
-import WysiwygEditorTourTip, {hasSeenWysiwygEditorTourTip} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor_tour_tip';
+import WysiwygEditorTourTip, {hasSeenWysiwygEditorTourTip, WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor_tour_tip';
 import AutoHeightSwitcher from 'components/common/auto_height_switcher';
 import {useChannelManagementAccess} from 'components/common/hooks/useChannelManagementAccess';
 import {useChannelWriteAccess} from 'components/common/hooks/useChannelWriteAccess';
+import {useCreateBurnOnReadAccess} from 'components/common/hooks/useCreateBurnOnReadAccess';
 import useDidUpdate from 'components/common/hooks/useDidUpdate';
 import useGetAgentsBridgeEnabled from 'components/common/hooks/useGetAgentsBridgeEnabled';
 import DeletePostModal from 'components/delete_post_modal';
@@ -84,6 +86,8 @@ import {isPostDraftEmpty} from 'types/store/draft';
 import AgentComposerMenu from './agent_composer_menu';
 import AIActionsMenu from './ai_actions_menu';
 import ComposerPlusTourTip, {COMPOSER_PLUS_TOUR_TIP_PREFERENCE, hasSeenComposerPlusTourTip} from './composer_plus_tour_tip';
+import {ComposerTourTipId, resolveComposerTourSequence} from './composer_tour_sequence';
+import type {ComposerTourSeriesProps} from './composer_tour_series_props';
 import DoNotDisturbWarning from './do_not_disturb_warning';
 import EditPostFooter from './edit_post_footer';
 import Footer from './footer';
@@ -309,6 +313,9 @@ const AdvancedTextEditor = ({
     });
     const hasSeenComposerPlusTour = useSelector(hasSeenComposerPlusTourTip);
     const hasSeenWysiwygTour = useSelector(hasSeenWysiwygEditorTourTip);
+    const hasSeenBurnOnReadTour = useSelector(hasSeenBurnOnReadTourTip);
+    const burnOnReadFeatureEnabled = useSelector(isBurnOnReadEnabled);
+    const burnOnReadAllowedByPolicy = useCreateBurnOnReadAccess(channelId);
     const dismissComposerPlusTour = useCallback(() => {
         dispatch(savePreferences(currentUserId, [{
             user_id: currentUserId,
@@ -636,9 +643,83 @@ const AdvancedTextEditor = ({
     }) : undefined;
 
     // Composer tips run one at a time: plus → rich-text (when applicable) → burn-on-read.
-    // Preview only hides the rich-text tip; it stays "pending" so burn does not sneak in.
-    const wysiwygTourPending = !agentMode && showPlus && hasSeenComposerPlusTour && !hasSeenWysiwygTour && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
-    const showBurnOnReadTour = !agentMode && hasSeenComposerPlusTour && !wysiwygTourPending;
+    // Path membership is eligibility (settings/location); seen prefs pick the current tip.
+    // Preview only hides the rich-text tip; it stays in the path so burn does not sneak in.
+    const plusTourEligible = !agentMode && showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip;
+    const wysiwygTourEligible = !agentMode && showPlus && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
+    const burnTourEligible = !agentMode && !rootId && !isInEditMode && burnOnReadFeatureEnabled && burnOnReadAllowedByPolicy;
+    const composerTourSequence = useMemo(() => resolveComposerTourSequence({
+        plusEligible: plusTourEligible,
+        wysiwygEligible: wysiwygTourEligible,
+        burnEligible: burnTourEligible,
+        hasSeenPlus: hasSeenComposerPlusTour,
+        hasSeenWysiwyg: hasSeenWysiwygTour,
+        hasSeenBurn: hasSeenBurnOnReadTour,
+    }), [
+        plusTourEligible,
+        wysiwygTourEligible,
+        burnTourEligible,
+        hasSeenComposerPlusTour,
+        hasSeenWysiwygTour,
+        hasSeenBurnOnReadTour,
+    ]);
+
+    const setComposerTourSeen = useCallback((tipId: typeof ComposerTourTipId[keyof typeof ComposerTourTipId], seen: boolean) => {
+        let category = BURN_ON_READ_TOUR_TIP_PREFERENCE;
+        if (tipId === ComposerTourTipId.PLUS) {
+            category = COMPOSER_PLUS_TOUR_TIP_PREFERENCE;
+        } else if (tipId === ComposerTourTipId.WYSIWYG) {
+            category = WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE;
+        }
+        dispatch(savePreferences(currentUserId, [{
+            user_id: currentUserId,
+            category,
+            name: currentUserId,
+            value: seen ? '1' : '0',
+        }]));
+    }, [currentUserId, dispatch]);
+
+    const handleComposerTourPrevious = useCallback((e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const {path, step} = composerTourSequence;
+        if (step <= 0) {
+            return;
+        }
+        setPlusMenuForcedOpen(undefined);
+        setComposerTourSeen(path[step - 1], false);
+    }, [composerTourSequence, setComposerTourSeen]);
+
+    const handleComposerTourJump = useCallback((e: React.MouseEvent, jumpStep: number) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const {path, step} = composerTourSequence;
+        if (jumpStep < 0 || jumpStep >= path.length || jumpStep === step) {
+            return;
+        }
+        setPlusMenuForcedOpen(undefined);
+        path.forEach((tipId, index) => {
+            setComposerTourSeen(tipId, index < jumpStep);
+        });
+    }, [composerTourSequence, setComposerTourSeen]);
+
+    const composerTourSeries = useMemo((): ComposerTourSeriesProps | undefined => {
+        if (!composerTourSequence.currentId) {
+            return undefined;
+        }
+        return {
+            tourSteps: composerTourSequence.tourSteps,
+            step: composerTourSequence.step,
+            singleTip: composerTourSequence.singleTip,
+            isLastStep: composerTourSequence.isLastStep,
+            onPrevious: handleComposerTourPrevious,
+            onJump: handleComposerTourJump,
+        };
+    }, [composerTourSequence, handleComposerTourJump, handleComposerTourPrevious]);
+
+    const showComposerPlusTour = composerTourSequence.currentId === ComposerTourTipId.PLUS;
+    const wysiwygTourPending = composerTourSequence.currentId === ComposerTourTipId.WYSIWYG;
+    const showBurnOnReadTour = composerTourSequence.currentId === ComposerTourTipId.BURN;
 
     const {
         labels: burnOnReadLabels,
@@ -647,7 +728,7 @@ const AdvancedTextEditor = ({
         hasBurnOnReadSet,
         handleBurnOnReadApply,
         isBurnOnReadSendable: burnOnReadSendable,
-    } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, burnOnReadBlockedReason, showBurnOnReadTour);
+    } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, burnOnReadBlockedReason, showBurnOnReadTour, composerTourSeries);
     const visiblePriorityLabels = agentMode ? undefined : priorityLabels;
     const visibleBurnOnReadLabels = burnOnReadLabels;
     const addAttributesBlockedReason = !agentMode && hasBurnOnReadSet ? formatMessage({
@@ -1256,7 +1337,6 @@ const AdvancedTextEditor = ({
     // The field picker is opened from the + menu's Add attributes row. Its trigger
     // sits over the + button, invisible, so the picker's menu opens from there.
     const showAttributes = !agentMode && postAttributesEnabled && !isInEditMode && composerAttributes.addable.length > 0;
-    const showComposerPlusTour = !agentMode && showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
     const showWysiwygTourTip = wysiwygTourPending && !showPreview;
 
     // AgentComposerMenu is memoised. Keep object props stable across keystrokes.
@@ -1300,9 +1380,15 @@ const AdvancedTextEditor = ({
                     onDismiss={handleComposerPlusTourDismiss}
                     expandTip={plusMenuForcedOpen === true}
                     onOpenMenu={openPlusMenuFromTour}
+                    series={composerTourSeries}
                 />
             )}
-            {showWysiwygTourTip && <WysiwygEditorTourTip anchorId={plusButtonId}/>}
+            {showWysiwygTourTip && (
+                <WysiwygEditorTourTip
+                    anchorId={plusButtonId}
+                    series={composerTourSeries}
+                />
+            )}
             <AgentComposerMenu
                 buttonId={plusButtonId}
                 menuId={plusMenuId}

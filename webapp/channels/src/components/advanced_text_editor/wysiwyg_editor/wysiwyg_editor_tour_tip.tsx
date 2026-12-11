@@ -5,11 +5,14 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
+import {ChevronLeftIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 import {TourTip, useMeasurePunchouts} from '@mattermost/components';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {getInt} from 'mattermost-redux/selectors/entities/preferences';
+
+import type {ComposerTourSeriesProps} from 'components/advanced_text_editor/composer_tour_series_props';
 
 import {Preferences} from 'utils/constants';
 
@@ -26,14 +29,16 @@ export function hasSeenWysiwygEditorTourTip(state: GlobalState): boolean {
 
 type Props = {
     anchorId: string;
+    series?: ComposerTourSeriesProps;
 };
 
-const WysiwygEditorTourTip = ({anchorId}: Props) => {
+const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
     const hasSeenTip = useSelector(hasSeenWysiwygEditorTourTip);
     const [showTourTip, setShowTourTip] = useState(false);
     const overlayPunchOut = useMeasurePunchouts([anchorId], [anchorId]);
+    const singleTip = series?.singleTip ?? true;
 
     const seenPreference = useMemo(() => ({
         user_id: currentUserId,
@@ -48,12 +53,16 @@ const WysiwygEditorTourTip = ({anchorId}: Props) => {
         setShowTourTip(true);
     }, []);
 
-    const handleDismiss = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+    const markSeen = useCallback(() => {
         dispatch(savePreferences(currentUserId, [seenPreference]));
         setShowTourTip(false);
     }, [currentUserId, dispatch, seenPreference]);
+
+    const handleDismiss = useCallback((e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        markSeen();
+    }, [markSeen]);
 
     const handleTryItOut = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
@@ -69,6 +78,15 @@ const WysiwygEditorTourTip = ({anchorId}: Props) => {
         ]));
         setShowTourTip(false);
     }, [currentUserId, dispatch, seenPreference]);
+
+    const handleNext = useCallback((e: React.MouseEvent) => {
+        // Mid-series Next continues without enabling rich text; last/single keeps Try it out.
+        if (!singleTip && !series?.isLastStep) {
+            handleDismiss(e);
+            return;
+        }
+        handleTryItOut(e);
+    }, [handleDismiss, handleTryItOut, series?.isLastStep, singleTip]);
 
     if (hasSeenTip) {
         return null;
@@ -98,6 +116,49 @@ const WysiwygEditorTourTip = ({anchorId}: Props) => {
         </p>
     );
 
+    let prevBtn: React.JSX.Element | undefined = (
+        <FormattedMessage
+            id='wysiwyg_editor.tour_tip.dismiss'
+            defaultMessage='Not now'
+        />
+    );
+    let nextBtn: React.JSX.Element = (
+        <FormattedMessage
+            id='wysiwyg_editor.tour_tip.try_it_out'
+            defaultMessage='Try it out'
+        />
+    );
+    let prevLeadingGlyph: React.ReactNode;
+    let nextTrailingGlyph: React.ReactNode;
+    let handlePrevious = handleDismiss;
+
+    if (!singleTip) {
+        prevBtn = (
+            <FormattedMessage
+                id='generic.previous'
+                defaultMessage='Previous'
+            />
+        );
+        prevLeadingGlyph = <ChevronLeftIcon/>;
+        handlePrevious = series?.onPrevious ?? handleDismiss;
+        if (series?.isLastStep) {
+            nextBtn = (
+                <FormattedMessage
+                    id='wysiwyg_editor.tour_tip.try_it_out'
+                    defaultMessage='Try it out'
+                />
+            );
+        } else {
+            nextBtn = (
+                <FormattedMessage
+                    id='tutorial_tip.ok'
+                    defaultMessage='Next'
+                />
+            );
+            nextTrailingGlyph = <ChevronRightIcon/>;
+        }
+    }
+
     return (
         <div data-testid='wysiwyg-editor-tour'>
             <TourTip
@@ -110,26 +171,20 @@ const WysiwygEditorTourTip = ({anchorId}: Props) => {
 
                 // Same corner as the composer plus tip — both anchor to the + button.
                 pulsatingDotTranslate={{x: 7, y: -7}}
-                step={1}
-                singleTip={true}
+                step={series?.step ?? 0}
+                tourSteps={series?.tourSteps}
+                singleTip={singleTip}
                 showOptOut={false}
                 interactivePunchOut={false}
                 handleOpen={handleOpen}
                 handleDismiss={handleDismiss}
-                handlePrevious={handleDismiss}
-                handleNext={handleTryItOut}
-                prevBtn={
-                    <FormattedMessage
-                        id='wysiwyg_editor.tour_tip.dismiss'
-                        defaultMessage='Not now'
-                    />
-                }
-                nextBtn={
-                    <FormattedMessage
-                        id='wysiwyg_editor.tour_tip.try_it_out'
-                        defaultMessage='Try it out'
-                    />
-                }
+                handlePrevious={handlePrevious}
+                handleNext={handleNext}
+                handleJump={series?.onJump}
+                prevBtn={prevBtn}
+                prevLeadingGlyph={prevLeadingGlyph}
+                nextBtn={nextBtn}
+                nextTrailingGlyph={nextTrailingGlyph}
                 width={352}
                 tippyBlueStyle={true}
                 hideBackdrop={true}

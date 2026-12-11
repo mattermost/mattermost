@@ -2602,6 +2602,8 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
             await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
             expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Next');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(3);
         });
 
         it('holds the burn-on-read tour while the rich-text tip is still pending after plus', () => {
@@ -2631,7 +2633,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(within(burnControl as HTMLElement).queryByTestId('pulsating_dot')).not.toBeInTheDocument();
         });
 
-        it('shows the burn-on-read tour after plus when rich text is already enabled', () => {
+        it('shows the burn-on-read tour after plus when rich text is already enabled', async () => {
             const seenPlusWithWysiwyg = mergeObjects(chromeState, {
                 entities: {
                     preferences: {
@@ -2662,6 +2664,13 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const burnControl = document.querySelector('.BurnOnReadControl');
             expect(burnControl).toBeInTheDocument();
             expect(within(burnControl as HTMLElement).getByTestId('pulsating_dot')).toBeInTheDocument();
+
+            // Only one tip remains in the active sequence — no series chrome.
+            await userEvent.click(within(burnControl as HTMLElement).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Burn-on-read messages')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
         });
 
         it('omits burn-on-read while editing', async () => {

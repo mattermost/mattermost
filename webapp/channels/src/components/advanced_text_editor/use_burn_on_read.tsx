@@ -14,6 +14,7 @@ import {
     getBurnOnReadDurationMinutes,
 } from 'selectors/burn_on_read';
 
+import type {ComposerTourSeriesProps} from 'components/advanced_text_editor/composer_tour_series_props';
 import BurnOnReadButton from 'components/burn_on_read/burn_on_read_button';
 import BurnOnReadLabel from 'components/burn_on_read/burn_on_read_label';
 import BurnOnReadTourTip from 'components/burn_on_read/burn_on_read_tour_tip';
@@ -37,6 +38,7 @@ import type {PostDraft} from 'types/store/draft';
  * @param blockedReason - Why burn-on-read can't be turned on for this message right now; disables the button, is its tooltip, and stops anything else from turning it on
  * @param showTourTip - Whether the burn-on-read introduction may show. The composer holds it
  *   back until earlier composer tips (plus, then rich-text) are done, so tips never stack.
+ * @param tourSeries - Optional TourTip series props when multiple composer tips are active.
  * @returns Object containing label and control components, plus handlers
  */
 const useBurnOnRead = (
@@ -47,6 +49,7 @@ const useBurnOnRead = (
     showIndividualCloseButton = true,
     blockedReason?: string,
     showTourTip = true,
+    tourSeries?: ComposerTourSeriesProps,
 ) => {
     const rootId = draft.rootId;
     const channelId = draft.channelId;
@@ -151,10 +154,11 @@ const useBurnOnRead = (
                     <BurnOnReadTourTip
                         key='burn-on-read-tour-tip-key'
                         onTryItOut={() => handleBurnOnReadApply(true)}
+                        series={tourSeries}
                     />
                 )}
             </div>
-        ) : undefined), [rootId, isEnabled, allowedByPolicy, isAllowedInChannel, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes, blockedReason, showTourTip]);
+        ) : undefined), [rootId, isEnabled, allowedByPolicy, isAllowedInChannel, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes, blockedReason, showTourTip, tourSeries]);
 
     return {
         labels,

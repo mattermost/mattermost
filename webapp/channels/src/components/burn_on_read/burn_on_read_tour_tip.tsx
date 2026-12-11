@@ -5,12 +5,15 @@ import React, {useCallback, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
+import {ChevronLeftIcon} from '@mattermost/compass-icons/components';
 import {TourTip, useMeasurePunchouts} from '@mattermost/components';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 
 import {hasSeenBurnOnReadTourTip, BURN_ON_READ_TOUR_TIP_PREFERENCE, getBurnOnReadDurationMinutes} from 'selectors/burn_on_read';
+
+import type {ComposerTourSeriesProps} from 'components/advanced_text_editor/composer_tour_series_props';
 
 import BurnOnReadSVG from './burn_on_read.svg';
 
@@ -20,9 +23,10 @@ type Props = {
 
     // Callback when user clicks "Try it out" button to enable BoR
     onTryItOut: () => void;
+    series?: ComposerTourSeriesProps;
 };
 
-const BurnOnReadTourTip = ({onTryItOut}: Props) => {
+const BurnOnReadTourTip = ({onTryItOut, series}: Props) => {
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
     const hasSeenTip = useSelector(hasSeenBurnOnReadTourTip);
@@ -30,6 +34,7 @@ const BurnOnReadTourTip = ({onTryItOut}: Props) => {
 
     // Track whether the pulsating dot has been clicked
     const [showTourTip, setShowTourTip] = useState(false);
+    const singleTip = series?.singleTip ?? true;
 
     // Measure the button position - targeting the button element
     const overlayPunchOut = useMeasurePunchouts(['burnOnReadButton'], []);
@@ -52,7 +57,7 @@ const BurnOnReadTourTip = ({onTryItOut}: Props) => {
         setShowTourTip(true);
     }, []);
 
-    // Handle "Dismiss" button
+    // Handle "Dismiss" button / X
     const handleDismiss = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -103,21 +108,32 @@ const BurnOnReadTourTip = ({onTryItOut}: Props) => {
         </>
     );
 
-    // Custom dismiss button
-    const dismissBtn = (
-        <FormattedMessage
-            id='burn_on_read.tour_tip.dismiss'
-            defaultMessage='Dismiss'
-        />
-    );
-
-    // Custom "Try it out" button
     const tryItOutBtn = (
         <FormattedMessage
             id='burn_on_read.tour_tip.try_it_out'
             defaultMessage='Try it out'
         />
     );
+
+    let prevBtn: React.JSX.Element = (
+        <FormattedMessage
+            id='burn_on_read.tour_tip.dismiss'
+            defaultMessage='Dismiss'
+        />
+    );
+    let prevLeadingGlyph: React.ReactNode;
+    let handlePrevious = handleDismiss;
+
+    if (!singleTip) {
+        prevBtn = (
+            <FormattedMessage
+                id='generic.previous'
+                defaultMessage='Previous'
+            />
+        );
+        prevLeadingGlyph = <ChevronLeftIcon/>;
+        handlePrevious = series?.onPrevious ?? handleDismiss;
+    }
 
     return (
         <TourTip
@@ -128,15 +144,18 @@ const BurnOnReadTourTip = ({onTryItOut}: Props) => {
             placement='top-start'
             pulsatingDotPlacement='top-start'
             pulsatingDotTranslate={{x: 7, y: 0}}
-            step={1}
-            singleTip={true}
+            step={series?.step ?? 0}
+            tourSteps={series?.tourSteps}
+            singleTip={singleTip}
             showOptOut={false}
             interactivePunchOut={false}
             handleOpen={handleOpen}
             handleDismiss={handleDismiss}
-            handlePrevious={handleDismiss}
+            handlePrevious={handlePrevious}
             handleNext={handleTryItOut}
-            prevBtn={dismissBtn}
+            handleJump={series?.onJump}
+            prevBtn={prevBtn}
+            prevLeadingGlyph={prevLeadingGlyph}
             nextBtn={tryItOutBtn}
             width={352}
             tippyBlueStyle={true}
