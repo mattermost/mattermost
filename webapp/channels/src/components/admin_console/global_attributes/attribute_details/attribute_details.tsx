@@ -964,8 +964,16 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             return;
         }
         setAppliesTo((prev) => [...prev, type]);
+
+        // Removing Channels cleared the post limit, but adding it back before
+        // saving keeps the stored channel field, so save would otherwise drop
+        // the stored limit without asking. A type change still strips it.
+        const storedPost = persistedLinkedFieldsRef.current.post;
+        if (type === 'channel' && storedPost && fieldType === 'rank') {
+            setPostRules((prev) => ({...prev, limit: parseValueRules(storedPost).limit}));
+        }
         markDirty();
-    }, [appliesTo, markDirty]);
+    }, [appliesTo, markDirty, fieldType]);
 
     const handleRemove = useCallback((type: ResourceObjectType) => {
         setAppliesTo((prev) => prev.filter((existing) => existing !== type));
