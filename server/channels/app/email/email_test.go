@@ -122,22 +122,13 @@ func TestSendPasskeyAddedEmail(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.ConfigureInbucketMail(t)
 
-	emailTo := strings.ToLower(model.NewId()) + "@example.com"
-	err := mail.DeleteMailBox(emailTo)
-	require.NoError(t, err, "Failed to delete mailbox")
+	emailTo := model.NewTestEmail()
 
-	err = th.service.SendPasskeyAddedEmail(emailTo, "en", "http://testserver", "Work laptop")
+	err := th.service.SendPasskeyAddedEmail(emailTo, "en", "http://testserver", "Work laptop")
 	require.NoError(t, err)
 
-	var resultsMailbox mail.JSONMessageHeaderInbucket
-	err = mail.RetryInbucket(5, func() error {
-		var getErr error
-		resultsMailbox, getErr = mail.GetMailBox(emailTo)
-		return getErr
-	})
-	if err != nil {
-		t.Skipf("No email was received, maybe due load on the server: %v", err)
-	}
+	resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+	require.NoError(t, err)
 	require.Len(t, resultsMailbox, 1)
 	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 
@@ -166,22 +157,13 @@ func TestSendPasskeyRemovedEmail(t *testing.T) {
 		"removed by a system admin": {byOwner: false, wording: "A system administrator removed the passkey"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			emailTo := strings.ToLower(model.NewId()) + "@example.com"
-			err := mail.DeleteMailBox(emailTo)
-			require.NoError(t, err, "Failed to delete mailbox")
+			emailTo := model.NewTestEmail()
 
-			err = th.service.SendPasskeyRemovedEmail(emailTo, "en", "http://testserver", "Work laptop", tc.byOwner)
+			err := th.service.SendPasskeyRemovedEmail(emailTo, "en", "http://testserver", "Work laptop", tc.byOwner)
 			require.NoError(t, err)
 
-			var resultsMailbox mail.JSONMessageHeaderInbucket
-			err = mail.RetryInbucket(5, func() error {
-				var getErr error
-				resultsMailbox, getErr = mail.GetMailBox(emailTo)
-				return getErr
-			})
-			if err != nil {
-				t.Skipf("No email was received, maybe due load on the server: %v", err)
-			}
+			resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+			require.NoError(t, err)
 			require.Len(t, resultsMailbox, 1)
 			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 
