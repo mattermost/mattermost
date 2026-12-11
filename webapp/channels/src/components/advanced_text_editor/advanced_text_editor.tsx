@@ -682,8 +682,8 @@ const AdvancedTextEditor = ({
     // One-shot: open the tip card when series Next/Previous/Jump remounts a tip.
     const [composerTourStartOpen, setComposerTourStartOpen] = useState(false);
 
-    // Once the user is in a multi-tip path (2+ unseen), keep series chrome through
-    // the last tip (Previous/Done). Cold-starting with only one tip left stays standalone.
+    // Series chrome only after the tour starts at the first tip (or via Next/Previous/Jump).
+    // Cold-starting mid-path (e.g. only wysiwyg or only burn left) stays standalone.
     const [composerTourSeriesActive, setComposerTourSeriesActive] = useState(false);
     useEffect(() => {
         if (!composerTourSequence.currentId) {
@@ -691,7 +691,7 @@ const AdvancedTextEditor = ({
             return;
         }
         const remaining = composerTourSequence.path.length - composerTourSequence.step;
-        if (remaining > 1) {
+        if (composerTourSequence.step === 0 && remaining > 1) {
             setComposerTourSeriesActive(true);
         }
     }, [composerTourSequence.currentId, composerTourSequence.path.length, composerTourSequence.step]);
@@ -746,10 +746,10 @@ const AdvancedTextEditor = ({
         if (!composerTourSequence.currentId) {
             return undefined;
         }
-        const singleTip = composerTourSequence.path.length <= 1 ||
-            (!composerTourSeriesActive && composerTourSequence.singleTip);
+        // Standalone whenever a multi-tip series was never started this session.
+        const singleTip = !composerTourSeriesActive || composerTourSequence.path.length <= 1;
         return {
-            tourSteps: composerTourSequence.tourSteps,
+            tourSteps: singleTip ? undefined : composerTourSequence.tourSteps,
             step: composerTourSequence.step,
             singleTip,
             isLastStep: composerTourSequence.isLastStep,

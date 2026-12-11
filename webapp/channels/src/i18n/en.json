@@ -36368,16 +36368,16 @@
     "description": "Body of the tour tip shown next to the formatting button in the message composer, inviting users still on markdown to try the rich text editor. \"Settings > Display\" is a navigation path."
   },
   "wysiwyg_editor.tour_tip.dismiss": {
-    "defaultMessage": "Not now",
-    "description": "Button in the rich text editor tour tip that closes it without enabling the editor."
+    "defaultMessage": "Dismiss",
+    "description": "Secondary button on the standalone rich text editor tour tip that closes it without enabling the editor."
   },
   "wysiwyg_editor.tour_tip.title": {
     "defaultMessage": "Try the rich text editor",
     "description": "Title of the tour tip in the message composer promoting the rich text (WYSIWYG) editor."
   },
-  "wysiwyg_editor.tour_tip.try_it_out": {
-    "defaultMessage": "Try it out",
-    "description": "Button in the rich text editor tour tip that switches the user to the rich text editor."
+  "wysiwyg_editor.tour_tip.try_now": {
+    "defaultMessage": "Try now",
+    "description": "Primary button on the standalone rich text editor tour tip that enables the editor."
   },
   "wysiwyg.link.display_text": {
     "defaultMessage": "Display text",
