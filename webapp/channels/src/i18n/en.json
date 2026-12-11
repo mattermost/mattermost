@@ -3788,7 +3788,7 @@
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
   "admin.customization.allowedThemesDesc": {
-    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Leave this field blank to allow all themes.",
+    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Include at least one light theme (`denim`, `sapphire`, `quartz`) and one dark theme (`indigo`, `onyx`) so users who sync their theme with their operating system can choose both. Leave this field blank to allow all themes.",
     "description": "Help text under the 'Allowed Themes' field in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog, and the backticked theme names (denim, sapphire, quartz, indigo, onyx) are literal config values that must not be translated."
   },
   "admin.customization.allowedThemesPlaceholder": {
@@ -5211,14 +5211,6 @@
     "defaultMessage": "Web Server",
     "description": "Page name for Environment > Web Server in the System Console sidebar."
   },
-  "admin.experimental.allowedEmailDomain.desc": {
-    "defaultMessage": "(Optional) When set, users must have an email ending in this domain to move threads. Multiple domains can be specified by separating them with commas.",
-    "description": "Admin console help text for the allowed email domain setting on the Move Threads (Wrangler) page."
-  },
-  "admin.experimental.allowedEmailDomain.title": {
-    "defaultMessage": "Allowed Email Domain",
-    "description": "Admin console field label on the Move Threads (Wrangler) page restricting which email domains may move threads."
-  },
   "admin.experimental.collapsedThreads.always_on": {
     "defaultMessage": "Always On",
     "description": "Dropdown option for the Threaded Discussions setting: the feature is mandatory for all users."
@@ -5334,54 +5326,6 @@
   "admin.experimental.linkMetadataTimeoutMilliseconds.title": {
     "defaultMessage": "Link Metadata Timeout:",
     "description": "Setting label for a numeric field (milliseconds) on the Experimental Features admin page; ends with a colon."
-  },
-  "admin.experimental.moveThreadFromDirectMessageChannelEnable.desc": {
-    "defaultMessage": "Control whether move thread is permitted to move message threads from direct message channels or not.",
-    "description": "Admin console help text under a toggle on the Experimental Features page; move thread is the feature for relocating a message thread to another channel."
-  },
-  "admin.experimental.moveThreadFromDirectMessageChannelEnable.title": {
-    "defaultMessage": "Enable Moving Threads From Direct Message Channels",
-    "description": "Setting label (toggle) on the Experimental Features admin page; Threads here are message threads being moved out of direct message channels."
-  },
-  "admin.experimental.moveThreadFromGroupMessageChannelEnable.desc": {
-    "defaultMessage": "Control whether move thread is permitted to move message threads from group message channels or not.",
-    "description": "Admin console help text under a toggle on the Experimental Features page; move thread is the feature for relocating a message thread to another channel."
-  },
-  "admin.experimental.moveThreadFromGroupMessageChannelEnable.title": {
-    "defaultMessage": "Enable Moving Threads From Group Message Channels",
-    "description": "Setting label (toggle) on the Experimental Features admin page; Threads here are message threads being moved out of group message channels."
-  },
-  "admin.experimental.moveThreadFromPrivateChannelEnable.desc": {
-    "defaultMessage": "Control whether move thread is permitted to move message threads from private channels or not.",
-    "description": "Admin console help text under a toggle on the Experimental Features page; move thread is the feature for relocating a message thread to another channel."
-  },
-  "admin.experimental.moveThreadFromPrivateChannelEnable.title": {
-    "defaultMessage": "Enable Moving Threads From Private Channels",
-    "description": "Setting label (toggle) on the Experimental Features admin page; Threads here are message threads being moved out of private channels."
-  },
-  "admin.experimental.moveThreadMaxCount.desc": {
-    "defaultMessage": "The maximum number of messages in a thread that the plugin is allowed to move. Leave empty for unlimited messages.",
-    "description": "Admin console help text under a numeric field on the Experimental Features page; the plugin refers to the move-thread plugin and messages are posts within a thread."
-  },
-  "admin.experimental.moveThreadMaxCount.title": {
-    "defaultMessage": "Max Thread Count Move Size",
-    "description": "Setting label for a numeric field on the Experimental Features admin page; the maximum number of messages a moved thread may contain."
-  },
-  "admin.experimental.moveThreadToAnotherTeamEnable.desc": {
-    "defaultMessage": "Control whether move thread is permitted to move message threads from one team to another or not.",
-    "description": "Admin console help text under a toggle on the Experimental Features page; move thread is the feature for relocating a message thread to another channel or team."
-  },
-  "admin.experimental.moveThreadToAnotherTeamEnable.title": {
-    "defaultMessage": "Enable Moving Threads To Different Teams",
-    "description": "Setting label (toggle) on the Experimental Features admin page; Threads here are message threads being moved between teams."
-  },
-  "admin.experimental.PermittedMoveThreadRoles.desc": {
-    "defaultMessage": "Choose who is allowed to move threads to other channels based on roles. (Other permissions below still apply).",
-    "description": "Admin console help text for the permitted roles setting on the Site Configuration > Move Threads (Wrangler) page."
-  },
-  "admin.experimental.PermittedMoveThreadRoles.title": {
-    "defaultMessage": "Permitted Roles",
-    "description": "Admin console setting label on the Move Threads (Wrangler) page choosing which roles may move threads."
   },
   "admin.experimental.threadAutoFollow.desc": {
     "defaultMessage": "This setting must be enabled in order to enable Threaded Discussions. When enabled, threads a user starts, participates in, or is mentioned in are automatically followed. A new `Threads` table is added in the database that tracks threads and thread participants, and a `ThreadMembership` table tracks followed threads for each user and the read or unread state of each followed thread. When false, all backend operations to support Threaded Discussions are disabled.",
@@ -15543,10 +15487,6 @@
     "defaultMessage": "Mobile Security",
     "description": "Navigation item in the System Console sidebar; opens the mobile app security settings page; compact space."
   },
-  "admin.sidebar.move_thread": {
-    "defaultMessage": "Move Thread (Beta)",
-    "description": "Navigation item in the System Console sidebar; opens settings for the feature that moves message threads between channels; '(Beta)' marks pre-release status; 'Move' is a verb; compact space."
-  },
   "admin.sidebar.notices": {
     "defaultMessage": "Notices",
     "description": "Navigation item in the System Console sidebar under Site Configuration; opens settings for in-product admin/user notices; compact space."
@@ -15822,10 +15762,6 @@
   "admin.site.localization.targetLanguagesTitle": {
     "defaultMessage": "Languages allowed",
     "description": "Setting label on the System Console Localization page for the list of languages available for auto-translation."
-  },
-  "admin.site.move_thread": {
-    "defaultMessage": "Move Thread",
-    "description": "Page title of the System Console settings page for the feature that moves message threads between channels; 'Move' is a verb."
   },
   "admin.site.notices": {
     "defaultMessage": "Notices",
@@ -27959,30 +27895,6 @@
     "defaultMessage": "Direct Messages",
     "description": "Title of the dialog for starting a direct or group message and selecting its participants."
   },
-  "move_thread_modal.button.cancel": {
-    "defaultMessage": "Cancel",
-    "description": "Cancel button label in the 'Move thread' dialog."
-  },
-  "move_thread_modal.button.forward": {
-    "defaultMessage": "Move",
-    "description": "Confirm button label in the 'Move thread' dialog; 'Move' is a verb (moves the thread to the selected channel)."
-  },
-  "move_thread_modal.notification.dm_or_gm": {
-    "defaultMessage": "Moving this thread changes who has access",
-    "description": "Warning notice in the 'Move thread' dialog when moving a thread into or out of a direct/group message, since that changes who can read it."
-  },
-  "move_thread_modal.preview.footer_message": {
-    "defaultMessage": "Originally posted in ~{channelName}",
-    "description": "Footer line under the message preview in the 'Move thread' dialog; {channelName} is the source channel's name and the ~ prefix is Mattermost channel-link syntax."
-  },
-  "move_thread_modal.preview.title": {
-    "defaultMessage": "Message preview",
-    "description": "Heading above the preview of the message being moved in the 'Move thread' dialog."
-  },
-  "move_thread_modal.title": {
-    "defaultMessage": "Move thread",
-    "description": "Title of the dialog for moving a message thread to another channel."
-  },
   "msg_typing.areTyping": {
     "defaultMessage": "{users} and {last} are typing...",
     "description": "Typing indicator below the message input when several users are typing; {users} is a comma-separated list of names and {last} is the final name."
@@ -29290,10 +29202,6 @@
   "post_info.message.visible.compact": {
     "defaultMessage": " (Only visible to you)",
     "description": "Suffix appended to an ephemeral (system-only) message in compact display mode; keep the leading space and parentheses because it is concatenated to the message text."
-  },
-  "post_info.move_thread": {
-    "defaultMessage": "Move Thread",
-    "description": "Menu item in the message actions menu that moves a thread to another channel; 'Move' is a verb, 'Thread' a noun."
   },
   "post_info.permalink": {
     "defaultMessage": "Copy Link",
@@ -34651,21 +34559,49 @@
     "defaultMessage": "Apply new theme to all my teams",
     "description": "Checkbox label in the Theme setting; applies the chosen color theme to all of the user's teams instead of only the current one."
   },
+  "user.settings.display.theme.chooseScheme": {
+    "defaultMessage": "Choose a {scheme, select, dark {dark} other {light}} theme",
+    "description": "Heading for an OS theme picker. Scheme is dark for the picker used in dark mode, light otherwise."
+  },
   "user.settings.display.theme.customTheme": {
-    "defaultMessage": "Custom Theme",
+    "defaultMessage": "Custom theme",
     "description": "Radio option in the Theme setting that reveals custom color controls."
   },
-  "user.settings.display.theme.describe": {
-    "defaultMessage": "Open to manage your theme",
-    "description": "Collapsed-state summary of the Theme setting row; clicking opens theme management."
+  "user.settings.display.theme.customThemeName": {
+    "defaultMessage": "Custom Theme",
+    "description": "Stands in for a preset name in the collapsed Display settings row when a custom theme is in use."
+  },
+  "user.settings.display.theme.describeSync": {
+    "defaultMessage": "Sync with OS: {light} (light), {dark} (dark)",
+    "description": "Summary in the collapsed Display settings row when the theme follows the operating system. The values are theme names."
   },
   "user.settings.display.theme.otherThemes": {
     "defaultMessage": "See other themes",
     "description": "Link in the Theme setting to a page listing additional community themes."
   },
   "user.settings.display.theme.premadeThemes": {
-    "defaultMessage": "Premade Themes",
+    "defaultMessage": "Premade themes",
     "description": "Radio option in the Theme setting that shows the built-in preset themes."
+  },
+  "user.settings.display.theme.saveFailed": {
+    "defaultMessage": "Could not save your theme settings. Try again.",
+    "description": "Error shown in Display settings when saving theme preferences fails."
+  },
+  "user.settings.display.theme.selectionNoLongerAllowed": {
+    "defaultMessage": "Your organization no longer allows your selected {scheme, select, dark {dark theme} other {light theme}}. Choose another theme to save.",
+    "description": "Warning in an OS theme picker when an admin policy change disallows the unsaved selection. Scheme identifies the light or dark picker."
+  },
+  "user.settings.display.theme.syncWithOS": {
+    "defaultMessage": "Sync with OS appearance",
+    "description": "Checkbox label in Display settings for following the operating system appearance across all teams."
+  },
+  "user.settings.display.theme.syncWithOSDescription": {
+    "defaultMessage": "Automatically switch between light and dark themes when your operating system does. Your operating system is currently set to {mode, select, dark {dark} other {light}}.",
+    "description": "Help text under the sync checkbox in Display settings. Mode is the current operating system color scheme."
+  },
+  "user.settings.display.theme.syncWithOSHelp": {
+    "defaultMessage": "Automatically switch between light and dark themes when your operating system does.",
+    "description": "Help text in desktop Display settings when the operating system appearance is not known."
   },
   "user.settings.display.theme.title": {
     "defaultMessage": "Theme",

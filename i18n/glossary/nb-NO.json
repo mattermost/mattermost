@@ -551,6 +551,10 @@
     "target": "meldingsalternativer",
     "note": "Compounded like the catalog's menu labels 'Samtalealternativer', 'Produktalternativer' and 'Tavlealternativer'. Keep distinct from 'Meldingshandlinger' (Message actions, post_info.tooltip.actions), the menu on a posted message."
   },
+  "Support Packet": {
+    "target": "supportpakke",
+    "note": "Definite supportpakken."
+  },
   "revoke": {
     "target": "tilbakekalle",
     "note": "Button 'Tilbakekall'."
