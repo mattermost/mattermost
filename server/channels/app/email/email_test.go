@@ -140,6 +140,7 @@ func TestSendPasskeyAddedEmail(t *testing.T) {
 	for name, body := range map[string]string{"HTML": email.Body.HTML, "Text": email.Body.Text} {
 		require.Contains(t, body, "Work laptop", "%s body", name)
 		require.Contains(t, body, "http://testserver", "%s body", name)
+		require.Contains(t, body, "was added to your account", "%s body", name)
 		require.NotContains(t, body, "<no value>", "%s body", name)
 	}
 }
