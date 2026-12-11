@@ -4889,3 +4889,113 @@ func (s SqlChannelStore) IsChannelReadOnlyScheme(schemeID string) (bool, error) 
 	permissionList := strings.Split(permissions, " ")
 	return slices.Index(permissionList, model.PermissionCreatePost.Id) == -1, nil
 }
+
+func (s SqlChannelStore) GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error) {
+	querySQL, args, ok, err := sessionScopeChannelIDsSQL(s.getSubQueryBuilder(), teamID, resources, publicOnly)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to build session scope channel ids query")
+	}
+	if !ok {
+		return []string{}, nil
+	}
+
+	ids := []string{}
+	if err := s.GetReplica().Select(&ids, querySQL, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to get channel ids in session scope")
+	}
+	return ids, nil
+}
+
+func (s SqlChannelStore) GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error) {
+	if offset < 0 || limit <= 0 || !sessionScopeHasResources(resources) {
+		return model.ChannelList{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true, "Channels")...).
+		From("Channels").
+		Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+		Where(sq.Eq{
+			"Channels.TeamId": teamID,
+			"Channels.Type":   model.ChannelTypeOpen,
+		}).
+		OrderBy("Channels.DisplayName", "Channels.Id").
+		Limit(uint64(limit)).
+		Offset(uint64(offset))
+	query = applySessionScopeChannelFilter(query, "Channels", "scope_team", teamID, resources)
+
+	channels := model.ChannelList{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find public channels in session scope with teamId=%s", teamID)
+	}
+	return channels, nil
+}
+
+func (s SqlChannelStore) SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error) {
+	if !sessionScopeHasResources(resources) {
+		return model.ChannelList{}, nil
+	}
+
+	query := s.getQueryBuilder().Select(channelSliceColumns(true, "Channels")...).
+		From("Channels").
+		Join("PublicChannels c ON (c.Id = Channels.Id)").
+		Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+		Where(sq.Eq{"c.TeamId": teamID}).
+		OrderBy("c.DisplayName").
+		Limit(100)
+	query = applySessionScopeChannelFilter(query, "Channels", "scope_team", teamID, resources)
+
+	if term != "" {
+		if searchClause := s.searchClause(term); searchClause != nil {
+			query = query.Where(searchClause)
+		}
+	}
+
+	return s.performSearch(query, term)
+}
+
+func (s SqlChannelStore) AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error) {
+	if !sessionScopeHasResources(resources) {
+		return model.ChannelListWithTeamData{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true, "c")...).
+		Columns(
+			"t.DisplayName AS TeamDisplayName",
+			"t.Name AS TeamName",
+			"t.UpdateAt AS TeamUpdateAt",
+		).
+		From("Channels c").
+		Join("Teams t ON t.Id = c.TeamId").
+		Limit(model.ChannelSearchDefaultLimit)
+	query = applySessionScopeChannelFilter(query, "c", "t", teamID, resources)
+	if teamID != "" {
+		query = query.Where(sq.Eq{"c.TeamId": teamID})
+	}
+	if opts != nil && opts.Public {
+		query = query.Where(sq.Eq{"c.Type": model.ChannelTypeOpen})
+	}
+	if opts != nil && opts.Private {
+		// Like the team picker, which is what Private is for: shared channels can't
+		// have team-scoped access control policies.
+		query = query.Where(sq.Eq{"c.Type": model.ChannelTypePrivate}).
+			Where(sq.Or{sq.Eq{"c.Shared": nil}, sq.Eq{"c.Shared": false}})
+	}
+	if opts != nil && opts.ExcludeGroupConstrained {
+		query = query.Where(sq.Or{
+			sq.NotEq{"c.GroupConstrained": true},
+			sq.Eq{"c.GroupConstrained": nil},
+		})
+	}
+	if searchClause := s.searchClause(term); searchClause != nil {
+		query = query.Where(searchClause)
+	}
+	query = orderByDisplayNameMatch(query, term)
+
+	channels := model.ChannelListWithTeamData{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find channels in session scope with term=%s", trimInput(term))
+	}
+	return channels, nil
+}

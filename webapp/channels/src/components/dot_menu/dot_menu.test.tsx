@@ -207,7 +207,6 @@ describe('components/dot_menu/DotMenu', () => {
         threadReplyCount: 0,
         userId: 'user_id_1',
         isMilitaryTime: false,
-        canMove: true,
         isChannelAutotranslated: false,
         canReply: true,
         canForward: true,
@@ -258,40 +257,6 @@ describe('components/dot_menu/DotMenu', () => {
         expect(screen.getByTestId(`delete_post_${baseProps.post.id}`)).toBeInTheDocument();
     });
 
-    test('should show move thread menu, can move', async () => {
-        const props = {
-            ...baseProps,
-            canMove: true,
-        };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
-
-        const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
-        await userEvent.click(button);
-
-        // Check that move thread menu item is present when canMove is true
-        expect(screen.getByText('Move Thread')).toBeInTheDocument();
-    });
-
-    test('should not show move thread menu when canMove is false, cannot move', async () => {
-        const props = {
-            ...baseProps,
-            canMove: false,
-        };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
-
-        const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
-        await userEvent.click(button);
-
-        // Check that move thread menu item is not present when canMove is false
-        expect(screen.queryByText('Move Thread')).not.toBeInTheDocument();
-    });
-
     test.each([
         [true, true],
         [false, false],
@@ -312,58 +277,6 @@ describe('components/dot_menu/DotMenu', () => {
         } else {
             expect(screen.queryByTestId(`pin_post_${baseProps.post.id}`)).not.toBeInTheDocument();
         }
-    });
-
-    test('should not show move thread menu for burn-on-read posts', async () => {
-        const borPost = {
-            ...post1,
-            type: 'burn_on_read' as PostType,
-            user_id: 'current_user_id',
-        };
-        const props = {
-            ...baseProps,
-            post: borPost,
-            canMove: false, // BoR posts cannot be moved
-            isBurnOnReadPost: true,
-        };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
-
-        const button = screen.getByTestId(`PostDotMenu-Button-${borPost.id}`);
-        await userEvent.click(button);
-
-        // Check that move thread menu item is not present for BoR posts
-        expect(screen.queryByText('Move Thread')).not.toBeInTheDocument();
-    });
-
-    test('should not trigger move thread when pressing W key on burn-on-read post', async () => {
-        const borPost = {
-            ...post1,
-            type: 'burn_on_read' as PostType,
-            user_id: 'current_user_id',
-        };
-        const props = {
-            ...baseProps,
-            post: borPost,
-            canMove: false, // BoR posts cannot be moved
-            isBurnOnReadPost: true,
-        };
-
-        renderWithContext(<DotMenuRoot {...props}/>, initialState);
-
-        const button = screen.getByTestId(`PostDotMenu-Button-${borPost.id}`);
-        await userEvent.click(button);
-
-        // Simulate pressing 'W' key while menu is open
-        const menu = screen.getByRole('menu');
-        menu.focus();
-        await userEvent.keyboard('W');
-
-        // Move thread should not be triggered (menu item doesn't exist, so no way to verify the action wasn't called)
-        // The fact that canMove is false means the menu item is hidden and keyboard shortcut is blocked
-        expect(screen.queryByText('Move Thread')).not.toBeInTheDocument();
     });
 
     test('should show mark as unread when channel is not archived', async () => {

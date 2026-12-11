@@ -244,7 +244,6 @@ class SiteConfigurationCategory extends SidebarCategory {
     readonly emoji: SidebarSection;
     readonly posts: SidebarSection;
     readonly contentFlagging: SidebarSection;
-    readonly moveThread: SidebarSection;
     readonly fileSharingAndDownloads: SidebarSection;
     readonly publicLinks: SidebarSection;
     readonly notices: SidebarSection;
@@ -259,7 +258,6 @@ class SiteConfigurationCategory extends SidebarCategory {
         this.emoji = this.section('Emoji');
         this.posts = this.section('Posts');
         this.contentFlagging = this.section('Data Spillage Handling');
-        this.moveThread = this.section('Move Thread (Beta)');
         this.fileSharingAndDownloads = this.section('File Sharing and Downloads');
         this.publicLinks = this.section('Public Links');
         this.notices = this.section('Notices');

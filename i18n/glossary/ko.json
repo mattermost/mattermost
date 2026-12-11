@@ -224,7 +224,7 @@
   },
   "mute": {
     "target": "음소거",
-    "note": "Channel-mute strings often render 'Mute Channel' as 채널 알림 끄기; plain Mute label is 음소거. Keep Calls microphone mute also 음소거."
+    "note": "Channel-mute strings often render 'Mute Channel' as 채널 알림 끄기; plain Mute label is 음소거. Keep Calls microphone mute also 음소거. For a Site health finding the dashboard says 숨기기 ('이 발견 사항을 숨기세요'); muted = 숨긴; unmute = 숨김 해제. Not 음소거."
   },
   "follow": {
     "target": "팔로우",
@@ -511,6 +511,9 @@
   "message options": {
     "target": "메시지 옵션",
     "note": "Follows 채널 옵션 (Channel options) and 메시지. Keep distinct from 메시지 작업, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "지원 패킷"
   },
   "revoke": {
     "target": "해지",

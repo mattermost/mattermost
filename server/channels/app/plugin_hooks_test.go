@@ -1512,8 +1512,8 @@ func TestHookOnPluginClusterEvent(t *testing.T) {
 		Data: []byte("data"),
 	})
 
-	value, appErr := th.App.GetPluginKey(pluginID, "event")
-	require.Nil(t, appErr)
+	value, err := th.App.GetPluginKey(pluginID, "event")
+	require.NoError(t, err)
 	assert.Equal(t, "node2|data", string(value))
 }
 
@@ -1613,12 +1613,12 @@ func TestHookOnLicenseChanged(t *testing.T) {
 	newLicense.Id = model.NewId()
 	require.True(t, th.App.Srv().SetLicense(newLicense))
 
-	oldID, appErr := th.App.GetPluginKey(pluginID, "old_license_id")
-	require.Nil(t, appErr)
+	oldID, err := th.App.GetPluginKey(pluginID, "old_license_id")
+	require.NoError(t, err)
 	require.Equal(t, []byte(oldLicense.Id), oldID)
 
-	newID, appErr := th.App.GetPluginKey(pluginID, "new_license_id")
-	require.Nil(t, appErr)
+	newID, err := th.App.GetPluginKey(pluginID, "new_license_id")
+	require.NoError(t, err)
 	require.Equal(t, []byte(newLicense.Id), newID)
 
 	require.True(t, th.App.GetPluginsEnvironment().IsActive(pluginID))
@@ -3440,8 +3440,8 @@ func TestUserHasJoinedChannel(t *testing.T) {
 	waitForPluginActivated := func(t *testing.T, th *TestHelper) {
 		t.Helper()
 		require.EventuallyWithT(t, func(c *assert.CollectT) {
-			value, appErr := th.App.GetPluginKey(pluginID, pluginActivatedKey)
-			assert.Nil(c, appErr)
+			value, err := th.App.GetPluginKey(pluginID, pluginActivatedKey)
+			assert.NoError(c, err)
 			assert.Equal(c, []byte("true"), value)
 		}, 5*time.Second, 100*time.Millisecond)
 	}
@@ -3449,8 +3449,8 @@ func TestUserHasJoinedChannel(t *testing.T) {
 	assertHookCalled := func(t *testing.T, th *TestHelper, channelID, userID string) {
 		t.Helper()
 		assert.EventuallyWithT(t, func(c *assert.CollectT) {
-			value, appErr := th.App.GetPluginKey(pluginID, joinedKey(channelID, userID))
-			assert.Nil(c, appErr)
+			value, err := th.App.GetPluginKey(pluginID, joinedKey(channelID, userID))
+			assert.NoError(c, err)
 			assert.Equal(c, []byte("true"), value)
 		}, 5*time.Second, 100*time.Millisecond)
 	}
@@ -3459,8 +3459,8 @@ func TestUserHasJoinedChannel(t *testing.T) {
 		t.Helper()
 		assert.Never(t, func() bool {
 			for _, userID := range userIDs {
-				value, appErr := th.App.GetPluginKey(pluginID, joinedKey(channelID, userID))
-				if appErr == nil && value != nil {
+				value, err := th.App.GetPluginKey(pluginID, joinedKey(channelID, userID))
+				if err == nil && value != nil {
 					return true
 				}
 			}
@@ -4915,8 +4915,8 @@ func TestHookScheduledPostWillBeCreated(t *testing.T) {
 		// merely learning that a burn-on-read post exists is the leak.
 		hookCalledFor := func(t *testing.T, scheduledPostID string) bool {
 			t.Helper()
-			value, appErr := th.App.GetPluginKey(pluginID, "called_"+scheduledPostID)
-			require.Nil(t, appErr)
+			value, err := th.App.GetPluginKey(pluginID, "called_"+scheduledPostID)
+			require.NoError(t, err)
 			return value != nil
 		}
 
