@@ -37,6 +37,7 @@ func TestNewTestEmail(t *testing.T) {
 	email := NewTestEmail()
 	assert.True(t, IsValidEmail(email), "%q should be a valid email", email)
 	assert.NotContains(t, email, "+", "Inbucket would put %q in a mailbox shared with other tests", email)
+	assert.NotEqual(t, email, NewTestEmail(), "NewTestEmail should return a unique address on each call")
 }
 
 func BenchmarkNewTestPassword(b *testing.B) {
