@@ -48,7 +48,7 @@ The server is ready once `/api/v4/system/ping` answers; the permissions migratio
 (`lib/src/server/migrations.ts`) is not waited for at boot. Scheme endpoints
 (`createScheme`, `updateTeamScheme`, ...) return 501 until it finishes, so a spec
 that calls them runs `await pw.ensurePhase2MigrationCompleted()` first. It starts
-the migration through `mmctl --local` instead of waiting for the server's 60s
+the migration through the jobs API instead of waiting for the server's 60s
 scheduler.
 
 ## Licensing

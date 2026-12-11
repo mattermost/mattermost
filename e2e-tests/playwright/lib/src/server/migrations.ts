@@ -4,9 +4,7 @@
 import type {Client4} from '@mattermost/client';
 
 import {getAdminClientHealing} from './admin_lockout';
-import {runMmctlLocal} from './mmctl';
 
-import {testConfig} from '@/test_config';
 import {duration, wait} from '@/util';
 
 const PHASE2_MIGRATION_KEY = 'migration_advanced_permissions_phase_2';
@@ -26,10 +24,6 @@ async function isPhase2MigrationCompleted(client: Client4): Promise<boolean> {
 
 // The server's scheduler only starts the migration 60s after boot; create the job now unless one is already queued.
 async function startPhase2Migration(client: Client4): Promise<void> {
-    if (!testConfig.mattermostContainerId) {
-        return;
-    }
-
     const jobs = await client.getJobsByType('migrations', 0, 20);
     const queued = jobs.some(
         (job) => job.data?.migration_key === PHASE2_MIGRATION_KEY && ['pending', 'in_progress'].includes(job.status),
@@ -38,15 +32,11 @@ async function startPhase2Migration(client: Client4): Promise<void> {
         return;
     }
 
-    const result = await runMmctlLocal([
-        'job',
-        'create',
-        'migrations',
-        '--data',
-        `migration_key=${PHASE2_MIGRATION_KEY}`,
-    ]);
-    if (result.exitCode !== 0) {
-        throw new Error(`Failed to create the permissions migration job: ${result.output}`);
+    // This branch's mmctl has no `job create`, so create the job through the API
+    try {
+        await client.createJob({type: 'migrations', data: {migration_key: PHASE2_MIGRATION_KEY}});
+    } catch (error) {
+        throw new Error(`Failed to create the permissions migration job: ${(error as Error).message}`);
     }
 }
 
