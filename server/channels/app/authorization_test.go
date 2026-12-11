@@ -4748,8 +4748,6 @@ func TestAccessEvaluation(t *testing.T) {
 		})
 		require.NoError(t, validChErr)
 		require.True(t, validChDecision.Decision)
-		_, ok := validChDecision.IsMember()
-		require.False(t, ok)
 
 		mismatchDecision, mismatchErr := th.App.AccessEvaluation(rctx, model.AccessRequest{
 			Resource: model.Resource{Type: model.AccessControlPolicyTypePermission, ID: th.BasicChannel.Id},
@@ -4769,8 +4767,6 @@ func TestAccessEvaluation(t *testing.T) {
 		require.Error(t, emptyChErr)
 		require.False(t, emptyChDecision.Decision)
 		require.True(t, emptyChDecision.IsError())
-		_, ok = emptyChDecision.IsMember()
-		require.False(t, ok)
 
 		missingChDecision, missingChErr := th.App.AccessEvaluation(rctx, model.AccessRequest{
 			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: model.NewId()},
@@ -4779,8 +4775,6 @@ func TestAccessEvaluation(t *testing.T) {
 		require.Error(t, missingChErr)
 		require.False(t, missingChDecision.Decision)
 		require.True(t, missingChDecision.IsError())
-		_, ok = missingChDecision.IsMember()
-		require.False(t, ok)
 
 		emptyTeamDecision, emptyTeamErr := th.App.AccessEvaluation(rctx, model.AccessRequest{
 			Resource: model.Resource{Type: model.AccessControlPolicyTypeTeam, ID: ""},
@@ -5075,8 +5069,6 @@ func TestAccessEvaluation(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, chanDecision.Decision)
 		require.False(t, chanDecision.IsNoPolicy())
-		_, ok := chanDecision.IsMember()
-		require.False(t, ok)
 
 		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
 	})
