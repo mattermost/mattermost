@@ -159,6 +159,38 @@ func (_m *AccessControlServiceInterface) DeletePolicy(rctx request.CTX, id strin
 	return r0
 }
 
+// EvaluateSystemSettingPolicies provides a mock function with given fields: rctx, subject
+func (_m *AccessControlServiceInterface) EvaluateSystemSettingPolicies(rctx request.CTX, subject model.Subject) (map[string]string, *model.AppError) {
+	ret := _m.Called(rctx, subject)
+
+	if len(ret) == 0 {
+		panic("no return value specified for EvaluateSystemSettingPolicies")
+	}
+
+	var r0 map[string]string
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, model.Subject) (map[string]string, *model.AppError)); ok {
+		return rf(rctx, subject)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, model.Subject) map[string]string); ok {
+		r0 = rf(rctx, subject)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string]string)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, model.Subject) *model.AppError); ok {
+		r1 = rf(rctx, subject)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
 // ExpressionToVisualAST provides a mock function with given fields: rctx, expression
 func (_m *AccessControlServiceInterface) ExpressionToVisualAST(rctx request.CTX, expression string) (*model.VisualExpression, *model.AppError) {
 	ret := _m.Called(rctx, expression)
@@ -609,6 +641,36 @@ func (_m *AccessControlServiceInterface) ResourcePolicyGovernsAction(rctx reques
 
 	if rf, ok := ret.Get(1).(func(request.CTX, string, string) *model.AppError); ok {
 		r1 = rf(rctx, resourceID, action)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// RoleHasSystemSettingPolicies provides a mock function with given fields: rctx, role, isBot
+func (_m *AccessControlServiceInterface) RoleHasSystemSettingPolicies(rctx request.CTX, role string, isBot bool) (bool, *model.AppError) {
+	ret := _m.Called(rctx, role, isBot)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RoleHasSystemSettingPolicies")
+	}
+
+	var r0 bool
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, bool) (bool, *model.AppError)); ok {
+		return rf(rctx, role, isBot)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, bool) bool); ok {
+		r0 = rf(rctx, role, isBot)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, bool) *model.AppError); ok {
+		r1 = rf(rctx, role, isBot)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*model.AppError)

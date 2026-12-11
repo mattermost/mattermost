@@ -78,7 +78,8 @@ Cursor Cloud Agents must follow `.cursor/AGENTS.md`, materialized by `.cursor/sc
 
 Permission checks live in server/channels/app/authorization.go, and the
 handlers in server/channels/api4/ enforce them. Access control code also
-lives in server/channels/app/access_control*.go, server/einterfaces/,
+lives in server/channels/app/access_control*.go,
+server/channels/app/system_setting_policy*.go, server/einterfaces/,
 server/public/model/access_*.go, server/public/model/system_setting_policy.go
 and webapp/platform/types/src/render_permissions.ts, and in any code that
 asks for an access decision through AccessEvaluation.
