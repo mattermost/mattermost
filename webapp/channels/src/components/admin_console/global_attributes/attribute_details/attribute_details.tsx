@@ -299,6 +299,16 @@ function sameValue(a: unknown, b: unknown): boolean {
     return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
+// Drops the option IDs not in keptIds from a select, multiselect or rank value;
+// a value with none left is unset.
+function withoutOptions(value: unknown, keptIds: Set<string>): unknown {
+    if (Array.isArray(value)) {
+        const kept = value.filter((id) => keptIds.has(id));
+        return kept.length > 0 ? kept : null;
+    }
+    return typeof value === 'string' && !keptIds.has(value) ? null : value;
+}
+
 // Formats a resource-type list for interpolation into an error banner, e.g.
 // "Users, Channels" -- reuses the same labels the picker and rows already
 // show, so the banner names resources the same way the UI does.
@@ -1563,18 +1573,28 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 return true;
             };
 
+            const channelLimitStored = Boolean(persisted.channel && parseValueRules(persisted.channel).limit !== 'none');
+            const keptOptionIds = new Set((patch.options ?? []).map((option) => option.id));
+
+            // Without a Channels limit reading it, the server lets an option the
+            // System value holds be deleted and keeps the dead ID as the value,
+            // which a Channels limit added later is refused against. With a
+            // stored limit the server refuses the delete instead, and clearing
+            // the value here would silently lift the cap.
+            const systemValueToWrite = !typeChanged && typeSupportsOptions && patch.options !== undefined && !channelLimitStored ? withoutOptions(systemValue, keptOptionIds) : systemValue;
+
             // Writes the System value only if it changed. The server checks it
             // against any Channels limit, so the callers below place it before
             // or after the channel PATCH. errorKind differs by position: before
             // the template PATCH nothing has been saved yet.
             const writeSystemValue = async (errorKind: 'applies_to_failed' | 'applies_to_partial_save'): Promise<boolean> => {
                 const systemField = persistedLinkedFieldsRef.current.system;
-                if (!systemField || !appliesTo.includes('system') || sameValue(systemValue, originalSystemValueRef.current)) {
+                if (!systemField || !appliesTo.includes('system') || sameValue(systemValueToWrite, originalSystemValueRef.current)) {
                     return true;
                 }
                 try {
-                    await saveSystemValue(systemField.id, systemValue);
-                    originalSystemValueRef.current = systemValue;
+                    await saveSystemValue(systemField.id, systemValueToWrite);
+                    originalSystemValueRef.current = systemValueToWrite;
                 } catch (error) {
                     finalizeSave(explainedFailure(error) ?? {
                         success: false,
@@ -1594,14 +1614,12 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             // A stored channel limit being dropped could refuse the new value, so
             // the value waits for the channel PATCH; otherwise it goes before
             // the creates and the channel PATCH, which may add a limit against it.
-            const persistedChannel = persisted.channel;
-            const valueAfterChannelPatch = Boolean(persistedChannel && parseValueRules(persistedChannel).limit !== 'none') && appliesTo.includes('channel') && channelResource.rules.limit === 'none';
+            const valueAfterChannelPatch = channelLimitStored && appliesTo.includes('channel') && channelResource.rules.limit === 'none';
 
             // The server refuses dropping an option the System value holds while
             // a Channels limit reads it, so a value moving off a deleted option
             // goes before the template PATCH. The new value already exists on the
             // server: the editor offers only saved options.
-            const keptOptionIds = new Set((patch.options ?? []).map((option) => option.id));
             const storedSystemOptionIds = [originalSystemValueRef.current].flat().filter((id): id is string => typeof id === 'string');
             const valueBeforeTemplatePatch = !typeChanged && !valueAfterChannelPatch && typeSupportsOptions && patch.options !== undefined &&
                 storedSystemOptionIds.some((id) => !keptOptionIds.has(id));
