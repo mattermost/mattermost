@@ -681,6 +681,21 @@ const AdvancedTextEditor = ({
 
     // One-shot: open the tip card when series Next/Previous/Jump remounts a tip.
     const [composerTourStartOpen, setComposerTourStartOpen] = useState(false);
+
+    // Once the user is in a multi-tip path (2+ unseen), keep series chrome through
+    // the last tip (Previous/Done). Cold-starting with only one tip left stays standalone.
+    const [composerTourSeriesActive, setComposerTourSeriesActive] = useState(false);
+    useEffect(() => {
+        if (!composerTourSequence.currentId) {
+            setComposerTourSeriesActive(false);
+            return;
+        }
+        const remaining = composerTourSequence.path.length - composerTourSequence.step;
+        if (remaining > 1) {
+            setComposerTourSeriesActive(true);
+        }
+    }, [composerTourSequence.currentId, composerTourSequence.path.length, composerTourSequence.step]);
+
     const requestComposerTourStartOpen = useCallback((targetId?: ComposerTourTipId) => {
         setComposerTourStartOpen(true);
         if (targetId === ComposerTourTipId.PLUS) {
@@ -696,6 +711,7 @@ const AdvancedTextEditor = ({
     }, [composerTourSequence.currentId]);
 
     const handleComposerTourAdvance = useCallback(() => {
+        setComposerTourSeriesActive(true);
         requestComposerTourStartOpen();
     }, [requestComposerTourStartOpen]);
 
@@ -707,6 +723,7 @@ const AdvancedTextEditor = ({
             return;
         }
         const previousId = path[step - 1];
+        setComposerTourSeriesActive(true);
         requestComposerTourStartOpen(previousId);
         setComposerTourSeen(previousId, false);
     }, [composerTourSequence, requestComposerTourStartOpen, setComposerTourSeen]);
@@ -718,6 +735,7 @@ const AdvancedTextEditor = ({
         if (jumpStep < 0 || jumpStep >= path.length || jumpStep === step) {
             return;
         }
+        setComposerTourSeriesActive(true);
         requestComposerTourStartOpen(path[jumpStep]);
         path.forEach((tipId, index) => {
             setComposerTourSeen(tipId, index < jumpStep);
@@ -728,10 +746,12 @@ const AdvancedTextEditor = ({
         if (!composerTourSequence.currentId) {
             return undefined;
         }
+        const singleTip = composerTourSequence.path.length <= 1 ||
+            (!composerTourSeriesActive && composerTourSequence.singleTip);
         return {
             tourSteps: composerTourSequence.tourSteps,
             step: composerTourSequence.step,
-            singleTip: composerTourSequence.singleTip,
+            singleTip,
             isLastStep: composerTourSequence.isLastStep,
             startOpen: composerTourStartOpen,
             onAdvance: handleComposerTourAdvance,
@@ -740,6 +760,7 @@ const AdvancedTextEditor = ({
         };
     }, [
         composerTourSequence,
+        composerTourSeriesActive,
         composerTourStartOpen,
         handleComposerTourAdvance,
         handleComposerTourJump,

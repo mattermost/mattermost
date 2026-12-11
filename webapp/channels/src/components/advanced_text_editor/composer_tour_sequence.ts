@@ -86,14 +86,15 @@ export function resolveComposerTourSequence(input: ComposerTourPathInput): Compo
         };
     }
 
+    const remaining = path.length - step;
     return {
         path,
         tourSteps,
         currentId: path[step],
         step,
-        // Keep series chrome for the full eligible path so the last tip still
-        // offers Previous back to earlier tips (not only while tips remain unseen).
-        singleTip: path.length <= 1,
+        // One tip left to show → standalone CTAs. ATE may keep series chrome
+        // after the user has already started a multi-tip path (Previous/Done).
+        singleTip: remaining <= 1,
         isLastStep: step === path.length - 1,
     };
 }
