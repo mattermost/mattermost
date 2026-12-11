@@ -1717,6 +1717,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
             expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+
             // Compass keeps the menu node briefly for exit motion; aria-expanded reflects closed state.
             expect(plusButton).toHaveAttribute('aria-expanded', 'false');
 
