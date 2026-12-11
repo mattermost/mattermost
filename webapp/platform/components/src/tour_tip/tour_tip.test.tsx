@@ -168,8 +168,32 @@ describe('TourTip', () => {
     });
 
     test('rebinds to a remounted floatingReferenceId node while the tip stays open', async () => {
+        const rect = (left: number): DOMRect => ({
+            x: left,
+            y: 40,
+            width: 120,
+            height: 80,
+            top: 40,
+            left,
+            bottom: 120,
+            right: left + 120,
+            toJSON() {
+                return this;
+            },
+        });
+
+        let originalMeasures = 0;
+        let remountedMeasures = 0;
+
+        // Keep this node distinct from remounted: if rebind fails, Floating UI keeps
+        // measuring the detached original and remountedMeasures stays 0.
         const menu = document.createElement('div');
         menu.id = 'tour-tip-menu-anchor';
+        menu.dataset.anchor = 'original';
+        menu.getBoundingClientRect = () => {
+            originalMeasures += 1;
+            return rect(20);
+        };
         document.body.appendChild(menu);
 
         renderTourTip({
@@ -179,15 +203,33 @@ describe('TourTip', () => {
             offset: [0, 12],
         });
 
-        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        const dialog = await screen.findByRole('dialog');
+        await waitFor(() => {
+            expect(originalMeasures).toBeGreaterThan(0);
+        });
 
         menu.remove();
+
         const remounted = document.createElement('div');
         remounted.id = 'tour-tip-menu-anchor';
+        remounted.dataset.anchor = 'remounted';
+        remounted.getBoundingClientRect = () => {
+            remountedMeasures += 1;
+            return rect(300);
+        };
         document.body.appendChild(remounted);
 
-        // Poll interval re-resolves the same id to the new node; tip stays mounted.
-        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        originalMeasures = 0;
+        remountedMeasures = 0;
+
+        // Poll rebinds to the new node; autoUpdate then measures remounted, not the original.
+        await waitFor(() => {
+            expect(dialog).toBeInTheDocument();
+            expect(document.getElementById('tour-tip-menu-anchor')).toBe(remounted);
+            expect(remountedMeasures).toBeGreaterThan(0);
+        });
+        expect(originalMeasures).toBe(0);
+
         remounted.remove();
     });
 

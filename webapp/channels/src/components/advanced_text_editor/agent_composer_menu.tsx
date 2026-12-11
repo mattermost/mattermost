@@ -75,11 +75,15 @@ type Props = {
     // Fires when the menu opens. The plus tour uses this to expand its tip card.
     onOpen?: () => void;
 
+    // Fires when the menu closes (Escape, item select, etc.). The plus tour uses this
+    // to clear forced-open so the tip dot / + can reopen the menu.
+    onClose?: () => void;
+
     // Optional controlled open. Used so the plus tour's pulsing dot can open the menu.
     isMenuOpen?: boolean;
 
     // While the plus tour card is open, block MUI click-away close so the tip overlay
-    // cannot dismiss the menu underneath.
+    // cannot dismiss the menu underneath. Escape still closes.
     hideBackdrop?: boolean;
 };
 
@@ -217,6 +221,7 @@ const AgentComposerMenu = ({
     attributes,
     aiActions,
     onOpen,
+    onClose,
     isMenuOpen,
     hideBackdrop,
 }: Props) => {
@@ -229,8 +234,10 @@ const AgentComposerMenu = ({
     const handleToggle = useCallback((open: boolean) => {
         if (open) {
             onOpen?.();
+        } else {
+            onClose?.();
         }
-    }, [onOpen]);
+    }, [onOpen, onClose]);
 
     return (
         <Menu.Container
