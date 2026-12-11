@@ -6,6 +6,7 @@ package commands
 import (
 	"net"
 	"os"
+	"path/filepath"
 	"syscall"
 	"testing"
 
@@ -54,6 +55,33 @@ func SetupServerTest(tb testing.TB) *ServerTestHelper {
 //nolint:golint,unused
 func (th *ServerTestHelper) TearDownServerTest() {
 	jobs.DefaultWatcherPollingInterval = th.originalInterval
+}
+
+func TestServerCmdLogsConfigSourceBeforeLoading(t *testing.T) {
+	t.Run("file", func(t *testing.T) {
+		th := SetupWithStoreMock(t)
+		th.SetAutoConfig(false)
+
+		configPath := filepath.Join(t.TempDir(), "config.json")
+		require.NoError(t, os.WriteFile(configPath, []byte("not json"), 0600))
+
+		output, err := th.RunCommandWithOutput(t, "--config", configPath, "server")
+		require.Error(t, err, "loading an invalid config file should fail; output: %s", output)
+		require.Contains(t, output, `"msg":"Loading configuration"`)
+		require.Contains(t, output, configPath)
+	})
+
+	t.Run("database", func(t *testing.T) {
+		th := SetupWithStoreMock(t)
+		th.SetAutoConfig(false)
+
+		dsn := "postgres://mmuser:secretpass@127.0.0.1:1/mattermost?sslmode=disable&connect_timeout=1"
+		output, err := th.RunCommandWithOutput(t, "--config", dsn, "server")
+		require.Error(t, err, "loading config from an unreachable database should fail; output: %s", output)
+		require.Contains(t, output, `"msg":"Loading configuration"`)
+		require.Contains(t, output, "****:****@127.0.0.1:1/mattermost")
+		require.NotContains(t, output, "secretpass")
+	})
 }
 
 func TestRunServerSuccess(t *testing.T) {

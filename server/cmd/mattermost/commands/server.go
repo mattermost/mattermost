@@ -48,7 +48,10 @@ func serverCmdF(command *cobra.Command, args []string) error {
 		mlog.Warn("Error loading custom configuration defaults: " + err.Error())
 	}
 
-	configStore, err := config.NewStoreFromDSN(getConfigDSN(command, config.GetEnvironment()), false, customDefaults, true)
+	configDSN := getConfigDSN(command, config.GetEnvironment())
+	mlog.Info("Loading configuration", mlog.String("source", describeConfigDSN(configDSN)))
+
+	configStore, err := config.NewStoreFromDSN(configDSN, false, customDefaults, true)
 	if err != nil {
 		return errors.Wrap(err, "failed to load configuration")
 	}
