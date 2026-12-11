@@ -21,8 +21,8 @@ func (a *App) SessionHasPermissionTo(session model.Session, permission *model.Pe
 }
 
 func (a *App) sessionHasPermissionToWithError(session model.Session, permissionID string) (bool, error) {
-	if scoped, allowed := a.sessionScopeDecision(&session, permissionID, SessionScopeTarget{}); scoped {
-		return allowed, nil
+	if scoped, allowed, err := a.sessionScopeDecisionWithError(&session, permissionID, SessionScopeTarget{}); scoped {
+		return allowed, err
 	}
 	if session.IsUnrestricted() {
 		return true, nil
@@ -65,8 +65,8 @@ func (a *App) sessionHasPermissionToTeamWithError(session model.Session, teamID 
 	if teamID == "" {
 		return false, model.NewAppError("sessionHasPermissionToTeamWithError", "app.access_control.invalid_resource.app_error", nil, "empty team_id", http.StatusBadRequest)
 	}
-	if scoped, allowed := a.sessionScopeDecision(&session, permissionID, SessionScopeTarget{TeamID: teamID}); scoped {
-		return allowed, nil
+	if scoped, allowed, err := a.sessionScopeDecisionWithError(&session, permissionID, SessionScopeTarget{TeamID: teamID}); scoped {
+		return allowed, err
 	}
 	if session.IsUnrestricted() {
 		return true, nil
@@ -185,8 +185,8 @@ func (a *App) sessionHasPermissionToChannelWithError(rctx request.CTX, session m
 		return false, false, err
 	}
 
-	if scoped, allowed := a.EvaluateSessionScope(rctx, &session, permissionID, SessionScopeTarget{Channel: channel}); scoped {
-		return allowed, false, nil
+	if scoped, allowed, scopeErr := a.evaluateSessionScopeWithError(rctx, &session, permissionID, SessionScopeTarget{Channel: channel}); scoped {
+		return allowed, false, scopeErr
 	}
 
 	return a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permissionID)
