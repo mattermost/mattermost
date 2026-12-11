@@ -4668,6 +4668,28 @@ describe('AttributeDetails', () => {
                     expect(patchPropertyField.mock.calls.find((call) => call[1] === 'channel')?.[3]).toMatchObject({bounds: []});
                 });
 
+                it('keeps the stored Channels limit when System is removed and added back before saving', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-1'}]);
+                    const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                        Promise.resolve(objectType === 'template' ? rankTemplateWithLevels() : makeLinked('channel', id, {type: 'rank'}))
+                    ));
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-remove'));
+                    await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-system')).not.toBeInTheDocument());
+                    await addResource('System', 'system');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                    expect(patchPropertyField.mock.calls.find((call) => call[1] === 'channel')?.[3]).toMatchObject({bounds: atOrBelowParent});
+                });
+
                 it('writes a lowered value only after the stored Channels limit is dropped', async () => {
                     mockLoadedField(rankTemplateWithLevels(), [
                         makeLinked('system', 'system-field', {type: 'rank'}),
