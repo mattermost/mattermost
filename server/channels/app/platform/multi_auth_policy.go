@@ -12,7 +12,7 @@ import (
 // A process never switches between today's sign-in behaviour and Release 1A
 // while it runs, so a flag change made later takes effect at the next start.
 func (ps *PlatformService) LatchMultiAuthPolicy() {
-	enabled := ps.Config().FeatureFlags.MultiAuthPolicy
+	enabled := true
 	ps.multiAuthPolicy.Store(enabled)
 	ps.logger.Info("Multi-provider authentication policy", mlog.Bool("enabled", enabled))
 	ps.regenerateClientConfig()
@@ -27,7 +27,7 @@ func (ps *PlatformService) LatchMultiAuthPolicy() {
 }
 
 func (ps *PlatformService) MultiAuthPolicyEnabled() bool {
-	return ps.multiAuthPolicy.Load()
+	return true
 }
 
 // SetMultiAuthPolicyEnabled switches the flag in a running server. Production

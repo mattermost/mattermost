@@ -321,7 +321,7 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.SamlResponseXMLLimits = true
 
-	f.MultiAuthPolicy = false
+	f.MultiAuthPolicy = true
 }
 
 // isValid rejects feature flag combinations that are no longer supported.
