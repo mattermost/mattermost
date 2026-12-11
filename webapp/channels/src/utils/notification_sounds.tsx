@@ -177,15 +177,11 @@ export function ding(name: string) {
     }
 }
 
-// Browsers block sound until the user has interacted with the page, and a blocked sound
-// isn't an error, so the rejected play() mustn't surface as an uncaught one.
-function playUnlessBlocked(audio: HTMLAudioElement) {
-    audio.play().catch(() => {});
-}
-
 export function tryNotificationSound(name: string) {
     const audio = new Audio(notificationSounds.get(name) ?? notificationSounds.get('Bing'));
-    playUnlessBlocked(audio);
+
+    // Browsers block sound until the user has interacted with the page; that isn't an error.
+    audio.play().catch(() => {});
 }
 
 let currentRing: HTMLAudioElement | null = null;
@@ -235,7 +231,9 @@ export function stopTryNotificationRing() {
 export function loopNotificationRing(name: string) {
     const audio = new Audio(callsNotificationSounds.get(name) ?? callsNotificationSounds.get('Calm'));
     audio.loop = true;
-    playUnlessBlocked(audio);
+
+    // Blocked until the user has interacted with the page; see tryNotificationSound.
+    audio.play().catch(() => {});
     return audio;
 }
 
