@@ -1717,6 +1717,41 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByText('Message options moved here')).toBeInTheDocument();
         });
 
+        it('does not reopen the plus menu after the composer remounts from a read-only channel', async () => {
+            const {replaceStoreState} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            await waitFor(() => {
+                expect(screen.getByTestId('composer-plus').querySelector('[aria-expanded="true"]')).toBeInTheDocument();
+            });
+
+            // Read-only unmounts the + menu without onClose.
+            replaceStoreState(mergeObjects(initialState, {
+                entities: {
+                    roles: {
+                        roles: {
+                            user_roles: {permissions: []},
+                        },
+                    },
+                },
+            }));
+            expect(screen.queryByTestId('composer-plus')).not.toBeInTheDocument();
+
+            replaceStoreState(initialState);
+
+            const plusRoot = screen.getByTestId('composer-plus');
+            expect(plusRoot.querySelector('[aria-expanded="true"]')).not.toBeInTheDocument();
+            expect(screen.queryByRole('menu', {name: 'Message options'})).not.toBeInTheDocument();
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+        });
+
         it('closes the plus menu when Got it dismisses the tour tip', async () => {
             const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
                 dispatch({
