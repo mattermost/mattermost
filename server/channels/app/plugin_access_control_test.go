@@ -1869,6 +1869,114 @@ func TestPluginAccessControlAvailable(t *testing.T) {
 		thOff.App.Srv().SetLicense(nil)
 		assert.False(t, thOff.App.pluginAccessControlAvailable(thOff.Context))
 	})
+
+	t.Run("flag off + license below EA returns false", func(t *testing.T) {
+		thOff.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
+		thOff.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+		require.True(t, thOff.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional)))
+		assert.False(t, thOff.App.pluginAccessControlAvailable(thOff.Context))
+	})
+
+	t.Run("flag off + EA license with ABAC disabled returns false", func(t *testing.T) {
+		thOff.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
+		require.True(t, thOff.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+		thOff.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = false
+		})
+		assert.False(t, thOff.App.pluginAccessControlAvailable(thOff.Context))
+	})
+}
+
+// TestPluginAccessControlAllTiersOffUnavailable pins the pre-flag fallbacks
+// with PluginAccessControlAllTiers off when the full ABAC service is
+// unavailable: evaluation never reaches the service and resolves existence from
+// the store, GET returns the stored row, and DELETE removes it from the store.
+// The mocks register no evaluation or PAP methods, so any call to them fails.
+func TestPluginAccessControlAllTiersOffUnavailable(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PluginAccessControlAllTiers = false
+	}).InitBasic(t)
+	originalACS := th.App.Srv().ch.AccessControl
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+
+	unavailable := []struct {
+		name    string
+		arrange func(t *testing.T)
+	}{
+		{"license below Enterprise Advanced", func(t *testing.T) {
+			require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional)))
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+			})
+		}},
+		{"ABAC disabled", func(t *testing.T) {
+			require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = false
+			})
+		}},
+	}
+
+	for _, u := range unavailable {
+		t.Run(u.name, func(t *testing.T) {
+			u.arrange(t)
+
+			t.Run("evaluation of a gated resource is unavailable without calling the evaluator", func(t *testing.T) {
+				mockACS := &mocks.AccessControlServiceInterface{}
+				th.App.Srv().ch.AccessControl = mockACS
+				gated := validPluginPolicy(model.NewId())
+				savePluginPolicyRow(t, th, gated)
+
+				decision, appErr := th.App.EvaluatePluginAccessRequest(th.Context, testAgentsPluginID, th.BasicUser.Id, testAgentResourceType, gated.ID, testAgentAction)
+				require.Nil(t, decision)
+				require.NotNil(t, appErr)
+				assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+				assert.Equal(t, "app.access_control.plugin.evaluation_unavailable.app_error", appErr.Id)
+			})
+
+			t.Run("evaluation of an ungated resource is no_policy", func(t *testing.T) {
+				th.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
+
+				decision, appErr := th.App.EvaluatePluginAccessRequest(th.Context, testAgentsPluginID, th.BasicUser.Id, testAgentResourceType, model.NewId(), testAgentAction)
+				require.Nil(t, appErr)
+				assert.True(t, decision.IsNoPolicy())
+			})
+
+			t.Run("get returns the stored row", func(t *testing.T) {
+				th.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
+				owned := validPluginPolicy(model.NewId())
+				savePluginPolicyRow(t, th, owned)
+
+				policy, appErr := th.App.GetPluginAccessControlPolicy(th.Context, testAgentsPluginID, owned.ID)
+				require.Nil(t, appErr)
+				assert.Equal(t, owned.Rules[0].Expression, policy.Rules[0].Expression)
+			})
+
+			t.Run("delete removes the row from the store and drops caches", func(t *testing.T) {
+				mockACS := &mocks.AccessControlServiceInterface{}
+				th.App.Srv().ch.AccessControl = mockACS
+				mockACS.On("InvalidateAllPolicyCaches", mock.Anything).Return().Once()
+				p := validPluginPolicy(model.NewId())
+				_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, p)
+				require.NoError(t, err)
+
+				require.Nil(t, th.App.DeletePluginAccessControlPolicy(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, testAgentResourceType, p.ID))
+				_, err = th.App.Srv().Store().AccessControlPolicy().Get(th.Context, p.ID)
+				var nfErr *store.ErrNotFound
+				require.ErrorAs(t, err, &nfErr)
+				mockACS.AssertExpectations(t)
+			})
+
+			t.Run("capabilities report nothing available", func(t *testing.T) {
+				th.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
+				caps := th.App.GetPluginAccessControlCapabilities(th.Context)
+				assert.False(t, caps.PoliciesAvailable)
+				assert.False(t, caps.ConditionsAvailable)
+			})
+		})
+	}
 }
 
 // TestPluginAccessControlAllTiersRouting checks that every plugin policy
@@ -2096,6 +2204,23 @@ func TestPluginAccessControlAllTiersConditionsGate(t *testing.T) {
 		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, policy)
 		require.Nil(t, appErr)
 		mockACS.AssertNotCalled(t, "ValidateExpressionValuesForCaller", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("save without conditions still rejects a non-admin who excludes themselves", func(t *testing.T) {
+		mockACS := pluginReadyMock(t, th)
+		mockACS.On("GetPluginAccessControlCapabilities", mock.Anything).Return(noConditions)
+		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
+			Return([]*model.User{}, int64(0), nil).Once()
+
+		policy := validPluginPolicy(model.NewId())
+		policy.Rules[0].Expression = `user.id == "` + th.BasicUser2.Id + `"`
+		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, th.BasicUser.Id, policy)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.self_exclusion", appErr.Id)
+		mockACS.AssertNotCalled(t, "ValidateExpressionValuesForCaller", mock.Anything, mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "PluginSavePolicy", mock.Anything, mock.Anything)
+		mockACS.AssertExpectations(t)
 	})
 
 	t.Run("save validates values with conditions", func(t *testing.T) {
