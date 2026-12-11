@@ -2227,6 +2227,114 @@
     "defaultMessage": "Reload User Activity Logs",
     "description": "Button above the user activity log table in the System Console that refetches the audit entries."
   },
+  "admin.auth_policies.add": {
+    "defaultMessage": "Add policy",
+    "description": ""
+  },
+  "admin.auth_policies.col.actions": {
+    "defaultMessage": "Actions",
+    "description": ""
+  },
+  "admin.auth_policies.col.mode": {
+    "defaultMessage": "Mode",
+    "description": ""
+  },
+  "admin.auth_policies.col.name": {
+    "defaultMessage": "Name",
+    "description": ""
+  },
+  "admin.auth_policies.delete": {
+    "defaultMessage": "Delete",
+    "description": ""
+  },
+  "admin.auth_policies.edit": {
+    "defaultMessage": "Edit",
+    "description": ""
+  },
+  "admin.auth_policies.editor.attr_expr": {
+    "defaultMessage": "Attribute expression",
+    "description": ""
+  },
+  "admin.auth_policies.editor.cancel": {
+    "defaultMessage": "Cancel",
+    "description": ""
+  },
+  "admin.auth_policies.editor.mfa": {
+    "defaultMessage": "Multi-factor authentication",
+    "description": ""
+  },
+  "admin.auth_policies.editor.mfa_required": {
+    "defaultMessage": "Require MFA",
+    "description": ""
+  },
+  "admin.auth_policies.editor.mode": {
+    "defaultMessage": "Mode",
+    "description": ""
+  },
+  "admin.auth_policies.editor.name": {
+    "defaultMessage": "Policy name",
+    "description": ""
+  },
+  "admin.auth_policies.editor.new": {
+    "defaultMessage": "New authentication policy",
+    "description": ""
+  },
+  "admin.auth_policies.editor.option_a_readonly": {
+    "defaultMessage": "Editing is disabled without an Enterprise license. You may still turn off or delete this policy from the list.",
+    "description": ""
+  },
+  "admin.auth_policies.editor.providers": {
+    "defaultMessage": "Allowed sign-in providers",
+    "description": ""
+  },
+  "admin.auth_policies.editor.roles": {
+    "defaultMessage": "Roles (comma-separated)",
+    "description": ""
+  },
+  "admin.auth_policies.editor.run_test": {
+    "defaultMessage": "Test",
+    "description": ""
+  },
+  "admin.auth_policies.editor.save": {
+    "defaultMessage": "Save",
+    "description": ""
+  },
+  "admin.auth_policies.editor.session_policy": {
+    "defaultMessage": "Session policy",
+    "description": ""
+  },
+  "admin.auth_policies.editor.single_provider_warning": {
+    "defaultMessage": "Only one sign-in method is allowed. Users without this method will be refused.",
+    "description": ""
+  },
+  "admin.auth_policies.editor.test_with_users": {
+    "defaultMessage": "Test with users",
+    "description": ""
+  },
+  "admin.auth_policies.license_drop_option_a": {
+    "defaultMessage": "Your current license does not include custom authentication policies. You can view, turn off, or delete existing custom policies, but adding or editing policies requires an Enterprise license.",
+    "description": ""
+  },
+  "admin.auth_policies.loading": {
+    "defaultMessage": "Loading...",
+    "description": ""
+  },
+  "admin.auth_policies.report_only_summary": {
+    "defaultMessage": "{count, plural, one {# policy is} other {# policies are}} currently in report-only mode. Report-only policies record outcomes in the Sign-in Log without refusing sign-ins.",
+    "description": ""
+  },
+  "admin.auth_policies.title": {
+    "defaultMessage": "Authentication Policies",
+    "description": ""
+  },
+  "admin.auth_policies.turn_off": {
+    "defaultMessage": "Turn off",
+    "description": ""
+  },
+  "admin.auth_policies.view": {
+    "defaultMessage": "View",
+    "description": ""
+  },
   "admin.authentication.email": {
     "defaultMessage": "Email",
     "description": "Page name for Authentication > Email in the System Console sidebar; refers to email-based login settings."
@@ -3735,6 +3843,10 @@
     "defaultMessage": "User Activity Logs",
     "description": "Section heading above the audit table on the System Console compliance monitoring page."
   },
+  "admin.config_drift.banner": {
+    "defaultMessage": "Config file differs from database-managed authentication settings for: {keys}",
+    "description": ""
+  },
   "admin.connectionSecurityNone": {
     "defaultMessage": "None",
     "description": "Dropdown option meaning no transport encryption, in Connection Security dropdowns (Web Server, SMTP, AD/LDAP pages)."
@@ -4898,6 +5010,54 @@
   "admin.email.selfPush": {
     "defaultMessage": "Manually enter Push Notification Service location",
     "description": "Radio option on the Push Notification Server admin page for entering a custom push service URL manually."
+  },
+  "admin.emergency_access.accounts": {
+    "defaultMessage": "Named emergency accounts",
+    "description": ""
+  },
+  "admin.emergency_access.back_to_policies": {
+    "defaultMessage": "Back to Authentication Policies",
+    "description": ""
+  },
+  "admin.emergency_access.built_in_banner": {
+    "defaultMessage": "Built-in break-glass policy. Always evaluated first and exempt from session policies.",
+    "description": ""
+  },
+  "admin.emergency_access.delegated_readonly": {
+    "defaultMessage": "Only system administrators can edit Emergency access or issue one-time setup links.",
+    "description": ""
+  },
+  "admin.emergency_access.direct_link": {
+    "defaultMessage": "Direct sign-in link",
+    "description": ""
+  },
+  "admin.emergency_access.enable": {
+    "defaultMessage": "Enable emergency access",
+    "description": ""
+  },
+  "admin.emergency_access.issue_setup_link": {
+    "defaultMessage": "Create one-time setup link",
+    "description": ""
+  },
+  "admin.emergency_access.methods": {
+    "defaultMessage": "Sign-in methods (fixed)",
+    "description": ""
+  },
+  "admin.emergency_access.not_ready_warning": {
+    "defaultMessage": "{count, plural, one {# emergency account is} other {# emergency accounts are}} not ready. Each emergency account must have both a password and an authenticator app set up.",
+    "description": ""
+  },
+  "admin.emergency_access.save": {
+    "defaultMessage": "Save",
+    "description": ""
+  },
+  "admin.emergency_access.setup_link_note": {
+    "defaultMessage": "This one-time link sets up the authenticator app only. It never sets or shows a password and never signs anyone in.",
+    "description": ""
+  },
+  "admin.emergency_access.title": {
+    "defaultMessage": "Emergency access",
+    "description": ""
   },
   "admin.environment.fileStorage": {
     "defaultMessage": "File Storage",
@@ -10323,6 +10483,10 @@
     "defaultMessage": "Listen Address:",
     "description": "Setting label for a text field on the Performance Monitoring admin page; a network listen address (host:port). Ends with a colon."
   },
+  "admin.mfa.ask_after_sso": {
+    "defaultMessage": "Also ask after a single sign-on sign-in",
+    "description": ""
+  },
   "admin.mfa.bannerDesc": {
     "defaultMessage": "<link>Multi-factor authentication</link> is available for accounts with AD/LDAP or email login. If other login methods are used, MFA should be configured with the authentication provider.",
     "description": "Info banner at the top of the Authentication > MFA admin page; <link> wraps the words Multi-factor authentication and points to documentation."
@@ -10622,6 +10786,10 @@
   "admin.office365.userTitle": {
     "defaultMessage": "User API Endpoint:",
     "description": "Setting label for a text field in the Entra ID (Office 365) OAuth admin settings; the API endpoint used to fetch the user profile. Ends with a colon."
+  },
+  "admin.oidc.id_token_warning_banner": {
+    "defaultMessage": "OpenID Connect ID-token verification warnings: {failed} failed, {unverifiable} unverifiable.",
+    "description": ""
   },
   "admin.openid_feature_discovery.copy": {
     "defaultMessage": "Use OpenID Connect for authentication and single sign-on (SSO) with any service that supports the OIDC specification such as Google, Entra ID, Apple, Okta, OneLogin, and more.",
@@ -15351,6 +15519,22 @@
     "defaultMessage": "String",
     "description": "Data type label (text value) shown in the Type column of the session attributes table; a technical term."
   },
+  "admin.session_policies.add": {
+    "defaultMessage": "Add session policy",
+    "description": ""
+  },
+  "admin.session_policies.lockout_warning": {
+    "defaultMessage": "Saving this policy may lock out sessions or administrators. Submit again to confirm.",
+    "description": ""
+  },
+  "admin.session_policies.moved_notice": {
+    "defaultMessage": "Session Lengths settings have moved here from Environment > Session Lengths.",
+    "description": ""
+  },
+  "admin.session_policies.title": {
+    "defaultMessage": "Session Policies",
+    "description": ""
+  },
   "admin.sessionLengths.title": {
     "defaultMessage": "Session Lengths",
     "description": "Page title of the Session Lengths section in the System Console, seen by system admins."
@@ -15378,6 +15562,10 @@
   "admin.sidebar.authentication": {
     "defaultMessage": "Authentication",
     "description": "Category heading in the System Console left navigation sidebar, grouping login/authentication settings pages; compact space."
+  },
+  "admin.sidebar.authenticationPolicies": {
+    "defaultMessage": "Authentication Policies",
+    "description": ""
   },
   "admin.sidebar.billing": {
     "defaultMessage": "Billing & Account",
@@ -15631,6 +15819,14 @@
     "defaultMessage": "Session Lengths",
     "description": "Navigation item in the System Console sidebar; opens the session length (login expiry) settings page; compact space."
   },
+  "admin.sidebar.sessionPolicies": {
+    "defaultMessage": "Session Policies",
+    "description": ""
+  },
+  "admin.sidebar.signInLog": {
+    "defaultMessage": "Sign-in Log",
+    "description": ""
+  },
   "admin.sidebar.signup": {
     "defaultMessage": "Signup",
     "description": "Navigation item in the System Console sidebar under Authentication; opens account creation (signup) settings; noun; compact space."
@@ -15698,6 +15894,14 @@
   "admin.sidebarHeader.systemConsole": {
     "defaultMessage": "System Console",
     "description": "Heading in the System Console sidebar header, shown above the signed-in admin's username."
+  },
+  "admin.sign_in_log.export_csv": {
+    "defaultMessage": "Export CSV",
+    "description": ""
+  },
+  "admin.sign_in_log.title": {
+    "defaultMessage": "Sign-in Log",
+    "description": ""
   },
   "admin.site.announcementBanner": {
     "defaultMessage": "System-wide Notifications",
@@ -27155,6 +27359,14 @@
     "defaultMessage": "Email",
     "description": "Word for the email login method; inserted into the login field placeholder listing available sign-in identifiers (e.g. 'Email or Username')."
   },
+  "login.emergency.setup_title": {
+    "defaultMessage": "Set up emergency authenticator app",
+    "description": ""
+  },
+  "login.emergency.title": {
+    "defaultMessage": "Emergency access sign-in",
+    "description": ""
+  },
   "login.forgot": {
     "defaultMessage": "Forgot your password?",
     "description": "Link text on the login page that goes to the password reset flow."
@@ -27262,6 +27474,14 @@
   "login.passwordChanged": {
     "defaultMessage": "Password updated successfully",
     "description": "Success banner on the login page after the user's password was reset, prompting them to log in again."
+  },
+  "login.pending.setup_title": {
+    "defaultMessage": "Set up authenticator app",
+    "description": ""
+  },
+  "login.pending.verify_title": {
+    "defaultMessage": "Enter verification code",
+    "description": ""
   },
   "login.placeholderOr": {
     "defaultMessage": " or ",

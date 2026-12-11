@@ -52,6 +52,7 @@ import {getRestrictedIndicator, it, usesLegacyOauth, validators} from './admin_d
 import AuditLoggingCertificateUploadSetting from './audit_logging';
 import Audits from './audits';
 import {searchableStrings as auditSearchableStrings} from './audits/audits';
+import AuthenticationPoliciesPage, {EmergencyAccessPage} from './authentication_policies';
 import BillingSubscriptions, {searchableStrings as billingSubscriptionSearchableStrings} from './billing/billing_subscriptions';
 import CompanyInfo, {searchableStrings as billingCompanyInfoSearchableStrings} from './billing/company_info';
 import BrandImageSetting from './brand_image_setting/brand_image_setting';
@@ -124,6 +125,9 @@ import {searchableStrings as serverLogsSearchableStrings} from './server_logs/lo
 import {canViewServerLogs} from './server_logs/url_filters';
 import SessionAttributesPage, {searchableStrings as sessionAttributesSearchableStrings} from './session_attributes';
 import SessionLengthSettings, {searchableStrings as sessionLengthSearchableStrings} from './session_length_settings';
+import SessionPoliciesPage, {SessionLengthsRedirect} from './session_policies';
+import {ConfigDriftBanner, OidcIdTokenWarningBanner} from './sign_in_log/auth_status_banners';
+import SignInLogPage from './sign_in_log/sign_in_log';
 import SystemRoles from './system_roles';
 import SystemRole from './system_roles/system_role';
 import SystemUserDetail from './system_user_detail';
@@ -2281,6 +2285,7 @@ const AdminDefinition: AdminDefinitionType = {
                 url: 'environment/session_lengths',
                 title: defineMessage({id: 'admin.sidebar.sessionLengths', defaultMessage: 'Session Lengths'}),
                 isHidden: it.any(
+                    it.configIsTrue('FeatureFlags', 'MultiAuthPolicy'),
                     it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
                     it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS)),
                 ),
@@ -2289,6 +2294,21 @@ const AdminDefinition: AdminDefinitionType = {
                 schema: {
                     id: 'SessionLengths',
                     component: SessionLengthSettings,
+                },
+            },
+            session_lengths_redirect: {
+                url: 'environment/session_lengths',
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                    it.all(
+                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS)),
+                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SESSION_POLICIES)),
+                    ),
+                ),
+                schema: {
+                    id: 'SessionLengthsRedirect',
+                    component: SessionLengthsRedirect,
                 },
             },
             metrics: {
@@ -4653,6 +4673,12 @@ const AdminDefinition: AdminDefinitionType = {
                     name: defineMessage({id: 'admin.authentication.mfa', defaultMessage: 'Multi-factor Authentication'}),
                     settings: [
                         {
+                            type: 'custom',
+                            component: ConfigDriftBanner,
+                            key: 'ConfigDriftBanner',
+                            isHidden: it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                        },
+                        {
                             type: 'banner',
                             label: defineMessage({id: 'admin.mfa.bannerDesc', defaultMessage: '<link>Multi-factor authentication</link> is available for accounts with AD/LDAP or email login. If other login methods are used, MFA should be configured with the authentication provider.'}), // eslint-disable-line formatjs/enforce-placeholders -- placeholders provided
                             label_values: {
@@ -5645,6 +5671,12 @@ const AdminDefinition: AdminDefinitionType = {
                     settings: [
                         {
                             type: 'custom',
+                            component: OidcIdTokenWarningBanner,
+                            key: 'OidcIdTokenWarningBanner',
+                            isHidden: it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                        },
+                        {
+                            type: 'custom',
                             component: OpenIdConvert,
                             key: 'OpenIdConvert',
                             isHidden: it.any(
@@ -6107,6 +6139,61 @@ const AdminDefinition: AdminDefinitionType = {
                     ],
                 },
                 restrictedIndicator: getRestrictedIndicator(true),
+            },
+            authentication_policies_emergency: {
+                url: 'authentication/policies/emergency',
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
+                ),
+                schema: {
+                    id: 'EmergencyAccessPolicy',
+                    component: EmergencyAccessPage,
+                },
+            },
+            authentication_policies: {
+                url: 'authentication/policies',
+                title: defineMessage({id: 'admin.sidebar.authenticationPolicies', defaultMessage: 'Authentication Policies'}),
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
+                ),
+                isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
+                schema: {
+                    id: 'AuthenticationPolicies',
+                    component: AuthenticationPoliciesPage,
+                },
+            },
+            session_policies: {
+                url: 'authentication/session_policies',
+                title: defineMessage({id: 'admin.sidebar.sessionPolicies', defaultMessage: 'Session Policies'}),
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.all(
+                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SESSION_POLICIES)),
+                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS)),
+                    ),
+                ),
+                isDisabled: it.all(
+                    it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SESSION_POLICIES)),
+                    it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SESSION_LENGTHS)),
+                ),
+                schema: {
+                    id: 'SessionPolicies',
+                    component: SessionPoliciesPage,
+                },
+            },
+            sign_in_log: {
+                url: 'authentication/sign_in_log',
+                title: defineMessage({id: 'admin.sidebar.signInLog', defaultMessage: 'Sign-in Log'}),
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGN_IN_LOG)),
+                ),
+                schema: {
+                    id: 'SignInLog',
+                    component: SignInLogPage,
+                },
             },
         },
     },

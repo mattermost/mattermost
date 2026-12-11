@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import React from 'react';
 import {IntlProvider} from 'react-intl';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 
 import type {AuthenticationPolicy, EmergencyAccessAccount} from '@mattermost/types/authentication_policies';
 
@@ -82,5 +82,35 @@ describe('EmergencyAccessEditor', () => {
 
         expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
         expect(screen.queryByRole('button', {name: 'Create one-time setup link'})).not.toBeInTheDocument();
+    });
+
+    test('saves updated mode and added emergency account ID for system admins', async () => {
+        const updateSpy = jest.spyOn(Client4, 'updateEmergencyAccessPolicy').mockResolvedValue({...policy, mode: 'off'});
+        const onSaved = jest.fn();
+
+        render(wrap(
+            <EmergencyAccessEditor
+                policy={policy}
+                isSystemAdmin={true}
+                siteUrl='https://mm.example.com'
+                onSaved={onSaved}
+            />,
+        ));
+
+        await waitFor(() => {
+            expect(screen.getByText('breakglass1')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByLabelText('Enable emergency access'));
+        fireEvent.change(screen.getByLabelText('Add emergency account user ID'), {target: {value: 'u3'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        await waitFor(() => {
+            expect(updateSpy).toHaveBeenCalledWith({
+                mode: 'off',
+                named_account_ids: ['u1', 'u2', 'u3'],
+            });
+            expect(onSaved).toHaveBeenCalled();
+        });
     });
 });
