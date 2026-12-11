@@ -1702,27 +1702,15 @@ func (a *App) UpdatePassword(rctx request.CTX, user *model.User, newPassword str
 
 func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User) *model.AppError {
 	if *a.Config().ServiceSettings.TerminateSessionsOnPasswordChange {
-		// Get currently active sessions if request is user-initiated to retain it
+		// Keep the requester's session if the request is user-initiated, unless it's an OAuth
+		// session: then it's revoked with its grant, so no refresh token outlives the change.
 		currentSession := ""
-		if rctx.Session() != nil && rctx.Session().UserId == user.Id {
+		if rctx.Session() != nil && rctx.Session().UserId == user.Id && !rctx.Session().IsOAuth {
 			currentSession = rctx.Session().Id
 		}
 
-		sessions, err := a.GetSessions(rctx, user.Id)
-		if err != nil {
+		if err := a.Srv().Platform().RevokeSessionsExcept(rctx, user.Id, currentSession); err != nil {
 			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-
-		// Revoke all but current session
-		for _, session := range sessions {
-			if session.Id == currentSession {
-				continue
-			}
-
-			err := a.RevokeSessionById(rctx, session.Id)
-			if err != nil {
-				return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-			}
 		}
 	}
 
