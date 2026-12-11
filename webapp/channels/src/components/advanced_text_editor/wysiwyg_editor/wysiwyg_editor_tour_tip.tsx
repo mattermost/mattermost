@@ -122,13 +122,15 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
     let prevBtn: React.JSX.Element | undefined = (
         <FormattedMessage
             id='wysiwyg_editor.tour_tip.dismiss'
-            defaultMessage='Not now'
+            defaultMessage='Dismiss'
+            description='Secondary button on the standalone rich text editor tour tip that closes it without enabling the editor.'
         />
     );
     let nextBtn: React.JSX.Element = (
         <FormattedMessage
-            id='wysiwyg_editor.tour_tip.try_it_out'
-            defaultMessage='Try it out'
+            id='wysiwyg_editor.tour_tip.try_now'
+            defaultMessage='Try now'
+            description='Primary button on the standalone rich text editor tour tip that enables the editor.'
         />
     );
     let prevLeadingGlyph: React.ReactNode;
@@ -175,7 +177,7 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
                 // Same corner as the composer plus tip — both anchor to the + button.
                 pulsatingDotTranslate={{x: 7, y: -7}}
 
-                // TourTip hides Previous when step === 0; single-tip keeps step 1 so Not now shows.
+                // TourTip hides Previous when step === 0; single-tip keeps step 1 so Dismiss shows.
                 step={singleTip ? 1 : (series?.step ?? 0)}
                 tourSteps={series?.tourSteps}
                 singleTip={singleTip}
