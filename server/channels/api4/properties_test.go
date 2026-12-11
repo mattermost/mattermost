@@ -5549,7 +5549,7 @@ func TestPatchPropertyValuesPostCreator(t *testing.T) {
 		id := model.NewId()
 		guestPassword := model.NewTestPassword()
 		guest, appErr := th.App.CreateGuest(th.Context, &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      guestPassword,
@@ -8420,6 +8420,82 @@ func TestPatchPropertyValuesChangePolicy(t *testing.T) {
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 	})
+
+	t.Run("a field patch sending change_policy null is refused and keeps the lock", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, model.StringInterface{
+			model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever,
+		})
+
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{
+				model.PropertyFieldAttrChangePolicy: nil,
+				model.PropertyFieldAttrEditable:     nil,
+			},
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.patch.change_policy_null.app_error")
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, stored.Mutability)
+	})
+
+	t.Run("a field patch sending editable null is refused and keeps the lock", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, model.StringInterface{
+			model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever,
+		})
+
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{model.PropertyFieldAttrEditable: nil},
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.patch.change_policy_null.app_error")
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, stored.Mutability)
+	})
+
+	// The System Console's patch states change_policy alone, relying on the
+	// server to clear the editable=false a previous "never" stored and to
+	// stamp it for a new "never".
+	for _, tc := range []struct{ from, to string }{
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyAny},
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyRaiseOnly},
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyLowerOnly},
+		{model.PropertyFieldChangePolicyAny, model.PropertyFieldChangePolicyNever},
+	} {
+		t.Run(fmt.Sprintf("a field patch stating only change_policy moves %s to %s", tc.from, tc.to), func(t *testing.T) {
+			field := createField(t, model.PropertyFieldTypeRank, model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"name": "LOW", "rank": 1},
+					map[string]any{"name": "HIGH", "rank": 2},
+				},
+				model.PropertyFieldAttrChangePolicy: tc.from,
+			})
+			if tc.from == model.PropertyFieldChangePolicyNever {
+				require.Equal(t, false, field.Attrs[model.PropertyFieldAttrEditable])
+			}
+
+			_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+				Attrs: &model.StringInterface{model.PropertyFieldAttrChangePolicy: tc.to},
+			})
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+			require.Nil(t, appErr)
+			assert.Equal(t, tc.to, model.GetPropertyFieldChangePolicy(stored))
+			assert.Equal(t, tc.to, model.PropertyFieldChangePolicyFromSettings(stored.Mutability, stored.Bounds))
+			if tc.to == model.PropertyFieldChangePolicyNever {
+				assert.Equal(t, false, stored.Attrs[model.PropertyFieldAttrEditable])
+			} else {
+				assert.NotContains(t, stored.Attrs, model.PropertyFieldAttrEditable)
+			}
+		})
+	}
 }
 
 func TestPatchPropertyValuesWriteOnce(t *testing.T) {
@@ -10287,15 +10363,17 @@ func TestBoundsHookCoversEveryV3Group(t *testing.T) {
 		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
 	})
 
-	t.Run("with the flag on, set_on_create is stored", func(t *testing.T) {
+	t.Run("with the flag on, set_on_create is refused outside access_control", func(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = true })
 		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = false })
 
+		// No channel or post creation writes this group's values, so the lock could never be satisfied.
 		field := newField("channel", model.PropertyFieldTypeText)
 		field.Mutability = model.PropertyFieldMutabilitySetOnCreate
-		created, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
-		require.Nil(t, appErr)
-		require.Equal(t, model.PropertyFieldMutabilitySetOnCreate, created.Mutability)
+		_, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.property_field.is_valid.app_error", appErr.Id)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
 
 	t.Run("with the flag on, a rule on create is stored", func(t *testing.T) {

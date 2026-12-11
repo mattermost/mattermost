@@ -2658,7 +2658,6 @@ describe('AttributeDetails', () => {
                         display_name: 'Department',
                         required: true,
                         change_policy: expect.any(String),
-                        editable: null,
                         actions: expect.any(Array),
                     }),
                 }));
@@ -4406,6 +4405,28 @@ describe('AttributeDetails', () => {
                 await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
                 expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'post', 'post-field', {bounds: [], mutability: 'mutable'});
                 expect(calls).toEqual(['patch template', 'patch post', 'delete channel']);
+            });
+
+            it('keeps the stored post channel limit when Channels is removed and added back before saving', async () => {
+                const bounds = [{operator: 'at_or_below', reference: 'parent'}];
+                mockLoadedField(rankTemplate(), [
+                    makeLinked('channel', 'channel-field', {type: 'rank'}),
+                    makeLinked('post', 'post-field', {type: 'rank', bounds}),
+                ]);
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                    Promise.resolve(objectType === 'template' ? rankTemplate() : makeLinked(objectType as 'channel' | 'post', id, {type: 'rank'}))
+                ));
+
+                renderEdit(rulesState);
+                await waitForForm();
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-remove'));
+                await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-channel')).not.toBeInTheDocument());
+                await addResource('Channels', 'channel');
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'post', 'post-field', {bounds, mutability: 'mutable'});
             });
 
             it('deletes a post field with a channel limit before the channel field when both are removed', async () => {

@@ -423,11 +423,13 @@ func (ps *PropertyService) refuseDeletingHeldOptions(rctx request.CTX, caller st
 		lockedIn.add(count, field)
 		locked.add(count, examples)
 	}
+	// Managing a field's options doesn't mean the caller may read its values, so the count and
+	// target IDs stay in the details, which clients don't get.
 	if locked.Count > 0 {
 		examples := strings.Join(locked.Examples, ", ")
 		names, ids := lockedIn.join()
 		return model.NewAppError(caller, "app.property_field.option_delete_locked_values.app_error",
-			map[string]any{"Count": locked.Count, "Examples": examples, "FieldNames": names},
+			map[string]any{"FieldNames": names},
 			fmt.Sprintf("field %s: deleting options: %d locked values of field %s hold them, e.g. %s", owner.ID, locked.Count, ids, examples),
 			http.StatusConflict)
 	}
@@ -435,7 +437,7 @@ func (ps *PropertyService) refuseDeletingHeldOptions(rctx request.CTX, caller st
 		examples := strings.Join(self.Examples, ", ")
 		names, ids := selfIn.join()
 		return model.NewAppError(caller, "app.property_field.option_delete_self_rule_values.app_error",
-			map[string]any{"Count": self.Count, "Examples": examples, "FieldNames": names},
+			map[string]any{"FieldNames": names},
 			fmt.Sprintf("field %s: deleting options: %d values of field %s are raise-only or lower-only, e.g. %s", owner.ID, self.Count, ids, examples),
 			http.StatusConflict)
 	}
@@ -443,7 +445,7 @@ func (ps *PropertyService) refuseDeletingHeldOptions(rctx request.CTX, caller st
 		examples := strings.Join(held.Examples, ", ")
 		names, ids := heldIn.join()
 		return model.NewAppError(caller, "app.property_field.option_delete_container_values.app_error",
-			map[string]any{"Count": held.Count, "Examples": examples, "FieldNames": names},
+			map[string]any{"FieldNames": names},
 			fmt.Sprintf("field %s: deleting options: %d values of field %s are compared against by a parent rule, e.g. %s", owner.ID, held.Count, ids, examples),
 			http.StatusConflict)
 	}

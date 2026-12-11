@@ -79,12 +79,12 @@ describe('check_changes.mjs', () => {
             assert.match(r.stderr, /app\.title changed, but it is not in this locale's worklist/);
         });
 
-        test('rejects a carried rename with a different translation', () => {
+        test('holds a carried rename with a different translation to the rules for new work', () => {
             const r = editJSON('webapp/channels/src/i18n/de.json', (b) => {
-                b['app.remove_member'] = 'Mitglied rauswerfen';
+                b['app.remove_member'] = 'Mitglied {name} entfernen';
             });
             assert.equal(r.status, 1);
-            assert.match(r.stderr, /app\.remove_member is a rename of app\.old/);
+            assert.match(r.stderr, /de\.json: app\.remove_member: /);
         });
 
         test('rejects removing a key en.json still has', () => {
@@ -394,7 +394,31 @@ describe('check_changes.mjs on a run master has moved past', () => {
         repo.git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'merge', '-q', '--no-edit', 'master');
         const r = repo.run('check_changes.mjs', '--upstream', 'master');
         assert.equal(r.status, 1);
-        assert.match(r.stderr, /If its target branch has moved on since the run planned, rebuild the branch from the target/);
+        assert.match(r.stderr, /If its target branch has moved on since the run planned, run the translate-i18n skill again on the merged branch/);
+    });
+
+    test('passes the merge once a fresh run translates only what master added', () => {
+        repo.git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'merge', '-q', '--no-edit', 'master');
+        const delta = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        try {
+            const plan = repo.run('plan_translations.mjs', delta, '--upstream', 'master');
+            assert.equal(plan.status, 0, plan.stderr);
+
+            const todo = JSON.parse(fs.readFileSync(path.join(delta, 'remaining', 'ru', '01.json'), 'utf8'));
+            assert.deepEqual(Object.keys(todo.webapp), ['app.later']);
+            assert.equal(todo.server, undefined);
+            fs.mkdirSync(path.dirname(path.join(delta, todo.answers)), {recursive: true});
+            fs.writeFileSync(path.join(delta, todo.answers), JSON.stringify({webapp: {'app.later': 'Попробовать позже'}}));
+            const finalize = repo.run('finalize.mjs', delta, '--no-verify');
+            assert.equal(finalize.status, 0, finalize.stdout + finalize.stderr);
+            repo.commit('Translate the strings master added');
+
+            const r = repo.run('check_changes.mjs', '--upstream', 'master');
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+            assert.match(r.stdout, /checked as a translation run/);
+        } finally {
+            fs.rmSync(delta, {recursive: true, force: true});
+        }
     });
 
     test('passes the run rebuilt from master, which translates only what master added', () => {
@@ -417,6 +441,68 @@ describe('check_changes.mjs on a run master has moved past', () => {
         const r = repo.run('check_changes.mjs', '--upstream', 'master');
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.match(r.stdout, /checked as a translation run/);
+    });
+});
+
+// The run repairs ru's app.hello, then master renames it to app.greeting. After
+// the merge, the delta run carries the repaired translation, which master's
+// catalog, the base, has never held.
+describe('check_changes.mjs on a refreshed run whose repair master renamed', () => {
+    let repo;
+    let workdir;
+    let delta;
+
+    before(() => {
+        repo = makeRepo();
+        const base = seed(repo).C;
+        workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        finishRun(repo, base, workdir);
+        repo.git('checkout', '-q', 'master');
+        const en = JSON.parse(repo.read('webapp/channels/src/i18n/en.json'));
+        en['app.greeting'] = en['app.hello'];
+        delete en['app.hello'];
+        repo.write('webapp/channels/src/i18n/en.json', json(en));
+        repo.commit('D');
+        repo.git('checkout', '-q', 'translations/test');
+        repo.git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'merge', '-q', '--no-edit', 'master');
+        delta = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        for (const args of [['plan_translations.mjs', delta, '--upstream', 'master'], ['finalize.mjs', delta, '--no-verify']]) {
+            const r = repo.run(...args);
+            assert.equal(r.status, 0, `${args[0]}: ${r.stdout}${r.stderr}`);
+        }
+        repo.commit('Translate the strings master added');
+    });
+    after(() => {
+        fs.rmSync(repo.root, {recursive: true, force: true});
+        fs.rmSync(workdir, {recursive: true, force: true});
+        fs.rmSync(delta, {recursive: true, force: true});
+    });
+
+    test('passes the repaired translation carried to the new key', () => {
+        assert.equal(JSON.parse(repo.read('webapp/channels/src/i18n/ru.json'))['app.greeting'], 'У вас новая почта');
+        const r = repo.run('check_changes.mjs', '--upstream', 'master');
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(r.stdout, /checked as a translation run/);
+    });
+
+    test('holds a carried translation the base never held to the rules for new work', () => {
+        const ru = JSON.parse(repo.read('webapp/channels/src/i18n/ru.json'));
+        ru['app.greeting'] = 'У вас {count} новая почта';
+        repo.write('webapp/channels/src/i18n/ru.json', json(ru));
+        repo.commit('Change the carried translation');
+        const r = repo.run('check_changes.mjs', '--upstream', 'master');
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /ru\.json: app\.greeting: /);
+    });
+
+    test('fails a carried rename left with no translation', () => {
+        const ru = JSON.parse(repo.read('webapp/channels/src/i18n/ru.json'));
+        ru['app.greeting'] = '';
+        repo.write('webapp/channels/src/i18n/ru.json', json(ru));
+        repo.commit('Empty the carried translation');
+        const r = repo.run('check_changes.mjs', '--upstream', 'master');
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /app\.greeting is a rename of app\.hello, but has no translation/);
     });
 });
 

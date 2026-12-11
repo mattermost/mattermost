@@ -241,7 +241,7 @@ func (h *BoundsHook) refuseMisaddressedUpdate(rctx request.CTX, groupID string, 
 // a write can't skip the checks by naming one. An update's IDs are checked against the stated
 // field and target first, since the checks read the stated field's rules.
 func (h *BoundsHook) checkValueWrite(rctx request.CTX, groupID string, values []*model.PropertyValue, isUpdate bool) error {
-	v3, err := h.isGroupV3(groupID)
+	_, v3, err := h.isGroupV3(groupID)
 	if err != nil {
 		return err
 	}
@@ -343,7 +343,7 @@ func (h *BoundsHook) ValidateValueWrite(rctx request.CTX, values []*model.Proper
 
 // PreDeletePropertyValue refuses a by-ID delete of a row of a field that refuses clears.
 func (h *BoundsHook) PreDeletePropertyValue(rctx request.CTX, groupID string, id string) error {
-	v3, err := h.isGroupV3(groupID)
+	_, v3, err := h.isGroupV3(groupID)
 	if err != nil || !v3 {
 		return err
 	}
@@ -368,7 +368,7 @@ func (h *BoundsHook) PreDeletePropertyValue(rctx request.CTX, groupID string, id
 // is a bulk clear that can't be made conditional on each value, so it is refused whether or not
 // any value is set.
 func (h *BoundsHook) PreDeletePropertyValuesForField(rctx request.CTX, groupID string, fieldID string) error {
-	v3, err := h.isGroupV3(groupID)
+	_, v3, err := h.isGroupV3(groupID)
 	if err != nil || !v3 {
 		return err
 	}
@@ -376,7 +376,7 @@ func (h *BoundsHook) PreDeletePropertyValuesForField(rctx request.CTX, groupID s
 }
 
 func (h *BoundsHook) PreDeletePropertyValuesForTarget(rctx request.CTX, groupID string, targetType string, targetID string) error {
-	v3, err := h.isGroupV3(groupID)
+	_, v3, err := h.isGroupV3(groupID)
 	if err != nil || !v3 {
 		return err
 	}
@@ -483,7 +483,9 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 	for _, v := range governed {
 		row := stored[store.PropertyValueKey{FieldID: v.FieldID, TargetID: v.TargetID}]
 		var storedValue json.RawMessage
-		if row != nil && !model.IsEmptyPropertyValue(row.Value) {
+		// Sanitized as the required-attribute resolver reads it, so a legacy whitespace-only value it
+		// asks to be filled counts as missing here too.
+		if row != nil && !model.IsEmptyPropertyValue(model.SanitizePropertyValue(row.Value)) {
 			storedValue = row.Value
 		}
 		// A soft delete is a clear.

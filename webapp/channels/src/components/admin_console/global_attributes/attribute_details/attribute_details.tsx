@@ -1011,6 +1011,14 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
         setAppliesTo((prev) => [...prev, type]);
 
+        // Removing Channels cleared the post limit, but adding it back before
+        // saving keeps the stored channel field, so save would otherwise drop
+        // the stored limit without asking. A type change still strips it.
+        const storedPost = persistedLinkedFieldsRef.current.post;
+        if (type === 'channel' && storedPost && fieldType === 'rank') {
+            setPostRules((prev) => ({...prev, limit: parseValueRules(storedPost).limit}));
+        }
+
         // Removing System resets the channel limit, but the system field is only
         // deleted on Save; re-added, it keeps the stored limit, or Save drops it unseen.
         const storedChannel = persistedLinkedFieldsRef.current.channel;
