@@ -483,7 +483,9 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 	for _, v := range governed {
 		row := stored[store.PropertyValueKey{FieldID: v.FieldID, TargetID: v.TargetID}]
 		var storedValue json.RawMessage
-		if row != nil && !model.IsEmptyPropertyValue(row.Value) {
+		// Sanitized as the required-attribute resolver reads it, so a legacy whitespace-only value it
+		// asks to be filled counts as missing here too.
+		if row != nil && !model.IsEmptyPropertyValue(model.SanitizePropertyValue(row.Value)) {
 			storedValue = row.Value
 		}
 		// A soft delete is a clear.

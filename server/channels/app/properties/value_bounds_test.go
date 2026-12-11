@@ -589,6 +589,8 @@ func TestEnforceMutability(t *testing.T) {
 			"create re-sending the set value passes":          {kind: WriteCreate, seed: `"a"`, write: `"a"`, allowed: true},
 			"fill_missing fills a required field's value":     {kind: WriteFillMissing, required: true, requiredOn: true, write: `"a"`, allowed: true},
 			"fill_missing fills a null row":                   {kind: WriteFillMissing, required: true, requiredOn: true, seed: `null`, write: `"a"`, allowed: true},
+			"fill_missing fills a whitespace-only row":        {kind: WriteFillMissing, required: true, requiredOn: true, seed: `"  "`, write: `"a"`, allowed: true},
+			"create fills a whitespace-only row":              {kind: WriteCreate, seed: `"  "`, write: `"a"`, allowed: true},
 			"fill_missing can't change a set value":           {kind: WriteFillMissing, required: true, requiredOn: true, seed: `"a"`, write: `"b"`},
 			"fill_missing can't clear a set value":            {kind: WriteFillMissing, required: true, requiredOn: true, seed: `"a"`, write: `null`},
 			"fill_missing can't fill an optional field":       {kind: WriteFillMissing, requiredOn: true, write: `"a"`},
