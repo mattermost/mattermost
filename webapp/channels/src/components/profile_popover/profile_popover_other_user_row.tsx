@@ -14,7 +14,7 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {hasDirectChannelWithUser} from 'mattermost-redux/selectors/entities/channels';
 import {getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
-import {canStartDmGm, isDmGmReadDeniedWith} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDeniedWith, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 
 import {canUserDirectMessage} from 'actions/user_actions';
 
@@ -62,6 +62,7 @@ const ProfilePopoverOtherUserRow = ({
     const hasDM = useSelector((state: GlobalState) => hasDirectChannelWithUser(state, user.id));
     useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_START, undefined, hasDM ? undefined : [user.id]);
     const startDenied = useSelector((state: GlobalState) => !hasDM && !canStartDmGm(state, [user.id]));
+    const startDeniedForUser = useSelector((state: GlobalState) => startDenied && isDmGmStartDeniedForUsers(state, [user.id]));
 
     // Check if this user can be messaged directly using server-side validation
     useEffect(() => {
@@ -105,20 +106,33 @@ const ProfilePopoverOtherUserRow = ({
     const isRemoteUser = Boolean(user.remote_id);
     const shouldShowButton = !dmGmReadDenied && (!isRemoteUser || (isSharedChannelsDMsEnabled && canMessage !== null));
 
-    const disabledTitle = canMessage ? intl.formatMessage({
-        id: 'user_profile.send.dm.start_denied',
-        defaultMessage: 'You can\'t start new direct messages',
-    }) : intl.formatMessage({
+    let disabledTitle = intl.formatMessage({
         id: 'user_profile.send.dm.no_connection',
         defaultMessage: 'Cannot message users from indirectly connected servers',
     });
-    const disabledAriaLabel = canMessage ? intl.formatMessage({
-        id: 'user_profile.send.dm.start_denied.aria_label',
-        defaultMessage: 'Cannot message {user}. You can\'t start new direct messages.',
-    }, {user: user.username}) : intl.formatMessage({
+    let disabledAriaLabel = intl.formatMessage({
         id: 'user_profile.send.dm.no_connection.aria_label',
         defaultMessage: 'Cannot message {user}. Their server is not directly connected.',
     }, {user: user.username});
+    if (canMessage && startDeniedForUser) {
+        disabledTitle = intl.formatMessage({
+            id: 'user_profile.send.dm.start_denied_for_user',
+            defaultMessage: 'You can\'t start a conversation with this person',
+        });
+        disabledAriaLabel = intl.formatMessage({
+            id: 'user_profile.send.dm.start_denied_for_user.aria_label',
+            defaultMessage: 'Cannot message {user}. You can\'t start a conversation with this person.',
+        }, {user: user.username});
+    } else if (canMessage) {
+        disabledTitle = intl.formatMessage({
+            id: 'user_profile.send.dm.start_denied',
+            defaultMessage: 'You can\'t start new direct messages',
+        });
+        disabledAriaLabel = intl.formatMessage({
+            id: 'user_profile.send.dm.start_denied.aria_label',
+            defaultMessage: 'Cannot message {user}. You can\'t start new direct messages.',
+        }, {user: user.username});
+    }
 
     return (
         <div className='user-popover__bottom-row-container'>

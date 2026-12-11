@@ -63,6 +63,7 @@ func (c *Context) LogAuditRecWithLevel(rec *model.AuditRecord, level mlog.Level)
 			c.Err.Id == "api.channel.dm_gm_read_access.abac_denied.app_error" ||
 			c.Err.Id == "api.channel.dm_gm_write_access.abac_denied.app_error" ||
 			c.Err.Id == "api.channel.dm_gm_start.recipient_denied.app_error" ||
+			c.Err.Id == "api.channel.dm_gm_read_access.recipient_denied.app_error" ||
 			c.Err.Id == "api.channel.dm_gm_write_access.recipient_denied.app_error" {
 			level = app.LevelPerms
 		}

@@ -16,6 +16,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -1134,6 +1135,57 @@ func TestDMGMReadAccessExcludesConversationsFromLists(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestDMGMBookmarkWritesWithholdContentWithoutRead(t *testing.T) {
+	f, _ := setupDMGMAccessAPI(t, false, true)
+	ctx := context.Background()
+
+	t.Run("update", func(t *testing.T) {
+		bookmark := f.bookmarks[f.dm.Id]
+		name := "renamed"
+		updated, resp, err := f.th.Client.UpdateChannelBookmark(ctx, f.dm.Id, bookmark.Id, &model.ChannelBookmarkPatch{DisplayName: &name})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.NotNil(t, updated.Updated)
+		assert.Equal(t, bookmark.Id, updated.Updated.Id)
+		assert.Empty(t, updated.Updated.DisplayName)
+		assert.Empty(t, updated.Updated.LinkUrl)
+		if updated.Deleted != nil {
+			assert.Empty(t, updated.Deleted.DisplayName)
+			assert.Empty(t, updated.Deleted.LinkUrl)
+		}
+	})
+
+	t.Run("delete", func(t *testing.T) {
+		bookmark := f.bookmarks[f.gm.Id]
+		deleted, resp, err := f.th.Client.DeleteChannelBookmark(ctx, f.gm.Id, bookmark.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, bookmark.Id, deleted.Id)
+		assert.NotZero(t, deleted.DeleteAt)
+		assert.Empty(t, deleted.DisplayName)
+		assert.Empty(t, deleted.LinkUrl)
+	})
+}
+
+func TestDMGMChannelMembersPageWithOnlyHiddenConversations(t *testing.T) {
+	f := setupDMGMListsAPI(t, false)
+	th := f.th
+	ctx := context.Background()
+
+	// A user on no team, whose only memberships are conversations.
+	loner := th.CreateUser(t)
+	_, appErr := th.App.GetOrCreateDirectChannel(th.Context, loner.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	client := th.CreateClient()
+	_, _, err := client.Login(ctx, loner.Email, loner.Password)
+	require.NoError(t, err)
+
+	members, resp, err := client.GetChannelMembersWithTeamData(ctx, loner.Id, 0, 60)
+	require.NoError(t, err, "every membership is hidden, so the page is empty rather than missing")
+	CheckOKStatus(t, resp)
+	require.Empty(t, members)
 }
 
 func TestDMGMChannelMembersStreamWithOnlyHiddenConversations(t *testing.T) {

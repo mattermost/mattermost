@@ -872,10 +872,18 @@ function TableEditor({
         // Literal value(s) and a channel-attribute target are mutually
         // exclusive: picking a value in the consolidated dropdown drops any
         // target the row was comparing against.
-        newRows[index] = {...newRows[index], values, targetAttribute: undefined, targetParty: undefined, targetIsNative: undefined};
+        const row = newRows[index];
+        newRows[index] = {...row, values, targetAttribute: undefined, targetParty: undefined, targetIsNative: undefined};
+
+        // A row loaded as an attribute-to-attribute comparison carries no boolean
+        // flag, so a native boolean literal would be quoted as a string.
+        const field = userAttributes.find((attr) => attr.name === row.attribute && (attr.object_type || 'user') === (row.attribute_object_type || 'user'));
+        if (!row.isBoolean && isNativeBooleanField(field)) {
+            newRows[index].isBoolean = true;
+        }
         setRows(newRows);
         updateExpression(newRows);
-    }, [updateExpression, rows]);
+    }, [updateExpression, rows, userAttributes]);
 
     // Switch the row's right-hand side to another attribute: the accessed
     // channel's (resource.attributes.*) or the other person's. Literal values

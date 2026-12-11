@@ -1143,6 +1143,7 @@ function PermissionPolicyDetails({
                             show={true}
                             targetScope='system'
                             actions={confirmableActions}
+                            usesRecipient={usesRecipient}
                             isSaving={saving}
                             onHide={() => setShowChannelAccessConfirmModal(false)}
                             onConfirm={async () => {

@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import PermissionPolicyDetails from './permission_policy_details';
 import {baseProps, lastTableProps, mockCreatePolicy, mockFetchPolicy, setUpPolicyDetailsMocks} from './test_utils';
@@ -110,11 +110,23 @@ describe('PermissionPolicyDetails — recipient rules', () => {
         render(RECIPIENT, ['dm_gm_write_access', 'download_file_attachment']);
         expect(await screen.findByText('This policy can\'t be saved')).toBeInTheDocument();
         expect(screen.getByText(/Remove Download Files, or the recipient attributes/)).toBeInTheDocument();
+
+        await act(() => lastTableProps().onChange(RECIPIENT));
+        await userEvent.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(screen.getAllByText(/Remove Download Files, or the recipient attributes/).length).toBeGreaterThan(1));
+        expect(mockCreatePolicy).not.toHaveBeenCalled();
     });
 
     test('mixing recipient and channel attributes blocks saving', async () => {
         render(`${RECIPIENT} && ${CHANNEL}`, ['dm_gm_write_access']);
         expect(await screen.findByText(/use both recipient attributes and channel attributes/)).toBeInTheDocument();
+
+        await act(() => lastTableProps().onChange(`${RECIPIENT} && ${CHANNEL}`));
+        await userEvent.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(screen.getAllByText(/use both recipient attributes and channel attributes/).length).toBeGreaterThan(1));
+        expect(mockCreatePolicy).not.toHaveBeenCalled();
     });
 
     test('with the flag off the recipient isn\'t offered', async () => {

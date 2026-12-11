@@ -11,10 +11,10 @@ import {
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
-import {ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS} from '@mattermost/types/access_control';
+import {ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
 
 import {getChannelByName} from 'mattermost-redux/selectors/entities/channels';
-import {canStartDmGm, isDmGmReadDeniedWith} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDeniedWith, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 
 import {
     isCallsEnabled as getIsCallsEnabled,
@@ -68,8 +68,11 @@ const CallButton = ({
     useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, undefined, [userId]);
     const dmGmReadDenied = useSelector((state: GlobalState) => isDmGmReadDeniedWith(state, [userId]));
 
-    // A call takes place in the DM, so calling someone without one starts a conversation.
-    const startDenied = useSelector((state: GlobalState) => !dmChannel && !canStartDmGm(state));
+    // A call takes place in the DM, so calling someone without one starts a conversation, which a
+    // Start rule about them may refuse.
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_START, undefined, dmChannel ? undefined : [userId]);
+    const startDenied = useSelector((state: GlobalState) => !dmChannel && !canStartDmGm(state, [userId]));
+    const startDeniedForUser = useSelector((state: GlobalState) => startDenied && isDmGmStartDeniedForUsers(state, [userId]));
 
     const hasDMCall = useSelector((state: GlobalState) => {
         if (isCallsEnabled && dmChannel) {
@@ -98,7 +101,10 @@ const CallButton = ({
         return null;
     }
 
-    const startDeniedMessage = formatMessage({
+    const startDeniedMessage = startDeniedForUser ? formatMessage({
+        id: 'user_profile.send.dm.start_denied_for_user',
+        defaultMessage: 'You can\'t start a conversation with this person',
+    }) : formatMessage({
         id: 'user_profile.send.dm.start_denied',
         defaultMessage: 'You can\'t start new direct messages',
     });

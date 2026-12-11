@@ -31,6 +31,7 @@ export async function prepareDmGmTest(
     flags: Record<string, boolean> = {PermissionPolicies: true, ChannelPermissionActions: true},
 ) {
     await pw.ensureFeatureFlag(flags);
+    await pw.ensureLicense();
     await pw.skipIfNoLicense();
 
     const {adminClient} = await pw.getAdminClient();

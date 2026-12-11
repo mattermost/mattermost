@@ -275,6 +275,11 @@ func updateChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 		updateChannelBookmarkResponse.Deleted,
 	})
 	updateChannelBookmarkResponse.Updated, updateChannelBookmarkResponse.Deleted = strippedResponse[0], strippedResponse[1]
+	// Write doesn't need Read, so a member denied Read gets the bookmark without its content.
+	if !sessionCanReadChannel(c, c.Params.ChannelId) {
+		updateChannelBookmarkResponse.Updated = bookmarkWithoutContent(updateChannelBookmarkResponse.Updated)
+		updateChannelBookmarkResponse.Deleted = bookmarkWithoutContent(updateChannelBookmarkResponse.Deleted)
+	}
 
 	if err := json.NewEncoder(w).Encode(updateChannelBookmarkResponse); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -498,6 +503,10 @@ func deleteChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.LogAudit("bookmark=" + bookmark.DisplayName)
 
 	strippedBookmarks := stripBookmarkFileInfoIfDenied(c, c.Params.ChannelId, []*model.ChannelBookmarkWithFileInfo{bookmark})
+	// Write doesn't need Read, so a member denied Read gets the bookmark without its content.
+	if !sessionCanReadChannel(c, c.Params.ChannelId) {
+		strippedBookmarks[0] = bookmarkWithoutContent(strippedBookmarks[0])
+	}
 
 	if err := json.NewEncoder(w).Encode(strippedBookmarks[0]); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
