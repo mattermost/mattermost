@@ -22,14 +22,16 @@ import RadioSetting from 'components/widgets/settings/radio_setting';
 import TextSetting from 'components/widgets/settings/text_setting';
 import type {InputTypes} from 'components/widgets/settings/text_setting';
 
+import {lazyWithRetry} from 'utils/chunk_load';
+
 import AppsFormSelectField from './apps_form_select_field';
 
 import AppsFormActionButton from '../apps_form_action_button';
 import AppsFormDateField from '../apps_form_date_field';
 import AppsFormDateTimeField from '../apps_form_datetime_field';
 
-const AppsFormFileUpload = React.lazy(() => import('components/apps_form/apps_form_file_upload'));
-const AppsFormPreview = React.lazy(() => import('components/apps_form/apps_form_preview'));
+const AppsFormFileUpload = lazyWithRetry(() => import('components/apps_form/apps_form_file_upload'));
+const AppsFormPreview = lazyWithRetry(() => import('components/apps_form/apps_form_preview'));
 
 const TEXT_DEFAULT_MAX_LENGTH = 150;
 const TEXTAREA_DEFAULT_MAX_LENGTH = 3000;

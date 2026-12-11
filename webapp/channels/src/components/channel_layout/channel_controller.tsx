@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {lazy, useEffect} from 'react';
+import React, {useEffect} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {cleanUpStatusAndProfileFetchingPoll} from 'mattermost-redux/actions/status_profile_polling';
@@ -24,10 +24,10 @@ import UnreadsStatusHandler from 'components/unreads_status_handler';
 import Pluggable from 'plugins/pluggable';
 import {Constants} from 'utils/constants';
 
-const ProductNoticesModal = makeAsyncComponent('ProductNoticesModal', lazy(() => import('components/product_notices_modal')));
-const ResetStatusModal = makeAsyncComponent('ResetStatusModal', lazy(() => import('components/reset_status_modal')));
-const MobileSidebarRight = makeAsyncComponent('MobileSidebarRight', lazy(() => import('components/mobile_sidebar_right')));
-const MarkAllAsReadToast = makeAsyncComponent('MarkAllAsReadToast', lazy(() => import('components/feature_toast/features/mark_all_as_read_toast')));
+const ProductNoticesModal = makeAsyncComponent('ProductNoticesModal', () => import('components/product_notices_modal'));
+const ResetStatusModal = makeAsyncComponent('ResetStatusModal', () => import('components/reset_status_modal'));
+const MobileSidebarRight = makeAsyncComponent('MobileSidebarRight', () => import('components/mobile_sidebar_right'));
+const MarkAllAsReadToast = makeAsyncComponent('MarkAllAsReadToast', () => import('components/feature_toast/features/mark_all_as_read_toast'));
 
 const BODY_CLASS_FOR_CHANNEL = ['channel-view'];
 

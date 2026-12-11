@@ -21995,6 +21995,18 @@
     "defaultMessage": "You no longer have any teams in common with this user. New messages cannot be posted.",
     "description": "Notice replacing the message input in a direct message when the user no longer shares any team with the other person."
   },
+  "chunk_load_error.description": {
+    "defaultMessage": "Part of the app failed to download. Reload the page to try again.",
+    "description": "Explanation on the full-page error screen shown when part of the web app's code fails to download, telling the user to reload the page."
+  },
+  "chunk_load_error.reload": {
+    "defaultMessage": "Reload",
+    "description": "Button on the full-page error screen shown when part of the web app's code fails to download; reloads the browser page."
+  },
+  "chunk_load_error.title": {
+    "defaultMessage": "The app couldn't finish loading",
+    "description": "Heading of the full-page error screen shown when part of the web app's code fails to download and the app can't continue."
+  },
   "claim.email_to_ldap.enterLdapPwd": {
     "defaultMessage": "Enter the ID and password for your AD/LDAP account",
     "description": "Instruction paragraph on the account-claim page asking the user to fill in their AD/LDAP credentials before switching sign-in methods."

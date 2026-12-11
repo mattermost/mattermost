@@ -27,7 +27,7 @@ import type {WrappedComponentProps} from 'utils/inject_intl';
 
 import type {DoAppCallResult} from 'types/apps';
 
-const AppsFormContainer = makeAsyncComponent('AppsFormContainer', React.lazy(() => import('components/apps_form/apps_form_container')));
+const AppsFormContainer = makeAsyncComponent('AppsFormContainer', () => import('components/apps_form/apps_form_container'));
 
 // Enhanced Props interface with better type safety
 interface Props extends WrappedComponentProps {

@@ -19,8 +19,10 @@ import ChannelMentionProvider from 'components/suggestion/channel_mention_provid
 import CommandProvider from 'components/suggestion/command_provider/command_provider';
 import EmoticonProvider from 'components/suggestion/emoticon_provider';
 
+import {lazyWithRetry} from 'utils/chunk_load';
+
 function lazyEditorComponent<P extends object>(loader: () => Promise<{default: React.ComponentType<P>}>): React.FunctionComponent<P> {
-    const LazyComponent = React.lazy(loader) as unknown as React.ComponentType<P>;
+    const LazyComponent = lazyWithRetry(loader) as unknown as React.ComponentType<P>;
 
     const Wrapped = (props: P) => {
         return React.createElement(React.Suspense, {fallback: null}, React.createElement(LazyComponent, props));
@@ -33,7 +35,7 @@ function lazyForwardRefEditorComponent<P extends object, R>(
     displayName: string,
     loader: () => Promise<{default: React.ComponentType<P>}>,
 ): React.ForwardRefExoticComponent<React.PropsWithoutRef<P> & React.RefAttributes<R>> {
-    const LazyComponent = React.lazy(loader) as unknown as React.ComponentType<P>;
+    const LazyComponent = lazyWithRetry(loader) as unknown as React.ComponentType<P>;
 
     const Wrapped = React.forwardRef<R, P>((props, ref) =>
         React.createElement(
