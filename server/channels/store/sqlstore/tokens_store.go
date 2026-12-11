@@ -94,7 +94,16 @@ func (s SqlTokenStore) ConsumeOnce(tokenType, tokenStr string) (*model.Token, er
 }
 
 func (s SqlTokenStore) Cleanup(expiryTime int64) {
-	if _, err := s.GetMaster().Exec("DELETE FROM Tokens WHERE CreateAt < ? AND Type <> ?", expiryTime, model.TokenTypeCWSAccess); err != nil {
+	// Ceremony tokens are useless after PasskeyCeremonyExpiryTime and one is saved per login page
+	// view, so they get their own cutoff rather than waiting for expiryTime. The types match the
+	// ones Token.IsExpired gives the ceremony expiry.
+	if _, err := s.GetMaster().Exec(
+		"DELETE FROM Tokens WHERE Type <> ? AND (CreateAt < ? OR (Type IN (?, ?) AND CreateAt < ?))",
+		model.TokenTypeCWSAccess,
+		expiryTime,
+		model.TokenTypePasskeyRegistration, model.TokenTypePasskeyLogin,
+		model.GetMillis()-model.PasskeyCeremonyExpiryTime,
+	); err != nil {
 		mlog.Error("Unable to cleanup token store.", mlog.Err(err))
 	}
 }
