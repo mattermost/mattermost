@@ -16983,6 +16983,14 @@
     "defaultMessage": "Who",
     "description": ""
   },
+  "admin.sign_in_log.deleted_policy": {
+    "defaultMessage": "Deleted policy",
+    "description": ""
+  },
+  "admin.sign_in_log.deleted_user": {
+    "defaultMessage": "Deleted user",
+    "description": ""
+  },
   "admin.sign_in_log.error_title": {
     "defaultMessage": "Could not load sign-in log",
     "description": ""
@@ -17025,6 +17033,10 @@
   },
   "admin.sign_in_log.title": {
     "defaultMessage": "Sign-in Log",
+    "description": ""
+  },
+  "admin.sign_in_log.unknown_account": {
+    "defaultMessage": "Unknown account",
     "description": ""
   },
   "admin.site.announcementBanner": {

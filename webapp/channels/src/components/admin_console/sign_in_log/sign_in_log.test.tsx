@@ -21,7 +21,14 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         jest.restoreAllMocks();
     });
 
-    test('SignInLogPage renders events, report-only badges, filters, and CSV export link', async () => {
+    test('SignInLogPage renders events, resolves usernames and policy names with fallbacks, filters, and CSV export link', async () => {
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue([
+            {id: 'p1', name: 'Admins', mode: 'enforced', position: 1, mfa_required: true},
+            {id: 'ro1', name: 'Contractors', mode: 'report_only', position: 2, mfa_required: true},
+        ]);
+        const profilesSpy = jest.spyOn(Client4, 'getProfilesByIds').mockResolvedValue([
+            {id: 'u1', username: 'm.chen'} as any,
+        ]);
         const logSpy = jest.spyOn(Client4, 'getSignInLog').mockResolvedValue([
             {
                 id: 'e1',
@@ -43,9 +50,9 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
                 event_type: 'sign_in',
                 result: 'refused',
                 reason: 'policy_denied',
-                user_id: 'u2',
+                user_id: 'u_deleted',
                 provider_id: 'email',
-                policy_id: 'p2',
+                policy_id: 'p_deleted',
             },
             {
                 id: 'e3',
@@ -54,7 +61,7 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
                 count: 1,
                 event_type: 'emergency_link',
                 result: 'info',
-                user_id: 'u3',
+                user_id: '',
                 provider_id: 'email',
             },
         ]);
@@ -62,8 +69,16 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         render(wrap(<SignInLogPage/>));
 
         await waitFor(() => {
-            expect(screen.getByTestId('report-only-ro1')).toHaveTextContent('ro1: refused');
+            expect(screen.getByText('m.chen')).toBeInTheDocument();
+            expect(screen.getByText('Admins')).toBeInTheDocument();
+            expect(screen.getByTestId('report-only-ro1')).toHaveTextContent('Contractors: refused');
         });
+        expect(profilesSpy).toHaveBeenCalledWith(['u1', 'u_deleted']);
+        expect(screen.getByText('Deleted user')).toBeInTheDocument();
+        expect(screen.getByText('Deleted policy')).toBeInTheDocument();
+        expect(screen.getByText('Unknown account')).toBeInTheDocument();
+        expect(screen.queryByText('u_deleted')).not.toBeInTheDocument();
+        expect(screen.queryByText('p_deleted')).not.toBeInTheDocument();
         expect(screen.getByText('policy_denied')).toBeInTheDocument();
         expect(screen.getByRole('link', {name: 'Export CSV'}).getAttribute('href')).toContain('format=csv');
 
@@ -80,6 +95,7 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
     });
 
     test('SignInLogPage renders error notice when loading fails', async () => {
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockRejectedValue(new Error('policies failed'));
         jest.spyOn(Client4, 'getSignInLog').mockRejectedValue(new Error('load failed'));
         render(wrap(<SignInLogPage/>));
         await waitFor(() => {
