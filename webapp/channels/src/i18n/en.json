@@ -5959,10 +5959,6 @@
     "defaultMessage": "Applies to",
     "description": "Heading of the card on the Classification attribute page in the System Console that lists which resource types (such as channels) the attribute applies to."
   },
-  "admin.global_attributes.applies_to.value_rules.change.locked": {
-    "defaultMessage": "Locked",
-    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; the value can never be changed."
-  },
   "admin.global_attributes.applies_to.value_rules.change.lower_only": {
     "defaultMessage": "Can only be lowered",
     "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; once set, the value can only be moved to a lower level."
@@ -5970,6 +5966,10 @@
   "admin.global_attributes.applies_to.value_rules.change.raise_only": {
     "defaultMessage": "Can only be raised",
     "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; once set, the value can only be moved to a higher level."
+  },
+  "admin.global_attributes.applies_to.value_rules.change.set_on_create_channel": {
+    "defaultMessage": "Set when the channel is created",
+    "description": "Option in the \"Changing the value\" menu for a channel attribute in System Console > Attributes; the value can be set only when the channel is created and is never changed afterwards. A channel without a value can't be given one later, except a required attribute, which is filled in when the channel is unarchived."
   },
   "admin.global_attributes.applies_to.value_rules.change.set_on_create_post": {
     "defaultMessage": "Set when posting only (not available yet)",
@@ -6004,8 +6004,8 @@
     "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when \"Can only be raised\" is selected."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_on_create_channel": {
-    "defaultMessage": "Only the person creating the channel can set it. A channel created without a value stays unmarked.",
-    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute; \"unmarked\" means the channel has no value for the attribute."
+    "defaultMessage": "Only the person creating the channel can set it. A channel created without a value can't be given one later, unless the attribute is required and the channel is unarchived.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute. \"Unarchived\" means restored from the archive, when a missing required value can be filled in."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_on_create_post": {
     "defaultMessage": "Only the person creating the post can set it. A post created without a value stays unmarked.",
@@ -17027,6 +17027,10 @@
     "defaultMessage": "This channel has no value for these required attributes:",
     "description": "Shown in the confirmation dialog for converting a public channel to a private one (System Console channel page and Channel Settings > Info), above the fields to fill in for required channel attributes the channel has no value for yet."
   },
+  "admin.team_channel_settings.convertConfirmModal.setOnCreate": {
+    "defaultMessage": "{name} can only be set when a channel is created.",
+    "description": "Shown in the confirmation dialog for converting a public channel to a private one, under the required attributes to fill in, for a required attribute the channel has no value for that only creating a channel can set, so this dialog can't ask for it. {name} is the attribute's name."
+  },
   "admin.team_channel_settings.convertConfirmModal.toPrivateConfirm": {
     "defaultMessage": "Yes, convert to private channel",
     "description": "Confirm button of the admin console modal that converts a channel to private."
@@ -20023,17 +20027,61 @@
     "defaultMessage": "This attribute can only be lowered, never raised",
     "description": "Screen-reader label for the lock icon next to a ranked channel attribute in the channel info panel, such as a classification level. The value can only move to a lower rank."
   },
+  "channel_attributes.info.locked_options_omitted": {
+    "defaultMessage": "This attribute has too many options to be edited here",
+    "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, also shown under the attribute on the System Console channel page. The server sends no options for an attribute with more than 1000 of them, so there is nothing to choose from on these pages."
+  },
   "channel_attributes.info.locked_raise_only": {
     "defaultMessage": "This attribute can only be raised, never lowered",
     "description": "Screen-reader label for the lock icon next to a ranked channel attribute in the channel info panel, such as a classification level. The value can only move to a higher rank."
+  },
+  "channel_attributes.info.locked_set_on_create": {
+    "defaultMessage": "This attribute can only be set when a channel is created",
+    "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, and the line under the disabled attribute on the System Console channel page, when only creating a channel can give the attribute a value, so an existing channel's value can't be set or changed."
   },
   "channel_attributes.info.locked_source_managed": {
     "defaultMessage": "This attribute is managed by an integration and cannot be changed here",
     "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, when the value is set by an integration and cannot be edited here."
   },
+  "channel_attributes.info.lower.archive": {
+    "defaultMessage": "Or archive this channel and continue in one at {level} or below.",
+    "description": "Second paragraph of the Channel Info dialog explaining why a channel attribute (such as a classification level) couldn't be lowered, shown when the person may archive the channel. {level} is the value they tried to set."
+  },
+  "channel_attributes.info.lower.archive_button": {
+    "defaultMessage": "Archive channel",
+    "description": "Button in the Channel Info dialog explaining why a channel attribute couldn't be lowered; opens the existing archive-channel confirmation."
+  },
+  "channel_attributes.info.lower.close": {
+    "defaultMessage": "Close",
+    "description": "Button that closes the Channel Info dialog explaining why a channel attribute couldn't be lowered."
+  },
+  "channel_attributes.info.lower.counted": {
+    "defaultMessage": "{count, plural, one {# post in this channel is} other {# posts in this channel are}} marked up to {highest}. A channel can't be lower than its posts, so {count, plural, one {that post has} other {those posts have}} to be changed to {level} or below first.",
+    "description": "Body of the Channel Info dialog shown when lowering a channel attribute (such as a classification level) is refused because posts in the channel hold a higher value. {count} is how many posts; {highest} is the highest value they hold; {level} is the value the person tried to set."
+  },
+  "channel_attributes.info.lower.hidden": {
+    "defaultMessage": "Some posts in this channel are marked above {level}. A channel can't be lower than its posts, so those posts have to be changed to {level} or below first.",
+    "description": "Body of the Channel Info dialog shown when lowering a channel attribute is refused because posts in the channel hold a higher value, when the person can't see those posts' values, so no count is shown. {level} is the value they tried to set."
+  },
+  "channel_attributes.info.lower.title": {
+    "defaultMessage": "Can't lower {channel} to {level}",
+    "description": "Title of the Channel Info dialog shown when lowering a channel attribute is refused because posts in the channel hold a higher value. {channel} is the channel's name; {level} is the value the person tried to set."
+  },
   "channel_attributes.info.not_set": {
     "defaultMessage": "Not set",
     "description": "Placeholder shown in place of the value of a channel attribute that has no value, in the channel info right-hand panel. Describes an attribute value, not a person."
+  },
+  "channel_attributes.info.raise.confirm": {
+    "defaultMessage": "Raise",
+    "description": "Confirm button of the dialog Channel Info shows before raising a channel attribute that can only be raised, such as a classification level."
+  },
+  "channel_attributes.info.raise.message": {
+    "defaultMessage": "{label} changes from {from} to {to}. It can't be lowered again after this.",
+    "description": "Body of the dialog Channel Info shows before raising a channel attribute that can only be raised. {label} is the attribute's name; {from} and {to} are the current and new values."
+  },
+  "channel_attributes.info.raise.title": {
+    "defaultMessage": "Raise {channel} to {level}?",
+    "description": "Title of the dialog Channel Info shows before raising a channel attribute that can only be raised. {channel} is the channel's name; {level} is the new value."
   },
   "channel_attributes.info.remove_value": {
     "defaultMessage": "Remove {value}",
@@ -20070,6 +20118,14 @@
   "channel_attributes.missing_notice.text": {
     "defaultMessage": "Channel attribute values are missing",
     "description": "Text of the red notice shown under the channel header to channel admins when a required channel attribute has no value on the channel."
+  },
+  "channel_attributes.required.options_omitted": {
+    "defaultMessage": "{name} has too many options to be set here.",
+    "description": "Line in the make-private and unarchive confirmation dialogs naming a required channel attribute that has no value and can't be given one in the dialog, because the server sends no options for an attribute with more than 1000 of them. {name} is the attribute's name. The action stays disabled."
+  },
+  "channel_attributes.set_on_create_hint": {
+    "defaultMessage": "Can only be set now, when the channel is created.",
+    "description": "Help line under a channel attribute in the create-channel and convert-to-channel dialogs, when the attribute can only be given a value as the channel is created. If it is left empty, the channel stays without a value, unless the attribute is required and the channel is later unarchived."
   },
   "channel_attributes.title": {
     "defaultMessage": "Channel attributes",

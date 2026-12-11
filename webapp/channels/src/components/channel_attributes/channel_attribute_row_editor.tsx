@@ -9,7 +9,8 @@ import type {PropertyField, PropertyFieldOption} from '@mattermost/types/propert
 import {supportsOptions} from '@mattermost/types/properties';
 
 import {PROPERTY_TEXT_VALUE_MAX_LENGTH} from 'mattermost-redux/constants/properties';
-import {canMoveToOption, getPropertyFieldChangePolicy, getPropertyFieldLabel, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {getPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
+import type {AllowedOptions} from 'mattermost-redux/utils/property_utils';
 
 import * as Menu from 'components/menu';
 import {asGraphFieldRef} from 'components/property_fields/graph';
@@ -75,6 +76,9 @@ const RemovableChip = ({label, value, color, disabled, onRemove}: RemovableChipP
 type Props = {
     field: PropertyField;
     rawValue: unknown;
+
+    // What a write would accept, from allowedOptions: the menu lists only these.
+    allowed: Pick<AllowedOptions, 'optionIds' | 'clearable'>;
     displayValue?: string;
     color?: string;
     onSubmit: (value: ChannelAttributeValue) => void;
@@ -101,7 +105,7 @@ type Props = {
  * multiselect share the borderless inline chip chrome used by the graph
  * picker in Channel Info — no boxed input trigger, no Clear menu item.
  */
-const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubmit, onCancel, saving, missing = false, openSignal = 0, required = false}: Props) => {
+const ChannelAttributeRowEditor = ({field, rawValue, allowed, displayValue, color, onSubmit, onCancel, saving, missing = false, openSignal = 0, required = false}: Props) => {
     const {formatMessage} = useIntl();
 
     const label = getPropertyFieldLabel(field);
@@ -114,18 +118,18 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
 
     const chosen = useMemo(() => selectedIds(rawValue), [rawValue]);
 
-    // Unfiltered: a currently-selected option can fall outside a directional
-    // change policy's reachable set (e.g. a lower rung under raise_only), and
-    // still needs a label to render its chip.
+    // Unfiltered: a currently-selected option can fall outside what a write
+    // would accept (a value above the server's), and still needs a label to
+    // render its chip.
     const allOptions = useMemo(() => toOptions(field), [field]);
     const optionById = useMemo(() => new Map(allOptions.map((option) => [option.value, option])), [allOptions]);
 
     const options = useMemo(
-        () => allOptions.filter((option) => canMoveToOption(field, rawValue, option.value)),
-        [allOptions, field, rawValue],
+        () => allOptions.filter((option) => allowed.optionIds.has(option.value)),
+        [allOptions, allowed.optionIds],
     );
 
-    const clearable = getPropertyFieldChangePolicy(field) === 'any' || !isPropertyValueSet(rawValue);
+    const clearable = allowed.clearable;
 
     // A required multiselect keeps its last value.
     const lastRequiredChip = required && chosen.length === 1;

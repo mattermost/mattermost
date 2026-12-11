@@ -10,7 +10,7 @@ import {Permissions} from 'mattermost-redux/constants';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {getPropertyFieldChangePolicy, isPropertyFieldSourceManaged} from 'mattermost-redux/utils/property_utils';
+import {isPropertyFieldSourceManaged} from 'mattermost-redux/utils/property_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -20,10 +20,8 @@ import type {GlobalState} from 'types/store';
  * them — the server stays authoritative; this only decides whether to offer an
  * affordance that would fail.
  *
- * attrs.change_policy governs *changes*, so it is checked only against an existing
- * value: an attribute whose creation-time write failed must stay fillable, or it
- * is stranded as "Not set" forever. A directional policy still counts as settable
- * here — the row stays editable and the option list is what narrows.
+ * Who may write, not what: a field's locks and bounds depend on the value and
+ * the write, so callers ask allowedOptions for them.
  */
 export default function useCanSetChannelAttributes(channelId: string) {
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
@@ -38,7 +36,7 @@ export default function useCanSetChannelAttributes(channelId: string) {
         channel ? haveIChannelPermission(state, channel.team_id, channelId, Permissions.READ_CHANNEL) : false
     ));
 
-    return useCallback((field: PropertyField, hasValue = false): boolean => {
+    return useCallback((field: PropertyField): boolean => {
         if (!channel) {
             return false;
         }
@@ -46,11 +44,6 @@ export default function useCanSetChannelAttributes(channelId: string) {
         // The integration that owns these values writes them itself, so the server
         // refuses every session write before permission_values is reached.
         if (isPropertyFieldSourceManaged(field)) {
-            return false;
-        }
-
-        // The lock only bites once there is a value to protect.
-        if (hasValue && getPropertyFieldChangePolicy(field) === 'never') {
             return false;
         }
 

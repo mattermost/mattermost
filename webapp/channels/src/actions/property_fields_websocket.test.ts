@@ -11,6 +11,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import {PropertyTypes} from 'mattermost-redux/action_types';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {fetchPropertyFields} from 'mattermost-redux/actions/properties';
+import {Client4} from 'mattermost-redux/client';
 import {Permissions} from 'mattermost-redux/constants';
 import {getCustomProfileAttributes} from 'mattermost-redux/selectors/entities/general';
 import {getPropertyFieldById} from 'mattermost-redux/selectors/entities/properties';
@@ -31,6 +32,18 @@ jest.mock('mattermost-redux/actions/general', () => ({
     ...jest.requireActual('mattermost-redux/actions/general'),
     getCustomProfileAttributeFields: jest.fn(() => ({type: ''})),
 }));
+
+// A field refetch waits out a random delay. Flushing it after every test keeps
+// a scope still pending from swallowing the next test's refetch.
+beforeEach(() => {
+    jest.useFakeTimers();
+});
+
+afterEach(() => {
+    jest.runOnlyPendingTimers();
+    jest.clearAllMocks();
+    jest.useRealTimers();
+});
 
 const CHANNEL_ID = 'channel_id_1';
 const FIELD_ID = 'field_id_1';
@@ -58,10 +71,10 @@ function storedField(overrides: Record<string, unknown> = {}): PropertyField {
     } as PropertyField;
 }
 
-function dispatchEvent(field: Record<string, unknown>, {cachedField, cachedGroup = true}: {cachedField?: PropertyField; cachedGroup?: boolean} = {}) {
+function dispatchEvent(field: Record<string, unknown>, {cachedField, cachedGroup = true, config = {}}: {cachedField?: PropertyField; cachedGroup?: boolean; config?: Record<string, string>} = {}) {
     const store = mockStore({
         entities: {
-            general: {config: {}, license: {}},
+            general: {config, license: {}},
             properties: {
                 fields: {
                     byId: cachedField ? {[FIELD_ID]: cachedField} : {},
@@ -103,7 +116,8 @@ describe('property_field_updated withheld option lists', () => {
 
         expect(receivedField(actions).attrs.options).toEqual(CACHED_OPTIONS);
         expect(receivedField(actions).attrs.options_count).toBe(1);
-        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID});
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID}, {replaceScope: false});
     });
 
     test('an unmarked field is stored as received and triggers no refetch', () => {
@@ -114,6 +128,7 @@ describe('property_field_updated withheld option lists', () => {
         const actions = dispatchEvent(eventField, {cachedField: storedField()});
 
         expect(receivedField(actions).attrs.options).toBeUndefined();
+        jest.runAllTimers();
         expect(fetchPropertyFields).not.toHaveBeenCalled();
     });
 
@@ -122,7 +137,8 @@ describe('property_field_updated withheld option lists', () => {
         const actions = dispatchEvent(eventField);
 
         expect(receivedField(actions).attrs.options).toBeUndefined();
-        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID});
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID}, {replaceScope: false});
     });
 
     test('a withheld field whose group is unknown triggers no refetch', () => {
@@ -130,6 +146,7 @@ describe('property_field_updated withheld option lists', () => {
         const actions = dispatchEvent(eventField, {cachedField: storedField(), cachedGroup: false});
 
         expect(receivedField(actions).attrs.options).toEqual(CACHED_OPTIONS);
+        jest.runAllTimers();
         expect(fetchPropertyFields).not.toHaveBeenCalled();
     });
 
@@ -139,6 +156,160 @@ describe('property_field_updated withheld option lists', () => {
 
         expect(receivedField(actions).name).toBe('Renamed');
         expect(receivedField(actions).attrs.options).toEqual(CACHED_OPTIONS);
+    });
+});
+
+describe('property_field_updated value rules', () => {
+    const BOUNDS = [{operator: 'at_or_below', reference: 'parent'}];
+
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
+
+    test('a field cached with value rules keeps them and triggers a refetch', () => {
+        const eventField = storedField({name: 'Renamed'});
+        const actions = dispatchEvent(eventField, {cachedField: storedField({bounds: BOUNDS, mutability: 'set_on_create'})});
+
+        expect(receivedField(actions).name).toBe('Renamed');
+        expect(receivedField(actions).bounds).toEqual(BOUNDS);
+        expect(receivedField(actions).mutability).toBe('set_on_create');
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID}, {replaceScope: false});
+    });
+
+    test('a field cached without value rules is stored as received and triggers no refetch', () => {
+        const actions = dispatchEvent(storedField(), {cachedField: storedField()});
+
+        expect(receivedField(actions)).not.toHaveProperty('bounds');
+        expect(receivedField(actions)).not.toHaveProperty('mutability');
+        jest.runAllTimers();
+        expect(fetchPropertyFields).not.toHaveBeenCalled();
+    });
+
+    test('a channel field cached without value rules is refetched while permissions v3 is on', () => {
+        const v3 = {FeatureFlagPropertyFieldPermissionsV3: 'true'};
+        dispatchEvent(storedField({name: 'Renamed'}), {cachedField: storedField(), config: v3});
+        dispatchEvent(storedField({name: 'Renamed again'}), {cachedField: storedField(), config: v3});
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID}, {replaceScope: false});
+    });
+
+    test('with permissions v3 on, an uncached field or a user-object field is not refetched for its rules', () => {
+        const v3 = {FeatureFlagPropertyFieldPermissionsV3: 'true'};
+        dispatchEvent(storedField(), {config: v3});
+        dispatchEvent(storedField({object_type: 'user', target_type: 'system', target_id: ''}), {cachedField: storedField({object_type: 'user', target_type: 'system', target_id: ''}), config: v3});
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).not.toHaveBeenCalled();
+    });
+
+    test('an event carrying value rules replaces the cached ones', () => {
+        const actions = dispatchEvent(storedField({mutability: 'write_once'}), {cachedField: storedField({bounds: BOUNDS, mutability: 'set_on_create'})});
+
+        expect(receivedField(actions)).not.toHaveProperty('bounds');
+        expect(receivedField(actions).mutability).toBe('write_once');
+        jest.runAllTimers();
+        expect(fetchPropertyFields).not.toHaveBeenCalled();
+    });
+
+    test('a field with withheld options and value rules is refetched once', () => {
+        const eventField = storedField({attrs: {options_omitted: true}});
+        const actions = dispatchEvent(eventField, {cachedField: storedField({bounds: BOUNDS})});
+
+        expect(receivedField(actions).attrs.options).toEqual(CACHED_OPTIONS);
+        expect(receivedField(actions).bounds).toEqual(BOUNDS);
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('property_field_updated refetch timing', () => {
+    const SCOPE = {targetType: 'channel', targetId: CHANNEL_ID};
+
+    test('the refetch waits for a delay', () => {
+        dispatchEvent(storedField({attrs: {options_omitted: true}}), {cachedField: storedField()});
+
+        jest.advanceTimersByTime(999);
+        expect(fetchPropertyFields).not.toHaveBeenCalled();
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', SCOPE, {replaceScope: false});
+    });
+
+    test('events for one scope inside the delay give one refetch', () => {
+        dispatchEvent(storedField({attrs: {options_omitted: true}}), {cachedField: storedField()});
+        dispatchEvent(storedField({name: 'Renamed'}), {cachedField: storedField({mutability: 'write_once'})});
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+
+        dispatchEvent(storedField({attrs: {options_omitted: true}}), {cachedField: storedField()});
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(2);
+    });
+
+    test('events for different scopes each refetch', () => {
+        dispatchEvent(storedField({attrs: {options_omitted: true}}), {cachedField: storedField()});
+        dispatchEvent(storedField({target_id: 'channel_id_2', attrs: {options_omitted: true}}), {cachedField: storedField()});
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(2);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: 'channel_id_2'}, {replaceScope: false});
+    });
+});
+
+describe('property_field_updated refetch merges into the cache', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test('refetching a team-targeted field keeps the system fields of its group', async () => {
+        const systemField = storedField({id: 'system_field_id', target_type: 'system', target_id: ''});
+        const teamField = storedField({id: 'team_field_id', target_type: 'team', target_id: 'team_id_1'});
+        const store = realConfigureStore({
+            entities: {
+                general: {config: {FeatureFlagPropertyFieldPermissionsV3: 'true'}, license: {}},
+                properties: {
+                    fields: {
+                        byId: {[systemField.id]: systemField, [teamField.id]: teamField},
+                        byObjectType: {channel: {[GROUP_ID]: {[systemField.id]: systemField, [teamField.id]: teamField}}},
+                    },
+                    groups: {
+                        byId: {[GROUP_ID]: {id: GROUP_ID, name: GROUP_NAME}},
+                        byName: {[GROUP_NAME]: {id: GROUP_ID, name: GROUP_NAME}},
+                    },
+                },
+            },
+        });
+
+        jest.spyOn(Client4, 'getPropertyFields').
+            mockResolvedValueOnce([teamField]).
+            mockResolvedValueOnce([]);
+
+        // Run the real fetch, keeping hold of its promise so the test can wait
+        // for it to settle after the timer fires.
+        const {fetchPropertyFields: realFetchPropertyFields} = jest.requireActual('mattermost-redux/actions/properties');
+        let refetch: Promise<unknown> | undefined;
+        jest.mocked(fetchPropertyFields).mockImplementationOnce((...args) => ((dispatch: unknown, getState: unknown) => {
+            refetch = realFetchPropertyFields(...args)(dispatch, getState);
+            return refetch;
+        }) as any);
+
+        store.dispatch(handlePropertyFieldCreatedOrUpdated({
+            event: WebSocketEvents.PropertyFieldUpdated,
+            data: {property_field: JSON.stringify({...teamField, name: 'Renamed'}), object_type: 'channel'},
+        } as unknown as WebSocketMessages.PropertyFieldUpdated) as any);
+        jest.runAllTimers();
+        await refetch;
+
+        const fields = store.getState().entities.properties.fields;
+        expect(fields.byId[systemField.id]).toBeDefined();
+        expect(fields.byObjectType.channel[GROUP_ID][systemField.id]).toBeDefined();
+        expect(fields.byObjectType.channel[GROUP_ID][teamField.id]).toBeDefined();
     });
 });
 
@@ -445,6 +616,7 @@ describe('property_field events for user attributes', () => {
         // permission do not refetch.
         expect(getCustomProfileAttributes(store.getState())[0].attrs.options).toEqual([{id: 'option_id_1', name: 'AURORA'}]);
         expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
+        jest.runAllTimers();
         expect(fetchPropertyFields).toHaveBeenCalledTimes(scopeRefetches);
     });
 

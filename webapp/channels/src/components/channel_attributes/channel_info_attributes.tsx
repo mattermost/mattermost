@@ -6,28 +6,37 @@ import {FormattedMessage, defineMessage, defineMessages, useIntl} from 'react-in
 import {useDispatch, useSelector} from 'react-redux';
 
 import {LockOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
-import type {PropertyField, PropertyFieldOption, PropertyValue} from '@mattermost/types/properties';
-import {supportsOptions} from '@mattermost/types/properties';
+import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
-import {getMyChannelMember} from 'mattermost-redux/selectors/entities/channels';
-import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
+import {Client4} from 'mattermost-redux/client';
+import {Permissions} from 'mattermost-redux/constants';
+import {ACCESS_CONTROL_PROPERTY_GROUP} from 'mattermost-redux/constants/properties';
+import {getChannel, getMyChannelMember} from 'mattermost-redux/selectors/entities/channels';
+import {getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
 import {resolveDisplayValue} from 'mattermost-redux/selectors/entities/properties';
+import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {canMoveToOption, getPropertyFieldChangePolicy, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyFieldSourceManaged, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {allowedOptions, getPropertyFieldLabel, getPropertyFieldOptions, isPropertyFieldRequired, isPropertyFieldSourceManaged, isPropertyValueSet, optionListWithheld} from 'mattermost-redux/utils/property_utils';
 
+import {openModal} from 'actions/views/modals';
 import {clearPendingChannelAttributeEdit} from 'actions/views/rhs';
 import {getPendingChannelAttributeEdit} from 'selectors/rhs';
 
 import useCanSetChannelAttributes from 'components/common/hooks/useCanSetChannelAttributes';
+import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import {selectChannelInfoAttributes} from 'components/common/hooks/useChannelInfoAttributes';
 import useFixableMissingRequiredAttributes from 'components/common/hooks/useFixableMissingRequiredAttributes';
 import useIsChannelAttributeAdmin from 'components/common/hooks/useIsChannelAttributeAdmin';
 import useResolvedChannelAttributes from 'components/common/hooks/useResolvedChannelAttributes';
+import ConfirmModal from 'components/confirm_modal';
+import DeleteChannelModal from 'components/delete_channel_modal';
 import * as Menu from 'components/menu';
 
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
+import Constants, {ModalIdentifiers} from 'utils/constants';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -47,6 +56,13 @@ function isRequiredValueError(err: unknown): boolean {
         err.server_error_id === 'app.property_value.required.app_error');
 }
 
+// The server's refusal of a channel value below what its posts hold. It carries
+// no count, since writing a channel's value doesn't mean reading its posts'.
+function isLoweredBelowPostsError(err: unknown): boolean {
+    return Boolean(err && typeof err === 'object' && 'server_error_id' in err &&
+        err.server_error_id === 'app.property_value.bounds_contained_values_channel.app_error');
+}
+
 const EMPTY_ATTRIBUTES: ResolvedChannelAttribute[] = [];
 
 function optionColor(attribute: ResolvedChannelAttribute): string | undefined {
@@ -54,19 +70,8 @@ function optionColor(attribute: ResolvedChannelAttribute): string | undefined {
     return typeof color === 'string' && color ? color : undefined;
 }
 
-// A directional policy can leave nothing to move to — already at the top rung
-// under raise_only, or the bottom under lower_only. Offering the editor there
-// would open a dropdown with no options in it.
-function hasReachableOption(field: PropertyField, rawValue: unknown): boolean {
-    if (!supportsOptions(field)) {
-        return true;
-    }
-    const options = (field.attrs?.options as PropertyFieldOption[] | undefined) ?? [];
-    return options.some((option) => canMoveToOption(field, rawValue, option.id));
-}
-
 const lockReasons = defineMessages({
-    never: {
+    write_once: {
         id: 'channel_attributes.info.locked',
         defaultMessage: 'This attribute cannot be changed after it is set',
     },
@@ -78,9 +83,17 @@ const lockReasons = defineMessages({
         id: 'channel_attributes.info.locked_lower_only',
         defaultMessage: 'This attribute can only be lowered, never raised',
     },
+    set_on_create: {
+        id: 'channel_attributes.info.locked_set_on_create',
+        defaultMessage: 'This attribute can only be set when a channel is created',
+    },
     source_managed: {
         id: 'channel_attributes.info.locked_source_managed',
         defaultMessage: 'This attribute is managed by an integration and cannot be changed here',
+    },
+    options_omitted: {
+        id: 'channel_attributes.info.locked_options_omitted',
+        defaultMessage: 'This attribute has too many options to be edited here',
     },
 });
 
@@ -123,6 +136,16 @@ function withPendingValue(attribute: ResolvedChannelAttribute, raw: ChannelAttri
     };
 }
 
+function optionName(field: PropertyField, optionId: unknown): string {
+    const option = getPropertyFieldOptions(field).find((candidate) => candidate.id === optionId);
+    return option?.name ?? '';
+}
+
+type Raise = {field: PropertyField; from: string; to: string; value: ChannelAttributeValue};
+
+// Both counted fields are absent when the posts couldn't be read.
+type Lowering = {to: string; count?: number; highest?: string};
+
 /**
  * The CHANNEL ATTRIBUTES block in Channel Info. A locked attribute is shown with
  * its reason rather than hidden: hiding it makes a correctly configured channel
@@ -156,6 +179,16 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
     const isChannelAdmin = useIsChannelAttributeAdmin(channelId);
     const listed = useMemo(() => selectChannelInfoAttributes(allAttributes, isChannelAdmin), [allAttributes, isChannelAdmin]);
     const canSet = useCanSetChannelAttributes(channelId);
+    const enforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const attributeFields = useMemo(() => allAttributes.map((attribute) => attribute.field), [allAttributes]);
+    const parents = useChannelBoundsParents(attributeFields);
+
+    // What an ordinary write to this channel would accept. A field with nothing
+    // to write (locked, or a directional rule at its end) gets no editor, which
+    // would otherwise open a menu with no options in it.
+    const allowedFor = useCallback((field: PropertyField, stored: unknown) => (
+        allowedOptions(field, getPropertyFieldOptions(field), {stored, enforced, parents})
+    ), [enforced, parents]);
     const {fields: fixableMissingFields} = useFixableMissingRequiredAttributes(channelId);
     const fixableMissingIds = useMemo(() => new Set(fixableMissingFields.map((field) => field.id)), [fixableMissingFields]);
 
@@ -174,6 +207,18 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         const roles = state.entities.roles.roles;
         return member.roles.split(' ').filter(Boolean).every((roleName) => roleName in roles);
     });
+
+    const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
+    const [raising, setRaising] = useState<Raise>();
+    const [lowering, setLowering] = useState<Lowering>();
+
+    // As the channel menu offers Archive: never the default channel, nor one already archived.
+    const canArchive = useSelector((state: GlobalState) => (channel && channel.delete_at === 0 && channel.name !== Constants.DEFAULT_CHANNEL ? haveIChannelPermission(
+        state,
+        channel.team_id,
+        channelId,
+        channel.type === Constants.PRIVATE_CHANNEL ? Permissions.DELETE_PRIVATE_CHANNEL : Permissions.DELETE_PUBLIC_CHANNEL,
+    ) : false));
 
     const [editingFieldId, setEditingFieldId] = useState<string>();
     const [savingFieldId, setSavingFieldId] = useState<string>();
@@ -207,10 +252,8 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
 
     const isRowEditable = useCallback((attribute: ResolvedChannelAttribute) => {
         const {field} = attribute;
-        const hasValue = isPropertyValueSet(attribute.value?.value);
-        const stuck = hasValue && !hasReachableOption(field, attribute.value?.value);
-        return isChannelAdmin && hasEditor(field) && !stuck && canSet(field, hasValue);
-    }, [isChannelAdmin, canSet]);
+        return isChannelAdmin && hasEditor(field) && canSet(field) && !allowedFor(field, attribute.value?.value).locked;
+    }, [isChannelAdmin, canSet, allowedFor]);
 
     const addableAttributes = useMemo(() => (isChannelAdmin ? allAttributes.filter((attribute) => {
         // Stored, not rendered: an attribute holding a value that fails to render
@@ -221,8 +264,8 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         if (revealedFieldIds.includes(attribute.field.id)) {
             return false;
         }
-        return hasEditor(attribute.field) && canSet(attribute.field, false);
-    }) : EMPTY_ATTRIBUTES), [allAttributes, isChannelAdmin, revealedFieldIds, canSet]);
+        return hasEditor(attribute.field) && canSet(attribute.field) && !allowedFor(attribute.field, undefined).locked;
+    }) : EMPTY_ATTRIBUTES), [allAttributes, isChannelAdmin, revealedFieldIds, canSet, allowedFor]);
 
     // Channel Info survives a channel switch, so a row left open would reappear
     // open over a different channel's value.
@@ -232,6 +275,8 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         setFailedFieldId(undefined);
         setRevealedFieldIds([]);
         setPendingValues(new Map());
+        setRaising(undefined);
+        setLowering(undefined);
     }, [channelId]);
 
     // The panel survives a channel switch, so a save started on one channel can
@@ -250,6 +295,11 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
     // the field the user is now actively editing or saving.
     const saveSequenceRef = useRef(0);
 
+    // The latest save sequence per field. A refusal's explanation opens as a
+    // dialog, not in the row's single error and saving slots, so only a newer
+    // save of the same field may dismiss it; a save of another field must not.
+    const fieldSaveSequenceRef = useRef(new Map<string, number>());
+
     const isMountedRef = useRef(true);
     useEffect(() => {
         isMountedRef.current = true;
@@ -257,6 +307,33 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
             isMountedRef.current = false;
         };
     }, []);
+
+    // Reads which posts the refused value would leave above the channel. A reader
+    // who can't see every post's value is refused the count, and any other failure
+    // reads the same way: the dialog still says why, without the numbers.
+    // visitToken and sequence are the refused save's, captured when it was submitted.
+    const explainLowering = useCallback(async (field: PropertyField, value: ChannelAttributeValue, visitToken: number, sequence: number) => {
+        let count: number | undefined;
+        let highest: string | undefined;
+        try {
+            const breaches = await Client4.getPropertyBoundsBreaches(
+                ACCESS_CONTROL_PROPERTY_GROUP,
+                {value: {field_id: field.id, target_type: 'channel', target_id: channelId, value}},
+                'post',
+                0,
+                1,
+            );
+            count = breaches.target_type_counts?.post || undefined;
+
+            // Highest first; rows the reader can't read are left out of the page.
+            highest = breaches.breaches.length > 0 ? optionName(field, breaches.breaches[0].value) || undefined : undefined;
+        } catch {
+            count = undefined;
+        }
+        if (isMountedRef.current && visitTokenRef.current === visitToken && fieldSaveSequenceRef.current.get(field.id) === sequence) {
+            setLowering({to: optionName(field, value), count, highest});
+        }
+    }, [channelId]);
 
     const handleSubmit = useCallback(async (field: PropertyField, value: ChannelAttributeValue) => {
         if (deferred) {
@@ -275,6 +352,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
 
         const requestVisitToken = visitTokenRef.current;
         const requestSequence = ++saveSequenceRef.current;
+        fieldSaveSequenceRef.current.set(field.id, requestSequence);
         const isStale = () => !isMountedRef.current || visitTokenRef.current !== requestVisitToken || saveSequenceRef.current !== requestSequence;
 
         setSavingFieldId(field.id);
@@ -287,17 +365,40 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
             setEditingFieldId(undefined);
             setRevealedFieldIds((prev) => prev.filter((id) => id !== field.id));
         } catch (err) {
-            // Named in the row: the failure belongs beside the value it did not save.
-            if (!isStale()) {
-                setFailedFieldId(field.id);
-                setFailedAsRequired(isRequiredValueError(err));
+            // Ahead of isStale: a save of another field doesn't make this refusal stale.
+            if (isLoweredBelowPostsError(err)) {
+                explainLowering(field, value, requestVisitToken, requestSequence);
+                return;
             }
+            if (isStale()) {
+                return;
+            }
+
+            // Named in the row: the failure belongs beside the value it did not save.
+            setFailedFieldId(field.id);
+            setFailedAsRequired(isRequiredValueError(err));
         } finally {
             if (!isStale()) {
                 setSavingFieldId(undefined);
             }
         }
-    }, [dispatch, channelId, deferred]);
+    }, [dispatch, channelId, deferred, explainLowering]);
+
+    // A raise under "Can only be raised" can't be undone, so it asks first.
+    const requestSubmit = useCallback((field: PropertyField, stored: unknown, value: ChannelAttributeValue) => {
+        if (allowedFor(field, stored).change === 'raise_only' && isPropertyValueSet(stored) && typeof value === 'string' && value !== stored) {
+            setRaising({field, from: optionName(field, stored), to: optionName(field, value), value});
+            return;
+        }
+        handleSubmit(field, value);
+    }, [allowedFor, handleSubmit]);
+
+    const confirmRaise = useCallback(() => {
+        if (raising) {
+            handleSubmit(raising.field, raising.value);
+        }
+        setRaising(undefined);
+    }, [raising, handleSubmit]);
 
     useImperativeHandle(ref, () => ({
         hasPendingChanges: () => pendingValues.size > 0,
@@ -310,20 +411,33 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
             if (pendingValues.size === 0) {
                 return true;
             }
+
+            // A flush is a save too, so it supersedes an earlier refusal's explanation
+            // for each field it writes.
+            const visitToken = visitTokenRef.current;
+            const sequence = ++saveSequenceRef.current;
+            for (const fieldId of pendingValues.keys()) {
+                fieldSaveSequenceRef.current.set(fieldId, sequence);
+            }
             for (const [fieldId, value] of pendingValues) {
                 try {
                     // eslint-disable-next-line no-await-in-loop
                     await setChannelAttributeValue(dispatch, channelId, fieldId, value);
                 } catch (err) {
-                    setFailedFieldId(fieldId);
-                    setFailedAsRequired(isRequiredValueError(err));
+                    const field = allAttributes.find((attribute) => attribute.field.id === fieldId)?.field;
+                    if (field && isLoweredBelowPostsError(err)) {
+                        explainLowering(field, value, visitToken, sequence);
+                    } else {
+                        setFailedFieldId(fieldId);
+                        setFailedAsRequired(isRequiredValueError(err));
+                    }
                     return false;
                 }
             }
             setPendingValues(new Map());
             return true;
         },
-    }), [pendingValues, dispatch, channelId]);
+    }), [pendingValues, dispatch, channelId, allAttributes, explainLowering]);
 
     const handleAdd = useCallback((fieldId: string) => {
         setRevealedFieldIds((prev) => (prev.includes(fieldId) ? prev : [...prev, fieldId]));
@@ -416,14 +530,18 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                         // fails to render (a deleted option, a type with no display path)
                         // is still a value, and the server will refuse to replace it.
                         const hasValue = isPropertyValueSet(attribute.value?.value);
-                        const policy = getPropertyFieldChangePolicy(field);
-                        const stuck = hasValue && !hasReachableOption(field, attribute.value?.value);
+                        const allowed = allowedFor(field, attribute.value?.value);
 
                         // An integration owns this attribute's values whether or not one is
-                        // set yet, so unlike the change policy this locks an empty row too.
+                        // set yet.
                         const sourceManaged = isPropertyFieldSourceManaged(field);
-                        const locked = sourceManaged || (hasValue && (policy === 'never' || stuck));
-                        const lockReason = sourceManaged ? lockReasons.source_managed : (lockReasons[policy as keyof typeof lockReasons] ?? lockReasons.never);
+                        const locked = sourceManaged || allowed.locked;
+                        let lockReason = lockReasons[allowed.change as keyof typeof lockReasons] ?? lockReasons.write_once;
+                        if (sourceManaged) {
+                            lockReason = lockReasons.source_managed;
+                        } else if (optionListWithheld(field)) {
+                            lockReason = lockReasons.options_omitted;
+                        }
                         const isText = field.type === 'text';
                         const editable = isRowEditable(attribute);
                         const isMissing = editable && !hasValue && fixableMissingIds.has(field.id);
@@ -438,9 +556,10 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                     key={`${channelId}-${field.id}`}
                                     field={field}
                                     rawValue={attribute.value?.value}
+                                    allowed={allowed}
                                     displayValue={attribute.displayValue}
                                     color={optionColor(attribute)}
-                                    onSubmit={(value) => handleSubmit(field, value)}
+                                    onSubmit={(value) => requestSubmit(field, attribute.value?.value, value)}
                                     onCancel={() => handleCancel(field.id)}
                                     saving={savingFieldId === field.id}
                                     missing={isMissing}
@@ -606,8 +725,80 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                     </Menu.Container>
                 )}
             </div>
+
+            <ConfirmModal
+                show={Boolean(raising)}
+                title={formatMessage(confirmMessages.raiseTitle, {channel: channel?.display_name ?? '', level: raising?.to ?? ''})}
+                message={formatMessage(confirmMessages.raiseMessage, {label: raising ? getPropertyFieldLabel(raising.field) : '', from: raising?.from ?? '', to: raising?.to ?? ''})}
+                confirmButtonText={formatMessage(confirmMessages.raiseConfirm)}
+                onConfirm={confirmRaise}
+                onCancel={() => setRaising(undefined)}
+            />
+
+            <ConfirmModal
+                show={Boolean(lowering)}
+                title={formatMessage(confirmMessages.lowerTitle, {channel: channel?.display_name ?? '', level: lowering?.to ?? ''})}
+                message={lowering && (
+                    <>
+                        <p>
+                            {lowering.count && lowering.highest ? formatMessage(confirmMessages.lowerCounted, {count: lowering.count, highest: lowering.highest, level: lowering.to}) : formatMessage(confirmMessages.lowerHidden, {level: lowering.to})}
+                        </p>
+                        {canArchive && <p>{formatMessage(confirmMessages.lowerArchive, {level: lowering.to})}</p>}
+                    </>
+                )}
+                cancelButtonText={formatMessage(confirmMessages.lowerClose)}
+                confirmButtonText={formatMessage(confirmMessages.lowerArchiveButton)}
+                hideConfirm={!canArchive}
+                destructive={true}
+                onCancel={() => setLowering(undefined)}
+                onConfirm={() => {
+                    setLowering(undefined);
+                    if (channel) {
+                        dispatch(openModal({modalId: ModalIdentifiers.DELETE_CHANNEL, dialogType: DeleteChannelModal, dialogProps: {channel}}));
+                    }
+                }}
+            />
         </div>
     );
+});
+
+const confirmMessages = defineMessages({
+    raiseTitle: {
+        id: 'channel_attributes.info.raise.title',
+        defaultMessage: 'Raise {channel} to {level}?',
+    },
+    raiseMessage: {
+        id: 'channel_attributes.info.raise.message',
+        defaultMessage: '{label} changes from {from} to {to}. It can\'t be lowered again after this.',
+    },
+    raiseConfirm: {
+        id: 'channel_attributes.info.raise.confirm',
+        defaultMessage: 'Raise',
+    },
+    lowerTitle: {
+        id: 'channel_attributes.info.lower.title',
+        defaultMessage: 'Can\'t lower {channel} to {level}',
+    },
+    lowerCounted: {
+        id: 'channel_attributes.info.lower.counted',
+        defaultMessage: '{count, plural, one {# post in this channel is} other {# posts in this channel are}} marked up to {highest}. A channel can\'t be lower than its posts, so {count, plural, one {that post has} other {those posts have}} to be changed to {level} or below first.',
+    },
+    lowerHidden: {
+        id: 'channel_attributes.info.lower.hidden',
+        defaultMessage: 'Some posts in this channel are marked above {level}. A channel can\'t be lower than its posts, so those posts have to be changed to {level} or below first.',
+    },
+    lowerArchive: {
+        id: 'channel_attributes.info.lower.archive',
+        defaultMessage: 'Or archive this channel and continue in one at {level} or below.',
+    },
+    lowerArchiveButton: {
+        id: 'channel_attributes.info.lower.archive_button',
+        defaultMessage: 'Archive channel',
+    },
+    lowerClose: {
+        id: 'channel_attributes.info.lower.close',
+        defaultMessage: 'Close',
+    },
 });
 
 ChannelInfoAttributes.displayName = 'ChannelInfoAttributes';

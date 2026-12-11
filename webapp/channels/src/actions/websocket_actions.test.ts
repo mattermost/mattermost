@@ -30,6 +30,7 @@ import {
     getPostsAround,
     receivedNewPost,
 } from 'mattermost-redux/actions/posts';
+import {fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import {getUser} from 'mattermost-redux/actions/users';
@@ -101,6 +102,11 @@ jest.mock('mattermost-redux/actions/channel_categories', () => ({
 jest.mock('mattermost-redux/actions/status_profile_polling', () => ({
     ...jest.requireActual('mattermost-redux/actions/status_profile_polling'),
     batchFetchStatusesProfilesGroupsFromPosts: jest.fn(() => ({type: ''})),
+}));
+
+jest.mock('mattermost-redux/actions/properties', () => ({
+    ...jest.requireActual('mattermost-redux/actions/properties'),
+    fetchSystemPropertyValues: jest.fn(() => ({type: 'MOCK_FETCH_SYSTEM_PROPERTY_VALUES'})),
 }));
 
 jest.mock('mattermost-redux/actions/general', () => ({
@@ -235,6 +241,9 @@ let mockState = {
         },
         preferences: {
             myPreferences: {},
+        },
+        properties: {
+            values: {byTargetId: {}},
         },
         teams: {
             currentTeamId: 'currentTeamId',
@@ -1012,6 +1021,44 @@ describe('reconnect', () => {
 
         // Restore mock state
         mockState = clonedMockState;
+    });
+
+    describe('system property values', () => {
+        const cachedSystemValues = {entities: {properties: {values: {byTargetId: {system: {field1: {field_id: 'field1', value: 'opt_mid'}}}}}}};
+        const classificationMarkingsOn = {entities: {general: {config: {FeatureFlagClassificationMarkings: 'true'}}}};
+        let originalState: GlobalState;
+
+        beforeEach(() => {
+            originalState = mockState;
+            jest.mocked(fetchSystemPropertyValues).mockClear();
+        });
+
+        afterEach(() => {
+            mockState = originalState;
+        });
+
+        test('refetches cached system values with Classification Markings off', () => {
+            mockState = mergeObjects(mockState, cachedSystemValues);
+
+            reconnect();
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+            expect(fetchSystemPropertyValues).toHaveBeenCalledWith('access_control');
+        });
+
+        test('fetches them once with Classification Markings on', () => {
+            mockState = mergeObjects(mergeObjects(mockState, cachedSystemValues), classificationMarkingsOn);
+
+            reconnect();
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+        });
+
+        test('fetches nothing when no system values are cached', () => {
+            reconnect();
+
+            expect(fetchSystemPropertyValues).not.toHaveBeenCalled();
+        });
     });
 });
 

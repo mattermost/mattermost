@@ -1,7 +1,14 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {PropertyChangePolicy, PropertyField, PropertyFieldOption, PropertyPermissionLevel, PropertyRestrictions} from '@mattermost/types/properties';
+import type {PropertyBoundsRule, PropertyChangePolicy, PropertyField, PropertyFieldOption, PropertyPermissionLevel, PropertyRestrictions} from '@mattermost/types/properties';
+import {
+    PROPERTY_BOUNDS_OPERATOR_AT_OR_ABOVE,
+    PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW,
+    PROPERTY_BOUNDS_REFERENCE_PARENT,
+    PROPERTY_BOUNDS_REFERENCE_SELF,
+    supportsOptions,
+} from '@mattermost/types/properties';
 
 // The identity sources a user attribute can be synced from, in the order the
 // server resolves them (model.GetPropertyFieldSyncSource). Each names the
@@ -134,39 +141,213 @@ export function sortOptionsByRank<T extends PropertyFieldOption>(options: readon
     });
 }
 
+// The kind of a value write, as the server's write marker names it: written as
+// the object is created, a restore that may only fill a missing required value,
+// or any other write.
+export type WriteKind = 'create' | 'fill_missing' | 'standard';
+
+// How a value may change once set, as one choice: what Channel Info names a lock
+// by and what decides whether a raise asks first.
+export type ValueChangeRule = 'any' | 'raise_only' | 'lower_only' | 'write_once' | 'set_on_create';
+
+// Where a parent rule finds the value it compares with: the fields the client
+// holds, and each one's value on the parent object of the target being written.
+export type BoundsParents = {
+    fields: PropertyField[];
+    valueOf: (field: PropertyField) => unknown;
+};
+
+export type AllowedOptionsContext = {
+
+    // The target's stored value; absent for an object being created.
+    stored?: unknown;
+    writeKind?: WriteKind;
+
+    // Enterprise Advanced: without it the server enforces no rule or mutability.
+    enforced: boolean;
+
+    // Absent: parent rules don't narrow anything.
+    parents?: BoundsParents;
+};
+
+export type AllowedOptions = {
+    optionIds: Set<string>;
+    clearable: boolean;
+
+    // No write can change the stored value, or give an empty one a value; or
+    // the client has no options to offer (optionListWithheld).
+    locked: boolean;
+    change: ValueChangeRule;
+};
+
+type FieldRules = {bounds: PropertyBoundsRule[]; mutability: string};
+
+// A field served without v3 data (either value-rules flag off, or an older
+// server) is held to its change_policy, expressed as the rules the server's
+// conversion gives it.
+function changePolicyRules(field: PropertyField): FieldRules {
+    switch (getPropertyFieldChangePolicy(field)) {
+    case 'never':
+        return {bounds: [], mutability: 'write_once'};
+    case 'raise_only':
+        return {bounds: [{operator: PROPERTY_BOUNDS_OPERATOR_AT_OR_ABOVE, reference: PROPERTY_BOUNDS_REFERENCE_SELF}], mutability: 'mutable'};
+    case 'lower_only':
+        return {bounds: [{operator: PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, reference: PROPERTY_BOUNDS_REFERENCE_SELF}], mutability: 'mutable'};
+    default:
+        return {bounds: [], mutability: 'mutable'};
+    }
+}
+
+// The server withholds the option list of a field with over 1000 options. A
+// graph picker loads its own options, but a select, multiselect or rank field
+// is left with nothing to pick from. The marker also comes on a broadcast of
+// any option field whose list not everyone may read, and the cached options are
+// carried onto it until a refetch, so options in hand still count.
+export function optionListWithheld(field: PropertyField): boolean {
+    return supportsOptions(field) && field.attrs?.options_omitted === true && getPropertyFieldOptions(field).length === 0;
+}
+
+export function hasV3Rules(field: PropertyField): boolean {
+    return field.bounds !== undefined || field.mutability !== undefined;
+}
+
+// Both operators accept the reference itself, as the server's rank comparison does.
+const OPERATORS: Record<string, (next: number, ref: number) => boolean> = {
+    [PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW]: (next, ref) => next <= ref,
+    [PROPERTY_BOUNDS_OPERATOR_AT_OR_ABOVE]: (next, ref) => next >= ref,
+};
+
+const PARENT_OBJECT_TYPES: Record<string, string> = {
+    post: 'channel',
+    channel: 'system',
+    user: 'system',
+};
+
+function parentFieldOf(field: PropertyField, fields: PropertyField[]): PropertyField | undefined {
+    const parentType = PARENT_OBJECT_TYPES[field.object_type];
+    if (!parentType || !field.linked_field_id) {
+        return undefined;
+    }
+    const matches = fields.filter((candidate) => candidate.object_type === parentType && candidate.linked_field_id === field.linked_field_id && candidate.delete_at === 0);
+    return matches.length === 1 ? matches[0] : undefined;
+}
+
+// The parent's value, walking up only through parents that carry the same rule
+// (a post in a channel with no value falls back to the server only when channels
+// are capped by it). A value the reader can't see, or an option they can't rank
+// (masking narrowed their options), sets no limit here; the server still checks.
+function parentReference(field: PropertyField, rule: PropertyBoundsRule, context: AllowedOptionsContext): unknown {
+    if (!context.parents) {
+        return undefined;
+    }
+    let current = field;
+    for (;;) {
+        const parent = parentFieldOf(current, context.parents.fields);
+        if (!parent) {
+            return undefined;
+        }
+        const value = context.parents.valueOf(parent);
+        if (isPropertyValueSet(value)) {
+            return typeof value === 'string' && getOptionRank(field, value) !== undefined ? value : undefined;
+        }
+        if (!parent.bounds?.some((r) => r.operator === rule.operator && r.reference === rule.reference)) {
+            return undefined;
+        }
+        current = parent;
+    }
+}
+
+// What each reference compares a new value with. An empty result sets no limit.
+// A reference to the writer's own value (capping at their clearance) is the
+// expected next entry, with one difference: a writer with no value must be
+// refused, where a parent with no value lets everything through.
+const REFERENCES: Record<string, (field: PropertyField, rule: PropertyBoundsRule, context: AllowedOptionsContext) => unknown> = {
+    [PROPERTY_BOUNDS_REFERENCE_PARENT]: parentReference,
+    [PROPERTY_BOUNDS_REFERENCE_SELF]: (field, rule, context) => context.stored,
+};
+
+function changeRuleOf(rules: FieldRules): ValueChangeRule {
+    if (rules.mutability === 'write_once' || rules.mutability === 'set_on_create') {
+        return rules.mutability;
+    }
+    const selfRule = rules.bounds.find((rule) => rule.reference === PROPERTY_BOUNDS_REFERENCE_SELF);
+    if (selfRule?.operator === PROPERTY_BOUNDS_OPERATOR_AT_OR_ABOVE) {
+        return 'raise_only';
+    }
+    if (selfRule?.operator === PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW) {
+        return 'lower_only';
+    }
+    return 'any';
+}
+
 /**
- * Whether the field's change policy permits moving from its current value to the
- * given option. Higher rank is higher, matching the server.
+ * Which of options a write to field would accept, decided locally from the
+ * field's rules and the values the client holds, the way the server's bounds
+ * checks decide it. The server stays the authority: a wrong guess means a
+ * refusal, never a bad write.
  *
- * An unset value may move anywhere: the policy governs changes, not the first
- * write. A rank that cannot be resolved on either side fails closed, since an
- * unresolvable comparison on a marking must not read as permitted.
+ * A rule whose operator or reference this client doesn't know, and a mutability
+ * it doesn't know, narrow nothing, so an older client isn't locked out of a
+ * field a newer server can describe. A self rule whose stored value can't be
+ * ranked fails closed, leaving only the stored value.
  */
-export function canMoveToOption(field: PropertyField, currentValue: unknown, optionId: string): boolean {
-    if (!isPropertyValueSet(currentValue)) {
-        return true;
+export function allowedOptions(field: PropertyField, options: ReadonlyArray<{id: string}>, context: AllowedOptionsContext): AllowedOptions {
+    if (!context.enforced) {
+        return {optionIds: new Set(options.map((option) => option.id)), clearable: true, locked: optionListWithheld(field), change: 'any'};
     }
 
-    const policy = getPropertyFieldChangePolicy(field);
-    if (policy === 'any') {
-        return true;
-    }
-    if (policy === 'never') {
-        return false;
+    const rules = hasV3Rules(field) ? {bounds: field.bounds ?? [], mutability: field.mutability ?? 'mutable'} : changePolicyRules(field);
+    const stored = context.stored;
+    const hasStored = isPropertyValueSet(stored);
+    const storedId = typeof stored === 'string' ? stored : undefined;
+
+    let changeable = true;
+    if (rules.mutability === 'write_once') {
+        changeable = !hasStored;
+    } else if (rules.mutability === 'set_on_create') {
+        const kind = context.writeKind ?? 'standard';
+        changeable = !hasStored && (kind === 'create' || (kind === 'fill_missing' && isPropertyFieldRequired(field)));
     }
 
-    const currentId = typeof currentValue === 'string' ? currentValue : undefined;
-    if (!currentId) {
-        return false;
-    }
+    const limits = rules.bounds.flatMap((rule) => {
+        const compare = OPERATORS[rule.operator];
+        const resolve = REFERENCES[rule.reference];
+        if (!compare || !resolve) {
+            return [];
+        }
+        const ref = resolve(field, rule, context);
+        if (!isPropertyValueSet(ref)) {
+            return [];
+        }
+        const refRank = typeof ref === 'string' ? getOptionRank(field, ref) : undefined;
+        return [(optionId: string) => {
+            if (optionId === ref) {
+                return true;
+            }
+            const rank = getOptionRank(field, optionId);
+            return refRank !== undefined && rank !== undefined && compare(rank, refRank);
+        }];
+    });
 
-    const currentRank = getOptionRank(field, currentId);
-    const nextRank = getOptionRank(field, optionId);
-    if (currentRank === undefined || nextRank === undefined) {
-        return false;
-    }
+    const optionIds = new Set(options.
+        filter((option) => (changeable || option.id === storedId) && limits.every((allows) => allows(option.id))).
+        map((option) => option.id));
 
-    return policy === 'raise_only' ? nextRank > currentRank : nextRank < currentRank;
+    const clearable = !hasStored || (
+        (rules.mutability !== 'write_once' && rules.mutability !== 'set_on_create') &&
+        !rules.bounds.some((rule) => rule.reference === PROPERTY_BOUNDS_REFERENCE_SELF)
+    );
+
+    // A graph field's options aren't here to pick from, so only mutability can
+    // rule out a new value.
+    const newValuePossible = supportsOptions(field) ? [...optionIds].some((id) => id !== storedId) : changeable;
+
+    return {
+        optionIds,
+        clearable,
+        locked: optionListWithheld(field) || (!newValuePossible && !(hasStored && clearable)),
+        change: changeRuleOf(rules),
+    };
 }
 
 // Classification Markings stores its unique name as this lowercase slug and

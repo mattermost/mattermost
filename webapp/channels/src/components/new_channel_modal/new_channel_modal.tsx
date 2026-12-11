@@ -19,12 +19,12 @@ import {createChannel} from 'mattermost-redux/actions/channels';
 import Permissions from 'mattermost-redux/constants/permissions';
 import Preferences from 'mattermost-redux/constants/preferences';
 import {areManagedCategoriesEnabled, isChannelCategorySortingEnabled, makeGetSidebarCategoryNamesForTeam} from 'mattermost-redux/selectors/entities/channel_categories';
-import {isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getLicense, isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
 import {get as getPreference} from 'mattermost-redux/selectors/entities/preferences';
 import {haveICurrentChannelPermission, haveICurrentTeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
+import {allowedOptions, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import {switchToChannel} from 'actions/views/channel';
 import {closeModal} from 'actions/views/modals';
@@ -39,6 +39,7 @@ import {
     CHANNEL_BANNER_MAX_CHARACTER_LIMIT,
     CHANNEL_BANNER_MIN_CHARACTER_LIMIT,
 } from 'components/channel_settings_modal/channel_settings_configuration_tab';
+import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import useClassificationMarkings from 'components/common/hooks/useClassificationMarkings';
 import useRequiredChannelAttributesToAsk from 'components/common/hooks/useRequiredChannelAttributesToAsk';
 import DropdownInput from 'components/dropdown_input';
@@ -51,6 +52,7 @@ import type {PluginOptionButtonProps} from 'components/widgets/public-private-se
 
 import Pluggable from 'plugins/pluggable';
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -197,11 +199,16 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
     const [bannerText, setBannerText] = useState('');
     const [bannerTextPreview, setBannerTextPreview] = useState(false);
 
+    // Only the levels a create write would accept, as the attributes form offers.
+    const boundsEnforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const classificationParents = useChannelBoundsParents(classification.channelField ? [classification.channelField] : []);
     const classificationOptions = useMemo(() => {
+        const field = classification.channelField;
+        const allowed = field ? allowedOptions(field, classification.levels, {writeKind: 'create', enforced: boundsEnforced, parents: classificationParents}).optionIds : undefined;
         return classification.levels.
-            filter((l) => l.name.trim() !== '').
+            filter((l) => l.name.trim() !== '' && (!allowed || allowed.has(l.id))).
             map((l) => ({value: l.id, label: l.name.trim(), color: l.color}));
-    }, [classification.levels]);
+    }, [classification.levels, classification.channelField, boundsEnforced, classificationParents]);
 
     const selectedClassificationOption = useMemo((): ValueType | undefined => {
         return classificationOptions.find((o) => o.value === selectedClassificationId);
@@ -741,6 +748,7 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
                         values={attributeValues}
                         onChange={handleAttributeChange}
                         disabled={isSubmitting}
+                        writeKind='create'
                     />
                 )}
                 {activePluginOption?.extraContent && (

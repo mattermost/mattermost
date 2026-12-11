@@ -18,6 +18,7 @@ import useClassificationMarkings from 'components/common/hooks/useClassification
 import {clearPropertyFieldOptionWalks} from 'components/property_fields/graph/page_all_access_control_field_options';
 import {clearGraphOptionNameCache} from 'components/property_fields/graph/use_graph_option_names';
 
+import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {
     act,
     renderWithContext,
@@ -923,6 +924,47 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
         })));
     });
 
+    test('offers only the classification levels at or below the server\'s', async () => {
+        const levels = [{id: 'secret', name: 'SECRET', color: '#C8102E', rank: 2}, {id: 'confidential', name: 'CONFIDENTIAL', color: '#0033A0', rank: 1}];
+        const channelField = {
+            id: 'f_channel',
+            group_id: 'group1',
+            name: 'classification',
+            type: 'rank',
+            object_type: 'channel',
+            linked_field_id: 'tmpl',
+            target_id: '',
+            target_type: 'system',
+            attrs: {options: levels},
+            bounds: [{operator: 'at_or_below', reference: 'parent'}],
+            create_at: 0,
+            update_at: 0,
+            delete_at: 0,
+            created_by: '',
+            updated_by: '',
+        } as PropertyField;
+        const serverField = {...channelField, id: 'f_server', object_type: 'system', bounds: undefined};
+        mockedUseClassificationMarkings.mockReturnValue({available: true, loading: false, channelField, levels});
+
+        renderWithContext(<NewChannelModal/>, mergeObjects(stateWithOption(), {
+            entities: {
+                general: {license: {IsLicensed: 'true', SkuShortName: 'advanced'}},
+                properties: {
+                    groups: {byId: {group1: {id: 'group1', name: 'access_control'}}, byName: {access_control: {id: 'group1', name: 'access_control'}}},
+                    fields: {byId: {f_server: serverField}, byObjectType: {system: {group1: {f_server: serverField}}}},
+                    values: {byTargetId: {system: {f_server: {id: 'v1', field_id: 'f_server', target_id: 'system', target_type: 'system', group_id: 'group1', value: 'confidential'}}}, byFieldId: {}},
+                },
+            },
+        }));
+
+        await userEvent.click(screen.getByText('Plugin Channel'));
+        await userEvent.click(screen.getByTestId('channelClassificationToggle-button'));
+        await userEvent.click(screen.getByRole('combobox'));
+
+        expect(screen.getByText('CONFIDENTIAL')).toBeInTheDocument();
+        expect(screen.queryByText('SECRET')).not.toBeInTheDocument();
+    });
+
     test('CreateResult: deferred - modal closes without dispatching switchToChannel', async () => {
         const onCreate = jest.fn().mockResolvedValue({status: 'deferred'});
         renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
@@ -1525,6 +1567,16 @@ describe('components/new_channel_modal - channel attributes', () => {
 
         await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
         expect(createChannel).not.toHaveBeenCalled();
+    });
+
+    test('says a set_on_create attribute can only be set now, and nothing under another attribute', () => {
+        const level = {...program, id: 'f_level', name: 'level', mutability: 'set_on_create' as const, attrs: {...program.attrs, display_name: 'Level', required: false}};
+        mockedUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [program, level]});
+        renderWithContext(<NewChannelModal/>, state);
+
+        const hint = 'Can only be set now, when the channel is created.';
+        expect(within(screen.getByTestId('channelAttributeRow-level')).getByText(hint)).toBeInTheDocument();
+        expect(within(screen.getByTestId('channelAttributeRow-program')).queryByText(hint)).not.toBeInTheDocument();
     });
 
     test('marks a required attribute in the form', () => {

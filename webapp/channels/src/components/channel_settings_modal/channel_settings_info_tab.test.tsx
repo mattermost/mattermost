@@ -20,6 +20,7 @@ jest.mock('mattermost-redux/actions/channels', () => ({
 // The inline attribute editor is replaced by a stub handle so a test can stage edits.
 const mockAttributeCalls: string[] = [];
 let mockStagedAttributeValues: Record<string, string | string[] | null> = {};
+let mockFlushResult = true;
 jest.mock('components/channel_attributes/channel_info_attributes', () => {
     const ReactModule = require('react');
     return ReactModule.forwardRef((_props: unknown, ref: React.Ref<unknown>) => {
@@ -28,7 +29,7 @@ jest.mock('components/channel_attributes/channel_info_attributes', () => {
             getPendingValues: () => mockStagedAttributeValues,
             flush: async () => {
                 mockAttributeCalls.push('flush');
-                return true;
+                return mockFlushResult;
             },
             discard: () => {},
         }));
@@ -763,6 +764,23 @@ describe('ChannelSettingsInfoTab', () => {
 
         expect(mockAttributeCalls.slice(0, 2)).toEqual(['privacy', 'flush']);
         mockStagedAttributeValues = {};
+    });
+
+    it('should stop the save when the attributes flush fails', async () => {
+        const {patchChannel} = require('mattermost-redux/actions/channels');
+        patchChannel.mockClear();
+        mockFlushResult = false;
+
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+
+        const nameInput = screen.getByRole('textbox', {name: 'Channel name'});
+        await userEvent.clear(nameInput);
+        await userEvent.type(nameInput, 'Updated Channel Name');
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(patchChannel).not.toHaveBeenCalled();
+        expect(screen.getByText(/There are errors in the form above/)).toBeInTheDocument();
+        mockFlushResult = true;
     });
 
     it('should not convert channel when canceling in ConvertConfirmModal', async () => {

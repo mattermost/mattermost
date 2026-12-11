@@ -144,6 +144,7 @@ import {
 } from 'mattermost-redux/selectors/entities/teams';
 import {getNewestThreadInTeam, getThread, getThreads} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {hasV3Rules} from 'mattermost-redux/utils/property_utils';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import {handlePostExpired} from 'actions/burn_on_read_deletion';
@@ -366,8 +367,9 @@ export function reconnect() {
         dispatch(getCustomProfileAttributeFields());
     }
 
-    // Refresh classification fields and values on reconnect when the feature flag is active
-    if (getFeatureFlagValue(state, 'ClassificationMarkings') === 'true') {
+    // Refresh classification fields on reconnect when the feature flag is active
+    const classificationMarkings = getFeatureFlagValue(state, 'ClassificationMarkings') === 'true';
+    if (classificationMarkings) {
         dispatch(
             fetchPropertyFields(
                 ACCESS_CONTROL_PROPERTY_GROUP,
@@ -382,6 +384,12 @@ export function reconnect() {
                 {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
             ),
         );
+    }
+
+    // Classification Markings needs the system values; anyone else who cached them
+    // (a channel field's parent rule) fetched them once, so a value raised while
+    // the socket was down would keep hiding channel options it now allows.
+    if (classificationMarkings || state.entities.properties.values.byTargetId.system) {
         dispatch(fetchSystemPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP));
     }
 
@@ -1561,6 +1569,42 @@ function isUserAttributeField(state: GlobalState, field: PropertyField): boolean
     return Boolean(groupId) && field.group_id === groupId;
 }
 
+// The floor gives a database replica time to catch up with the write the event
+// announces; the spread keeps every client that received the broadcast from
+// fetching in the same second.
+const PROPERTY_FIELD_REFETCH_MIN_DELAY_MS = 1000;
+const PROPERTY_FIELD_REFETCH_MAX_DELAY_MS = 10 * 1000;
+
+// Scopes whose refetch is waiting to start. Its fetch is still to come, so it
+// already covers any event for the same scope that arrives meanwhile.
+const pendingPropertyFieldRefetches = new Set<string>();
+
+function refetchPropertyFieldsWithJitter(groupName: string, field: PropertyField): ThunkActionFunc<void> {
+    return (doDispatch) => {
+        const key = JSON.stringify([groupName, field.object_type, field.target_type, field.target_id]);
+        if (pendingPropertyFieldRefetches.has(key)) {
+            return;
+        }
+        pendingPropertyFieldRefetches.add(key);
+
+        const delay = PROPERTY_FIELD_REFETCH_MIN_DELAY_MS + (Math.random() * (PROPERTY_FIELD_REFETCH_MAX_DELAY_MS - PROPERTY_FIELD_REFETCH_MIN_DELAY_MS));
+        setTimeout(() => {
+            pendingPropertyFieldRefetches.delete(key);
+
+            // A field's target_type is a plain string, which can't narrow to
+            // one of the scope union's literal arms, hence the cast; the scope
+            // is spread straight into the query, so both keys are sent.
+            // The cached bucket also holds fields of other targets (system
+            // fields beside a team-targeted one), which a one-target result
+            // would evict, so it merges; deletions arrive as their own events.
+            doDispatch(fetchPropertyFields(groupName, field.object_type, {
+                targetType: field.target_type,
+                targetId: field.target_id,
+            } as PropertyFieldsScope, {replaceScope: false}));
+        }, delay);
+    };
+}
+
 export function handlePropertyFieldCreatedOrUpdated(
     msg:
     | WebSocketMessages.PropertyFieldCreated |
@@ -1580,33 +1624,35 @@ export function handlePropertyFieldCreatedOrUpdated(
         // cached options ride along on the dispatch and a refetch of the field's
         // scope brings back the authoritative, per-caller-filtered list.
         const optionsOmitted = field.attrs?.options_omitted === true;
-        if (optionsOmitted) {
-            const state = doGetState();
-            const cached = getPropertyFieldById(state, field.id);
-            if (cached) {
-                field = {
-                    ...field,
-                    attrs: {
-                        ...field.attrs,
-                        options: cached.attrs?.options,
-                        options_count: cached.attrs?.options_count,
-                    },
-                };
-            }
+        const state = doGetState();
+        const cached = getPropertyFieldById(state, field.id);
+        if (optionsOmitted && cached) {
+            field = {
+                ...field,
+                attrs: {
+                    ...field.attrs,
+                    options: cached.attrs?.options,
+                    options_count: cached.attrs?.options_count,
+                },
+            };
+        }
 
+        // Broadcasts never carry bounds or mutability, and a field without them
+        // reads as one with no v3 rules, which would drop its limits and locks
+        // from the pickers. Keep the cached rules until the refetch settles them.
+        const rulesOmitted = cached !== undefined && hasV3Rules(cached) && !hasV3Rules(field);
+        if (rulesOmitted) {
+            field = {...field, bounds: cached.bounds, mutability: cached.mutability};
+        }
+
+        // A rule added to a field cached without one shows up in no broadcast,
+        // so while v3 rules can exist every channel field event rereads its scope.
+        const rulesMayHaveChanged = cached !== undefined && field.object_type === 'channel' && getConfig(state).FeatureFlagPropertyFieldPermissionsV3 === 'true';
+
+        if (optionsOmitted || rulesOmitted || rulesMayHaveChanged) {
             const groupName = getPropertyGroupById(state, field.group_id)?.name;
             if (groupName) {
-                /*
-                 * A field's target_type is a plain string, so it cannot narrow
-                 * to the scope union's literal arms on its own. Sending both
-                 * keys is what the positional call did before the scope object
-                 * existed, and the scope is spread straight into the query, so
-                 * the request is unchanged.
-                 */
-                doDispatch(fetchPropertyFields(groupName, field.object_type, {
-                    targetType: field.target_type,
-                    targetId: field.target_id,
-                } as PropertyFieldsScope));
+                doDispatch(refetchPropertyFieldsWithJitter(groupName, field));
             }
         }
 
