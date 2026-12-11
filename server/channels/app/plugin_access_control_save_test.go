@@ -37,7 +37,7 @@ func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
 		require.NotNil(t, appErr)
 		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
 		assert.Equal(t, "app.pap.save_policy.self_exclusion", appErr.Id)
-		mockACS.AssertNotCalled(t, "PluginSavePolicy", mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "PluginSavePolicy", mock.Anything, mock.Anything, mock.Anything)
 		mockACS.AssertExpectations(t)
 	})
 
@@ -54,7 +54,7 @@ func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
 		p := validPluginPolicy(model.NewId())
 		mockACS.On("PluginSavePolicy", mock.MatchedBy(func(c request.CTX) bool {
 			return c.Session() != nil && c.Session().UserId == adminID
-		}), mock.Anything).Return(p, nil).Once()
+		}), mock.Anything, false).Return(p, nil).Once()
 
 		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, adminID, p)
 		require.Nil(t, appErr)
@@ -82,7 +82,7 @@ func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
 		require.NotNil(t, appErr)
 		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
 		assert.Equal(t, "app.pap.save_policy.forbidden", appErr.Id)
-		mockACS.AssertNotCalled(t, "PluginSavePolicy", mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "PluginSavePolicy", mock.Anything, mock.Anything, mock.Anything)
 		mockACS.AssertNotCalled(t, "MergeExpressionWithMaskedValuesCanonical", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
 		mockACS.AssertExpectations(t)
@@ -104,7 +104,7 @@ func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
 			Return(nil).Once()
 		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 			Return([]*model.User{{Id: actingUserID}}, int64(1), nil).Once()
-		mockACS.On("PluginSavePolicy", mock.Anything, mock.Anything).Return(p, nil).Once()
+		mockACS.On("PluginSavePolicy", mock.Anything, mock.Anything, mock.Anything).Return(p, nil).Once()
 
 		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
 		require.Nil(t, appErr)

@@ -268,9 +268,9 @@ func (_m *PluginAccessControlEngineInterface) PluginReady(rctx request.CTX) bool
 	return r0
 }
 
-// PluginSavePolicy provides a mock function with given fields: rctx, policy
-func (_m *PluginAccessControlEngineInterface) PluginSavePolicy(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
-	ret := _m.Called(rctx, policy)
+// PluginSavePolicy provides a mock function with given fields: rctx, policy, userIDRulesOnly
+func (_m *PluginAccessControlEngineInterface) PluginSavePolicy(rctx request.CTX, policy *model.AccessControlPolicy, userIDRulesOnly bool) (*model.AccessControlPolicy, *model.AppError) {
+	ret := _m.Called(rctx, policy, userIDRulesOnly)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PluginSavePolicy")
@@ -278,19 +278,19 @@ func (_m *PluginAccessControlEngineInterface) PluginSavePolicy(rctx request.CTX,
 
 	var r0 *model.AccessControlPolicy
 	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError)); ok {
-		return rf(rctx, policy)
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy, bool) (*model.AccessControlPolicy, *model.AppError)); ok {
+		return rf(rctx, policy, userIDRulesOnly)
 	}
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy) *model.AccessControlPolicy); ok {
-		r0 = rf(rctx, policy)
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy, bool) *model.AccessControlPolicy); ok {
+		r0 = rf(rctx, policy, userIDRulesOnly)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*model.AccessControlPolicy)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(request.CTX, *model.AccessControlPolicy) *model.AppError); ok {
-		r1 = rf(rctx, policy)
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.AccessControlPolicy, bool) *model.AppError); ok {
+		r1 = rf(rctx, policy, userIDRulesOnly)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*model.AppError)

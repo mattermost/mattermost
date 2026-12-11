@@ -31,7 +31,12 @@ type PluginAccessControlEngineInterface interface {
 
 	// PluginSavePolicy validates and saves a plugin-owned policy. Rules that
 	// are not user-ID rules are rejected when conditions are unavailable.
-	PluginSavePolicy(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError)
+	//
+	// When userIDRulesOnly is true, the engine must reject every import and
+	// every rule outside the user-ID-only subset regardless of license, because
+	// the caller skipped attribute-value validation on the basis that
+	// conditions were unavailable when it decided.
+	PluginSavePolicy(rctx request.CTX, policy *model.AccessControlPolicy, userIDRulesOnly bool) (*model.AccessControlPolicy, *model.AppError)
 
 	// PluginGetPolicy returns the plugin policy stored under id. Any other
 	// policy type reads as not found.

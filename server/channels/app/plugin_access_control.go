@@ -447,9 +447,17 @@ func (a *App) SavePluginAccessControlPolicy(rctx request.CTX, pluginID, actingUs
 		return nil, appErr
 	}
 
+	// Without conditions only user-ID rules, which hold no attribute values,
+	// are accepted, so value-masking validation is skipped. The engine reads
+	// the license and ABAC settings again on save, so hand it this decision
+	// rather than let a tier change in between admit attribute rules that
+	// skipped validation.
 	maskValues := true
+	userIDRulesOnly := false
 	if allTiers && a.Config().FeatureFlags.AttributeValueMasking {
-		maskValues = acs.GetPluginAccessControlCapabilities(rctx).ConditionsAvailable
+		conditionsAvailable := acs.GetPluginAccessControlCapabilities(rctx).ConditionsAvailable
+		maskValues = conditionsAvailable
+		userIDRulesOnly = !conditionsAvailable
 	}
 	if _, appErr := a.enforceAccessControlPolicyWriteGuards(rctx, policy, actingUserID, false, maskValues); appErr != nil {
 		return nil, appErr
@@ -461,7 +469,7 @@ func (a *App) SavePluginAccessControlPolicy(rctx request.CTX, pluginID, actingUs
 	var saved *model.AccessControlPolicy
 	var appErr *model.AppError
 	if allTiers {
-		saved, appErr = acs.PluginSavePolicy(saveCtx, policy)
+		saved, appErr = acs.PluginSavePolicy(saveCtx, policy, userIDRulesOnly)
 	} else {
 		saved, appErr = acs.SavePolicy(saveCtx, policy)
 	}
