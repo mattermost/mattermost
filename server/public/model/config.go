@@ -3227,8 +3227,9 @@ func (s *SamlSettings) SetDefaults() {
 		s.Verify = new(true)
 	}
 
+	// Must be manually enabled for existing installations with SAML already enabled.
 	if s.VerifyAudience == nil {
-		s.VerifyAudience = new(true)
+		s.VerifyAudience = new(!*s.Enable)
 	}
 
 	if s.Encrypt == nil {
