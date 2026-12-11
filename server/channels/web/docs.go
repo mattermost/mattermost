@@ -18,6 +18,9 @@ const (
 	// DocsURLPrefix matches BASE_URL=/_documentation/ (not configurable).
 	// Leading underscore keeps it out of the webapp team-URL namespace.
 	DocsURLPrefix = "_documentation"
+
+	// 'unsafe-inline' is for the Docusaurus color-mode script.
+	docsContentSecurityPolicy = "script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'"
 )
 
 // docsStaticExts are real asset/page suffixes. path.Ext treats "v10.5" as
@@ -86,6 +89,7 @@ func NewDocsHandlerForDir(docsDir, subpath string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w = &notFoundNoCacheResponseWriter{ResponseWriter: w}
 		setStaticSecurityHeaders(w)
+		w.Header().Set("Content-Security-Policy", docsContentSecurityPolicy)
 
 		upath := strings.TrimPrefix(r.URL.Path, prefix)
 		if upath == "" || upath[0] != '/' {

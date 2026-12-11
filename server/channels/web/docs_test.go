@@ -184,9 +184,15 @@ func TestDocsHandlerSecurityHeaders(t *testing.T) {
 	require.Equal(t, "no-referrer", rec.Header().Get("Referrer-Policy"))
 	require.Equal(t, "no-cache, public", rec.Header().Get("Cache-Control"))
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/html")
+	require.Equal(t, "script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'", rec.Header().Get("Content-Security-Policy"))
 
 	// Hashed static assets keep the long-lived cache from setStaticSecurityHeaders.
 	asset := doDocsRequest(t, staticDir, "/_documentation/assets/css/styles.abcd1234.css")
 	require.Equal(t, http.StatusOK, asset.Code)
 	require.Equal(t, "max-age=31556926, public", asset.Header().Get("Cache-Control"))
+	require.NotEmpty(t, asset.Header().Get("Content-Security-Policy"))
+
+	notFound := doDocsRequest(t, staticDir, "/_documentation/missing-page")
+	require.Equal(t, http.StatusNotFound, notFound.Code)
+	require.NotEmpty(t, notFound.Header().Get("Content-Security-Policy"))
 }
