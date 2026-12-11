@@ -147,7 +147,8 @@ type FeatureFlags struct {
 	// It does not gate the conversion of stored settings, which runs regardless.
 	PropertyFieldPermissionsV3 bool
 
-	// Gates only adding a bounds rule or a write_once lock to a property field.
+	// Gates only adding a bounds rule or a write_once or set_on_create lock to a
+	// property field.
 	// Adding also needs PropertyFieldPermissionsV3 on; with it off, adding is
 	// refused whatever this flag says.
 	// Reading bounds, removing them and enforcing stored ones never depend on it,

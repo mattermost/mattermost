@@ -1407,3 +1407,186 @@ func TestRestoreChannelRequiredAttributes(t *testing.T) {
 		})
 	})
 }
+
+// TestSetOnCreateChannelAttributeWrites runs each channel path that writes
+// attribute values against a set_on_create field: creating a channel and
+// converting a group message create it, restoring may only fill in a missing
+// required value, and making a channel private is an ordinary write.
+func TestSetOnCreateChannelAttributeWrites(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	// setOnCreateField returns a required set_on_create text field only a channel
+	// admin may write. The mutability goes on through the store, past the
+	// field-save checks; it is put back first on cleanup, since a locked field's
+	// values can't be deleted with it.
+	setOnCreateField := func(t *testing.T, th *TestHelper) *model.PropertyField {
+		t.Helper()
+		field := createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
+		setMutability := func(m model.PropertyFieldMutability) {
+			field.Mutability = m
+			_, err := th.App.Srv().Store().PropertyField().Update(field.GroupID, []*model.PropertyField{field}, nil)
+			require.NoError(t, err)
+		}
+		setMutability(model.PropertyFieldMutabilitySetOnCreate)
+		t.Cleanup(func() { setMutability(model.PropertyFieldMutabilityMutable) })
+		return field
+	}
+
+	storedValue := func(t *testing.T, th *TestHelper, field *model.PropertyField, channelID string) string {
+		t.Helper()
+		stored, err := th.App.Srv().Store().PropertyValue().SearchPropertyValues(th.Context, model.PropertyValueSearchOpts{
+			GroupID:    field.GroupID,
+			FieldID:    field.ID,
+			TargetType: model.PropertyValueTargetTypeChannel,
+			TargetIDs:  []string{channelID},
+			PerPage:    10,
+		})
+		require.NoError(t, err)
+		if len(stored) == 0 {
+			return ""
+		}
+		return string(stored[0].Value)
+	}
+
+	item := func(field *model.PropertyField, raw string) model.PropertyValuePatchItem {
+		return model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(raw)}
+	}
+
+	// requireRefusedNaming requires the set_on_create refusal, naming the field by its display name.
+	requireRefusedNaming := func(t *testing.T, appErr *model.AppError) {
+		t.Helper()
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.property_value.set_on_create_channel.app_error", appErr.Id)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "Program", appErr.SystemMessage(func(_ string, args ...any) string {
+			name, _ := args[0].(map[string]any)["FieldName"].(string)
+			return name
+		}))
+	}
+
+	t.Run("creating a channel sets the value", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		team, admin := newAttributesTeamAndMember(t, th)
+		field := setOnCreateField(t, th)
+
+		channel, appErr := th.App.CreateChannelWithUserAndPropertyValues(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), &model.Channel{
+			DisplayName: "Created",
+			Name:        "created-" + model.NewId(),
+			Type:        model.ChannelTypeOpen,
+			TeamId:      team.Id,
+		}, admin.Id, []*model.PropertyValue{{GroupID: field.GroupID, FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)}})
+		require.Nil(t, appErr)
+		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, channel.Id))
+
+		_, appErr = th.App.UpsertPropertyValues(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), []*model.PropertyValue{{
+			GroupID: field.GroupID, FieldID: field.ID, TargetID: channel.Id, TargetType: model.PropertyValueTargetTypeChannel, Value: json.RawMessage(`"BRAVO"`),
+		}}, model.PropertyFieldObjectTypeChannel, channel.Id, "")
+		requireRefusedNaming(t, appErr)
+		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, channel.Id))
+	})
+
+	t.Run("converting a group message sets the value", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		other1, other2 := th.CreateUser(t), th.CreateUser(t)
+		th.LinkUserToTeam(t, other1, th.BasicTeam)
+		th.LinkUserToTeam(t, other2, th.BasicTeam)
+		gm := th.CreateGroupChannel(t, other1, other2)
+		field := setOnCreateField(t, th)
+
+		converted, appErr := th.App.ConvertGroupMessageToChannel(requiredAttributesSessionCtx(th, th.BasicUser, model.SystemUserRoleId), th.BasicUser.Id, &model.GroupMessageConversionRequestBody{
+			ChannelID:      gm.Id,
+			TeamID:         th.BasicTeam.Id,
+			Name:           "converted-" + model.NewId(),
+			DisplayName:    "Converted",
+			PropertyValues: []model.PropertyValuePatchItem{item(field, `"ALPHA"`)},
+		})
+		require.Nil(t, appErr)
+		assert.Equal(t, model.ChannelTypePrivate, converted.Type)
+		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, gm.Id))
+	})
+
+	t.Run("converting a group message can't change a value it already holds", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		other1, other2 := th.CreateUser(t), th.CreateUser(t)
+		th.LinkUserToTeam(t, other1, th.BasicTeam)
+		th.LinkUserToTeam(t, other2, th.BasicTeam)
+		gm := th.CreateGroupChannel(t, other1, other2)
+		field := setOnCreateField(t, th)
+		// As a sysadmin or a plugin can write it before conversion.
+		setChannelPropertyValue(t, th, field.GroupID, field.ID, gm.Id, `"ALPHA"`)
+
+		converted, appErr := th.App.ConvertGroupMessageToChannel(requiredAttributesSessionCtx(th, th.BasicUser, model.SystemUserRoleId), th.BasicUser.Id, &model.GroupMessageConversionRequestBody{
+			ChannelID:      gm.Id,
+			TeamID:         th.BasicTeam.Id,
+			Name:           "converted-" + model.NewId(),
+			DisplayName:    "Converted",
+			PropertyValues: []model.PropertyValuePatchItem{item(field, `"BRAVO"`)},
+		})
+		assert.Nil(t, converted)
+		requireRefusedNaming(t, appErr)
+		current, getErr := th.App.GetChannel(th.Context, gm.Id)
+		require.Nil(t, getErr)
+		assert.Equal(t, model.ChannelTypeGroup, current.Type)
+		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, gm.Id))
+	})
+
+	// newArchived returns a channel administered by admin, archived, holding
+	// stored for field when it isn't "".
+	newArchived := func(t *testing.T, th *TestHelper, field *model.PropertyField, stored string) (*model.Channel, *model.User) {
+		t.Helper()
+		team, admin := newAttributesTeamAndMember(t, th)
+		channel := administeredChannel(t, th, team, admin, model.ChannelTypeOpen, "Coming back")
+		if stored != "" {
+			setChannelPropertyValue(t, th, field.GroupID, field.ID, channel.Id, stored)
+		}
+		require.Nil(t, th.App.DeleteChannel(th.Context, channel, admin.Id))
+		archived, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		return archived, admin
+	}
+
+	t.Run("restoring fills in a missing required value", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		field := setOnCreateField(t, th)
+		channel, admin := newArchived(t, th, field, "")
+
+		restored, appErr := th.App.RestoreChannel(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), channel, admin.Id,
+			RestoreChannelOptions{PropertyValues: []model.PropertyValuePatchItem{item(field, `"ALPHA"`)}, ByPerson: true})
+		require.Nil(t, appErr)
+		assert.Zero(t, restored.DeleteAt)
+		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, channel.Id))
+	})
+
+	t.Run("restoring can't change a value that is set, and the channel stays archived", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		field := setOnCreateField(t, th)
+		channel, admin := newArchived(t, th, field, `"ALPHA"`)
+
+		restored, appErr := th.App.RestoreChannel(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), channel, admin.Id,
+			RestoreChannelOptions{PropertyValues: []model.PropertyValuePatchItem{item(field, `"BRAVO"`)}, ByPerson: true})
+		assert.Nil(t, restored)
+		requireRefusedNaming(t, appErr)
+		current, getErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, getErr)
+		assert.NotZero(t, current.DeleteAt)
+		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, channel.Id))
+	})
+
+	t.Run("making a channel private can't set a missing value", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		team, admin := newAttributesTeamAndMember(t, th)
+		channel := administeredChannel(t, th, team, admin, model.ChannelTypeOpen, "Going private")
+		field := setOnCreateField(t, th)
+
+		toUpdate, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		toUpdate.Type = model.ChannelTypePrivate
+		_, appErr = th.App.UpdateChannelPrivacy(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), toUpdate, admin,
+			UpdateChannelPrivacyOptions{PropertyValues: []model.PropertyValuePatchItem{item(field, `"ALPHA"`)}, ByPerson: true})
+		requireRefusedNaming(t, appErr)
+		assert.Equal(t, "", storedValue(t, th, field, channel.Id))
+		current, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.ChannelTypeOpen, current.Type)
+	})
+}
