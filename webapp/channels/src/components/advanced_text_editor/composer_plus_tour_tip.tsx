@@ -65,7 +65,8 @@ const ComposerPlusTourTip = ({
     expandTip = false,
     onOpenMenu,
 }: Props) => {
-    const [showTourTip, setShowTourTip] = useState(false);
+    // Start expanded when remounted with expandTip (e.g. after a rewrite unmount).
+    const [showTourTip, setShowTourTip] = useState(expandTip);
 
     // Expand when the + menu opens while this tip is still mounted.
     const [wasExpandTip, setWasExpandTip] = useState(expandTip);
