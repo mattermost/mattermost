@@ -101,8 +101,9 @@ const ComposerPlusTourTip = ({
                 title={title}
                 overlayPunchOut={overlayPunchOut}
                 placement='top-start'
-                pulsatingDotPlacement='top-start'
-                pulsatingDotTranslate={{x: 16, y: -12}}
+                pulsatingDotPlacement='top-end'
+                // Center the 12px core on the + button's top-right corner (32px control).
+                pulsatingDotTranslate={{x: 7, y: -7}}
                 step={1}
                 singleTip={true}
                 showOptOut={false}
