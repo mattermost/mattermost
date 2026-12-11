@@ -145,7 +145,9 @@ func downloadAttachment(url string) ([]byte, error) {
 	defer attachmentResponse.Body.Close()
 
 	buf := new(bytes.Buffer)
-	io.Copy(buf, attachmentResponse.Body)
+	if _, err := io.Copy(buf, attachmentResponse.Body); err != nil {
+		return nil, err
+	}
 	return buf.Bytes(), nil
 }
 
