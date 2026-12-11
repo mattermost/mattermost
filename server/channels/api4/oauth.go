@@ -95,7 +95,7 @@ func updateOAuthApp(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventUpdateOAuthApp, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "oauth_app_id", c.Params.AppId)
+	auditRec.AddEventParameter("oauth_app_id", c.Params.AppId)
 	c.LogAudit("attempt")
 
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageOAuth) {
@@ -234,7 +234,7 @@ func deleteOAuthApp(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDeleteOAuthApp, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "oauth_app_id", c.Params.AppId)
+	auditRec.AddEventParameter("oauth_app_id", c.Params.AppId)
 	c.LogAudit("attempt")
 
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageOAuth) {
@@ -275,7 +275,7 @@ func regenerateOAuthAppSecret(c *Context, w http.ResponseWriter, r *http.Request
 
 	auditRec := c.MakeAuditRecord(model.AuditEventRegenerateOAuthAppSecret, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "oauth_app_id", c.Params.AppId)
+	auditRec.AddEventParameter("oauth_app_id", c.Params.AppId)
 
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageOAuth) {
 		c.SetPermissionError(model.PermissionManageOAuth)
@@ -363,15 +363,15 @@ func registerOAuthClient(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Add DCR request parameters to audit record
-	model.AddEventParameterToAuditRec(auditRec, "redirect_uris", clientRequest.RedirectURIs)
+	auditRec.AddEventParameter("redirect_uris", clientRequest.RedirectURIs)
 	if clientRequest.ClientName != nil {
-		model.AddEventParameterToAuditRec(auditRec, "client_name", *clientRequest.ClientName)
+		auditRec.AddEventParameter("client_name", *clientRequest.ClientName)
 	}
 	if clientRequest.TokenEndpointAuthMethod != nil {
-		model.AddEventParameterToAuditRec(auditRec, "token_endpoint_auth_method", *clientRequest.TokenEndpointAuthMethod)
+		auditRec.AddEventParameter("token_endpoint_auth_method", *clientRequest.TokenEndpointAuthMethod)
 	}
 	if clientRequest.ClientURI != nil {
-		model.AddEventParameterToAuditRec(auditRec, "client_uri", *clientRequest.ClientURI)
+		auditRec.AddEventParameter("client_uri", *clientRequest.ClientURI)
 	}
 
 	// Check if OAuth service provider is enabled

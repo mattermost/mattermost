@@ -998,7 +998,6 @@
   "admin.customization.enableEmojiPickerTitle": "Ativar seletor de Emoji:",
   "admin.customization.enableGifPickerDesc": "Permite que os utilizadores selecionem GIFs a partir do seletor de emojis.",
   "admin.customization.enableGifPickerTitle": "Ativar seletor de GIF:",
-  "admin.customization.enableInlineLatexDesc": "Ativa a renderização de código Latex em linha. Se falso, o Latex só pode ser renderizado num bloco de código utilizando realce de sintaxe. Por favor, consulte a nossa <link>documentação</link> para detalhes sobre a formatação de texto.",
   "admin.customization.enableInlineLatexTitle": "Ativar Renderização de Latex em Linha:",
   "admin.customization.enableLatexDesc": "Ativa a renderização de Latex em blocos de código. Se falso, o código Latex será apenas realçado.\n\nNão é recomendado ativar o Latex em ambientes em que nem todos os utilizadores são de confiança.",
   "admin.customization.enableLatexTitle": "Ativar Renderização de Latex:",

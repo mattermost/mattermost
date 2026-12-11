@@ -561,5 +561,20 @@
   "revoke": {
     "target": "atšaukti",
     "note": "Established for tokens and sessions („Atšaukti raktus“, „Atšaukti visus seansus“). A bare confirm button needs more, since „Atšaukti“ alone is also the Cancel button: the Revoke sessions dialog showed two Atšaukti buttons. Use „Anuliuoti“ there, as the dialog title already does."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }
