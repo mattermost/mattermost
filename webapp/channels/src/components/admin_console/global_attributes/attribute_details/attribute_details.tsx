@@ -576,6 +576,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const persistedLinkedFieldsRef = useRef<Partial<Record<ResourceObjectType, PropertyField>>>({});
 
     const postLimitAtChannelRemoveRef = useRef<LimitChoice>('none');
+    const channelLimitAtSystemRemoveRef = useRef<LimitChoice>('none');
 
     // Required as stored on the channel field, restored when a save is refused.
     const savedChannelRequiredRef = useRef(false);
@@ -1023,10 +1024,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
 
         // Removing System resets the channel limit, but the system field is only
-        // deleted on Save; re-added, it keeps the stored limit, or Save drops it unseen.
-        const storedChannel = persistedLinkedFieldsRef.current.channel;
-        if (type === 'system' && storedChannel && fieldType === 'rank') {
-            setChannelResource((prev) => ({...prev, rules: {...prev.rules, limit: parseValueRules(storedChannel).limit}}));
+        // deleted on Save; re-added, it keeps the channel limit the draft held
+        // before the remove, or Save drops it unseen.
+        if (type === 'system' && persistedLinkedFieldsRef.current.system && fieldType === 'rank') {
+            setChannelResource((prev) => ({...prev, rules: {...prev.rules, limit: channelLimitAtSystemRemoveRef.current}}));
         }
         markDirty();
     }, [appliesTo, markDirty, fieldType]);
@@ -1042,8 +1043,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 setPostRules({...postRules, limit: 'none'});
             }
         }
-        if (type === 'system' && channelResource.rules.limit !== 'none') {
-            setChannelResource({...channelResource, rules: {...channelResource.rules, limit: 'none'}});
+        if (type === 'system') {
+            channelLimitAtSystemRemoveRef.current = channelResource.rules.limit;
+            if (channelResource.rules.limit !== 'none') {
+                setChannelResource({...channelResource, rules: {...channelResource.rules, limit: 'none'}});
+            }
         }
         markDirty();
     }, [markDirty, postRules, channelResource]);
