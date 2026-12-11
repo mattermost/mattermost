@@ -151,6 +151,16 @@ describe('ChannelsAboveLevelModal', () => {
         expect(screen.queryByText(/These channels are marked higher than/)).not.toBeInTheDocument();
     });
 
+    it('says users are still above the level, not to save again, when only users are left', async () => {
+        mockedFetch.mockResolvedValue(page({total_count: 1, target_type_counts: {user: 1}}));
+
+        renderModal(breaches({channels: 2, others: 1}));
+
+        expect(await screen.findByText('No channels are above UNCLASSIFIED any more, but 1 user is still above it.')).toBeInTheDocument();
+        expect(screen.queryByText(/Save again/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
     it('says the posts are above the level without "too" when no channel is', async () => {
         mockedFetch.mockResolvedValue(page({target_type_counts: {post: 2}}));
 
