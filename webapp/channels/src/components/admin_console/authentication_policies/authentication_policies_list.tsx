@@ -54,6 +54,9 @@ function formatAppliesTo(policy: AuthenticationPolicy): string {
     if (policy.built_in === 'default') {
         return 'Everyone else';
     }
+    if (policy.who) {
+        return policy.who;
+    }
     if (policy.roles?.length) {
         return `Role is ${policy.roles.join(', ')}`;
     }
@@ -79,19 +82,29 @@ function formatMfaSummary(policy: AuthenticationPolicy): string {
     return 'Required';
 }
 
-function formatSessionSummary(policy: AuthenticationPolicy): string {
+function formatSessionSummary(policy: AuthenticationPolicy, sessionPolicyNames: Record<string, string>): string {
     if (policy.built_in === 'emergency_access') {
         return 'Fixed, 1 hour';
     }
     if (policy.session_policy_id) {
-        return policy.session_policy_id;
+        return sessionPolicyNames[policy.session_policy_id] || policy.session_policy_id;
     }
     return 'Built in';
 }
 
+type ReportOnlyCounts = {
+    evaluated: number;
+    blocked: number;
+    mfa: number;
+};
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
 export default function AuthenticationPoliciesList({licensed, banner, onEditPolicy, onCreatePolicy}: Props) {
     const {formatMessage} = useIntl();
     const [policies, setPolicies] = useState<AuthenticationPolicy[]>([]);
+    const [sessionPolicyNames, setSessionPolicyNames] = useState<Record<string, string>>({});
+    const [reportOnlyStats, setReportOnlyStats] = useState<Record<string, ReportOnlyCounts>>({});
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -101,7 +114,40 @@ export default function AuthenticationPoliciesList({licensed, banner, onEditPoli
         setError(null);
         try {
             const list = await Client4.getAuthenticationPolicies();
-            setPolicies(orderPoliciesForDisplay(list));
+            const ordered = orderPoliciesForDisplay(list);
+            setPolicies(ordered);
+
+            Client4.getSessionPolicies().then((sessionList) => {
+                const map: Record<string, string> = {};
+                for (const sp of sessionList) {
+                    map[sp.id] = sp.name;
+                }
+                setSessionPolicyNames(map);
+            }).catch(() => {
+                // Keep IDs if session policy lookup fails.
+            });
+
+            if (ordered.some((p) => p.mode === 'report_only')) {
+                Client4.getSignInLog({since: Date.now() - SEVEN_DAYS_MS}).then((events) => {
+                    const counts: Record<string, ReportOnlyCounts> = {};
+                    for (const ev of events) {
+                        for (const entry of ev.report_only ?? []) {
+                            if (!counts[entry.policy_id]) {
+                                counts[entry.policy_id] = {evaluated: 0, blocked: 0, mfa: 0};
+                            }
+                            counts[entry.policy_id].evaluated += 1;
+                            if (entry.result === 'refused') {
+                                counts[entry.policy_id].blocked += 1;
+                            } else if (entry.result === 'require_mfa') {
+                                counts[entry.policy_id].mfa += 1;
+                            }
+                        }
+                    }
+                    setReportOnlyStats(counts);
+                }).catch(() => {
+                    // Keep zero counts if sign-in log lookup fails.
+                });
+            }
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Failed to load authentication policies');
         } finally {
@@ -325,7 +371,7 @@ export default function AuthenticationPoliciesList({licensed, banner, onEditPoli
                                             </td>
                                             <td>{formatAppliesTo(policy)}</td>
                                             <td>{formatMfaSummary(policy)}</td>
-                                            <td>{formatSessionSummary(policy)}</td>
+                                            <td>{formatSessionSummary(policy, sessionPolicyNames)}</td>
                                             <td>
                                                 <Tag
                                                     label={modeTag.label}
@@ -411,26 +457,52 @@ export default function AuthenticationPoliciesList({licensed, banner, onEditPoli
                     )}
                 </AdminPanel>
 
-                {reportOnlyPolicies.length > 0 && (
-                    <div
-                        role='region'
-                        aria-label='Report-only summary'
+                <div
+                    role='region'
+                    aria-label='Report-only summary'
+                >
+                    <AdminPanel
+                        title={
+                            <FormattedMessage
+                                id='admin.auth_policies.report_only.title'
+                                defaultMessage='Report-only results'
+                            />
+                        }
+                        subtitle={reportOnlyPolicies.length > 0 ? (
+                            <FormattedMessage
+                                id='admin.auth_policies.report_only_summary'
+                                defaultMessage='{count, plural, one {# policy is} other {# policies are}} currently in report-only mode. What report-only policies would have done in the last 7 days. Nothing was blocked.'
+                                values={{count: reportOnlyPolicies.length}}
+                            />
+                        ) : (
+                            <FormattedMessage
+                                id='admin.auth_policies.report_only_empty_subtitle'
+                                defaultMessage='What report-only policies would have done in the last 7 days. Nothing was blocked.'
+                            />
+                        )}
+                        headerActions={
+                            <Button
+                                asChild={true}
+                                emphasis='tertiary'
+                                size='small'
+                            >
+                                <a href='/admin_console/authentication/sign_in_log'>
+                                    <FormattedMessage
+                                        id='admin.auth_policies.report_only.view_log'
+                                        defaultMessage='View sign-in log'
+                                    />
+                                </a>
+                            </Button>
+                        }
                     >
-                        <AdminPanel
-                            title={
+                        {reportOnlyPolicies.length === 0 ? (
+                            <p className='AuthConsoleEmptyText'>
                                 <FormattedMessage
-                                    id='admin.auth_policies.report_only.title'
-                                    defaultMessage='Report-only results'
+                                    id='admin.auth_policies.report_only.empty'
+                                    defaultMessage='No policies are currently in report-only mode.'
                                 />
-                            }
-                            subtitle={
-                                <FormattedMessage
-                                    id='admin.auth_policies.report_only_summary'
-                                    defaultMessage='{count, plural, one {# policy is} other {# policies are}} currently in report-only mode. Report-only policies record outcomes in the Sign-in Log without refusing sign-ins.'
-                                    values={{count: reportOnlyPolicies.length}}
-                                />
-                            }
-                        >
+                            </p>
+                        ) : (
                             <table className='AuthConsoleGrid'>
                                 <thead>
                                     <tr>
@@ -442,37 +514,41 @@ export default function AuthenticationPoliciesList({licensed, banner, onEditPoli
                                         </th>
                                         <th scope='col'>
                                             <FormattedMessage
-                                                id='admin.auth_policies.col.applies_to'
-                                                defaultMessage='Applies to'
+                                                id='admin.auth_policies.report_only.col_evaluated'
+                                                defaultMessage='Sign-ins evaluated'
                                             />
                                         </th>
                                         <th scope='col'>
                                             <FormattedMessage
-                                                id='admin.auth_policies.col.mode'
-                                                defaultMessage='Mode'
+                                                id='admin.auth_policies.report_only.col_blocked'
+                                                defaultMessage='Would be blocked'
+                                            />
+                                        </th>
+                                        <th scope='col'>
+                                            <FormattedMessage
+                                                id='admin.auth_policies.report_only.col_mfa'
+                                                defaultMessage='Would be asked for MFA'
                                             />
                                         </th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {reportOnlyPolicies.map((rp) => (
-                                        <tr key={rp.id}>
-                                            <td className='AuthConsoleGrid__strong'>{rp.name}</td>
-                                            <td>{formatAppliesTo(rp)}</td>
-                                            <td>
-                                                <Tag
-                                                    label='Report only'
-                                                    type='info'
-                                                    size='small'
-                                                />
-                                            </td>
-                                        </tr>
-                                    ))}
+                                    {reportOnlyPolicies.map((rp) => {
+                                        const stats = reportOnlyStats[rp.id] ?? {evaluated: 0, blocked: 0, mfa: 0};
+                                        return (
+                                            <tr key={rp.id}>
+                                                <td className='AuthConsoleGrid__strong'>{rp.name}</td>
+                                                <td>{stats.evaluated.toLocaleString()}</td>
+                                                <td>{stats.blocked.toLocaleString()}</td>
+                                                <td>{stats.mfa.toLocaleString()}</td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
-                        </AdminPanel>
-                    </div>
-                )}
+                        )}
+                    </AdminPanel>
+                </div>
             </div>
         </div>
     );

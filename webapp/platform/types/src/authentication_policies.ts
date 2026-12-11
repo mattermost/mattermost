@@ -4,10 +4,11 @@
 export type AuthenticationPolicyMode = 'enforced' | 'report_only' | 'off';
 export type AuthenticationPolicyBuiltIn = '' | 'default' | 'emergency_access';
 export type AuthenticationPolicyOutcomeType = 'require_mfa' | 'refuse';
-export type AuthenticationPolicyIfNoMethod = 'prompt_setup' | 'refuse';
+export type AuthenticationPolicyIfNoMethod = 'set_up' | 'prompt_setup' | 'refuse';
 
 export type AuthenticationPolicyCondition = {
     id?: string;
+    expression?: string;
     ip_ranges?: string[];
     client_types?: string[];
     outcome: AuthenticationPolicyOutcomeType;
@@ -19,6 +20,7 @@ export type AuthenticationPolicy = {
     built_in?: AuthenticationPolicyBuiltIn;
     mode: AuthenticationPolicyMode;
     position: number;
+    who?: string;
     roles?: string[];
     attribute_expression?: string;
     named_account_ids?: string[];
@@ -89,16 +91,20 @@ export type SessionPolicy = {
     id: string;
     name: string;
     built_in?: SessionPolicyBuiltIn;
+    max_length_web_hours?: number | null;
+    max_length_desktop_hours?: number | null;
+    max_length_mobile_hours?: number | null;
     web_length_hours?: number;
     desktop_length_hours?: number;
     mobile_length_hours?: number;
     extend_with_activity?: boolean;
-    idle_timeout_minutes?: number;
-    max_age_hours?: number;
-    max_concurrent_sessions?: number;
+    idle_timeout_minutes?: number | null;
+    max_age_hours?: number | null;
+    max_concurrent_sessions?: number | null;
     when_limit_reached?: SessionPolicyWhenLimitReached;
     access_tokens?: SessionPolicyAccessTokens;
     terminate_on_password_change?: boolean;
+    environment_overrides?: string[];
     env_overridden?: string[];
     used_by?: string[];
     create_at?: number;
@@ -106,6 +112,7 @@ export type SessionPolicy = {
 };
 
 export type SessionPolicyCheck = {
+    warnings?: string[];
     ends_own_session?: boolean;
     blocks_admin_web?: boolean;
     single_session_refuse?: boolean;

@@ -52,7 +52,7 @@ describe('EmergencyAccessEditor', () => {
         ));
 
         await waitFor(() => {
-            expect(screen.getByText('breakglass2')).toBeInTheDocument();
+            expect(screen.getByText('@breakglass2')).toBeInTheDocument();
         });
 
         expect(screen.getByLabelText('Username and password')).toBeDisabled();
@@ -77,7 +77,7 @@ describe('EmergencyAccessEditor', () => {
         ));
 
         await waitFor(() => {
-            expect(screen.getByText('breakglass1')).toBeInTheDocument();
+            expect(screen.getByText('@breakglass1')).toBeInTheDocument();
         });
 
         expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
@@ -98,7 +98,7 @@ describe('EmergencyAccessEditor', () => {
         ));
 
         await waitFor(() => {
-            expect(screen.getByText('breakglass1')).toBeInTheDocument();
+            expect(screen.getByText('@breakglass1')).toBeInTheDocument();
         });
 
         fireEvent.click(screen.getByLabelText('Enable emergency access'));
