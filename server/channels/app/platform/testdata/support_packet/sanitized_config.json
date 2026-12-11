@@ -753,6 +753,7 @@
         "PropertyFieldGraph": false,
         "PropertyFieldPermissionsV3": false,
         "PropertyFieldBounds": false,
+        "PluginAccessControlAllTiers": false,
         "TeamMembershipAccessControl": false,
         "ChannelAttributes": false,
         "ChannelAttributesRequired": false,

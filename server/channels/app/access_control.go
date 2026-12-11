@@ -164,7 +164,7 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	// Channel/team UI GET masks values the caller cannot see, so mergeFromStore
 	// re-injects those hidden literals before persist.
 	var appErr *model.AppError
-	policy, appErr = a.enforceAccessControlPolicyWriteGuards(rctx, policy, callerID, true)
+	policy, appErr = a.enforceAccessControlPolicyWriteGuards(rctx, policy, callerID, true, true)
 	if appErr != nil {
 		return nil, appErr
 	}
@@ -505,13 +505,16 @@ func saveForbiddenError(rctx request.CTX, where, internalReason string) *model.A
 // channel/team (CreateOrUpdateAccessControlPolicy) and plugin-owned policies
 // (SavePluginAccessControlPolicy).
 //
-// When AttributeValueMasking is on (applies to all callers, including system
-// admins):
+// When AttributeValueMasking is on and maskValues is true (applies to all
+// callers, including system admins):
 //  1. validatePolicyExpressionValues — submitted literals must be held by caller
 //  2. mergeStoredPolicyExpressions — only when mergeFromStore is true
 //     (channel/team UI round-trips masked GET responses; plugin GET is unmasked,
 //     so plugin saves pass mergeFromStore=false)
 //  3. rejectMaskedTokens — never persist the masking sentinel
+//
+// Plugin saves pass maskValues=false when attribute conditions are unavailable:
+// the engine then accepts only user-ID rules, which hold no attribute values.
 //
 // Non-sysadmins also can't write or replace a channel/team membership rule that
 // needs the Advanced editor (checkMembershipRuleEditable).
@@ -530,10 +533,11 @@ func (a *App) enforceAccessControlPolicyWriteGuards(
 	policy *model.AccessControlPolicy,
 	callerID string,
 	mergeFromStore bool,
+	maskValues bool,
 ) (*model.AccessControlPolicy, *model.AppError) {
 	mergedHidden := false
 
-	if a.Config().FeatureFlags.AttributeValueMasking {
+	if maskValues && a.Config().FeatureFlags.AttributeValueMasking {
 		if callerID == "" {
 			return nil, model.NewAppError("enforceAccessControlPolicyWriteGuards", "api.context.session_expired.app_error", nil, "session required for masking validation", http.StatusUnauthorized)
 		}

@@ -223,6 +223,26 @@ func (_m *AccessControlServiceInterface) GetChannelMembersToRemove(rctx request.
 	return r0, r1
 }
 
+// GetPluginAccessControlCapabilities provides a mock function with given fields: rctx
+func (_m *AccessControlServiceInterface) GetPluginAccessControlCapabilities(rctx request.CTX) *model.PluginAccessControlCapabilities {
+	ret := _m.Called(rctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPluginAccessControlCapabilities")
+	}
+
+	var r0 *model.PluginAccessControlCapabilities
+	if rf, ok := ret.Get(0).(func(request.CTX) *model.PluginAccessControlCapabilities); ok {
+		r0 = rf(rctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.PluginAccessControlCapabilities)
+		}
+	}
+
+	return r0
+}
+
 // GetPoliciesForFieldIDs provides a mock function with given fields: rctx, fieldIDs
 func (_m *AccessControlServiceInterface) GetPoliciesForFieldIDs(rctx request.CTX, fieldIDs []string) ([]*model.AccessControlPolicy, *model.AppError) {
 	ret := _m.Called(rctx, fieldIDs)
@@ -508,6 +528,271 @@ func (_m *AccessControlServiceInterface) NormalizePolicy(rctx request.CTX, polic
 // OnPropertyFieldOptionsChanged provides a mock function with given fields: rctx, fieldID
 func (_m *AccessControlServiceInterface) OnPropertyFieldOptionsChanged(rctx request.CTX, fieldID string) {
 	_m.Called(rctx, fieldID)
+}
+
+// PluginAccessEvaluation provides a mock function with given fields: rctx, req
+func (_m *AccessControlServiceInterface) PluginAccessEvaluation(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, error) {
+	ret := _m.Called(rctx, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginAccessEvaluation")
+	}
+
+	var r0 model.AccessDecision
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, model.AccessRequest) (model.AccessDecision, error)); ok {
+		return rf(rctx, req)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, model.AccessRequest) model.AccessDecision); ok {
+		r0 = rf(rctx, req)
+	} else {
+		r0 = ret.Get(0).(model.AccessDecision)
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, model.AccessRequest) error); ok {
+		r1 = rf(rctx, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// PluginCheckExpression provides a mock function with given fields: rctx, expression
+func (_m *AccessControlServiceInterface) PluginCheckExpression(rctx request.CTX, expression string) ([]model.CELExpressionError, *model.AppError) {
+	ret := _m.Called(rctx, expression)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginCheckExpression")
+	}
+
+	var r0 []model.CELExpressionError
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string) ([]model.CELExpressionError, *model.AppError)); ok {
+		return rf(rctx, expression)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string) []model.CELExpressionError); ok {
+		r0 = rf(rctx, expression)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]model.CELExpressionError)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string) *model.AppError); ok {
+		r1 = rf(rctx, expression)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// PluginCheckExpressionForSearch provides a mock function with given fields: rctx, expression
+func (_m *AccessControlServiceInterface) PluginCheckExpressionForSearch(rctx request.CTX, expression string) ([]model.CELExpressionError, *model.AppError) {
+	ret := _m.Called(rctx, expression)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginCheckExpressionForSearch")
+	}
+
+	var r0 []model.CELExpressionError
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string) ([]model.CELExpressionError, *model.AppError)); ok {
+		return rf(rctx, expression)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string) []model.CELExpressionError); ok {
+		r0 = rf(rctx, expression)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]model.CELExpressionError)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string) *model.AppError); ok {
+		r1 = rf(rctx, expression)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// PluginDeletePolicy provides a mock function with given fields: rctx, id
+func (_m *AccessControlServiceInterface) PluginDeletePolicy(rctx request.CTX, id string) *model.AppError {
+	ret := _m.Called(rctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginDeletePolicy")
+	}
+
+	var r0 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string) *model.AppError); ok {
+		r0 = rf(rctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AppError)
+		}
+	}
+
+	return r0
+}
+
+// PluginExpressionToVisualAST provides a mock function with given fields: rctx, expression
+func (_m *AccessControlServiceInterface) PluginExpressionToVisualAST(rctx request.CTX, expression string) (*model.VisualExpression, *model.AppError) {
+	ret := _m.Called(rctx, expression)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginExpressionToVisualAST")
+	}
+
+	var r0 *model.VisualExpression
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string) (*model.VisualExpression, *model.AppError)); ok {
+		return rf(rctx, expression)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string) *model.VisualExpression); ok {
+		r0 = rf(rctx, expression)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.VisualExpression)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string) *model.AppError); ok {
+		r1 = rf(rctx, expression)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// PluginGetPolicy provides a mock function with given fields: rctx, id
+func (_m *AccessControlServiceInterface) PluginGetPolicy(rctx request.CTX, id string) (*model.AccessControlPolicy, *model.AppError) {
+	ret := _m.Called(rctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginGetPolicy")
+	}
+
+	var r0 *model.AccessControlPolicy
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string) (*model.AccessControlPolicy, *model.AppError)); ok {
+		return rf(rctx, id)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string) *model.AccessControlPolicy); ok {
+		r0 = rf(rctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AccessControlPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string) *model.AppError); ok {
+		r1 = rf(rctx, id)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// PluginQueryUsersForExpression provides a mock function with given fields: rctx, expression, opts
+func (_m *AccessControlServiceInterface) PluginQueryUsersForExpression(rctx request.CTX, expression string, opts model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError) {
+	ret := _m.Called(rctx, expression, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginQueryUsersForExpression")
+	}
+
+	var r0 []*model.User
+	var r1 int64
+	var r2 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError)); ok {
+		return rf(rctx, expression, opts)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) []*model.User); ok {
+		r0 = rf(rctx, expression, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.User)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, model.SubjectSearchOptions) int64); ok {
+		r1 = rf(rctx, expression, opts)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+
+	if rf, ok := ret.Get(2).(func(request.CTX, string, model.SubjectSearchOptions) *model.AppError); ok {
+		r2 = rf(rctx, expression, opts)
+	} else {
+		if ret.Get(2) != nil {
+			r2 = ret.Get(2).(*model.AppError)
+		}
+	}
+
+	return r0, r1, r2
+}
+
+// PluginReady provides a mock function with given fields: rctx
+func (_m *AccessControlServiceInterface) PluginReady(rctx request.CTX) bool {
+	ret := _m.Called(rctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginReady")
+	}
+
+	var r0 bool
+	if rf, ok := ret.Get(0).(func(request.CTX) bool); ok {
+		r0 = rf(rctx)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	return r0
+}
+
+// PluginSavePolicy provides a mock function with given fields: rctx, policy, userIDRulesOnly
+func (_m *AccessControlServiceInterface) PluginSavePolicy(rctx request.CTX, policy *model.AccessControlPolicy, userIDRulesOnly bool) (*model.AccessControlPolicy, *model.AppError) {
+	ret := _m.Called(rctx, policy, userIDRulesOnly)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PluginSavePolicy")
+	}
+
+	var r0 *model.AccessControlPolicy
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy, bool) (*model.AccessControlPolicy, *model.AppError)); ok {
+		return rf(rctx, policy, userIDRulesOnly)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.AccessControlPolicy, bool) *model.AccessControlPolicy); ok {
+		r0 = rf(rctx, policy, userIDRulesOnly)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AccessControlPolicy)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.AccessControlPolicy, bool) *model.AppError); ok {
+		r1 = rf(rctx, policy, userIDRulesOnly)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
 }
 
 // QueryUsersForExpression provides a mock function with given fields: rctx, expression, opts

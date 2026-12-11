@@ -36,7 +36,8 @@ func TestPluginAccessControlGobSafety(t *testing.T) {
 	actingUserID := th.BasicUser.Id
 
 	t.Run("fields autocomplete response including native attribute fields", func(t *testing.T) {
-		th.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
+		pluginReadyMock(t, th).On("GetPluginAccessControlCapabilities", mock.Anything).
+			Return(&model.PluginAccessControlCapabilities{PoliciesAvailable: true, ConditionsAvailable: true})
 
 		fields, appErr := th.App.GetPluginAccessControlFieldsAutocomplete(th.Context, testAgentsPluginID, actingUserID, "", 100)
 		require.Nil(t, appErr)
@@ -92,7 +93,8 @@ func TestPluginAccessControlGobSafety(t *testing.T) {
 	t.Run("query users empty result is non-nil at producer and gob-safe", func(t *testing.T) {
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().ch.AccessControl = mockACS
-		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
+		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
+		mockACS.On("PluginQueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 			Return(([]*model.User)(nil), int64(0), nil).Once()
 
 		resp, appErr := th.App.QueryUsersForPluginAccessControlExpression(
