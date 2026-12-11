@@ -90,6 +90,15 @@ class ExtractTest(unittest.TestCase):
         lines.append(_event("pass", "TestA"))
         self.assertEqual(ff.extract(lines)[0]["output"], "real failure\n")
 
+    def test_pass_before_failure_is_not_a_pass_on_retry(self):
+        lines = [
+            _event("pass", "TestP/A"),
+            _event("output", "TestP/A", "failed on retry\n"),
+            _event("fail", "TestP/A"),
+            _event("fail", "TestP/A"),
+        ]
+        self.assertEqual(ff.extract(lines), [])
+
     def test_only_deepest_nested_subtest_is_reported(self):
         lines = []
         for action in ("fail", "pass"):

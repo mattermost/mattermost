@@ -44,7 +44,7 @@ def extract(lines):
             first_fail.setdefault(key, output[-MAX_OUTPUT_CHARS:])
         elif action in ("pass", "skip"):
             running.pop(key, None)
-            if action == "pass":
+            if action == "pass" and key in first_fail:
                 passed.add(key)
 
     flaky = [key for key in first_fail if key in passed]
