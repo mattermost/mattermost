@@ -155,9 +155,10 @@ type FeatureFlags struct {
 	PropertyFieldBounds bool
 
 	// PluginAccessControlAllTiers enables the plugin policy engine on all
-	// Enterprise Edition binaries (licensed or unlicensed). Structural rules
-	// (user.id) work without an Enterprise Advanced license;
-	// attribute conditions (user.attributes.*) still require EA + ABAC.
+	// Enterprise Edition binaries (licensed or unlicensed). User-ID rules
+	// (true, false, user.id == / in, !, &&, ||) work without an Enterprise
+	// Advanced license; every other rule still requires EA + ABAC. Turning it
+	// off sends every plugin policy call back through the full ABAC service.
 	PluginAccessControlAllTiers bool
 
 	TeamMembershipAccessControl bool

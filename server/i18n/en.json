@@ -6908,6 +6908,11 @@
     "description": "API error (400) returned to a plugin when a batch access control evaluation asks for decisions on more distinct resource IDs than the server allows in one call. {{.Max}} is the maximum number of resource IDs."
   },
   {
+    "id": "app.access_control.plugin.conditions_unavailable.app_error",
+    "translation": "This access rule needs Enterprise Advanced with attribute-based access control enabled. Without it, plugin access rules can only allow or deny specific users.",
+    "description": "API error (403) returned to a plugin when it saves, tests or evaluates a plugin access policy rule that does more than match specific user IDs (for example, one that checks user attributes) on a server without an Enterprise Advanced license and attribute-based access control enabled."
+  },
+  {
     "id": "app.access_control.plugin.engine_unavailable.app_error",
     "translation": "The plugin access control engine is not available.",
     "description": "API error (501) returned to a plugin when the enterprise plugin policy engine is not initialized. This can happen when the enterprise binary is absent or the engine failed to initialize."

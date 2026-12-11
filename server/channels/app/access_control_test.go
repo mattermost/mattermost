@@ -2622,20 +2622,40 @@ func TestGetPluginAccessControlCapabilities(t *testing.T) {
 		assert.False(t, caps.ConditionsAvailable)
 	})
 
-	t.Run("delegates to service when available", func(t *testing.T) {
+	t.Run("delegates to service when all tiers is on", func(t *testing.T) {
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().ch.AccessControl = mockACS
 		expected := &model.PluginAccessControlCapabilities{
 			PoliciesAvailable:   true,
 			ConditionsAvailable: false,
 		}
-		mockACS.On("GetPluginAccessControlCapabilities").Return(expected)
+		mockACS.On("GetPluginAccessControlCapabilities", mock.Anything).Return(expected)
 
 		caps := th.App.GetPluginAccessControlCapabilities(th.Context)
 		require.NotNil(t, caps)
 		assert.True(t, caps.PoliciesAvailable)
 		assert.False(t, caps.ConditionsAvailable)
 		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("follows the full ABAC service when all tiers is off", func(t *testing.T) {
+		thOff := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = false
+		})
+		thOff.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
+
+		thOff.App.Srv().SetLicense(nil)
+		caps := thOff.App.GetPluginAccessControlCapabilities(thOff.Context)
+		assert.False(t, caps.PoliciesAvailable, "an unlicensed server has no plugin policies with the flag off")
+		assert.False(t, caps.ConditionsAvailable)
+
+		require.True(t, thOff.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+		thOff.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+		caps = thOff.App.GetPluginAccessControlCapabilities(thOff.Context)
+		assert.True(t, caps.PoliciesAvailable)
+		assert.True(t, caps.ConditionsAvailable)
 	})
 }
 

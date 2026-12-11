@@ -115,13 +115,21 @@ func breakSubjectBuild(t *testing.T, th *TestHelper) {
 	t.Cleanup(func() { th.App.Srv().propertyService = originalPS })
 }
 
-// policyStoreSpy wraps the real store so a test can fail GetTypesByIDs and
-// detect any use of the replica-backed SearchPolicies.
+// policyStoreSpy wraps the real store so a test can fail Get or GetTypesByIDs
+// and detect any use of the replica-backed SearchPolicies.
 type policyStoreSpy struct {
 	store.AccessControlPolicyStore
+	getErr         error
 	typesErr       error
 	searchCalls    int
 	getTypesCalled int
+}
+
+func (p *policyStoreSpy) Get(rctx request.CTX, id string) (*model.AccessControlPolicy, error) {
+	if p.getErr != nil {
+		return nil, p.getErr
+	}
+	return p.AccessControlPolicyStore.Get(rctx, id)
 }
 
 func (p *policyStoreSpy) GetTypesByIDs(rctx request.CTX, ids []string) (map[string]string, error) {
@@ -700,8 +708,6 @@ func TestSavePluginAccessControlPolicy(t *testing.T) {
 	}).InitBasic(t)
 	actingUserID := th.BasicUser.Id
 
-	notFoundErr := model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)
-
 	t.Run("service nil returns 501", func(t *testing.T) {
 		th.App.Srv().ch.AccessControl = nil
 		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, validPluginPolicy(model.NewId()))
@@ -768,7 +774,6 @@ func TestSavePluginAccessControlPolicy(t *testing.T) {
 		p.Active = false
 		expression := p.Rules[0].Expression
 
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).Return(nil, notFoundErr).Once()
 		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 			Return([]*model.User{{Id: actingUserID}}, int64(1), nil).Once()
 		mockACS.On("PluginSavePolicy", mock.MatchedBy(func(c request.CTX) bool {
@@ -795,7 +800,9 @@ func TestSavePluginAccessControlPolicy(t *testing.T) {
 
 		p := validPluginPolicy(model.NewId())
 		existing := validPluginPolicy(p.ID)
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).Return(existing, nil).Once()
+		existing.Active = true
+		existing.Revision = 1
+		savePluginPolicyRow(t, th, existing)
 		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 			Return([]*model.User{{Id: actingUserID}}, int64(1), nil).Once()
 		mockACS.On("PluginSavePolicy", mock.Anything, mock.Anything).Return(p, nil).Once()
@@ -811,8 +818,7 @@ func TestSavePluginAccessControlPolicy(t *testing.T) {
 		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
 
 		p := validPluginPolicy(model.NewId())
-		channelPolicy := &model.AccessControlPolicy{ID: p.ID, Type: model.AccessControlPolicyTypeChannel}
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).Return(channelPolicy, nil).Once()
+		savePluginPolicyRow(t, th, validForeignTypePolicy(p.ID))
 
 		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
 		require.NotNil(t, appErr)
@@ -827,7 +833,6 @@ func TestSavePluginAccessControlPolicy(t *testing.T) {
 
 		p := validPluginPolicy(model.NewId())
 		p.Imports = []string{model.NewId()}
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).Return(nil, notFoundErr).Once()
 
 		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
 		require.NotNil(t, appErr)
@@ -843,7 +848,6 @@ func TestSavePluginAccessControlPolicy(t *testing.T) {
 
 		p := validPluginPolicy(model.NewId())
 		p.Rules[0].Actions = []string{"*"}
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).Return(nil, notFoundErr).Once()
 
 		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
 		require.NotNil(t, appErr)
@@ -857,8 +861,7 @@ func TestSavePluginAccessControlPolicy(t *testing.T) {
 		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
 
 		p := validPluginPolicy(model.NewId())
-		infraErr := model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusInternalServerError)
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).Return(nil, infraErr).Once()
+		spyOnPolicyStore(t, th).getErr = errors.New("simulated store failure")
 
 		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
 		require.NotNil(t, appErr)
@@ -1395,6 +1398,8 @@ func TestPluginAccessControlCELProxies(t *testing.T) {
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().ch.AccessControl = mockACS
 		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
+		mockACS.On("GetPluginAccessControlCapabilities", mock.Anything).
+			Return(&model.PluginAccessControlCapabilities{PoliciesAvailable: true, ConditionsAvailable: true})
 
 		_, appErr := th.App.GetPluginAccessControlFieldsAutocomplete(th.Context, testAgentsPluginID, model.NewId(), "", 10)
 		require.NotNil(t, appErr)
@@ -1569,8 +1574,7 @@ func TestPluginAccessControlAudit(t *testing.T) {
 		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
 
 		p := validPluginPolicy(model.NewId())
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).
-			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "db down", http.StatusInternalServerError)).Once()
+		spyOnPolicyStore(t, th).getErr = errors.New("db down")
 
 		rec := assertNextRecord(t, model.AuditEventSavePluginAccessControlPolicy, model.AuditStatusFail, func() {
 			_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
@@ -1586,9 +1590,7 @@ func TestPluginAccessControlAudit(t *testing.T) {
 		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
 
 		p := validPluginPolicy(model.NewId())
-		stored := validPluginPolicy(p.ID)
-		stored.Type = model.AccessControlPolicyTypeChannel
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).Return(stored, nil).Once()
+		savePluginPolicyRow(t, th, validForeignTypePolicy(p.ID))
 
 		rec := assertNextRecord(t, model.AuditEventSavePluginAccessControlPolicy, model.AuditStatusFail, func() {
 			_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
@@ -1604,8 +1606,6 @@ func TestPluginAccessControlAudit(t *testing.T) {
 		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
 
 		p := validPluginPolicy(model.NewId())
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).
-			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Once()
 		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 			Return([]*model.User{{Id: actingUserID}}, int64(1), nil).Once()
 		mockACS.On("PluginSavePolicy", mock.Anything, mock.Anything).Return(p, nil).Once()
@@ -1624,8 +1624,6 @@ func TestPluginAccessControlAudit(t *testing.T) {
 		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
 
 		p := validPluginPolicy(model.NewId())
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).
-			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Once()
 		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 			Return([]*model.User{}, int64(0), nil).Once()
 
@@ -1758,19 +1756,17 @@ func TestPluginAPIAccessControlCallsNameThePlugin(t *testing.T) {
 
 		p := validPluginPolicy(model.NewId())
 		p.Type = resourceType
-		// The existence probe reads the policy through the service; a stored
-		// policy of another type ends the save there.
-		existing := validPluginPolicy(p.ID)
-		existing.Type = "other-plugin:agent"
+		p.Rules[0].Expression = "true"
 
 		var got request.CTX
-		mockACS.On("PluginGetPolicy", mock.Anything, p.ID).Run(func(args mock.Arguments) {
+		mockACS.On("GetPluginAccessControlCapabilities", mock.Anything).
+			Return(&model.PluginAccessControlCapabilities{PoliciesAvailable: true})
+		mockACS.On("PluginSavePolicy", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
 			got = args.Get(0).(request.CTX)
-		}).Return(existing, nil).Once()
+		}).Return(p, nil).Once()
 
-		_, appErr := api.SaveAccessControlPolicy(th.BasicUser.Id, p)
-		require.NotNil(t, appErr)
-		assert.Equal(t, "app.access_control.plugin.type_conflict.app_error", appErr.Id)
+		_, appErr := api.SaveAccessControlPolicy(th.SystemAdminUser.Id, p)
+		require.Nil(t, appErr)
 		mockACS.AssertExpectations(t)
 		requireNamesPlugin(t, got)
 	})
@@ -1875,29 +1871,241 @@ func TestPluginAccessControlAvailable(t *testing.T) {
 	})
 }
 
+// TestPluginAccessControlAllTiersRouting checks that every plugin policy
+// operation uses the all-tiers engine only while PluginAccessControlAllTiers is
+// on, and the full ABAC service, exactly as before the flag existed, while it
+// is off. Each mock registers only the methods its path may call, so a call to
+// the other backend panics.
 func TestPluginAccessControlAllTiersRouting(t *testing.T) {
-	th := Setup(t).InitBasic(t)
+	// Feature flags are read-only once the test server starts, so each flag
+	// value gets its own server.
+	helpers := map[bool]*TestHelper{
+		true: SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = true
+		}).InitBasic(t),
+		false: SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = false
+		}).InitBasic(t),
+	}
+	for _, th := range helpers {
+		originalACS := th.App.Srv().ch.AccessControl
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+		enablePluginAccessControl(t, th)
+	}
+
+	notFound := model.NewAppError("test", "test.not_found", nil, "", http.StatusNotFound)
+
+	operations := []struct {
+		name    string
+		allOn   func(m *mocks.AccessControlServiceInterface)
+		allOff  func(m *mocks.AccessControlServiceInterface)
+		planted bool
+		run     func(t *testing.T, th *TestHelper, id string)
+	}{
+		{
+			name: "evaluate",
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("PluginAccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{Decision: true}, nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{Decision: true}, nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, id string) {
+				decision, appErr := th.App.EvaluatePluginAccessRequest(th.Context, testAgentsPluginID, th.BasicUser.Id, testAgentResourceType, id, testAgentAction)
+				require.Nil(t, appErr)
+				assert.True(t, decision.Decision)
+			},
+		},
+		{
+			name: "evaluate batch",
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("PluginAccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{Decision: true}, nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{Decision: true}, nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, id string) {
+				decisions, err := th.App.EvaluatePluginAccessRequestBatch(th.Context, testAgentsPluginID, th.BasicUser.Id, testAgentResourceType, testAgentAction, []string{id})
+				require.NoError(t, err)
+				assert.True(t, decisions[id].Decision)
+			},
+		},
+		{
+			name: "save",
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("GetPluginAccessControlCapabilities", mock.Anything).Return(&model.PluginAccessControlCapabilities{PoliciesAvailable: true})
+				m.On("PluginSavePolicy", mock.Anything, mock.Anything).Return(&model.AccessControlPolicy{}, nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("GetPolicy", mock.Anything, mock.Anything).Return(nil, notFound).Once()
+				m.On("SavePolicy", mock.Anything, mock.Anything).Return(&model.AccessControlPolicy{}, nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, id string) {
+				policy := validPluginPolicy(id)
+				policy.Rules[0].Expression = "true"
+				_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, policy)
+				require.Nil(t, appErr)
+			},
+		},
+		{
+			name:    "get",
+			planted: true,
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("PluginGetPolicy", mock.Anything, mock.Anything).Return(&model.AccessControlPolicy{Type: testAgentResourceType}, nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("GetPolicy", mock.Anything, mock.Anything).Return(&model.AccessControlPolicy{Type: testAgentResourceType}, nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, id string) {
+				_, appErr := th.App.GetPluginAccessControlPolicy(th.Context, testAgentsPluginID, id)
+				require.Nil(t, appErr)
+			},
+		},
+		{
+			name:    "delete",
+			planted: true,
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("PluginDeletePolicy", mock.Anything, mock.Anything).Return(nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("DeletePolicy", mock.Anything, mock.Anything).Return(nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, id string) {
+				require.Nil(t, th.App.DeletePluginAccessControlPolicy(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, testAgentResourceType, id))
+			},
+		},
+		{
+			name: "check expression",
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("PluginCheckExpression", mock.Anything, "true").Return([]model.CELExpressionError{}, nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("CheckExpression", mock.Anything, "true").Return([]model.CELExpressionError{}, nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, _ string) {
+				_, appErr := th.App.CheckPluginAccessControlExpression(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, testAgentResourceType, "true")
+				require.Nil(t, appErr)
+			},
+		},
+		{
+			name: "check expression for search",
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("PluginCheckExpressionForSearch", mock.Anything, "true").Return([]model.CELExpressionError{}, nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("CheckMembershipExpression", mock.Anything, "true").Return([]model.CELExpressionError{}, nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, _ string) {
+				_, err := th.App.CheckPluginAccessControlExpressionForSearch(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, testAgentResourceType, "true")
+				require.NoError(t, err)
+			},
+		},
+		{
+			name: "query users",
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("PluginQueryUsersForExpression", mock.Anything, "true", mock.Anything).Return([]*model.User{}, int64(0), nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("QueryUsersForExpression", mock.Anything, "true", mock.Anything).Return([]*model.User{}, int64(0), nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, _ string) {
+				_, appErr := th.App.QueryUsersForPluginAccessControlExpression(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, testAgentResourceType, "true", "", "", 10)
+				require.Nil(t, appErr)
+			},
+		},
+		{
+			name: "visual AST",
+			allOn: func(m *mocks.AccessControlServiceInterface) {
+				m.On("PluginExpressionToVisualAST", mock.Anything, "true").Return(&model.VisualExpression{}, nil).Once()
+			},
+			allOff: func(m *mocks.AccessControlServiceInterface) {
+				m.On("ExpressionToVisualAST", mock.Anything, "true").Return(&model.VisualExpression{}, nil).Once()
+			},
+			run: func(t *testing.T, th *TestHelper, _ string) {
+				_, appErr := th.App.GetPluginAccessControlVisualAST(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, testAgentResourceType, "true")
+				require.Nil(t, appErr)
+			},
+		},
+	}
+
+	for _, allTiers := range []bool{true, false} {
+		th := helpers[allTiers]
+		for _, op := range operations {
+			t.Run(op.name+map[bool]string{true: " with all tiers on", false: " with all tiers off"}[allTiers], func(t *testing.T) {
+				mockACS := &mocks.AccessControlServiceInterface{}
+				if allTiers {
+					mockACS.On("PluginReady", mock.Anything).Return(true)
+					op.allOn(mockACS)
+				} else {
+					op.allOff(mockACS)
+				}
+				th.App.Srv().ch.AccessControl = mockACS
+
+				id := model.NewId()
+				if op.planted {
+					policy := validPluginPolicy(id)
+					policy.Active = true
+					policy.Revision = 1
+					savePluginPolicyRow(t, th, policy)
+				}
+
+				op.run(t, th, id)
+				mockACS.AssertExpectations(t)
+			})
+		}
+	}
+}
+
+func TestPluginAccessControlAllTiersConditionsGate(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PluginAccessControlAllTiers = true
+		cfg.FeatureFlags.AttributeValueMasking = true
+	}).InitBasic(t)
 	originalACS := th.App.Srv().ch.AccessControl
 	t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
 
-	t.Run("evaluate routes through PluginAccessEvaluation when flag is on", func(t *testing.T) {
-		mockACS := &mocks.AccessControlServiceInterface{}
-		th.App.Srv().ch.AccessControl = mockACS
-		mockACS.On("PluginReady", mock.Anything).Return(true).Maybe()
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.FeatureFlags.PluginAccessControlAllTiers = true
-		})
-		mockACS.On("PluginReady", mock.Anything).Return(true)
-		mockACS.On("PluginAccessEvaluation", mock.Anything, mock.Anything).
-			Return(model.AccessDecision{Decision: true}, nil).Once()
+	noConditions := &model.PluginAccessControlCapabilities{PoliciesAvailable: true}
+	withConditions := &model.PluginAccessControlCapabilities{PoliciesAvailable: true, ConditionsAvailable: true}
 
-		decision, appErr := th.App.EvaluatePluginAccessRequest(
-			th.Context, testAgentsPluginID, th.BasicUser.Id,
-			testAgentResourceType, model.NewId(), testAgentAction,
-		)
+	t.Run("fields autocomplete is refused without conditions", func(t *testing.T) {
+		mockACS := pluginReadyMock(t, th)
+		mockACS.On("GetPluginAccessControlCapabilities", mock.Anything).Return(noConditions)
+
+		fields, appErr := th.App.GetPluginAccessControlFieldsAutocomplete(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, "", 10)
+		require.Nil(t, fields)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.access_control.plugin.conditions_unavailable.app_error", appErr.Id)
+	})
+
+	t.Run("fields autocomplete is served with conditions", func(t *testing.T) {
+		mockACS := pluginReadyMock(t, th)
+		mockACS.On("GetPluginAccessControlCapabilities", mock.Anything).Return(withConditions)
+
+		_, appErr := th.App.GetPluginAccessControlFieldsAutocomplete(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, "", 10)
 		require.Nil(t, appErr)
-		require.NotNil(t, decision)
-		assert.True(t, decision.Decision)
+	})
+
+	t.Run("save skips value masking without conditions", func(t *testing.T) {
+		mockACS := pluginReadyMock(t, th)
+		mockACS.On("GetPluginAccessControlCapabilities", mock.Anything).Return(noConditions)
+		mockACS.On("PluginSavePolicy", mock.Anything, mock.Anything).Return(&model.AccessControlPolicy{}, nil).Once()
+
+		policy := validPluginPolicy(model.NewId())
+		policy.Rules[0].Expression = `user.id == "` + th.BasicUser.Id + `"`
+		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, policy)
+		require.Nil(t, appErr)
+		mockACS.AssertNotCalled(t, "ValidateExpressionValuesForCaller", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("save validates values with conditions", func(t *testing.T) {
+		mockACS := pluginReadyMock(t, th)
+		mockACS.On("GetPluginAccessControlCapabilities", mock.Anything).Return(withConditions)
+		valueErr := model.NewAppError("ValidateExpressionValuesForCaller", "app.pap.save_policy.forbidden", nil, "", http.StatusForbidden)
+		mockACS.On("ValidateExpressionValuesForCaller", mock.Anything, mock.Anything, mock.Anything).Return(valueErr).Once()
+
+		_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, th.SystemAdminUser.Id, validPluginPolicy(model.NewId()))
+		require.Equal(t, valueErr, appErr)
 		mockACS.AssertExpectations(t)
 	})
 }

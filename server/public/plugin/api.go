@@ -2019,9 +2019,9 @@ type API interface {
 	GetAccessControlVisualAST(actingUserID, resourceType, expression string) (*model.VisualExpression, *model.AppError)
 
 	// GetAccessControlCapabilities reports which plugin policy engine
-	// capabilities are available on this server: whether structural policies
-	// (user.id) can be evaluated, and whether attribute
-	// conditions (user.attributes.*) are available.
+	// capabilities are available on this server: whether plugin policies can
+	// be saved and evaluated, and whether rules may go beyond user-ID rules
+	// (true, false, user.id == / in, !, &&, ||), for example user.attributes.*.
 	//
 	// @tag AccessControl
 	// Minimum server version: 12.4

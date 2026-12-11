@@ -10,11 +10,12 @@ import (
 
 // PluginAccessControlEngineInterface is the enterprise plugin policy engine
 // surface. Enterprise Edition binaries implement it on the same Service that
-// implements AccessControlServiceInterface. The plugin access control layer
-// uses it when the enterprise binary is present, regardless of license or
-// ABAC configuration — structural rules (user.id, true/false, boolean
-// ops) work on all tiers; attribute conditions (user.attributes.*)
-// require Enterprise Advanced + ABAC and fail closed otherwise.
+// implements AccessControlServiceInterface. It serves only plugin policy types.
+//
+// Without Enterprise Advanced and ABAC enabled, plugin policies are limited to
+// user-ID rules: true, false, user.id == "<id>", user.id in ["<id>", ...], and
+// the !, && and || operators. Every method rejects anything else in that case,
+// including stored rules saved while the server had Enterprise Advanced.
 type PluginAccessControlEngineInterface interface {
 	// PluginReady reports whether the plugin policy engine can serve
 	// requests. Returns true when the CEL env and policy cache are
@@ -22,20 +23,22 @@ type PluginAccessControlEngineInterface interface {
 	// Enterprise Advanced license or ABAC configuration.
 	PluginReady(rctx request.CTX) bool
 
-	// PluginAccessEvaluation evaluates a plugin-owned resource policy.
-	// Structural rules always evaluate; attribute conditions fail closed
-	// when the EA license or ABAC configuration is not available.
+	// PluginAccessEvaluation evaluates a plugin-owned resource policy. It
+	// returns an error, which callers must treat as a deny, when the rule that
+	// would decide the request is not a user-ID rule and conditions are
+	// unavailable.
 	PluginAccessEvaluation(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, error)
 
-	// PluginSavePolicy saves a plugin-owned policy. Structural rules are
-	// always accepted; rules containing attribute conditions are accepted
-	// only when conditions are available, and fail closed otherwise.
+	// PluginSavePolicy validates and saves a plugin-owned policy. Rules that
+	// are not user-ID rules are rejected when conditions are unavailable.
 	PluginSavePolicy(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError)
 
-	// PluginGetPolicy returns the plugin policy stored under id.
+	// PluginGetPolicy returns the plugin policy stored under id. Any other
+	// policy type reads as not found.
 	PluginGetPolicy(rctx request.CTX, id string) (*model.AccessControlPolicy, *model.AppError)
 
-	// PluginDeletePolicy deletes a plugin policy by id.
+	// PluginDeletePolicy deletes the plugin policy stored under id. Any other
+	// policy type reads as not found and is left in place.
 	PluginDeletePolicy(rctx request.CTX, id string) *model.AppError
 
 	// PluginCheckExpression compiles and lints a CEL expression for a
@@ -55,5 +58,5 @@ type PluginAccessControlEngineInterface interface {
 
 	// GetPluginAccessControlCapabilities reports which capabilities the
 	// plugin policy engine offers on this server.
-	GetPluginAccessControlCapabilities() *model.PluginAccessControlCapabilities
+	GetPluginAccessControlCapabilities(rctx request.CTX) *model.PluginAccessControlCapabilities
 }

@@ -223,17 +223,17 @@ func (_m *AccessControlServiceInterface) GetChannelMembersToRemove(rctx request.
 	return r0, r1
 }
 
-// GetPluginAccessControlCapabilities provides a mock function with no fields
-func (_m *AccessControlServiceInterface) GetPluginAccessControlCapabilities() *model.PluginAccessControlCapabilities {
-	ret := _m.Called()
+// GetPluginAccessControlCapabilities provides a mock function with given fields: rctx
+func (_m *AccessControlServiceInterface) GetPluginAccessControlCapabilities(rctx request.CTX) *model.PluginAccessControlCapabilities {
+	ret := _m.Called(rctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetPluginAccessControlCapabilities")
 	}
 
 	var r0 *model.PluginAccessControlCapabilities
-	if rf, ok := ret.Get(0).(func() *model.PluginAccessControlCapabilities); ok {
-		r0 = rf()
+	if rf, ok := ret.Get(0).(func(request.CTX) *model.PluginAccessControlCapabilities); ok {
+		r0 = rf(rctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*model.PluginAccessControlCapabilities)
