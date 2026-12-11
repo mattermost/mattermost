@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -2382,36 +2383,87 @@ func TestMigrateRemoveUnenforcedChangePolicy_Paged(t *testing.T) {
 	}
 }
 
-// conflictStore refuses every Update with a conflict, as if the field changed
-// between the read and the write.
-type conflictStore struct {
-	store.PropertyFieldStore
+func TestMigrateRemoveUnenforcedChangePolicy_WriteFailures(t *testing.T) {
+	tests := []struct {
+		name          string
+		updateErr     error
+		wantRetryable int
+	}{
+		{name: "a conflict is retried", updateErr: store.NewErrConflict("PropertyField", errors.New("changed"), ""), wantRetryable: 1},
+		{name: "a store error is retried", updateErr: errors.New("db down"), wantRetryable: 1},
+		{name: "a validation error is not retried", updateErr: model.NewAppError("Update", "model.property_field.is_valid.app_error", nil, "", http.StatusBadRequest), wantRetryable: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			th := Setup(t)
+			group := th.RegisterPropertyGroup(t, model.PropertyGroupVersionV2)
+			field := th.CreatePropertyFieldDirect(t, &model.PropertyField{
+				GroupID: group.ID, Name: "f" + model.NewId()[:8], Type: model.PropertyFieldTypeText,
+				ObjectType: model.PropertyFieldObjectTypeChannel, TargetType: string(model.PropertyFieldTargetLevelSystem),
+				Attrs: model.StringInterface{model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever},
+			})
+			realStore := th.service.fieldStore
+			th.service.fieldStore = &outcomeStore{
+				PropertyFieldStore: realStore,
+				outcomes:           map[string]error{field.ID: tt.updateErr},
+				gotRead:            map[string]int64{},
+			}
+			t.Cleanup(func() { th.service.fieldStore = realStore })
+
+			removed, retryable, err := th.service.MigrateRemoveUnenforcedChangePolicy(th.Context)
+			require.NoError(t, err)
+			assert.Equal(t, 0, removed)
+			assert.Equal(t, tt.wantRetryable, retryable)
+
+			got, getErr := th.dbStore.PropertyField().Get(th.Context, field.GroupID, field.ID)
+			require.NoError(t, getErr)
+			assert.Equal(t, model.PropertyFieldChangePolicyNever, got.Attrs[model.PropertyFieldAttrChangePolicy])
+		})
+	}
 }
 
-func (s *conflictStore) Update(string, []*model.PropertyField, map[string]int64) ([]*model.PropertyField, error) {
-	return nil, store.NewErrConflict("PropertyField", errors.New("changed"), "")
+// groupLookupErrStore fails every GetByID with err. Groups registered through
+// the service are cached and never reach it.
+type groupLookupErrStore struct {
+	store.PropertyGroupStore
+	err error
 }
 
-func TestMigrateRemoveUnenforcedChangePolicy_ConflictIsRetryable(t *testing.T) {
-	th := Setup(t)
-	group := th.RegisterPropertyGroup(t, model.PropertyGroupVersionV2)
-	field := th.CreatePropertyFieldDirect(t, &model.PropertyField{
-		GroupID: group.ID, Name: "f" + model.NewId()[:8], Type: model.PropertyFieldTypeText,
-		ObjectType: model.PropertyFieldObjectTypeChannel, TargetType: string(model.PropertyFieldTargetLevelSystem),
-		Attrs: model.StringInterface{model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever},
-	})
-	realStore := th.service.fieldStore
-	th.service.fieldStore = &conflictStore{realStore}
-	t.Cleanup(func() { th.service.fieldStore = realStore })
+func (s *groupLookupErrStore) GetByID(string) (*model.PropertyGroup, error) {
+	return nil, s.err
+}
 
-	removed, retryable, err := th.service.MigrateRemoveUnenforcedChangePolicy(th.Context)
-	require.NoError(t, err)
-	assert.Equal(t, 0, removed)
-	assert.Equal(t, 1, retryable)
+func TestMigrateRemoveUnenforcedChangePolicy_GroupLookupFailures(t *testing.T) {
+	tests := []struct {
+		name          string
+		lookupErr     error
+		wantRetryable int
+	}{
+		{name: "a store error is retried", lookupErr: errors.New("db down"), wantRetryable: 1},
+		{name: "a missing group is not retried", lookupErr: store.NewErrNotFound("PropertyGroup", "missing"), wantRetryable: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			th := Setup(t)
+			field := th.CreatePropertyFieldDirect(t, &model.PropertyField{
+				GroupID: model.NewId(), Name: "f" + model.NewId()[:8], Type: model.PropertyFieldTypeText,
+				ObjectType: model.PropertyFieldObjectTypeChannel, TargetType: string(model.PropertyFieldTargetLevelSystem),
+				Attrs: model.StringInterface{model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever},
+			})
+			realStore := th.service.groupStore
+			th.service.groupStore = &groupLookupErrStore{PropertyGroupStore: realStore, err: tt.lookupErr}
+			t.Cleanup(func() { th.service.groupStore = realStore })
 
-	got, getErr := th.dbStore.PropertyField().Get(th.Context, field.GroupID, field.ID)
-	require.NoError(t, getErr)
-	assert.Equal(t, model.PropertyFieldChangePolicyNever, got.Attrs[model.PropertyFieldAttrChangePolicy])
+			removed, retryable, err := th.service.MigrateRemoveUnenforcedChangePolicy(th.Context)
+			require.NoError(t, err)
+			assert.Equal(t, 0, removed)
+			assert.Equal(t, tt.wantRetryable, retryable)
+
+			got, getErr := th.dbStore.PropertyField().Get(th.Context, field.GroupID, field.ID)
+			require.NoError(t, getErr)
+			assert.Equal(t, model.PropertyFieldChangePolicyNever, got.Attrs[model.PropertyFieldAttrChangePolicy])
+		})
+	}
 }
 
 // outcomeStore fails a multi-field Update when failBatch is set, as a batch is

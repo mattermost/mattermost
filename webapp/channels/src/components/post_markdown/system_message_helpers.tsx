@@ -595,7 +595,8 @@ export function renderReminderSystemBotMessage(post: Post, currentTeam: Team): R
     );
 }
 
-// These messages are used by app.MoveThread on the server
+// The server's removed move-thread feature stored these ids in the TranslationID prop of the
+// system_wrangler posts it created. They render existing posts of that type.
 defineMessages({
     channelMultipleMessages: {
         id: 'app.post.move_thread_command.channel.multiple_messages',
@@ -642,7 +643,7 @@ export function renderWranglerSystemMessage(post: Post): ReactNode {
 }
 
 // System messages about a channel, named by its kind.
-/* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
+
 const messages = {
     joined: {
         channel: defineMessage({id: 'api.channel.join_channel.post_and_forget', defaultMessage: '{username} joined the channel.'}),
@@ -729,4 +730,4 @@ const messages = {
         board: defineMessage({id: 'shared_channel.system_message.no_longer_shared.board', defaultMessage: 'This board is no longer shared with {workspaceName}.'}),
     },
 } satisfies Record<string, KindMessages>;
-/* eslint-enable formatjs/enforce-placeholders */
+
