@@ -198,7 +198,7 @@ describe('AuthenticationPolicyEditor', () => {
         });
     });
 
-    test('built-in Default policy with empty allowed_provider_ids displays All enabled providers instead of unchecked checkboxes', () => {
+    test('built-in Default policy shows Everyone else and All enabled providers instead of editable rows or unchecked checkboxes', () => {
         const defaultPolicy: AuthenticationPolicy = {
             id: 'def',
             name: 'Default',
@@ -219,6 +219,15 @@ describe('AuthenticationPolicyEditor', () => {
                 onCancel={jest.fn()}
             />,
         ));
+
+        expect(screen.getByTestId('default-who-everyone-else')).toHaveTextContent('Everyone else');
+        expect(screen.getByText('Default is always last and applies to anyone not matched by a policy above.')).toBeInTheDocument();
+        expect(screen.queryByRole('combobox', {name: 'Attribute field'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Add attribute'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Switch to advanced mode'})).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Test with users'}));
+        expect(screen.getByLabelText('User IDs to test')).toBeInTheDocument();
 
         expect(screen.getByTestId('default-all-providers')).toHaveTextContent('All enabled providers');
         expect(screen.queryByLabelText('Username and password')).not.toBeInTheDocument();
