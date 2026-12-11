@@ -775,7 +775,7 @@ func TestWebSocketMFAEnforcement(t *testing.T) {
 
 		// Create user and set up MFA
 		user := &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: model.NewUsername(),
 			Password: model.NewTestPassword(),
 		}

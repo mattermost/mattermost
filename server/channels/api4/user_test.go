@@ -51,7 +51,7 @@ func TestCreateUser(t *testing.T) {
 
 	user := model.User{
 		Id:       model.NewId(),
-		Email:    th.GenerateTestEmail(),
+		Email:    model.NewTestEmail(),
 		Nickname: "Corey Hulen",
 		Password: model.NewTestPassword(),
 		Username: GenerateTestUsername(),
@@ -61,7 +61,7 @@ func TestCreateUser(t *testing.T) {
 	CheckBadRequestStatus(t, resp)
 
 	user = model.User{
-		Email:          th.GenerateTestEmail(),
+		Email:          model.NewTestEmail(),
 		Nickname:       "Corey Hulen",
 		Password:       model.NewTestPassword(),
 		Username:       GenerateTestUsername(),
@@ -102,7 +102,7 @@ func TestCreateUser(t *testing.T) {
 	CheckErrorID(t, err, "app.user.save.email_exists.app_error")
 	CheckBadRequestStatus(t, resp)
 
-	ruser.Email = th.GenerateTestEmail()
+	ruser.Email = model.NewTestEmail()
 	ruser.Username = user.Username
 	_, resp, err = th.Client.CreateUser(context.Background(), ruser)
 	CheckErrorID(t, err, "app.user.save.username_exists.app_error")
@@ -122,7 +122,7 @@ func TestCreateUser(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.EnableUserCreation = false })
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		user2 := &model.User{Email: th.GenerateTestEmail(), Password: model.NewTestPassword(), Username: GenerateTestUsername(), EmailVerified: true}
+		user2 := &model.User{Email: model.NewTestEmail(), Password: model.NewTestPassword(), Username: GenerateTestUsername(), EmailVerified: true}
 		ruser2, _, err2 := client.CreateUser(context.Background(), user2)
 		require.NoError(t, err2)
 		// Creating a user as sysadmin should verify the user with the EmailVerified flag.
@@ -134,7 +134,7 @@ func TestCreateUser(t *testing.T) {
 	})
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		email := th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		user2 := &model.User{Email: email, Password: model.NewTestPassword(), Username: GenerateTestUsername(), EmailVerified: true}
 		_, _, err = client.CreateUser(context.Background(), user2)
 		require.NoError(t, err)
@@ -150,7 +150,7 @@ func TestCreateUser(t *testing.T) {
 	}, "Should not be able to create two users with the same email but spaces in it")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		email := th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		newUser := &model.User{
 			Id:            model.NewId(),
 			RemoteId:      new(model.NewId()),
@@ -295,7 +295,7 @@ func TestCreateUserPasswordValidation(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			th.App.UpdateConfig(func(cfg *model.Config) { cfg.PasswordSettings = *tc.Settings })
-			ruser.Email = th.GenerateTestEmail()
+			ruser.Email = model.NewTestEmail()
 			ruser.Password = tc.Password
 			ruser.Username = GenerateTestUsername()
 			if _, resp, err := th.Client.CreateUser(context.Background(), &ruser); tc.ExpectedError == "" {
@@ -319,7 +319,7 @@ func TestCreateUserAudit(t *testing.T) {
 		cfg.ExperimentalAuditSettings.FileName = new(logFile.Name())
 	})
 
-	email := th.GenerateTestEmail()
+	email := model.NewTestEmail()
 	user := model.User{
 		Email:    email,
 		Password: model.NewTestPassword(),
@@ -586,7 +586,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
 	t.Run("CreateWithTokenHappyPath", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 		token := model.NewToken(
 			model.TokenTypeTeamInvitation,
 			model.MapToJSON(map[string]string{"teamId": th.BasicTeam.Id, "email": user.Email}),
@@ -612,7 +612,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	})
 
 	t.Run("token profile overrides tampered request fields", func(t *testing.T) {
-		email := th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		tokenUsername := GenerateTestUsername()
 		token := model.NewToken(
 			model.TokenTypeTeamInvitation,
@@ -642,7 +642,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	})
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 		token := model.NewToken(
 			model.TokenTypeTeamInvitation,
 			model.MapToJSON(map[string]string{"teamId": th.BasicTeam.Id, "email": user.Email}),
@@ -668,7 +668,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	}, "CreateWithTokenHappyPath")
 
 	t.Run("NoToken", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 		token := model.NewToken(
 			model.TokenTypeTeamInvitation,
 			model.MapToJSON(map[string]string{"teamId": th.BasicTeam.Id, "email": user.Email}),
@@ -685,7 +685,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	})
 
 	t.Run("TokenExpired", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 		timeNow := time.Now()
 		past49Hours := timeNow.Add(-49*time.Hour).UnixNano() / int64(time.Millisecond)
 		token := model.NewToken(
@@ -706,7 +706,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	})
 
 	t.Run("WrongToken", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		_, resp, err := th.Client.CreateUserWithToken(context.Background(), &user, "wrong")
 		require.Error(t, err)
@@ -720,7 +720,7 @@ func TestCreateUserWithToken(t *testing.T) {
 			th.App.UpdateConfig(func(cfg *model.Config) { cfg.TeamSettings.EnableUserCreation = enableUserCreation })
 		}()
 
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		token := model.NewToken(
 			model.TokenTypeTeamInvitation,
@@ -743,7 +743,7 @@ func TestCreateUserWithToken(t *testing.T) {
 		enableUserCreation := th.App.Config().TeamSettings.EnableUserCreation
 		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.TeamSettings.EnableUserCreation = enableUserCreation })
 
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		token := model.NewToken(
 			model.TokenTypeTeamInvitation,
@@ -764,7 +764,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	}, "EnableUserCreationDisable")
 
 	t.Run("EnableOpenServerDisable", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		token := model.NewToken(
 			model.TokenTypeTeamInvitation,
@@ -793,7 +793,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	})
 
 	t.Run("Validate inviter user has permissions on channels he is inviting", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
 		channelIdWithoutPermissions := th.BasicPrivateChannel2.Id
 		channelIds := th.BasicChannel.Id + " " + channelIdWithoutPermissions
 		token := model.NewToken(
@@ -832,7 +832,7 @@ func TestCreateUserWithToken(t *testing.T) {
 	})
 
 	t.Run("Validate inviterUser permissions on channels he is inviting, when inviting guests", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Guest User", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Guest User", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
 		channelIdWithoutPermissions := th.BasicPrivateChannel2.Id
 		channelIds := th.BasicChannel.Id + " " + channelIdWithoutPermissions
 		token := model.NewToken(
@@ -906,7 +906,7 @@ func TestCreateUserWebSocketEvent(t *testing.T) {
 		guestWSClient := th.CreateConnectedWebSocketClientWithClient(t, guestClient)
 		userWSClient := th.CreateConnectedWebSocketClient(t)
 
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		inviteId := th.BasicTeam.InviteId
 
@@ -944,7 +944,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
 	t.Run("CreateWithInviteIdHappyPath", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		inviteId := th.BasicTeam.InviteId
 
@@ -959,7 +959,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 		CheckUserSanitization(t, ruser)
 	})
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		inviteId := th.BasicTeam.InviteId
 
@@ -975,7 +975,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	}, "CreateWithInviteIdHappyPath")
 
 	t.Run("GroupConstrainedTeam", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		th.BasicTeam.GroupConstrained = new(true)
 		team, appErr := th.App.UpdateTeam(th.BasicTeam)
@@ -994,7 +994,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	})
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		th.BasicTeam.GroupConstrained = new(true)
 		team, appErr := th.App.UpdateTeam(th.BasicTeam)
@@ -1013,7 +1013,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	}, "GroupConstrainedTeam")
 
 	t.Run("WrongInviteId", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		inviteId := model.NewId()
 
@@ -1024,7 +1024,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	})
 
 	t.Run("NoInviteId", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		_, _, err := th.Client.CreateUserWithInviteId(context.Background(), &user, "")
 		require.Error(t, err)
@@ -1032,7 +1032,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	})
 
 	t.Run("ExpiredInviteId", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		inviteId := th.BasicTeam.InviteId
 
@@ -1046,7 +1046,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	})
 
 	t.Run("EnableUserCreationDisable", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		enableUserCreation := th.App.Config().TeamSettings.EnableUserCreation
 		defer func() {
@@ -1063,7 +1063,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 		CheckErrorID(t, err, "api.user.create_user.signup_email_disabled.app_error")
 	})
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		enableUserCreation := th.App.Config().TeamSettings.EnableUserCreation
 		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.TeamSettings.EnableUserCreation = enableUserCreation })
@@ -1078,7 +1078,7 @@ func TestCreateUserWithInviteId(t *testing.T) {
 	}, "EnableUserCreationDisable")
 
 	t.Run("EnableOpenServerDisable", func(t *testing.T) {
-		user := model.User{Email: th.GenerateTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Corey Hulen", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 		enableOpenServer := th.App.Config().TeamSettings.EnableOpenServer
 		defer func() {
@@ -1326,7 +1326,7 @@ func TestGetUserByUsername(t *testing.T) {
 
 	t.Run("remote user with colon in username", func(t *testing.T) {
 		remoteUser, err := th.App.Srv().Store().User().Save(th.Context, &model.User{
-			Email:    th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: "bob." + model.NewId()[:10] + ".xmpp-demo.internal:xmpp",
 			RemoteId: new(model.NewId()),
 		})
@@ -1458,7 +1458,7 @@ func TestGetUserByEmail(t *testing.T) {
 		})
 
 		t.Run("should return 404 when given a non-existent email", func(t *testing.T) {
-			_, resp, err := client.GetUserByEmail(context.Background(), th.GenerateTestEmail(), "")
+			_, resp, err := client.GetUserByEmail(context.Background(), model.NewTestEmail(), "")
 			require.Error(t, err)
 			CheckNotFoundStatus(t, resp)
 		})
@@ -1941,7 +1941,7 @@ func TestSearchUsers(t *testing.T) {
 	// Create LDAP user
 	authData := "some auth data"
 	ldapUser := &model.User{
-		Email:         th.GenerateTestEmail(),
+		Email:         model.NewTestEmail(),
 		Username:      GenerateTestUsername(),
 		EmailVerified: true,
 		AuthService:   model.UserAuthServiceLdap,
@@ -2372,14 +2372,14 @@ func TestGetUsersByIdsWithOptions(t *testing.T) {
 		th := Setup(t)
 
 		// Users before the timestamp shouldn't be returned
-		user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		require.Nil(t, appErr)
 
-		user2, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user2, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		require.Nil(t, appErr)
 
 		// Users not in the list of IDs shouldn't be returned
-		_, appErr = th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		_, appErr = th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		require.Nil(t, appErr)
 
 		users, _, err := th.Client.GetUsersByIdsWithOptions(context.Background(), []string{user1.Id, user2.Id}, &model.UserGetByIdsOptions{
@@ -2489,13 +2489,13 @@ func TestUpdateUser(t *testing.T) {
 	require.Equal(t, model.SystemUserRoleId, ruser.Roles, "Roles should not update")
 	require.NotEqual(t, 123, ruser.LastPasswordUpdate, "LastPasswordUpdate should not update")
 
-	ruser.Email = th.GenerateTestEmail()
+	ruser.Email = model.NewTestEmail()
 	_, resp, err := th.Client.UpdateUser(context.Background(), ruser)
 	require.Error(t, err)
 	CheckBadRequestStatus(t, resp)
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		ruser.Email = th.GenerateTestEmail()
+		ruser.Email = model.NewTestEmail()
 		_, _, err = client.UpdateUser(context.Background(), user)
 		require.NoError(t, err)
 	})
@@ -2524,7 +2524,7 @@ func TestUpdateUser(t *testing.T) {
 	th.App.AddSessionToCache(session)
 
 	ruser.Id = user.Id
-	ruser.Email = th.GenerateTestEmail()
+	ruser.Email = model.NewTestEmail()
 	_, resp, err = th.Client.UpdateUser(context.Background(), ruser)
 	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
@@ -2597,7 +2597,7 @@ func TestUpdateAdminUser(t *testing.T) {
 	user := th.CreateUser(t)
 	_, appErr := th.App.UpdateUserRoles(th.Context, user.Id, model.SystemUserRoleId+" "+model.SystemAdminRoleId, false)
 	require.Nil(t, appErr)
-	user.Email = th.GenerateTestEmail()
+	user.Email = model.NewTestEmail()
 
 	th.AddPermissionToRole(t, model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
 	_, appErr = th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserManagerRoleId+" "+model.SystemUserAccessTokenRoleId, false)
@@ -2692,7 +2692,7 @@ func TestPatchUser(t *testing.T) {
 	require.Nil(t, appErr, "Password should still match")
 
 	patch = &model.UserPatch{}
-	patch.Email = new(th.GenerateTestEmail())
+	patch.Email = new(model.NewTestEmail())
 
 	_, resp, err := th.Client.PatchUser(context.Background(), user.Id, patch)
 	require.Error(t, err)
@@ -2728,7 +2728,7 @@ func TestPatchUser(t *testing.T) {
 	session.IsOAuth = true
 	th.App.AddSessionToCache(session)
 
-	patch.Email = new(th.GenerateTestEmail())
+	patch.Email = new(model.NewTestEmail())
 	_, resp, err = th.Client.PatchUser(context.Background(), user.Id, patch)
 	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
@@ -2832,7 +2832,7 @@ func TestPatchAdminUser(t *testing.T) {
 	require.Nil(t, appErr)
 
 	patch := &model.UserPatch{}
-	patch.Email = new(th.GenerateTestEmail())
+	patch.Email = new(model.NewTestEmail())
 
 	th.AddPermissionToRole(t, model.PermissionEditOtherUsers.Id, model.SystemUserManagerRoleId)
 	_, appErr = th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserManagerRoleId+" "+model.SystemUserAccessTokenRoleId, false)
@@ -2853,7 +2853,7 @@ func TestUserUnicodeNames(t *testing.T) {
 
 	t.Run("create user unicode", func(t *testing.T) {
 		user := model.User{
-			Email:     th.GenerateTestEmail(),
+			Email:     model.NewTestEmail(),
 			FirstName: "Andrew\u202e",
 			LastName:  "\ufeffWiggin",
 			Nickname:  "Ender\u2028 Wiggin",
@@ -3548,7 +3548,7 @@ func TestGetUsers(t *testing.T) {
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, c *model.Client4) {
 		user := &model.User{
-			Email:       th.GenerateTestEmail(),
+			Email:       model.NewTestEmail(),
 			Username:    GenerateTestUsername(),
 			AuthService: model.UserAuthServiceLdap,
 			AuthData:    new(model.NewId()),
@@ -4234,7 +4234,7 @@ func TestGetUsersInGroup(t *testing.T) {
 	})
 	assert.Nil(t, appErr)
 
-	user1, err := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
+	user1, err := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
 	assert.Nil(t, err)
 
 	t.Run("Requires ldap license", func(t *testing.T) {
@@ -4306,10 +4306,10 @@ func TestGetUsersInGroupByDisplayName(t *testing.T) {
 	})
 	assert.Nil(t, appErr)
 
-	user1, err := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "aaa", Password: "test-password-1", Username: "zzz", Roles: model.SystemUserRoleId})
+	user1, err := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "aaa", Password: "test-password-1", Username: "zzz", Roles: model.SystemUserRoleId})
 	assert.Nil(t, err)
 
-	user2, err := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Password: "test-password-2", Username: "bbb", Roles: model.SystemUserRoleId})
+	user2, err := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Password: "test-password-2", Username: "bbb", Roles: model.SystemUserRoleId})
 	assert.Nil(t, err)
 
 	_, err = th.App.UpsertGroupMember(group.Id, user1.Id)
@@ -4608,7 +4608,7 @@ func TestUpdateUserHashedPasswordForGuestSessionAndEmail(t *testing.T) {
 
 		id := model.NewId()
 		guest := &model.User{
-			Email:         th.GenerateTestEmail(),
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -4674,7 +4674,7 @@ func TestUpdateUserHashedPasswordForGuestSessionAndEmail(t *testing.T) {
 
 		id := model.NewId()
 		user := &model.User{
-			Email:         th.GenerateTestEmail(),
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),
@@ -5539,7 +5539,7 @@ func TestVerifyUserEmail(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
-	email := th.GenerateTestEmail()
+	email := model.NewTestEmail()
 	user := model.User{Email: email, Nickname: "Darth Vader", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId}
 
 	ruser, _, _ := th.Client.CreateUser(context.Background(), &user)
@@ -5571,7 +5571,7 @@ func TestSendVerificationEmail(t *testing.T) {
 	CheckBadRequestStatus(t, resp)
 
 	// Even non-existent emails should return 200 OK
-	_, err = th.Client.SendVerificationEmail(context.Background(), th.GenerateTestEmail())
+	_, err = th.Client.SendVerificationEmail(context.Background(), model.NewTestEmail())
 	require.NoError(t, err)
 
 	_, err = th.Client.Logout(context.Background())
@@ -5734,7 +5734,7 @@ func TestLogin(t *testing.T) {
 	})
 
 	t.Run("remote user login rejected", func(t *testing.T) {
-		email := th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		remoteUserPassword := model.NewTestPassword()
 		user := model.User{Email: email, Nickname: "Darth Vader", Password: remoteUserPassword, Username: GenerateTestUsername(), Roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId, RemoteId: new("remote-id")}
 		ruser, appErr := th.App.CreateUser(th.Context, &user)
@@ -8250,7 +8250,7 @@ func TestRotateUserAccessToken(t *testing.T) {
 
 		remoteId := model.NewId()
 		remoteUser, appErr := th.App.CreateUser(th.Context, &model.User{
-			Email:         th.GenerateTestEmail(),
+			Email:         model.NewTestEmail(),
 			Username:      GenerateTestUsername(),
 			Password:      model.NewTestPassword(),
 			RemoteId:      &remoteId,
@@ -8464,7 +8464,7 @@ func TestGetUsersByStatus(t *testing.T) {
 	team, appErr := th.App.CreateTeam(th.Context, &model.Team{
 		DisplayName: "dn_" + model.NewId(),
 		Name:        GenerateTestTeamName(),
-		Email:       th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	})
 
@@ -9014,7 +9014,7 @@ func TestVerifyUserEmailWithoutToken(t *testing.T) {
 	th := Setup(t)
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		email := th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		user := model.User{Email: email, Nickname: "Darth Vader", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
 		ruser, _, err := th.Client.CreateUser(context.Background(), &user)
 		require.NoError(t, err)
@@ -9029,7 +9029,7 @@ func TestVerifyUserEmailWithoutToken(t *testing.T) {
 		th.App.Srv().SetLicense(model.NewTestLicense("mfa"))
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableMultifactorAuthentication = true })
 
-		email := th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		user := model.User{Email: email, Nickname: "Test User", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
 		ruser, _, err := th.Client.CreateUser(context.Background(), &user)
 		require.NoError(t, err)
@@ -9093,7 +9093,7 @@ func TestGetKnownUsers(t *testing.T) {
 	t1, err := th.App.CreateTeam(th.Context, &model.Team{
 		DisplayName: "dn_" + model.NewId(),
 		Name:        GenerateTestTeamName(),
-		Email:       th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	})
 	require.Nil(t, err, "failed to create team")
@@ -9101,7 +9101,7 @@ func TestGetKnownUsers(t *testing.T) {
 	t2, err := th.App.CreateTeam(th.Context, &model.Team{
 		DisplayName: "dn_" + model.NewId(),
 		Name:        GenerateTestTeamName(),
-		Email:       th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	})
 	require.Nil(t, err, "failed to create team")
@@ -9109,7 +9109,7 @@ func TestGetKnownUsers(t *testing.T) {
 	t3, err := th.App.CreateTeam(th.Context, &model.Team{
 		DisplayName: "dn_" + model.NewId(),
 		Name:        GenerateTestTeamName(),
-		Email:       th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	})
 	require.Nil(t, err, "failed to create team")
@@ -9287,7 +9287,7 @@ func TestConvertUserToBot(t *testing.T) {
 	require.Nil(t, bot)
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-		user := model.User{Email: th.GenerateTestEmail(), Username: GenerateTestUsername(), Password: model.NewTestPassword()}
+		user := model.User{Email: model.NewTestEmail(), Username: GenerateTestUsername(), Password: model.NewTestPassword()}
 
 		ruser, resp, err := client.CreateUser(context.Background(), &user)
 		require.NoError(t, err)
@@ -13105,13 +13105,13 @@ func TestDelegatedAdminUserCredentialsPermissions(t *testing.T) {
 
 	t.Run("updateUser and patchUser block email changes for higher-privileged role while allowing non-credential edits", func(t *testing.T) {
 		updatedMgr := *systemManager
-		updatedMgr.Email = th.GenerateTestEmail()
+		updatedMgr.Email = model.NewTestEmail()
 		_, resp, err := delegatedClient.UpdateUser(context.Background(), &updatedMgr)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 
 		_, resp, err = delegatedClient.PatchUser(context.Background(), systemManager.Id, &model.UserPatch{
-			Email: new(th.GenerateTestEmail()),
+			Email: new(model.NewTestEmail()),
 		})
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
@@ -13130,7 +13130,7 @@ func TestDelegatedAdminUserCredentialsPermissions(t *testing.T) {
 		CheckOKStatus(t, resp)
 		assert.Equal(t, "UpdatedManager", gotMgr.LastName)
 
-		newEmail := th.GenerateTestEmail()
+		newEmail := model.NewTestEmail()
 		patched, resp, err := delegatedClient.PatchUser(context.Background(), regularUser.Id, &model.UserPatch{
 			Email: &newEmail,
 		})

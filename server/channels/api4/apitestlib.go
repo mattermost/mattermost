@@ -737,7 +737,7 @@ func (th *TestHelper) CreateTeamWithClient(tb testing.TB, client *model.Client4)
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        GenerateTestTeamName(),
-		Email:       th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -750,7 +750,7 @@ func (th *TestHelper) CreateUserWithClient(tb testing.TB, client *model.Client4)
 	id := model.NewId()
 
 	user := &model.User{
-		Email:     th.GenerateTestEmail(),
+		Email:     model.NewTestEmail(),
 		Username:  GenerateTestUsername(),
 		Nickname:  "nn_" + id,
 		FirstName: "f_" + id,
@@ -1067,10 +1067,6 @@ func (th *TestHelper) AddUserToChannel(tb testing.TB, user *model.User, channel 
 func (th *TestHelper) RemoveUserFromChannel(tb testing.TB, user *model.User, channel *model.Channel) {
 	err := th.App.RemoveUserFromChannel(th.Context, user.Id, "", channel)
 	require.Nil(tb, err)
-}
-
-func (th *TestHelper) GenerateTestEmail() string {
-	return model.NewTestEmail()
 }
 
 func (th *TestHelper) CreateGroup(tb testing.TB) *model.Group {

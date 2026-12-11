@@ -6879,7 +6879,7 @@ func TestUpdateChannelMemberSchemeRoles(t *testing.T) {
 
 	id := model.NewId()
 	guest := &model.User{
-		Email:         th.GenerateTestEmail(),
+		Email:         model.NewTestEmail(),
 		Nickname:      "nn_" + id,
 		FirstName:     "f_" + id,
 		LastName:      "l_" + id,
