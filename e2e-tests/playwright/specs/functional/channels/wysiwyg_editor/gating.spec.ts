@@ -81,13 +81,13 @@ test('tour tip invites markdown users to try the rich text editor', TAGS, async 
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
-    // # Open the tip from the pulsating dot on the plus button
+    // # Open the tip from the pulsating dot on the message box
     const anchor = page.getByTestId('wysiwyg-editor-tour');
     await anchor.locator('.tour-tip__pulsating-dot-ctr').click();
     await expect(page.getByText('Try the rich text editor')).toBeVisible();
 
-    // # Try it out
-    await page.getByRole('button', {name: 'Try it out'}).click();
+    // # Try now
+    await page.getByRole('button', {name: 'Try now'}).click();
 
     // * The composer is now the rich text editor and the tip is gone
     await expect(page.locator('.WysiwygEditor .ProseMirror')).toHaveCount(1);
