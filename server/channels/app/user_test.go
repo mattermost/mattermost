@@ -1965,6 +1965,24 @@ func seedUserMetadata(t *testing.T, th *TestHelper, userID, postID, termsOfServi
 	require.Equal(t, 2, countUserMetadataRows(t, th, "PropertyValues", userID), "test setup should have left property values in two groups")
 }
 
+func TestPermanentDeleteUserLogsNoEmail(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	user := th.CreateUser(t)
+	_, appErr := th.App.UpdateUserRoles(th.Context, user.Id, model.SystemAdminRoleId+" "+model.SystemUserRoleId, false)
+	require.Nil(t, appErr)
+	user, appErr = th.App.GetUser(th.Context, user.Id)
+	require.Nil(t, appErr)
+
+	require.Nil(t, th.App.PermanentDeleteUser(th.Context, user))
+
+	require.NoError(t, th.TestLogger.Flush())
+	logs := th.LogBuffer.String()
+	assert.Contains(t, logs, "Permanently deleted account")
+	assert.NotContains(t, logs, user.Email)
+}
+
 func TestPermanentDeleteUserRemovesUserMetadata(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

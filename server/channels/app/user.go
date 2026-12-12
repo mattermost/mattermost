@@ -189,7 +189,7 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 	// Handle invitation tokens (TokenTypeGuestMagicLinkInvitation) - create new guest user
 	if getUserErr == nil && existingUser != nil {
 		// Log the specific reason internally for debugging
-		rctx.Logger().Warn("Guest magic link invitation token attempted for existing user", mlog.String("email", email))
+		rctx.Logger().Warn("Guest magic link invitation token attempted for existing user", mlog.String("user_id", existingUser.Id))
 
 		// Return generic error to prevent user enumeration - don't reveal that user exists
 		return nil, model.NewAppError("AuthenticateUserForGuestMagicLink", "api.user.guest_magic_link.invalid_token.app_error", nil, "", http.StatusBadRequest)
@@ -2219,9 +2219,9 @@ func (a *App) UpdateUserRolesWithUser(rctx request.CTX, user *model.User, newRol
 }
 
 func (a *App) PermanentDeleteUser(rctx request.CTX, user *model.User) *model.AppError {
-	rctx.Logger().Warn("Attempting to permanently delete account", mlog.String("user_id", user.Id), mlog.String("user_email", user.Email))
+	rctx.Logger().Warn("Attempting to permanently delete account", mlog.String("user_id", user.Id))
 	if user.IsInRole(model.SystemAdminRoleId) {
-		rctx.Logger().Warn("You are deleting a user that is a system administrator.  You may need to set another account as the system administrator using the command line tools.", mlog.String("user_email", user.Email))
+		rctx.Logger().Warn("You are deleting a user that is a system administrator.  You may need to set another account as the system administrator using the command line tools.", mlog.String("user_id", user.Id))
 	}
 
 	if _, err := a.UpdateActive(rctx, user, false); err != nil {
@@ -2238,7 +2238,7 @@ func (a *App) PermanentDeleteUser(rctx request.CTX, user *model.User) *model.App
 
 	a.InvalidateCacheForUser(user.Id)
 
-	rctx.Logger().Warn("Permanently deleted account", mlog.String("user_email", user.Email), mlog.String("user_id", user.Id))
+	rctx.Logger().Warn("Permanently deleted account", mlog.String("user_id", user.Id))
 
 	return nil
 }
