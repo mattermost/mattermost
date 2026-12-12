@@ -15,12 +15,14 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/pkg/errors"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	emailmocks "github.com/mattermost/mattermost/server/v8/channels/app/email/mocks"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
@@ -83,7 +85,7 @@ func TestDeletePasskey(t *testing.T) {
 	t.Run("deletes the user's own passkey", func(t *testing.T) {
 		passkey := savePasskey(t, th, th.BasicUser.Id, "mine", model.GetMillis())
 
-		require.NoError(t, th.App.DeletePasskey(th.BasicUser.Id, passkey.Id))
+		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, passkey.Id))
 
 		passkeys, appErr := th.App.GetPasskeysForUser(th.BasicUser.Id)
 		require.NoError(t, appErr)
@@ -93,7 +95,7 @@ func TestDeletePasskey(t *testing.T) {
 	t.Run("another user's passkey is a 404 and survives", func(t *testing.T) {
 		passkey := savePasskey(t, th, th.BasicUser2.Id, "theirs", model.GetMillis())
 
-		appErr := th.App.DeletePasskey(th.BasicUser.Id, passkey.Id)
+		appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, passkey.Id)
 		require.Error(t, appErr)
 		require.Equal(t, http.StatusNotFound, model.AsAppError(appErr).StatusCode)
 		require.Equal(t, "app.passkey.not_found.app_error", model.AsAppError(appErr).Id)
@@ -104,10 +106,289 @@ func TestDeletePasskey(t *testing.T) {
 	})
 
 	t.Run("unknown id is a 404", func(t *testing.T) {
-		appErr := th.App.DeletePasskey(th.BasicUser.Id, model.NewId())
+		appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, model.NewId())
 		require.Error(t, appErr)
 		require.Equal(t, http.StatusNotFound, model.AsAppError(appErr).StatusCode)
 		require.Equal(t, "app.passkey.not_found.app_error", model.AsAppError(appErr).Id)
+	})
+
+	mockEmail := func(t *testing.T) *emailmocks.ServiceInterface {
+		t.Helper()
+		mockSvc := &emailmocks.ServiceInterface{}
+		orig := th.App.Srv().EmailService
+		th.App.Srv().EmailService = mockSvc
+		t.Cleanup(func() { th.App.Srv().EmailService = orig })
+		return mockSvc
+	}
+
+	t.Run("sends the passkey removed email once, naming the passkey", func(t *testing.T) {
+		passkey := savePasskey(t, th, th.BasicUser.Id, "My laptop", model.GetMillis())
+		mockSvc := mockEmail(t)
+		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "My laptop").Return(nil).Once()
+
+		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, passkey.Id))
+		mockSvc.AssertNumberOfCalls(t, "SendPasskeyRemovedEmail", 1)
+		mockSvc.AssertExpectations(t)
+	})
+
+	t.Run("an email failure does not fail the delete", func(t *testing.T) {
+		passkey := savePasskey(t, th, th.BasicUser.Id, "flaky mail", model.GetMillis())
+		mockSvc := mockEmail(t)
+		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "flaky mail").Return(errors.New("smtp down")).Once()
+
+		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, passkey.Id))
+		mockSvc.AssertExpectations(t)
+
+		passkeys, appErr := th.App.GetPasskeysForUser(th.BasicUser.Id)
+		require.NoError(t, appErr)
+		for _, p := range passkeys {
+			require.NotEqual(t, passkey.Id, p.Id)
+		}
+	})
+
+	t.Run("no email for an unknown or another user's passkey", func(t *testing.T) {
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs", model.GetMillis())
+		mockSvc := mockEmail(t)
+
+		require.Error(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, model.NewId()))
+		require.Error(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, theirs.Id))
+		mockSvc.AssertNotCalled(t, "SendPasskeyRemovedEmail")
+	})
+
+	createSession := func(t *testing.T, userID, method, passkeyID string, isOAuth bool) *model.Session {
+		t.Helper()
+		props := model.StringMap{model.SessionPropLoginMethod: method}
+		if passkeyID != "" {
+			props[model.SessionPropPasskeyId] = passkeyID
+		}
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: userID, Props: props, IsOAuth: isOAuth})
+		require.Nil(t, appErr)
+		// Warm the session cache so the test proves revocation clears it, not only the row.
+		_, appErr = th.App.GetSession(session.Token)
+		require.Nil(t, appErr)
+		return session
+	}
+	sessionEnded := func(t *testing.T, s *model.Session) bool {
+		t.Helper()
+		_, appErr := th.App.GetSession(s.Token)
+		return appErr != nil
+	}
+
+	t.Run("ends only the sessions that passkey started", func(t *testing.T) {
+		a := savePasskey(t, th, th.BasicUser.Id, "a", model.GetMillis())
+		b := savePasskey(t, th, th.BasicUser.Id, "b", model.GetMillis())
+
+		a1 := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, a.Id, false)
+		a2 := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, a.Id, false)
+		fromB := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, b.Id, false)
+		standard := createSession(t, th.BasicUser.Id, model.SessionLoginMethodStandard, "", false)
+		noPasskeyID := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, "", false)
+		othersWithAId := createSession(t, th.BasicUser2.Id, model.SessionLoginMethodPasskey, a.Id, false)
+
+		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, a.Id))
+
+		require.True(t, sessionEnded(t, a1))
+		require.True(t, sessionEnded(t, a2))
+		require.False(t, sessionEnded(t, fromB))
+		require.False(t, sessionEnded(t, standard))
+		require.False(t, sessionEnded(t, noPasskeyID))
+		require.False(t, sessionEnded(t, othersWithAId))
+	})
+
+	t.Run("the email is sent after the passkey's sessions have ended", func(t *testing.T) {
+		pk := savePasskey(t, th, th.BasicUser.Id, "ordered", model.GetMillis())
+		session := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, pk.Id, false)
+		mockSvc := mockEmail(t)
+		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "ordered").
+			Run(func(mock.Arguments) {
+				require.True(t, sessionEnded(t, session), "email sent while the session was still alive")
+			}).
+			Return(nil).Once()
+
+		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, pk.Id))
+		mockSvc.AssertExpectations(t)
+	})
+
+	t.Run("a session that fails to end is a 500, the passkey stays deleted and the rest still end", func(t *testing.T) {
+		pk := savePasskey(t, th, th.BasicUser.Id, "failing", model.GetMillis())
+		// An OAuth session with no access data behind it cannot be revoked.
+		createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, pk.Id, true)
+		ordinary := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, pk.Id, false)
+
+		appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, pk.Id)
+		require.Error(t, appErr)
+		require.Equal(t, http.StatusInternalServerError, model.AsAppError(appErr).StatusCode)
+		require.Equal(t, "app.passkey.revoke_sessions.app_error", model.AsAppError(appErr).Id)
+
+		passkeys, getErr := th.App.GetPasskeysForUser(th.BasicUser.Id)
+		require.NoError(t, getErr)
+		for _, p := range passkeys {
+			require.NotEqual(t, pk.Id, p.Id)
+		}
+		require.True(t, sessionEnded(t, ordinary))
+	})
+
+	t.Run("another user's passkey revokes nothing", func(t *testing.T) {
+		pk := savePasskey(t, th, th.BasicUser2.Id, "theirs", model.GetMillis())
+		theirs := createSession(t, th.BasicUser2.Id, model.SessionLoginMethodPasskey, pk.Id, false)
+
+		require.Error(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, pk.Id))
+		require.False(t, sessionEnded(t, theirs))
+	})
+}
+
+func TestRenamePasskey(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	nameOf := func(t *testing.T, userID, passkeyID string) string {
+		t.Helper()
+		passkeys, err := th.App.GetPasskeysForUser(userID)
+		require.NoError(t, err)
+		for _, p := range passkeys {
+			if p.Id == passkeyID {
+				return p.Name
+			}
+		}
+		require.FailNow(t, "passkey not found")
+		return ""
+	}
+
+	t.Run("trims the name, stores it and returns the passkey before and after, sending no email", func(t *testing.T) {
+		passkey := savePasskey(t, th, th.BasicUser.Id, "Chrome on macOS", model.GetMillis())
+		// Any email call fails the test: the mock has no expectations.
+		mockSvc := &emailmocks.ServiceInterface{}
+		orig := th.App.Srv().EmailService
+		th.App.Srv().EmailService = mockSvc
+		t.Cleanup(func() { th.App.Srv().EmailService = orig })
+
+		old, renamed, err := th.App.RenamePasskey(th.BasicUser.Id, passkey.Id, "  Work laptop  ")
+		require.NoError(t, err)
+
+		require.Equal(t, "Chrome on macOS", old.Name)
+		require.Equal(t, "Work laptop", renamed.Name)
+		require.Equal(t, passkey.Id, renamed.Id)
+		require.Equal(t, "Work laptop", nameOf(t, th.BasicUser.Id, passkey.Id))
+		mockSvc.AssertExpectations(t)
+	})
+
+	t.Run("two passkeys may share a name", func(t *testing.T) {
+		a := savePasskey(t, th, th.BasicUser.Id, "a", model.GetMillis())
+		b := savePasskey(t, th, th.BasicUser.Id, "b", model.GetMillis())
+
+		_, _, err := th.App.RenamePasskey(th.BasicUser.Id, a.Id, "Phone")
+		require.NoError(t, err)
+		_, _, err = th.App.RenamePasskey(th.BasicUser.Id, b.Id, "Phone")
+		require.NoError(t, err)
+
+		require.Equal(t, "Phone", nameOf(t, th.BasicUser.Id, a.Id))
+		require.Equal(t, "Phone", nameOf(t, th.BasicUser.Id, b.Id))
+	})
+
+	t.Run("accepts 64 characters, counted as characters not bytes", func(t *testing.T) {
+		passkey := savePasskey(t, th, th.BasicUser.Id, "short", model.GetMillis())
+		name := strings.Repeat("é", model.PasskeyNameMaxRunes)
+
+		_, _, err := th.App.RenamePasskey(th.BasicUser.Id, passkey.Id, name)
+		require.NoError(t, err)
+		require.Equal(t, name, nameOf(t, th.BasicUser.Id, passkey.Id))
+	})
+
+	for name, value := range map[string]string{
+		"empty":         "",
+		"only spaces":   "   ",
+		"65 characters": strings.Repeat("a", model.PasskeyNameMaxRunes+1),
+	} {
+		t.Run("refuses a name that is "+name+" and keeps the old one", func(t *testing.T) {
+			passkey := savePasskey(t, th, th.BasicUser.Id, "kept", model.GetMillis())
+
+			_, _, err := th.App.RenamePasskey(th.BasicUser.Id, passkey.Id, value)
+			require.Error(t, err)
+			require.Equal(t, http.StatusBadRequest, model.AsAppError(err).StatusCode)
+			require.Equal(t, "model.passkey.is_valid.name.app_error", model.AsAppError(err).Id)
+			require.Equal(t, "kept", nameOf(t, th.BasicUser.Id, passkey.Id))
+		})
+	}
+
+	t.Run("another user's passkey is a 404 and keeps its name", func(t *testing.T) {
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs", model.GetMillis())
+
+		_, _, err := th.App.RenamePasskey(th.BasicUser.Id, theirs.Id, "mine now")
+		require.Error(t, err)
+		require.Equal(t, http.StatusNotFound, model.AsAppError(err).StatusCode)
+		require.Equal(t, "app.passkey.not_found.app_error", model.AsAppError(err).Id)
+		require.Equal(t, "theirs", nameOf(t, th.BasicUser2.Id, theirs.Id))
+	})
+
+	t.Run("unknown id is a 404", func(t *testing.T) {
+		_, _, err := th.App.RenamePasskey(th.BasicUser.Id, model.NewId(), "nothing")
+		require.Error(t, err)
+		require.Equal(t, http.StatusNotFound, model.AsAppError(err).StatusCode)
+		require.Equal(t, "app.passkey.not_found.app_error", model.AsAppError(err).Id)
+	})
+}
+
+func TestConfirmPasskeySession(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	sessionFor := func(t *testing.T, pk *model.Passkey) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: pk.UserId,
+			Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey, model.SessionPropPasskeyId: pk.Id},
+		})
+		require.Nil(t, appErr)
+		return session
+	}
+	sessionEnded := func(t *testing.T, s *model.Session) bool {
+		t.Helper()
+		_, appErr := th.App.GetSession(s.Token)
+		return appErr != nil
+	}
+
+	t.Run("a passkey that is still there keeps the session", func(t *testing.T) {
+		pk := savePasskey(t, th, th.BasicUser.Id, "here", model.GetMillis())
+		session := sessionFor(t, pk)
+
+		require.NoError(t, th.App.ConfirmPasskeySession(th.Context, session, pk))
+		require.False(t, sessionEnded(t, session))
+	})
+
+	t.Run("a passkey deleted since the sign-in looked it up ends the session", func(t *testing.T) {
+		pk := savePasskey(t, th, th.BasicUser.Id, "gone", model.GetMillis())
+		session := sessionFor(t, pk)
+		require.NoError(t, th.App.Srv().Store().Passkey().Delete(pk.UserId, pk.Id))
+
+		appErr := th.App.ConfirmPasskeySession(th.Context, session, pk)
+		require.Error(t, appErr)
+		require.Equal(t, http.StatusUnauthorized, model.AsAppError(appErr).StatusCode)
+		require.Equal(t, "app.passkey.unknown_credential.app_error", model.AsAppError(appErr).Id)
+		require.True(t, sessionEnded(t, session))
+	})
+
+	t.Run("deleting another passkey of the user changes nothing", func(t *testing.T) {
+		pk := savePasskey(t, th, th.BasicUser.Id, "kept", model.GetMillis())
+		other := savePasskey(t, th, th.BasicUser.Id, "other", model.GetMillis())
+		session := sessionFor(t, pk)
+		require.NoError(t, th.App.Srv().Store().Passkey().Delete(other.UserId, other.Id))
+
+		require.NoError(t, th.App.ConfirmPasskeySession(th.Context, session, pk))
+		require.False(t, sessionEnded(t, session))
+	})
+
+	t.Run("a failed re-read is a server error and still ends the session", func(t *testing.T) {
+		pk := savePasskey(t, th, th.BasicUser.Id, "unreadable", model.GetMillis())
+		session := sessionFor(t, pk)
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(&passkeyStoreWrapper{Store: original, passkeys: failingGetByCredentialIdPasskeyStore{original.Passkey()}})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		appErr := th.App.ConfirmPasskeySession(th.Context, session, pk)
+		require.Error(t, appErr)
+		require.Equal(t, http.StatusInternalServerError, model.AsAppError(appErr).StatusCode)
+		require.Equal(t, "app.passkey.finish_login.app_error", model.AsAppError(appErr).Id)
+		require.True(t, sessionEnded(t, session))
 	})
 }
 
@@ -509,12 +790,13 @@ func TestFinishPasskeyRegistration(t *testing.T) {
 		require.NoError(t, err)
 		return resp
 	}
-	requireFails := func(t *testing.T, pk *model.Passkey, appErr error, status int, id string) {
+	requireFails := func(t *testing.T, pk *model.Passkey, err error, status int, id string) {
 		t.Helper()
 		require.Nil(t, pk)
-		require.Error(t, appErr)
-		require.Equal(t, status, model.AsAppError(appErr).StatusCode)
-		require.Equal(t, id, model.AsAppError(appErr).Id)
+		require.Error(t, err)
+		appErr := model.AsAppError(err)
+		require.Equal(t, status, appErr.StatusCode)
+		require.Equal(t, id, appErr.Id)
 	}
 	stored := func(t *testing.T, userID string) []*model.Passkey {
 		t.Helper()
@@ -1058,6 +1340,28 @@ func TestPasskeyRegistrationWithTicket(t *testing.T) {
 		require.NotNil(t, begin(t, ticket))
 	})
 
+	withLaggingSession := func(t *testing.T, replica func() (*model.Session, error)) {
+		t.Helper()
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(&passkeyStoreWrapper{Store: original, passkeys: original.Passkey(), sessions: replicaSessionStore{original.Session(), replica}})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+	}
+
+	t.Run("an issuing session a lagging replica does not have yet is still found", func(t *testing.T) {
+		_, _, ticket := fresh(t)
+		withLaggingSession(t, func() (*model.Session, error) { return nil, store.NewErrNotFound("Session", "x") })
+
+		require.NotNil(t, begin(t, ticket))
+	})
+
+	t.Run("an issuing session a lagging replica still shows after it was revoked is refused", func(t *testing.T) {
+		_, session, ticket := fresh(t)
+		require.Nil(t, th.App.RevokeSession(th.Context, session))
+		withLaggingSession(t, func() (*model.Session, error) { return session, nil })
+
+		requireBeginFails(t, ticket, http.StatusBadRequest, ticketInvalid)
+	})
+
 	t.Run("a failure to read the issuing session is a server error", func(t *testing.T) {
 		_, _, ticket := fresh(t)
 		original := th.App.Srv().Store()
@@ -1312,7 +1616,12 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 	verify := func(t *testing.T, ticket string, auth *testlib.SoftAuthenticator, authOpts ...testlib.SoftAuthenticatorOption) error {
 		t.Helper()
 		opts := begin(t, ticket)
-		return th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, assert(t, auth, opts, authOpts...))
+		_, appErr := th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, assert(t, auth, opts, authOpts...))
+		return appErr
+	}
+	finishErr := func(ceremonyID string, credential []byte) error {
+		_, appErr := th.App.FinishPasskeyVerificationWithTicket(th.Context, ceremonyID, credential)
+		return appErr
 	}
 	requireFails := func(t *testing.T, err error, status int, id string) {
 		t.Helper()
@@ -1382,7 +1691,9 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		require.Empty(t, ceremony.SessionData.AllowedCredentialIDs)
 
 		require.Zero(t, stored(t, user.Id)[0].LastUsedAt)
-		require.NoError(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, assert(t, auth, opts)))
+		verifiedUserID, appErr := th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, assert(t, auth, opts))
+		require.NoError(t, appErr)
+		require.Equal(t, user.Id, verifiedUserID)
 		require.Positive(t, stored(t, user.Id)[0].LastUsedAt)
 		require.Equal(t, sessions, sessionCount(t, user.Id))
 
@@ -1472,11 +1783,11 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		opts := begin(t, ticket)
 		for _, p := range stored(t, user.Id) {
 			if string(p.CredentialId) == string(auth.CredentialID) {
-				require.NoError(t, th.App.DeletePasskey(user.Id, p.Id))
+				require.NoError(t, th.App.DeletePasskey(th.Context, user.Id, p.Id))
 			}
 		}
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, assert(t, auth, opts)), http.StatusUnauthorized, invalidCredential)
+		requireFails(t, finishErr(opts.CeremonyId, assert(t, auth, opts)), http.StatusUnauthorized, invalidCredential)
 	})
 
 	t.Run("an assertion without user verification is refused and the ticket still works", func(t *testing.T) {
@@ -1490,7 +1801,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		_, auth, _, ticket := registered(t)
 		opts := begin(t, ticket)
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, []byte(`{"id":`)), http.StatusBadRequest, invalidCredential)
+		requireFails(t, finishErr(opts.CeremonyId, []byte(`{"id":`)), http.StatusBadRequest, invalidCredential)
 		require.NoError(t, verify(t, ticket, auth))
 	})
 
@@ -1529,7 +1840,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 			},
 		})
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.update_usage.app_error")
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.update_usage.app_error")
 	})
 
 	t.Run("a verification that loses the race to record its use is refused", func(t *testing.T) {
@@ -1545,7 +1856,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 			},
 		})
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusUnauthorized, counterRegressed)
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusUnauthorized, counterRegressed)
 	})
 
 	t.Run("a spent ticket cannot begin again", func(t *testing.T) {
@@ -1558,10 +1869,10 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 	t.Run("a ticket spent by another finish refuses the other ceremony", func(t *testing.T) {
 		_, auth, _, ticket := registered(t)
 		first, second := begin(t, ticket), begin(t, ticket)
-		require.NoError(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, first.CeremonyId, assert(t, auth, first)))
+		require.NoError(t, finishErr(first.CeremonyId, assert(t, auth, first)))
 
 		auth.SignCount = 1
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, second.CeremonyId, assert(t, auth, second)), http.StatusBadRequest, ticketInvalid)
+		requireFails(t, finishErr(second.CeremonyId, assert(t, auth, second)), http.StatusBadRequest, ticketInvalid)
 	})
 
 	t.Run("unknown, aged and wrong-type tickets are refused at begin", func(t *testing.T) {
@@ -1582,7 +1893,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		opts := begin(t, ticket)
 		agePasskeyTicket(t, th, ticket)
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, assert(t, auth, opts)), http.StatusBadRequest, ticketInvalid)
+		requireFails(t, finishErr(opts.CeremonyId, assert(t, auth, opts)), http.StatusBadRequest, ticketInvalid)
 		require.Zero(t, stored(t, user.Id)[0].LastUsedAt)
 	})
 
@@ -1593,7 +1904,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		require.Nil(t, th.App.RevokeSession(th.Context, session))
 
 		requireBeginFails(t, ticket, http.StatusBadRequest, ticketInvalid)
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, assert(t, auth, opts)), http.StatusBadRequest, ticketInvalid)
+		requireFails(t, finishErr(opts.CeremonyId, assert(t, auth, opts)), http.StatusBadRequest, ticketInvalid)
 		require.Zero(t, stored(t, user.Id)[0].LastUsedAt)
 	})
 
@@ -1614,7 +1925,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 			return next()
 		}})
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusBadRequest, ticketInvalid)
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusBadRequest, ticketInvalid)
 		require.Zero(t, stored(t, user.Id)[0].LastUsedAt)
 	})
 
@@ -1627,7 +1938,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 			return next()
 		}})
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusBadRequest, ticketInvalid)
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusBadRequest, ticketInvalid)
 		require.Zero(t, stored(t, user.Id)[0].LastUsedAt)
 	})
 
@@ -1639,7 +1950,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 			return nil, errors.New("db down")
 		}})
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.finish_verification.app_error")
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.finish_verification.app_error")
 		require.Zero(t, stored(t, user.Id)[0].LastUsedAt)
 	})
 
@@ -1650,7 +1961,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		useTicketStore(t, th, &ticketTokenStore{getByTokenFromMaster: func() (*model.Token, error) { return nil, errors.New("db down") }})
 
 		requireBeginFails(t, ticket, http.StatusInternalServerError, "app.passkey.get_ticket.app_error")
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.get_ticket.app_error")
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.get_ticket.app_error")
 	})
 
 	t.Run("a ticket a lagging replica does not have yet is still found at begin and at finish", func(t *testing.T) {
@@ -1667,7 +1978,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		withPasskeyStore(t, &failingGetForUserPasskeyStore{PasskeyStore: th.App.Srv().Store().Passkey()})
 
 		requireBeginFails(t, ticket, http.StatusInternalServerError, "app.passkey.get.app_error")
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.get.app_error")
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.get.app_error")
 	})
 
 	t.Run("a failure to save the ceremony is a server error", func(t *testing.T) {
@@ -1683,7 +1994,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		resp := assert(t, auth, opts)
 		withTokenStore(t, failingConsumeTokenStore{th.App.Srv().Store().Token()})
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.finish_verification.app_error")
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusInternalServerError, "app.passkey.finish_verification.app_error")
 	})
 
 	t.Run("a ticket whose user no longer exists is refused", func(t *testing.T) {
@@ -1708,14 +2019,14 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		})
 
 		requireBeginFails(t, ticket, http.StatusNotImplemented, "app.passkey.unavailable.app_error")
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, opts.CeremonyId, resp), http.StatusNotImplemented, "app.passkey.unavailable.app_error")
+		requireFails(t, finishErr(opts.CeremonyId, resp), http.StatusNotImplemented, "app.passkey.unavailable.app_error")
 	})
 
 	t.Run("an unknown ceremony is refused", func(t *testing.T) {
 		_, auth, _, ticket := registered(t)
 		opts := begin(t, ticket)
 
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, model.NewId(), assert(t, auth, opts)), http.StatusBadRequest, ceremonyInvalid)
+		requireFails(t, finishErr(model.NewId(), assert(t, auth, opts)), http.StatusBadRequest, ceremonyInvalid)
 	})
 
 	t.Run("an unusable stored ceremony is refused", func(t *testing.T) {
@@ -1747,7 +2058,7 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 			"other session": saveCeremony(t, ceremony(otherSession), now),
 		} {
 			t.Run(name, func(t *testing.T) {
-				requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, id, resp), http.StatusBadRequest, ceremonyInvalid)
+				requireFails(t, finishErr(id, resp), http.StatusBadRequest, ceremonyInvalid)
 			})
 		}
 	})
@@ -1757,10 +2068,10 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 
 		login, appErr := th.App.BeginPasskeyLogin(th.Context)
 		require.NoError(t, appErr)
-		requireFails(t, th.App.FinishPasskeyVerificationWithTicket(th.Context, login.CeremonyId, assert(t, auth, login)), http.StatusBadRequest, ceremonyInvalid)
+		requireFails(t, finishErr(login.CeremonyId, assert(t, auth, login)), http.StatusBadRequest, ceremonyInvalid)
 
 		opts := begin(t, ticket)
-		got, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, assert(t, auth, opts))
+		got, _, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, assert(t, auth, opts))
 		require.Nil(t, got)
 		requireFails(t, appErr, http.StatusBadRequest, ceremonyInvalid)
 		require.Zero(t, stored(t, user.Id)[0].LastUsedAt)
@@ -1808,7 +2119,8 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		opts := begin(t)
 		resp, err := auth.GetAssertion(opts.Options, origin, authOpts...)
 		require.NoError(t, err)
-		return th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		user, _, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		return user, appErr
 	}
 	requireFails := func(t *testing.T, user *model.User, err error, status int, id string) {
 		t.Helper()
@@ -1850,6 +2162,25 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		got, appErr := finish(t, auth, origin)
 		requireSucceeds(t, user, got, appErr)
 		require.Positive(t, storedPasskey(t, user.Id).LastUsedAt)
+	})
+
+	t.Run("returns the passkey that signed in, and none on failure", func(t *testing.T) {
+		user, auth := registered(t)
+
+		opts := begin(t)
+		resp, err := auth.GetAssertion(opts.Options, origin)
+		require.NoError(t, err)
+		got, passkey, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		requireSucceeds(t, user, got, appErr)
+		require.NotNil(t, passkey)
+		require.Equal(t, storedPasskey(t, user.Id).Id, passkey.Id)
+
+		opts = begin(t)
+		resp, err = auth.GetAssertion(opts.Options, "http://evil.example")
+		require.NoError(t, err)
+		got, passkey, appErr = th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.invalid_credential.app_error")
+		require.Nil(t, passkey)
 	})
 
 	t.Run("the counter must increase", func(t *testing.T) {
@@ -1909,7 +2240,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 
 	t.Run("a deleted passkey is refused as unknown", func(t *testing.T) {
 		user, auth := registered(t)
-		require.NoError(t, th.App.DeletePasskey(user.Id, storedPasskey(t, user.Id).Id))
+		require.NoError(t, th.App.DeletePasskey(th.Context, user.Id, storedPasskey(t, user.Id).Id))
 
 		got, appErr := finish(t, auth, origin)
 		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.unknown_credential.app_error")
@@ -1940,7 +2271,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 	})
 
 	t.Run("garbage credential is refused", func(t *testing.T) {
-		got, appErr := th.App.FinishPasskeyLogin(th.Context, begin(t).CeremonyId, []byte(`{"id":`))
+		got, _, appErr := th.App.FinishPasskeyLogin(th.Context, begin(t).CeremonyId, []byte(`{"id":`))
 		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.invalid_credential.app_error")
 	})
 
@@ -1950,10 +2281,10 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		resp, err := auth.GetAssertion(opts.Options, origin)
 		require.NoError(t, err)
 
-		got, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		got, _, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
 		requireSucceeds(t, user, got, appErr)
 
-		got, appErr = th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		got, _, appErr = th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
 		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
 	})
 
@@ -1962,7 +2293,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		resp, err := auth.GetAssertion(begin(t).Options, origin)
 		require.NoError(t, err)
 
-		got, appErr := th.App.FinishPasskeyLogin(th.Context, model.NewId(), resp)
+		got, _, appErr := th.App.FinishPasskeyLogin(th.Context, model.NewId(), resp)
 		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
 	})
 
@@ -1974,7 +2305,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		_, err = th.SQLStore.GetMaster().Exec(`UPDATE Tokens SET CreateAt = ? WHERE Token = ?`, model.GetMillis()-6*60*1000, opts.CeremonyId)
 		require.NoError(t, err)
 
-		got, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		got, _, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
 		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
 	})
 
@@ -1985,7 +2316,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		resp, err := auth.GetAssertion(begin(t).Options, origin)
 		require.NoError(t, err)
 
-		got, appErr := th.App.FinishPasskeyLogin(th.Context, reg.CeremonyId, resp)
+		got, _, appErr := th.App.FinishPasskeyLogin(th.Context, reg.CeremonyId, resp)
 		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
 	})
 
@@ -2099,6 +2430,22 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
 	})
 
+	t.Run("a passkey deleted before its use is recorded is unknown, not a cloned authenticator", func(t *testing.T) {
+		user, auth := registered(t)
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(&passkeyStoreWrapper{Store: original, passkeys: &racingPasskeyStore{
+			PasskeyStore: original.Passkey(),
+			updateUsage: func(next func() error, id string, _, _, _ int64) error {
+				require.NoError(t, original.Passkey().Delete(user.Id, id))
+				return next()
+			},
+		}})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		got, appErr := finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.unknown_credential.app_error")
+	})
+
 	t.Run("a failure to record the use is a server error", func(t *testing.T) {
 		_, auth := registered(t)
 		original := th.App.Srv().Store()
@@ -2145,6 +2492,20 @@ type failingGetSessionStore struct {
 
 func (failingGetSessionStore) Get(request.CTX, string) (*model.Session, error) {
 	return nil, errors.New("db down")
+}
+
+// replicaSessionStore answers Get with replica unless the request asked for the primary database, which
+// is what a lagging read replica looks like. Every other call passes through to the real store.
+type replicaSessionStore struct {
+	store.SessionStore
+	replica func() (*model.Session, error)
+}
+
+func (s replicaSessionStore) Get(rctx request.CTX, id string) (*model.Session, error) {
+	if sqlstore.HasMaster(rctx.Context()) {
+		return s.SessionStore.Get(rctx, id)
+	}
+	return s.replica()
 }
 
 // Every other call passes through to the real store.
@@ -2213,5 +2574,14 @@ type failingGetForUserPasskeyStore struct {
 }
 
 func (failingGetForUserPasskeyStore) GetForUser(string) ([]*model.Passkey, error) {
+	return nil, errors.New("db down")
+}
+
+// Every other call passes through to the real store.
+type failingGetByCredentialIdPasskeyStore struct {
+	store.PasskeyStore
+}
+
+func (failingGetByCredentialIdPasskeyStore) GetByCredentialId([]byte) (*model.Passkey, error) {
 	return nil, errors.New("db down")
 }

@@ -1804,6 +1804,28 @@ func (c *Client4) RevokePasskeySessions(ctx context.Context) (*Response, error) 
 	return BuildResponse(r), nil
 }
 
+// GetPasskeyCoverage counts the users who could add a passkey and how many of them have none.
+// Must be a system admin.
+func (c *Client4) GetPasskeyCoverage(ctx context.Context) (*PasskeyCoverage, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.usersRoute().Join("passkeys", "coverage"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyCoverage](r)
+}
+
+// StartPasskeyCoverageExport starts a CSV export of every user who could add a passkey, delivered to
+// the caller in a direct message from the system bot. Must be a system admin.
+func (c *Client4) StartPasskeyCoverageExport(ctx context.Context) (*Response, error) {
+	r, err := c.doAPIPost(ctx, c.usersRoute().Join("passkeys", "coverage", "export"), "")
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
 // GetSessionAttributesManifest returns the enabled session attribute schema for the caller's platform inferred from User-Agent.
 func (c *Client4) GetSessionAttributesManifest(ctx context.Context) ([]*SessionAttributeManifestEntry, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.usersRoute().Join("sessions", "attributes", "manifest"), "")
@@ -2051,6 +2073,17 @@ func (c *Client4) DeletePasskey(ctx context.Context, userID, passkeyID string) (
 	return BuildResponse(r), nil
 }
 
+// RenamePasskey renames one of the user's passkeys and returns it. Only the user themselves may
+// rename it.
+func (c *Client4) RenamePasskey(ctx context.Context, userID, passkeyID, name string) (*Passkey, *Response, error) {
+	r, err := c.doAPIPatchJSON(ctx, c.userRoute(userID).Join("passkeys", passkeyID), &PasskeyPatch{Name: name})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Passkey](r)
+}
+
 // BeginPasskeyRegistration starts a passkey registration ceremony for the user and returns the
 // options to hand to the browser. Only the user themselves, from a recent sign-in, may do this.
 func (c *Client4) BeginPasskeyRegistration(ctx context.Context, userID string) (*PasskeyRegistrationOptions, *Response, error) {
@@ -2119,13 +2152,13 @@ func (c *Client4) BeginPasskeyVerificationWithTicket(ctx context.Context, ticket
 
 // FinishPasskeyVerificationWithTicket completes the ceremony begun by
 // BeginPasskeyVerificationWithTicket. It needs no session and, unlike FinishPasskeyLogin, starts none.
-func (c *Client4) FinishPasskeyVerificationWithTicket(ctx context.Context, finish *PasskeyLoginFinish) (*Response, error) {
+func (c *Client4) FinishPasskeyVerificationWithTicket(ctx context.Context, finish *PasskeyLoginFinish) (*PasskeyVerification, *Response, error) {
 	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "verification", "finish"), finish)
 	if err != nil {
-		return BuildResponse(r), err
+		return nil, BuildResponse(r), err
 	}
 	defer closeBody(r)
-	return BuildResponse(r), nil
+	return DecodeJSONFromResponse[*PasskeyVerification](r)
 }
 
 // BeginPasskeyLogin starts a usernameless passkey sign-in ceremony and returns the options to hand

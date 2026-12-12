@@ -60,6 +60,7 @@ import ClientSideUserIdsSetting from './client_side_userids_setting';
 import ClusterSettings, {searchableStrings as clusterSearchableStrings} from './cluster_settings';
 import CustomEnableDisableGuestAccountsMagicLinkSetting, {searchableStrings as magicLinkSearchableStrings} from './custom_enable_disable_guest_accounts_magic_link_setting';
 import CustomEnableDisableGuestAccountsSetting from './custom_enable_disable_guest_accounts_setting';
+import CustomEnablePasskeyLoginSetting from './custom_enable_passkey_login_setting';
 import CustomTermsOfServiceSettings from './custom_terms_of_service_settings';
 import {messages as customTermsOfServiceMessages, searchableStrings as customTermsOfServiceSearchableStrings} from './custom_terms_of_service_settings/custom_terms_of_service_settings';
 import CustomURLSchemesSetting from './custom_url_schemes_setting';
@@ -107,6 +108,7 @@ import AutoTranslation, {searchableStrings as autoTranslationSearchableStrings} 
 import Localization, {searchableStrings as localizationSearchableStrings} from './localization/localization';
 import MessageExportSettings, {searchableStrings as messageExportSearchableStrings} from './message_export_settings';
 import OpenIdConvert from './openid_convert';
+import PasskeyCoverage from './passkey_coverage';
 import PasswordSettings, {searchableStrings as passwordSearchableStrings} from './password_settings';
 import PermissionPolicyList from './permission_policies';
 import PermissionPolicyDetails from './permission_policies/policy_details';
@@ -4707,15 +4709,23 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'bool',
                             key: 'ServiceSettings.EnablePasskeyEnrollment',
                             label: defineMessage({id: 'admin.passkeys.enrollmentTitle', defaultMessage: 'Enable passkey enrollment:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.enrollmentDesc', defaultMessage: 'When true, users can add passkeys to their account and are invited to add one after signing in. A passkey lets them sign in when their usual sign-in method, for example the identity provider, is unavailable.'}),
+                            help_text: defineMessage({id: 'admin.passkeys.enrollmentDesc', defaultMessage: 'When true, users can add passkeys to their account and are invited to add one after logging in. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.MFA)),
                         },
                         {
-                            type: 'bool',
+                            type: 'custom',
+                            component: CustomEnablePasskeyLoginSetting,
                             key: 'ServiceSettings.EnablePasskeyLogin',
                             label: defineMessage({id: 'admin.passkeys.loginTitle', defaultMessage: 'Enable passkey login:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers "Sign in with passkey" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not sign out users who already signed in with a passkey.'}),
+                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not log out users who already logged in with a passkey.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.MFA)),
+                        },
+                        {
+                            type: 'custom',
+                            key: 'PasskeyCoverage',
+                            component: PasskeyCoverage,
+                            label: defineMessage({id: 'admin.passkeys.coverageTitle', defaultMessage: 'Passkey coverage:'}),
+                            help_text: defineMessage({id: 'admin.passkeys.coverageDesc', defaultMessage: 'Counts active users, guests included, but not bots. A user with a passkey on any device counts as covered. The export lists every such user, with or without a passkey: username, name, email, login method, number of passkeys and when one was last used.'}),
                         },
                     ],
                 },

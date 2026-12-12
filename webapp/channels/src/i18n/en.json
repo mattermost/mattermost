@@ -10739,17 +10739,61 @@
     "defaultMessage": "Settings",
     "description": "Fallback heading of a System Console settings panel, used only when the panel was given neither a title nor a subtitle, so the heading is never empty. Noun (a generic name for a group of settings)."
   },
+  "admin.passkeys.coverage.count": {
+    "defaultMessage": "{without, number} of {users, number} active users haven't added a passkey.",
+    "description": "System Console > Passkeys: how many of the users who could add a passkey (active users, not bots) have none. {without} and {users} are numbers."
+  },
+  "admin.passkeys.coverage.export": {
+    "defaultMessage": "Export all users",
+    "description": "System Console > Passkeys: button that starts a CSV export of every active user with their passkey count."
+  },
+  "admin.passkeys.coverage.exportError": {
+    "defaultMessage": "Unable to start the export: {error}",
+    "description": "System Console > Passkeys: shown when the export could not be started; {error} is the server's error message."
+  },
+  "admin.passkeys.coverage.exportRunning": {
+    "defaultMessage": "An export is already in progress. When it is ready, the System bot sends you the CSV file in a direct message.",
+    "description": "System Console > Passkeys: shown when the admin starts an export while their previous one is still running. 'System' is the name of Mattermost's system bot."
+  },
+  "admin.passkeys.coverage.exportStarted": {
+    "defaultMessage": "Export started. When it is ready, the System bot sends you the CSV file in a direct message.",
+    "description": "System Console > Passkeys: shown after the export starts. 'System' is the name of Mattermost's system bot, which sends the file in a direct message."
+  },
+  "admin.passkeys.coverage.loadError": {
+    "defaultMessage": "Unable to load passkey coverage: {error}",
+    "description": "System Console > Passkeys: shown when the passkey coverage count could not be loaded; {error} is the server's error message."
+  },
+  "admin.passkeys.coverageDesc": {
+    "defaultMessage": "Counts active users, guests included, but not bots. A user with a passkey on any device counts as covered. The export lists every such user, with or without a passkey: username, name, email, login method, number of passkeys and when one was last used.",
+    "description": "Help text under the System Console's passkey coverage panel: who is counted and what the CSV export contains."
+  },
+  "admin.passkeys.coverageTitle": {
+    "defaultMessage": "Passkey coverage:",
+    "description": "System Console > Passkeys: label of the panel showing how many users have added a passkey; ends with a colon like the other setting labels."
+  },
   "admin.passkeys.enrollmentDesc": {
-    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after signing in. A passkey lets them sign in when their usual sign-in method, for example the identity provider, is unavailable.",
+    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after logging in. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.",
     "description": "Admin console help text for the 'Enable passkey enrollment' toggle."
   },
   "admin.passkeys.enrollmentTitle": {
     "defaultMessage": "Enable passkey enrollment:",
     "description": "Admin console label for a true/false setting letting users add passkeys to their accounts; ends with a colon before the radio buttons."
   },
+  "admin.passkeys.loginConfirmButton": {
+    "defaultMessage": "Turn on passkey login",
+    "description": "Confirm button of the dialog shown before saving 'Enable passkey login' as true."
+  },
+  "admin.passkeys.loginConfirmMessage": {
+    "defaultMessage": "While it's on, your identity provider's checks and policies are skipped for passkey logins. Users disabled in the identity provider but still active in Mattermost can log in with a passkey.",
+    "description": "Body of the confirmation shown before saving 'Enable passkey login' as true: what turning on passkey login bypasses. 'Identity provider' is the SSO service (for example Microsoft Entra) users normally log in with."
+  },
+  "admin.passkeys.loginConfirmTitle": {
+    "defaultMessage": "Save and turn on passkey login?",
+    "description": "Title of the confirmation shown when an admin saves 'Enable passkey login' as true in the System Console."
+  },
   "admin.passkeys.loginDesc": {
-    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not sign out users who already signed in with a passkey.",
-    "description": "Admin console help text for the 'Enable passkey login' toggle. 'Sign in with passkey' is the name of a button on the login page and must be translated the same way as that button."
+    "defaultMessage": "When true, the login page offers a \"Passkey\" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not log out users who already logged in with a passkey.",
+    "description": "Admin console help text for the 'Enable passkey login' toggle. 'Passkey' is the label of a button on the login page and must be translated the same way as that button."
   },
   "admin.passkeys.loginTitle": {
     "defaultMessage": "Enable passkey login:",
@@ -27279,6 +27323,10 @@
     "defaultMessage": "Passkey",
     "description": "Label of the login page button that signs in with a passkey."
   },
+  "login.passkeyNotUsed": {
+    "defaultMessage": "No passkey was used. Use a device that has a passkey for this server, or log in another way.",
+    "description": "Login page error after the Passkey button's browser prompt was closed, or the device had no passkey for this server; browsers report both the same way."
+  },
   "login.passkeyTimedOut": {
     "defaultMessage": "Your passkey sign-in timed out. Choose your passkey again.",
     "description": "Login page error when the passkey sign-in ceremony expired before the user chose a passkey."
@@ -28799,13 +28847,21 @@
     "defaultMessage": "1-50",
     "description": "Company size option '1-50' employees in the Start Trial form dropdown; keep the numeric range."
   },
+  "passkey_enrollment_page.account": {
+    "defaultMessage": "This adds a passkey to the account <b>{username}</b>. If that isn't your account, close this page.",
+    "description": "Shown on the passkey enrollment page, opened from the Mattermost app, naming the account the passkey will be added to so the user can notice a link meant for someone else. {username} is that account's username."
+  },
   "passkey_enrollment_page.addedTitle": {
     "defaultMessage": "Passkey added",
     "description": "Title shown after a passkey was added on the page opened from the Mattermost app."
   },
   "passkey_enrollment_page.alreadyOnDevice": {
-    "defaultMessage": "This device already has a passkey for your account. Choose \"Use existing passkey\".",
+    "defaultMessage": "This device already has a passkey for your account. Choose \"I already have a passkey\".",
     "description": "Error shown when the device refuses to create a passkey because it already holds one for the account."
+  },
+  "passkey_enrollment_page.appLogInAgainToAdd": {
+    "defaultMessage": "To add a passkey, return to the app and log in again. You can still use a passkey you already have.",
+    "description": "Shown under the page text when the page, opened from the Mattermost app, belongs to a session that logged in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have."
   },
   "passkey_enrollment_page.cantAdd": {
     "defaultMessage": "Can't add a passkey here",
@@ -28820,16 +28876,28 @@
     "description": "Shown when the passkey enrollment page is opened inside the Mattermost desktop app, which cannot create passkeys."
   },
   "passkey_enrollment_page.expired": {
-    "defaultMessage": "This link has expired or was already used. Return to the app, sign in again and retry.",
-    "description": "Error shown when the enrollment ticket in the page's link was already used, expired, or was issued to a session that did not sign in recently."
+    "defaultMessage": "This link has expired or was already used. Return to the app, log in again and retry.",
+    "description": "Error shown when the enrollment ticket in the page's link was already used or has expired."
   },
   "passkey_enrollment_page.incomplete": {
     "defaultMessage": "This link is incomplete. Return to the app and try again.",
     "description": "Shown when the page opened from the Mattermost app has no enrollment ticket in its link."
   },
+  "passkey_enrollment_page.logInAgain": {
+    "defaultMessage": "Log in again",
+    "description": "Button on the page offered after login that logs the user out and, once they have logged in again, returns them to the page so they can add a passkey."
+  },
+  "passkey_enrollment_page.logInAgainToAdd": {
+    "defaultMessage": "For your security, you can add a passkey only soon after logging in. Log in again and you'll come back here.",
+    "description": "Shown under the page text on the page offered after login, when adding a passkey was refused because the user logged in too long ago. The \"Log in again\" button logs them out and brings them back to this page after they log in."
+  },
   "passkey_enrollment_page.returnToApp": {
     "defaultMessage": "You can close this page and return to the app.",
     "description": "Shown after a passkey was added or confirmed on the page opened from the Mattermost app."
+  },
+  "passkey_enrollment_page.skip": {
+    "defaultMessage": "Skip",
+    "description": "Button on the page offered after login that continues to where the user was going without adding a passkey. Skipping is only for this login: the page is offered again at their next login. Keep it short, since it shares one row with two other buttons."
   },
   "passkey_enrollment_page.tooLong": {
     "defaultMessage": "That took too long. Try again.",
@@ -28841,23 +28909,15 @@
   },
   "passkey_enrollment_page.unsupported": {
     "defaultMessage": "This browser can't create passkeys. Open this page in a different browser.",
-    "description": "Shown when the browser opening the passkey enrollment page has no WebAuthn support."
-  },
-  "passkey_enrollment_prompt.notNow": {
-    "defaultMessage": "Not now",
-    "description": "Button in the post-sign-in passkey prompt that dismisses it until the next sign-in."
-  },
-  "passkey_enrollment_prompt.recentLoginRequired": {
-    "defaultMessage": "For your security, sign out and sign back in, then add your passkey within 10 minutes.",
-    "description": "Error shown in the passkey prompt when adding a passkey is refused because the user did not sign in recently enough."
+    "description": "Shown when the browser opening the passkey enrollment page has no WebAuthn support, or opens it inside another site's frame, where passkeys are refused."
   },
   "passkey_enrollment.add": {
     "defaultMessage": "Add passkey",
-    "description": "Button, in the prompt after sign-in and on the page opened from the Mattermost app, that starts adding a passkey."
+    "description": "Button, on the page shown after login and when opened from the Mattermost app, that starts adding a passkey."
   },
   "passkey_enrollment.body": {
-    "defaultMessage": "Sign in with your fingerprint, face or screen lock. A passkey also lets you sign in if your usual sign-in method is unavailable.",
-    "description": "Explanation shown in the prompt after sign-in, and on the page opened from the Mattermost app, that offers to add a passkey."
+    "defaultMessage": "Log in with your fingerprint, face or screen lock. A passkey also lets you log in if your usual sign-in method is unavailable.",
+    "description": "Explanation on the page that offers to add a passkey, shown after login and when opened from the Mattermost app."
   },
   "passkey_enrollment.invalidCredential": {
     "defaultMessage": "That passkey doesn't belong to your account on this server. Choose another, or add a new one.",
@@ -28869,11 +28929,11 @@
   },
   "passkey_enrollment.title": {
     "defaultMessage": "Add a passkey",
-    "description": "Title of the prompt shown after sign-in, and of the page opened from the Mattermost app, that offers to add a passkey."
+    "description": "Title of the page that offers to add a passkey, shown after login and when opened from the Mattermost app."
   },
   "passkey_enrollment.useExisting": {
-    "defaultMessage": "Use existing passkey",
-    "description": "Button, in the prompt after sign-in and on the page opened from the Mattermost app, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate."
+    "defaultMessage": "I already have a passkey",
+    "description": "Button, on the page shown after login and when opened from the Mattermost app, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate."
   },
   "password_form.change": {
     "defaultMessage": "Change my password",
@@ -35083,6 +35143,10 @@
     "defaultMessage": "Adding multi-factor authentication will make your account more secure by requiring a code from your mobile phone each time you sign in.",
     "description": "Help text in Settings > Security > Multi-factor Authentication when MFA is not yet set up, explaining the benefit of enabling it."
   },
+  "user.settings.mfa.passkeySessionHint": {
+    "defaultMessage": "You logged in with a passkey. To change multi-factor authentication, log out and log in with your password.",
+    "description": "Shown in Profile > Security in place of the add, remove or reset multi-factor authentication button when the current session started with a passkey, which cannot change multi-factor authentication."
+  },
   "user.settings.mfa.remove": {
     "defaultMessage": "Remove MFA from Account",
     "description": "Button in the Multi-factor Authentication section that disables MFA on the user's account."
@@ -35627,49 +35691,65 @@
     "defaultMessage": "Delete passkey {name}",
     "description": "Accessible name of the Delete button on one row of the passkey list; {name} is the passkey name the user gave it."
   },
+  "user.settings.passkeys.deleteLast": {
+    "defaultMessage": "This is your only passkey. Without it, you can't log in with a passkey.",
+    "description": "Added to the passkey delete dialog when it is the only passkey the user has: once it is deleted, passkey login no longer works for them."
+  },
   "user.settings.passkeys.deleteMessage": {
-    "defaultMessage": "You will no longer be able to sign in with \"{name}\". This doesn't sign you out anywhere.",
-    "description": "Body of the confirmation dialog for deleting a passkey; {name} is the passkey name."
+    "defaultMessage": "You will no longer be able to log in with \"{name}\". Any session started with it will be logged out, including this one if you logged in with it.",
+    "description": "Body of the confirmation dialog for deleting a passkey; {name} is the passkey name. Every session the passkey started is ended; the dialog does not know whether the current one is among them, so the text covers both cases."
   },
   "user.settings.passkeys.deleteTitle": {
     "defaultMessage": "Delete passkey?",
     "description": "Title of the confirmation dialog for deleting a passkey."
   },
   "user.settings.passkeys.description": {
-    "defaultMessage": "Passkeys let you sign in with your fingerprint, face, screen lock or a security key instead of your password.",
+    "defaultMessage": "Passkeys let you log in with your fingerprint, face, screen lock or a security key instead of your password.",
     "description": "Introduction at the top of the expanded Passkeys section in Profile > Security."
   },
   "user.settings.passkeys.lastUsed": {
     "defaultMessage": "Last used {date}",
-    "description": "Date a passkey was last used to sign in, shown on its row in the passkey list; {date} is a formatted date."
+    "description": "Date a passkey was last used to log in, shown on its row in the passkey list; {date} is a formatted date."
   },
   "user.settings.passkeys.limit": {
     "defaultMessage": "You have reached the limit of {max} passkeys. Delete one to add another.",
     "description": "Shown instead of the add-passkey control when the user already has the maximum number of passkeys; {max} is that maximum."
   },
-  "user.settings.passkeys.nameHelp": {
-    "defaultMessage": "Leave blank to name it after this browser",
-    "description": "Help text under the passkey name field: an empty name makes the server name the passkey after the browser."
+  "user.settings.passkeys.logInAgain": {
+    "defaultMessage": "Log in again",
+    "description": "Button in Profile > Security that logs the user out so they can log back in and then add a passkey."
+  },
+  "user.settings.passkeys.logInAgainHint": {
+    "defaultMessage": "To add a passkey, log in again first.",
+    "description": "Shown in place of the add-passkey controls when the current session is too old, or the server refused an add for that reason, to say the user must log in again before adding a passkey."
   },
   "user.settings.passkeys.nameLabel": {
     "defaultMessage": "Passkey name",
-    "description": "Label of the optional text field naming a passkey that is about to be added."
+    "description": "Accessible name of the text field that renames a passkey on its row in the passkey list."
   },
-  "user.settings.passkeys.namePlaceholder": {
-    "defaultMessage": "e.g. Work laptop",
-    "description": "Placeholder in the passkey name field; the example is a name a user might give a passkey."
+  "user.settings.passkeys.nameRequired": {
+    "defaultMessage": "Enter a name.",
+    "description": "Error under the passkey name field when the user tries to save an empty name."
   },
   "user.settings.passkeys.neverUsed": {
     "defaultMessage": "Never used",
-    "description": "Shown on a passkey row when the passkey has never been used to sign in."
+    "description": "Shown on a passkey row when the passkey has never been used to log in."
   },
   "user.settings.passkeys.none": {
     "defaultMessage": "You have no passkeys.",
     "description": "Shown in the expanded Passkeys section when the user has not added any passkey."
   },
-  "user.settings.passkeys.recentLoginRequired": {
-    "defaultMessage": "For your security, sign out and sign back in, then add your passkey within 10 minutes.",
-    "description": "Error shown when adding a passkey is refused because the user did not sign in recently enough."
+  "user.settings.passkeys.passkeySessionHint": {
+    "defaultMessage": "You logged in with a passkey. To add a passkey, log out and log in with your password or single sign-on.",
+    "description": "Shown in place of the add-passkey controls when the current session started with a passkey, which cannot be used to add another one."
+  },
+  "user.settings.passkeys.rename": {
+    "defaultMessage": "Rename",
+    "description": "Button on a passkey row that turns its name into an editable field."
+  },
+  "user.settings.passkeys.renameLabel": {
+    "defaultMessage": "Rename passkey {name}",
+    "description": "Accessible name of the Rename button on one row of the passkey list; {name} is the passkey's current name."
   },
   "user.settings.passkeys.title": {
     "defaultMessage": "Passkeys",

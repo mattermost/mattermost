@@ -140,6 +140,35 @@ func TestSendPasskeyAddedEmail(t *testing.T) {
 	for name, body := range map[string]string{"HTML": email.Body.HTML, "Text": email.Body.Text} {
 		require.Contains(t, body, "Work laptop", "%s body", name)
 		require.Contains(t, body, "http://testserver", "%s body", name)
+		require.Contains(t, body, "was added to your account", "%s body", name)
+		require.NotContains(t, body, "<no value>", "%s body", name)
+	}
+}
+
+func TestSendPasskeyRemovedEmail(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.ConfigureInbucketMail(t)
+
+	emailTo := model.NewTestEmail()
+
+	err := th.service.SendPasskeyRemovedEmail(emailTo, "en", "http://testserver", "Work laptop")
+	require.NoError(t, err)
+
+	resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+	require.NoError(t, err)
+	require.Len(t, resultsMailbox, 1)
+	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+
+	email, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+	require.NoError(t, err, "Could not get message from mailbox")
+
+	require.Contains(t, email.Subject, "Passkey removed from your account")
+	require.Contains(t, email.Subject, *th.service.config().TeamSettings.SiteName)
+	for name, body := range map[string]string{"HTML": email.Body.HTML, "Text": email.Body.Text} {
+		require.Contains(t, body, "Work laptop", "%s body", name)
+		require.Contains(t, body, "http://testserver", "%s body", name)
+		require.Contains(t, body, "was removed from your account", "%s body", name)
 		require.NotContains(t, body, "<no value>", "%s body", name)
 	}
 }

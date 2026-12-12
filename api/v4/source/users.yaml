@@ -128,9 +128,19 @@
                     description: Identifies this sign-in; pass it to the finish request
                     type: string
                   options:
-                    description: The WebAuthn `PublicKeyCredentialRequestOptions` in JSON
-                      form, with binary fields base64url-encoded
+                    description: >
+                      The WebAuthn options, wrapped as `{"publicKey": ...}`. Convert
+                      `options.publicKey` from JSON (for example with
+                      `PublicKeyCredential.parseRequestOptionsFromJSON()`) and pass it as the
+                      `publicKey` member of `navigator.credentials.get()`.
                     type: object
+                    required:
+                      - publicKey
+                    properties:
+                      publicKey:
+                        description: The WebAuthn `PublicKeyCredentialRequestOptions` in JSON
+                          form, with binary fields base64url-encoded
+                        type: object
         "429":
           description: Too many requests. The body is plain text, not an error object.
         "501":
@@ -1783,6 +1793,10 @@
         and a valid `code` is provided. If activate is false, then `code` is not
         required and multi-factor authentication is disabled for the user.
 
+
+        A session that was started by a passkey sign-in cannot change its own user's
+        multi-factor authentication (403). Changing another user's is not affected.
+
         ##### Permissions
 
         Must be logged in as the user being updated or have the `edit_other_users` permission.
@@ -1833,6 +1847,12 @@
       description: >
         Generates an multi-factor authentication secret for a user and returns
         it as a string and as base64 encoded QR code image.
+
+
+        A session that was started by a passkey sign-in cannot generate a secret for
+        its own user (403), because generating one replaces the stored secret even
+        while multi-factor authentication stays on. Generating one for another user
+        is not affected.
 
         ##### Permissions
 
@@ -2233,9 +2253,8 @@
         compromise.
 
 
-        Requires the `Passkeys` feature flag and a Professional or higher license;
-        otherwise the endpoint responds with 501. It works whether or not "Enable
-        passkey login" is currently on.
+        It works whether or not the `Passkeys` feature flag, a Professional or
+        higher license and "Enable passkey login" are currently on.
 
 
         __Minimum server version__: 12.2
@@ -2252,6 +2271,87 @@
             application/json:
               schema:
                 $ref: "#/components/schemas/StatusOK"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v4/users/passkeys/coverage:
+    get:
+      tags:
+        - users
+      summary: Get passkey coverage
+      description: >
+        Count the users who could add a passkey (active users, not bots and not
+        users from shared-channel remote servers; guests included) and how many of
+        them have none. A user with at least one passkey counts as covered, on
+        whichever device it is.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has a Professional or higher license; otherwise the endpoint
+        responds with 501. This works whatever the "Enable passkey enrollment" and
+        "Enable passkey login" settings are, so coverage can be checked before
+        passkey login is needed.
+
+
+        __Minimum server version__: 12.2
+
+
+        ##### Permissions
+
+        Must have the `manage_system` permission.
+      operationId: GetPasskeyCoverage
+      responses:
+        "200":
+          description: Passkey coverage retrieval successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyCoverage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  /api/v4/users/passkeys/coverage/export:
+    post:
+      tags:
+        - users
+      summary: Export passkey coverage
+      description: >
+        Start a CSV export of every user the coverage count includes, with or
+        without a passkey. Each row has the user's username, full name, email,
+        authentication method, number of passkeys and when one of them was last
+        used to log in or to confirm it as an existing passkey (UTC, RFC 3339;
+        empty if never). The export runs as a
+        background job; when it finishes, the system bot sends the file to the
+        caller in a direct message. A caller who already has a coverage export
+        pending or running gets a 400. Starting an export is recorded in the
+        audit log.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has a Professional or higher license; otherwise the endpoint
+        responds with 501.
+
+
+        __Minimum server version__: 12.2
+
+
+        ##### Permissions
+
+        Must have the `manage_system` permission.
+      operationId: StartPasskeyCoverageExport
+      responses:
+        "200":
+          description: Export started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2624,6 +2724,11 @@
         Mattermost REST API.
 
 
+        A request made with a session that was started by a passkey sign-in is refused
+        with 403 when the token is for the session's own user. Tokens for bots or other
+        users are not affected, and neither are other sessions of the same user.
+
+
         __Minimum server version__: 4.1
 
 
@@ -2768,8 +2873,13 @@
         - users
       summary: Delete a passkey
       description: >
-        Delete one of the user's passkeys. Deleting a passkey does not end any
-        session, including sessions that were started with it.
+        Delete one of the user's passkeys. Deleting a passkey ends every session
+        that was started with it, including the caller's own session if it was
+        started with that passkey; the request itself still succeeds. Other
+        sessions of the user are unaffected.
+        Once the passkey is deleted the user is sent a "passkey removed" email
+        naming it, even if ending one of its sessions then fails (the request
+        answers 500 in that case but the passkey is gone).
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
@@ -2808,6 +2918,81 @@
                 $ref: "#/components/schemas/StatusOK"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: The passkey does not exist or does not belong to the user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+    patch:
+      tags:
+        - users
+      summary: Rename a passkey
+      description: >
+        Rename one of the user's passkeys. Surrounding spaces are trimmed; the
+        name that remains must be 1 to 64 characters. Two passkeys may share a
+        name. A session started with a passkey may rename, as it may delete.
+        No email is sent.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has a Professional or higher license; otherwise the endpoint
+        responds with 501. This works whatever the "Enable passkey enrollment" and
+        "Enable passkey login" settings are.
+
+
+        __Minimum server version__: 12.2
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403.
+      operationId: RenamePasskey
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+        - name: passkey_id
+          in: path
+          description: Passkey GUID
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  description: The new name, 1 to 64 characters after trimming surrounding spaces.
+                  type: string
+        required: true
+      responses:
+        "200":
+          description: Passkey rename successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Passkey"
+        "400":
+          description: The name is empty or longer than 64 characters, or the passkey ID is malformed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2877,9 +3062,19 @@
                     description: Identifies this registration; pass it to the finish request
                     type: string
                   options:
-                    description: The WebAuthn `PublicKeyCredentialCreationOptions` in JSON
-                      form, with binary fields base64url-encoded
+                    description: >
+                      The WebAuthn options, wrapped as `{"publicKey": ...}`. Convert
+                      `options.publicKey` from JSON (for example with
+                      `PublicKeyCredential.parseCreationOptionsFromJSON()`) and pass it as the
+                      `publicKey` member of `navigator.credentials.create()`.
                     type: object
+                    required:
+                      - publicKey
+                    properties:
+                      publicKey:
+                        description: The WebAuthn `PublicKeyCredentialCreationOptions` in JSON
+                          form, with binary fields base64url-encoded
+                        type: object
         "400":
           description: The user already has the maximum of 10 passkeys.
           content:
@@ -3121,9 +3316,19 @@
                     description: Identifies this registration; pass it to the finish request
                     type: string
                   options:
-                    description: The WebAuthn `PublicKeyCredentialCreationOptions` in JSON
-                      form, with binary fields base64url-encoded
+                    description: >
+                      The WebAuthn options, wrapped as `{"publicKey": ...}`. Convert
+                      `options.publicKey` from JSON (for example with
+                      `PublicKeyCredential.parseCreationOptionsFromJSON()`) and pass it as the
+                      `publicKey` member of `navigator.credentials.create()`.
                     type: object
+                    required:
+                      - publicKey
+                    properties:
+                      publicKey:
+                        description: The WebAuthn `PublicKeyCredentialCreationOptions` in JSON
+                          form, with binary fields base64url-encoded
+                        type: object
         "400":
           description: >
             The request body is invalid or `ticket` is missing. Also returned when
@@ -3310,9 +3515,19 @@
                     description: Identifies this verification; pass it to the finish request
                     type: string
                   options:
-                    description: The WebAuthn `PublicKeyCredentialRequestOptions` in JSON
-                      form, with binary fields base64url-encoded
+                    description: >
+                      The WebAuthn options, wrapped as `{"publicKey": ...}`. Convert
+                      `options.publicKey` from JSON (for example with
+                      `PublicKeyCredential.parseRequestOptionsFromJSON()`) and pass it as the
+                      `publicKey` member of `navigator.credentials.get()`.
                     type: object
+                    required:
+                      - publicKey
+                    properties:
+                      publicKey:
+                        description: The WebAuthn `PublicKeyCredentialRequestOptions` in JSON
+                          form, with binary fields base64url-encoded
+                        type: object
         "400":
           description: >
             The request body is invalid or `ticket` is missing. Also returned when
@@ -3391,7 +3606,12 @@
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusOK"
+                type: object
+                properties:
+                  user_id:
+                    description: The user whose passkey was verified, i.e. the
+                      user the ticket was issued for
+                    type: string
         "400":
           description: >
             The request body is invalid, or `ceremony_id` or `credential` is
@@ -3669,6 +3889,11 @@
         Re-enable a personal access token that has been disabled.
 
 
+        A request made with a session that was started by a passkey sign-in is refused
+        with 403 when the token belongs to the session's own user. Tokens of bots or
+        other users are not affected, and neither are other sessions of the same user.
+
+
         __Minimum server version__: 4.4
 
 
@@ -3710,6 +3935,11 @@
         Generate a new secret for an existing personal access token, immediately
         invalidating the old secret and any sessions that used it. The response
         includes the new token secret (shown once, like token creation).
+
+
+        A request made with a session that was started by a passkey sign-in is refused
+        with 403 when the token belongs to the session's own user. Tokens of bots or
+        other users are not affected, and neither are other sessions of the same user.
 
 
         __Minimum server version__: 10.10

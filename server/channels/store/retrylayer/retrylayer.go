@@ -9045,6 +9045,48 @@ func (s *RetryLayerPasskeyStore) GetByCredentialId(credentialID []byte) (*model.
 
 }
 
+func (s *RetryLayerPasskeyStore) GetCoverage() (*model.PasskeyCoverage, error) {
+
+	tries := 0
+	for {
+		result, err := s.PasskeyStore.GetCoverage()
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPasskeyStore) GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error) {
+
+	tries := 0
+	for {
+		result, err := s.PasskeyStore.GetCoveragePage(afterUsername, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerPasskeyStore) GetForUser(userID string) ([]*model.Passkey, error) {
 
 	tries := 0
@@ -9102,6 +9144,27 @@ func (s *RetryLayerPasskeyStore) SaveIfUnderLimit(passkey *model.Passkey, limit 
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPasskeyStore) UpdateName(userID string, passkeyID string, name string) error {
+
+	tries := 0
+	for {
+		err := s.PasskeyStore.UpdateName(userID, passkeyID, name)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
@@ -15218,6 +15281,27 @@ func (s *RetryLayerSessionStore) GetSessionsByLoginMethod(loginMethod string) ([
 	tries := 0
 	for {
 		result, err := s.SessionStore.GetSessionsByLoginMethod(loginMethod)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSessionStore) GetSessionsByPasskeyId(userID string, passkeyID string) ([]*model.Session, error) {
+
+	tries := 0
+	for {
+		result, err := s.SessionStore.GetSessionsByPasskeyId(userID, passkeyID)
 		if err == nil {
 			return result, nil
 		}

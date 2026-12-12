@@ -292,6 +292,26 @@ func TestPasskeyStore(t *testing.T) {
 			require.ErrorAs(t, err, &nfErr)
 		})
 
+		t.Run("UpdateNameChecksOwner", func(t *testing.T) {
+			p := newTestPasskey(model.NewId())
+			_, err := ss.Passkey().SaveIfUnderLimit(p, model.PasskeyMaxPerUser)
+			require.NoError(t, err)
+
+			err = ss.Passkey().UpdateName(model.NewId(), p.Id, "Stolen")
+			var nfErr *store.ErrNotFound
+			require.ErrorAs(t, err, &nfErr)
+
+			require.NoError(t, ss.Passkey().UpdateName(p.UserId, p.Id, "Work laptop"))
+			got, err := ss.Passkey().GetForUser(p.UserId)
+			require.NoError(t, err)
+			require.Len(t, got, 1)
+			assert.Equal(t, "Work laptop", got[0].Name)
+			assert.Equal(t, p.SignCount, got[0].SignCount)
+
+			err = ss.Passkey().UpdateName(p.UserId, model.NewId(), "Missing")
+			require.ErrorAs(t, err, &nfErr)
+		})
+
 		t.Run("PermanentDeleteByUser", func(t *testing.T) {
 			userID, otherID := model.NewId(), model.NewId()
 			for _, id := range []string{userID, userID, otherID} {
@@ -308,6 +328,75 @@ func TestPasskeyStore(t *testing.T) {
 			got, err = ss.Passkey().GetForUser(otherID)
 			require.NoError(t, err)
 			assert.Len(t, got, 1)
+		})
+
+		t.Run("Coverage", func(t *testing.T) {
+			before, err := ss.Passkey().GetCoverage()
+			require.NoError(t, err)
+
+			prefix := "cov" + model.NewId()[:10]
+			saveUser := func(suffix string, edit func(u *model.User)) *model.User {
+				t.Helper()
+				u := &model.User{Username: prefix + suffix, Email: prefix + suffix + "@example.com", FirstName: "First " + suffix, LastName: "Last"}
+				if edit != nil {
+					edit(u)
+				}
+				saved, saveErr := ss.User().Save(rctx, u)
+				require.NoError(t, saveErr)
+				return saved
+			}
+			addPasskey := func(userID string, lastUsedAt int64) {
+				t.Helper()
+				p := newTestPasskey(userID)
+				p.LastUsedAt = lastUsedAt
+				_, saveErr := ss.Passkey().SaveIfUnderLimit(p, model.PasskeyMaxPerUser)
+				require.NoError(t, saveErr)
+			}
+
+			withTwo := saveUser("a", func(u *model.User) {
+				u.AuthService = model.UserAuthServiceSaml
+				u.AuthData = model.NewPointer(model.NewId())
+			})
+			addPasskey(withTwo.Id, 1000)
+			addPasskey(withTwo.Id, 3000)
+			saveUser("b", func(u *model.User) { u.Roles = model.SystemGuestRoleId })
+			unused := saveUser("c", nil)
+			addPasskey(unused.Id, 0)
+
+			// None of these can add a passkey, so none is counted or listed, passkeys or not.
+			deactivated := saveUser("d", func(u *model.User) { u.DeleteAt = model.GetMillis() })
+			addPasskey(deactivated.Id, 0)
+			remote := saveUser("e", func(u *model.User) { u.RemoteId = model.NewPointer(model.NewId()) })
+			addPasskey(remote.Id, 0)
+			bot := saveUser("f", nil)
+			_, err = ss.Bot().Save(&model.Bot{UserId: bot.Id, Username: bot.Username, OwnerId: model.NewId()})
+			require.NoError(t, err)
+			addPasskey(bot.Id, 0)
+
+			after, err := ss.Passkey().GetCoverage()
+			require.NoError(t, err)
+			assert.Equal(t, before.Users+3, after.Users)
+			assert.Equal(t, before.UsersWithoutPasskey+1, after.UsersWithoutPasskey)
+
+			first, err := ss.Passkey().GetCoveragePage(prefix, 2)
+			require.NoError(t, err)
+			require.Len(t, first, 2)
+			assert.Equal(t, &model.PasskeyCoverageRow{
+				Username: prefix + "a", FirstName: "First a", LastName: "Last", Email: prefix + "a@example.com",
+				AuthService: model.UserAuthServiceSaml, PasskeyCount: 2, LastUsedAt: 3000,
+			}, first[0])
+			assert.Equal(t, prefix+"b", first[1].Username)
+			assert.Zero(t, first[1].PasskeyCount)
+
+			second, err := ss.Passkey().GetCoveragePage(first[1].Username, 2)
+			require.NoError(t, err)
+			require.NotEmpty(t, second)
+			assert.Equal(t, prefix+"c", second[0].Username)
+			assert.Equal(t, 1, second[0].PasskeyCount)
+			assert.Zero(t, second[0].LastUsedAt)
+			for _, row := range second {
+				assert.NotContains(t, []string{prefix + "d", prefix + "e", prefix + "f"}, row.Username)
+			}
 		})
 	})
 }
