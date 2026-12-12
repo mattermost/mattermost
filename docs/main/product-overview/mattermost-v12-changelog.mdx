@@ -16,6 +16,21 @@ Platform and OS scope reflects reported and tested environments and may not repr
 
 ## Release v12.1 - [Feature Release](https://docs.mattermost.com/product-overview/release-policy.html#release-types) \{#release-v12-1-feature-release}
 
+- **12.1.2, released 2026-12-15**
+  - Mattermost v12.1.2 contains Medium to High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Pre-packaged Playbooks plugin version [v2.12.3](https://github.com/mattermost/mattermost-plugin-playbooks/releases/tag/v2.12.3).
+  - Pre-packaged Jira plugin version [v5.0.1](https://github.com/mattermost/mattermost-plugin-jira/releases/tag/v5.0.1).
+  - Pre-packaged Microsoft Calendar plugin version [v2.0.1](https://github.com/mattermost/mattermost-plugin-mscalendar/releases/tag/v2.0.1).
+  - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
+  - Removed archive content extraction from file content search, and removed the ``FileSettings.ArchiveRecursion`` configuration setting. Newly uploaded archive files remain searchable by file name, but their contents are no longer indexed.
+  - Updated channel update handling.
+  - Updated group syncable handling for teams and channels that sync group members.
+  - Updated mmctl user and channel argument handling and username comparison when creating or updating users.
+  - Updated team and channel scoped import handling of existing accounts. Accounts and bots that already exist on the destination and match only by username are now linked for content and memberships, and listed in the import report as ``linked_existing``, instead of being updated. Accounts matched by SAML ``auth_data`` are still updated from the export.
+  - Updated input handling for plugin post updates and plugin API flow dialogs.
+  - Updated how the request locale is resolved from the ``Accept-Language`` header.
+  - Fixed an issue with the rich text editor where drafts did not reappear after switching channels, AI rewrites did not show in the editor, messages sent right after typing were cut off, and editing a message placed the cursor at the start of the text.
+  - Mattermost v12.1.2 contains no database or functional changes.
 - **12.1.1, released 2026-12-01**
   - Mattermost v12.1.1 contains Medium severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
   - Replaced the deprecated ``golang.org/x/crypto/openpgp`` library with ``github.com/ProtonMail/go-crypto`` for plugin signature verification and the Team Edition to Enterprise upgrade. Plugin signatures are now rejected if the signing key is expired or its self-signature lacks a signing key flag, or if the signature uses the MD5 or RIPEMD-160 hash algorithms.
@@ -192,6 +207,20 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-1-control-that-g
 
 ## Release v12.0 - [Major Release](https://docs.mattermost.com/product-overview/release-policy.html#release-types) \{#release-v12-0-major-release}
 
+- **12.0.4, released 2026-12-15**
+  - Mattermost v12.0.4 contains Medium to High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Pre-packaged Playbooks plugin version [v2.12.3](https://github.com/mattermost/mattermost-plugin-playbooks/releases/tag/v2.12.3).
+  - Pre-packaged Jira plugin version [v5.0.1](https://github.com/mattermost/mattermost-plugin-jira/releases/tag/v5.0.1).
+  - Pre-packaged Microsoft Calendar plugin version [v2.0.1](https://github.com/mattermost/mattermost-plugin-mscalendar/releases/tag/v2.0.1).
+  - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
+  - Removed archive content extraction from file content search, and removed the ``FileSettings.ArchiveRecursion`` configuration setting. Newly uploaded archive files remain searchable by file name, but their contents are no longer indexed.
+  - Updated channel update handling.
+  - Updated group syncable handling for teams and channels that sync group members.
+  - Updated mmctl user and channel argument handling and username comparison when creating or updating users.
+  - Updated team and channel scoped import handling of existing accounts. Accounts and bots that already exist on the destination and match only by username are now linked for content and memberships, and listed in the import report as ``linked_existing``, instead of being updated. Accounts matched by SAML ``auth_data`` are still updated from the export.
+  - Updated input handling for plugin post updates and plugin API flow dialogs.
+  - Updated how the request locale is resolved from the ``Accept-Language`` header.
+  - Mattermost v12.0.4 contains no database or functional changes.
 - **12.0.3, released 2026-12-01**
   - Mattermost v12.0.3 contains Medium severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
   - Replaced the deprecated ``golang.org/x/crypto/openpgp`` library with ``github.com/ProtonMail/go-crypto`` for plugin signature verification and the Team Edition to Enterprise upgrade. Plugin signatures are now rejected if the signing key is expired or its self-signature lacks a signing key flag, or if the signature uses the MD5 or RIPEMD-160 hash algorithms.
