@@ -17,7 +17,7 @@ import Constants from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
 import {applyThemeStyles} from 'utils/utils';
 
-import ThemeProvider, {WithUserTheme} from './index';
+import ThemeProvider, {useGlobalUserTheme, WithUserTheme} from './index';
 
 jest.mock('css-vars-ponyfill', () => jest.fn());
 
@@ -147,6 +147,36 @@ describe('ThemeProvider', () => {
         });
         expect(desktop.mock.calls).toEqual([[{...getTheme(store.getState()), isUsingSystemTheme: true}]]);
         expect(cssVars).not.toHaveBeenCalled();
+    });
+
+    it('applies the global theme, not the current team\'s, on pages outside any team', () => {
+        const themePreference = (teamId: string, theme: object) => ({
+            user_id: 'user',
+            category: Preferences.CATEGORY_THEME,
+            name: teamId,
+            value: JSON.stringify(theme),
+        });
+        const global = themePreference('', Preferences.THEMES.onyx);
+        const team = themePreference('team1', Preferences.THEMES.indigo);
+        const state = {entities: {
+            users: {currentUserId: 'user'},
+            teams: {currentTeamId: 'team1'},
+            preferences: {myPreferences: {
+                [getPreferenceKey(global.category, global.name)]: global,
+                [getPreferenceKey(team.category, team.name)]: team,
+            }},
+        }};
+        const GlobalPage = () => {
+            useGlobalUserTheme();
+            return null;
+        };
+
+        const {unmount} = renderWithContext(<ThemeProvider><GlobalPage/></ThemeProvider>, state);
+        expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': Preferences.THEMES.onyx.centerChannelBg})});
+        unmount();
+
+        renderWithContext(app, state);
+        expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': Preferences.THEMES.indigo.centerChannelBg})});
     });
 
     it('falls back to the light slot without matchMedia, ignoring a stale snapshot', () => {
