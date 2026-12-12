@@ -217,6 +217,7 @@ export const suitePluginIds = {
 
     apps: 'com.mattermost.apps',
     calls: 'com.mattermost.calls',
+    callsV2: 'com.mattermost.calls_v2',
     nps: 'com.mattermost.nps',
     channelExport: 'com.mattermost.plugin-channel-export',
 };
