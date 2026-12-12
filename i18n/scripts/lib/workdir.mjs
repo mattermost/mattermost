@@ -17,8 +17,9 @@
 //   remaining/<locale>/NN.json  the worklist items no answer file has yet, in
 //                           slices, from validate_locale.mjs, while there are any
 //   report.md               what finalize.mjs did, for the pull request
-//   notes.md                the translators' notes, by kind, for the pull
-//                           request's comments
+//   notes.md                the translators' notes that are follow-up work,
+//                           by kind, for the pull request's comments
+//   choices.md              their choice notes, for the orchestrator alone
 //   pruned.json             the translations finalize.mjs pruned
 import crypto from 'crypto';
 import fs from 'fs';
@@ -42,6 +43,7 @@ export const paths = (workdir) => ({
     remainingFor: (locale) => path.join(workdir, 'remaining', locale),
     report: path.join(workdir, 'report.md'),
     notes: path.join(workdir, 'notes.md'),
+    choices: path.join(workdir, 'choices.md'),
     pruned: path.join(workdir, 'pruned.json'),
 });
 

@@ -157,6 +157,25 @@ describe('check_changes.mjs', () => {
                 repo.write('webapp/channels/src/i18n/ru.json', catalog);
             }
         });
+
+        test('rejects a new glossary term whose target the catalogs never use', () => {
+            const files = ['en', 'ru', 'de'].map((l) => `i18n/glossary/${l}.json`);
+            const originals = files.map((f) => repo.read(f));
+            const entries = [
+                {definition: 'The modal for one channel.', partOfSpeech: 'noun', doNotTranslate: false},
+                {target: 'параметры канала'},
+                {target: 'Kanaleinstellungen'},
+            ];
+            files.forEach((f, i) => repo.write(f, json({...JSON.parse(originals[i]), 'channel settings': entries[i]})));
+            try {
+                const r = check();
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /error: i18n\/glossary\/ru\.json: "channel settings": the target "параметры канала" is in none/);
+                assert.doesNotMatch(r.stderr, /de\.json: "channel settings"/);
+            } finally {
+                files.forEach((f, i) => repo.write(f, originals[i]));
+            }
+        });
     });
 
     describe('a hand edit on a translations/* branch', () => {

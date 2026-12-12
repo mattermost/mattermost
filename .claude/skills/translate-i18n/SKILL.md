@@ -146,22 +146,54 @@ The pass has two halves:
    > `<locales>`, one locale at a time. A `doNotTranslate` term's target is
    > the term itself. For any other, search
    > `webapp/channels/src/i18n/<locale>.json` and `server/i18n/<locale>.json`
-   > for how the product already renders the term or its parts, and follow
-   > that. Append every new term to `i18n/glossary/<locale>.json` in the order
-   > `en.json` lists them, each with its `target`, and a `note` where the
-   > choice needs explaining. Keep any scratch file in
+   > for every string whose English uses the term or its parts, and follow
+   > how they render it. Append every new term to
+   > `i18n/glossary/<locale>.json` in the order `en.json` lists them, each
+   > with its `target` and a `note` that shows your evidence: the catalog
+   > keys whose rendering the target follows, or "No precedent in the
+   > catalogs". If you depart from the catalogs, name the keys you depart
+   > from and say why. Keep any scratch file in
    > `$RUN/scratch/glossary-<locale>/`. Change no other file.
 
    `check_glossary.mjs` requires each locale's file to list the terms in
    `en.json`'s order, so one agent writes all of a locale's terms, in that
    order.
 
-A run adds terms and never edits existing ones. Check the files with
-`node i18n/scripts/check_glossary.mjs`, commit the additions on their own
-(`Add the glossary terms the <month> translation run introduces`), and list
-each new term in the PR. Validation and CI still judge the run by the glossary
-as of its base, so a term it adds cannot exempt its own translations from a
-check.
+Once every agent has finished, check the files:
+
+```bash
+node i18n/scripts/check_glossary.mjs --upstream "origin/$TARGET"
+```
+
+Besides the files' shape, it checks each new term's targets against the
+catalogs: a target that no translation of a string using the term contains,
+even inflected, fails unless its note names those strings and says why. Read
+the notes too: a note that cites no keys and does not say there is no
+precedent is a target nobody checked, so send it back to an `i18n-glossary`
+agent for that locale with the brief above. Then commit the additions on
+their own (`Add the glossary terms the <month> translation run introduces`),
+and list each new term in the PR.
+
+A run never edits a term its base already has. The terms it added itself are
+its own work, and it corrects them when they are wrong: the base's glossary is
+what CI holds it to. Fix them here, before planning, wherever you can: edit the
+locale's file, check again, and commit the fix on its own. A term found wrong
+after finalizing costs more, because translations already use it:
+
+1. Drop the translation commit, which is not pushed yet. `$RUN` keeps every
+   answer.
+
+   ```bash
+   git reset HEAD~1
+   git restore webapp/channels/src/i18n server/i18n i18n/baseline.json
+   ```
+2. Correct the terms in a commit of their own, and check again.
+3. Plan again. Every item whose English uses a corrected term now carries the
+   new target, so planning drops its answer and puts it back in `remaining/`.
+4. Translate what remains, validate and finalize again.
+
+Validation and CI still judge the run by the glossary as of its base, so a
+term it adds cannot exempt its own translations from a check.
 
 ## 3. Plan
 
@@ -277,8 +309,10 @@ All or nothing, in order:
    still pruned and its unchanged renames carried.
 
 It writes `$RUN/report.md` for the PR, `$RUN/notes.md` with the translators'
-notes by kind, and `$RUN/pruned.json` with the translations pruning removed. Commit the catalogs and `i18n/baseline.json`
-together: `Translate the strings added and changed since the last run`.
+follow-ups by kind, `$RUN/choices.md` with their choice notes, and
+`$RUN/pruned.json` with the translations pruning removed. Commit the catalogs
+and `i18n/baseline.json` together: `Translate the strings added and changed
+since the last run`.
 
 ## 7. The pull request
 
@@ -305,14 +339,27 @@ Open the pull request against `$TARGET`, with `report.md` as its body, adding:
 
 The report counts, per locale, what was translated, kept, repaired, left as it
 was, acknowledged, carried and pruned. It stays short whatever the size of the
-run. Post `notes.md` as comments on the pull request, split to fit GitHub's
-65,536 characters per comment.
+run.
 
-Read the notes before you post them. A translator can be wrong about the
-pipeline, such as saying a term has no glossary entry when its worklist
-carried one; check such a claim and drop the note if it is false. The
-`english`, `description`, `glossary` and `catalog` notes are work for pull
-requests of their own: file them where the team tracks follow-ups.
+Before the pull request, read `choices.md`, starting with the strings several
+locales wrote a choice note on. A string many translators each had to decide
+about usually has something wrong upstream of them: a product name with no
+glossary term, rendered a different way in each locale, or an English
+ambiguity. Raise that in `notes.md`, as a `glossary` or `english` entry under
+its heading, naming the string and the locales. Do the same for any choice
+note that is really another kind, such as a wrong translation elsewhere in the
+catalogs (`catalog`). The rest are the translators' accounts of their work:
+they stay in `$RUN`, and never go in the pull request.
+
+Read `notes.md` too. A translator can be wrong about the pipeline, such as
+saying a term has no glossary entry when its worklist carried one; check such
+a claim and drop the entry if it is false.
+
+`notes.md` is the run's follow-ups: work for pull requests of their own, which
+the run does not file. Post it as comments on the pull request, headed
+`### Follow-ups` as finalize wrote it, one entry per string with the locales
+that raised it, for the reviewer to file. Split it to fit GitHub's 65,536
+characters per comment, repeating the heading with "(continued)".
 
 ## Refreshing a run
 
@@ -362,8 +409,12 @@ A run with no person in the loop follows everything above, and also:
   report, not a workaround. Never pass `--no-verify` or `--base`, and never
   edit `plan.json`, a worklist, a remaining file or `i18n/baseline.json` by
   hand.
-- **Never change the English, `i18n/style.json`, or an existing glossary
-  term.** Report a defect in a note instead. CI enforces all three.
+- **Never change the English, `i18n/style.json`, or a glossary term the base
+  already has.** Report a defect in a note instead. CI enforces all three. A
+  term the run added is its own: correct it as step 2 says, before or after
+  finalizing, rather than ship translations that disagree with it.
+- **Raise follow-ups on the pull request**, as step 7 says; the run files
+  nothing elsewhere.
 - **Partial is fine.** Drop a locale that will not validate and ship the rest.
 - **Keep the commits apart**: descriptions, glossary terms, translations. Each
   is reviewed differently.
