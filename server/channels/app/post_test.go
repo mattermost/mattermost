@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -2928,7 +2929,7 @@ func TestDeleteEphemeralPostPublishesPostDeletedToUser(t *testing.T) {
 
 	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
 	defer closeWS()
-	otherMessages, closeOtherWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
+	otherMessages, closeOtherWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted, model.WebsocketEventTyping})
 	defer closeOtherWS()
 
 	postID := model.NewId()
@@ -2958,10 +2959,14 @@ func TestDeleteEphemeralPostPublishesPostDeletedToUser(t *testing.T) {
 		require.Fail(t, "timed out waiting for post_deleted event")
 	}
 
+	// Events reach a connection in publish order, so once the follow-up sentinel arrives on
+	// the other connection, a wrongly broadcast post_deleted would already have been seen.
+	th.App.Publish(model.NewWebSocketEvent(model.WebsocketEventTyping, "", "", th.BasicUser2.Id, nil, ""))
 	select {
 	case ev := <-otherMessages:
-		require.Fail(t, "other user must not receive the event", "got %v", ev.EventType())
-	case <-time.After(500 * time.Millisecond):
+		require.Equal(t, model.WebsocketEventTyping, ev.EventType(), "other user must not receive the post_deleted event")
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "timed out waiting for the follow-up event on the other connection")
 	}
 }
 
@@ -2979,7 +2984,7 @@ func TestDeleteEphemeralPostTargetsGivenUser(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted, model.WebsocketEventTyping})
 	defer closeWS()
 	otherMessages, closeOtherWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
 	defer closeOtherWS()
@@ -3000,10 +3005,14 @@ func TestDeleteEphemeralPostTargetsGivenUser(t *testing.T) {
 		require.Fail(t, "timed out waiting for post_deleted event")
 	}
 
+	// Events reach a connection in publish order, so once the follow-up sentinel arrives on
+	// the first connection, a wrongly broadcast post_deleted would already have been seen.
+	th.App.Publish(model.NewWebSocketEvent(model.WebsocketEventTyping, "", "", th.BasicUser.Id, nil, ""))
 	select {
-	case <-messages:
-		require.Fail(t, "first user must not receive the event")
-	case <-time.After(500 * time.Millisecond):
+	case ev := <-messages:
+		require.Equal(t, model.WebsocketEventTyping, ev.EventType(), "first user must not receive the post_deleted event")
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "timed out waiting for the follow-up event on the first connection")
 	}
 }
 
@@ -7694,7 +7703,16 @@ func (s *reminderPostStore) GetPostReminders(now int64) ([]*model.PostReminder, 
 	if s.failLoad {
 		return nil, errors.New("reminders unavailable")
 	}
-	return s.PostStore.GetPostReminders(now)
+	reminders, err := s.PostStore.GetPostReminders(now)
+	if err != nil || s.failMetadataPostID == "" {
+		return reminders, err
+	}
+	// The real query has no ORDER BY; put the reminder whose metadata fails first so that
+	// stopping at it, instead of skipping it, would drop the rest of the batch.
+	sort.SliceStable(reminders, func(i, j int) bool {
+		return reminders[i].PostId == s.failMetadataPostID && reminders[j].PostId != s.failMetadataPostID
+	})
+	return reminders, nil
 }
 
 func (s *reminderPostStore) GetPostReminderMetadata(postID string) (*store.PostReminderMetadata, error) {
