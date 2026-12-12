@@ -42,13 +42,13 @@ type Props = {
     renderValue?: (field: PropertyField, value: PropertyValue<unknown>) => React.ReactNode;
 
     // Opens the menu, or focuses the input, on mount, so a field just picked in
-    // the composer can be given a value without hunting for its control.
+    // the composer or the modal can be given a value without hunting for its
+    // control.
     autoOpen?: boolean;
 
     // Shown by `OptionMenu` in place of the value while the field has none, so
     // its trigger has something to draw and a size to click. The composer
-    // passes the field's name; the modal passes nothing and keeps its empty
-    // trigger.
+    // passes the field's name; the modal passes a "Select a value" placeholder.
     pendingLabel?: React.ReactNode;
 
     // Called by `OptionMenu` when its menu closes and the field still has no
@@ -201,8 +201,11 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
         wasOpen.current = false;
     }, [onCloseEmpty]);
 
+    // A cleared value is stored as an empty one, which counts as unset here.
+    const isSet = isPropertyValueSet(value?.value);
+
     let displayValue: React.ReactNode = pendingLabel ?? null;
-    if (value) {
+    if (value && isSet) {
         displayValue = renderValue ? renderValue(field, value) : (
             <PostAttributeText
                 field={field}
@@ -241,7 +244,7 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
     };
 
     if (options.length === 0) {
-        return value ? (
+        return isSet ? (
             <span className='PostAttributesModalRow__readOnly'>
                 {displayValue}
             </span>

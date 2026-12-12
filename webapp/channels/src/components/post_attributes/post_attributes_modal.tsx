@@ -75,11 +75,15 @@ export default function PostAttributesModal({post, onExited}: Props) {
      */
     const [added, setAdded] = useState<ReadonlySet<string>>(() => new Set());
 
+    // The field the picker added last, so its row opens its control on mount.
+    const [justAdded, setJustAdded] = useState<string | null>(null);
+
     // Adding a field writes nothing. An empty value would be treated as unset
     // on the next render and the row would vanish again, so the row exists
     // because the user asked for it and the first real value is the first write.
     const handleAdd = useCallback((fieldId: string) => {
         setAdded((current) => new Set(current).add(fieldId));
+        setJustAdded(fieldId);
     }, []);
 
     const attributes = useModalAttributes(fields, values, added);
@@ -194,6 +198,7 @@ export default function PostAttributesModal({post, onExited}: Props) {
                                 canEdit={canEdit(field)}
                                 writing={writing.has(field.id)}
                                 onChange={handleChange}
+                                autoOpen={field.id === justAdded}
                             />
                             {errors[field.id] && (
                                 <div

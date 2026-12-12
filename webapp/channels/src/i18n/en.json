@@ -29011,6 +29011,10 @@
     "defaultMessage": "Add an attribute",
     "description": "Accessible label (screen readers only) of the menu, opened by the add attribute buttons in the post attributes modal and in the message composer, that lists attributes which can be added to the post."
   },
+  "post_attributes.modal.select_value": {
+    "defaultMessage": "Select a value",
+    "description": "Placeholder in the post attributes modal on an attribute row that has no value yet. Selecting it opens the list of values to choose from."
+  },
   "post_attributes.modal.subtitle": {
     "defaultMessage": "{author} · {channel}",
     "description": "Subtitle under the title of the post attributes modal, identifying the post. {author} is the name of the post author and {channel} is the name of the channel it was posted in; the dot between them is a separator."

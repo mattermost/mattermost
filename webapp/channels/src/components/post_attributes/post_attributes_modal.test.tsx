@@ -614,7 +614,7 @@ describe('PostAttributesModal', () => {
         await waitFor(() => expect(screen.queryByTestId('post-attribute-row-classification')).not.toBeInTheDocument());
     });
 
-    test('clearing an `always` field keeps its row, with an empty trigger and no trash button', async () => {
+    test('clearing an `always` field keeps its row, with a placeholder and no trash button', async () => {
         patchSpy.mockResolvedValue([makeValue({value: '', update_at: 2})]);
 
         const field = makeField({attrs: {options: OPTIONS, display_name: 'Classification', visibility: 'always'}});
@@ -625,9 +625,7 @@ describe('PostAttributesModal', () => {
 
         await waitFor(() => expect(screen.queryByTestId('post-attribute-clear-classification')).not.toBeInTheDocument());
 
-        const trigger = screen.getByTestId('post-attribute-trigger-classification');
-        expect(trigger).toBeInTheDocument();
-        expect(trigger).toHaveTextContent('');
+        expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent(/^Select a value$/);
     });
 
     test('a property_values_updated arriving while the modal is open updates the row', async () => {
@@ -651,7 +649,7 @@ describe('PostAttributesModal', () => {
     });
 
     describe('adding an attribute', () => {
-        test('gives the field a row with nothing in it, and writes nothing', async () => {
+        test('gives the field a row with its value menu open, and writes nothing', async () => {
             patchSpy.mockResolvedValue([]);
 
             renderModal([spareField()], []);
@@ -660,11 +658,35 @@ describe('PostAttributesModal', () => {
 
             await addAttribute('spare');
 
-            expect(screen.getByTestId('post-attribute-trigger-spare')).toHaveTextContent('');
+            await waitFor(() => expect(screen.getByRole('menu', {name: 'Spare'})).toBeInTheDocument());
+            expect(screen.getByRole('menuitemradio', {name: 'SECRET'})).toBeInTheDocument();
             expect(screen.queryByTestId('post-attribute-clear-spare')).not.toBeInTheDocument();
+
+            // # Close the menu without picking
+            await userEvent.keyboard('{Escape}');
+
+            // * The row stays, with a placeholder saying how to set a value
+            await waitFor(() => expect(screen.queryByRole('menu', {name: 'Spare'})).not.toBeInTheDocument());
+            expect(screen.getByTestId('post-attribute-trigger-spare')).toHaveTextContent(/^Select a value$/);
 
             // Nothing is written.
             expect(patchSpy).not.toHaveBeenCalled();
+        });
+
+        test('only the row just added opens its menu', async () => {
+            patchSpy.mockResolvedValue([]);
+
+            const always = makeField({attrs: {options: OPTIONS, display_name: 'Classification', visibility: 'always'}});
+            renderModal([always, spareField()], []);
+
+            // An `always` row is there from the start, and stays closed.
+            expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent(/^Select a value$/);
+            expect(screen.queryByRole('menu', {name: 'Classification'})).not.toBeInTheDocument();
+
+            await addAttribute('spare');
+
+            await waitFor(() => expect(screen.getByRole('menu', {name: 'Spare'})).toBeInTheDocument());
+            expect(screen.queryByRole('menu', {name: 'Classification'})).not.toBeInTheDocument();
         });
 
         test('the added row reads the store, the same as every other row', async () => {
@@ -737,11 +759,9 @@ describe('PostAttributesModal', () => {
 
             renderModal([makeField(), spareField()], [makeValue()]);
 
-            await addAttribute('spare');
-
             patchSpy.mockResolvedValue([makeValue({id: 'value_spare', field_id: 'f_spare', value: 'opt_secret', update_at: 2})]);
-            await openMenu('spare');
-            await userEvent.click(screen.getByRole('menuitemradio', {name: /SECRET/}));
+            await addAttribute('spare');
+            await userEvent.click(await screen.findByRole('menuitemradio', {name: /SECRET/}));
 
             await waitFor(() => expect(screen.getByTestId('post-attribute-clear-spare')).toBeInTheDocument());
 
@@ -776,11 +796,13 @@ describe('PostAttributesModal', () => {
             const {unmount} = renderModal(fields, []);
 
             await addAttribute('empty_field');
-            await addAttribute('kept_field');
+            await screen.findByRole('menu', {name: 'Empty'});
+            await userEvent.keyboard('{Escape}');
+            await waitFor(() => expect(screen.queryByRole('menu', {name: 'Empty'})).not.toBeInTheDocument());
 
             patchSpy.mockResolvedValue([kept]);
-            await openMenu('kept_field');
-            await userEvent.click(screen.getByRole('menuitemradio', {name: /SECRET/}));
+            await addAttribute('kept_field');
+            await userEvent.click(await screen.findByRole('menuitemradio', {name: /SECRET/}));
 
             await waitFor(() => expect(screen.getByTestId('post-attribute-trigger-kept_field')).toHaveTextContent('SECRET'));
 

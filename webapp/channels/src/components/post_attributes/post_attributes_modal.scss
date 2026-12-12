@@ -225,6 +225,20 @@
         }
     }
 
+    // A dashed outline, as on the composer's empty chip, so an unset value
+    // reads as something to fill in rather than as a value.
+    &__placeholder {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 var(--spacing-xxs) 0 var(--spacing-xs);
+        border: 1px dashed rgba(var(--center-channel-color-rgb), 0.32);
+        border-radius: var(--radius-s);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        gap: var(--spacing-xxxs);
+        line-height: 20px;
+        white-space: nowrap;
+    }
+
     &__readOnly {
         padding: 0 var(--spacing-xs);
     }
