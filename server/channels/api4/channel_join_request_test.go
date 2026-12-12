@@ -241,100 +241,18 @@ func closeBodyOrNil(resp *http.Response) {
 	_ = resp.Body.Close()
 }
 
-const (
-	featureDisabledErrID  = "api.channel.discoverable_join_request.feature_disabled.app_error"
-	invalidURLParamErrID  = "api.context.invalid_url_param.app_error"
-	invalidBodyParamErrID = "api.context.invalid_body_param.app_error"
-	permissionErrID       = "api.context.permissions.app_error"
-	joinRequestNotFound   = "app.channel.join_request.not_found.app_error"
-	invalidPatchErrID     = "api.channel.discoverable_join_request.invalid_patch.app_error"
-	notPendingErrID       = "api.channel.discoverable_join_request.not_pending.app_error"
-	memberMissingErrID    = "app.channel.get_member.missing.app_error"
-	writeFailureLogMsg    = "Error while writing response"
-)
-
-// requireAPIError asserts that a client call failed with exactly the given
-// HTTP status and app error id, so a 500 can never satisfy a negative check.
-func requireAPIError(t *testing.T, resp *http.Response, err error, status int, id string) {
+// createPendingJoinRequest files a pending join request on channel as a brand
+// new team member. It returns the request, the requester and the requester's
+// own client; it does not touch th.Client.
+func createPendingJoinRequest(t *testing.T, th *TestHelper, channel *model.Channel) (*model.ChannelJoinRequest, *model.User, *model.Client4) {
 	t.Helper()
-	defer closeBodyOrNil(resp)
-	require.Error(t, err)
-	require.NotNil(t, resp)
-	assert.Equal(t, status, resp.StatusCode)
-	var appErr *model.AppError
-	require.ErrorAs(t, err, &appErr)
-	assert.Equal(t, id, appErr.Id)
-}
 
-// requireBareNotFound asserts a 404 that carries no app error (the
-// "no pending request" response of getMyChannelJoinRequest).
-func requireBareNotFound(t *testing.T, resp *http.Response, err error) {
-	t.Helper()
-	defer closeBodyOrNil(resp)
-	require.Error(t, err)
-	require.NotNil(t, resp)
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-}
-
-// requireNotChannelMember asserts the user has no membership in the channel:
-// the lookup must fail with a 404 "missing" error, not any other failure.
-func requireNotChannelMember(t *testing.T, th *TestHelper, channelID, userID string) {
-	t.Helper()
-	_, resp, err := th.SystemAdminClient.GetChannelMember(context.Background(), channelID, userID, "")
-	require.Error(t, err)
-	require.NotNil(t, resp)
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-	var appErr *model.AppError
-	require.ErrorAs(t, err, &appErr)
-	assert.Equal(t, memberMissingErrID, appErr.Id)
-}
-
-func requireChannelMember(t *testing.T, th *TestHelper, channelID, userID string) {
-	t.Helper()
-	member, _, err := th.SystemAdminClient.GetChannelMember(context.Background(), channelID, userID, "")
-	require.NoError(t, err)
-	assert.Equal(t, userID, member.UserId)
-}
-
-// setFlagOff turns the discoverable channels flag off for the rest of the
-// calling (sub)test and restores it on cleanup. The routes stay registered;
-// the handlers themselves must reject the call.
-func setFlagOff(t *testing.T, th *TestHelper) {
-	t.Helper()
-	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
-	t.Cleanup(func() {
-		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = true })
-	})
-}
-
-// loginAs returns a new client logged in as the given user. Tests never
-// switch th.Client's identity, so each step names who is acting.
-func loginAs(t *testing.T, th *TestHelper, user *model.User) *model.Client4 {
-	t.Helper()
+	user := th.CreateUser(t)
+	th.LinkUserToTeam(t, user, th.BasicTeam)
 	client := th.CreateClient()
 	_, _, err := client.Login(context.Background(), user.Email, user.Password)
 	require.NoError(t, err)
-	return client
-}
 
-// newDiscoverableChannel returns a fresh discoverable private channel.
-func newDiscoverableChannel(t *testing.T, th *TestHelper) *model.Channel {
-	t.Helper()
-	return markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
-}
-
-// newTeamMember creates a user on BasicTeam and a client logged in as them.
-func newTeamMember(t *testing.T, th *TestHelper) (*model.User, *model.Client4) {
-	t.Helper()
-	user := th.CreateUser(t)
-	th.LinkUserToTeam(t, user, th.BasicTeam)
-	return user, loginAs(t, th, user)
-}
-
-// fileJoinRequest files a pending join request on `channel` as the user
-// behind `client`.
-func fileJoinRequest(t *testing.T, client *model.Client4, channel *model.Channel) *model.ChannelJoinRequest {
-	t.Helper()
 	resp, err := client.DoAPIPost(context.Background(), "/channels/"+channel.Id+"/join_request", `{"message":"let me in"}`)
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -342,114 +260,30 @@ func fileJoinRequest(t *testing.T, client *model.Client4, channel *model.Channel
 	var req model.ChannelJoinRequest
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&req))
 	require.Equal(t, model.ChannelJoinRequestStatusPending, req.Status)
-	return &req
+	return &req, user, client
 }
 
-// pendingJoinRequest files a pending request on `channel` as a brand new team
-// member. It returns the request, the requester and the requester's own
-// client; it does not touch th.Client.
-func pendingJoinRequest(t *testing.T, th *TestHelper, channel *model.Channel) (*model.ChannelJoinRequest, *model.User, *model.Client4) {
+// listJoinRequestsByStatus reads a channel's requests with the given status
+// straight from the store, so checks on side effects do not depend on the
+// routes (or the feature flag) under test.
+func listJoinRequestsByStatus(t *testing.T, th *TestHelper, channelID, status string) []*model.ChannelJoinRequest {
 	t.Helper()
-	user, client := newTeamMember(t, th)
-	return fileJoinRequest(t, client, channel), user, client
-}
-
-// seedCreateAt rewrites CreateAt so the requests are strictly ordered oldest
-// first, one second apart. The API orders by CreateAt (ties by id), and
-// requests filed back to back can share a millisecond.
-func seedCreateAt(t *testing.T, th *TestHelper, oldestFirst ...*model.ChannelJoinRequest) {
-	t.Helper()
-	base := model.GetMillis() - 1_000_000
-	for i, req := range oldestFirst {
-		_, err := th.Server.Store().GetInternalMasterDB().Exec(
-			`UPDATE ChannelJoinRequests SET CreateAt = $1 WHERE Id = $2`, base+int64(i)*1000, req.Id)
-		require.NoError(t, err)
-	}
-}
-
-func patchJoinRequest(t *testing.T, client *model.Client4, channelID, requestID, body string) (*http.Response, error) {
-	t.Helper()
-	return client.DoAPIRequestWithHeaders(context.Background(), http.MethodPatch,
-		"/channels/"+channelID+"/join_requests/"+requestID, body, nil)
-}
-
-func withdrawJoinRequest(t *testing.T, client *model.Client4, channelID string) (*http.Response, error) {
-	t.Helper()
-	return client.DoAPIRequestWithHeaders(context.Background(), http.MethodDelete,
-		"/channels/"+channelID+"/join_request", "", nil)
-}
-
-func getMyJoinRequest(t *testing.T, client *model.Client4, channelID string) (*http.Response, error) {
-	t.Helper()
-	return client.DoAPIGet(context.Background(), "/channels/"+channelID+"/join_request", "")
-}
-
-func getMyJoinRequests(t *testing.T, client *model.Client4, userID, query string) (*http.Response, error) {
-	t.Helper()
-	return client.DoAPIGet(context.Background(), "/users/"+userID+"/channel_join_requests"+query, "")
-}
-
-func fetchChannelQueue(t *testing.T, client *model.Client4, channelID, query string) (*http.Response, error) {
-	t.Helper()
-	return client.DoAPIGet(context.Background(), "/channels/"+channelID+"/join_requests"+query, "")
-}
-
-func countJoinRequests(t *testing.T, client *model.Client4, channelID string) (*http.Response, error) {
-	t.Helper()
-	return client.DoAPIGet(context.Background(), "/channels/"+channelID+"/join_requests/count", "")
-}
-
-func mustCount(t *testing.T, client *model.Client4, channelID string) int64 {
-	t.Helper()
-	resp, err := countJoinRequests(t, client, channelID)
+	reqs, _, err := th.App.Srv().Store().ChannelJoinRequest().GetForChannel(channelID, model.GetChannelJoinRequestsOpts{Status: status, PerPage: 200})
 	require.NoError(t, err)
-	defer resp.Body.Close()
-	require.Equal(t, http.StatusOK, resp.StatusCode)
-	var body map[string]int64
-	require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
-	count, ok := body["count"]
-	require.True(t, ok, "response must carry a count field")
-	return count
+	return reqs
 }
 
-func decodeJoinRequestList(t *testing.T, resp *http.Response) *model.ChannelJoinRequestList {
-	t.Helper()
-	var list model.ChannelJoinRequestList
-	require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
-	return &list
-}
+// joinRequestFailingWriter is a ResponseWriter whose body writes always fail.
+type joinRequestFailingWriter struct{ header http.Header }
 
-// listJoinRequests lists a channel's queue as the system admin.
-func listJoinRequests(t *testing.T, th *TestHelper, channelID, status string) []*model.ChannelJoinRequest {
-	t.Helper()
-	resp, err := fetchChannelQueue(t, th.SystemAdminClient, channelID, "?status="+status)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	return decodeJoinRequestList(t, resp).Requests
-}
+func (w *joinRequestFailingWriter) Header() http.Header       { return w.header }
+func (w *joinRequestFailingWriter) WriteHeader(int)           {}
+func (w *joinRequestFailingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
 
-func mustPatchOK(t *testing.T, client *model.Client4, channelID, requestID, body string) {
-	t.Helper()
-	resp, err := patchJoinRequest(t, client, channelID, requestID, body)
-	require.NoError(t, err)
-	closeBodyOrNil(resp)
-}
-
-// failingWriter is a ResponseWriter whose body writes always fail.
-type failingWriter struct{ header http.Header }
-
-func (w *failingWriter) Header() http.Header       { return w.header }
-func (w *failingWriter) WriteHeader(int)           {}
-func (w *failingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
-
-func adminSession(th *TestHelper) *model.Session {
-	return &model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemAdminRoleId}
-}
-
-// requireWriteFailureLogged calls a handler directly with a writer that fails,
-// and asserts the handler itself succeeded (c.Err nil) and logged the failed
-// write.
-func requireWriteFailureLogged(t *testing.T, th *TestHelper, handler func(*Context, http.ResponseWriter, *http.Request), session *model.Session, params *web.Params, method, target, body string) {
+// requireJoinRequestWriteFailureLogged calls a handler directly with a writer
+// that fails, and asserts the handler itself succeeded (c.Err nil) and logged
+// the failed write.
+func requireJoinRequestWriteFailureLogged(t *testing.T, th *TestHelper, handler func(*Context, http.ResponseWriter, *http.Request), session *model.Session, params *web.Params, method, target, body string) {
 	t.Helper()
 	c := &Context{
 		App:        th.App,
@@ -459,20 +293,22 @@ func requireWriteFailureLogged(t *testing.T, th *TestHelper, handler func(*Conte
 	}
 	r, err := http.NewRequest(method, target, strings.NewReader(body))
 	require.NoError(t, err)
-	handler(c, &failingWriter{header: http.Header{}}, r)
+	handler(c, &joinRequestFailingWriter{header: http.Header{}}, r)
 	require.Nil(t, c.Err)
 	require.NoError(t, th.TestLogger.Flush())
-	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, writeFailureLogMsg)
+	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
 }
 
 func TestPatchJoinRequestApprove(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, requester, _ := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, _ := createPendingJoinRequest(t, th, channel)
 
 	// A denial reason must be ignored on approval.
-	resp, err := patchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"approved","denial_reason":"nope"}`)
+	resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+		"/channels/"+channel.Id+"/join_requests/"+req.Id, `{"status":"approved","denial_reason":"nope"}`, nil)
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -486,62 +322,79 @@ func TestPatchJoinRequestApprove(t *testing.T) {
 	assert.Empty(t, updated.DenialReason)
 	assert.Empty(t, updated.Message)
 
-	requireChannelMember(t, th, channel.Id, requester.Id)
-	assert.Empty(t, listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
+	member, _, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, requester.Id, "")
+	require.NoError(t, err)
+	assert.Equal(t, requester.Id, member.UserId)
+	assert.Empty(t, listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
 }
 
 func TestPatchJoinRequestDeny(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, requester, _ := pendingJoinRequest(t, th, channel)
-	req2, requester2, _ := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
 
-	resp, err := patchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"denied","denial_reason":"not today"}`)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	require.Equal(t, http.StatusOK, resp.StatusCode)
-	var updated model.ChannelJoinRequest
-	require.NoError(t, json.NewDecoder(resp.Body).Decode(&updated))
-	assert.Equal(t, model.ChannelJoinRequestStatusDenied, updated.Status)
-	assert.Equal(t, "not today", updated.DenialReason)
-	assert.Equal(t, th.SystemAdminUser.Id, updated.ReviewedBy)
-	assert.Empty(t, updated.Message)
-	requireNotChannelMember(t, th, channel.Id, requester.Id)
+	cases := []struct {
+		name         string
+		body         string
+		denialReason string
+	}{
+		{"with a reason", `{"status":"denied","denial_reason":"not today"}`, "not today"},
+		{"without a reason leaves it empty", `{"status":"denied"}`, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req, requester, _ := createPendingJoinRequest(t, th, channel)
 
-	// Denial without a reason leaves it empty.
-	resp2, err := patchJoinRequest(t, th.SystemAdminClient, channel.Id, req2.Id, `{"status":"denied"}`)
-	require.NoError(t, err)
-	defer resp2.Body.Close()
-	require.Equal(t, http.StatusOK, resp2.StatusCode)
-	var updated2 model.ChannelJoinRequest
-	require.NoError(t, json.NewDecoder(resp2.Body).Decode(&updated2))
-	assert.Equal(t, model.ChannelJoinRequestStatusDenied, updated2.Status)
-	assert.Empty(t, updated2.DenialReason)
-	requireNotChannelMember(t, th, channel.Id, requester2.Id)
+			resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+				"/channels/"+channel.Id+"/join_requests/"+req.Id, tc.body, nil)
+			require.NoError(t, err)
+			defer resp.Body.Close()
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+			var updated model.ChannelJoinRequest
+			require.NoError(t, json.NewDecoder(resp.Body).Decode(&updated))
+			assert.Equal(t, model.ChannelJoinRequestStatusDenied, updated.Status)
+			assert.Equal(t, tc.denialReason, updated.DenialReason)
+			assert.Equal(t, th.SystemAdminUser.Id, updated.ReviewedBy)
+			assert.Empty(t, updated.Message)
 
-	assert.Len(t, listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusDenied), 2)
-	assert.Empty(t, listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
+			_, memberResp, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, requester.Id, "")
+			CheckErrorID(t, err, "app.channel.get_member.missing.app_error")
+			CheckNotFoundStatus(t, memberResp)
+		})
+	}
+
+	assert.Len(t, listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusDenied), 2)
+	assert.Empty(t, listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
 }
 
 func TestPatchJoinRequestAlreadyReviewed(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, requester, _ := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, _ := createPendingJoinRequest(t, th, channel)
+	url := "/channels/" + channel.Id + "/join_requests/" + req.Id
 
-	mustPatchOK(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"denied"}`)
+	resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch, url, `{"status":"denied"}`, nil)
+	require.NoError(t, err)
+	closeBodyOrNil(resp)
 
-	resp, err := patchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"approved"}`)
-	requireAPIError(t, resp, err, http.StatusConflict, notPendingErrID)
-	requireNotChannelMember(t, th, channel.Id, requester.Id)
+	resp, err = th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch, url, `{"status":"approved"}`, nil)
+	CheckErrorID(t, err, "api.channel.discoverable_join_request.not_pending.app_error")
+	assert.Equal(t, http.StatusConflict, resp.StatusCode)
+
+	_, memberResp, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, requester.Id, "")
+	CheckErrorID(t, err, "app.channel.get_member.missing.app_error")
+	CheckNotFoundStatus(t, memberResp)
 }
 
 func TestPatchJoinRequestInvalidInput(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, requester, _ := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, _ := createPendingJoinRequest(t, th, channel)
 
 	cases := map[string]struct {
 		requestID string
@@ -549,76 +402,93 @@ func TestPatchJoinRequestInvalidInput(t *testing.T) {
 		status    int
 		errID     string
 	}{
-		"malformed json":       {req.Id, `{not json`, http.StatusBadRequest, invalidBodyParamErrID},
-		"empty status":         {req.Id, `{}`, http.StatusBadRequest, invalidPatchErrID},
-		"pending status":       {req.Id, `{"status":"pending"}`, http.StatusBadRequest, invalidPatchErrID},
-		"unknown status":       {req.Id, `{"status":"bogus"}`, http.StatusBadRequest, invalidPatchErrID},
-		"malformed request id": {"abc", `{"status":"approved"}`, http.StatusBadRequest, invalidURLParamErrID},
-		"unknown request id":   {model.NewId(), `{"status":"approved"}`, http.StatusNotFound, joinRequestNotFound},
+		"malformed json":       {req.Id, `{not json`, http.StatusBadRequest, "api.context.invalid_body_param.app_error"},
+		"empty status":         {req.Id, `{}`, http.StatusBadRequest, "api.channel.discoverable_join_request.invalid_patch.app_error"},
+		"pending status":       {req.Id, `{"status":"pending"}`, http.StatusBadRequest, "api.channel.discoverable_join_request.invalid_patch.app_error"},
+		"unknown status":       {req.Id, `{"status":"bogus"}`, http.StatusBadRequest, "api.channel.discoverable_join_request.invalid_patch.app_error"},
+		"malformed request id": {"abc", `{"status":"approved"}`, http.StatusBadRequest, "api.context.invalid_url_param.app_error"},
+		"unknown request id":   {model.NewId(), `{"status":"approved"}`, http.StatusNotFound, "app.channel.join_request.not_found.app_error"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			resp, err := patchJoinRequest(t, th.SystemAdminClient, channel.Id, tc.requestID, tc.body)
-			requireAPIError(t, resp, err, tc.status, tc.errID)
+			resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+				"/channels/"+channel.Id+"/join_requests/"+tc.requestID, tc.body, nil)
+			CheckErrorID(t, err, tc.errID)
+			assert.Equal(t, tc.status, resp.StatusCode)
 		})
 	}
 
 	t.Run("nothing above changed the request", func(t *testing.T) {
-		pending := listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+		pending := listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
 		require.Len(t, pending, 1)
 		assert.Equal(t, req.Id, pending[0].Id)
-		requireNotChannelMember(t, th, channel.Id, requester.Id)
+		_, memberResp, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, requester.Id, "")
+		CheckErrorID(t, err, "app.channel.get_member.missing.app_error")
+		CheckNotFoundStatus(t, memberResp)
 	})
 }
 
 func TestPatchJoinRequestWrongChannel(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	otherChannel := newDiscoverableChannel(t, th)
-	req, requester, _ := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	otherChannel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, _ := createPendingJoinRequest(t, th, channel)
 
-	resp, err := patchJoinRequest(t, th.SystemAdminClient, otherChannel.Id, req.Id, `{"status":"approved"}`)
-	requireAPIError(t, resp, err, http.StatusNotFound, joinRequestNotFound)
+	resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+		"/channels/"+otherChannel.Id+"/join_requests/"+req.Id, `{"status":"approved"}`, nil)
+	CheckErrorID(t, err, "app.channel.join_request.not_found.app_error")
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 
-	requireNotChannelMember(t, th, otherChannel.Id, requester.Id)
-	requireNotChannelMember(t, th, channel.Id, requester.Id)
-	assert.Len(t, listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending), 1)
+	for _, id := range []string{otherChannel.Id, channel.Id} {
+		_, memberResp, err := th.SystemAdminClient.GetChannelMember(ctx, id, requester.Id, "")
+		CheckErrorID(t, err, "app.channel.get_member.missing.app_error")
+		CheckNotFoundStatus(t, memberResp)
+	}
+	assert.Len(t, listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending), 1)
 }
 
 func TestPatchJoinRequestFeatureDisabled(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, requester, _ := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, _ := createPendingJoinRequest(t, th, channel)
 
-	t.Run("flag off", func(t *testing.T) {
-		setFlagOff(t, th)
-		resp, err := patchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"approved"}`)
-		requireAPIError(t, resp, err, http.StatusNotFound, featureDisabledErrID)
-	})
+	// The routes stay registered; the handler itself must reject the call.
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+	resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+		"/channels/"+channel.Id+"/join_requests/"+req.Id, `{"status":"approved"}`, nil)
+	CheckErrorID(t, err, "api.channel.discoverable_join_request.feature_disabled.app_error")
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = true })
 
-	t.Run("request is untouched", func(t *testing.T) {
-		pending := listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
-		require.Len(t, pending, 1)
-		assert.Equal(t, req.Id, pending[0].Id)
-		requireNotChannelMember(t, th, channel.Id, requester.Id)
-	})
+	// The request is untouched.
+	pending := listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	require.Len(t, pending, 1)
+	assert.Equal(t, req.Id, pending[0].Id)
+	_, memberResp, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, requester.Id, "")
+	CheckErrorID(t, err, "app.channel.get_member.missing.app_error")
+	CheckNotFoundStatus(t, memberResp)
 }
 
 func TestPatchJoinRequestResponseWriteFailure(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, requester, _ := pendingJoinRequest(t, th, channel)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, _ := createPendingJoinRequest(t, th, channel)
 
-	requireWriteFailureLogged(t, th, patchChannelJoinRequest, adminSession(th),
+	requireJoinRequestWriteFailureLogged(t, th, patchChannelJoinRequest,
+		&model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemAdminRoleId},
 		&web.Params{ChannelId: channel.Id, RequestId: req.Id},
 		http.MethodPatch, "/channels/"+channel.Id+"/join_requests/"+req.Id, `{"status":"approved"}`)
 
 	// The review itself succeeded; only the response write failed.
-	requireChannelMember(t, th, channel.Id, requester.Id)
-	assert.Len(t, listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusApproved), 1)
+	member, _, err := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester.Id, "")
+	require.NoError(t, err)
+	assert.Equal(t, requester.Id, member.UserId)
+	assert.Len(t, listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusApproved), 1)
 }
 
 // TestJoinRequestReviewPermissions checks who may use the three reviewer
@@ -626,9 +496,18 @@ func TestPatchJoinRequestResponseWriteFailure(t *testing.T) {
 func TestJoinRequestReviewPermissions(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
+	ctx := context.Background()
 	// th.BasicUser created the channel, so is its channel admin.
-	channel := newDiscoverableChannel(t, th)
-	req, requester, requesterClient := pendingJoinRequest(t, th, channel)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, requesterClient := createPendingJoinRequest(t, th, channel)
+	base := "/channels/" + channel.Id
+
+	login := func(user *model.User) *model.Client4 {
+		client := th.CreateClient()
+		_, _, err := client.Login(ctx, user.Email, user.Password)
+		require.NoError(t, err)
+		return client
+	}
 
 	member := th.CreateUser(t)
 	th.LinkUserToTeam(t, member, th.BasicTeam)
@@ -640,58 +519,74 @@ func TestJoinRequestReviewPermissions(t *testing.T) {
 
 	denied := map[string]*model.Client4{
 		"requester who is not a member":       requesterClient,
-		"channel member without manage right": loginAs(t, th, member),
-		"user from another team":              loginAs(t, th, outsider),
+		"channel member without manage right": login(member),
+		"user from another team":              login(outsider),
 	}
 	for name, client := range denied {
 		t.Run("denied: "+name, func(t *testing.T) {
-			resp, err := patchJoinRequest(t, client, channel.Id, req.Id, `{"status":"approved"}`)
-			requireAPIError(t, resp, err, http.StatusForbidden, permissionErrID)
+			resp, err := client.DoAPIRequestWithHeaders(ctx, http.MethodPatch, base+"/join_requests/"+req.Id, `{"status":"approved"}`, nil)
+			CheckErrorID(t, err, "api.context.permissions.app_error")
+			assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 
-			resp, err = fetchChannelQueue(t, client, channel.Id, "")
-			requireAPIError(t, resp, err, http.StatusForbidden, permissionErrID)
+			resp, err = client.DoAPIGet(ctx, base+"/join_requests", "")
+			CheckErrorID(t, err, "api.context.permissions.app_error")
+			assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 
-			resp, err = countJoinRequests(t, client, channel.Id)
-			requireAPIError(t, resp, err, http.StatusForbidden, permissionErrID)
+			resp, err = client.DoAPIGet(ctx, base+"/join_requests/count", "")
+			CheckErrorID(t, err, "api.context.permissions.app_error")
+			assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 		})
 	}
 
 	t.Run("denied callers changed nothing", func(t *testing.T) {
-		pending := listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+		pending := listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
 		require.Len(t, pending, 1)
 		assert.Equal(t, req.Id, pending[0].Id)
-		requireNotChannelMember(t, th, channel.Id, requester.Id)
+		_, memberResp, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, requester.Id, "")
+		CheckErrorID(t, err, "app.channel.get_member.missing.app_error")
+		CheckNotFoundStatus(t, memberResp)
 	})
 
 	t.Run("allowed: channel admin with manage right", func(t *testing.T) {
-		admin := loginAs(t, th, th.BasicUser)
-		assert.EqualValues(t, 1, mustCount(t, admin, channel.Id))
+		admin := login(th.BasicUser)
 
-		resp, err := fetchChannelQueue(t, admin, channel.Id, "")
+		resp, err := admin.DoAPIGet(ctx, base+"/join_requests/count", "")
 		require.NoError(t, err)
-		list := decodeJoinRequestList(t, resp)
+		var count map[string]int64
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&count))
+		closeBodyOrNil(resp)
+		assert.EqualValues(t, 1, count["count"])
+
+		resp, err = admin.DoAPIGet(ctx, base+"/join_requests", "")
+		require.NoError(t, err)
+		var list model.ChannelJoinRequestList
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
 		closeBodyOrNil(resp)
 		require.Len(t, list.Requests, 1)
 		assert.Equal(t, req.Id, list.Requests[0].Id)
 
-		resp, err = patchJoinRequest(t, admin, channel.Id, req.Id, `{"status":"approved"}`)
+		resp, err = admin.DoAPIRequestWithHeaders(ctx, http.MethodPatch, base+"/join_requests/"+req.Id, `{"status":"approved"}`, nil)
 		require.NoError(t, err)
 		var updated model.ChannelJoinRequest
 		require.NoError(t, json.NewDecoder(resp.Body).Decode(&updated))
 		closeBodyOrNil(resp)
 		assert.Equal(t, model.ChannelJoinRequestStatusApproved, updated.Status)
 		assert.Equal(t, th.BasicUser.Id, updated.ReviewedBy)
-		requireChannelMember(t, th, channel.Id, requester.Id)
+		got, _, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, requester.Id, "")
+		require.NoError(t, err)
+		assert.Equal(t, requester.Id, got.UserId)
 	})
 }
 
 func TestWithdrawMyJoinRequest(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, requester, client := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, client := createPendingJoinRequest(t, th, channel)
+	url := "/channels/" + channel.Id + "/join_request"
 
-	resp, err := withdrawJoinRequest(t, client, channel.Id)
+	resp, err := client.DoAPIDelete(ctx, url)
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -706,71 +601,86 @@ func TestWithdrawMyJoinRequest(t *testing.T) {
 
 	// A successful response write must not log a write-error warning.
 	require.NoError(t, th.TestLogger.Flush())
-	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, writeFailureLogMsg)
+	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
 
 	// No longer pending for the requester or the reviewers.
-	getResp, err := getMyJoinRequest(t, client, channel.Id)
-	requireBareNotFound(t, getResp, err)
-	assert.Empty(t, listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
-	assert.Len(t, listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusWithdrawn), 1)
+	getResp, err := client.DoAPIGet(ctx, url, "")
+	require.Error(t, err)
+	assert.Equal(t, http.StatusNotFound, getResp.StatusCode)
+	assert.Empty(t, listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
+	assert.Len(t, listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusWithdrawn), 1)
 
 	// Withdrawing again: nothing pending any more.
-	resp2, err := withdrawJoinRequest(t, client, channel.Id)
-	requireAPIError(t, resp2, err, http.StatusNotFound, joinRequestNotFound)
+	resp2, err := client.DoAPIDelete(ctx, url)
+	CheckErrorID(t, err, "app.channel.join_request.not_found.app_error")
+	assert.Equal(t, http.StatusNotFound, resp2.StatusCode)
 
-	requireNotChannelMember(t, th, channel.Id, requester.Id)
+	_, memberResp, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, requester.Id, "")
+	CheckErrorID(t, err, "app.channel.get_member.missing.app_error")
+	CheckNotFoundStatus(t, memberResp)
 }
 
 func TestWithdrawMyJoinRequestNonePending(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
 
-	resp, err := withdrawJoinRequest(t, loginAs(t, th, th.BasicUser2), channel.Id)
-	requireAPIError(t, resp, err, http.StatusNotFound, joinRequestNotFound)
+	client := th.CreateClient()
+	th.LoginBasic2WithClient(t, client)
+	resp, err := client.DoAPIDelete(context.Background(), "/channels/"+channel.Id+"/join_request")
+	CheckErrorID(t, err, "app.channel.join_request.not_found.app_error")
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
 func TestWithdrawMyJoinRequestOnlyOwn(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, _, _ := pendingJoinRequest(t, th, channel)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, _, _ := createPendingJoinRequest(t, th, channel)
 
 	// A different user must not be able to withdraw someone else's request.
-	resp, err := withdrawJoinRequest(t, loginAs(t, th, th.BasicUser2), channel.Id)
-	requireAPIError(t, resp, err, http.StatusNotFound, joinRequestNotFound)
+	client := th.CreateClient()
+	th.LoginBasic2WithClient(t, client)
+	resp, err := client.DoAPIDelete(context.Background(), "/channels/"+channel.Id+"/join_request")
+	CheckErrorID(t, err, "app.channel.join_request.not_found.app_error")
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 
-	pending := listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	pending := listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
 	require.Len(t, pending, 1)
 	assert.Equal(t, req.Id, pending[0].Id)
-	assert.Equal(t, model.ChannelJoinRequestStatusPending, pending[0].Status)
 }
 
 func TestWithdrawMyJoinRequestAfterReview(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, _, client := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, _, client := createPendingJoinRequest(t, th, channel)
 
-	mustPatchOK(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"denied"}`)
+	resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+		"/channels/"+channel.Id+"/join_requests/"+req.Id, `{"status":"denied"}`, nil)
+	require.NoError(t, err)
+	closeBodyOrNil(resp)
 
-	resp, err := withdrawJoinRequest(t, client, channel.Id)
-	requireAPIError(t, resp, err, http.StatusNotFound, joinRequestNotFound)
-	assert.Len(t, listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusDenied), 1)
+	resp, err = client.DoAPIDelete(ctx, "/channels/"+channel.Id+"/join_request")
+	CheckErrorID(t, err, "app.channel.join_request.not_found.app_error")
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	assert.Len(t, listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusDenied), 1)
 }
 
 func TestWithdrawMyJoinRequestInvalidChannelId(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, _, client := pendingJoinRequest(t, th, channel)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, _, client := createPendingJoinRequest(t, th, channel)
 
 	// Matches the route's id pattern but is not a valid 26-char id.
-	resp, err := withdrawJoinRequest(t, client, "abc")
-	requireAPIError(t, resp, err, http.StatusBadRequest, invalidURLParamErrID)
+	resp, err := client.DoAPIDelete(context.Background(), "/channels/abc/join_request")
+	CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 
 	// The real request is untouched.
-	pending := listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	pending := listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
 	require.Len(t, pending, 1)
 	assert.Equal(t, req.Id, pending[0].Id)
 }
@@ -778,14 +688,14 @@ func TestWithdrawMyJoinRequestInvalidChannelId(t *testing.T) {
 func TestWithdrawMyJoinRequestResponseWriteFailure(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, requester, _ := pendingJoinRequest(t, th, channel)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester, _ := createPendingJoinRequest(t, th, channel)
 
-	requireWriteFailureLogged(t, th, withdrawMyChannelJoinRequest, &model.Session{UserId: requester.Id},
+	requireJoinRequestWriteFailureLogged(t, th, withdrawMyChannelJoinRequest, &model.Session{UserId: requester.Id},
 		&web.Params{ChannelId: channel.Id}, http.MethodDelete, "/channels/"+channel.Id+"/join_request", "")
 
 	// The withdrawal itself succeeded; only the response write failed.
-	withdrawn := listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusWithdrawn)
+	withdrawn := listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusWithdrawn)
 	require.Len(t, withdrawn, 1)
 	assert.Equal(t, req.Id, withdrawn[0].Id)
 }
@@ -793,41 +703,53 @@ func TestWithdrawMyJoinRequestResponseWriteFailure(t *testing.T) {
 func TestWithdrawMyJoinRequestFeatureDisabled(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	req, _, client := pendingJoinRequest(t, th, channel)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, _, client := createPendingJoinRequest(t, th, channel)
 
-	t.Run("flag off", func(t *testing.T) {
-		setFlagOff(t, th)
-		resp, err := withdrawJoinRequest(t, client, channel.Id)
-		requireAPIError(t, resp, err, http.StatusNotFound, featureDisabledErrID)
-	})
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+	resp, err := client.DoAPIDelete(context.Background(), "/channels/"+channel.Id+"/join_request")
+	CheckErrorID(t, err, "api.channel.discoverable_join_request.feature_disabled.app_error")
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = true })
 
-	t.Run("request is still pending", func(t *testing.T) {
-		pending := listJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
-		require.Len(t, pending, 1)
-		assert.Equal(t, req.Id, pending[0].Id)
-	})
+	// The request is still pending.
+	pending := listJoinRequestsByStatus(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	require.Len(t, pending, 1)
+	assert.Equal(t, req.Id, pending[0].Id)
 }
 
 func TestGetMyJoinRequestsListsOnlyOwn(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	ch1 := newDiscoverableChannel(t, th)
-	ch2 := newDiscoverableChannel(t, th)
+	ctx := context.Background()
+	ch1 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	ch2 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
 
 	// Someone else's request on ch1 must never show up.
-	_, stranger, _ := pendingJoinRequest(t, th, ch1)
+	_, stranger, _ := createPendingJoinRequest(t, th, ch1)
 
-	req1, requester, client := pendingJoinRequest(t, th, ch1)
-	req2 := fileJoinRequest(t, client, ch2)
-	seedCreateAt(t, th, req1, req2)
+	req1, requester, client := createPendingJoinRequest(t, th, ch1)
+	resp, err := client.DoAPIPost(ctx, "/channels/"+ch2.Id+"/join_request", `{"message":"let me in"}`)
+	require.NoError(t, err)
+	var req2 model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&req2))
+	closeBodyOrNil(resp)
+
+	// Order the requests strictly, one second apart: they are listed by
+	// CreateAt and requests filed back to back can share a millisecond.
+	base := model.GetMillis() - 1_000_000
+	for i, id := range []string{req1.Id, req2.Id} {
+		_, err = th.Server.Store().GetInternalMasterDB().Exec(`UPDATE ChannelJoinRequests SET CreateAt = $1 WHERE Id = $2`, base+int64(i)*1000, id)
+		require.NoError(t, err)
+	}
 
 	t.Run("lists own requests newest first", func(t *testing.T) {
-		resp, err := getMyJoinRequests(t, client, requester.Id, "")
+		resp, err := client.DoAPIGet(ctx, "/users/"+requester.Id+"/channel_join_requests", "")
 		require.NoError(t, err)
 		defer resp.Body.Close()
 		require.Equal(t, http.StatusOK, resp.StatusCode)
-		list := decodeJoinRequestList(t, resp)
+		var list model.ChannelJoinRequestList
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
 
 		assert.EqualValues(t, 2, list.TotalCount)
 		require.Len(t, list.Requests, 2)
@@ -843,17 +765,22 @@ func TestGetMyJoinRequestsListsOnlyOwn(t *testing.T) {
 	})
 
 	t.Run("me resolves to the session user", func(t *testing.T) {
-		resp, err := getMyJoinRequests(t, client, "me", "")
+		resp, err := client.DoAPIGet(ctx, "/users/me/channel_join_requests", "")
 		require.NoError(t, err)
 		defer resp.Body.Close()
-		assert.Len(t, decodeJoinRequestList(t, resp).Requests, 2)
+		var list model.ChannelJoinRequestList
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
+		assert.Len(t, list.Requests, 2)
 	})
 
 	t.Run("user with no requests gets an empty list", func(t *testing.T) {
-		resp, err := getMyJoinRequests(t, loginAs(t, th, th.BasicUser2), th.BasicUser2.Id, "")
+		other := th.CreateClient()
+		th.LoginBasic2WithClient(t, other)
+		resp, err := other.DoAPIGet(ctx, "/users/"+th.BasicUser2.Id+"/channel_join_requests", "")
 		require.NoError(t, err)
 		defer resp.Body.Close()
-		empty := decodeJoinRequestList(t, resp)
+		var empty model.ChannelJoinRequestList
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&empty))
 		assert.Empty(t, empty.Requests)
 		assert.EqualValues(t, 0, empty.TotalCount)
 	})
@@ -862,22 +789,29 @@ func TestGetMyJoinRequestsListsOnlyOwn(t *testing.T) {
 func TestGetMyJoinRequestsStatusFilter(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	ch1 := newDiscoverableChannel(t, th)
-	ch2 := newDiscoverableChannel(t, th)
+	ctx := context.Background()
+	ch1 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	ch2 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
 
-	req1, requester, client := pendingJoinRequest(t, th, ch1)
-	req2 := fileJoinRequest(t, client, ch2)
+	req1, requester, client := createPendingJoinRequest(t, th, ch1)
+	resp, err := client.DoAPIPost(ctx, "/channels/"+ch2.Id+"/join_request", `{"message":"let me in"}`)
+	require.NoError(t, err)
+	var req2 model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&req2))
+	closeBodyOrNil(resp)
 
 	// Withdraw the one on ch1.
-	wr, err := withdrawJoinRequest(t, client, ch1.Id)
+	resp, err = client.DoAPIDelete(ctx, "/channels/"+ch1.Id+"/join_request")
 	require.NoError(t, err)
-	closeBodyOrNil(wr)
+	closeBodyOrNil(resp)
 
 	get := func(query string) *model.ChannelJoinRequestList {
-		resp, err := getMyJoinRequests(t, client, requester.Id, query)
+		resp, err := client.DoAPIGet(ctx, "/users/"+requester.Id+"/channel_join_requests"+query, "")
 		require.NoError(t, err, query)
 		defer resp.Body.Close()
-		return decodeJoinRequestList(t, resp)
+		var list model.ChannelJoinRequestList
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
+		return &list
 	}
 
 	t.Run("default and invalid status fall back to pending", func(t *testing.T) {
@@ -906,26 +840,44 @@ func TestGetMyJoinRequestsStatusFilter(t *testing.T) {
 func TestGetMyJoinRequestsPagination(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	ch1 := newDiscoverableChannel(t, th)
-	ch2 := newDiscoverableChannel(t, th)
-	ch3 := newDiscoverableChannel(t, th)
+	ctx := context.Background()
+	ch1 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	ch2 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	ch3 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
 
-	req1, requester, client := pendingJoinRequest(t, th, ch1)
-	req2 := fileJoinRequest(t, client, ch2)
-	req3 := fileJoinRequest(t, client, ch3)
-	seedCreateAt(t, th, req1, req2, req3)
+	req1, requester, client := createPendingJoinRequest(t, th, ch1)
+	ids := []string{req1.Id}
+	for _, ch := range []*model.Channel{ch2, ch3} {
+		resp, err := client.DoAPIPost(ctx, "/channels/"+ch.Id+"/join_request", `{"message":"let me in"}`)
+		require.NoError(t, err)
+		var req model.ChannelJoinRequest
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&req))
+		closeBodyOrNil(resp)
+		ids = append(ids, req.Id)
+	}
+	req2, req3 := ids[1], ids[2]
+
+	// Order the requests strictly, one second apart: they are listed by
+	// CreateAt and requests filed back to back can share a millisecond.
+	base := model.GetMillis() - 1_000_000
+	for i, id := range ids {
+		_, err := th.Server.Store().GetInternalMasterDB().Exec(`UPDATE ChannelJoinRequests SET CreateAt = $1 WHERE Id = $2`, base+int64(i)*1000, id)
+		require.NoError(t, err)
+	}
 
 	page := func(query string) *model.ChannelJoinRequestList {
-		resp, err := getMyJoinRequests(t, client, requester.Id, query)
+		resp, err := client.DoAPIGet(ctx, "/users/"+requester.Id+"/channel_join_requests"+query, "")
 		require.NoError(t, err, query)
 		defer resp.Body.Close()
-		return decodeJoinRequestList(t, resp)
+		var list model.ChannelJoinRequestList
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
+		return &list
 	}
 
 	p0 := page("?per_page=2&page=0")
 	require.Len(t, p0.Requests, 2)
-	assert.Equal(t, req3.Id, p0.Requests[0].Id)
-	assert.Equal(t, req2.Id, p0.Requests[1].Id)
+	assert.Equal(t, req3, p0.Requests[0].Id)
+	assert.Equal(t, req2, p0.Requests[1].Id)
 	assert.EqualValues(t, 3, p0.TotalCount, "total counts all rows, not just the page")
 
 	p1 := page("?per_page=2&page=1")
@@ -939,122 +891,156 @@ func TestGetMyJoinRequestsPagination(t *testing.T) {
 func TestGetMyJoinRequestsOtherUserForbidden(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	_, requester, _ := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	_, requester, _ := createPendingJoinRequest(t, th, channel)
+	url := "/users/" + requester.Id + "/channel_join_requests"
 
 	// Another regular user.
-	resp, err := getMyJoinRequests(t, loginAs(t, th, th.BasicUser2), requester.Id, "")
-	requireAPIError(t, resp, err, http.StatusForbidden, permissionErrID)
+	other := th.CreateClient()
+	th.LoginBasic2WithClient(t, other)
+	resp, err := other.DoAPIGet(ctx, url, "")
+	CheckErrorID(t, err, "api.context.permissions.app_error")
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 
 	// Even a system admin must use the per-channel queue instead.
-	resp2, err := getMyJoinRequests(t, th.SystemAdminClient, requester.Id, "")
-	requireAPIError(t, resp2, err, http.StatusForbidden, permissionErrID)
+	resp, err = th.SystemAdminClient.DoAPIGet(ctx, url, "")
+	CheckErrorID(t, err, "api.context.permissions.app_error")
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 }
 
 func TestGetMyJoinRequestsInvalidUserId(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
 
-	resp, err := getMyJoinRequests(t, th.Client, "abc", "")
-	requireAPIError(t, resp, err, http.StatusBadRequest, invalidURLParamErrID)
+	resp, err := th.Client.DoAPIGet(context.Background(), "/users/abc/channel_join_requests", "")
+	CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 }
 
 func TestGetMyJoinRequestsFeatureDisabled(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	_, requester, client := pendingJoinRequest(t, th, channel)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	_, requester, client := createPendingJoinRequest(t, th, channel)
 
-	setFlagOff(t, th)
-	resp, err := getMyJoinRequests(t, client, requester.Id, "")
-	requireAPIError(t, resp, err, http.StatusNotFound, featureDisabledErrID)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+	resp, err := client.DoAPIGet(context.Background(), "/users/"+requester.Id+"/channel_join_requests", "")
+	CheckErrorID(t, err, "api.channel.discoverable_join_request.feature_disabled.app_error")
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
 func TestGetMyJoinRequestsResponseWriteFailure(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	_, requester, _ := pendingJoinRequest(t, th, channel)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	_, requester, _ := createPendingJoinRequest(t, th, channel)
 
-	requireWriteFailureLogged(t, th, getMyChannelJoinRequests, &model.Session{UserId: requester.Id},
+	requireJoinRequestWriteFailureLogged(t, th, getMyChannelJoinRequests, &model.Session{UserId: requester.Id},
 		&web.Params{UserId: requester.Id}, http.MethodGet, "/users/"+requester.Id+"/channel_join_requests", "")
 }
 
 func TestCountPendingJoinRequests(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
+	ctx := context.Background()
+
+	count := func(t *testing.T, client *model.Client4, channelID string) int64 {
+		t.Helper()
+		resp, err := client.DoAPIGet(ctx, "/channels/"+channelID+"/join_requests/count", "")
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		var body map[string]int64
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+		n, ok := body["count"]
+		require.True(t, ok, "response must carry a count field")
+		return n
+	}
 
 	t.Run("counts only pending requests on that channel", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		otherChannel := newDiscoverableChannel(t, th)
-		assert.EqualValues(t, 0, mustCount(t, th.SystemAdminClient, channel.Id))
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		otherChannel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		assert.EqualValues(t, 0, count(t, th.SystemAdminClient, channel.Id))
 
 		for range 3 {
-			pendingJoinRequest(t, th, channel)
+			createPendingJoinRequest(t, th, channel)
 		}
-		pendingJoinRequest(t, th, otherChannel)
-		assert.EqualValues(t, 3, mustCount(t, th.SystemAdminClient, channel.Id), "other channels must not be counted")
-		assert.EqualValues(t, 1, mustCount(t, th.SystemAdminClient, otherChannel.Id))
+		createPendingJoinRequest(t, th, otherChannel)
+		assert.EqualValues(t, 3, count(t, th.SystemAdminClient, channel.Id), "other channels must not be counted")
+		assert.EqualValues(t, 1, count(t, th.SystemAdminClient, otherChannel.Id))
 
 		require.NoError(t, th.TestLogger.Flush())
-		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, writeFailureLogMsg)
+		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
 	})
 
 	t.Run("approved, denied and withdrawn requests are not pending", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		req1, _, _ := pendingJoinRequest(t, th, channel)
-		req2, _, _ := pendingJoinRequest(t, th, channel)
-		_, _, withdrawer := pendingJoinRequest(t, th, channel)
-		assert.EqualValues(t, 3, mustCount(t, th.SystemAdminClient, channel.Id))
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		req1, _, _ := createPendingJoinRequest(t, th, channel)
+		req2, _, _ := createPendingJoinRequest(t, th, channel)
+		_, _, withdrawer := createPendingJoinRequest(t, th, channel)
+		assert.EqualValues(t, 3, count(t, th.SystemAdminClient, channel.Id))
 
-		mustPatchOK(t, th.SystemAdminClient, channel.Id, req1.Id, `{"status":"approved"}`)
-		assert.EqualValues(t, 2, mustCount(t, th.SystemAdminClient, channel.Id))
-		mustPatchOK(t, th.SystemAdminClient, channel.Id, req2.Id, `{"status":"denied"}`)
-		assert.EqualValues(t, 1, mustCount(t, th.SystemAdminClient, channel.Id))
-
-		wr, err := withdrawJoinRequest(t, withdrawer, channel.Id)
+		resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+			"/channels/"+channel.Id+"/join_requests/"+req1.Id, `{"status":"approved"}`, nil)
 		require.NoError(t, err)
-		closeBodyOrNil(wr)
-		assert.EqualValues(t, 0, mustCount(t, th.SystemAdminClient, channel.Id))
+		closeBodyOrNil(resp)
+		assert.EqualValues(t, 2, count(t, th.SystemAdminClient, channel.Id))
+
+		resp, err = th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+			"/channels/"+channel.Id+"/join_requests/"+req2.Id, `{"status":"denied"}`, nil)
+		require.NoError(t, err)
+		closeBodyOrNil(resp)
+		assert.EqualValues(t, 1, count(t, th.SystemAdminClient, channel.Id))
+
+		resp, err = withdrawer.DoAPIDelete(ctx, "/channels/"+channel.Id+"/join_request")
+		require.NoError(t, err)
+		closeBodyOrNil(resp)
+		assert.EqualValues(t, 0, count(t, th.SystemAdminClient, channel.Id))
 	})
 
 	t.Run("non-member requester is forbidden", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		_, _, requesterClient := pendingJoinRequest(t, th, channel)
-		resp, err := countJoinRequests(t, requesterClient, channel.Id)
-		requireAPIError(t, resp, err, http.StatusForbidden, permissionErrID)
-		assert.EqualValues(t, 1, mustCount(t, th.SystemAdminClient, channel.Id), "reviewer still sees it")
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		_, _, requesterClient := createPendingJoinRequest(t, th, channel)
+		resp, err := requesterClient.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_requests/count", "")
+		CheckErrorID(t, err, "api.context.permissions.app_error")
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+		assert.EqualValues(t, 1, count(t, th.SystemAdminClient, channel.Id), "reviewer still sees it")
 	})
 
 	t.Run("invalid channel id", func(t *testing.T) {
-		resp, err := countJoinRequests(t, th.SystemAdminClient, "abc")
-		requireAPIError(t, resp, err, http.StatusBadRequest, invalidURLParamErrID)
+		resp, err := th.SystemAdminClient.DoAPIGet(ctx, "/channels/abc/join_requests/count", "")
+		CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 
 	t.Run("response write failure is logged", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		requireWriteFailureLogged(t, th, countPendingChannelJoinRequests, adminSession(th),
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		requireJoinRequestWriteFailureLogged(t, th, countPendingChannelJoinRequests,
+			&model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemAdminRoleId},
 			&web.Params{ChannelId: channel.Id}, http.MethodGet, "/channels/"+channel.Id+"/join_requests/count", "")
 	})
 
 	t.Run("flag off", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		setFlagOff(t, th)
-		resp, err := countJoinRequests(t, th.SystemAdminClient, channel.Id)
-		requireAPIError(t, resp, err, http.StatusNotFound, featureDisabledErrID)
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+		resp, err := th.SystemAdminClient.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_requests/count", "")
+		CheckErrorID(t, err, "api.channel.discoverable_join_request.feature_disabled.app_error")
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 }
 
 func TestGetMyJoinRequest(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
+	ctx := context.Background()
 
 	t.Run("returns own pending request, not a stranger's", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		pendingJoinRequest(t, th, channel) // someone else's request must not leak
-		req, requester, client := pendingJoinRequest(t, th, channel)
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		createPendingJoinRequest(t, th, channel) // someone else's request must not leak
+		req, requester, client := createPendingJoinRequest(t, th, channel)
 
-		resp, err := getMyJoinRequest(t, client, channel.Id)
+		resp, err := client.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_request", "")
 		require.NoError(t, err)
 		defer resp.Body.Close()
 		require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -1066,25 +1052,30 @@ func TestGetMyJoinRequest(t *testing.T) {
 		assert.Equal(t, model.ChannelJoinRequestStatusPending, got.Status)
 
 		require.NoError(t, th.TestLogger.Flush())
-		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, writeFailureLogMsg)
+		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
 	})
 
+	// "No pending request" is a bare 404 with no app error of its own.
 	t.Run("no request on a different channel", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		_, _, client := pendingJoinRequest(t, th, channel)
-		resp, err := getMyJoinRequest(t, client, th.BasicChannel.Id)
-		requireBareNotFound(t, resp, err)
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		_, _, client := createPendingJoinRequest(t, th, channel)
+		resp, err := client.DoAPIGet(ctx, "/channels/"+th.BasicChannel.Id+"/join_request", "")
+		require.Error(t, err)
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
 	t.Run("a different user has no request of their own", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		pendingJoinRequest(t, th, channel)
-		resp, err := getMyJoinRequest(t, loginAs(t, th, th.BasicUser2), channel.Id)
-		requireBareNotFound(t, resp, err)
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		createPendingJoinRequest(t, th, channel)
+		other := th.CreateClient()
+		th.LoginBasic2WithClient(t, other)
+		resp, err := other.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_request", "")
+		require.Error(t, err)
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
 	t.Run("handler answers a bare 404 with no error and no body", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
 		rec := httptest.NewRecorder()
 		c := &Context{
 			App:        th.App,
@@ -1101,53 +1092,72 @@ func TestGetMyJoinRequest(t *testing.T) {
 	})
 
 	t.Run("reviewed request is no longer pending", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		req, _, client := pendingJoinRequest(t, th, channel)
-		mustPatchOK(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"denied"}`)
-		resp, err := getMyJoinRequest(t, client, channel.Id)
-		requireBareNotFound(t, resp, err)
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		req, _, client := createPendingJoinRequest(t, th, channel)
+		resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+			"/channels/"+channel.Id+"/join_requests/"+req.Id, `{"status":"denied"}`, nil)
+		require.NoError(t, err)
+		closeBodyOrNil(resp)
+		resp, err = client.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_request", "")
+		require.Error(t, err)
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
 	t.Run("invalid channel id", func(t *testing.T) {
-		resp, err := getMyJoinRequest(t, th.Client, "abc")
-		requireAPIError(t, resp, err, http.StatusBadRequest, invalidURLParamErrID)
+		resp, err := th.Client.DoAPIGet(ctx, "/channels/abc/join_request", "")
+		CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 
 	t.Run("response write failure is logged", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		_, requester, _ := pendingJoinRequest(t, th, channel)
-		requireWriteFailureLogged(t, th, getMyChannelJoinRequest, &model.Session{UserId: requester.Id},
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		_, requester, _ := createPendingJoinRequest(t, th, channel)
+		requireJoinRequestWriteFailureLogged(t, th, getMyChannelJoinRequest, &model.Session{UserId: requester.Id},
 			&web.Params{ChannelId: channel.Id}, http.MethodGet, "/channels/"+channel.Id+"/join_request", "")
 	})
 
 	t.Run("flag off", func(t *testing.T) {
-		channel := newDiscoverableChannel(t, th)
-		_, _, client := pendingJoinRequest(t, th, channel)
-		setFlagOff(t, th)
-		resp, err := getMyJoinRequest(t, client, channel.Id)
-		requireAPIError(t, resp, err, http.StatusNotFound, featureDisabledErrID)
+		channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+		_, _, client := createPendingJoinRequest(t, th, channel)
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+		resp, err := client.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_request", "")
+		CheckErrorID(t, err, "api.channel.discoverable_join_request.feature_disabled.app_error")
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 }
 
 func TestGetChannelJoinRequestsListAndFilter(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	otherChannel := newDiscoverableChannel(t, th)
-	req1, user1, _ := pendingJoinRequest(t, th, channel)
-	req2, user2, _ := pendingJoinRequest(t, th, channel)
-	req3, user3, _ := pendingJoinRequest(t, th, channel)
-	otherReq, _, _ := pendingJoinRequest(t, th, otherChannel)
-	seedCreateAt(t, th, req1, req2, req3, otherReq)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	otherChannel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req1, user1, _ := createPendingJoinRequest(t, th, channel)
+	req2, user2, _ := createPendingJoinRequest(t, th, channel)
+	req3, user3, _ := createPendingJoinRequest(t, th, channel)
+	otherReq, _, _ := createPendingJoinRequest(t, th, otherChannel)
 
-	mustPatchOK(t, th.SystemAdminClient, channel.Id, req1.Id, `{"status":"denied","denial_reason":"no"}`)
+	// Order the requests strictly, one second apart: they are listed by
+	// CreateAt and requests filed back to back can share a millisecond.
+	base := model.GetMillis() - 1_000_000
+	for i, r := range []*model.ChannelJoinRequest{req1, req2, req3, otherReq} {
+		_, err := th.Server.Store().GetInternalMasterDB().Exec(`UPDATE ChannelJoinRequests SET CreateAt = $1 WHERE Id = $2`, base+int64(i)*1000, r.Id)
+		require.NoError(t, err)
+	}
+
+	resp, err := th.SystemAdminClient.DoAPIRequestWithHeaders(ctx, http.MethodPatch,
+		"/channels/"+channel.Id+"/join_requests/"+req1.Id, `{"status":"denied","denial_reason":"no"}`, nil)
+	require.NoError(t, err)
+	closeBodyOrNil(resp)
 
 	get := func(query string) *model.ChannelJoinRequestList {
-		resp, err := fetchChannelQueue(t, th.SystemAdminClient, channel.Id, query)
+		resp, err := th.SystemAdminClient.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_requests"+query, "")
 		require.NoError(t, err, query)
 		defer resp.Body.Close()
 		require.Equal(t, http.StatusOK, resp.StatusCode)
-		return decodeJoinRequestList(t, resp)
+		var list model.ChannelJoinRequestList
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
+		return &list
 	}
 
 	t.Run("default status is pending, scoped to the channel, newest first", func(t *testing.T) {
@@ -1193,34 +1203,39 @@ func TestGetChannelJoinRequestsListAndFilter(t *testing.T) {
 
 	t.Run("no write-error warning on success", func(t *testing.T) {
 		require.NoError(t, th.TestLogger.Flush())
-		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, writeFailureLogMsg)
+		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
 	})
 }
 
 func TestGetChannelJoinRequestsGuards(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupDiscoverableTH(t)
-	channel := newDiscoverableChannel(t, th)
-	_, _, requesterClient := pendingJoinRequest(t, th, channel)
+	ctx := context.Background()
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	_, _, requesterClient := createPendingJoinRequest(t, th, channel)
 
 	t.Run("non-member requester is forbidden", func(t *testing.T) {
-		resp, err := fetchChannelQueue(t, requesterClient, channel.Id, "")
-		requireAPIError(t, resp, err, http.StatusForbidden, permissionErrID)
+		resp, err := requesterClient.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_requests", "")
+		CheckErrorID(t, err, "api.context.permissions.app_error")
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 	})
 
 	t.Run("invalid channel id", func(t *testing.T) {
-		resp, err := fetchChannelQueue(t, th.SystemAdminClient, "abc", "")
-		requireAPIError(t, resp, err, http.StatusBadRequest, invalidURLParamErrID)
+		resp, err := th.SystemAdminClient.DoAPIGet(ctx, "/channels/abc/join_requests", "")
+		CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 
 	t.Run("response write failure is logged", func(t *testing.T) {
-		requireWriteFailureLogged(t, th, getChannelJoinRequests, adminSession(th),
+		requireJoinRequestWriteFailureLogged(t, th, getChannelJoinRequests,
+			&model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemAdminRoleId},
 			&web.Params{ChannelId: channel.Id}, http.MethodGet, "/channels/"+channel.Id+"/join_requests", "")
 	})
 
 	t.Run("flag off", func(t *testing.T) {
-		setFlagOff(t, th)
-		resp, err := fetchChannelQueue(t, th.SystemAdminClient, channel.Id, "")
-		requireAPIError(t, resp, err, http.StatusNotFound, featureDisabledErrID)
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+		resp, err := th.SystemAdminClient.DoAPIGet(ctx, "/channels/"+channel.Id+"/join_requests", "")
+		CheckErrorID(t, err, "api.channel.discoverable_join_request.feature_disabled.app_error")
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 }
