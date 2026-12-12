@@ -11742,6 +11742,21 @@
     "description": "API error returned when a request tries to use rank-type property fields while that feature flag/setting is turned off; 'rank' is a field type."
   },
   {
+    "id": "app.property_field.reorder_global_attribute_listing.app_error",
+    "translation": "Unable to save the attribute order.",
+    "description": "API error returned when saving a new order of the Attribute Management listing in the System Console fails."
+  },
+  {
+    "id": "app.property_field.reorder_global_attribute_listing.invalid_order.app_error",
+    "translation": "The attribute order does not match the current list.",
+    "description": "API error returned when an Attribute Management reorder request does not list each current attribute exactly once."
+  },
+  {
+    "id": "app.property_field.reorder_global_attribute_listing.listing_changed.app_error",
+    "translation": "The attribute list changed while saving. Please reload and try again.",
+    "description": "API error (HTTP 409) returned when a concurrent create or delete means the submitted Attribute Management reorder is no longer valid."
+  },
+  {
     "id": "app.property_field.required_disabled.app_error",
     "translation": "This attribute cannot be marked required while required-attribute enforcement is disabled.",
     "description": "API error when an admin tries to mark a channel attribute as required while the server feature that enforces required attributes is turned off."

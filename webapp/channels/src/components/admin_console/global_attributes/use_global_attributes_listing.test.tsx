@@ -108,6 +108,52 @@ describe('useGlobalAttributesListing', () => {
         expect(result.current.listing.loaded).toBe(true);
         expect(result.current.listing.loading).toBe(false);
         expect(result.current.listing.error).toBe(false);
+        expect(result.current.listing.querySynced).toBe(true);
+        expect(result.current.listing.hasUnfilteredListing).toBe(false);
+    });
+
+    it('keeps querySynced false while the term has cleared but the response has not', async () => {
+        searchGlobalAttributes.mockResolvedValue(listing(['a']));
+
+        const {result, update} = setup({term: 'clear'});
+        await advance(0);
+        expect(result.current.listing.querySynced).toBe(true);
+        expect(result.current.listing.hasUnfilteredListing).toBe(false);
+
+        update({term: ''});
+        expect(result.current.listing.querySynced).toBe(false);
+        expect(result.current.listing.hasUnfilteredListing).toBe(false);
+
+        await advance(300);
+        expect(result.current.listing.querySynced).toBe(true);
+        expect(result.current.listing.hasUnfilteredListing).toBe(true);
+        expect(lastRequest().term).toBeUndefined();
+    });
+
+    it('keeps hasUnfilteredListing true while a same-query refresh is in flight', async () => {
+        searchGlobalAttributes.mockResolvedValue(listing(['a']));
+
+        const {result} = setup();
+        await advance(0);
+        expect(result.current.listing.hasUnfilteredListing).toBe(true);
+
+        let resolveRefresh: (value: ReturnType<typeof listing>) => void = () => {};
+        searchGlobalAttributes.mockReturnValue(new Promise((resolve) => {
+            resolveRefresh = resolve;
+        }));
+        let pending!: Promise<void>;
+        await act(async () => {
+            pending = result.current.listing.refetch();
+        });
+        expect(result.current.listing.hasUnfilteredListing).toBe(true);
+        expect(result.current.listing.querySynced).toBe(false);
+
+        await act(async () => {
+            resolveRefresh(listing(['a', 'b']));
+            await pending;
+        });
+        expect(result.current.listing.hasUnfilteredListing).toBe(true);
+        expect(result.current.listing.querySynced).toBe(true);
     });
 
     it('omits a blank term from the request and trims a padded one', async () => {
@@ -526,6 +572,62 @@ describe('useGlobalAttributesListing', () => {
             await advance(1000);
 
             expect(searchGlobalAttributes).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('setDirectListing', () => {
+        it('injects rows and clears loading when the query is unfiltered', async () => {
+            searchGlobalAttributes.mockResolvedValue(listing(['a', 'b']));
+            const {result} = setup();
+            await advance(0);
+            searchGlobalAttributes.mockClear();
+
+            act(() => result.current.listing.setDirectListing([makeRow('x'), makeRow('y')]));
+
+            expect(result.current.listing.rows.map((r) => r.field.id)).toEqual(['x', 'y']);
+            expect(result.current.listing.loading).toBe(false);
+
+            // No network call: the PUT body was applied directly.
+            expect(searchGlobalAttributes).not.toHaveBeenCalled();
+        });
+
+        it('triggers a refetch instead of injecting when the query has a source filter', async () => {
+            searchGlobalAttributes.mockResolvedValue(listing(['a']));
+            const {result, update} = setup();
+            await advance(0);
+
+            // Apply a source filter.
+            update({source: 'ldap'});
+            await advance(300); // let debounce fire
+            searchGlobalAttributes.mockClear();
+            searchGlobalAttributes.mockResolvedValue(listing(['a']));
+
+            // setDirectListing called (simulating a PUT resolving while filtered).
+            act(() => result.current.listing.setDirectListing([makeRow('x'), makeRow('y')]));
+
+            // Rows stay as the last fetch result, not the injected list.
+            expect(result.current.listing.rows.map((r) => r.field.id)).toEqual(['a']);
+
+            // A refetch was scheduled.
+            await advance(300);
+            expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
+        });
+
+        it('triggers a refetch instead of injecting when a search term is active', async () => {
+            searchGlobalAttributes.mockResolvedValue(listing(['a']));
+            const {result, update} = setup();
+            await advance(0);
+
+            update({term: 'alpha'});
+            await advance(300);
+            searchGlobalAttributes.mockClear();
+            searchGlobalAttributes.mockResolvedValue(listing(['a']));
+
+            act(() => result.current.listing.setDirectListing([makeRow('x')]));
+
+            expect(result.current.listing.rows.map((r) => r.field.id)).toEqual(['a']);
+            await advance(300);
+            expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
         });
     });
 });

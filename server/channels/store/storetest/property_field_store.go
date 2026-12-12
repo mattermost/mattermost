@@ -6377,6 +6377,147 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 		names := f.search(rctx)
 		require.Equal(t, []string{"zzz_name_first_alphabetically", "apple", "banana", "Cherry", "dragonfruit"}, names)
 
+		t.Run("numeric sort_order leads and unset rows stay alphabetical after it", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			ordered.template("mango")
+			first := ordered.template("zebra", withAttrs(map[string]any{model.PropertyFieldAttrSortOrder: 0}))
+			second := ordered.template("apple", withAttrs(map[string]any{model.PropertyFieldAttrSortOrder: 1}))
+
+			require.Equal(t, []string{first.Name, second.Name, "mango"}, ordered.search(rctx))
+		})
+
+		t.Run("SetGlobalAttributeSortOrders returns 409 when the submitted order is stale", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			alpha := ordered.template("alpha")
+			bravo := ordered.template("bravo")
+			reorderOpts := model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: allListingResourceTypes,
+			}
+			// Sneak in a create after the caller read the listing but before reorder commits.
+			ordered.template("charlie")
+			err := ss.PropertyField().SetGlobalAttributeSortOrders(ordered.groupID, []string{bravo.ID, alpha.ID}, reorderOpts)
+			require.ErrorIs(t, err, store.ErrGlobalAttributeListingChanged)
+		})
+
+		t.Run("SetGlobalAttributeSortOrders persists the given order", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			alpha := ordered.template("alpha")
+			bravo := ordered.template("bravo")
+			reorderOpts := model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: allListingResourceTypes,
+			}
+			require.NoError(t, ss.PropertyField().SetGlobalAttributeSortOrders(ordered.groupID, []string{bravo.ID, alpha.ID}, reorderOpts))
+			require.Equal(t, []string{bravo.Name, alpha.Name}, ordered.search(rctx))
+
+			saved, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, 1, saved.Attrs[model.PropertyFieldAttrSortOrder])
+		})
+
+		t.Run("SetGlobalAttributeSortOrders places hidden rows after the submitted order", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			// User type (visible under allListingResourceTypes) and channel type (hidden when only user allowed).
+			visible := ordered.field(model.PropertyFieldObjectTypeUser, "visible")
+			hidden := ordered.field(model.PropertyFieldObjectTypeChannel, "hidden")
+			userOnlyOpts := model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: []string{model.PropertyFieldObjectTypeUser},
+			}
+			require.NoError(t, ss.PropertyField().SetGlobalAttributeSortOrders(ordered.groupID, []string{visible.ID}, userOnlyOpts))
+
+			savedVisible, err := ss.PropertyField().Get(rctx, ordered.groupID, visible.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, 0, savedVisible.Attrs[model.PropertyFieldAttrSortOrder], "visible row gets index 0")
+
+			savedHidden, err := ss.PropertyField().Get(rctx, ordered.groupID, hidden.ID)
+			require.NoError(t, err)
+			hiddenSO, _ := savedHidden.Attrs[model.PropertyFieldAttrSortOrder].(float64)
+			require.Greater(t, hiddenSO, float64(0), "hidden row must sort after the visible row")
+		})
+
+		t.Run("Create fills missing sort_order and appends under the create transaction", func(t *testing.T) {
+			group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.AccessControlPropertyGroupName})
+			require.NoError(t, err)
+			ordered := &listingFixture{t: t, ss: ss, groupID: group.ID}
+			suffix := model.NewId()
+			alpha := ordered.template("alpha_" + suffix)
+			bravo := ordered.template("bravo_" + suffix)
+			alphaOrder := alpha.Attrs[model.PropertyFieldAttrSortOrder]
+
+			// Simulate a pre-feature row that never received sort_order.
+			got, getErr := ss.PropertyField().Get(rctx, ordered.groupID, bravo.ID)
+			require.NoError(t, getErr)
+			delete(got.Attrs, model.PropertyFieldAttrSortOrder)
+			_, updErr := ss.PropertyField().Update(ordered.groupID, []*model.PropertyField{got}, map[string]int64{got.ID: got.UpdateAt})
+			require.NoError(t, updErr)
+
+			existing, err := ss.PropertyField().SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: allListingResourceTypes,
+			})
+			require.NoError(t, err)
+			maxSO := float64(-1)
+			for _, field := range existing {
+				raw, ok := field.Attrs[model.PropertyFieldAttrSortOrder]
+				if !ok {
+					continue
+				}
+				v, ok := raw.(float64)
+				if !ok {
+					continue
+				}
+				if v > maxSO {
+					maxSO = v
+				}
+			}
+
+			created := ordered.template("zulu_" + suffix)
+			require.EqualValues(t, maxSO+2, created.Attrs[model.PropertyFieldAttrSortOrder])
+
+			savedAlpha, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, alphaOrder, savedAlpha.Attrs[model.PropertyFieldAttrSortOrder])
+			savedBravo, err := ss.PropertyField().Get(rctx, ordered.groupID, bravo.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, maxSO+1, savedBravo.Attrs[model.PropertyFieldAttrSortOrder])
+		})
+
+		t.Run("Create appends after an already numbered listing without rewriting it", func(t *testing.T) {
+			group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.AccessControlPropertyGroupName})
+			require.NoError(t, err)
+			ordered := &listingFixture{t: t, ss: ss, groupID: group.ID}
+			suffix := model.NewId()
+			alpha := ordered.template("alpha_" + suffix)
+			bravo := ordered.template("bravo_" + suffix)
+			alphaOrder := alpha.Attrs[model.PropertyFieldAttrSortOrder]
+			bravoOrder := bravo.Attrs[model.PropertyFieldAttrSortOrder]
+
+			existing, err := ss.PropertyField().SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: allListingResourceTypes,
+			})
+			require.NoError(t, err)
+			maxSO := float64(-1)
+			for _, field := range existing {
+				raw, ok := field.Attrs[model.PropertyFieldAttrSortOrder].(float64)
+				if ok && raw > maxSO {
+					maxSO = raw
+				}
+			}
+
+			created := ordered.template("zulu_" + suffix)
+			require.EqualValues(t, maxSO+1, created.Attrs[model.PropertyFieldAttrSortOrder])
+
+			savedAlpha, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, alphaOrder, savedAlpha.Attrs[model.PropertyFieldAttrSortOrder])
+			savedBravo, err := ss.PropertyField().Get(rctx, ordered.groupID, bravo.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, bravoOrder, savedBravo.Attrs[model.PropertyFieldAttrSortOrder])
+		})
+
 		t.Run("breaks ties on the id", func(t *testing.T) {
 			tied := newListingFixture(t, ss)
 			ids := []string{

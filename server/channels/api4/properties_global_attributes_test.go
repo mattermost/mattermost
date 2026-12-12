@@ -455,6 +455,91 @@ func TestSearchGlobalAttributeListingResourceTypeGating(t *testing.T) {
 
 	t.Run("an offered type lists its unlinked fields and the templates linked to it", func(t *testing.T) {
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
-		assert.Equal(t, []string{token + "_channel_false", template.Name}, search(t, model.PropertyFieldObjectTypeChannel))
+		// The template is created first (by seedListingTemplates), so it now has a lower
+		// sort_order and lists before the channel field created afterwards.
+		assert.Equal(t, []string{template.Name, token + "_channel_false"}, search(t, model.PropertyFieldObjectTypeChannel))
+	})
+}
+
+const globalAttributesOrderRoute = "/properties/groups/access_control/attributes/order"
+
+func TestReorderGlobalAttributes(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldPermissionsV3 = true }).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
+
+	token := "ord" + strings.ToLower(model.NewId()[:10])
+	seedListingTemplates(t, th, token, "alpha", "bravo")
+
+	listing, resp, err := searchGlobalAttributes(t, th.SystemAdminClient, searchGlobalAttributesBody(t, model.GlobalAttributeListingSearch{}))
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+	require.GreaterOrEqual(t, len(listing.Rows), 2)
+
+	original := make([]string, len(listing.Rows))
+	for i, row := range listing.Rows {
+		original[i] = row.Field.ID
+	}
+	reversed := slices.Clone(original)
+	slices.Reverse(reversed)
+
+	putOrder := func(tb testing.TB, client *model.Client4, ids []string) (*model.GlobalAttributeListing, *model.Response, error) {
+		tb.Helper()
+		body, marshalErr := json.Marshal(model.GlobalAttributeListingOrder{Order: ids})
+		require.NoError(tb, marshalErr)
+		r, putErr := client.DoAPIPut(context.Background(), globalAttributesOrderRoute, string(body))
+		if putErr != nil {
+			if r != nil && r.Body != nil {
+				r.Body.Close()
+			}
+			return nil, model.BuildResponse(r), putErr
+		}
+		defer r.Body.Close()
+		return model.DecodeJSONFromResponse[*model.GlobalAttributeListing](r)
+	}
+
+	t.Cleanup(func() {
+		_, _, _ = putOrder(t, th.SystemAdminClient, original)
+	})
+
+	t.Run("a system admin saves the order and search returns it", func(t *testing.T) {
+		saved, putResp, putErr := putOrder(t, th.SystemAdminClient, reversed)
+		require.NoError(t, putErr)
+		CheckOKStatus(t, putResp)
+		got := make([]string, len(saved.Rows))
+		for i, row := range saved.Rows {
+			got[i] = row.Field.ID
+		}
+		assert.Equal(t, reversed, got)
+
+		again, searchResp, searchErr := searchGlobalAttributes(t, th.SystemAdminClient, searchGlobalAttributesBody(t, model.GlobalAttributeListingSearch{}))
+		require.NoError(t, searchErr)
+		CheckOKStatus(t, searchResp)
+		got = make([]string, len(again.Rows))
+		for i, row := range again.Rows {
+			got[i] = row.Field.ID
+		}
+		assert.Equal(t, reversed, got)
+	})
+
+	t.Run("a system manager cannot reorder", func(t *testing.T) {
+		th.LoginSystemManager(t)
+		_, putResp, putErr := putOrder(t, th.SystemManagerClient, original)
+		require.Error(t, putErr)
+		CheckForbiddenStatus(t, putResp)
+	})
+
+	t.Run("a partial list is rejected", func(t *testing.T) {
+		_, putResp, putErr := putOrder(t, th.SystemAdminClient, original[:len(original)-1])
+		require.Error(t, putErr)
+		CheckBadRequestStatus(t, putResp)
+	})
+
+	t.Run("an unknown id is rejected", func(t *testing.T) {
+		bogus := slices.Clone(original)
+		bogus[0] = model.NewId()
+		_, putResp, putErr := putOrder(t, th.SystemAdminClient, bogus)
+		require.Error(t, putErr)
+		CheckBadRequestStatus(t, putResp)
 	})
 }

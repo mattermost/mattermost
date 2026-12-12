@@ -6947,6 +6947,10 @@
     "defaultMessage": "Free Text",
     "description": "Cell value in the Options column of the attributes table for Text-type attributes, which have no preset options because a value is typed in freely."
   },
+  "admin.global_attributes.table.reorder_error": {
+    "defaultMessage": "There was an error while reordering attributes.",
+    "description": "Error banner on the Attribute Management listing when saving a new row order fails."
+  },
   "admin.global_attributes.table.source": {
     "defaultMessage": "Source",
     "description": "Column header in the attributes table indicating where the attribute's values come from."

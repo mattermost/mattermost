@@ -58,6 +58,12 @@ func (s *SqlPropertyFieldStore) Create(field *model.PropertyField) (*model.Prope
 	}
 	defer finalizeTransactionX(transaction, &err)
 
+	// Densify/append listing sort_order inside the create txn so a failed create
+	// rolls it back. App/API must create via PropertyService (field.write-exempt).
+	if err = s.assignListingSortOrderOnCreate(transaction, field); err != nil {
+		return nil, errors.Wrap(err, "property_field_create_listing_sort_order")
+	}
+
 	projected := model.ProjectLegacyPermissions(field)
 
 	// The three legacy Attrs keys (owners, protected, access_mode) are stored as originally written

@@ -2498,6 +2498,28 @@ func TestCPABackwardCompatAfterRefactor(t *testing.T) {
 		require.Equal(t, model.CustomProfileAttributesVisibilityWhenSet, cpaField.Attrs.Visibility)
 	})
 
+	t.Run("CPA create without sort_order appends to the listing", func(t *testing.T) {
+		// Seed three fields with explicit sort_orders 0, 1, 2 to anchor the listing.
+		for _, so := range []int{0, 1, 2} {
+			field := &model.PropertyField{
+				Name:  celSafeName(),
+				Type:  model.PropertyFieldTypeText,
+				Attrs: model.StringInterface{model.CustomProfileAttributesPropertyAttrsSortOrder: so},
+			}
+			_, resp, createErr := th.SystemAdminClient.CreateCPAField(context.Background(), field)
+			CheckCreatedStatus(t, resp)
+			require.NoError(t, createErr)
+		}
+		// A create with no sort_order key should be assigned max+1, not 0.
+		tail := &model.PropertyField{Name: celSafeName(), Type: model.PropertyFieldTypeText}
+		created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), tail)
+		CheckCreatedStatus(t, resp)
+		require.NoError(t, err)
+		require.Contains(t, created.Attrs, model.CustomProfileAttributesPropertyAttrsSortOrder)
+		so, _ := created.Attrs[model.CustomProfileAttributesPropertyAttrsSortOrder].(float64)
+		require.GreaterOrEqual(t, so, float64(3), "field without sort_order must append after the existing entries")
+	})
+
 	t.Run("AccessControlHook still blocks LDAP-synced writes via CPA path", func(t *testing.T) {
 		ldapField := &model.PropertyField{
 			Name: celSafeName(),

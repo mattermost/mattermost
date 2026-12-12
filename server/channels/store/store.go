@@ -1334,6 +1334,15 @@ type PropertyFieldStore interface {
 	// have no permissions object: the fields the permissions backfill converts.
 	GetFieldsMissingPermissions(rctx request.CTX, cursor model.PropertyFieldSearchCursor, perPage int) ([]*model.PropertyField, error)
 	SearchGlobalAttributeListing(rctx request.CTX, opts model.GlobalAttributeListingOpts) ([]*model.PropertyField, error)
+	// SetGlobalAttributeSortOrders writes attrs.sort_order to each id's index in
+	// orderedIDs. It changes no other column except UpdateAt. It verifies inside
+	// the transaction (after taking the group lock) that orderedIDs is still a
+	// permutation of the live listing described by opts, returning
+	// store.ErrGlobalAttributeListingChanged (HTTP 409) on a mismatch caused by
+	// a concurrent create or delete. Plugin-owned rows are included; listing
+	// order is not a field-definition edit. App/API callers must go through
+	// PropertyService.SetGlobalAttributeSortOrders, not this store method.
+	SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error
 	GetLiveLinkedFieldsByObjectTypes(groupID string, fieldIDs, objectTypes []string) ([]*model.PropertyField, error)
 	GetLiveUserFieldsByNames(groupID string, names []string) ([]*model.PropertyField, error)
 	Update(groupID string, fields []*model.PropertyField, expectedUpdateAts map[string]int64) ([]*model.PropertyField, error)

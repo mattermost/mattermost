@@ -87,6 +87,17 @@ func withOwners(owners ...model.PropertyOwner) listingFieldOption {
 	}
 }
 
+// withSortOrder sets attrs.sort_order on the field being created.
+// Apply after any withAttrs call so it merges into the existing attrs dict.
+func withSortOrder(v float64) listingFieldOption {
+	return func(f *model.PropertyField) {
+		if f.Attrs == nil {
+			f.Attrs = model.StringInterface{}
+		}
+		f.Attrs[model.PropertyFieldAttrSortOrder] = v
+	}
+}
+
 func (e *listingEnv) search(mutate ...func(*model.GlobalAttributeListingSearch)) (*model.GlobalAttributeListing, *model.AppError) {
 	e.t.Helper()
 	search := model.GlobalAttributeListingSearch{Term: e.token}
@@ -695,12 +706,12 @@ func TestSearchGlobalAttributeListingNameConflicts(t *testing.T) {
 
 	t.Run("a user row that is also an earlier row's conflict keeps its options", func(t *testing.T) {
 		options := []map[string]any{{"name": "secret"}, {"name": "top secret"}}
+		// Create template first so it gets the lower sort_order and lists first.
+		template := env.template(env.name("grade"), withAttrs(model.StringInterface{"display_name": env.name("a grade")}))
 		userField := env.create(model.PropertyFieldObjectTypeUser, env.name("Grade"), func(f *model.PropertyField) {
 			f.Type = model.PropertyFieldTypeSelect
 			f.Attrs = model.StringInterface{"options": options}
 		})
-		// Sorts before the user field by its display name.
-		template := env.template(env.name("grade"), withAttrs(model.StringInterface{"display_name": env.name("a grade")}))
 
 		listing := env.mustSearch()
 		require.Equal(t, template.ID, listing.Rows[0].Field.ID)
@@ -874,8 +885,10 @@ func TestSearchGlobalAttributeListingResults(t *testing.T) {
 	}
 
 	t.Run("every matching row is returned in one ordering", func(t *testing.T) {
+		// Fields are returned in creation order (sort_order ascending) because
+		// each create in the loop above assigns a distinct sort_order.
 		listing := env.mustSearch()
-		assert.Equal(t, []string{env.name("a"), env.name("b"), env.name("c"), env.name("d"), env.name("e")}, listingRowNames(listing))
+		assert.Equal(t, []string{env.name("e"), env.name("b"), env.name("a"), env.name("d"), env.name("c")}, listingRowNames(listing))
 	})
 
 	t.Run("no match is an empty list", func(t *testing.T) {
@@ -925,11 +938,12 @@ func TestSearchGlobalAttributeListingRowSetAndOrder(t *testing.T) {
 
 	t.Run("templates and unlinked fields sort together by display name, falling back to the name", func(t *testing.T) {
 		env := newListingEnv(t, th)
+		// Give every field the same sort_order so the display-name tie-break applies.
 		// Fallback names start with the token, which sorts between "aaa" and "zzz".
-		cherry := env.template(env.name("a_name"), display("zzz cherry"))
-		apple := env.create(model.PropertyFieldObjectTypeChannel, env.name("zzz"), display("aaa apple"))
-		date := env.create(model.PropertyFieldObjectTypePost, env.name("DATE"))
-		banana := env.create(model.PropertyFieldObjectTypeUser, env.name("banana"))
+		cherry := env.template(env.name("a_name"), display("zzz cherry"), withSortOrder(0))
+		apple := env.create(model.PropertyFieldObjectTypeChannel, env.name("zzz"), display("aaa apple"), withSortOrder(0))
+		date := env.create(model.PropertyFieldObjectTypePost, env.name("DATE"), withSortOrder(0))
+		banana := env.create(model.PropertyFieldObjectTypeUser, env.name("banana"), withSortOrder(0))
 
 		listing := env.mustSearch()
 		ids := make([]string, 0, len(listing.Rows))

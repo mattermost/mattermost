@@ -19,6 +19,7 @@ import type {FieldType, PropertyField, PropertyFieldOption} from '@mattermost/ty
 import {valueRefersToOptions} from '@mattermost/types/properties';
 
 import PropertyTypes from 'mattermost-redux/action_types/properties';
+import {Client4} from 'mattermost-redux/client';
 import {getConfig as getAdminConfig} from 'mattermost-redux/selectors/entities/admin';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getPropertyFieldLabel, isPropertyFieldSynced} from 'mattermost-redux/utils/property_utils';
@@ -38,6 +39,7 @@ import useGetFeatureFlagValue from 'components/common/hooks/useGetFeatureFlagVal
 import LoadingScreen from 'components/loading_screen';
 import * as Menu from 'components/menu';
 
+import {useLatest} from 'hooks/useLatest';
 import {getHistory} from 'utils/browser_history';
 import {LicenseSkus} from 'utils/constants';
 import {allOwnersAreUninstalledPlugins} from 'utils/properties';
@@ -479,19 +481,97 @@ type GlobalAttributesTableProps = {
 };
 
 export default function GlobalAttributesTable({searchQuery = '', source, resourceType, onClearFilters, disabled = false}: GlobalAttributesTableProps) {
+    const {formatMessage} = useIntl();
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [reorderError, setReorderError] = useState<string | null>(null);
     const [deleteModalExited, setDeleteModalExited] = useState(false);
+    const [orderOverride, setOrderOverride] = useState<ListingTableRow[] | null>(null);
     const bannerRef = useRef<HTMLDivElement>(null);
 
     const classificationAttributePageReachable = useClassificationAttributePageReachable();
     const isMobileView = useSelector(getIsMobileView);
 
-    const {rows: listingRows, loaded, error: loadError, refetch} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
+    const {rows: listingRows, loaded, error: loadError, hasUnfilteredListing, refetch, setDirectListing} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
+    const refetchRef = useLatest(refetch);
+    const setDirectListingRef = useLatest(setDirectListing);
 
-    const rows = useMemo<ListingTableRow[]>(
+    const serverRows = useMemo<ListingTableRow[]>(
         () => listingRows.map((row) => ({...row, id: row.field.id})),
         [listingRows],
     );
+
+    const reorderQueue = useRef<Promise<void>>(Promise.resolve());
+    const reorderEpoch = useRef(0);
+    const reorderInFlight = useRef(0);
+
+    useEffect(() => {
+        setOrderOverride(null);
+    }, [searchQuery, source, resourceType]);
+
+    useEffect(() => {
+        // Keep the optimistic order while a save is queued. Stale pre-save
+        // listing responses are dropped by the hook's request id when we
+        // refetch via the latest callback after the PUT.
+        if (reorderInFlight.current > 0) {
+            return;
+        }
+        setOrderOverride(null);
+    }, [serverRows]);
+
+    useEffect(() => {
+        if (!reorderError) {
+            return;
+        }
+        bannerRef.current?.focus({preventScroll: true});
+        bannerRef.current?.closest('.admin-console__wrapper')?.scrollTo({top: 0});
+    }, [reorderError]);
+
+    const rows = orderOverride ?? serverRows;
+
+    // Require the UI filters to be clear and the last successful listing to be
+    // the unfiltered one. Do not require !loading: a same-query post-save
+    // refetch would otherwise unmount the focused drag handle.
+    const canReorder = !disabled && !searchQuery.trim() && !source && !resourceType && hasUnfilteredListing;
+    const handleReorder = useCallback((prev: number, next: number) => {
+        if (!canReorder || prev === next || prev < 0 || next < 0 || prev >= rows.length || next >= rows.length) {
+            return;
+        }
+        const nextRows = [...rows];
+        const [moved] = nextRows.splice(prev, 1);
+        nextRows.splice(next, 0, moved);
+        setOrderOverride(nextRows);
+        setReorderError(null);
+
+        // Apply saves one at a time. A failed save invalidates anything queued
+        // behind it so a stale order cannot land after the listing is reloaded.
+        const epoch = reorderEpoch.current;
+        const order = nextRows.map((row) => row.id);
+        reorderInFlight.current += 1;
+        reorderQueue.current = reorderQueue.current.then(async () => {
+            try {
+                if (reorderEpoch.current !== epoch) {
+                    return;
+                }
+                const response = await Client4.reorderGlobalAttributes(order);
+                if (reorderEpoch.current !== epoch) {
+                    return;
+                }
+
+                // Inject the PUT response directly so a read-replica deployment
+                // cannot serve the pre-save order on the subsequent GET.
+                // setDirectListing refetches when the query is filtered at
+                // resolve time, so no guard is needed here.
+                setDirectListingRef.current(response.rows);
+            } catch {
+                reorderEpoch.current += 1;
+                setOrderOverride(null);
+                setReorderError(formatMessage(messages.reorderError));
+                await refetchRef.current();
+            } finally {
+                reorderInFlight.current = Math.max(0, reorderInFlight.current - 1);
+            }
+        });
+    }, [canReorder, formatMessage, refetchRef, setDirectListingRef, rows]);
 
     // The Source column resolves plugin-created and plugin-owned rows to a plugin
     // display name, but server-only plugins are absent from the webapp manifest
@@ -637,6 +717,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const table = useReactTable<ListingTableRow>({
         data: rows,
         columns,
+        getRowId: (row) => row.id,
         getCoreRowModel: getCoreRowModel<ListingTableRow>(),
         enableSortingRemoval: false,
         enableMultiSort: false,
@@ -645,6 +726,13 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
             tableId: 'globalAttributes',
             disablePaginationControls: true,
             onRowClick: handleRowClick,
+            ...(canReorder ? {
+                onReorder: handleReorder,
+                isRowDragDisabled: (rowId: string) => {
+                    const row = rows.find((candidate) => candidate.id === rowId);
+                    return row?.is_classification === true || row?.source_kind === 'plugin';
+                },
+            } : {}),
         } as TableMeta,
         manualPagination: true,
         enableColumnPinning: false,
@@ -712,6 +800,14 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 // without becoming a stop in the normal tab order.
                 tabIndex={-1}
             >
+                {reorderError && (
+                    <AlertBanner
+                        id='global-attributes-reorder-error'
+                        mode='danger'
+                        message={reorderError}
+                        onDismiss={() => setReorderError(null)}
+                    />
+                )}
                 {deleteError && (
                     <AlertBanner
                         id='global-attributes-delete-error'
@@ -753,6 +849,10 @@ const messages = defineMessages({
     },
     clearFilters: {id: 'admin.global_attributes.table.clear_filters', defaultMessage: 'Clear filters'},
     loadError: {id: 'admin.global_attributes.table.load_error', defaultMessage: 'There was an error while loading attributes.'},
+    reorderError: {
+        id: 'admin.global_attributes.table.reorder_error',
+        defaultMessage: 'There was an error while reordering attributes.',
+    },
 });
 
 export const typeLabels = {

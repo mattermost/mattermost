@@ -9671,6 +9671,22 @@ func (s *TimerLayerPropertyFieldStore) SearchPropertyFields(rctx request.CTX, op
 	return result, err
 }
 
+func (s *TimerLayerPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error {
+	start := time.Now()
+
+	err := s.PropertyFieldStore.SetGlobalAttributeSortOrders(groupID, orderedIDs, opts)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PropertyFieldStore.SetGlobalAttributeSortOrders", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayerPropertyFieldStore) Update(groupID string, fields []*model.PropertyField, expectedUpdateAts map[string]int64) ([]*model.PropertyField, error) {
 	start := time.Now()
 

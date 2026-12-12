@@ -97,3 +97,46 @@ func searchGlobalAttributeListing(c *Context, w http.ResponseWriter, r *http.Req
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }
+
+// reorderGlobalAttributes saves the Attribute Management listing order. The
+// body is a permutation of the unfiltered listing. Only a system admin may
+// call it: search readers must not be able to write sort_order.
+func reorderGlobalAttributes(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventReorderGlobalAttributeListing, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
+	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	var order model.GlobalAttributeListingOrder
+	if err := json.NewDecoder(r.Body).Decode(&order); err != nil {
+		c.SetInvalidParamWithErr("global_attribute_listing_order", err)
+		return
+	}
+	if err := order.IsValid(); err != nil {
+		c.SetInvalidParamWithErr("global_attribute_listing_order", err)
+		return
+	}
+	model.AddEventParameterToAuditRec(auditRec, "order", order.Order)
+
+	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
+	listing, err := c.App.ReorderGlobalAttributes(rctx, order.Order)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	group, appErr := c.App.GetPropertyGroup(c.AppContext, model.AccessControlPropertyGroupName)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	shapeListingFields(c, group, listing)
+
+	auditRec.Success()
+	if err := json.NewEncoder(w).Encode(listing); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}

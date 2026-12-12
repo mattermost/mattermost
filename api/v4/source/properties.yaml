@@ -479,12 +479,14 @@
         any user attribute whose name it collides with).
 
 
-        Rows are sorted by display name (falling back to the field name),
-        ignoring case. Resource types this server does not offer (channels
-        below Enterprise Advanced or with channel attributes disabled, posts
-        below Enterprise Advanced or with post attributes disabled) are left
-        out of rows and of `applies_to`, and the Classification Markings
-        template is left out unless Classification Markings is available.
+        Rows are sorted by `field.attrs.sort_order` ascending, then by display
+        name (falling back to the field name), ignoring case, then by id. Rows
+        without a numeric `sort_order` follow the numbered ones. Resource types
+        this server does not offer (channels below Enterprise Advanced or with
+        channel attributes disabled, posts below Enterprise Advanced or with
+        post attributes disabled) are left out of rows and of `applies_to`, and
+        the Classification Markings template is left out unless Classification
+        Markings is available.
 
         ##### Permissions
 
@@ -539,72 +541,59 @@
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  rows:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        field:
-                          $ref: "#/components/schemas/PropertyField"
-                        applies_to:
-                          type: array
-                          items:
-                            type: string
-                            enum:
-                              - user
-                              - channel
-                              - post
-                        owners:
-                          type: array
-                          items:
-                            type: object
-                            properties:
-                              id:
-                                type: string
-                              type:
-                                type: string
-                                enum:
-                                  - plugin
-                                  - service
-                                  - role
-                                  - user
-                              scopes:
-                                type: array
-                                items:
-                                  type: string
-                        source_kind:
-                          type: string
-                          enum:
-                            - plugin
-                            - external
-                            - managed
-                        sync_sources:
-                          type: array
-                          items:
-                            type: string
-                            enum:
-                              - ldap
-                              - saml
-                              - openid
-                        is_classification:
-                          type: boolean
-                          description: Whether the row is the Classification Markings template.
-                        name_conflict:
-                          type: object
-                          description: >
-                            A live user field sharing this row's name, ignoring
-                            case, without belonging to it. Absent when there is
-                            none.
-                          properties:
-                            field:
-                              $ref: "#/components/schemas/PropertyField"
-                            owner_template:
-                              $ref: "#/components/schemas/PropertyField"
-                            exact:
-                              type: boolean
-                              description: Whether the names also match in case.
+                $ref: "#/components/schemas/GlobalAttributeListing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  "/api/v4/properties/groups/access_control/attributes/order":
+    put:
+      tags:
+        - properties
+      summary: Reorder the Global Attributes listing
+      description: >
+        Saves the order of the Global Attributes listing. `order` must list
+        every field id of the unfiltered listing exactly once (the same rows
+        `POST .../attributes/search` returns with an empty body). Each field's
+        `attrs.sort_order` is set to its index in that list. The write touches
+        only `sort_order`, including on plugin-owned rows whose definition a
+        system admin cannot otherwise patch.
+
+
+        ##### Permissions
+
+        Must have `manage_system`. An Enterprise licence is required; without
+        one the request is refused with 403.
+      operationId: ReorderGlobalAttributes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - order
+              properties:
+                order:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+                  description: >
+                    Field ids of the current unfiltered Global Attributes
+                    listing, in the order to save. At most 200 ids, each a
+                    Mattermost id, and together a permutation of that listing.
+      responses:
+        "200":
+          description: >
+            Listing reorder successful. The body is the unfiltered listing in
+            the saved order, the same shape as the search response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GlobalAttributeListing"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":

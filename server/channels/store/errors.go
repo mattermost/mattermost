@@ -4,9 +4,15 @@
 package store
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
+
+// ErrGlobalAttributeListingChanged is returned by SetGlobalAttributeSortOrders
+// when a concurrent create or delete means the submitted order no longer
+// matches the live listing. The API layer maps this to HTTP 409.
+var ErrGlobalAttributeListingChanged = errors.New("global attribute listing changed during reorder")
 
 // ErrInvalidInput indicates an error that has occurred due to an invalid input.
 type ErrInvalidInput struct {

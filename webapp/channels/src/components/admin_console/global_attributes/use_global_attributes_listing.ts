@@ -30,7 +30,21 @@ export type GlobalAttributesListingResult = {
     loaded: boolean;
     loading: boolean;
     error: boolean;
+
+    // True when rows were fetched for the current term/source/resourceType and
+    // nothing is in flight. The table needs this before enabling reorder: clearing
+    // a filter flips the props immediately, but rows stay filtered until debounce
+    // and the next response land.
+    querySynced: boolean;
+
+    // True when the last successful response was for the empty (unfiltered) query.
+    // Stays true while a same-query refresh is in flight, so reorder handles are
+    // not unmounted (and keyboard focus lost) during the post-save refetch.
+    hasUnfilteredListing: boolean;
     refetch: () => Promise<void>;
+
+    // Apply a listing from a PUT response without a round-trip read.
+    setDirectListing: (incomingRows: GlobalAttributeListingRow[]) => void;
 };
 
 function useDebouncedValue<T>(value: T, delay: number): T {
@@ -62,6 +76,7 @@ export default function useGlobalAttributesListing({
     const [rows, setRows] = useState<GlobalAttributeListingRow[] | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+    const [applied, setApplied] = useState<GlobalAttributesListingOptions | null>(null);
     const latestRequestId = useRef(0);
 
     const fetchListing = useCallback(async () => {
@@ -83,6 +98,7 @@ export default function useGlobalAttributesListing({
             // consumers of cached property fields see them.
             dispatch({type: PropertyTypes.RECEIVED_PROPERTY_FIELDS, data: {fields: response.rows.map((row) => row.field)}});
             setRows(response.rows);
+            setApplied({term: debouncedTerm, source, resourceType});
             setError(false);
             setLoading(false);
         } catch (err) {
@@ -117,11 +133,42 @@ export default function useGlobalAttributesListing({
         scheduleRefetch();
     }), [knownGroupId, scheduleRefetch]);
 
+    const termTrimmed = term.trim();
+    const querySynced = !loading &&
+        applied !== null &&
+        applied.term === termTrimmed &&
+        applied.source === source &&
+        applied.resourceType === resourceType;
+    const hasUnfilteredListing = applied !== null &&
+        !applied.term &&
+        !applied.source &&
+        !applied.resourceType;
+
+    // Apply a listing from a PUT response without a round-trip read. Bumping
+    // latestRequestId drops any in-flight fetch (replica lag cannot overwrite).
+    // If the query is currently filtered the PUT body is the full listing and
+    // would replace the filtered view, so trigger a refetch instead.
+    const setDirectListing = useCallback((incomingRows: GlobalAttributeListingRow[]) => {
+        if (debouncedTerm || source || resourceType) {
+            scheduleRefetch();
+            return;
+        }
+        latestRequestId.current++;
+        dispatch({type: PropertyTypes.RECEIVED_PROPERTY_FIELDS, data: {fields: incomingRows.map((row) => row.field)}});
+        setRows(incomingRows);
+        setApplied({term: debouncedTerm, source, resourceType});
+        setLoading(false);
+        setError(false);
+    }, [debouncedTerm, source, resourceType, dispatch, scheduleRefetch]);
+
     return {
         rows: rows ?? [],
         loaded: rows !== null,
         loading,
         error,
+        querySynced,
+        hasUnfilteredListing,
         refetch: fetchListing,
+        setDirectListing,
     };
 }

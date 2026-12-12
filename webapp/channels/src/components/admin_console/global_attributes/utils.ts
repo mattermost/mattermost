@@ -242,7 +242,7 @@ export function findNameConflicts(name: string, fields: PropertyField[], templat
 // positional args), keyed by source so its same-typed strings can't be swapped
 // with each other or with displayName/name, and every existing call site keeps
 // compiling unchanged.
-export function createAttributeField(
+export async function createAttributeField(
     displayName: string,
     name: string,
     typeId: AttributeTypeId,
@@ -252,6 +252,10 @@ export function createAttributeField(
     const fieldType = toServerFieldType(typeId);
     const valueType = toValueType(typeId);
     const optionsAttr = buildOptionsAttr(fieldType, options);
+
+    // sort_order is assigned on the server inside the create transaction: densify
+    // the current listing if needed, then append. A client densify PUT would
+    // race with concurrent reorders and could rewrite order even when create fails.
     return Client4.createPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, GLOBAL_ATTRIBUTES_OBJECT_TYPE, {
         name,
         type: fieldType as PropertyField['type'],

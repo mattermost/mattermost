@@ -147,6 +147,10 @@ table.adminConsoleListTable {
                 white-space: nowrap;
 
                 &:first-child {
+                    // The drag handle is absolutely positioned against this cell.
+                    // Without a positioned ancestor it stretches against a taller
+                    // container and every row's handle stacks in the same spot.
+                    position: relative;
                     padding-inline-end: 12px;
                     padding-inline-start: 24px;
                 }

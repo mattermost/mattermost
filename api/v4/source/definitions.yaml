@@ -609,6 +609,74 @@ components:
           description: Raw response payload.
           type: object
           additionalProperties: true
+    GlobalAttributeListing:
+      type: object
+      properties:
+        rows:
+          type: array
+          description: Global Attributes listing rows, in display order.
+          items:
+            type: object
+            properties:
+              field:
+                $ref: "#/components/schemas/PropertyField"
+              applies_to:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - user
+                    - channel
+                    - post
+              owners:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    type:
+                      type: string
+                      enum:
+                        - plugin
+                        - service
+                        - role
+                        - user
+                    scopes:
+                      type: array
+                      items:
+                        type: string
+              source_kind:
+                type: string
+                enum:
+                  - plugin
+                  - external
+                  - managed
+              sync_sources:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - ldap
+                    - saml
+                    - openid
+              is_classification:
+                type: boolean
+                description: Whether the row is the Classification Markings template.
+              name_conflict:
+                type: object
+                description: >
+                  A live user field sharing this row's name, ignoring
+                  case, without belonging to it. Absent when there is
+                  none.
+                properties:
+                  field:
+                    $ref: "#/components/schemas/PropertyField"
+                  owner_template:
+                    $ref: "#/components/schemas/PropertyField"
+                  exact:
+                    type: boolean
+                    description: Whether the names also match in case.
     PropertyField:
       type: object
       properties:
@@ -638,7 +706,10 @@ components:
           description: >
             Additional attributes. In the `access_control` group,
             `display_name` is the label shown in the UI, up to 255 characters
-            (400 otherwise).
+            (400 otherwise). `sort_order` is a number: the Attribute Management
+            listing sorts by it ascending, then by display name. Create sets it
+            to one past the current maximum; reorder rewrites it through
+            `PUT /api/v4/properties/groups/access_control/attributes/order`.
 
 
             `options` lists a field's options. Above 1000 options, reads omit

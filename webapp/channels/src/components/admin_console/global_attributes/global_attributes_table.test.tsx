@@ -242,6 +242,89 @@ describe('GlobalAttributesTable', () => {
         expect(names).toEqual(['zeta_field', 'alpha_field']);
     });
 
+    it('saves a keyboard reorder of the unfiltered listing', async () => {
+        const initial = [
+            makeField({id: 'f1', name: 'first'}),
+            makeField({id: 'f2', name: 'second'}),
+        ];
+        const reordered = [
+            makeField({id: 'f2', name: 'second'}),
+            makeField({id: 'f1', name: 'first'}),
+        ];
+        searchGlobalAttributes.mockResolvedValueOnce(makeListing(initial)).mockResolvedValue(makeListing(reordered));
+        const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue(makeListing(reordered));
+
+        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        await screen.findByText('first');
+
+        const handles = screen.getAllByRole('button', {name: /reorder row/i});
+        handles[0].focus();
+        await userEvent.keyboard('{ArrowDown}');
+
+        await waitFor(() => {
+            expect(reorder).toHaveBeenCalledWith(['f2', 'f1']);
+        });
+        await waitFor(() => {
+            const names = screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent);
+            expect(names).toEqual(['second', 'first']);
+        });
+    });
+
+    it('hides reorder handles while a search is active', async () => {
+        mockListing([makeField({id: 'f1', name: 'first'})]);
+        renderWithContext(<GlobalAttributesTable searchQuery='first'/>, getBaseState());
+        await screen.findByText('first');
+        expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+    });
+
+    it('keeps reorder handles hidden after clearing search until the unfiltered rows arrive', async () => {
+        jest.useFakeTimers();
+        try {
+            mockListing([
+                makeField({id: 'f1', name: 'first'}),
+                makeField({id: 'f2', name: 'second'}),
+            ]);
+            const {rerender} = renderWithContext(<GlobalAttributesTable searchQuery='first'/>, getBaseState());
+            await act(async () => {
+                await jest.advanceTimersByTimeAsync(0);
+            });
+            await screen.findByText('first');
+            expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+
+            let resolveUnfiltered: (value: ReturnType<typeof makeListing>) => void = () => {};
+            searchGlobalAttributes.mockReturnValue(new Promise((resolve) => {
+                resolveUnfiltered = resolve;
+            }));
+            rerender(<GlobalAttributesTable searchQuery=''/>);
+            await act(async () => {
+                await jest.advanceTimersByTimeAsync(300);
+            });
+            expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+
+            await act(async () => {
+                resolveUnfiltered(makeListing([
+                    makeField({id: 'f1', name: 'first'}),
+                    makeField({id: 'f2', name: 'second'}),
+                ]));
+            });
+            expect(await screen.findAllByRole('button', {name: /reorder row/i})).toHaveLength(2);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it('shows a disabled handle for classification and plugin-owned rows', async () => {
+        mockListing([
+            makeRow(makeClassificationField({id: 'class'})),
+            makeRow(makeField({id: 'plug', name: 'plugin_attr'}), {source_kind: 'plugin'}),
+            makeField({id: 'managed', name: 'managed_attr'}),
+        ]);
+        const {container} = renderWithContext(<GlobalAttributesTable/>, getReachableState());
+        await screen.findByText('managed_attr');
+        expect(screen.getAllByRole('button', {name: /reorder row/i})).toHaveLength(1);
+        expect(container.querySelectorAll('.dragHandle--disabled')).toHaveLength(2);
+    });
+
     describe('Non-template fields', () => {
         it('lists an unlinked field from each resource scope alongside templates, applying to its own resource', async () => {
             mockListing([
