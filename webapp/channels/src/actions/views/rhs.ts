@@ -20,7 +20,7 @@ import {
 import {getCurrentChannelId, getCurrentChannelNameForSearchShortcut, getChannel as getChannelSelector} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getMyGroupMentionKeys} from 'mattermost-redux/selectors/entities/groups';
-import {getLatestInteractablePostId, getPost} from 'mattermost-redux/selectors/entities/posts';
+import {getLatestInteractablePostId, getPost, getPostIdsInChannel} from 'mattermost-redux/selectors/entities/posts';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUser, getCurrentUserMentionKeys} from 'mattermost-redux/selectors/entities/users';
@@ -137,10 +137,47 @@ export function selectPostFromRightHandSideSearchByPostId(postId: string): Actio
     };
 }
 
+const PENDING_POST_TIMEOUT = 5000;
+const PENDING_POST_POLL_INTERVAL = 100;
+
+function isPostPending(post: Post | undefined) {
+    return Boolean(post && post.id === post.pending_post_id && !post.failed);
+}
+
+async function waitForPendingPostToBeConfirmed(getState: () => GlobalState, pendingPostId: string) {
+    for (let elapsed = 0; elapsed < PENDING_POST_TIMEOUT; elapsed += PENDING_POST_POLL_INTERVAL) {
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, PENDING_POST_POLL_INTERVAL));
+
+        // A confirmed post replaces its pending copy in the store
+        const pendingPost = getPost(getState(), pendingPostId);
+        if (!pendingPost) {
+            return true;
+        }
+        if (pendingPost.failed) {
+            return false;
+        }
+    }
+
+    return false;
+}
+
 export function replyToLatestPostInChannel(channelId: string): ActionFuncAsync<boolean> {
     return async (dispatch, getState) => {
-        const state = getState();
-        const postId = getLatestInteractablePostId(state, channelId);
+        const newestPostId = getPostIdsInChannel(getState(), channelId)?.[0];
+        if (newestPostId && isPostPending(getPost(getState(), newestPostId))) {
+            const startingChannelId = getCurrentChannelId(getState());
+            const startingSelectedPostId = getSelectedPostId(getState());
+
+            const confirmed = await waitForPendingPostToBeConfirmed(getState, newestPostId);
+
+            const userNavigatedAway = getCurrentChannelId(getState()) !== startingChannelId || getSelectedPostId(getState()) !== startingSelectedPostId;
+            if (!confirmed || userNavigatedAway) {
+                return {data: false};
+            }
+        }
+
+        const postId = getLatestInteractablePostId(getState(), channelId);
         return dispatch(selectPostFromRightHandSideSearchByPostId(postId));
     };
 }
