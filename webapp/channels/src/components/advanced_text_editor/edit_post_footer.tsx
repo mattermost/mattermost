@@ -10,6 +10,10 @@ import {isMac} from '@mattermost/shared/utils/user_agent';
 import {unsetEditingPost} from 'actions/post_actions';
 import {isSendOnCtrlEnter} from 'selectors/preferences';
 
+import type {GlobalState} from 'types/store';
+
+import {refocusAfterEdit} from './refocus_after_edit';
+
 type Props = {
     onSave: () => void;
     onCancel?: () => void;
@@ -20,10 +24,12 @@ export default function EditPostFooter(props: Props) {
     const dispatch = useDispatch();
 
     const sendOnCtrlEnter = useSelector(isSendOnCtrlEnter);
+    const editingPostRefocusId = useSelector((state: GlobalState) => state.views.posts.editingPost.refocusId);
     const ctrlSendKey = isMac() ? '⌘+' : 'CTRL+';
 
     function handleCancel() {
         props.onCancel?.();
+        refocusAfterEdit(editingPostRefocusId);
         dispatch(unsetEditingPost());
     }
 

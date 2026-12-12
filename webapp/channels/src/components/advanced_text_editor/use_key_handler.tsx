@@ -28,6 +28,8 @@ import * as Utils from 'utils/utils';
 import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
 
+import {refocusAfterEdit} from './refocus_after_edit';
+
 const KeyCodes = Constants.KeyCodes;
 
 const useKeyHandler = (
@@ -57,6 +59,7 @@ const useKeyHandler = (
     const ctrlSend = useSelector((state: GlobalState) => getBool(state, Preferences.CATEGORY_ADVANCED_SETTINGS, 'send_on_ctrl_enter'));
     const codeBlockOnCtrlEnter = useSelector((state: GlobalState) => getBool(state, Preferences.CATEGORY_ADVANCED_SETTINGS, 'code_block_ctrl_enter', true));
     const messageHistory = useSelector((state: GlobalState) => state.entities.posts.messagesHistory.messages);
+    const editingPostRefocusId = useSelector((state: GlobalState) => state.views.posts.editingPost.refocusId);
     const rhsExpanded = useSelector(getIsRhsExpanded);
 
     const timeoutId = useRef<number>(undefined);
@@ -191,6 +194,7 @@ const useKeyHandler = (
             textboxRef.current?.blur();
             if (isInEditMode) {
                 onCancel?.();
+                refocusAfterEdit(editingPostRefocusId);
                 dispatch(unsetEditingPost());
             }
         }
@@ -307,6 +311,7 @@ const useKeyHandler = (
         ctrlSend,
         dispatch,
         draft,
+        editingPostRefocusId,
         handleDraftChange,
         loadNextMessage,
         loadPrevMessage,

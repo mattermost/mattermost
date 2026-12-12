@@ -41,6 +41,7 @@ import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
 import {isPostDraftEmpty} from 'types/store/draft';
 
+import {refocusAfterEdit} from './refocus_after_edit';
 import useGroups from './use_groups';
 
 function getStatusFromSlashCommand(message: string) {
@@ -273,10 +274,7 @@ const useSubmit = (
 
         if (isInEditMode) {
             // Refocus the main textbox before unsetting edit mode
-            if (editingPostRefocusId) {
-                const element = document.getElementById(editingPostRefocusId);
-                element?.focus();
-            }
+            refocusAfterEdit(editingPostRefocusId);
             dispatch(unsetEditingPost());
         }
 
