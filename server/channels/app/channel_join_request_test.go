@@ -319,17 +319,17 @@ func TestGetMyChannelJoinRequest_NilAfterWithdraw(t *testing.T) {
 	assert.Nil(t, got, "withdrawn request is no longer pending")
 }
 
-func requestIDs(list *model.ChannelJoinRequestList) []string {
-	ids := make([]string, 0, len(list.Requests))
-	for _, r := range list.Requests {
-		ids = append(ids, r.Id)
-	}
-	return ids
-}
-
 func TestGetChannelJoinRequests_DefaultsToPendingAndScopesToChannel(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
+	requestIDs := func(list *model.ChannelJoinRequestList) []string {
+		ids := make([]string, 0, len(list.Requests))
+		for _, r := range list.Requests {
+			ids = append(ids, r.Id)
+		}
+		return ids
+	}
+
 	withDiscoverableChannelsFlag(t, th, true)
 
 	channelA := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
@@ -404,6 +404,14 @@ func TestGetChannelJoinRequests_DefaultsToPendingAndScopesToChannel(t *testing.T
 func TestGetChannelJoinRequests_Pagination(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
+	requestIDs := func(list *model.ChannelJoinRequestList) []string {
+		ids := make([]string, 0, len(list.Requests))
+		for _, r := range list.Requests {
+			ids = append(ids, r.Id)
+		}
+		return ids
+	}
+
 	withDiscoverableChannelsFlag(t, th, true)
 
 	channel := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
