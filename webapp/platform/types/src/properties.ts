@@ -109,6 +109,11 @@ export type PropertyField = {
     permission_values?: PropertyPermissionLevel;
     permission_options?: PropertyPermissionLevel;
     permissions?: PropertyPermissions;
+
+    // Served only in the v3 field format. Absent bounds means no rules and
+    // absent mutability means mutable.
+    bounds?: PropertyBoundsRule[];
+    mutability?: PropertyFieldMutability;
     create_at: number;
     update_at: number;
     delete_at: number;
@@ -270,6 +275,21 @@ export const ORDERED_PROPERTY_CHANGE_POLICIES: PropertyChangePolicy[] = ['raise_
 export function isOrderedChangePolicy(policy: PropertyChangePolicy): boolean {
     return ORDERED_PROPERTY_CHANGE_POLICIES.includes(policy);
 }
+
+// One rule a value must satisfy, mirroring model.PropertyBoundsRule. Operator
+// and reference are open-ended lists on the server, so they are plain strings
+// here: a rule this client doesn't know must still round-trip unchanged.
+export type PropertyBoundsRule = {
+    operator: string;
+    reference: string;
+};
+
+export const PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW = 'at_or_below';
+export const PROPERTY_BOUNDS_OPERATOR_AT_OR_ABOVE = 'at_or_above';
+export const PROPERTY_BOUNDS_REFERENCE_PARENT = 'parent';
+export const PROPERTY_BOUNDS_REFERENCE_SELF = 'self';
+
+export type PropertyFieldMutability = 'mutable' | 'write_once' | 'set_on_create';
 
 // PSA v2 state types
 

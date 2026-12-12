@@ -23,6 +23,7 @@ import type {ExternalSource} from './external_source';
 import ResourceTypeIcon from './resource_type_icon';
 
 import type {ChannelResourceConfig} from '../applies_to/channels/types';
+import type {ValueRules} from '../applies_to/value_rules';
 
 import './attribute_applies_to.scss';
 
@@ -72,8 +73,13 @@ type Props = {
     channelResource: ChannelResourceConfig;
     onChannelResourceChange: (next: ChannelResourceConfig) => void;
 
-    // Whether the attribute is rank-typed, which gates the directional change
-    // policies on the Channels row.
+    // Posts only: the bounds and mutability its row edits, held by the page
+    // because the linked post field is saved with them.
+    postRules: ValueRules;
+    onPostRulesChange: (next: ValueRules) => void;
+
+    // Whether the attribute is rank-typed, which gates the rank-only choices
+    // (Limit, raise-only, lower-only) on the Channels and Posts rows.
     ordered?: boolean;
 
     // Resources this server may offer. Channels is dropped below Enterprise
@@ -88,13 +94,12 @@ type Props = {
 };
 
 // Every entry here must implement AttributeAppliesToItemProps exactly --
-// TypeScript rejects the map itself if either row component's props drift
-// from that shared signature, rather than only failing wherever they happen
-// to get used. Channels is absent: it is the one row with settings of its
-// own, so it takes props the other two have no use for.
-const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'channel'>, ComponentType<AttributeAppliesToItemProps>> = {
+// TypeScript rejects the map itself if a row component's props drift from
+// that shared signature, rather than only failing wherever they happen to get
+// used. Channels and Posts are absent: each has settings of its own, so they
+// take props Users has no use for.
+const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'channel' | 'post'>, ComponentType<AttributeAppliesToItemProps>> = {
     user: AttributeAppliesToUserItem,
-    post: AttributeAppliesToPostItem,
 };
 
 // Owns only the AdminPanel chrome (header, "Add resource" triggers, empty state)
@@ -121,6 +126,8 @@ function AttributeAppliesTo({
     userWhoCanSetLockedTooltip,
     channelResource,
     onChannelResourceChange,
+    postRules,
+    onPostRulesChange,
     ordered,
     allowedTypes = ALL_RESOURCE_TYPES,
     channelFieldId,
@@ -220,6 +227,24 @@ function AttributeAppliesTo({
                                             onRemove={() => onRemove(type)}
                                             channelFieldId={channelFieldId}
                                             attributeDisplayName={attributeDisplayName}
+                                        />
+                                    );
+                                }
+
+                                if (type === 'post') {
+                                    return (
+                                        <AttributeAppliesToPostItem
+                                            key={type}
+                                            rules={postRules}
+                                            onRulesChange={onPostRulesChange}
+                                            ordered={ordered}
+                                            appliesToChannels={appliesTo.includes('channel')}
+                                            channelsLimited={channelResource.rules.limit === 'at_or_below_parent'}
+                                            attributeDisplayName={attributeDisplayName}
+                                            disabled={disabled}
+                                            lockedTooltip={lockedTooltip}
+                                            removeLockedTooltip={removeLockedTooltips?.[type]}
+                                            onRemove={() => onRemove(type)}
                                         />
                                     );
                                 }

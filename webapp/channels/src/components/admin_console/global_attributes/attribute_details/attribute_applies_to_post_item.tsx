@@ -4,13 +4,18 @@
 import classNames from 'classnames';
 import React, {useState, type JSX} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
-import {resourceTypeLabels, type AttributeAppliesToItemProps} from './attribute_applies_to_constants';
+import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
+
+import {resourceTypeLabels, type AttributeAppliesToPostItemProps} from './attribute_applies_to_constants';
 import ResourceTypeIcon from './resource_type_icon';
+
+import ValueRulesFields from '../applies_to/value_rules_fields';
 
 import './attribute_applies_to_item.scss';
 
@@ -23,9 +28,22 @@ const BODY_ID = 'attribute-applies-to-post-panel';
 // index, which misattributes state when a row is removed from the middle of
 // the list). Remove is only reachable once expanded -- there is no
 // collapsed-row remove affordance.
-function AttributeAppliesToPostItem({disabled = false, lockedTooltip, onRemove}: AttributeAppliesToItemProps): JSX.Element {
+function AttributeAppliesToPostItem({
+    disabled = false,
+    lockedTooltip,
+    onRemove,
+    rules,
+    onRulesChange,
+    ordered = false,
+    appliesToChannels,
+    channelsLimited,
+    attributeDisplayName,
+}: AttributeAppliesToPostItemProps): JSX.Element {
     const {formatMessage} = useIntl();
     const [isOpen, setIsOpen] = useState(false);
+
+    // Without bounds and mutability to set, Posts has no settings of its own.
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
 
     const label = formatMessage(resourceTypeLabels.post);
     const toggleLabel = formatMessage(isOpen ? messages.collapseLabel : messages.expandLabel, {label});
@@ -92,11 +110,26 @@ function AttributeAppliesToPostItem({disabled = false, lockedTooltip, onRemove}:
                     className='AttributeAppliesToItem__body'
                     data-testid='attributeAppliesToRow-post-body'
                 >
-                    <div className='AttributeAppliesToItem__row'>
-                        <span>
-                            <FormattedMessage {...messages.bodyPlaceholder}/>
-                        </span>
-                    </div>
+                    {rulesEnabled ? (
+                        <div className='ChannelsResourceSettings'>
+                            <ValueRulesFields
+                                resource='post'
+                                value={rules}
+                                onChange={onRulesChange}
+                                ordered={ordered}
+                                disabled={disabled}
+                                appliesToChannels={appliesToChannels}
+                                channelsLimited={channelsLimited}
+                                attributeDisplayName={attributeDisplayName}
+                            />
+                        </div>
+                    ) : (
+                        <div className='AttributeAppliesToItem__row'>
+                            <span>
+                                <FormattedMessage {...messages.bodyPlaceholder}/>
+                            </span>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

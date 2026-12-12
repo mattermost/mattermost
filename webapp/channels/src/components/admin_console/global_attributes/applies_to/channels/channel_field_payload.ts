@@ -1,12 +1,15 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {PropertyField, PropertyPermissionLevel} from '@mattermost/types/properties';
+import type {PropertyChangePolicy, PropertyField, PropertyPermissionLevel} from '@mattermost/types/properties';
 
 import {getPropertyFieldChangePolicy, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import type {ChannelDisplayLocation, ChannelResourceConfig} from './types';
 import {CHANNEL_DISPLAY_LOCATIONS} from './types';
+
+import {buildValueRulesPayload, parseValueRules} from '../value_rules';
+import type {ChangeChoice, ValueRules} from '../value_rules';
 
 /**
  * Who may set a channel attribute's value. Not configurable: the control is held
@@ -23,20 +26,24 @@ export const CHANNEL_VALUE_SETTER: PropertyPermissionLevel = 'admin';
  *
  * Written only when they differ from the server default, so a field left at the
  * defaults is indistinguishable from one created before these keys existed.
+ *
+ * With rulesEnabled, how the value may change travels as bounds and mutability
+ * instead (buildValueRulesPayload), and change_policy and editable are left for
+ * the server to derive from them.
  */
-export function buildChannelFieldAttrs(config: ChannelResourceConfig): Record<string, unknown> {
+export function buildChannelFieldAttrs(config: ChannelResourceConfig, rulesEnabled: boolean): Record<string, unknown> {
     const attrs: Record<string, unknown> = {};
 
     if (config.required) {
         attrs.required = true;
     }
-    if (config.changePolicy !== 'any') {
+    if (!rulesEnabled && config.changePolicy !== 'any') {
         attrs.change_policy = config.changePolicy;
     }
 
     // editable predates change_policy and is what every current reader consults, so
     // "never" writes both. The two cannot disagree: only this builder sets them.
-    if (config.changePolicy === 'never') {
+    if (!rulesEnabled && config.changePolicy === 'never') {
         attrs.editable = false;
     }
     if (config.displayLocations.length > 0) {
@@ -56,8 +63,9 @@ export function buildChannelFieldAttrs(config: ChannelResourceConfig): Record<st
 export function buildChannelFieldPayload(
     template: PropertyField,
     config: ChannelResourceConfig,
+    rulesEnabled: boolean,
 ): Partial<PropertyField> & Record<string, unknown> {
-    const attrs = buildChannelFieldAttrs(config);
+    const attrs = buildChannelFieldAttrs(config, rulesEnabled);
 
     return {
         name: template.name,
@@ -67,7 +75,28 @@ export function buildChannelFieldPayload(
         linked_field_id: template.id,
         permission_values: CHANNEL_VALUE_SETTER,
         ...(Object.keys(attrs).length > 0 ? {attrs} : {}),
+        ...(rulesEnabled ? buildValueRulesPayload(config.rules) : {}),
     };
+}
+
+const CHANGE_FROM_POLICY: Record<Exclude<PropertyChangePolicy, 'any'>, ChangeChoice> = {
+    never: 'write_once',
+    raise_only: 'raise_only',
+    lower_only: 'lower_only',
+};
+
+// A field an older server wrote with change_policy alone (during a rolling
+// upgrade, until the next startup converts it) is still locked, so it reads as
+// that lock: a save then sends the lock back instead of an explicit unlock.
+// A parent rule doesn't lock, so change_policy still applies beside one, as on
+// the server.
+function parseChannelValueRules(field: PropertyField, changePolicy: PropertyChangePolicy): ValueRules {
+    const rules = parseValueRules(field);
+    const hasRules = rules.storedMutability !== 'mutable' || rules.storedBounds.some((r) => r.reference === 'self');
+    if (hasRules || changePolicy === 'any') {
+        return rules;
+    }
+    return {...rules, change: CHANGE_FROM_POLICY[changePolicy]};
 }
 
 /**
@@ -81,9 +110,12 @@ export function parseChannelFieldConfig(field: PropertyField): ChannelResourceCo
     const rawActions = field.attrs?.actions;
     const actions = Array.isArray(rawActions) ? rawActions : [];
 
+    const changePolicy = getPropertyFieldChangePolicy(field);
+
     return {
         required: isPropertyFieldRequired(field),
-        changePolicy: getPropertyFieldChangePolicy(field),
+        changePolicy,
+        rules: parseChannelValueRules(field, changePolicy),
         displayLocations: CHANNEL_DISPLAY_LOCATIONS.filter((location) => actions.includes(location)) as ChannelDisplayLocation[],
     };
 }
@@ -98,8 +130,23 @@ export function parseChannelFieldConfig(field: PropertyField): ChannelResourceCo
  * editable is left out: the server derives it from the stated change_policy,
  * writing it for "never" and clearing an editable=false a previous "never" left
  * behind. It refuses a null editable on these fields.
+ *
+ * With rulesEnabled, change_policy and editable are left out: the merge keeps the
+ * stored pair, which matches the stored settings, so the server does not take the
+ * patch as setting change_policy and derives the pair from the bounds and
+ * mutability it carries.
  */
-export function buildChannelFieldPatch(config: ChannelResourceConfig): Partial<PropertyField> & Record<string, unknown> {
+export function buildChannelFieldPatch(config: ChannelResourceConfig, rulesEnabled: boolean): Partial<PropertyField> & Record<string, unknown> {
+    if (rulesEnabled) {
+        return {
+            attrs: {
+                required: config.required,
+                actions: [...config.displayLocations],
+            },
+            ...buildValueRulesPayload(config.rules),
+        };
+    }
+
     return {
         attrs: {
             required: config.required,

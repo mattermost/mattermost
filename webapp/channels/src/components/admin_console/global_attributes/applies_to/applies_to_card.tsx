@@ -42,6 +42,10 @@ type Props = {
 
     disabled?: boolean;
 
+    // Disables only "Add resource", e.g. while what it starts the row with is
+    // still being looked up.
+    addDisabled?: boolean;
+
     // The persisted linked channel field's ID (undefined in create mode) and
     // the attribute's display name, forwarded to the Required toggle's
     // missing-values banner (MM-70717).
@@ -52,6 +56,13 @@ type Props = {
     // after Save changes it, which refetches the saved Required state and
     // the missing-values count.
     channelFieldUpdateAt?: number;
+
+    // What "Add resource" starts the Channels row with.
+    newChannelResource?: ChannelResourceConfig;
+
+    // See ChannelsResourceSettings.
+    serverField?: boolean;
+    serverLevelName?: string;
 };
 
 /**
@@ -60,7 +71,21 @@ type Props = {
  * Global Attributes owns the real "Applies to" card, which does not exist yet.
  * Delete this file when it lands; ChannelsResourceRow is the part that survives.
  */
-const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResourceRemove, readOnlyResources = [], ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt}: Props) => {
+const AppliesToCard = ({
+    channelResource,
+    onChannelResourceChange,
+    onChannelResourceRemove,
+    readOnlyResources = [],
+    ordered,
+    disabled,
+    addDisabled,
+    channelFieldId,
+    attributeDisplayName,
+    channelFieldUpdateAt,
+    newChannelResource = DEFAULT_CHANNEL_RESOURCE_CONFIG,
+    serverField,
+    serverLevelName,
+}: Props) => {
     return (
         <AdminPanel
             id='applies_to'
@@ -98,6 +123,8 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                         channelFieldId={channelFieldId}
                         attributeDisplayName={attributeDisplayName}
                         channelFieldUpdateAt={channelFieldUpdateAt}
+                        serverField={serverField}
+                        serverLevelName={serverLevelName}
                     />
                 </div>
             )}
@@ -115,8 +142,8 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                         type='button'
                         emphasis='tertiary'
                         className='AppliesToCard__addResource'
-                        onClick={() => onChannelResourceChange({...DEFAULT_CHANNEL_RESOURCE_CONFIG})}
-                        disabled={disabled}
+                        onClick={() => onChannelResourceChange({...newChannelResource})}
+                        disabled={disabled || addDisabled}
                         data-testid='appliesToAddResource'
                         leadingIcon={<Icon glyph={<PlusIcon/>}/>}
                     >

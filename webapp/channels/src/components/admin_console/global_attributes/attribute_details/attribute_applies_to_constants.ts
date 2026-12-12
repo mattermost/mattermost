@@ -12,6 +12,7 @@ import type {FieldVisibility} from '@mattermost/types/properties';
 import type {ExternalSource} from './external_source';
 
 import type {ChannelResourceConfig} from '../applies_to/channels/types';
+import type {ValueRules} from '../applies_to/value_rules';
 
 export type ResourceObjectType = 'user' | 'channel' | 'post';
 
@@ -77,6 +78,20 @@ export type AttributeAppliesToChannelItemProps = AttributeAppliesToItemProps & {
     // The persisted linked channel field's ID, for the Required toggle's
     // missing-values banner (MM-70717). Undefined in create mode.
     channelFieldId?: string;
+    attributeDisplayName?: string;
+};
+
+// Posts carries the bounds and mutability its linked field is saved with, plus
+// what its Limit needs to know about the attribute's Channels row.
+export type AttributeAppliesToPostItemProps = AttributeAppliesToItemProps & {
+    rules: ValueRules;
+    onRulesChange: (next: ValueRules) => void;
+    ordered?: boolean;
+
+    // Whether the attribute applies to channels too, which a post's limit compares
+    // with, and whether those channels carry their own limit.
+    appliesToChannels?: boolean;
+    channelsLimited?: boolean;
     attributeDisplayName?: string;
 };
 
