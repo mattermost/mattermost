@@ -6,11 +6,12 @@ import {useSelector} from 'react-redux';
 
 import type {Post} from '@mattermost/types/posts';
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
+import {supportsOptions} from '@mattermost/types/properties';
 
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {allowedOptions, getPropertyFieldOptions} from 'mattermost-redux/utils/property_utils';
+import {allowedOptions, getPropertyFieldOptions, optionListWithheld} from 'mattermost-redux/utils/property_utils';
 
 import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import {usePostAttributeFields} from 'components/common/hooks/usePostAttributes';
@@ -41,9 +42,14 @@ export type ComposerAttributes = {
     values: ComposerPropertyValue[];
 
     // Per field, the options a new post's value may take: the field's rules
-    // against its limit (the channel's value, else the server's). A staged value
-    // that stops being allowed stays staged; the server decides on send.
+    // against its limit (the channel's value, else the server's).
     allowedOptionIds: Map<string, ReadonlySet<string>>;
+
+    // The first staged option these no longer allow, say after the channel's
+    // value is lowered mid-draft. It stays staged so the user sees what they
+    // picked; the editor holds the send until it changes, since the server
+    // would refuse the post.
+    disallowed?: {field: PropertyField; value: string};
 };
 
 // The edit modal's hooks take store-shaped values, so each staged pair is
@@ -114,6 +120,23 @@ export function useComposerAttributes(
         const {chips, addable} = splitComposerAttributes(settable, propertyValues, added);
         const chipIds = new Set(chips.map(({field}) => field.id));
 
-        return {chips, addable, values: values.filter((value) => chipIds.has(value.field_id)), allowedOptionIds};
+        return {chips, addable, values: values.filter((value) => chipIds.has(value.field_id)), allowedOptionIds, disallowed: firstDisallowed(chips, allowedOptionIds)};
     }, [settable, propertyValues, added, values, allowedOptionIds]);
+}
+
+// Only an option field can be checked here: a withheld option list leaves
+// nothing to check against, and the server still decides every other type.
+function firstDisallowed(chips: PostAttribute[], allowedOptionIds: Map<string, ReadonlySet<string>>): ComposerAttributes['disallowed'] {
+    for (const {field, value} of chips) {
+        const allowed = allowedOptionIds.get(field.id);
+        if (!allowed || !supportsOptions(field) || optionListWithheld(field)) {
+            continue;
+        }
+        const staged = Array.isArray(value?.value) ? value.value : [value?.value];
+        const bad = staged.find((id): id is string => typeof id === 'string' && id !== '' && !allowed.has(id));
+        if (bad) {
+            return {field, value: bad};
+        }
+    }
+    return undefined;
 }

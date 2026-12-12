@@ -141,7 +141,7 @@ function spareField(): PropertyField {
  */
 function Host({initialValues = []}: {initialValues?: ComposerPropertyValue[]}) {
     const staged = useStagedPostAttributes();
-    const {chips, addable, allowedOptionIds} = useComposerAttributes(CHANNEL_ID, staged.values, staged.added);
+    const {chips, addable, allowedOptionIds, disallowed} = useComposerAttributes(CHANNEL_ID, staged.values, staged.added);
 
     // Seeds the hook through its own `change`, the only way a value gets in.
     useEffect(() => {
@@ -162,12 +162,17 @@ function Host({initialValues = []}: {initialValues?: ComposerPropertyValue[]}) {
                 onRemove={staged.remove}
             />
             <output data-testid='staged-values'>{JSON.stringify(staged.values)}</output>
+            <output data-testid='disallowed'>{JSON.stringify(disallowed ? {field_id: disallowed.field.id, value: disallowed.value} : null)}</output>
         </>
     );
 }
 
 function stagedValues(): ComposerPropertyValue[] {
     return JSON.parse(screen.getByTestId('staged-values').textContent || '[]');
+}
+
+function disallowedValue(): ComposerPropertyValue | null {
+    return JSON.parse(screen.getByTestId('disallowed').textContent || 'null');
 }
 
 function renderComposer(fields: PropertyField[], initialValues: ComposerPropertyValue[] = [], state = makeState(fields)) {
@@ -875,11 +880,20 @@ describe('PostAttributesComposer', () => {
             expect(await listedOptions()).toEqual(['TOP SECRET', 'SECRET', 'CONFIDENTIAL', 'UNCLASSIFIED']);
         });
 
-        test('keeps a staged value the limit no longer allows', () => {
+        // The value stays so the user sees what they picked; the editor
+        // refuses to send while it is disallowed.
+        test('keeps a staged value the limit no longer allows, and names it as disallowed', () => {
             renderComposer([postField], [{field_id: 'field_1', value: 'opt_ts'}], limitedState({channelValue: 'opt_c'}));
 
             expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent('TOP SECRET');
             expect(stagedValues()).toEqual([{field_id: 'field_1', value: 'opt_ts'}]);
+            expect(disallowedValue()).toEqual({field_id: 'field_1', value: 'opt_ts'});
+        });
+
+        test('names nothing as disallowed when the staged value is within the limit', () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_c'}], limitedState({channelValue: 'opt_c'}));
+
+            expect(disallowedValue()).toBeNull();
         });
     });
 });

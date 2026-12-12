@@ -29363,6 +29363,10 @@
     "defaultMessage": "Remove {attribute}",
     "description": "Accessible label of the × button on an attribute chip in the message composer; {attribute} is the attribute's name. Verb."
   },
+  "post_attributes.composer.value_not_allowed": {
+    "defaultMessage": "{attribute} can't be {value} in this channel. Pick another value.",
+    "description": "Error under the message box when a value staged on an attribute of the message being written is no longer allowed in the channel, for example because the channel's own value was lowered meanwhile. Sending is blocked until it changes. {attribute} is the attribute's name, e.g. \"Priority\"; {value} is the staged value, e.g. \"High\"."
+  },
   "post_attributes.dot_menu.attributes": {
     "defaultMessage": "Attributes",
     "description": "Item in the three-dot (More actions) menu of a post that opens the modal for viewing and editing the attributes of that post. Plural noun."
