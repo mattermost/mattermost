@@ -1208,7 +1208,7 @@
               properties:
                 target_time:
                   type: integer
-                  description: Target time for the reminder
+                  description: Target time for the reminder, as a Unix timestamp in seconds. Must be in the future.
         description: Target time for the reminder
         required: true
       responses:
