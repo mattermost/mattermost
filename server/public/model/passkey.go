@@ -28,8 +28,9 @@ const (
 )
 
 // Passkey is one WebAuthn credential registered to a user. Its JSON (see MarshalJSON) carries the
-// credential id and user handle, which go to the passkey's owner; the public key, AAGUID,
-// transports, counter and backup flags are tagged json:"-" and never reach clients.
+// credential id and user handle, which go to the passkey's owner and to system admins listing a
+// user's passkeys; neither lets anyone log in, which takes the private key's signature. The public
+// key, AAGUID, transports, counter and backup flags are tagged json:"-" and never reach clients.
 type Passkey struct {
 	Id         string `json:"id"`
 	UserId     string `json:"user_id"`

@@ -12,6 +12,8 @@ import type {RouteComponentProps} from 'react-router-dom';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {Client4} from 'mattermost-redux/client';
+
 import SystemUserDetail, {getUserAuthenticationTextField} from 'components/admin_console/system_user_detail/system_user_detail';
 import type {Params, Props} from 'components/admin_console/system_user_detail/system_user_detail';
 import {clearPropertyFieldOptionWalks, pageAllAccessControlFieldOptions} from 'components/property_fields/graph/page_all_access_control_field_options';
@@ -50,6 +52,7 @@ describe('SystemUserDetail', () => {
         customProfileAttributeEnabled: true,
         customProfileAttributeFields: [],
         canEditAdminManaged: true,
+        showPasskeys: false,
         patchUser: jest.fn(),
         updateUserAuth: jest.fn(),
         updateUserMfa: jest.fn(),
@@ -100,6 +103,33 @@ describe('SystemUserDetail', () => {
 
         const activateButton = container.querySelector('button[disabled]');
         expect(activateButton).toHaveTextContent('Deactivate (Managed By LDAP)');
+    });
+
+    test('shows the user\'s passkeys when the page is allowed to', async () => {
+        const getPasskeys = jest.spyOn(Client4, 'getPasskeys').mockResolvedValue([]);
+        renderWithContext(
+            <SystemUserDetail
+                {...defaultProps}
+                showPasskeys={true}
+            />,
+        );
+
+        await waitForLoadingToFinish();
+
+        expect(await screen.findByText('This user has no passkeys.')).toBeInTheDocument();
+        expect(getPasskeys).toHaveBeenCalledWith(user.id);
+        getPasskeys.mockRestore();
+    });
+
+    test('neither shows nor fetches passkeys when the page is not allowed to', async () => {
+        const getPasskeys = jest.spyOn(Client4, 'getPasskeys').mockResolvedValue([]);
+        renderWithContext(<SystemUserDetail {...defaultProps}/>);
+
+        await waitForLoadingToFinish();
+
+        expect(screen.queryByText('Passkeys')).not.toBeInTheDocument();
+        expect(getPasskeys).not.toHaveBeenCalled();
+        getPasskeys.mockRestore();
     });
 
     test('should not fetch CPA data if disabled', async () => {

@@ -17979,6 +17979,30 @@
     "defaultMessage": "OpenID Connect: {propertyName}",
     "description": "Chip on a user's detail page in the System Console naming the OpenID Connect claim an attribute is synced from. {propertyName} is the claim name."
   },
+  "admin.userManagement.userDetail.passkeysDelete": {
+    "defaultMessage": "Delete",
+    "description": "Button on a row of the Passkeys panel on a user's System Console page that starts deleting that passkey."
+  },
+  "admin.userManagement.userDetail.passkeysDeleteLabel": {
+    "defaultMessage": "Delete passkey {name}",
+    "description": "Accessible name of the Delete button on one row of the Passkeys panel on a user's System Console page; {name} is the passkey's name."
+  },
+  "admin.userManagement.userDetail.passkeysDeleteMessage": {
+    "defaultMessage": "{username} will no longer be able to log in with \"{name}\". Any session started with it will be logged out, and {username} will be sent an email that it was removed, if email is set up.",
+    "description": "Body of the dialog confirming that a system admin wants to delete one of a user's passkeys; {username} is the user, {name} is the passkey name."
+  },
+  "admin.userManagement.userDetail.passkeysNone": {
+    "defaultMessage": "This user has no passkeys.",
+    "description": "Shown in the Passkeys panel on a user's System Console page when the user has no passkeys."
+  },
+  "admin.userManagement.userDetail.passkeysSubtitle": {
+    "defaultMessage": "Passkeys this user can log in with",
+    "description": "Subtitle of the Passkeys panel on a user's System Console page."
+  },
+  "admin.userManagement.userDetail.passkeysTitle": {
+    "defaultMessage": "Passkeys",
+    "description": "Title of the panel on a user's System Console page that lists the passkeys on their account."
+  },
   "admin.userManagement.userDetail.picture.edit": {
     "defaultMessage": "Edit profile picture",
     "description": "Screen-reader label for the camera button on the user's profile picture on the user detail page in System Console > Users. It opens a menu of picture options."
@@ -19043,6 +19067,10 @@
     "defaultMessage": "Failed to allow a new OAuth service access - the redirect URI did not match the previously registered callback",
     "description": "Audit log entry: authorizing an OAuth service failed because the redirect URI did not match the registered callback."
   },
+  "audit_table.failedPasskeyLogin": {
+    "defaultMessage": "Failed passkey login attempt",
+    "description": "Access history entry: a login with one of the user's passkeys was refused, for example because the account is deactivated."
+  },
   "audit_table.failedPassword": {
     "defaultMessage": "Failed to change password - tried to update user password who was logged in through OAuth",
     "description": "Audit log entry: a password change failed because the account authenticates through OAuth."
@@ -19091,6 +19119,14 @@
     "defaultMessage": "Failed to get an OAuth access token - {token}",
     "description": "Audit log entry: obtaining an OAuth access token failed; {token} holds the failure description."
   },
+  "audit_table.passkeyAdded": {
+    "defaultMessage": "Added a passkey",
+    "description": "Access history entry: a passkey was added to the user's account."
+  },
+  "audit_table.passkeyRemoved": {
+    "defaultMessage": "Removed a passkey",
+    "description": "Access history entry: a passkey was removed from the user's account, by the user or by a system admin."
+  },
   "audit_table.revokedAll": {
     "defaultMessage": "Revoked all current sessions for the team",
     "description": "Audit log entry: all active sessions for the team were revoked."
@@ -19122,6 +19158,10 @@
   "audit_table.successfulOAuthToken": {
     "defaultMessage": "Successfully added a new OAuth service",
     "description": "Audit log entry: a new OAuth service was added successfully."
+  },
+  "audit_table.successfulPasskeyLogin": {
+    "defaultMessage": "Successfully logged in with a passkey",
+    "description": "Access history entry: the user logged in with a passkey."
   },
   "audit_table.successfulPassword": {
     "defaultMessage": "Successfully changed password",

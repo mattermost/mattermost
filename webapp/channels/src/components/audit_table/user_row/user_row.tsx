@@ -36,6 +36,24 @@ export default function UserRow({
     const userInfo = audit.extra_info.split(' ');
 
     let desc = '';
+
+    // These paths carry user and passkey ids, so they cannot be switch cases.
+    if ((/^\/users\/(?:[^/]+\/passkeys\/registration|passkeys\/enrollment\/registration)\/finish$/).test(actionURL)) {
+        desc = intl.formatMessage(holders.passkeyAdded);
+    } else if ((/^\/users\/[^/]+\/passkeys\/[^/]+$/).test(actionURL)) {
+        desc = intl.formatMessage(holders.passkeyRemoved);
+    }
+    if (desc) {
+        return (
+            <AuditRow
+                audit={audit}
+                actionURL={actionURL}
+                desc={desc}
+                {...props}
+            />
+        );
+    }
+
     switch (actionURL) {
     case '/users/login':
         if (userInfo[0] === 'attempt') {
@@ -47,6 +65,17 @@ export default function UserRow({
         } else if (userInfo[0]) {
             desc = intl.formatMessage(holders.failedLogin);
         }
+
+        return (
+            <AuditRow
+                audit={audit}
+                actionURL={actionURL}
+                desc={desc}
+                {...props}
+            />
+        );
+    case '/users/login/passkey/finish':
+        desc = intl.formatMessage(userInfo[0] === 'success' ? holders.successfulPasskeyLogin : holders.failedPasskeyLogin);
 
         return (
             <AuditRow

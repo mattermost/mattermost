@@ -15,6 +15,10 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
 
+// InitPasskey registers the passkey endpoints. Those that register, rename or delete a passkey, log a
+// user in, revoke passkey sessions or export user data make their audit record before any check, so
+// a refused request is logged as a failure too. Reads, ceremony begins, ticket issue and the "I
+// already have a passkey" check change no passkey and start no session, so they are not audit-logged.
 func (api *API) InitPasskey() {
 	api.BaseRoutes.User.Handle("/passkeys", api.APISessionRequired(getPasskeys)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/passkeys/registration/begin", api.RateLimitedHandler(api.APISessionRequired(beginPasskeyRegistration), loginRateLimit())).Methods(http.MethodPost)
@@ -45,6 +49,23 @@ func requirePasskeys(c *Context) bool {
 
 	if c.Params.UserId != c.AppContext.Session().UserId {
 		c.SetPermissionError(model.PermissionEditOtherUsers)
+		return false
+	}
+
+	return requirePasskeyFlagAndLicense(c)
+}
+
+// requireOwnPasskeysOrSystemAdmin is requirePasskeys, except that a system admin may also act on
+// another user's passkeys. Only listing and deleting allow that: an admin can remove someone's
+// fallback, never add or rename one.
+func requireOwnPasskeysOrSystemAdmin(c *Context) bool {
+	c.RequireUserId()
+	if c.Err != nil {
+		return false
+	}
+
+	if c.Params.UserId != c.AppContext.Session().UserId && !c.IsSystemAdmin() {
+		c.SetPermissionError(model.PermissionManageSystem)
 		return false
 	}
 
@@ -138,6 +159,9 @@ func beginPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 // finishPasskeyLogin passes the app layer's errors through unmasked: none of them says anything about
 // an account the caller does not already hold a passkey for.
 func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventLoginWithPasskey, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
 	if !requirePasskeyLogin(c) {
 		return
 	}
@@ -156,13 +180,25 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A refusal after the passkey is identified still returns its user and passkey, for this record.
 	user, passkey, err := c.App.FinishPasskeyLogin(c.AppContext, finish.CeremonyId, finish.Credential)
+	if user != nil {
+		auditRec.AddEventResultState(user)
+	}
+	if passkey != nil {
+		auditRec.AddMeta("passkey_id", passkey.Id)
+	}
 	if err != nil {
+		// Only a refusal that knows the account goes to its access history.
+		if user != nil {
+			c.LogAuditWithUserId(user.Id, "failure")
+		}
 		c.Err = model.AsAppError(err)
 		return
 	}
 
 	if appErr := checkUserMaySignIn(c, user); appErr != nil {
+		c.LogAuditWithUserId(user.Id, "failure")
 		c.Err = appErr
 		return
 	}
@@ -175,6 +211,7 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		PasskeyId:   passkey.Id,
 	})
 	if appErr != nil {
+		c.LogAuditWithUserId(user.Id, "failure")
 		c.Err = appErr
 		return
 	}
@@ -183,9 +220,11 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 	// DoLogin has already put the token on the response; take it back if the passkey is gone.
 	if err = c.App.ConfirmPasskeySession(c.AppContext, session, passkey); err != nil {
 		w.Header().Del(model.HeaderToken)
+		c.LogAuditWithUserId(user.Id, "failure")
 		c.Err = model.AsAppError(err)
 		return
 	}
+	c.LogAuditWithUserId(user.Id, "success")
 
 	if r.Header.Get(model.HeaderRequestedWith) == model.HeaderRequestedWithXML {
 		c.App.AttachSessionCookies(c.AppContext, w, r)
@@ -203,6 +242,7 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	user.Sanitize(map[string]bool{})
 
+	auditRec.Success()
 	if err := json.NewEncoder(w).Encode(user); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
@@ -227,6 +267,9 @@ func beginPasskeyRegistration(c *Context, w http.ResponseWriter, r *http.Request
 }
 
 func finishPasskeyRegistration(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventRegisterPasskey, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
 	if !requirePasskeyEnrollment(c) {
 		return
 	}
@@ -237,7 +280,7 @@ func finishPasskeyRegistration(c *Context, w http.ResponseWriter, r *http.Reques
 	}
 
 	passkey, err := c.App.FinishPasskeyRegistration(c.AppContext, c.AppContext.Session(), finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
-	writePasskeyRegistered(c, w, passkey, err)
+	writePasskeyRegistered(c, w, auditRec, passkey, err)
 }
 
 // decodePasskeyRegistrationFinish reads and validates the finish body, returning nil with c.Err set
@@ -274,12 +317,16 @@ func decodePasskeyEnrollmentTicket(c *Context, r *http.Request) string {
 	return body.Ticket
 }
 
-func writePasskeyRegistered(c *Context, w http.ResponseWriter, passkey *model.Passkey, err error) {
+func writePasskeyRegistered(c *Context, w http.ResponseWriter, auditRec *model.AuditRecord, passkey *model.Passkey, err error) {
 	if err != nil {
 		c.Err = model.AsAppError(err)
 		return
 	}
 
+	auditRec.AddEventResultState(passkey)
+	auditRec.Success()
+	// The ticket path may have no session user, so the entry goes to the passkey's owner.
+	c.LogAuditWithUserId(passkey.UserId, "success")
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(passkey); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -311,6 +358,11 @@ func beginPasskeyRegistrationWithTicket(c *Context, w http.ResponseWriter, r *ht
 }
 
 func finishPasskeyRegistrationWithTicket(c *Context, w http.ResponseWriter, r *http.Request) {
+	// The actor is whoever the browser is logged in as, if anyone; the result state names the account.
+	auditRec := c.MakeAuditRecord(model.AuditEventRegisterPasskey, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	auditRec.AddMeta("enrollment_ticket", true)
+
 	if !requirePasskeyEnrollmentEnabled(c) {
 		return
 	}
@@ -320,8 +372,11 @@ func finishPasskeyRegistrationWithTicket(c *Context, w http.ResponseWriter, r *h
 		return
 	}
 
-	passkey, err := c.App.FinishPasskeyRegistrationWithTicket(c.AppContext, finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
-	writePasskeyRegistered(c, w, passkey, err)
+	passkey, ticketSessionID, err := c.App.FinishPasskeyRegistrationWithTicket(c.AppContext, finish.CeremonyId, finish.Name, r.UserAgent(), finish.Credential)
+	if ticketSessionID != "" {
+		auditRec.AddMeta("ticket_session_id", ticketSessionID)
+	}
+	writePasskeyRegistered(c, w, auditRec, passkey, err)
 }
 
 // beginPasskeyVerificationWithTicket and finishPasskeyVerificationWithTicket check that the device holds
@@ -397,7 +452,7 @@ func createPasskeyEnrollmentTicket(c *Context, w http.ResponseWriter, r *http.Re
 }
 
 func getPasskeys(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !requirePasskeys(c) {
+	if !requireOwnPasskeysOrSystemAdmin(c) {
 		return
 	}
 
@@ -413,31 +468,63 @@ func getPasskeys(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !requirePasskeys(c) {
+	auditRec := c.MakeAuditRecord(model.AuditEventDeletePasskey, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	// Resolved before the gate, so a refused request's record still names the account.
+	c.RequireUserId()
+	passkeyID := mux.Vars(r)["passkey_id"]
+	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
+
+	if !requireOwnPasskeysOrSystemAdmin(c) {
 		return
 	}
 
-	passkeyID := mux.Vars(r)["passkey_id"]
 	if !model.IsValidId(passkeyID) {
 		c.SetInvalidURLParam("passkey_id")
 		return
 	}
 
-	if err := c.App.DeletePasskey(c.AppContext, c.Params.UserId, passkeyID); err != nil {
+	// A failed revoke still deleted the passkey and may have ended some sessions; record both, and
+	// write the removal to the owner's access history even though the request fails.
+	deleted, ended, err := c.App.DeletePasskey(c.AppContext, c.AppContext.Session().UserId, c.Params.UserId, passkeyID)
+	if deleted != nil {
+		auditRec.AddEventPriorState(deleted)
+		auditRec.AddMeta("ended_session_ids", ended)
+		if sessionUserID := c.AppContext.Session().UserId; sessionUserID == c.Params.UserId {
+			c.LogAuditWithUserId(c.Params.UserId, "success")
+		} else {
+			// The owner can read their access history, so an admin's IP address and session stay out
+			// of it; the audit record above keeps both.
+			audit := &model.Audit{UserId: c.Params.UserId, Action: c.AppContext.Path(), ExtraInfo: "success session_user=" + sessionUserID}
+			if saveErr := c.App.Srv().Store().Audit().Save(audit); saveErr != nil {
+				c.Logger.Warn("Failed to write the passkey deletion to the owner's access history", mlog.Err(saveErr))
+			}
+		}
+	}
+	if err != nil {
 		c.Err = model.AsAppError(err)
 		return
 	}
 
+	auditRec.Success()
 	web.ReturnStatusOK(w)
 }
 
 // renamePasskey is allowed from a passkey session, like delete: a name adds no way to log in.
 func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventRenamePasskey, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	// Resolved before the gate, so a refused request's record still names the account.
+	c.RequireUserId()
+	passkeyID := mux.Vars(r)["passkey_id"]
+	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
+
 	if !requirePasskeys(c) {
 		return
 	}
 
-	passkeyID := mux.Vars(r)["passkey_id"]
 	if !model.IsValidId(passkeyID) {
 		c.SetInvalidURLParam("passkey_id")
 		return
@@ -448,11 +535,6 @@ func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.SetInvalidParamWithErr("passkey", err)
 		return
 	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventRenamePasskey, model.AuditStatusFail)
-	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
-	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
 
 	old, renamed, err := c.App.RenamePasskey(c.Params.UserId, passkeyID, patch.Name)
 	if err != nil {
@@ -473,13 +555,13 @@ func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 // an admin needs it is right after turning passkey sign-in off, or after the license lapses, when
 // sessions started while it was on still exist.
 func revokePasskeySessions(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventRevokePasskeySessions, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventRevokePasskeySessions, model.AuditStatusFail)
-	defer c.LogAuditRec(auditRec)
 
 	if err := c.App.RevokePasskeySessions(c.AppContext); err != nil {
 		c.Err = model.AsAppError(err)
@@ -524,12 +606,12 @@ func getPasskeyCoverage(c *Context, w http.ResponseWriter, r *http.Request) {
 
 // startPasskeyCoverageExport is audit-logged because the file lists every user's email.
 func startPasskeyCoverageExport(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventExportPasskeyCoverage, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
 	if !requirePasskeyCoverage(c) {
 		return
 	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventExportPasskeyCoverage, model.AuditStatusFail)
-	defer c.LogAuditRec(auditRec)
 
 	if err := c.App.StartPasskeyCoverageExport(c.AppContext); err != nil {
 		c.Err = model.AsAppError(err)

@@ -2840,8 +2840,9 @@
 
         ##### Permissions
 
-        Must be authenticated as the user. `user_id` must be the caller's own
-        user ID or `me`; any other value responds with 403.
+        Must be authenticated as the user, or have the `manage_system` permission
+        to get another user's passkeys. Without it, a `user_id` other than the
+        caller's own or `me` responds with 403.
       operationId: GetPasskeysForUser
       parameters:
         - name: user_id
@@ -2893,8 +2894,9 @@
 
         ##### Permissions
 
-        Must be authenticated as the user. `user_id` must be the caller's own
-        user ID or `me`; any other value responds with 403.
+        Must be authenticated as the user, or have the `manage_system` permission
+        to delete another user's passkey. Without it, a `user_id` other than the
+        caller's own or `me` responds with 403.
       operationId: DeletePasskey
       parameters:
         - name: user_id
@@ -3263,8 +3265,9 @@
         The ticket must have been issued by `POST /api/v4/users/{user_id}/passkeys/enrollment/ticket`,
         be unexpired and unused, and the session that issued it must still exist
         and not have expired; otherwise the endpoint responds with 400 and
-        `app.passkey.ticket_invalid.app_error` (the response does not say which),
-        and the user must sign in again. That session must also have been started
+        `app.passkey.ticket_invalid.app_error` (the response does not say which).
+        If the issuing session is still active, request a new ticket from it;
+        otherwise the user must sign in again. That session must also have been started
         within the last 10 minutes by a sign-in that did not use a passkey;
         otherwise the endpoint responds with 403 and
         `app.passkey.recent_login_required.app_error`. A ceremony begun here can be
@@ -3566,7 +3569,10 @@
         credential must be one of the user's passkeys as they are now.
         `app.passkey.counter_regressed.app_error` means the authenticator's
         signature counter went backwards, which can indicate a cloned authenticator;
-        the check is refused. A counter that stays at 0 is accepted, as synced
+        the check is refused. The same error is returned when another sign-in
+        recorded a use of this passkey first; the ticket is then already spent, so
+        beginning again gives `app.passkey.ticket_invalid.app_error` and the client
+        needs a new ticket. A counter that stays at 0 is accepted, as synced
         passkeys do not count.
 
 

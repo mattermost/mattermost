@@ -5743,6 +5743,11 @@
     "description": "Body text of the security email alerting the user that a passkey was removed from their account; {{ .PasskeyName }} is the name the passkey had, {{ .SiteURL }} the server URL. 'Profile > Security' is a menu path; match the translated UI labels."
   },
   {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "A system administrator removed the passkey named \"{{ .PasskeyName }}\" from your account on {{ .SiteURL }}. You can no longer log in with it. Contact your system administrator if you have questions.",
+    "description": "Body text of the security email sent when a system administrator, not the user, removed a passkey from the user's account; {{ .PasskeyName }} is the name the passkey had, {{ .SiteURL }} the server URL."
+  },
+  {
     "id": "api.templates.passkey_removed_body.title",
     "translation": "Passkey removed from your account",
     "description": "Heading of the security email alerting the user that a passkey (a sign-in credential stored on their device or password manager) was removed from their account."

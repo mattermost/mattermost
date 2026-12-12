@@ -85,7 +85,8 @@ func TestDeletePasskey(t *testing.T) {
 	t.Run("deletes the user's own passkey", func(t *testing.T) {
 		passkey := savePasskey(t, th, th.BasicUser.Id, "mine", model.GetMillis())
 
-		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, passkey.Id))
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, passkey.Id)
+		require.NoError(t, err)
 
 		passkeys, appErr := th.App.GetPasskeysForUser(th.BasicUser.Id)
 		require.NoError(t, appErr)
@@ -95,7 +96,7 @@ func TestDeletePasskey(t *testing.T) {
 	t.Run("another user's passkey is a 404 and survives", func(t *testing.T) {
 		passkey := savePasskey(t, th, th.BasicUser2.Id, "theirs", model.GetMillis())
 
-		appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, passkey.Id)
+		_, _, appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, passkey.Id)
 		require.Error(t, appErr)
 		require.Equal(t, http.StatusNotFound, model.AsAppError(appErr).StatusCode)
 		require.Equal(t, "app.passkey.not_found.app_error", model.AsAppError(appErr).Id)
@@ -106,7 +107,7 @@ func TestDeletePasskey(t *testing.T) {
 	})
 
 	t.Run("unknown id is a 404", func(t *testing.T) {
-		appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, model.NewId())
+		_, _, appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, model.NewId())
 		require.Error(t, appErr)
 		require.Equal(t, http.StatusNotFound, model.AsAppError(appErr).StatusCode)
 		require.Equal(t, "app.passkey.not_found.app_error", model.AsAppError(appErr).Id)
@@ -121,12 +122,23 @@ func TestDeletePasskey(t *testing.T) {
 		return mockSvc
 	}
 
+	t.Run("a delete by someone other than the owner sends the administrator's wording", func(t *testing.T) {
+		passkey := savePasskey(t, th, th.BasicUser.Id, "Their laptop", model.GetMillis())
+		mockSvc := mockEmail(t)
+		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "Their laptop", false).Return(nil).Once()
+
+		_, _, err := th.App.DeletePasskey(th.Context, th.SystemAdminUser.Id, th.BasicUser.Id, passkey.Id)
+		require.NoError(t, err)
+		mockSvc.AssertExpectations(t)
+	})
+
 	t.Run("sends the passkey removed email once, naming the passkey", func(t *testing.T) {
 		passkey := savePasskey(t, th, th.BasicUser.Id, "My laptop", model.GetMillis())
 		mockSvc := mockEmail(t)
-		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "My laptop").Return(nil).Once()
+		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "My laptop", true).Return(nil).Once()
 
-		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, passkey.Id))
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, passkey.Id)
+		require.NoError(t, err)
 		mockSvc.AssertNumberOfCalls(t, "SendPasskeyRemovedEmail", 1)
 		mockSvc.AssertExpectations(t)
 	})
@@ -134,9 +146,10 @@ func TestDeletePasskey(t *testing.T) {
 	t.Run("an email failure does not fail the delete", func(t *testing.T) {
 		passkey := savePasskey(t, th, th.BasicUser.Id, "flaky mail", model.GetMillis())
 		mockSvc := mockEmail(t)
-		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "flaky mail").Return(errors.New("smtp down")).Once()
+		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "flaky mail", true).Return(errors.New("smtp down")).Once()
 
-		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, passkey.Id))
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, passkey.Id)
+		require.NoError(t, err)
 		mockSvc.AssertExpectations(t)
 
 		passkeys, appErr := th.App.GetPasskeysForUser(th.BasicUser.Id)
@@ -150,8 +163,10 @@ func TestDeletePasskey(t *testing.T) {
 		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs", model.GetMillis())
 		mockSvc := mockEmail(t)
 
-		require.Error(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, model.NewId()))
-		require.Error(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, theirs.Id))
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, model.NewId())
+		require.Error(t, err)
+		_, _, err = th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, theirs.Id)
+		require.Error(t, err)
 		mockSvc.AssertNotCalled(t, "SendPasskeyRemovedEmail")
 	})
 
@@ -185,7 +200,11 @@ func TestDeletePasskey(t *testing.T) {
 		noPasskeyID := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, "", false)
 		othersWithAId := createSession(t, th.BasicUser2.Id, model.SessionLoginMethodPasskey, a.Id, false)
 
-		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, a.Id))
+		deleted, ended, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, a.Id)
+		require.NoError(t, err)
+		require.Equal(t, a.Id, deleted.Id)
+		require.Equal(t, "a", deleted.Name)
+		require.ElementsMatch(t, []string{a1.Id, a2.Id}, ended)
 
 		require.True(t, sessionEnded(t, a1))
 		require.True(t, sessionEnded(t, a2))
@@ -199,13 +218,14 @@ func TestDeletePasskey(t *testing.T) {
 		pk := savePasskey(t, th, th.BasicUser.Id, "ordered", model.GetMillis())
 		session := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, pk.Id, false)
 		mockSvc := mockEmail(t)
-		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "ordered").
+		mockSvc.On("SendPasskeyRemovedEmail", th.BasicUser.Email, th.BasicUser.Locale, th.App.GetSiteURL(), "ordered", true).
 			Run(func(mock.Arguments) {
 				require.True(t, sessionEnded(t, session), "email sent while the session was still alive")
 			}).
 			Return(nil).Once()
 
-		require.NoError(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, pk.Id))
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, pk.Id)
+		require.NoError(t, err)
 		mockSvc.AssertExpectations(t)
 	})
 
@@ -215,10 +235,12 @@ func TestDeletePasskey(t *testing.T) {
 		createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, pk.Id, true)
 		ordinary := createSession(t, th.BasicUser.Id, model.SessionLoginMethodPasskey, pk.Id, false)
 
-		appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, pk.Id)
+		deleted, ended, appErr := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, pk.Id)
 		require.Error(t, appErr)
 		require.Equal(t, http.StatusInternalServerError, model.AsAppError(appErr).StatusCode)
 		require.Equal(t, "app.passkey.revoke_sessions.app_error", model.AsAppError(appErr).Id)
+		require.Equal(t, pk.Id, deleted.Id)
+		require.Equal(t, []string{ordinary.Id}, ended)
 
 		passkeys, getErr := th.App.GetPasskeysForUser(th.BasicUser.Id)
 		require.NoError(t, getErr)
@@ -232,7 +254,8 @@ func TestDeletePasskey(t *testing.T) {
 		pk := savePasskey(t, th, th.BasicUser2.Id, "theirs", model.GetMillis())
 		theirs := createSession(t, th.BasicUser2.Id, model.SessionLoginMethodPasskey, pk.Id, false)
 
-		require.Error(t, th.App.DeletePasskey(th.Context, th.BasicUser.Id, pk.Id))
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, pk.Id)
+		require.Error(t, err)
 		require.False(t, sessionEnded(t, theirs))
 	})
 }
@@ -1152,7 +1175,8 @@ func TestPasskeyRegistrationWithTicket(t *testing.T) {
 	}
 	finish := func(t *testing.T, opts *model.PasskeyRegistrationOptions, name string, resp []byte) (*model.Passkey, error) {
 		t.Helper()
-		return th.App.FinishPasskeyRegistrationWithTicket(th.Context, opts.CeremonyId, name, chromeOnMac, resp)
+		pk, _, err := th.App.FinishPasskeyRegistrationWithTicket(th.Context, opts.CeremonyId, name, chromeOnMac, resp)
+		return pk, err
 	}
 	requireFails := func(t *testing.T, pk *model.Passkey, err error, status int, id string) {
 		t.Helper()
@@ -1294,6 +1318,16 @@ func TestPasskeyRegistrationWithTicket(t *testing.T) {
 		pk, appErr := finish(t, opts, "a", respond(t, newAuthenticator(t), opts))
 		requireFails(t, pk, appErr, http.StatusBadRequest, ticketInvalid)
 		require.Empty(t, stored(t, user.Id))
+	})
+
+	t.Run("a finish refused because the issuing session was revoked still names that session", func(t *testing.T) {
+		_, session, ticket := fresh(t)
+		opts := begin(t, ticket)
+		require.Nil(t, th.App.RevokeSession(th.Context, session))
+
+		pk, sessionID, appErr := th.App.FinishPasskeyRegistrationWithTicket(th.Context, opts.CeremonyId, "a", chromeOnMac, respond(t, newAuthenticator(t), opts))
+		requireFails(t, pk, appErr, http.StatusBadRequest, ticketInvalid)
+		require.Equal(t, session.Id, sessionID)
 	})
 
 	t.Run("an expired issuing session is refused at begin and at finish", func(t *testing.T) {
@@ -1473,7 +1507,8 @@ func TestPasskeyRegistrationWithTicket(t *testing.T) {
 		_, _, ticket := fresh(t)
 		opts := begin(t, ticket)
 
-		pk, appErr := th.App.FinishPasskeyRegistrationWithTicket(th.Context, model.NewId(), "a", chromeOnMac, respond(t, newAuthenticator(t), opts))
+		pk, sessionID, appErr := th.App.FinishPasskeyRegistrationWithTicket(th.Context, model.NewId(), "a", chromeOnMac, respond(t, newAuthenticator(t), opts))
+		require.Empty(t, sessionID)
 		requireFails(t, pk, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
 	})
 
@@ -1783,7 +1818,8 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		opts := begin(t, ticket)
 		for _, p := range stored(t, user.Id) {
 			if string(p.CredentialId) == string(auth.CredentialID) {
-				require.NoError(t, th.App.DeletePasskey(th.Context, user.Id, p.Id))
+				_, _, err := th.App.DeletePasskey(th.Context, user.Id, user.Id, p.Id)
+				require.NoError(t, err)
 			}
 		}
 
@@ -2130,6 +2166,16 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		require.Equal(t, status, appErr.StatusCode)
 		require.Equal(t, id, appErr.Id)
 	}
+	// A refusal after the assertion is verified still names the passkey's user.
+	requireRefused := func(t *testing.T, want *model.User, got *model.User, err error, status int, id string) {
+		t.Helper()
+		require.NotNil(t, got)
+		require.Equal(t, want.Id, got.Id)
+		require.Error(t, err)
+		appErr := model.AsAppError(err)
+		require.Equal(t, status, appErr.StatusCode)
+		require.Equal(t, id, appErr.Id)
+	}
 	requireSucceeds := func(t *testing.T, want *model.User, got *model.User, err error) {
 		t.Helper()
 		require.NoError(t, err)
@@ -2183,6 +2229,21 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		require.Nil(t, passkey)
 	})
 
+	t.Run("a refusal after the passkey is identified returns the user and passkey with the error", func(t *testing.T) {
+		user, auth := registered(t)
+		auth.SignCount = 5
+		got, appErr := finish(t, auth, origin)
+		requireSucceeds(t, user, got, appErr)
+
+		opts := begin(t)
+		resp, err := auth.GetAssertion(opts.Options, origin)
+		require.NoError(t, err)
+		got, passkey, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		requireRefused(t, user, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+		require.NotNil(t, passkey)
+		require.Equal(t, storedPasskey(t, user.Id).Id, passkey.Id)
+	})
+
 	t.Run("the counter must increase", func(t *testing.T) {
 		user, auth := registered(t)
 
@@ -2193,17 +2254,17 @@ func TestFinishPasskeyLogin(t *testing.T) {
 
 		auth.SignCount = 3
 		got, appErr = finish(t, auth, origin)
-		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+		requireRefused(t, user, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
 		require.EqualValues(t, 5, storedPasskey(t, user.Id).SignCount)
 
 		auth.SignCount = 5
 		got, appErr = finish(t, auth, origin)
-		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+		requireRefused(t, user, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
 		require.EqualValues(t, 5, storedPasskey(t, user.Id).SignCount)
 
 		auth.SignCount = 0
 		got, appErr = finish(t, auth, origin)
-		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+		requireRefused(t, user, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
 
 		auth.SignCount = 6
 		got, appErr = finish(t, auth, origin)
@@ -2240,7 +2301,8 @@ func TestFinishPasskeyLogin(t *testing.T) {
 
 	t.Run("a deleted passkey is refused as unknown", func(t *testing.T) {
 		user, auth := registered(t)
-		require.NoError(t, th.App.DeletePasskey(th.Context, user.Id, storedPasskey(t, user.Id).Id))
+		_, _, err := th.App.DeletePasskey(th.Context, user.Id, user.Id, storedPasskey(t, user.Id).Id)
+		require.NoError(t, err)
 
 		got, appErr := finish(t, auth, origin)
 		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.unknown_credential.app_error")
@@ -2326,7 +2388,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		require.Nil(t, appErr)
 
 		got, err := finish(t, auth, origin)
-		requireFails(t, got, err, http.StatusUnauthorized, "api.user.login.inactive.app_error")
+		requireRefused(t, user, got, err, http.StatusUnauthorized, "api.user.login.inactive.app_error")
 		require.Zero(t, storedPasskey(t, user.Id).LastUsedAt)
 	})
 
@@ -2336,7 +2398,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		require.Nil(t, appErr)
 
 		got, err := finish(t, auth, origin)
-		requireFails(t, got, err, http.StatusUnauthorized, "api.user.login.bot_login_forbidden.app_error")
+		requireRefused(t, user, got, err, http.StatusUnauthorized, "api.user.login.bot_login_forbidden.app_error")
 	})
 
 	t.Run("a user locked out by failed password attempts is refused", func(t *testing.T) {
@@ -2344,7 +2406,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		setFailedAttempts(t, user.Id, *th.App.Config().ServiceSettings.MaximumLoginAttempts)
 
 		got, appErr := finish(t, auth, origin)
-		requireFails(t, got, appErr, http.StatusUnauthorized, "api.user.check_user_login_attempts.too_many.app_error")
+		requireRefused(t, user, got, appErr, http.StatusUnauthorized, "api.user.check_user_login_attempts.too_many.app_error")
 	})
 
 	t.Run("an LDAP user is locked out at the LDAP threshold", func(t *testing.T) {
@@ -2364,7 +2426,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		setFailedAttempts(t, emailUser.Id, 5)
 
 		got, appErr := finish(t, ldapAuth, origin)
-		requireFails(t, got, appErr, http.StatusUnauthorized, "api.user.check_user_login_attempts.too_many_ldap.app_error")
+		requireRefused(t, ldapUser, got, appErr, http.StatusUnauthorized, "api.user.check_user_login_attempts.too_many_ldap.app_error")
 
 		got, appErr = finish(t, emailAuth, origin)
 		requireSucceeds(t, emailUser, got, appErr)
@@ -2384,7 +2446,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 			th.UpdateConfig(t, func(cfg *model.Config) { *cfg.EmailSettings.RequireEmailVerification = false })
 		})
 		got, appErr = finish(t, auth, origin)
-		requireFails(t, got, appErr, http.StatusUnauthorized, "api.user.login.not_verified.app_error")
+		requireRefused(t, user, got, appErr, http.StatusUnauthorized, "api.user.login.not_verified.app_error")
 	})
 
 	t.Run("a user with MFA active signs in without a code", func(t *testing.T) {
@@ -2414,7 +2476,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 	// because the library's clone check refuses first. Swapping the store is the only way to
 	// make two sign-ins race deterministically.
 	t.Run("a sign-in that loses the race to record its use is refused", func(t *testing.T) {
-		_, auth := registered(t)
+		user, auth := registered(t)
 		original := th.App.Srv().Store()
 		th.App.Srv().SetStore(&passkeyStoreWrapper{Store: original, passkeys: &racingPasskeyStore{
 			PasskeyStore: original.Passkey(),
@@ -2427,7 +2489,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		t.Cleanup(func() { th.App.Srv().SetStore(original) })
 
 		got, appErr := finish(t, auth, origin)
-		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+		requireRefused(t, user, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
 	})
 
 	t.Run("a passkey deleted before its use is recorded is unknown, not a cloned authenticator", func(t *testing.T) {
@@ -2443,11 +2505,11 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		t.Cleanup(func() { th.App.Srv().SetStore(original) })
 
 		got, appErr := finish(t, auth, origin)
-		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.unknown_credential.app_error")
+		requireRefused(t, user, got, appErr, http.StatusUnauthorized, "app.passkey.unknown_credential.app_error")
 	})
 
 	t.Run("a failure to record the use is a server error", func(t *testing.T) {
-		_, auth := registered(t)
+		user, auth := registered(t)
 		original := th.App.Srv().Store()
 		th.App.Srv().SetStore(&passkeyStoreWrapper{Store: original, passkeys: &racingPasskeyStore{
 			PasskeyStore: original.Passkey(),
@@ -2458,7 +2520,7 @@ func TestFinishPasskeyLogin(t *testing.T) {
 		t.Cleanup(func() { th.App.Srv().SetStore(original) })
 
 		got, appErr := finish(t, auth, origin)
-		requireFails(t, got, appErr, http.StatusInternalServerError, "app.passkey.update_usage.app_error")
+		requireRefused(t, user, got, appErr, http.StatusInternalServerError, "app.passkey.update_usage.app_error")
 	})
 }
 

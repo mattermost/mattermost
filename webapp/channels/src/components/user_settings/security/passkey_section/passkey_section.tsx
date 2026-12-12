@@ -83,6 +83,35 @@ const Day = ({value}: {value: number}) => (
     />
 );
 
+// Shared with the System Console's passkeys panel, so both lists read the same.
+export const PasskeyDates = ({passkey}: {passkey: Passkey}) => (
+    <div className='light'>
+        <FormattedMessage
+            id='user.settings.passkeys.created'
+            defaultMessage='Created {date}'
+            description='Date a passkey was added, shown on its row in the passkey list; {date} is a formatted date.'
+            values={{date: <Day value={passkey.create_at}/>}}
+        />
+        {' '}
+        <span aria-hidden='true'>{'·'}</span>
+        {' '}
+        {passkey.last_used_at === 0 ? (
+            <FormattedMessage
+                id='user.settings.passkeys.neverUsed'
+                defaultMessage='Never used'
+                description='Shown on a passkey row when the passkey has never been used to log in.'
+            />
+        ) : (
+            <FormattedMessage
+                id='user.settings.passkeys.lastUsed'
+                defaultMessage='Last used {date}'
+                description='Date a passkey was last used to log in, shown on its row in the passkey list; {date} is a formatted date.'
+                values={{date: <Day value={passkey.last_used_at}/>}}
+            />
+        )}
+    </div>
+);
+
 type Props = {
     visible: boolean;
     canAddPasskey: boolean;
@@ -396,31 +425,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                         <div className='d-flex align-items-center'>
                             <div className='flex-1 pr-3'>
                                 <strong className='word-break--all'>{passkey.name}</strong>
-                                <div className='light'>
-                                    <FormattedMessage
-                                        id='user.settings.passkeys.created'
-                                        defaultMessage='Created {date}'
-                                        description='Date a passkey was added, shown on its row in the passkey list; {date} is a formatted date.'
-                                        values={{date: <Day value={passkey.create_at}/>}}
-                                    />
-                                    {' '}
-                                    <span aria-hidden='true'>{'·'}</span>
-                                    {' '}
-                                    {passkey.last_used_at === 0 ? (
-                                        <FormattedMessage
-                                            id='user.settings.passkeys.neverUsed'
-                                            defaultMessage='Never used'
-                                            description='Shown on a passkey row when the passkey has never been used to log in.'
-                                        />
-                                    ) : (
-                                        <FormattedMessage
-                                            id='user.settings.passkeys.lastUsed'
-                                            defaultMessage='Last used {date}'
-                                            description='Date a passkey was last used to log in, shown on its row in the passkey list; {date} is a formatted date.'
-                                            values={{date: <Day value={passkey.last_used_at}/>}}
-                                        />
-                                    )}
-                                </div>
+                                <PasskeyDates passkey={passkey}/>
                             </div>
                             <Button
                                 emphasis='tertiary'
