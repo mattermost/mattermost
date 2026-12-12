@@ -6,6 +6,9 @@ import {ORDERED_PROPERTY_CHANGE_POLICIES, PROPERTY_CHANGE_POLICIES, isOrderedCha
 
 import {DISPLAY_BANNER_TOP, DISPLAY_LABEL_HEADER, DISPLAY_LABEL_INFO} from 'mattermost-redux/constants/properties';
 
+import {DEFAULT_VALUE_RULES} from '../value_rules';
+import type {ValueRules} from '../value_rules';
+
 // Known channel display actions the payload round-trips. display_banner_bottom is
 // still omitted: it validates server-side but the banner always renders at the top.
 export const CHANNEL_DISPLAY_LOCATIONS = [
@@ -38,7 +41,11 @@ export {isOrderedChangePolicy};
 export type ChannelResourceConfig = {
     required: boolean;
 
+    // Edited while the field's bounds and mutability can't be (either flag off).
     changePolicy: ChannelChangePolicy;
+
+    // Edited in place of changePolicy once they can.
+    rules: ValueRules;
 
     displayLocations: ChannelDisplayLocation[];
 };
@@ -48,5 +55,6 @@ export type ChannelResourceConfig = {
 export const DEFAULT_CHANNEL_RESOURCE_CONFIG: ChannelResourceConfig = {
     required: false,
     changePolicy: 'any',
+    rules: DEFAULT_VALUE_RULES,
     displayLocations: [],
 };

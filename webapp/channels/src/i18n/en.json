@@ -5695,6 +5695,10 @@
     "defaultMessage": "Channel creators can't set this attribute",
     "description": "Title of the warning shown in an attribute's Channels settings when the attribute is required but channel creators can't set its value."
   },
+  "admin.global_attributes.applies_to.channels.summary.custom": {
+    "defaultMessage": "Rules set outside System Console",
+    "description": "Summary line on a channel attribute's Channels row in System Console > Attributes, shown instead of the other rule summaries when its value rules were set through the API and can't be shown by the menus."
+  },
   "admin.global_attributes.applies_to.channels.summary.display": {
     "defaultMessage": "Display: {locations}",
     "description": "Segment of the one-line summary on the collapsed/header Channels row of an attribute's 'Applies to' settings, e.g. 'Optional · Display: Header + Channel Info'. {locations} is the already-translated display location names, joined by the locations_join message."
@@ -5702,6 +5706,10 @@
   "admin.global_attributes.applies_to.channels.summary.hidden": {
     "defaultMessage": "Channel Info only",
     "description": "Segment of the one-line summary on the Channels row of an attribute's 'Applies to' settings, shown when no display location is checked: the value appears only in the Channel Info side panel (localized panel name)."
+  },
+  "admin.global_attributes.applies_to.channels.summary.limited": {
+    "defaultMessage": "Capped by the server",
+    "description": "Summary segment on a channel attribute's Channels row in System Console > Attributes; the attribute's channel value can't be higher than the server-wide value."
   },
   "admin.global_attributes.applies_to.channels.summary.locations_join": {
     "defaultMessage": "{locations} + {location}",
@@ -5730,6 +5738,10 @@
   "admin.global_attributes.applies_to.channels.summary.segments_join": {
     "defaultMessage": "{summary} · {segment}",
     "description": "Joins the segments of the one-line summary of an attribute's 'Applies to' Channels settings, e.g. 'Optional · Display: Header'. {summary} is the segments joined so far and {segment} the next one; applied repeatedly. Change the separator or order to suit the language."
+  },
+  "admin.global_attributes.applies_to.channels.summary.set_on_create": {
+    "defaultMessage": "Set when created",
+    "description": "Summary segment on a channel attribute's Channels row in System Console > Attributes; the value can only be set by whoever creates the channel."
   },
   "admin.global_attributes.applies_to.channels.title": {
     "defaultMessage": "Channels",
@@ -5826,6 +5838,118 @@
   "admin.global_attributes.applies_to.title": {
     "defaultMessage": "Applies to",
     "description": "Heading of the card on the Classification attribute page in the System Console that lists which resource types (such as channels) the attribute applies to."
+  },
+  "admin.global_attributes.applies_to.value_rules.change.locked": {
+    "defaultMessage": "Locked",
+    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; the value can never be changed."
+  },
+  "admin.global_attributes.applies_to.value_rules.change.lower_only": {
+    "defaultMessage": "Can only be lowered",
+    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; once set, the value can only be moved to a lower level."
+  },
+  "admin.global_attributes.applies_to.value_rules.change.raise_only": {
+    "defaultMessage": "Can only be raised",
+    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; once set, the value can only be moved to a higher level."
+  },
+  "admin.global_attributes.applies_to.value_rules.change.set_on_create_post": {
+    "defaultMessage": "Set when posting only (not available yet)",
+    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; posts only; the value can be set only when the post is created. Shown disabled because the feature isn't available yet."
+  },
+  "admin.global_attributes.applies_to.value_rules.change.write_once": {
+    "defaultMessage": "Locked after it's first set",
+    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; the value can be set once, after which nobody can change it."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.channel_limit": {
+    "defaultMessage": "A channel can't be set above the server level. The server level is set on Classification Markings.",
+    "description": "Hint under the \"Limit\" menu on a channel attribute's Channels row in System Console > Attributes; \"server level\" is the server-wide classification level, and \"Classification Markings\" is the name of another System Console page."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.lower_only": {
+    "defaultMessage": "Once set, it can't be raised or cleared.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when \"Can only be lowered\" is selected."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.post_limit_none": {
+    "defaultMessage": "A post can't be set above its channel. In a channel with no {name}, posts have no limit.",
+    "description": "Hint under the \"Limit\" menu on an attribute's Posts row in System Console > Attributes, when channels have no limit of their own. {name} is the attribute's name in lowercase, e.g. \"classification\"."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.post_limit_server": {
+    "defaultMessage": "A post can't be set above its channel. In a channel with no {name}, posts can't be higher than the server.",
+    "description": "Hint under the \"Limit\" menu on an attribute's Posts row in System Console > Attributes, when channels are capped by the server-wide value. {name} is the attribute's name in lowercase, e.g. \"classification\"."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.raise_only": {
+    "defaultMessage": "Once set, it can't be lowered or cleared.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when \"Can only be raised\" is selected."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.set_on_create_channel": {
+    "defaultMessage": "Only the person creating the channel can set it. A channel created without a value stays unmarked.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute; \"unmarked\" means the channel has no value for the attribute."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.set_on_create_post": {
+    "defaultMessage": "Only the person creating the post can set it. A post created without a value stays unmarked.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute; \"unmarked\" means the post has no value for the attribute."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.set_outside": {
+    "defaultMessage": "This was set outside System Console. Saving keeps it unless you pick another option.",
+    "description": "Hint under a \"Limit\" or \"Changing the value\" menu in System Console > Attributes, when the stored rule was set through the API and can't be shown by the menu."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.write_once_channel": {
+    "defaultMessage": "Whoever sets it first decides. After that, nobody can change or clear it. A channel created without a value can still be given one, once.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when \"Locked after it's first set\" is selected for a channel attribute."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.write_once_post": {
+    "defaultMessage": "Whoever sets it first decides. After that, nobody can change or clear it.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when \"Locked after it's first set\" is selected for a post attribute."
+  },
+  "admin.global_attributes.applies_to.value_rules.license_hint": {
+    "defaultMessage": "Changing this needs an Enterprise Advanced license.",
+    "description": "Hint under the disabled \"Limit\" and \"Changing the value\" menus in System Console > Attributes when the server lacks an Enterprise Advanced license."
+  },
+  "admin.global_attributes.applies_to.value_rules.limit_removed.message": {
+    "defaultMessage": "Without this limit, a channel can be marked higher than {level}, the highest level set for this server.",
+    "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off. {level} is the name of the server-wide classification level, e.g. \"Secret\"."
+  },
+  "admin.global_attributes.applies_to.value_rules.limit_removed.message_no_level": {
+    "defaultMessage": "Without this limit, a channel can be marked higher than the server level, the highest level set for this server.",
+    "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off, when no server-wide classification level is set."
+  },
+  "admin.global_attributes.applies_to.value_rules.limit_removed.title": {
+    "defaultMessage": "Channels can be marked above the server level",
+    "description": "Warning title on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off; \"server level\" is the server-wide classification level."
+  },
+  "admin.global_attributes.applies_to.value_rules.limit.aria_label": {
+    "defaultMessage": "Limit, currently {value}",
+    "description": "Screen reader label for the \"Limit\" menu in System Console > Attributes. {value} is the selected option, e.g. \"No limit\"."
+  },
+  "admin.global_attributes.applies_to.value_rules.limit.below_channel": {
+    "defaultMessage": "Can't be higher than its channel",
+    "description": "Option in the \"Limit\" menu on an attribute's Posts row in System Console > Attributes; a post's value can't be higher than its channel's."
+  },
+  "admin.global_attributes.applies_to.value_rules.limit.below_server": {
+    "defaultMessage": "Can't be higher than the server",
+    "description": "Option in the \"Limit\" menu on an attribute's Channels row in System Console > Attributes; a channel's value can't be higher than the server-wide value."
+  },
+  "admin.global_attributes.applies_to.value_rules.limit.label": {
+    "defaultMessage": "Limit",
+    "description": "Label for the menu in System Console > Attributes that caps an attribute's value at the value of its parent (the server for a channel, the channel for a post)."
+  },
+  "admin.global_attributes.applies_to.value_rules.limit.none": {
+    "defaultMessage": "No limit",
+    "description": "Option in the \"Limit\" menu in System Console > Attributes; the value isn't capped."
+  },
+  "admin.global_attributes.applies_to.value_rules.no_server_level.message": {
+    "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the global classification level on {link}.",
+    "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set. {link} is a link to the Classification Markings page in System Console."
+  },
+  "admin.global_attributes.applies_to.value_rules.no_server_level.title": {
+    "defaultMessage": "This server has no classification level",
+    "description": "Warning title on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set."
+  },
+  "admin.global_attributes.applies_to.value_rules.set_outside": {
+    "defaultMessage": "Set outside System Console",
+    "description": "Selected label of a \"Limit\" or \"Changing the value\" menu in System Console > Attributes when the stored rule was set through the API and none of the menu's options match it."
+  },
+  "admin.global_attributes.applies_to.value_rules.value_fallback": {
+    "defaultMessage": "value",
+    "description": "Stand-in for an attribute's name in the Posts limit hints ({name}) when the attribute has no name; read as \"In a channel with no value\"."
   },
   "admin.global_attributes.attribute_details.applies_to.add_resource_header": {
     "defaultMessage": "Add resource",
@@ -6498,6 +6622,10 @@
   "admin.global_attributes.attribute_details.save_error.type_change_with_dependents": {
     "defaultMessage": "This attribute's type can't be changed while it applies to a resource. Remove those resources first, then try again.",
     "description": "Error in the attribute details page in System Console > System Attributes > Attribute Management when the attribute's type cannot change because it still applies to resources."
+  },
+  "admin.global_attributes.attribute_details.save_error.value_rules_refused": {
+    "defaultMessage": "The Limit or Changing the value setting couldn't be saved. Please check the settings and try again.",
+    "description": "Error shown on the attribute details page in System Console > Attributes when the server refuses the \"Limit\" or \"Changing the value\" settings."
   },
   "admin.global_attributes.attribute_details.subtitle": {
     "defaultMessage": "Add a display name, choose a type, and pick where it applies.",
