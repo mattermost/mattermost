@@ -674,7 +674,6 @@ describe('ChannelInfoAttributes', () => {
             const reason = "This attribute can only be lowered, and it's already at the lowest value allowed";
             expect(screen.getByLabelText(reason)).toBeInTheDocument();
 
-            // Keyboard focus opens the tooltip too.
             act(() => screen.getByTestId('channelInfoAttributeLock-level').focus());
             expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
         });
