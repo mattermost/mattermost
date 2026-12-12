@@ -623,6 +623,40 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		assert.Len(t, post.GetProp("property_field_ids"), 1)
 	})
 
+	t.Run("set_on_create fields are left out, since only creation or restore can fill them", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		bot, appErr := th.App.GetSystemBot(th.Context)
+		require.Nil(t, appErr)
+		// Through the store, past the field-save checks; put back first on cleanup, since a locked field's values can't be deleted with it.
+		locked := createMissingAttributesField(t, th, "Creation Level", true, model.PermissionLevelAdmin)
+		setMutability := func(m model.PropertyFieldMutability) {
+			locked.Mutability = m
+			_, err := th.App.Srv().Store().PropertyField().Update(locked.GroupID, []*model.PropertyField{locked}, nil)
+			require.NoError(t, err)
+		}
+		setMutability(model.PropertyFieldMutabilitySetOnCreate)
+		t.Cleanup(func() { setMutability(model.PropertyFieldMutabilityMutable) })
+
+		team, member := newAttributesTeamAndMember(t, th)
+		channel := th.CreateChannel(t, team)
+		th.AddUserToChannel(t, member, channel)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		require.NoError(t, err)
+		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
+
+		mutable := createMissingAttributesField(t, th, "Admin Level", true, model.PermissionLevelAdmin)
+		other := th.CreateUser(t)
+		th.LinkUserToTeam(t, other, team)
+		th.AddUserToChannel(t, other, channel)
+		_, err = th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, other.Id, false, true, true)
+		require.NoError(t, err)
+
+		post := requireOneMissingAttributesPost(t, th, bot.UserId, other.Id)
+		assert.Contains(t, post.Message, "**Admin Level**")
+		assert.NotContains(t, post.Message, "Creation Level")
+		assert.ElementsMatch(t, []any{mutable.ID}, post.GetProp("property_field_ids"))
+	})
+
 	t.Run("a channel admin gets nothing when only sysadmin or none fields are missing", func(t *testing.T) {
 		th := setupMissingAttributes(t)
 		bot, appErr := th.App.GetSystemBot(th.Context)

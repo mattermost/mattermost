@@ -12,6 +12,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
 )
 
 // hydratePropertyValues attaches the group's property values onto each post's metadata.
@@ -337,7 +338,8 @@ func (a *App) setPostPropertyValuesOnCreate(rctx request.CTX, post *model.Post, 
 		value.UpdatedBy = post.UserId
 	}
 
-	written, appErr := a.UpsertPropertyValues(rctx, values, model.PropertyFieldObjectTypePost, post.Id, "")
+	markedCtx := properties.WithWriteMarker(rctx, properties.WriteMarker{Kind: properties.WriteCreate, ObjectID: post.Id})
+	written, appErr := a.UpsertPropertyValues(markedCtx, values, model.PropertyFieldObjectTypePost, post.Id, "")
 	if appErr == nil {
 		// Clearing is required, not tidying: post still carries the values the caller
 		// submitted, and CreatePost sends it as is in the `posted` event to every channel

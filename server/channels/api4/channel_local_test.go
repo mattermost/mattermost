@@ -119,6 +119,35 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 		require.JSONEq(t, `"SECRET"`, string(values[0].Value))
 	})
 
+	t.Run("a set_on_create value is set by the create and refused after it", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, nil)
+		// Straight to the store, past the field-save checks; put back first on
+		// cleanup, since a locked field's values can't be deleted with it.
+		setMutability := func(m model.PropertyFieldMutability) {
+			field.Mutability = m
+			_, err := th.App.Srv().Store().PropertyField().Update(group.ID, []*model.PropertyField{field}, nil)
+			require.NoError(t, err)
+		}
+		setMutability(model.PropertyFieldMutabilitySetOnCreate)
+		t.Cleanup(func() { setMutability(model.PropertyFieldMutabilityMutable) })
+
+		req, _ := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)})
+		channel, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		_, resp, err = th.LocalClient.PatchPropertyValues(ctx, group.Name, model.PropertyFieldObjectTypeChannel, channel.Id, []model.PropertyValuePatchItem{
+			{FieldID: field.ID, Value: json.RawMessage(`"BRAVO"`)},
+		})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "app.property_value.set_on_create_channel.app_error")
+
+		values := valuesFor(t, channel.Id)
+		require.Len(t, values, 1)
+		require.JSONEq(t, `"ALPHA"`, string(values[0].Value))
+	})
+
 	t.Run("a required attribute with no value is refused without naming it", func(t *testing.T) {
 		field := createField(t, model.PropertyFieldTypeText, memberLevel, model.StringInterface{
 			model.PropertyFieldAttrRequired: true,

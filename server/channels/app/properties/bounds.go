@@ -16,7 +16,7 @@ import (
 
 // PropertyFieldBoundsProvider reports whether both the PropertyFieldBounds and
 // PropertyFieldPermissionsV3 flags are on, which lets a field gain a bounds rule
-// or a write_once lock. With permissions v3 off the REST API serves the group as
+// or a write_once or set_on_create lock. With permissions v3 off the REST API serves the group as
 // v2 and hides bounds, so a rule added then could not be seen or removed by an
 // admin. Backed by a closure over live config, like
 // RequiredAttributeEnforcementProvider.
@@ -43,48 +43,44 @@ type BoundsHook struct {
 	// mutability refuses, or would refuse without Enterprise Advanced. Without
 	// it nothing is audited.
 	valueAudit *PropertyValueAuditHook
+	// requiredEnabled reports whether a field marked required must have a value,
+	// which is what lets a fill_missing write set a set_on_create value. Nil is
+	// off: fill_missing then unlocks nothing.
+	requiredEnabled RequiredAttributeEnforcementProvider
 }
 
 var _ PropertyHook = (*BoundsHook)(nil)
 
-func NewBoundsHook(ps *PropertyService, enabled PropertyFieldBoundsProvider, postChannelResolver PostChannelResolver, valueAudit *PropertyValueAuditHook) *BoundsHook {
-	return &BoundsHook{propertyService: ps, enabled: enabled, postChannelResolver: postChannelResolver, valueAudit: valueAudit}
+func NewBoundsHook(ps *PropertyService, enabled PropertyFieldBoundsProvider, postChannelResolver PostChannelResolver, valueAudit *PropertyValueAuditHook, requiredEnabled RequiredAttributeEnforcementProvider) *BoundsHook {
+	return &BoundsHook{propertyService: ps, enabled: enabled, postChannelResolver: postChannelResolver, valueAudit: valueAudit, requiredEnabled: requiredEnabled}
 }
 
-// isGroupV3 reports whether groupID names a v3 group. A group ID that fails to
-// resolve is an error, not "not v3": it must not fail open.
-func (h *BoundsHook) isGroupV3(groupID string) (bool, error) {
+// isGroupV3 returns the group groupID names and whether it is v3. A group ID
+// that fails to resolve is an error, not "not v3": it must not fail open.
+func (h *BoundsHook) isGroupV3(groupID string) (*model.PropertyGroup, bool, error) {
 	group, err := h.propertyService.GroupByID(groupID)
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
-	return group.IsPSAv3(), nil
-}
-
-// check runs the field-level checks. existing is nil for a new field.
-func (h *BoundsHook) check(rctx request.CTX, field, existing *model.PropertyField) error {
-	if err := refuseSetOnCreate(field); err != nil {
-		return err
-	}
-	return h.validateBoundsChange(rctx, field, existing)
+	return group, group.IsPSAv3(), nil
 }
 
 func (h *BoundsHook) PreCreatePropertyField(rctx request.CTX, field *model.PropertyField) (*model.PropertyField, error) {
-	v3, err := h.isGroupV3(field.GroupID)
+	group, v3, err := h.isGroupV3(field.GroupID)
 	if err != nil {
 		return nil, err
 	}
 	if !v3 {
 		return field, nil
 	}
-	if err := h.check(rctx, field, nil); err != nil {
+	if err := h.validateBoundsChange(rctx, group, field, nil); err != nil {
 		return nil, err
 	}
 	return field, nil
 }
 
 func (h *BoundsHook) PreUpdatePropertyField(rctx request.CTX, groupID string, field *model.PropertyField) (*model.PropertyField, error) {
-	v3, err := h.isGroupV3(groupID)
+	group, v3, err := h.isGroupV3(groupID)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +93,7 @@ func (h *BoundsHook) PreUpdatePropertyField(rctx request.CTX, groupID string, fi
 	if err != nil {
 		return nil, err
 	}
-	if err := h.check(rctx, field, existing); err != nil {
+	if err := h.validateBoundsChange(rctx, group, field, existing); err != nil {
 		return nil, err
 	}
 	return field, nil
@@ -107,7 +103,7 @@ func (h *BoundsHook) PreUpdatePropertyFields(rctx request.CTX, groupID string, f
 	if len(fields) == 0 {
 		return fields, nil
 	}
-	v3, err := h.isGroupV3(groupID)
+	group, v3, err := h.isGroupV3(groupID)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +126,7 @@ func (h *BoundsHook) PreUpdatePropertyFields(rctx request.CTX, groupID string, f
 	}
 
 	for _, field := range fields {
-		if err := h.check(rctx, field, existingByID[field.ID]); err != nil {
+		if err := h.validateBoundsChange(rctx, group, field, existingByID[field.ID]); err != nil {
 			return nil, fmt.Errorf("field %s: %w", field.ID, err)
 		}
 	}
@@ -143,18 +139,6 @@ func (h *BoundsHook) PreUpdatePropertyFields(rctx request.CTX, groupID string, f
 // quietly let rules in.
 func (h *BoundsHook) propertyFieldBoundsEnabled() bool {
 	return h.enabled != nil && h.enabled()
-}
-
-// refuseSetOnCreate refuses a field whose mutability is set_on_create, flag on or
-// off: that lock allows a write only from the request that creates the object, and
-// no write path checks that, so a field must not carry a lock that isn't enforced.
-// TODO: remove once writes enforce set_on_create.
-func refuseSetOnCreate(field *model.PropertyField) error {
-	if field.Mutability != model.PropertyFieldMutabilitySetOnCreate {
-		return nil
-	}
-	details := fmt.Sprintf("field %s: set_on_create mutability is not supported yet", field.ID)
-	return model.NewAppError("UpsertPropertyField", "app.property_field.set_on_create_unsupported.app_error", nil, details, http.StatusBadRequest)
 }
 
 // changePolicyWrites is what the change_policy translation in a field write's
@@ -210,7 +194,7 @@ func (c *changePolicyWrites) translated(fieldID string) bool {
 }
 
 // validateBoundsChange refuses a new bounds rule, or a mutability that newly
-// becomes write_once, judged against the stored settings (changePolicyBaseline
+// becomes write_once or set_on_create, judged against the stored settings (changePolicyBaseline
 // when the change_policy translation saw the field). Unless the
 // PropertyFieldBounds and PropertyFieldPermissionsV3 flags are both on it is
 // refused whatever the license, except what an old-format write's translation
@@ -220,8 +204,9 @@ func (c *changePolicyWrites) translated(fieldID string) bool {
 // server is licensed for Enterprise Advanced. Rules and locks already on the
 // field ride along, and removing them is always allowed. Unstated bounds (nil)
 // and mutability ("") add nothing; the update path fills them in from the stored
-// field.
-func (h *BoundsHook) validateBoundsChange(rctx request.CTX, field, existing *model.PropertyField) error {
+// field. A field newly made set_on_create must be one a creation path writes; see
+// setOnCreateWritable.
+func (h *BoundsHook) validateBoundsChange(rctx request.CTX, group *model.PropertyGroup, field, existing *model.PropertyField) error {
 	writes := changePolicyWritesFrom(rctx)
 	// Only the access_control hook translates, so only there does a stored
 	// change_policy count as a lock; elsewhere it was never enforced.
@@ -250,12 +235,16 @@ func (h *BoundsHook) validateBoundsChange(rctx request.CTX, field, existing *mod
 			flagGated = desc
 		}
 	}
-	if field.Mutability == model.PropertyFieldMutabilityWriteOnce && prevMutability != field.Mutability {
+	locking := field.Mutability == model.PropertyFieldMutabilityWriteOnce || field.Mutability == model.PropertyFieldMutabilitySetOnCreate
+	// write_once allows the first standard write, so it loosens a set_on_create lock rather than adding one.
+	loosening := prevMutability == model.PropertyFieldMutabilitySetOnCreate && field.Mutability == model.PropertyFieldMutabilityWriteOnce
+	if locking && prevMutability != field.Mutability && !loosening {
 		desc := fmt.Sprintf("make the field %s", field.Mutability)
 		if adding == "" {
 			adding = desc
 		}
-		if flagGated == "" && !oldFormat {
+		// An old-format write's translation only ever adds write_once, so set_on_create is always gated.
+		if flagGated == "" && (!oldFormat || field.Mutability != model.PropertyFieldMutabilityWriteOnce) {
 			flagGated = desc
 		}
 	}
@@ -271,5 +260,20 @@ func (h *BoundsHook) validateBoundsChange(rctx request.CTX, field, existing *mod
 		details := fmt.Sprintf("field %s: cannot %s without an Enterprise Advanced license", field.ID, adding)
 		return model.NewAppError("UpsertPropertyField", "app.property_field.bounds_license.app_error", nil, details, http.StatusNotImplemented)
 	}
+	if field.Mutability == model.PropertyFieldMutabilitySetOnCreate && prevMutability != field.Mutability && !setOnCreateWritable(group, field) {
+		details := fmt.Sprintf("field %s: set_on_create is only allowed on an access_control post field or system-wide channel field", field.ID)
+		return model.NewAppError("UpsertPropertyField", "model.property_field.is_valid.app_error", map[string]any{"FieldName": "mutability", "Reason": "no creation path sets values for this field"}, details, http.StatusBadRequest)
+	}
 	return nil
+}
+
+// setOnCreateWritable reports whether a create or fill_missing write can ever set
+// field's values. Only channel creation, restore and GM conversion (system-wide
+// access_control channel fields) and post creation (access_control post fields)
+// carry such a write; on any other field set_on_create would refuse every write.
+func setOnCreateWritable(group *model.PropertyGroup, field *model.PropertyField) bool {
+	if group == nil || group.Name != model.AccessControlPropertyGroupName {
+		return false
+	}
+	return field.ObjectType == model.PropertyFieldObjectTypePost || field.TargetType == string(model.PropertyFieldTargetLevelSystem)
 }
