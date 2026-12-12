@@ -14,6 +14,14 @@ a native speaker's correction. A feature or bug fix changes only `en.json`; the
 next translation run prunes, retranslates and repairs the rest. CI fails any
 other branch that changes a locale catalog. See `i18n/README.md`.
 
+## Agentic QA (AMQA)
+
+- Ingest CodeRabbit Change Impact from PR body; do not re-score risk when that block exists.
+- 🟢 Low + "no manual QA required" → no verification work; respect `QA/skipped`.
+- Execute CodeRabbit **QA Recommendation** steps for 🔴 High PRs; evidence in PR comment.
+- Release confidence uses merge-time `qa-result` artifacts — see `.github/amqa/BASELINE.md`.
+- Manual UI verification: use Cloud Agent `computerUse` per `.cursor/qa-playbook.md` and `.cursor/cursor.md` AMQA section.
+
 ## Pull Requests
 
 When creating a pull request, follow `.github/PULL_REQUEST_TEMPLATE.md` exactly:
