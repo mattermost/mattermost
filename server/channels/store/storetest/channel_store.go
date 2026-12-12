@@ -688,6 +688,26 @@ func testChannelStoreUpdate(t *testing.T, rctx request.CTX, ss store.Store) {
 	require.NotNil(t, updatedChannel.BannerInfo)
 	require.Equal(t, "updated text", *updatedChannel.BannerInfo.Text)
 	require.Equal(t, "#FFFFFF", *updatedChannel.BannerInfo.BackgroundColor)
+
+	// updating a stale copy should not overwrite post counters
+	post, err := ss.Post().Save(rctx, &model.Post{
+		UserId:    model.NewId(),
+		ChannelId: channel.Id,
+		Message:   "test",
+	})
+	require.NoError(t, err)
+
+	channel.Header = "new header"
+	_, err = ss.Channel().Update(rctx, &channel)
+	require.NoError(t, err, err)
+
+	savedChannel, err := ss.Channel().Get(channel.Id, false)
+	require.NoError(t, err)
+	require.Equal(t, "new header", savedChannel.Header)
+	require.Equal(t, int64(1), savedChannel.TotalMsgCount)
+	require.Equal(t, int64(1), savedChannel.TotalMsgCountRoot)
+	require.Equal(t, post.CreateAt, savedChannel.LastPostAt)
+	require.Equal(t, post.CreateAt, savedChannel.LastRootPostAt)
 }
 
 func testGetChannelUnread(t *testing.T, rctx request.CTX, ss store.Store) {
