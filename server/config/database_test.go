@@ -7,15 +7,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
+	ps "github.com/mattermost/morph/drivers/postgres"
+	mbindata "github.com/mattermost/morph/sources/embedded"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/db"
 )
 
 func getDsn(driver string, source string) string {
@@ -221,6 +225,37 @@ func TestDatabaseStoreNew(t *testing.T) {
 	t.Run("unsupported scheme with valid data source", func(t *testing.T) {
 		_, err := NewDatabaseStore(fmt.Sprintf("invalid://%s", *sqlSettings.DataSource))
 		require.Error(t, err)
+	})
+
+	t.Run("configuration lock held by another server", func(t *testing.T) {
+		driver, err := ps.WithInstance(mainHelper.GetSQLStore().GetMaster().DB().DB)
+		require.NoError(t, err)
+		src, err := mbindata.WithInstance(&mbindata.AssetSource{})
+		require.NoError(t, err)
+		holder, err := db.NewMorph(driver, src, "mm-config-lock-key", time.Minute)
+		require.NoError(t, err)
+		defer holder.Close()
+
+		oldTimeout := migrationsLockTimeout
+		migrationsLockTimeout = 2 * time.Second
+		defer func() { migrationsLockTimeout = oldTimeout }()
+
+		const appName = "config_lock_timeout_test"
+		dsn, err := url.Parse(*sqlSettings.DataSource)
+		require.NoError(t, err)
+		query := dsn.Query()
+		query.Set("application_name", appName)
+		dsn.RawQuery = query.Encode()
+		defer func() {
+			// morph.New does not close its connections when it fails to acquire the lock.
+			_, err = mainHelper.GetSQLStore().GetMaster().Exec("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = $1", appName)
+			assert.NoError(t, err)
+		}()
+
+		start := time.Now()
+		_, err = NewDatabaseStore(dsn.String())
+		require.ErrorContains(t, err, `failed to acquire database migration lock "mm-config-lock-key" within 2s`)
+		assert.Less(t, time.Since(start), 10*time.Second)
 	})
 }
 

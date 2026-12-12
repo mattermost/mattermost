@@ -5,7 +5,6 @@ package config
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"database/sql"
 	"embed"
@@ -14,6 +13,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/pkg/errors"
@@ -25,6 +25,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/db"
 	"github.com/mattermost/morph/drivers"
 	ps "github.com/mattermost/morph/drivers/postgres"
 	mbindata "github.com/mattermost/morph/sources/embedded"
@@ -38,6 +39,9 @@ const migrationsTableName = "db_config_migrations"
 
 // The timeout value for each migration file to run.
 const migrationsTimeoutInSeconds = 100000
+
+// The lock is only held while the small configuration migrations run.
+var migrationsLockTimeout = 5 * time.Minute
 
 // DatabaseStore is a config store backed by a database.
 // Not to be used directly. Only to be used as a backing store for config.Store
@@ -117,11 +121,10 @@ func (ds *DatabaseStore) initializeConfigurationsTable() error {
 	}
 
 	opts := []morph.EngineOption{
-		morph.WithLock("mm-config-lock-key"),
 		morph.SetMigrationTableName(migrationsTableName),
 		morph.SetStatementTimeoutInSeconds(migrationsTimeoutInSeconds),
 	}
-	engine, err := morph.New(context.Background(), driver, src, opts...)
+	engine, err := db.NewMorph(driver, src, "mm-config-lock-key", migrationsLockTimeout, opts...)
 	if err != nil {
 		return err
 	}
