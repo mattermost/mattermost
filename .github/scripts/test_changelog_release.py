@@ -411,6 +411,29 @@ class DocsLinkTest(unittest.TestCase):
         prs["mattermost/mattermost#2"]["body"] = ""
         self.assertEqual(self.link(files, prs, "mattermost/enterprise#7"), {})
 
+    def test_the_one_page_a_docs_pr_rewrote_is_linked(self):
+        # #39839 rewrote 5 lines of session-attributes.mdx for #39733 and changed nothing else.
+        page = "docs/main/administration-guide/manage/admin/channel-attributes.mdx"
+        other = "docs/main/end-user-guide/collaborate/format-messages.mdx"
+        rewrite = ["a", "b", "c", "d", "e"]
+        prs = {
+            "mattermost/mattermost#1": {"title": "Raise the minimum", "body": "", "head_ref": "feature"},
+            "mattermost/mattermost#2": {"title": "docs: AI draft", "head_ref": "docs/pr-1", "outside": True,
+                                        "body": "<!-- docs-ai-source-pr:1 -->\r\n\r\nAI-drafted documentation for #1."},
+        }
+        files = {"mattermost/mattermost#2": [docs_file(page, added=rewrite, removed=5)]}
+        link = self.link(files, prs)
+        self.assertEqual(link["url"], "https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes")
+        self.assertIn("docs PR mattermost/mattermost#2, which links the PR (outside the milestone)", link["basis"])
+
+        files["mattermost/mattermost#2"] = [docs_file(page, added=rewrite, removed=6)]
+        self.assertNotIn("url", self.link(files, prs))
+        files["mattermost/mattermost#2"] = [docs_file(page, added=rewrite, removed=5), docs_file(other, added=rewrite, removed=5)]
+        self.assertNotIn("url", self.link(files, prs))
+        files = {"mattermost/mattermost#1": [docs_file(page, added=["a", "b"], removed=2)]}
+        self.assertEqual(self.link(files), {"candidates": ["https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes"],
+                                            "titles": {"https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes": "x"}})
+
     def test_jira_keys_and_references(self):
         body = "#### Summary\nSee MM-1.\n\n#### Ticket Link\nhttps://mattermost.atlassian.net/browse/MM-71075\n\n#### Release Note\nx"
         self.assertEqual(cr.jira_keys("[MM-2] Fix", "mm-3-branch", body), {"MM-2", "MM-3", "MM-71075"})
@@ -442,6 +465,47 @@ class ReviewersTest(unittest.TestCase):
         self.assertEqual(cr.reviewers_for(self.SECTIONS, {"*": ["docs-editor"]}), ["docs-editor"])
         self.assertEqual(cr.reviewers_for([], {"*": ["docs-editor"]}), [])
 
+
+    def test_old_compatibility_mappings_still_match_the_renamed_subsection(self):
+        sections = [{"section": "Upgrade Impact", "subsection": "Important Upgrade Notes", "items": [{"text": "x"}]}]
+        self.assertEqual(cr.reviewers_for(sections, {"Upgrade Impact/Compatibility": ["release-lead"]}), ["release-lead"])
+
+    def test_each_reviewer_is_asked_once_per_pr(self):
+        timeline = [
+            {"event": "review_requested", "requested_reviewer": {"login": "Wiggin77"}},
+            {"event": "review_requested", "requested_team": {"slug": "server-platform"}},
+            {"event": "commented", "user": {"login": "someone"}},
+        ]
+        reviews = [{"user": {"login": "esethna"}, "state": "APPROVED"}]
+        asked = cr.already_asked(timeline, reviews)
+        self.assertEqual(asked, {"users": ["esethna", "wiggin77"], "teams": ["server-platform"]})
+        wanted = ["wiggin77", "esethna", "mattermost/server-platform", "mattermost/docs-team", "new-reviewer"]
+        self.assertEqual(cr.not_yet_asked(wanted, asked), ["mattermost/docs-team", "new-reviewer"])
+
+    def test_reviewers_command_reads_paginated_timeline_and_reviews(self):
+        import io
+        import os
+        import tempfile
+        from contextlib import redirect_stderr, redirect_stdout
+        tmp = Path(tempfile.mkdtemp())
+        (tmp / "sections.json").write_text(json.dumps({"sections": [
+            {"section": "Audit Log Event Changes", "subsection": None, "items": [{"text": "x"}]}]}))
+        (tmp / "timeline.json").write_text(json.dumps([{"event": "review_requested", "requested_reviewer": {"login": "a"}}])
+                                           + json.dumps([{"event": "labeled"}]))
+        (tmp / "reviews.json").write_text("[]\n[]")
+        saved = os.environ.get("SECTION_REVIEWERS")
+        os.environ["SECTION_REVIEWERS"] = json.dumps({"Audit Log Event Changes": ["a", "b"]})
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                cr.main(["x", "reviewers", str(tmp / "sections.json"), str(tmp / "timeline.json"), str(tmp / "reviews.json")])
+        finally:
+            if saved is None:
+                os.environ.pop("SECTION_REVIEWERS")
+            else:
+                os.environ["SECTION_REVIEWERS"] = saved
+        self.assertEqual(out.getvalue().strip(), "b")
+        self.assertIn("not asked again: a", err.getvalue())
 
 class LinkCheckTest(unittest.TestCase):
     PAGES = {

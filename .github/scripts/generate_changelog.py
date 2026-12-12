@@ -47,6 +47,14 @@ Expects these environment variables:
                       have), summary.md and, when the model was asked, model_output.md (its
                       raw answers). Nothing is written there if unset.
 
+Configuration, audit log, API and minimum-version changes are facts, so code places them,
+not the model (see changelog_facts.py): config-change-checker's lines are taken out of each
+release note and written under #### config.json (grouped by plan), ### Audit Log Event
+Changes and ### API Changes, after checking them against the release diff. Changes the code
+shows between RELEASE_BASE_REF and RELEASE_HEAD_REF that no note states (config.go fields and
+defaults, audit_events.go constants, minimum browser, OS and PostgreSQL versions) are added
+too, with the PR found in the release branch's history, and listed in the readiness report.
+
 The target changelog is an MDX file: it opens with YAML frontmatter, imports MDX
 components, and uses JSX elements such as <Note> and <Important>. Generated content
 must therefore be MDX-safe (see the "MDX safety" rule in SYSTEM_PROMPT).
@@ -55,6 +63,7 @@ must therefore be MDX-safe (see the "MDX safety" rule in SYSTEM_PROMPT).
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import unicodedata
@@ -66,6 +75,7 @@ from urllib3.util.retry import Retry
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import changelog_release  # noqa: E402
 import check_config_changes_ci as config_checker  # noqa: E402  (its router parser)
+import changelog_facts  # noqa: E402
 
 GITHUB_TOKEN = os.environ["GITHUB_TOKEN"]
 REPOS = [r.strip() for r in os.environ["REPOS"].split(",") if r.strip()]
@@ -114,14 +124,13 @@ Here are your instructions:
              - Added a new column ``DeleteAt`` to the ``ChannelMembers`` table.
 
           (Write the real version number in place of VERSION. The summary bullet uses one space; each change uses three.)
-        - `#### config.json` — new or changed configuration settings. Use this exact block format for each plan grouping (no blank line between the `#### config.json` heading and the description paragraph, and no blank line between the description paragraph and the first bullet):
+        - `#### config.json` — configuration settings. Added and removed settings, and changed defaults, are listed here automatically from the code, so do not write bullets for them. Only a note that describes a new option or value of an existing setting goes here, nested under the plan label the setting needs, in this exact shape (no blank line between the heading and the description paragraph, or between the paragraph and the first bullet):
           New setting options were added to ``config.json``. Below is a list of the additions and their default values on install. The settings can be modified in ``config.json``, or the System Console when available.
-           - **Changes to Enterprise Advanced plan:**
-             - Under ``ExperimentalSettings`` in ``config.json``, added ``EnableWatermark`` configuration setting to add watermarking toggle in the server.
-           - Removed ``LdapSettings.LoginButtonColor`` configuration setting from the database.
+           - **Changes to All plans:**
+             - Under ``ServiceSettings`` in ``config.json``, added a ``brotli`` option to the ``WebserverMode`` configuration setting.
 
-          Adapt the plan name (e.g. "Changes to All plans:", "Changes to Enterprise plans:", "Changes to Enterprise Advanced plan:") and nest each setting change beneath the appropriate plan bullet. Plan bullets use one space; the settings beneath them use three. Removed settings are listed as top-level one-space bullets, not under a plan grouping.
-        - `#### Compatibility` — minimum version requirement changes for browsers, OS, or clients. Example: "Updated minimum Edge and Chrome versions to 146+."
+          The plan labels are exactly "**Changes to Enterprise Advanced plan:**", "**Changes to Enterprise and Enterprise Advanced plans:**", "**Changes to Professional, Enterprise, and Enterprise Advanced plans:**" and "**Changes to All plans:**", in that order (most restricted first). Plan bullets use one space; the settings beneath them use three.
+        - `#### Important Upgrade Notes` — what administrators must know or do when upgrading: minimum version requirement changes for browsers, OS, databases or clients (e.g. "Updated the minimum supported Chrome and Edge versions to 156+."), changed defaults, and anything that is now rejected, required or checked.
     - `### Improvements` — for new features and enhancements only. Do NOT place items beginning with "Fixed..." here — those belong in Bug Fixes. The line immediately after the `### Improvements` heading — with NO blank line between them — must be `See BLOG_POST_LINK on the highlights in our latest release.` (use the exact placeholder `BLOG_POST_LINK`; it is replaced automatically with a Markdown link). Then a blank line, then the first `####` subsection heading. It must look exactly like this:
 
       ### Improvements
@@ -134,12 +143,12 @@ Here are your instructions:
         - `#### User Interface` — user interface and UX changes and new visual features. Pre-packaged plugin version updates go at the TOP of this subsection, before other items. Always write "user interface" in full — never abbreviate as "UI".
         - `#### Plugins/Integrations` — plugin and integration improvements (use as a separate subsection when there are enough items to warrant it)
         - `#### Administration` — System Console features, logging, support packet changes
-        - `#### mmctl` — mmctl command additions or changes (use as a separate subsection when there are enough items to warrant it)
+        - `#### mmctl` — mmctl command additions or changes. Every note that is mainly about an mmctl command or flag goes here, never under Administration.
         - `#### Performance` — performance improvements
     - `### Bug Fixes` — corrections to defects. All items starting with "Fixed an issue..." go here, even if the raw note appeared in an Improvements context.
-    - `### API Changes` — API additions, changes, or deprecations
+    - `### API Changes` — API additions, changes, or deprecations. Added and removed endpoints are listed here automatically, so write a bullet only for other API changes (a new parameter, a changed response).
     - `### WebSocket Event Changes` — new or changed WebSocket events, if applicable
-    - `### Audit Log Event Changes` — new or changed audit log events
+    - `### Audit Log Event Changes` — listed automatically from the code; do not write bullets for it.
     - `### Go Version` — Always include this section. The Go version content will be injected automatically — output only this heading with no content beneath it.
     - `### Open Source Components` — open source component additions or removals. Format each item as: "Added ``<package>`` to <repo_url>." or "Removed ``<package>`` from <repo_url>." Example: "Added ``x/text`` to https://github.com/mattermost/mattermost/." Only include if there are relevant notes.
     - `### Security` — security-related fixes not already covered under Bug Fixes
@@ -164,6 +173,8 @@ Here are your instructions:
     - Feature flags (e.g., ``MM_FEATUREFLAGS_CJKSEARCH``)
     - Package names in Open Source Components (e.g., ``x/text``)
 
+    Never put double backticks around plain words or feature names (write "Site Health", not ``Site Health``); they are for identifiers only.
+
 5.  **Markdown formatting — indentation is exact:**
     - Top-level bullets are indented with exactly ONE space: ` - item`
     - Nested bullets are indented with exactly THREE spaces: `   - nested item`
@@ -175,7 +186,7 @@ Here are your instructions:
 6.  **MDX safety:** The changelog is an `.mdx` file, so raw `{`, `}`, and `<` characters are parsed as JSX and will break the docs build. Therefore:
     - Never output a bare `{` or `}` in prose. If a release note needs braces, wrap the text in double backticks (e.g. ``{"key": "value"}``) so it becomes inline code.
     - Never output a bare `<` followed by a letter (e.g. `<Note>`, `<div>`, `<T>`). Wrap such text in double backticks, or rewrite it (e.g. "less than 5" instead of "<5").
-    - Do not emit JSX/HTML components yourself. Components like `<Note>` and `<Important>` already exist in the file and are added manually — never generate, duplicate, or close them.
+    - Do not emit JSX/HTML components yourself. Components like `<Note>` and `<Important>` are added automatically — never generate, duplicate, or close them.
     - Use standard Markdown links (`[text](url)`) and plain Markdown bullets only.
 
 7.  **License requirements:** When a feature requires a specific Mattermost license, note it inline at the end of the bullet point (e.g., "Requires Enterprise Advanced license" or "Requires Enterprise license").
@@ -192,11 +203,13 @@ Here are your instructions:
 
 13.  **Notes read from the release diff:** Some notes were not written by a developer but read from the code or the performance team's report: pre-packaged plugin version changes, added or removed WebSocket events, database schema migrations (given as SQL), and the benchmarking result. Place each in its section: plugin versions at the top of `#### User Interface` (keep the plugin bullet text and link exactly as given), WebSocket events under `### WebSocket Event Changes`, migrations under `#### Database Schema Changes`, and the benchmarking result as the first bullet of `#### Performance` under `### Improvements`, kept exactly as given. When a developer's note already describes the same change, write one bullet that combines them and carries both IDs, rather than two bullets saying the same thing. A developer's note about a schema change listed under `#### Database Schema Changes` (its PR added that migration, or the note names it) goes into that migration's bullet, carrying both IDs: never write a second bullet for it in another section. Never write a migration number (such as ``000238``) or migration file name anywhere outside `#### Database Schema Changes`.
 
-14.  **Documentation links:** A note may end with a `Docs page:` line, found by following its PR to the documentation that PR changed. Link that note's bullet to that URL, exactly as given, wherever the bullet goes (under `### Improvements`, `#### config.json`, `#### Compatibility` or any other section), by linking the feature's name the way existing entries do: ` - Added [channel attributes](https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes) on Enterprise Advanced.` Link each page once. Never add a docs.mattermost.com link that was not given in a note.
+14.  **Documentation links:** A note may end with a `Docs page:` line, found by following its PR to the documentation that PR changed. Link that note's bullet to that URL, exactly as given, wherever the bullet goes (under `### Improvements`, `#### config.json`, `#### Important Upgrade Notes` or any other section), by linking the feature's name the way existing entries do: ` - Added [channel attributes](https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes) on Enterprise Advanced.` Link each page once. Never add a docs.mattermost.com link that was not given in a note.
 
 15.  **Verbs:** Start a bullet with "Added" only when the note is about something new being added. A note that is already a sentence with its own verb (such as "``GET /api/v4/posts/{post_id}/thread`` with ``updatesOnly=true`` now includes deleted replies") is kept as that sentence, or rewritten with a fitting verb ("Updated ... so that ..."); never put "Added" in front of it.
 
-16.  **Dependency changes that change behaviour:** A note that replaces or upgrades a library and also says what now behaves differently for administrators or users (what is now rejected, required or checked) goes under `#### Compatibility` in `### Upgrade Impact`, not under `### Open Source Components` or `### Improvements`. When another note under `#### Compatibility` describes the same change, write one bullet that combines them and carries both IDs."""
+16.  **Dependency changes that change behaviour:** A note that replaces or upgrades a library and also says what now behaves differently for administrators or users (what is now rejected, required or checked) goes under `#### Important Upgrade Notes` in `### Upgrade Impact`, not under `### Open Source Components` or `### Improvements`. When another note under `#### Important Upgrade Notes` describes the same change, write one bullet that combines them and carries both IDs.
+
+17.  **Terse notes and server-only changes:** A note that only says something was updated, with no detail (such as "Updated request URL length handling."), is worded that way on purpose: keep its wording. It is never an `### Upgrade Impact` item. Put it under the `### Improvements` subsection for the area it names when one clearly fits (`#### Administration` for the System Console, logging, imports or group sync), otherwise under `### Bug Fixes`. A note marked "This PR changes no web app code." never goes under `#### User Interface`."""
 
 
 def get_milestone_number(repo: str, title: str) -> int | None:
@@ -304,8 +317,8 @@ DETAIL_WORKERS = 8
 
 
 def get_pr_details(repo: str, number: int) -> dict:
-    """A PR's branch name and, for DOCS_REPO, the docs files it changed with their patches and
-    the schema migrations it added."""
+    """A PR's branch name and, for DOCS_REPO, the docs files it changed with their patches, the
+    schema migrations it added and whether it changed the web app."""
     resp = SESSION.get(f"https://api.github.com/repos/{repo}/pulls/{number}", timeout=API_TIMEOUT)
     resp.raise_for_status()
     details = {"head_ref": resp.json().get("head", {}).get("ref", ""), "files": []}
@@ -326,6 +339,7 @@ def get_pr_details(repo: str, number: int) -> dict:
             if f["filename"].startswith(changelog_release.MIGRATIONS_DIR + "/") and f["filename"].endswith(".up.sql")
             and f.get("status") == "added"
         ]
+        details["webapp"] = details.get("webapp", False) or any(f["filename"].startswith("webapp/") for f in batch)
         if len(batch) < 100:
             break
         page += 1
@@ -659,6 +673,9 @@ def polish_with_ai(notes: list[dict]) -> tuple[str, bool]:
     print("✨ Sending notes to Claude for categorization and proofreading...")
     user_message = f"Here are the raw release notes to process:\n\n{_notes_text(notes)}"
     return _ask_claude(anthropic, api_key, user_message), True
+
+
+NO_WEBAPP_CONTEXT = "This PR changes no web app code."
 
 
 def _notes_text(notes: list[dict]) -> str:
@@ -1215,14 +1232,34 @@ def migration_restated(text: str, migrations: list[str]) -> str | None:
     return None
 
 
-def split_restated_notes(notes: list[dict], derived: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Split ``notes`` into those to write and those that only restate a migration already listed."""
+_GO_FILLER = {"go", "golang", "runtime", "toolchain", "version", "the", "to", "from", "v", "bump", "bumped", "bumps",
+              "update", "updated", "updates", "upgrade", "upgraded", "upgrades"}
+
+
+def go_restated(text: str) -> bool:
+    """Whether a developer's note only says the Go version changed ("Updated the Go runtime from
+    1.27.3 to 1.27.4."). The Go Version section states the version the release branch builds with."""
+    versions = r"\bv?\d+\.\d+(?:\.\d+)?\b"
+    if not re.search(versions, text):
+        return False
+    words = re.findall(r"[a-z]+", re.sub(versions, " ", text.lower()))
+    return bool({"go", "golang"} & set(words)) and all(word in _GO_FILLER for word in words)
+
+
+def split_restated_notes(notes: list[dict], derived: list[dict], go_known: bool = False) -> tuple[list[dict], list[dict]]:
+    """Split ``notes`` into those to write and those that only restate a migration already listed,
+    or the Go version when ``go_known``: read from the input or the release branch, not the previous entry."""
     migrations = [note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")]
     kept, restated = [], []
     for note in notes:
-        name = None if note.get("derived") or note["source"].startswith(_DIFF_DERIVED) else migration_restated(note["text"], migrations)
+        if note.get("derived") or note["source"].startswith(_DIFF_DERIVED):
+            kept.append(note)
+            continue
+        name = migration_restated(note["text"], migrations)
         if name:
             restated.append({**note, "migration": name})
+        elif go_known and go_restated(note["text"]):
+            restated.append({**note, "go": True})
         else:
             kept.append(note)
     return kept, restated
@@ -1309,9 +1346,41 @@ H3_ORDER = [
     "Open Source Components", "Security",
 ]
 H4_ORDER = {
-    "Upgrade Impact": ["Database Schema Changes", "config.json", "Compatibility"],
+    "Upgrade Impact": ["Database Schema Changes", "config.json", "Important Upgrade Notes"],
     "Improvements": ["User Interface", "Plugins/Integrations", "Administration", "mmctl", "Performance"],
 }
+# Earlier names of a subsection, so an entry written before the rename still gets its bullets.
+SUBSECTION_ALIASES = {"Important Upgrade Notes": ("Compatibility",)}
+
+# "**Changes to Enterprise and Enterprise Advanced plans:**": the plan a label names, which is the
+# first (least restricted) plan it lists. Older labels ("Changes to Enterprise Plans:") read the same.
+_PLAN_LABEL_RE = re.compile(r"^\s*[-*+]\s+\*\*Changes to (.+?) [Pp]lans?:?\*\*:?\s*$")
+
+
+def _plan_of(line: str) -> str | None:
+    """The plan a config.json plan-label bullet names, normalized ("All", "Enterprise Advanced"), or None."""
+    match = _PLAN_LABEL_RE.match(line)
+    if not match:
+        return None
+    name = match.group(1).strip().lower()
+    for prefix, plan in (("all", "All"), ("professional", "Professional"),
+                         ("enterprise advanced", "Enterprise Advanced"), ("enterprise", "Enterprise")):
+        if name.startswith(prefix):
+            return plan
+    return match.group(1).strip()
+
+
+def _config_rank(line: str) -> int:
+    """Where a top-level config.json bullet goes: plan labels in plan order, then everything else."""
+    plan = _plan_of(line)
+    if plan in changelog_facts.PLANS:
+        return changelog_facts.PLANS.index(plan)
+    return len(changelog_facts.PLANS)
+
+
+# Bullets the prompt puts first in their subsection; a later run keeps them there.
+# User Interface's plugin bullets are placed by is_plugin_change and _plugin_insert_at.
+_LEADING_BULLETS = {"Performance": re.compile(r"^\s*- Benchmarking test results")}
 
 
 def parse_fragment(fragment: str) -> list[dict]:
@@ -1492,7 +1561,9 @@ def _merge_bullets(lines: list[str], start: int, end: int, new_lines: list[str],
         head, children = block[0], block[1:]
         target = None
         for index in range(start, end + inserted):
-            if _is_top_level(lines[index], top_indent) and lines[index].strip() == head.strip():
+            if not _is_top_level(lines[index], top_indent):
+                continue
+            if lines[index].strip() == head.strip() or (_plan_of(head) and _plan_of(lines[index]) == _plan_of(head)):
                 target = index
                 break
         if target is None and title == "Database Schema Changes" and children:
@@ -1522,9 +1593,161 @@ def _merge_bullets(lines: list[str], start: int, end: int, new_lines: list[str],
         else:
             block = _align_to_indent(block, top_indent)
             at = _last_content_line(lines, start, end + inserted) + 1
+            heads = [i for i in range(start + 1, end + inserted) if _is_top_level(lines[i], top_indent)]
+            if title == "config.json":
+                # Plan labels in plan order, removed settings after them.
+                later = [i for i in heads if _config_rank(lines[i]) > _config_rank(head)]
+                at = later[0] if later else at
+            elif title == UI_SUBSECTION[1] and is_plugin_change(head):
+                # Plugin bullets lead User Interface: after those already at its top, else first. Plugin
+                # bullets an earlier run left lower down don't pull a new one down with them.
+                at = _plugin_insert_at(lines, start + 1, end + inserted)
+            elif title in _LEADING_BULLETS and _LEADING_BULLETS[title].match(head):
+                leading = [i for i in heads if _LEADING_BULLETS[title].match(lines[i])]
+                at = (leading[-1] + 1 if leading else heads[0]) if heads else at
+                while leading and at < end + inserted and lines[at].strip() and not _is_top_level(lines[at], top_indent):
+                    at += 1
             lines[at:at] = block
             inserted += len(block)
     return inserted
+
+
+# ── Pre-packaged plugin bullets: always at the top of User Interface ────────────────
+
+UI_SUBSECTION = ("Improvements", "User Interface")
+
+
+def _ui_region(lines: list[str], start: int = 0, end: int | None = None) -> tuple[int, int] | None:
+    """(first line after ``#### User Interface`` under ``### Improvements``, end of its list) in
+    ``lines[start:end]``, or None."""
+    end = len(lines) if end is None else end
+    section = None
+    for index in range(start, end):
+        heading = re.match(r"^(#{2,4}) +(.*?)\s*$", lines[index])
+        if not heading:
+            continue
+        if len(heading.group(1)) <= 3:
+            section = heading.group(2) if len(heading.group(1)) == 3 else None
+        elif (section, heading.group(2)) == UI_SUBSECTION:
+            stop = next((i for i in range(index + 1, end) if re.match(r"^#{2,4} ", lines[i])), end)
+            return index + 1, _before_jsx_block(lines, index, stop)
+    return None
+
+
+def _bullet_blocks_in(lines: list[str], start: int, end: int) -> list[tuple[int, int]]:
+    """(first line, end) of each top-level bullet in ``lines[start:end]``, nested lines included;
+    trailing blank lines are not part of a block."""
+    top = _minimum_bullet_indent(lines, start, end)
+    heads = [i for i in range(start, end) if _is_top_level(lines[i], top)]
+    blocks = []
+    for n, head in enumerate(heads):
+        stop = heads[n + 1] if n + 1 < len(heads) else end
+        while stop > head + 1 and not lines[stop - 1].strip():
+            stop -= 1
+        blocks.append((head, stop))
+    return blocks
+
+
+def _plugins_first(lines: list[str], start: int, end: int, is_plugin) -> int:
+    """Put the plugin bullets of ``lines[start:end]`` before the others, each group in its order.
+    ``is_plugin(block lines)`` decides. Returns how many plugin bullets moved."""
+    blocks = _bullet_blocks_in(lines, start, end)
+    if not blocks:
+        return 0
+    kinds = [bool(is_plugin(lines[a:b])) for a, b in blocks]
+    first_other = next((n for n, plugin in enumerate(kinds) if not plugin), len(kinds))
+    moved = sum(1 for n, plugin in enumerate(kinds) if plugin and n > first_other)
+    if not moved:
+        return 0
+    region_start, region_end = blocks[0][0], blocks[-1][1]
+    ordered = [lines[a:b] for (a, b), plugin in zip(blocks, kinds) if plugin] + \
+              [lines[a:b] for (a, b), plugin in zip(blocks, kinds) if not plugin]
+    lines[region_start:region_end] = [line for block in ordered for line in block]
+    return moved
+
+
+def canonical_plugin_bullets(text: str, notes: list[dict]) -> str:
+    """Generated text (with its source markers) where every bullet whose sources are all plugin notes
+    reads as those notes do (changelog_release.plugin_notes), one bullet per note. The text is then
+    enough to tell a plugin bullet once the markers are stripped, so update mode's merge
+    (``_plugin_insert_at``) and ``lift_plugin_bullets`` place it at the top like the first run."""
+    plugin = {note["id"]: note for note in notes if note.get("id") and is_plugin_change(sources=[note["source"]])}
+    if not plugin:
+        return text
+    lines, out = text.split("\n"), []
+    for index, line in enumerate(lines):
+        bullet = _BULLET_RE.match(line)
+        ids = [part.strip() for match in _SOURCE_MARKER_RE.finditer(line) for part in match.group(1).split(",")]
+        nested = index + 1 < len(lines) and (_bullet_indent(lines[index + 1]) or 0) > (_bullet_indent(line) or 0)
+        if (bullet and ids and not nested and all(note_id in plugin for note_id in ids)
+                and not _PLUGIN_BULLET_RE.match(_SOURCE_MARKER_RE.sub("", line))):
+            indent = line[:len(line) - len(line.lstrip())]
+            out += [f"{indent}- {plugin[note_id]['text']} [[{note_id}]]" for note_id in dict.fromkeys(ids)]
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+def plugins_first(text: str, sources_by_id: dict | None = None) -> str:
+    """Generated text (with its source markers) with the plugin bullets at the top of User Interface,
+    in the model's order, the other bullets after them in theirs. The prompt asks for this; this
+    makes sure of it."""
+    sources_by_id = sources_by_id or {}
+    lines = text.split("\n")
+    region = _ui_region(lines)
+    if region is None:
+        return text
+
+    def is_plugin(block):
+        ids = [part.strip() for line in block for match in _SOURCE_MARKER_RE.finditer(line)
+               for part in match.group(1).split(",")]
+        return is_plugin_change(block[0], [sources_by_id.get(note_id, "") for note_id in ids])
+    _plugins_first(lines, region[0], region[1], is_plugin)
+    return "\n".join(lines)
+
+
+def lift_plugin_bullets(content: str, version_short: str) -> tuple[str, int]:
+    """Move the entry's plugin bullets to the top of User Interface (an earlier run put them at the
+    bottom): (content, how many moved). Only for an entry no person has edited since the bot's last
+    commit (``edited_by_a_person``): a reviewer's order is never changed."""
+    lines = content.split("\n")
+    start = _entry_start(lines, version_short)
+    if start is None:
+        return content, 0
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## Release ")), len(lines))
+    region = _ui_region(lines, start, end)
+    if region is None:
+        return content, 0
+    moved = _plugins_first(lines, region[0], region[1], lambda block: is_plugin_change(block[0]))
+    return "\n".join(lines), moved
+
+
+def edited_by_a_person(path: str, bot_email: str, log=None) -> bool:
+    """Whether someone other than the bot made the latest commit to ``path`` on the checked-out
+    changelog PR branch. Unknown (no bot email, no history) counts as edited, so nothing moves."""
+    if not bot_email:
+        return True
+    if log is None:
+        result = subprocess.run(["git", "log", "-1", "--format=%ae", "--", path], capture_output=True, text=True)
+        email = result.stdout.strip() if result.returncode == 0 else ""
+    else:
+        email = log(path)
+    return not email or email.lower() != bot_email.strip().lower()
+
+
+def _plugin_insert_at(lines: list[str], start: int, end: int) -> int:
+    """Where a new plugin bullet goes in the User Interface list ``lines[start:end]``: after the last
+    plugin bullet of those at its top, else before its first bullet."""
+    blocks = _bullet_blocks_in(lines, start, end)
+    if not blocks:
+        # An empty list: right after the heading, never past the next heading at ``end``.
+        return start
+    at = blocks[0][0]
+    for a, b in blocks:
+        if not is_plugin_change(lines[a]):
+            break
+        at = b
+    return at
 
 
 def _insert_heading_block(lines, start, end, level, title, order, block_lines) -> None:
@@ -1558,6 +1781,13 @@ def _entry_start(lines: list[str], version_short: str) -> int | None:
     """The index of the ``## Release vX.Y`` heading line, or None."""
     heading_re = re.compile(r"^## Release " + re.escape(version_short) + r"\b(?!\.)")
     return next((i for i, line in enumerate(lines) if heading_re.match(line)), None)
+
+
+def _entry_text(content: str | None, version_short: str) -> str:
+    """The ``version_short`` entry of ``content``, or "" when there is none."""
+    lines = (content or "").split("\n")
+    start = _entry_start(lines, version_short)
+    return "" if start is None else "\n".join(lines[start:_region_end(lines, start, r"^## ")])
 
 
 def _section_of(lines: list[str], start: int, index: int) -> tuple[str | None, str | None]:
@@ -1603,6 +1833,19 @@ def replace_entry_go_version(content: str, version_short: str, go_version: str) 
 
 
 _DIFF_DERIVED = ("plugin:", "websocket:", "migration:")
+PLUGIN_SOURCE = "plugin:"
+# The bullets changelog_release.plugin_notes writes: "Pre-packaged Calls plugin version [v1.12.7](...)."
+# and "Removed the pre-packaged ServiceNow plugin; ...". canonical_plugin_bullets keeps every
+# plugin-sourced bullet in these words, so the text alone identifies it once the markers are gone.
+_PLUGIN_BULLET_RE = re.compile(r"^\s*(?:[-*+]\s+)?(?:Pre-packaged\s.+?\splugin version\b|Removed the pre-packaged\s.+?\splugin\b)",
+                               re.IGNORECASE)
+
+
+def is_plugin_change(text: str = "", sources=()) -> bool:
+    """Whether a bullet (or a note's source) is a pre-packaged plugin change: its source is a
+    ``plugin:`` source in sections.json and the PR body, or its text is the plugin bullet
+    changelog_release.plugin_notes writes. The one test for plugin changes, used everywhere."""
+    return any(str(source).startswith(PLUGIN_SOURCE) for source in sources) or bool(_PLUGIN_BULLET_RE.match(text or ""))
 
 
 def reconcile_derived(content: str, version_short: str, included: set, derived: list[dict]) -> tuple[str, set, set, list[dict]]:
@@ -1625,15 +1868,15 @@ def reconcile_derived(content: str, version_short: str, included: set, derived: 
     current = {note["source"] for note in derived}
     plugins = {}
     for source in current:
-        if source.startswith("plugin:"):
-            package, _, version = source[len("plugin:"):].rpartition("@")
+        if is_plugin_change(sources=[source]):
+            package, _, version = source[len(PLUGIN_SOURCE):].rpartition("@")
             plugins[package] = version
 
     included = set(included)
     withheld, results = set(), []
     for source in sorted(s for s in included if s.startswith(_DIFF_DERIVED) and s not in current):
         result = {"source": source, "status": "needs_review", "replaced_by": None, "section": None, "subsection": None}
-        package, _, old = source[len("plugin:"):].rpartition("@") if source.startswith("plugin:") else ("", "", "")
+        package, _, old = source[len(PLUGIN_SOURCE):].rpartition("@") if is_plugin_change(sources=[source]) else ("", "", "")
         new = plugins.get(package) if package else None
         if new is None:
             result["detail"] = "no longer in the release diff; the bullet may describe a change that was reverted"
@@ -1695,8 +1938,10 @@ def merge_into_entry(content: str, version_short: str, fragment: str) -> str:
 
         for sub in section["subsections"]:
             h3_end = _region_end(lines, h3_line, r"^#{2,3} ")
+            names = (sub["title"], *SUBSECTION_ALIASES.get(sub["title"], ()))
             h4_line = next(
-                (i for i in range(h3_line, h3_end) if re.match(r"^#### +" + re.escape(sub["title"]) + r"\s*$", lines[i])),
+                (i for i in range(h3_line, h3_end)
+                 if re.match(r"^#### +(?:" + "|".join(map(re.escape, names)) + r")\s*$", lines[i])),
                 None,
             )
             if h4_line is None:
@@ -1826,7 +2071,7 @@ def gap_status(derived: list[dict], refs_read: bool, go_version: str, go_source:
     events = of("websocket:")
     added = sum(source.endswith("@added") for source in events)
     migrations = of("migration:")
-    plugins = of("plugin:")
+    plugins = [note["source"] for note in derived if is_plugin_change(sources=[note["source"]])]
     gaps = [
         diffed("WebSocket events", events, f"{added} added, {len(events) - added} removed"),
         diffed("Database schema changes", migrations,
@@ -1910,6 +2155,16 @@ def render_status(readiness: dict) -> list[str]:
         lines.append("- ✅ None missing.")
     lines += [f"- {notes['intentional']} PR(s) intentionally have no note.", ""]
 
+    plugin_bullets = readiness.get("plugin_bullets") or {}
+    if plugin_bullets.get("moved"):
+        lines += ["### Pre-packaged plugin bullets", "",
+                  f"- 🔁 Moved {plugin_bullets['moved']} plugin bullet(s) from lower in User Interface to its top, where "
+                  "plugin changes go. No one had edited the changelog since the bot's last commit.", ""]
+    elif plugin_bullets.get("left"):
+        lines += ["### Pre-packaged plugin bullets", "",
+                  _status_item("needs_review", "User Interface", f"{plugin_bullets['left']} plugin bullet(s) are below other "
+                               "bullets. A person has edited the changelog since the bot's last commit, so they were left "
+                               "where they are; move them to the top by hand"), ""]
     lines += ["### Sections no developer note fills", ""]
     for gap in readiness["gaps"]:
         blocks = " (blocks publish)" if gap.get("blocks_publish") else ""
@@ -1980,11 +2235,40 @@ def render_status(readiness: dict) -> list[str]:
             lines.append(f"- {pr(note['source'])}{kept}: \"{note['excerpt'].replace('`', chr(39))}\"")
         lines.append("")
 
+    facts = readiness.get("facts", [])
+    if facts:
+        kinds = {"config": "setting", "config_default": "default", "audit": "audit event", "api": "API endpoint",
+                 "min_version": "minimum version"}
+        from_code = [row for row in facts if row["basis"] == "code"]
+        unplaced = [row for row in facts if not row["placed"]]
+        lines += [f"### Config, audit, API and minimum-version changes: {len(facts)}", "",
+                  "Every change config-change-checker wrote into a release note, and every one read from the code "
+                  "between the previous release and this branch, with where it was placed."
+                  + (f" {len(from_code)} were found in code, not in a release note." if from_code else ""), ""]
+        for row in facts:
+            who = pr(row["pr"]) if row.get("pr") else "PR not found"
+            where = f"placed under {row['placed']}" if row["placed"] else row["detail"] or "not placed"
+            plan = f", {row['plan']} plan ({row['plan_basis']})" if row.get("plan") else ""
+            basis = "found in code, not in a release note" if row["basis"] == "code" else row["basis"]
+            icon = "✅" if row["placed"] else "⚠️"
+            verb = {"Raised": "raised", "Lowered": "lowered", "Changed": "changed"}.get(row.get("verb"), (row.get("verb") or "").lower())
+            lines.append(f"- {icon} {verb} {kinds[row['kind']]} `{row['ident']}` from {who}: {where}{plan}. Basis: {basis}.")
+        if unplaced:
+            lines += ["", f"{len(unplaced)} not placed; check each against the release before adding it by hand."]
+        lines.append("")
+
     restated = readiness.get("restated", [])
     if restated:
         lines += [f"### Notes that only restate a migration: {len(restated)}", "",
                   "No bullet was written for these, since the migration is listed under Database Schema Changes.", ""]
         lines += [f"- {pr(note['source'])}: migration `{note['migration']}`" for note in restated]
+        lines.append("")
+
+    restated_go = readiness.get("restated_go", [])
+    if restated_go:
+        lines += [f"### Notes that only restate the Go version: {len(restated_go)}", "",
+                  "No bullet was written for these, since the Go Version section states the version.", ""]
+        lines += [f"- {pr(source)}" for source in restated_go]
         lines.append("")
 
     blocking = [check for check in readiness["preflight"] if check["status"] == "fail" and check["blocking"]]
@@ -2113,13 +2397,21 @@ def render_model_output(sources_by_id: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_fragment(notes: list[dict], sources_by_id: dict) -> tuple[str, list[dict], set, bool]:
+def render_fragment(notes: list[dict], sources_by_id: dict, facts_text: str = "") -> tuple[str, list[dict], set, bool]:
     """Polish ``notes`` into MDX-safe changelog text and attribute each bullet to its PRs.
+
+    ``facts_text`` holds the config, audit, API and minimum-version bullets, already written
+    by code (``changelog_facts.render_facts``); it is merged into the model's text, never sent
+    to the model.
 
     Returns the text (``BLOG_POST_LINK`` still a placeholder, Go Version heading still
     empty), the bullet items, the note IDs the bullets referenced, and whether the text
     was AI-polished.
     """
+    if not notes:
+        merged = merge_into_entry(f"{_RETRY_WRAPPER}\n\n", "v0.0", facts_text)
+        text, items, referenced = extract_source_markers(normalize_formatting(merged.split("\n", 2)[2]), sources_by_id)
+        return text, items, referenced, False
     raw_polished, ai_polished = polish_with_ai(notes)
     if ai_polished:
         MODEL_ANSWERS.append({"kind": "first answer", "ids": [note["id"] for note in notes], "text": raw_polished})
@@ -2133,6 +2425,9 @@ def render_fragment(notes: list[dict], sources_by_id: dict) -> tuple[str, list[d
             url_sources.setdefault(note["docs_url"], set()).add(note["source"])
     polished = drop_repeated_notes(drop_misplaced_doc_links(polished, url_sources, sources_by_id))
     polished = tidy_generated(polished, notes)
+    if facts_text:
+        merged = merge_into_entry(f"{_RETRY_WRAPPER}\n\n{polished}", "v0.0", facts_text)
+        polished = normalize_formatting(merged.split("\n", 2)[2])
     polished, items, referenced = extract_source_markers(polished, sources_by_id)
 
     items, referenced = _drop_go_version(items, referenced)
@@ -2312,7 +2607,100 @@ def tidy_generated(text: str, notes: list[dict], already: str = "") -> str:
     """The deterministic fixes applied to the model's text while it still carries its markers."""
     docs = {note["id"]: (note["docs_url"], note.get("docs_title")) for note in notes if note.get("docs_url")}
     text = fill_version(text, changelog_release.short_version(VERSION))
+    text = unwrap_plain_words(move_mmctl_bullets(text))
+    text = canonical_plugin_bullets(text, notes)
+    text = plugins_first(text, {note["id"]: note["source"] for note in notes if note.get("id")})
     return link_docs_pages(drop_added_before_verb(strip_migration_numbers(text)), docs, already)
+
+
+# A bullet is about mmctl when mmctl is named this early in it.
+MMCTL_LEAD_WORDS = 8
+
+
+def move_mmctl_bullets(text: str) -> str:
+    """Move an Improvements bullet that is mainly about an mmctl command into ``#### mmctl``.
+
+    "Mainly about" is mmctl named within its first MMCTL_LEAD_WORDS words, as in "Added
+    ``mmctl plugin keys`` commands" or "Added the ``--plugin`` flag to ``mmctl logs``". A
+    bullet that names mmctl only in passing ("Added a Re-run checks button ... and an
+    ``mmctl health run`` command") stays. Bullets with nested bullets are left alone.
+    """
+    lines = text.split("\n")
+    moving = []
+    for block in _bullet_blocks(lines):
+        if block["section"] != "Improvements" or block["subsection"] in (None, "mmctl"):
+            continue
+        if _bullet_indent(lines[block["start"]]) != 1:
+            continue
+        following = lines[block["end"]] if block["end"] < len(lines) else ""
+        if (_bullet_indent(following) or 0) > 1:
+            continue
+        words = re.findall(r"[\w-]+", _SOURCE_MARKER_RE.sub("", " ".join(lines[block["start"]:block["end"]])))
+        if "mmctl" in words[:MMCTL_LEAD_WORDS + 1]:
+            moving.append(block)
+    if not moving:
+        return text
+    moved = [line for block in moving for line in lines[block["start"]:block["end"]]]
+    dropped = {number for block in moving for number in range(block["start"], block["end"])}
+    kept = "\n".join(line for number, line in enumerate(lines) if number not in dropped)
+    merged = merge_into_entry(f"{_RETRY_WRAPPER}\n\n{kept}", "v0.0", "### Improvements\n#### mmctl\n" + "\n".join(moved))
+    return normalize_formatting(merged.split("\n", 2)[2])
+
+
+# ``Site Health``, ``System Console``: title-case words in code formatting. Commands,
+# settings and paths are never written that way, so these are plain words.
+_PLAIN_WORDS_CODE_RE = re.compile(r"``((?:[A-Z][a-z]+)(?: (?:[A-Z][a-z]+|and|of|to|the|for))*(?: [A-Z][a-z]+))``")
+
+
+def unwrap_plain_words(text: str) -> str:
+    """Take the double backticks off plain words, such as ``Site Health``; identifiers keep them."""
+    return _PLAIN_WORDS_CODE_RE.sub(r"\1", text)
+
+
+IMPORTANT_UPGRADE_BLOCK = """<Important>
+
+If you upgrade from a release earlier than {previous}, please read the other [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html). In case of an upgrade failure, please check the [Downgrade Guide](https://docs.mattermost.com/administration-guide/upgrade/downgrading-mattermost-server.html) and the [Recovery Guide](https://docs.mattermost.com/deployment-guide/backup-disaster-recovery.html) for rollback steps and interim mitigation strategy.
+
+</Important>"""
+
+
+def previous_release(version: str, base_ref: str = "") -> str:
+    """The release before ``version`` as ``vX.Y``: from the diff base when given, else one minor back."""
+    match = re.search(r"(\d+)\.(\d+)", base_ref or "")
+    if match:
+        return f"v{match.group(1)}.{match.group(2)}"
+    major, minor, _ = changelog_release.parse_version(version)
+    return f"v{major}.{minor - 1}" if minor else f"v{major - 1}"
+
+
+def add_important_block(text: str, previous: str) -> str:
+    """End ``### Upgrade Impact`` with the <Important> upgrade block, creating the section if needed."""
+    if "<Important>" in text:
+        return text
+    block = IMPORTANT_UPGRADE_BLOCK.format(previous=previous)
+    section = re.search(r"(?m)^### Upgrade Impact[ \t]*$", text)
+    if not section:
+        first = re.search(r"(?m)^### ", text)
+        at = first.start() if first else len(text)
+        before = text[:at].rstrip()
+        return (before + "\n\n" if before else "") + f"### Upgrade Impact\n\n{block}\n\n" + text[at:]
+    following = re.search(r"(?m)^#{2,3} ", text[section.end():])
+    at = section.end() + following.start() if following else len(text)
+    return text[:at].rstrip() + f"\n\n{block}\n\n" + text[at:].lstrip("\n")
+
+
+def collapse_entry_blank_lines(content: str, version_short: str) -> str:
+    """One blank line at most between lines of the ``version_short`` entry; the rest of the file is left as it is."""
+    lines = content.split("\n")
+    start = _entry_start(lines, version_short)
+    if start is None:
+        return content
+    end = _region_end(lines, start, r"^## ")
+    region = "\n".join(lines[start:end])
+    collapsed = re.sub(r"\n{3,}", "\n\n", region)
+    if end < len(lines):
+        collapsed = collapsed.rstrip("\n") + "\n"
+    return "\n".join(lines[:start] + collapsed.split("\n") + lines[end:])
 
 
 def _drop_go_version(items: list[dict], referenced: set) -> tuple[list[dict], set]:
@@ -2412,6 +2800,177 @@ def _place_missing(polished: str, items: list[dict], referenced: set, missing: l
     return merged.split("\n", 2)[2], items + retry_items, referenced | retry_referenced
 
 
+# ── Config, audit, API and minimum-version facts ────────────────────────────────────
+
+MAX_FACT_COMMITS = 60
+
+
+def branch_commits(path: str, branch: str, since: str | None, repo: str = DOCS_REPO) -> list[dict]:
+    """The commits on ``branch`` that touched ``path`` since ``since``, newest first, each with its
+    message and that file's patch. Read from GitHub, since the workflow's clone is shallow."""
+    params = {"sha": branch, "path": path, "per_page": MAX_FACT_COMMITS}
+    if since:
+        params["since"] = since
+    resp = SESSION.get(f"https://api.github.com/repos/{repo}/commits", params=params, timeout=API_TIMEOUT)
+    resp.raise_for_status()
+    commits = []
+    for commit in resp.json():
+        detail = SESSION.get(f"https://api.github.com/repos/{repo}/commits/{commit['sha']}", timeout=API_TIMEOUT)
+        detail.raise_for_status()
+        data = detail.json()
+        patch = next((f.get("patch") or "" for f in data.get("files") or [] if f["filename"] == path), "")
+        commits.append({"message": (data.get("commit") or {}).get("message") or "", "patch": patch})
+    return commits
+
+
+def fact_plan_lookup(ref: str, show=None):
+    """``plan(fact) -> (plan, basis)`` for config facts, read from the System Console admin definition at ``ref``."""
+    cache = {}
+    show = show or changelog_release.git_show
+
+    def grep(text):
+        result = changelog_release._git("grep", "-l", "-F", text, ref, "--", changelog_facts.ADMIN_CONSOLE_DIR)
+        return [line.split(":", 1)[1] for line in result.stdout.splitlines()
+                if ":" in line and not re.search(r"\.test\.[jt]sx?$", line)]
+
+    def plan(fact):
+        if "admin" not in cache:
+            cache["admin"] = show(ref, changelog_facts.ADMIN_DEFINITION_PATH) or ""
+            cache["groups"] = changelog_facts.config_groups(show(ref, changelog_facts.CONFIG_PATH) or "")
+        return changelog_facts.setting_plan(
+            fact["group"], fact["field"], cache["groups"], cache["admin"],
+            lambda key: changelog_facts.admin_components(key, grep, cache["admin"]))
+    return plan
+
+
+def _fact_row(fact: dict, detail: str = "") -> dict:
+    """A fact as the readiness report lists it."""
+    pr = fact.get("pr")
+    if not pr and "#" in fact["source"]:
+        pr = fact["source"]
+    elif pr and not isinstance(pr, str):
+        pr = f"{DOCS_REPO}#{pr}"
+    return {"kind": fact["kind"], "verb": fact.get("verb"), "ident": fact["ident"], "source": fact["source"], "pr": pr,
+            "basis": fact.get("basis", "release note"), "plan": fact.get("plan"),
+            "plan_basis": fact.get("plan_basis"), "placed": None, "detail": detail}
+
+
+def _fact_claim(fact: dict) -> tuple:
+    """What a fact says, for telling a note's checker line and the code's reading apart."""
+    values = tuple(changelog_facts._plain(fact.get(k) or "") for k in ("old", "new")) \
+        if fact["kind"] == "config_default" else ()
+    return (fact["kind"], fact["ident"], fact["verb"], *values)
+
+
+def prepare_facts(note_facts: list[dict], developer_text: str, base_ref: str, head_ref: str,
+                  entry_text: str | None = None, included: set | frozenset = frozenset(),
+                  show=None, commits_for=None, plan_of=None, endpoints=None) -> tuple[list[dict], list[dict]]:
+    """Decide which config, audit, API and minimum-version facts to place, and report on every one.
+
+    ``note_facts`` come from config-change-checker lines in release notes. One the release
+    diff contradicts (a setting the previous release already shipped) is not placed. Facts
+    read from the code that no note states, in its checker lines or its text
+    (``developer_text``), are added with the PR found in the branch's history.
+
+    In update mode ``entry_text`` is the existing entry: a fact it already states is not
+    placed again, and a fact of an already-included PR that it lacks is placed under the
+    fact's own key, so a reviewer who then deletes it isn't overruled on the next run.
+
+    Returns (facts to place, one report row per fact).
+    """
+    show = show or changelog_release.git_show
+    rows, place = [], []
+    valid = []
+    for fact in note_facts:
+        try:
+            reason = changelog_facts.contradicted(fact, base_ref, head_ref, show, endpoints)
+        except RuntimeError as err:
+            print(f"::warning title=Checker line not verified::{fact['ident']}: {err}")
+            reason = None
+        if reason:
+            fact["contradicted"] = reason
+            rows.append(_fact_row(fact, f"not placed: the release note says {fact['verb'].lower()}, but it is {reason}"))
+            print(f"::warning title=Checker line contradicted by the release diff::{fact['source']}: "
+                  f"{fact['ident']} is {reason}")
+        else:
+            valid.append(fact)
+    try:
+        code = changelog_facts.code_facts(base_ref, head_ref, show)
+    except RuntimeError as err:
+        print(f"::warning title=Code not read for config, audit and minimum-version changes::{err}")
+        code = []
+    # Only a checker line the diff confirmed stands in for the code's fact, and only when it says
+    # the same thing (added or removed, and for a default the same values): a rejected line must
+    # not hide the real change.
+    known = {_fact_claim(fact) for fact in valid}
+    missing = []
+    for fact in code:
+        if _fact_claim(fact) in known:
+            continue
+        if changelog_facts.mentioned(fact, developer_text):
+            rows.append({**_fact_row({**fact, "basis": "code"}), "placed": "stated in a release note's text"})
+            continue
+        missing.append(fact)
+    if missing and commits_for:
+        try:
+            changelog_facts.find_prs(missing, commits_for)
+        except (requests.RequestException, KeyError, ValueError) as err:
+            print(f"::warning title=PRs not found for code changes::{type(err).__name__}: {err}")
+
+    for fact in valid:
+        if entry_text is not None and fact["source"] not in included and changelog_facts.mentioned(fact, entry_text):
+            rows.append({**_fact_row(fact), "placed": "already in the entry"})
+            continue
+        if entry_text is not None and fact["source"] in included:
+            if changelog_facts.mentioned(fact, entry_text):
+                rows.append({**_fact_row(fact), "placed": "already in the entry"})
+                continue
+            key = changelog_facts.fact_key(fact)
+            if key in included:
+                rows.append({**_fact_row(fact), "placed": "recorded earlier; not in the entry now (removed by a reviewer?)"})
+                continue
+            fact = {**fact, "pr": fact["source"], "source": key, "basis": "release note, missing from the entry"}
+        place.append(fact)
+    for fact in missing:
+        fact["basis"] = "code"
+        earlier = sorted(key for key in included if fact["kind"] == "min_version"
+                         and key.startswith(f"min-version:{fact['ident']}@") and key != fact["source"])
+        if earlier:
+            # The entry already gives an earlier minimum for this product. A second bullet would give
+            # administrators two requirements, so a reviewer replaces the old one instead.
+            recorded = ", ".join(key.rsplit("@", 1)[1] for key in earlier)
+            rows.append(_fact_row(fact, f"not placed: the entry already gives {fact['ident']} {recorded}+, and the "
+                                        f"release branch now requires {fact['new']}+. Update that bullet, then replace "
+                                        f"`{earlier[0]}` with `{fact['source']}` in the changelog-sources comment"))
+            print(f"::warning title=Minimum version needs review::{fact['ident']}: the entry says {recorded}+, "
+                  f"the release branch now requires {fact['new']}+")
+            continue
+        if fact["source"] in included:
+            rows.append({**_fact_row(fact), "placed": "recorded earlier; not in the entry now (removed by a reviewer?)"
+                         if entry_text is not None and not changelog_facts.mentioned(fact, entry_text) else "already in the entry"})
+            continue
+        if entry_text is not None and changelog_facts.mentioned(fact, entry_text):
+            rows.append({**_fact_row(fact), "placed": "already in the entry"})
+            continue
+        place.append(fact)
+    if head_ref and any(fact["kind"] == "config" and fact["verb"] == "Added" and not fact.get("default") for fact in place):
+        try:
+            defaults = changelog_facts.config_defaults(show(head_ref, changelog_facts.CONFIG_PATH) or "")
+        except RuntimeError as err:
+            print(f"::warning title=Setting defaults not read::{err}")
+            defaults = {}
+        for fact in place:
+            if fact["kind"] == "config" and fact["verb"] == "Added" and not fact.get("default"):
+                fact["default"] = defaults.get((fact["group"], fact["field"]))
+    for fact in place:
+        if fact["kind"] in ("config", "config_default") and plan_of:
+            try:
+                fact["plan"], fact["plan_basis"] = plan_of(fact)
+            except RuntimeError as err:
+                fact["plan"], fact["plan_basis"] = "All", f"admin definition not read: {err}"
+    return place, rows
+
+
 def blog_post_link() -> str:
     """The Markdown link to the release's blog post, built from the version when no URL is given."""
     blog_url = os.environ.get("BLOG_POST_URL", "").strip()
@@ -2447,6 +3006,10 @@ def main():
     milestone_prs = {}
     private_repos = []
     named_docs = {}
+    # Config, audit and API lines config-change-checker wrote into release notes, placed by code,
+    # and the developers' own text, against which changes read from the code are checked.
+    note_facts = []
+    developer_text = []
     lookup_endpoint = endpoint_lookup(os.environ.get("RELEASE_BASE_REF", "").strip(),
                                       os.environ.get("RELEASE_HEAD_REF", "").strip())
 
@@ -2494,9 +3057,13 @@ def main():
                         print(f"::warning title=API endpoint path not resolved::{source}: {line}")
                         note_quality.append({"source": source, "title": pr["title"], "reason": UNRESOLVED_ENDPOINT,
                                              "excerpt": line})
+                    # Checker lines are facts: they are placed by code, and the model gets only the rest.
+                    note, facts, _ = changelog_facts.parse_checker_lines(note, source)
+                    note_facts += facts
+                    developer_text.append(note)
                     if not note:
                         continue
-                    all_notes.append({"source": source, "text": note, "merged_at": merged_at})
+                    all_notes.append({"source": source, "text": note, "merged_at": merged_at, "facts": facts})
                     issue = note_quality_issue(note)
                     if issue:
                         lines = [line.strip() for line in note.splitlines() if line.strip()]
@@ -2652,26 +3219,27 @@ def main():
         all_notes = [note for note in all_notes if note["source"] not in included | withheld]
         print(f"ℹ️  {len(included)} source(s) already in the changelog PR; {len(all_notes)} new note(s) to add")
 
-    all_notes, restated = split_restated_notes(all_notes, derived)
-    listed = {note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")}
+    # Config, audit, API and minimum-version changes: from the checker lines in the notes,
+    # checked against the release diff, plus those only the code shows.
+    fact_place, fact_rows = [], []
+    if not proposed_before:
+        cut = release_branch_cut(base_ref) if base_ref and head_ref else None
+        branch = head_ref.removeprefix("origin/")
+        fact_place, fact_rows = prepare_facts(
+            note_facts, "\n".join(developer_text), base_ref, head_ref,
+            entry_text=_entry_text(content, version_short) if mode == "update" else None,
+            included=included | withheld,
+            commits_for=(lambda path: branch_commits(path, branch, cut)) if base_ref and head_ref else None,
+            endpoints=endpoints_at,
+            plan_of=fact_plan_lookup(head_ref or docs_ref),
+        )
     for note in all_notes:
-        added = [name for name in pr_details.get(note["source"], {}).get("migrations", []) if name in listed]
-        if added:
-            note["context"] = (f"This PR added the migration{'s' if len(added) > 1 else ''} "
-                               f"{', '.join(f'``{name}``' for name in added)}, listed under Database Schema Changes.")
-    for note in restated:
-        print(f"ℹ️  {note['source']} only restates migration {note['migration']}, which is listed under Database Schema Changes; no bullet written")
+        listed = [fact for fact in note.get("facts", []) if not fact.get("contradicted")]
+        if listed:
+            automatic = "; ".join(changelog_facts.bullet(fact).rstrip(".") for fact in listed if fact["kind"] != "min_version")
+            note["context"] = ((note.get("context") or "") + "\n" if note.get("context") else "") + (
+                f"Listed automatically in their own sections, so do not write bullets for: {automatic}.")
 
-    for number, note in enumerate(all_notes, start=1):
-        note["id"] = f"N{number}"
-    sources_by_id = {note["id"]: note["source"] for note in all_notes}
-
-    release_type = os.environ.get("RELEASE_TYPE", "feature").strip().lower()
-    release_date = os.environ.get("RELEASE_DATE", "").strip()
-    if not release_date:
-        # A scheduled run happens weeks before release day, so its date would be wrong.
-        scheduled = os.environ.get("EVENT_NAME") == "schedule"
-        release_date = RELEASE_DATE_PLACEHOLDER if scheduled else date.today().strftime("%Y-%m-%d")
     go_version = os.environ.get("GO_VERSION", "").strip()
     go_source = "the go_version input" if go_version else None
     if not go_version and head_ref:
@@ -2683,6 +3251,37 @@ def main():
         if go_version:
             go_source = f"{head_ref}:{changelog_release.BUILDENV_DOCKERFILE}"
             print(f"ℹ️  Go version read from {go_source}: {go_version}")
+    all_notes, restated = split_restated_notes(all_notes, derived, go_known=bool(go_source))
+    listed = {note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")}
+    for note in all_notes:
+        added = [name for name in pr_details.get(note["source"], {}).get("migrations", []) if name in listed]
+        if added:
+            note["context"] = (f"This PR added the migration{'s' if len(added) > 1 else ''} "
+                               f"{', '.join(f'``{name}``' for name in added)}, listed under Database Schema Changes.")
+    for note in all_notes:
+        if pr_details.get(note["source"], {}).get("webapp") is False and not is_plugin_change(note["text"]):
+            note["context"] = "\n".join(filter(None, [note.get("context"), NO_WEBAPP_CONTEXT]))
+    for note in restated:
+        if note.get("go"):
+            print(f"ℹ️  {note['source']} only restates the Go version, which the Go Version section states; no bullet written")
+        else:
+            print(f"ℹ️  {note['source']} only restates migration {note['migration']}, which is listed under Database Schema Changes; no bullet written")
+
+    for number, note in enumerate(all_notes, start=1):
+        note["id"] = f"N{number}"
+    sources_by_id = {note["id"]: note["source"] for note in all_notes}
+    fact_ids = {}
+    for number, fact in enumerate(fact_place, start=len(all_notes) + 1):
+        fact_ids[id(fact)] = f"N{number}"
+        sources_by_id[f"N{number}"] = fact["source"]
+    facts_text = changelog_facts.render_facts(fact_place, fact_ids)
+
+    release_type = os.environ.get("RELEASE_TYPE", "feature").strip().lower()
+    release_date = os.environ.get("RELEASE_DATE", "").strip()
+    if not release_date:
+        # A scheduled run happens weeks before release day, so its date would be wrong.
+        scheduled = os.environ.get("EVENT_NAME") == "schedule"
+        release_date = RELEASE_DATE_PLACEHOLDER if scheduled else date.today().strftime("%Y-%m-%d")
 
     # The entry's Go Version section is written once, on create; a later Go bump on the
     # release branch is applied to it here.
@@ -2696,6 +3295,20 @@ def main():
         elif had != formatted_go:
             print(f"🔁 Go version: {had} → {formatted_go}")
             extra_items.append({"section": "Go Version", "subsection": None, "text": go_line, "sources": []})
+
+    plugin_bullets = None
+    if content is not None:
+        # Plugin bullets an earlier run left below other User Interface bullets go to the top, but only
+        # while no person has edited the file since the bot's last commit: a reviewer's order stays.
+        lifted_content, misplaced = lift_plugin_bullets(content, version_short)
+        if misplaced:
+            if edited_by_a_person(changelog_path, os.environ.get("CHANGELOG_BOT_EMAIL", "")):
+                plugin_bullets = {"moved": 0, "left": misplaced}
+                print(f"::warning title=Plugin bullets left in place::{misplaced} plugin bullet(s) are below other "
+                      "User Interface bullets, and a person has edited the changelog since the bot's last commit")
+            else:
+                content, plugin_bullets = lifted_content, {"moved": misplaced, "left": 0}
+                print(f"🔁 Moved {misplaced} plugin bullet(s) to the top of User Interface")
 
     previous_go = None
     if mode == "create":
@@ -2719,6 +3332,7 @@ def main():
         "doc_links_named_broken": named_broken,
         "gaps": gap_status(derived, bool(base_ref and head_ref), go_version, go_source, previous_go, entry_go),
         "reconciled": reconciled,
+        "plugin_bullets": plugin_bullets,
     }
     blocking = [check for check in readiness["preflight"] if check["status"] == "fail" and check["blocking"]]
     if blocking:
@@ -2742,13 +3356,13 @@ def main():
     items = []
     referenced = set()
     ai_polished = False
-    changed = bool(all_notes)
+    changed = bool(all_notes or fact_place)
 
     if mode == "update":
         entry = ""
         updated = content
-        if all_notes:
-            fragment, items, referenced, ai_polished = render_fragment(all_notes, sources_by_id)
+        if all_notes or facts_text:
+            fragment, items, referenced, ai_polished = render_fragment(all_notes, sources_by_id, facts_text)
             # The entry already has its Go Version section; a new ### Improvements
             # section, if the fragment creates one, still needs its blog post link.
             fragment = remove_section(fragment, "Go Version")
@@ -2762,6 +3376,8 @@ def main():
             print(f"✅ Added {len(items)} bullet(s) from {len(sources_by_id)} note(s) to the {version_short} entry")
         elif updated == original_content:
             print("✅ No new release notes since the last run — changelog left unchanged")
+        if updated is not None and updated != original_content:
+            updated = collapse_entry_blank_lines(updated, version_short)
         changed = updated is not None and updated != original_content
         if changed:
             with open(changelog_path, "w", encoding="utf-8") as f:
@@ -2822,9 +3438,10 @@ def main():
             else:
                 go_section = f"### Go Version\n - {version_short} uses the same Go version as the previous release."
 
-        if all_notes:
-            polished, items, referenced, ai_polished = render_fragment(all_notes, sources_by_id)
+        if all_notes or facts_text:
+            polished, items, referenced, ai_polished = render_fragment(all_notes, sources_by_id, facts_text)
             polished = polished.replace("BLOG_POST_LINK", blog_post_link())
+            polished = add_important_block(polished, previous_release(VERSION, base_ref))
             # Inject the Go Version section: replace the placeholder heading the AI outputs,
             # or insert it before ### Open Source Components / ### Security to preserve
             # section order, or append at the end if neither anchor exists.
@@ -2844,7 +3461,7 @@ def main():
                     polished = polished[:idx].rstrip() + "\n\n" + go_section + "\n\n" + polished[idx:]
                 else:
                     polished = polished.rstrip() + "\n\n" + go_section + "\n"
-            entry += polished + "\n"
+            entry += re.sub(r"\n{3,}", "\n\n", polished) + "\n"
         else:
             entry += go_section + "\n"
             entry += "\n_No other release notes for this version._\n"
@@ -2887,7 +3504,17 @@ def main():
     for note in not_placed:
         print(f"::warning title=Release note not placed::{note['source']}: the model left this note out of the changelog")
     readiness["not_placed"] = not_placed
-    readiness["restated"] = [{"source": n["source"], "migration": n["migration"]} for n in restated]
+    placed_at = {}
+    for item in items:
+        for note_id in item.get("ids", []):
+            placed_at.setdefault(note_id, " / ".join(part for part in (item["section"], item["subsection"]) if part))
+    for fact in fact_place:
+        row = _fact_row(fact)
+        row["placed"] = placed_at.get(fact_ids[id(fact)])
+        fact_rows.append(row)
+    readiness["facts"] = sorted(fact_rows, key=lambda row: (row["kind"], row["ident"]))
+    readiness["restated"] = [{"source": n["source"], "migration": n["migration"]} for n in restated if "migration" in n]
+    readiness["restated_go"] = [n["source"] for n in restated if n.get("go")]
     # proposed_before is only left set when the run proposed a list instead of updating.
     if not proposed_before:
         pr_body = render_pr_body(pr_body, included)
@@ -2896,13 +3523,16 @@ def main():
             pr_body = render_not_placed(pr_body, dropped_notes(all_notes, referenced) if ai_polished else [], included,
                                         set(sources_by_id.values()))
 
-    urls = changelog_release.docs_urls(entry)
+    # The <Important> block's links are the same in every entry; the link check is for what this run wrote.
+    checked_text = re.sub(r"(?s)<Important>.*?</Important>", "", entry)
+    urls = changelog_release.docs_urls(checked_text)
     readiness["links_checked"] = len(urls)
     readiness["broken_links"] = []
     if urls:
         try:
             readiness["broken_links"] = changelog_release.broken_links(
-                [("entry.mdx", number, line) for number, line in enumerate(entry.split("\n"), start=1)], site())
+                [("entry.mdx", number, line) for number, line in enumerate(entry.split("\n"), start=1)
+                 if not line.startswith("If you upgrade from a release earlier than")], site())
         except RuntimeError as err:
             readiness["broken_links"] = None
             print(f"::warning title=Docs links not checked::{err}")
@@ -2922,7 +3552,8 @@ def main():
         }, key=_source_sort_key)
 
     added_sources = set(sources_by_id.values())
-    derived_sources = {note["source"] for note in derived}
+    derived_sources = {note["source"] for note in derived} | {
+        fact["source"] for fact in fact_place if "#" not in fact["source"]}
     payload = {
         # 2: sources may be derived keys (plugin:…, websocket:…, migration:…) as well as
         # owner/repo#number; adds prs_flagged, derived_sources, proposed_sources, readiness
