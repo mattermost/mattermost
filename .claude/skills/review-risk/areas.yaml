@@ -1,0 +1,36 @@
+# Review-risk area index. Read README.md before editing.
+# Globs are matched against repository-relative paths: `*` stays inside one
+# path segment, `**` spans any number of segments, and both match names that
+# start with a dot.
+
+version: 1
+default_rubric: POLICY.md
+
+# Generated files. They are dropped before mapping and inherit the tier of the
+# change that produced them. Kept in sync with `path_filters` in .coderabbit.yaml,
+# except `**/__snapshots__/**`, which matches no file in the repository.
+ignore:
+  - "server/**/mocks/**"
+  - "webapp/**/mocks/**"
+  - "**/*_generated.go"
+  - "**/*_serial_gen.go"
+  - "server/channels/app/oembed/providers_gen.go"
+  - "server/channels/store/retrylayer/**"
+  - "server/channels/store/timerlayer/**"
+  - "i18n/glossary/**"
+
+areas:
+  - id: low-risk-zones
+    name: Docs, tests, translations
+    owners: ["@marianunez", "@lieut-data", "@nickmisasi"]
+    rubric: areas/low-risk-zones.md
+    floor: low
+    paths:
+      - "docs/**"
+      - "e2e-tests/**"
+      - "**/*_test.go"
+      - "webapp/**/*.test.ts"
+      - "webapp/**/*.test.tsx"
+      - "webapp/**/*.test.js"
+      - "server/i18n/*.json"
+      - "webapp/channels/src/i18n/*.json"
