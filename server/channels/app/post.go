@@ -426,6 +426,7 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 	pluginContext := pluginContext(rctx)
 
 	var willBePostedPluginIDs []string
+	beforeHook := a.pluginRouteActionKeys(post)
 	if post.Type != model.PostTypeBurnOnRead {
 		newPost, deliveredIDs, guardErr := a.runGuardedMessageWillBePosted(rctx, post)
 		if guardErr != nil {
@@ -440,6 +441,7 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 			return nil, false, model.NewAppError("CreatePost", "api.post.create_post.attributes_burn_on_read.app_error", nil, "", http.StatusBadRequest)
 		}
 	}
+	a.recordPluginRouteActions(post, nil, beforeHook, false)
 
 	// Pre-fill the CreateAt field for link previews to get the correct timestamp.
 	if post.CreateAt == 0 {
@@ -792,7 +794,8 @@ func (a *App) FillInPostProps(rctx request.CTX, post *model.Post, channel *model
 //     which is a human SSO login)
 //   - flags.FromIncomingWebhook — set only by app.CreateWebhookPost and
 //     app.CreateCommandPost (trusted server entry points)
-//   - flags.FromPlugin        — set only by PluginAPI.CreatePost
+//   - flags.FromPlugin        — set only by PluginAPI.CreatePost and
+//     app.createCommandPost for plugin slash command responses
 //
 // Do NOT add Session.IsUserAccessToken() here to "align" with IsIntegration():
 // that would re-open silent-post forgery for every PAT-holding human user.
@@ -868,6 +871,10 @@ func (a *App) handlePostEvents(rctx request.CTX, post *model.Post, user *model.U
 // sets override_username or override_icon_url on an ephemeral post will see it
 // rendered to themselves only.
 func (a *App) SendEphemeralPost(rctx request.CTX, userID string, post *model.Post) (*model.Post, bool) {
+	return a.sendEphemeralPost(rctx, userID, post, false)
+}
+
+func (a *App) sendEphemeralPost(rctx request.CTX, userID string, post *model.Post, pluginOrigin bool) (*model.Post, bool) {
 	post.Type = model.PostTypeEphemeral
 
 	// fill in fields which haven't been specified which have sensible defaults
@@ -884,7 +891,7 @@ func (a *App) SendEphemeralPost(rctx request.CTX, userID string, post *model.Pos
 	post.GenerateActionIds()
 	message := model.NewWebSocketEvent(model.WebsocketEventEphemeralMessage, "", post.ChannelId, userID, nil, "")
 	post = a.PreparePostForClientWithEmbedsAndImages(rctx, post, &model.PreparePostForClientOpts{IsNewPost: true, IncludePriority: true})
-	post = model.AddPostActionCookies(post, a.PostActionCookieSecret())
+	post = a.sealEphemeralActionCookies(post, pluginOrigin)
 
 	sanitizedPost, isMemberForPreviews, appErr := a.SanitizePostMetadataForUser(rctx, post, userID)
 	if appErr != nil {
@@ -908,6 +915,10 @@ func (a *App) SendEphemeralPost(rctx request.CTX, userID string, post *model.Pos
 }
 
 func (a *App) UpdateEphemeralPost(rctx request.CTX, userID string, post *model.Post) (*model.Post, bool) {
+	return a.updateEphemeralPost(rctx, userID, post, false)
+}
+
+func (a *App) updateEphemeralPost(rctx request.CTX, userID string, post *model.Post, pluginOrigin bool) (*model.Post, bool) {
 	post.Type = model.PostTypeEphemeral
 
 	post.UpdateAt = model.GetMillis()
@@ -918,7 +929,7 @@ func (a *App) UpdateEphemeralPost(rctx request.CTX, userID string, post *model.P
 	post.GenerateActionIds()
 	message := model.NewWebSocketEvent(model.WebsocketEventPostEdited, "", post.ChannelId, userID, nil, "")
 	post = a.PreparePostForClientWithEmbedsAndImages(rctx, post, &model.PreparePostForClientOpts{IsNewPost: true, IncludePriority: true})
-	post = model.AddPostActionCookies(post, a.PostActionCookieSecret())
+	post = a.sealEphemeralActionCookies(post, pluginOrigin)
 
 	sanitizedPost, isMemberForPreviews, appErr := a.SanitizePostMetadataForUser(rctx, post, userID)
 	if appErr != nil {
@@ -939,6 +950,18 @@ func (a *App) UpdateEphemeralPost(rctx request.CTX, userID string, post *model.P
 	a.Publish(message)
 
 	return post, isMemberForPreviews
+}
+
+// sealEphemeralActionCookies records plugin origin on the action cookie only
+// when a plugin created the ephemeral post. A caller-supplied from_plugin prop
+// is removed otherwise, including when it arrived on a command response.
+func (a *App) sealEphemeralActionCookies(post *model.Post, pluginOrigin bool) *model.Post {
+	if pluginOrigin {
+		post.AddProp(model.PostPropsFromPlugin, "true")
+		return model.AddPostActionCookiesFromPlugin(post, a.PostActionCookieSecret())
+	}
+	post.DelProp(model.PostPropsFromPlugin)
+	return model.AddPostActionCookies(post, a.PostActionCookieSecret())
 }
 
 func (a *App) DeleteEphemeralPost(rctx request.CTX, userID, postID string) {
@@ -1153,6 +1176,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		oldPost.RemoteId = new(*receivedUpdatedPost.RemoteId)
 	}
 
+	beforeHook := a.pluginRouteActionKeys(newPost)
 	if newPost.Type != model.PostTypeBurnOnRead {
 		var appErr2 *model.AppError
 		newPost, appErr2 = a.runGuardedMessageWillBeUpdated(rctx, newPost, oldPost)
@@ -1160,6 +1184,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 			return nil, false, appErr2
 		}
 	}
+	a.recordPluginRouteActions(newPost, oldPost, beforeHook, updatePostOptions.RecordPluginRouteActions)
 
 	// Always use incoming metadata when provided, otherwise retain existing
 	if receivedUpdatedPost.Metadata != nil {

@@ -186,6 +186,10 @@ func ParseDecryptedActionCookiePayload(decrypted string) (legacy *PostActionCook
 
 // AddMmBlocksActionCookies encrypts the full mm_blocks_actions map into one cookie string stored in PostPropsMmBlocksActions.
 func AddMmBlocksActionCookies(p *Post, secret []byte) {
+	addMmBlocksActionCookies(p, secret, false)
+}
+
+func addMmBlocksActionCookies(p *Post, secret []byte, pluginOrigin bool) {
 	raw := p.GetProp(PostPropsMmBlocksActions)
 	if raw == nil {
 		return
@@ -220,13 +224,14 @@ func AddMmBlocksActionCookies(p *Post, secret []byte) {
 		rootPostID = p.RootId
 	}
 	mmCookie := MmBlocksActionCookie{
-		Kind:        MmBlocksActionCookieKind,
-		PostId:      p.Id,
-		RootPostId:  rootPostID,
-		ChannelId:   p.ChannelId,
-		RetainProps: retainProps,
-		RemoveProps: removeProps,
-		Actions:     actionsForEnc,
+		Kind:         MmBlocksActionCookieKind,
+		PostId:       p.Id,
+		RootPostId:   rootPostID,
+		ChannelId:    p.ChannelId,
+		RetainProps:  retainProps,
+		RemoveProps:  removeProps,
+		Actions:      actionsForEnc,
+		PluginOrigin: pluginOrigin,
 	}
 	b, err := json.Marshal(mmCookie)
 	if err != nil {

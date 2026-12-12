@@ -1030,12 +1030,12 @@ func (api *PluginAPI) GetReactions(postID string) ([]*model.Reaction, *model.App
 }
 
 func (api *PluginAPI) SendEphemeralPost(userID string, post *model.Post) *model.Post {
-	newPost, _ := api.app.SendEphemeralPost(api.ctx, userID, post)
+	newPost, _ := api.app.sendEphemeralPost(api.ctx, userID, post, true)
 	return newPost.ForPlugin()
 }
 
 func (api *PluginAPI) UpdateEphemeralPost(userID string, post *model.Post) *model.Post {
-	newPost, _ := api.app.UpdateEphemeralPost(api.ctx, userID, post)
+	newPost, _ := api.app.updateEphemeralPost(api.ctx, userID, post, true)
 	return newPost.ForPlugin()
 }
 
@@ -1220,6 +1220,10 @@ func (api *PluginAPI) rejectInvalidMmBlocksActions(where string, post *model.Pos
 }
 
 func (api *PluginAPI) updatePostForPlugin(post *model.Post, options *model.UpdatePostOptions) (*model.Post, *model.AppError) {
+	if options == nil {
+		options = &model.UpdatePostOptions{}
+	}
+	options.RecordPluginRouteActions = true
 	post, _, appErr := api.app.UpdatePost(api.ctx, post, options)
 	if post != nil {
 		post = post.ForPlugin()

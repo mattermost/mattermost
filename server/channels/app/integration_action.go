@@ -21,6 +21,8 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,6 +30,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,6 +55,13 @@ func (a *App) DoPostActionWithCookie(rctx request.CTX, postID, actionId, userID,
 	}
 	if gotoURL != "" {
 		return "", gotoURL, nil
+	}
+
+	// Plugin routes are dispatched for a bot, incoming webhook, or plugin post,
+	// for an action a plugin added, and for an ephemeral action a plugin created.
+	// The check runs before DoActionRequest.
+	if err := a.pluginActionRouteError(rctx, setup); err != nil {
+		return "", "", model.AsAppError(err)
 	}
 
 	upstreamRequest := setup.upstreamRequest
@@ -129,6 +139,342 @@ func (a *App) DoPostActionWithCookie(rctx request.CTX, postID, actionId, userID,
 	}
 
 	return clientTriggerId, response.GotoLocation, nil
+}
+
+// pluginActionRouteError reports when an action URL is a plugin route and the
+// action was not created by a bot, incoming webhook, or plugin. An ephemeral
+// action has no stored post; it is dispatched only when a plugin sealed it.
+func (a *App) pluginActionRouteError(rctx request.CTX, setup *postActionSetup) error {
+	if setup == nil || !a.actionURLIsPluginRoute(setup.upstreamURL) {
+		return nil
+	}
+	if setup.post == nil {
+		if setup.pluginOrigin {
+			return nil
+		}
+		return model.NewAppError("DoPostActionWithCookie", "api.post.do_action.action_integration.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	dispatch, err := a.storedPostDispatchesPluginAction(rctx, setup.post)
+	if err != nil {
+		return err
+	}
+	if dispatch || pluginRouteActionAllowed(setup.post, setup.pluginRouteKey) {
+		return nil
+	}
+
+	return model.NewAppError("DoPostActionWithCookie", "api.post.do_action.action_integration.app_error", nil, "", http.StatusBadRequest)
+}
+
+// storedPostDispatchesPluginAction reports whether the stored post was created
+// on this server by a bot, incoming webhook, or plugin. Those entry points
+// persist from_bot, from_webhook, and from_plugin; a bot user is also read from
+// the author record. A normal create does not set those props. Shared Channels
+// posts keep the props sent by the remote cluster, so they never dispatch.
+func (a *App) storedPostDispatchesPluginAction(rctx request.CTX, post *model.Post) (bool, error) {
+	if post.IsRemote() {
+		return false, nil
+	}
+	if postPropIsTrue(post, model.PostPropsFromBot) ||
+		postPropIsTrue(post, model.PostPropsFromWebhook) ||
+		postPropIsTrue(post, model.PostPropsFromPlugin) {
+		return true, nil
+	}
+
+	user, appErr := a.GetUser(rctx, post.UserId)
+	if appErr != nil {
+		return false, appErr
+	}
+	return user.IsBot, nil
+}
+
+func postPropIsTrue(post *model.Post, key string) bool {
+	if post == nil {
+		return false
+	}
+	return post.GetProp(key) == "true"
+}
+
+// actionURLIsPluginRoute reports whether rawURL is a plugin route handled by
+// DoActionRequest in-process (a relative /plugins/ or plugins/ path) or by the
+// SiteURL client in getPostActionClient (isSitePluginActionURL).
+func (a *App) actionURLIsPluginRoute(rawURL string) bool {
+	cleaned := path.Clean(rawURL)
+	if strings.HasPrefix(cleaned, "/plugins/") || strings.HasPrefix(cleaned, "plugins/") {
+		return true
+	}
+
+	inURL, err := url.Parse(rawURL)
+	if err != nil || inURL == nil {
+		return false
+	}
+	siteURL, err := url.Parse(*a.Config().ServiceSettings.SiteURL)
+	if err != nil {
+		return false
+	}
+	subpath, _ := utils.GetSubpathFromConfig(a.Config())
+	return isSitePluginActionURL(siteURL, inURL, subpath)
+}
+
+// CheckPostEditPluginRouteActions rejects a client edit that adds or changes a
+// plugin-route action on a post whose plugin-route actions are dispatched,
+// unless the editor is the post's bot author.
+func (a *App) CheckPostEditPluginRouteActions(rctx request.CTX, oldPost *model.Post, newProps model.StringInterface) error {
+	updated := &model.Post{}
+	updated.SetProps(newProps)
+
+	existing := a.pluginRouteActions(oldPost)
+	changed := false
+	for _, action := range a.pluginRouteActions(updated) {
+		if !slices.Contains(existing, action) {
+			changed = true
+			break
+		}
+	}
+	if !changed {
+		return nil
+	}
+
+	dispatch, err := a.storedPostDispatchesPluginAction(rctx, oldPost)
+	if err != nil {
+		return err
+	}
+	if !dispatch {
+		return nil
+	}
+
+	if rctx.Session().UserId == oldPost.UserId {
+		editor, appErr := a.GetUser(rctx, oldPost.UserId)
+		if appErr != nil {
+			return appErr
+		}
+		if editor.IsBot {
+			return nil
+		}
+	}
+
+	return model.NewAppError("CheckPostEditPluginRouteActions", "api.post.update_post.plugin_route_actions.app_error", nil, "", http.StatusBadRequest)
+}
+
+// pluginRouteActions returns the JSON of each attachment action and
+// mm_blocks_actions entry on post that a click sends to a plugin route.
+func (a *App) pluginRouteActions(post *model.Post) []string {
+	var actions []string
+	add := func(v any) {
+		if b, err := json.Marshal(v); err == nil {
+			actions = append(actions, string(b))
+		}
+	}
+
+	for _, attachment := range post.Attachments() {
+		for _, action := range attachment.Actions {
+			if action != nil && action.Integration != nil && a.actionURLIsPluginRoute(action.Integration.URL) {
+				add(struct {
+					Attachment *model.PostAction
+				}{action})
+			}
+		}
+	}
+
+	raw := post.GetProp(model.PostPropsMmBlocksActions)
+	if raw == nil {
+		return actions
+	}
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return actions
+	}
+	var entries map[string]json.RawMessage
+	if json.Unmarshal(encoded, &entries) != nil {
+		return actions
+	}
+	for id := range entries {
+		spec := post.GetMmBlocksActionSpec(id)
+		if spec != nil && spec.Type == model.MmBlocksActionTypeExternal && a.actionURLIsPluginRoute(spec.URL) {
+			add(struct {
+				MmBlocksID string
+				Spec       *model.MmBlocksActionSpec
+			}{id, spec})
+		}
+	}
+	return actions
+}
+
+// recordPluginRouteActions stores the plugin-route actions a plugin added.
+// beforeHook is the set of plugin-route keys on post before MessageWillBePosted
+// or MessageWillBeUpdated. trustNew also records keys this update added on top
+// of oldPost, for the plugin update API and a plugin-route action response.
+func (a *App) recordPluginRouteActions(post, oldPost *model.Post, beforeHook []string, trustNew bool) {
+	if post == nil || post.IsRemote() {
+		return
+	}
+	post.DelProp(model.PostPropsPluginRouteActions)
+
+	before := map[string]struct{}{}
+	for _, key := range beforeHook {
+		before[key] = struct{}{}
+	}
+	oldKeys := map[string]struct{}{}
+	for _, key := range a.pluginRouteActionKeys(oldPost) {
+		oldKeys[key] = struct{}{}
+	}
+	oldAllowed := pluginRouteActionAllowlist(oldPost)
+
+	var hashes []string
+	seen := map[string]struct{}{}
+	for _, key := range a.pluginRouteActionKeys(post) {
+		_, onBefore := before[key]
+		_, onOld := oldKeys[key]
+		hash := pluginRouteActionHash(key)
+		_, wasAllowed := oldAllowed[hash]
+		keep := false
+		switch {
+		case !onBefore:
+			keep = true
+		case wasAllowed:
+			keep = true
+		case trustNew && !onOld:
+			keep = true
+		}
+		if !keep {
+			continue
+		}
+		if _, ok := seen[hash]; ok {
+			continue
+		}
+		seen[hash] = struct{}{}
+		hashes = append(hashes, hash)
+	}
+	if len(hashes) > 0 {
+		post.AddProp(model.PostPropsPluginRouteActions, hashes)
+	}
+}
+
+func pluginRouteActionAllowed(post *model.Post, key string) bool {
+	if post == nil || post.IsRemote() || key == "" {
+		return false
+	}
+	_, allowed := pluginRouteActionAllowlist(post)[pluginRouteActionHash(key)]
+	return allowed
+}
+
+func (a *App) pluginRouteActionKeys(post *model.Post) []string {
+	if post == nil {
+		return nil
+	}
+	var keys []string
+	for _, attachment := range post.Attachments() {
+		if attachment == nil {
+			continue
+		}
+		for _, action := range attachment.Actions {
+			if action == nil || action.Integration == nil || !a.actionURLIsPluginRoute(action.Integration.URL) {
+				continue
+			}
+			keys = append(keys, attachmentPluginRouteKey(action))
+		}
+	}
+
+	raw := post.GetProp(model.PostPropsMmBlocksActions)
+	if raw == nil {
+		return keys
+	}
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return keys
+	}
+	var entries map[string]json.RawMessage
+	if json.Unmarshal(encoded, &entries) != nil {
+		return keys
+	}
+	for id := range entries {
+		spec := post.GetMmBlocksActionSpec(id)
+		if spec != nil && spec.Type == model.MmBlocksActionTypeExternal && a.actionURLIsPluginRoute(spec.URL) {
+			keys = append(keys, mmBlocksPluginRouteKey(spec))
+		}
+	}
+	return keys
+}
+
+// attachmentPluginRouteKey identifies an attachment action by every field that
+// shapes the callback request, so an edit to any of them drops the plugin's
+// authorization for that action.
+func attachmentPluginRouteKey(action *model.PostAction) string {
+	return canonicalPluginRouteKey(struct {
+		Format        string
+		Type          string                     `json:",omitempty"`
+		DataSource    string                     `json:",omitempty"`
+		Options       []*model.PostActionOptions `json:",omitempty"`
+		DefaultOption string                     `json:",omitempty"`
+		URL           string
+		Context       map[string]any `json:",omitempty"`
+	}{
+		Format:        model.PostActionIntegrationFormatAttachment,
+		Type:          action.Type,
+		DataSource:    action.DataSource,
+		Options:       action.Options,
+		DefaultOption: action.DefaultOption,
+		URL:           action.Integration.URL,
+		Context:       action.Integration.Context,
+	})
+}
+
+func mmBlocksPluginRouteKey(spec *model.MmBlocksActionSpec) string {
+	return canonicalPluginRouteKey(struct {
+		Format  string
+		URL     string
+		Query   map[string]string `json:",omitempty"`
+		Context map[string]any    `json:",omitempty"`
+	}{
+		Format:  model.PostActionIntegrationFormatMmBlock,
+		URL:     spec.URL,
+		Query:   spec.Query,
+		Context: spec.Context,
+	})
+}
+
+// canonicalPluginRouteKey re-encodes v through JSON so a key computed from a
+// post read back from the store matches one computed before it was saved.
+func canonicalPluginRouteKey(v any) string {
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		return ""
+	}
+	var decoded any
+	if json.Unmarshal(encoded, &decoded) != nil {
+		return string(encoded)
+	}
+	canonical, err := json.Marshal(decoded)
+	if err != nil {
+		return string(encoded)
+	}
+	return string(canonical)
+}
+
+func pluginRouteActionHash(key string) string {
+	sum := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(sum[:])
+}
+
+func pluginRouteActionAllowlist(post *model.Post) map[string]struct{} {
+	allowed := map[string]struct{}{}
+	if post == nil {
+		return allowed
+	}
+	switch values := post.GetProp(model.PostPropsPluginRouteActions).(type) {
+	case []string:
+		for _, hash := range values {
+			allowed[hash] = struct{}{}
+		}
+	case []any:
+		for _, value := range values {
+			hash, ok := value.(string)
+			if ok {
+				allowed[hash] = struct{}{}
+			}
+		}
+	}
+	return allowed
 }
 
 // DoActionRequest performs an HTTP POST request to an integration's action endpoint.

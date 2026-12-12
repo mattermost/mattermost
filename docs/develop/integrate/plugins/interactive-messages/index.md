@@ -324,8 +324,10 @@ Display helpful text when users hover over the button. Available in Mattermost v
 **URL**<br/>
 The actions are backed by an integration that handles HTTP POST requests when users select the message button. The URL parameter determines where this action is sent. The request contains an `application/json` JSON string. As of 5.14, relative URLs are accepted, simplifying the workflow when a plugin handles the action.
 
+When the URL is a plugin route, the action is sent to the plugin when the post was created on the server by a bot, an incoming webhook, or a plugin. That includes a plugin slash command, an ephemeral post or ephemeral update from a plugin, and a button a plugin adds from `MessageWillBePosted`, `MessageWillBeUpdated`, or the plugin post update API. A button supplied by a user, whether on a post created in the client, in a custom or built-in slash command response, or in a client edit of the post, is not sent to the plugin route.
+
 **Context**<br/>
-The requests sent to the specified URL contain the user ID, post ID, channel ID, team ID, and any context that was provided in the action definition. If the post was of type `Message Menus`, then context also contains the `selected_option` field with the user-selected option value. The post ID can be used to, for example, delete or edit the post after selecting a message button.
+The requests sent to the specified URL contain the user ID, post ID, channel ID, team ID, and any context that was provided in the action definition. The user ID is the user who triggered the action and can be a different user than the post author. When the action URL is a plugin route, the same user is sent in the ``Mattermost-User-Id`` header. If the post was of type `Message Menus`, then context also contains the `selected_option` field with the user-selected option value. The post ID can be used to, for example, delete or edit the post after selecting a message button.
   
 A simple example of a request is given below:
 

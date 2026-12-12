@@ -74,6 +74,13 @@ type postActionSetup struct {
 	ephemeralChannelID   string
 	ephemeralRootPostID  string
 	ephemeralSetUserID   bool
+	// pluginOrigin is set when a plugin sealed this ephemeral action.
+	pluginOrigin bool
+	// post is set when the action was read from a stored post.
+	post *model.Post
+	// pluginRouteKey identifies the resolved action for the plugin-route
+	// allowlist on post.
+	pluginRouteKey string
 }
 
 func (a *App) resolvePostActionSetup(
@@ -263,6 +270,7 @@ func (a *App) setupFromLegacyCookie(
 		ephemeralChannelID:   cookie.ChannelId,
 		ephemeralRootPostID:  cookie.RootPostId,
 		ephemeralSetUserID:   true,
+		pluginOrigin:         cookie.PluginOrigin,
 	}
 	return setup, "", nil
 }
@@ -308,6 +316,7 @@ func (a *App) setupFromMmBlocksCookie(
 		ephemeralInteractive: ephemeral,
 		ephemeralChannelID:   cookie.ChannelId,
 		ephemeralRootPostID:  cookie.RootPostId,
+		pluginOrigin:         cookie.PluginOrigin,
 	}
 	return setup, "", nil
 }
@@ -351,6 +360,8 @@ func (a *App) resolvePostActionSetupFromPost(
 			originalIsPinned:     preserve.OriginalIsPinned,
 			originalHasReactions: preserve.OriginalHasReactions,
 			rootPostId:           preserve.RootPostId,
+			post:                 post,
+			pluginRouteKey:       mmBlocksPluginRouteKey(mmSpec),
 		}, "", nil
 
 	case model.PostActionIntegrationFormatAttachment:
@@ -377,6 +388,8 @@ func (a *App) resolvePostActionSetupFromPost(
 			originalIsPinned:     preserve.OriginalIsPinned,
 			originalHasReactions: preserve.OriginalHasReactions,
 			rootPostId:           preserve.RootPostId,
+			post:                 post,
+			pluginRouteKey:       attachmentPluginRouteKey(action),
 		}, "", nil
 	}
 
@@ -478,11 +491,15 @@ func (a *App) applyPostActionUpdate(
 		if setup.ephemeralSetUserID && update.UserId == "" {
 			update.UserId = userID
 		}
-		a.UpdateEphemeralPost(rctx, userID, update)
+		a.updateEphemeralPost(rctx, userID, update, setup.pluginOrigin)
 		return nil
 	}
 
-	if _, _, appErr := a.UpdatePost(rctx, update, &model.UpdatePostOptions{SafeUpdate: false, AllowMmBlocksActionsUpdate: true}); appErr != nil {
+	updateOptions := &model.UpdatePostOptions{SafeUpdate: false, AllowMmBlocksActionsUpdate: true}
+	if a.actionURLIsPluginRoute(setup.upstreamURL) {
+		updateOptions.RecordPluginRouteActions = true
+	}
+	if _, _, appErr := a.UpdatePost(rctx, update, updateOptions); appErr != nil {
 		return appErr
 	}
 	return nil

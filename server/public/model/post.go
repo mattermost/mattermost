@@ -96,16 +96,19 @@ const (
 
 	PropsAddChannelMember = "add_channel_member"
 
-	PostPropsAddedUserId              = "addedUserId"
-	PostPropsDeleteBy                 = "deleteBy"
-	PostPropsOverrideIconURL          = "override_icon_url"
-	PostPropsOverrideIconEmoji        = "override_icon_emoji"
-	PostPropsOverrideUsername         = "override_username"
-	PostPropsFromWebhook              = "from_webhook"
-	PostPropsFromBot                  = "from_bot"
-	PostPropsFromOAuthApp             = "from_oauth_app"
-	PostPropsWebhookDisplayName       = "webhook_display_name"
-	PostPropsFromPlugin               = "from_plugin"
+	PostPropsAddedUserId        = "addedUserId"
+	PostPropsDeleteBy           = "deleteBy"
+	PostPropsOverrideIconURL    = "override_icon_url"
+	PostPropsOverrideIconEmoji  = "override_icon_emoji"
+	PostPropsOverrideUsername   = "override_username"
+	PostPropsFromWebhook        = "from_webhook"
+	PostPropsFromBot            = "from_bot"
+	PostPropsFromOAuthApp       = "from_oauth_app"
+	PostPropsWebhookDisplayName = "webhook_display_name"
+	PostPropsFromPlugin         = "from_plugin"
+	// PostPropsPluginRouteActions lists plugin-route actions a plugin added
+	// while the post was created or updated. Clients cannot set it.
+	PostPropsPluginRouteActions       = "plugin_route_actions"
 	PostPropsMentionHighlightDisabled = "mentionHighlightDisabled"
 	PostPropsGroupHighlightDisabled   = "disable_group_highlight"
 	PostPropsPreviewedPost            = "previewed_post"
@@ -674,6 +677,7 @@ func (o *Post) SanitizeProps() {
 			PostPropsFromBot,
 			PostPropsFromOAuthApp,
 			PostPropsFromPlugin,
+			PostPropsPluginRouteActions,
 			PostPropsOverrideUsername,
 			PostPropsOverrideIconURL,
 			PostPropsOverrideIconEmoji,
@@ -738,6 +742,7 @@ var postIdentityPropsPreservedOnUpdate = []string{
 	PostPropsFromWebhook,
 	PostPropsFromOAuthApp,
 	PostPropsFromPlugin,
+	PostPropsPluginRouteActions,
 	PostPropsOverrideUsername,
 	PostPropsOverrideIconURL,
 	PostPropsOverrideIconEmoji,
@@ -1606,6 +1611,11 @@ type UpdatePostOptions struct {
 	// "nouser") still attach. Empty keeps the session-user lookup. This
 	// does not change who the edit is attributed to.
 	FileCreatorID string
+
+	// RecordPluginRouteActions records plugin-route actions this update adds,
+	// so a later click calls them. The plugin update API and an action
+	// response from a plugin route set it.
+	RecordPluginRouteActions bool
 }
 
 func DefaultUpdatePostOptions() *UpdatePostOptions {
@@ -1627,6 +1637,7 @@ func (o *UpdatePostOptions) Copy() *UpdatePostOptions {
 		AllowMmBlocksActionsUpdate: o.AllowMmBlocksActionsUpdate,
 		AllowIdentityPropsUpdate:   o.AllowIdentityPropsUpdate,
 		FileCreatorID:              o.FileCreatorID,
+		RecordPluginRouteActions:   o.RecordPluginRouteActions,
 	}
 }
 
