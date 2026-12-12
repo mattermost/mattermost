@@ -25,38 +25,33 @@ type AutoHeightProps = {
 const AutoHeightSwitcher = ({showSlot, onTransitionEnd, slot1 = null, slot2 = null, duration = 250, shouldScrollIntoView = false}: AutoHeightProps) => {
     const wrapperRef = useRef<HTMLDivElement>(null);
     const childRef = useRef<HTMLDivElement>(null);
-    const prevSlot = useRef<AutoHeightProps['showSlot']>(showSlot);
     const prevHeight = useRef<number | null>(null);
     const [animate, setAnimate] = useState<boolean>(false);
     const [height, setHeight] = useState<string | number>('auto');
     const [overflow, setOverflow] = useState<string>('visible');
-    const [child, setChild] = useState(showSlot === AutoHeightSlots.SLOT1 ? slot1 : slot2);
+    const [displayedSlot, setDisplayedSlot] = useState(showSlot);
+    const [prevSlot, setPrevSlot] = useState(showSlot);
 
-    useEffect(() => {
-        if (prevSlot.current === showSlot) {
-            // slot that is currently in view gets updated
-            setChild(showSlot === AutoHeightSlots.SLOT1 ? slot1 : slot2);
+    // Render the live slot content instead of mirroring it into state, so a new slot element
+    // identity on each parent render does not schedule another render (React error #185).
+    const child = displayedSlot === AutoHeightSlots.SLOT1 ? slot1 : slot2;
+
+    // Adjust state during render when the slot changes instead of syncing it in an effect.
+    if (prevSlot !== showSlot) {
+        setPrevSlot(showSlot);
+
+        if (animate) {
+            // A previous transition is still in flight, so the Transition's
+            // `in` prop is already `true`; toggling it `true` again is a
+            // no-op and `onEnter` will not re-run. Swap the displayed slot directly
+            // so the correct content is shown once the in-flight transition ends
+            // (otherwise the stale slot stays rendered).
+            setDisplayedSlot(showSlot);
         } else {
             // switch slots using height animation
-            prevSlot.current = showSlot;
-
-            if (animate) {
-                // A previous transition is still in flight, so the Transition's
-                // `in` prop is already `true`; toggling it `true` again is a
-                // no-op and `onEnter` will not re-run. Swap the child directly
-                // to the newly selected slot so the correct content is shown
-                // once the in-flight transition ends (otherwise the stale slot
-                // stays rendered).
-                setChild(showSlot === AutoHeightSlots.SLOT1 ? slot1 : slot2);
-            } else {
-                setAnimate(true);
-            }
+            setAnimate(true);
         }
-
-        // `animate` is read to detect an in-flight transition but intentionally excluded from the
-        // deps so this effect only runs on a slot change, not on every animation state toggle.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [showSlot, slot1, slot2]);
+    }
 
     useEffect(() => {
         if (shouldScrollIntoView) {
@@ -101,7 +96,7 @@ const AutoHeightSwitcher = ({showSlot, onTransitionEnd, slot1 = null, slot2 = nu
             onEnter={() => {
                 setHeight(prevHeight.current ?? childRef.current!.offsetHeight);
                 setOverflow('hidden');
-                setChild(showSlot === AutoHeightSlots.SLOT1 ? slot1 : slot2);
+                setDisplayedSlot(showSlot);
             }}
             onEntering={() => {
                 setHeight(childRef.current!.offsetHeight);
