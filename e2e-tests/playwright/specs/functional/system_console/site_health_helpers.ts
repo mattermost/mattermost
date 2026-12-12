@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import type {Client4} from '@mattermost/client';
-
 import {expect, licenseTier, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
@@ -142,14 +141,17 @@ export function registerSiteHealthHooks() {
 
     test.afterEach(async ({pw}) => {
         const {adminClient} = await pw.getAdminClient();
-        const {ServiceSettings, LogSettings} = await adminClient.getConfig();
-        const findingConfigChanged =
-            ServiceSettings.ExtendSessionLengthWithActivity !==
-                savedConfig.ServiceSettings?.ExtendSessionLengthWithActivity ||
-            LogSettings.EnableWebhookDebugging !== savedConfig.LogSettings?.EnableWebhookDebugging ||
-            LogSettings.FileLevel !== savedConfig.LogSettings?.FileLevel;
-
-        await adminClient.patchConfig(savedConfig);
+        let findingConfigChanged = false;
+        try {
+            const {ServiceSettings, LogSettings} = await adminClient.getConfig();
+            findingConfigChanged =
+                ServiceSettings.ExtendSessionLengthWithActivity !==
+                    savedConfig.ServiceSettings?.ExtendSessionLengthWithActivity ||
+                LogSettings.EnableWebhookDebugging !== savedConfig.LogSettings?.EnableWebhookDebugging ||
+                LogSettings.FileLevel !== savedConfig.LogSettings?.FileLevel;
+        } finally {
+            await adminClient.patchConfig(savedConfig);
+        }
 
         const tier = await getLicenseTier(adminClient);
         if (tier < PROFESSIONAL_TIER) {
