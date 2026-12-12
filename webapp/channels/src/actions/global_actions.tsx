@@ -14,11 +14,12 @@ import {
     fetchChannelsAndMembers,
     getChannelByNameAndTeamName,
     getChannelStats,
+    joinChannel,
     selectChannel,
 } from 'mattermost-redux/actions/channels';
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {logout, loadMe} from 'mattermost-redux/actions/users';
-import {Preferences} from 'mattermost-redux/constants';
+import {General, Preferences} from 'mattermost-redux/constants';
 import {appsEnabled} from 'mattermost-redux/selectors/entities/apps';
 import {getCurrentChannelStats, getCurrentChannelId, getMyChannelMember, getRedirectChannelNameForTeam, getChannelsNameMapInTeam, getAllDirectChannels, getChannelMessageCount} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, isPerformanceDebuggingEnabled} from 'mattermost-redux/selectors/entities/general';
@@ -369,6 +370,11 @@ function historyPushWithQueryParams(path: string, queryParams?: URLSearchParams)
     }
 }
 
+function redirectToChannel(team: Team, channel: Channel, searchParams?: URLSearchParams) {
+    dispatch(selectChannel(channel.id));
+    historyPushWithQueryParams(`/${team.name}/channels/${channel.name}`, searchParams);
+}
+
 export async function redirectUserToDefaultTeam(searchParams?: URLSearchParams) {
     let state = getState();
 
@@ -415,8 +421,7 @@ export async function redirectUserToDefaultTeam(searchParams?: URLSearchParams) 
             if (isScheduledPostsEnabled(state)) {
                 dispatch(fetchTeamScheduledPosts(team.id, true));
             }
-            dispatch(selectChannel(channel.id));
-            historyPushWithQueryParams(`/${team.name}/channels/${channel.name}`, searchParams);
+            redirectToChannel(team, channel, searchParams);
             return;
         }
     }
@@ -427,8 +432,19 @@ export async function redirectUserToDefaultTeam(searchParams?: URLSearchParams) 
         // This should execute async behavior in a pretty limited set of situations, so shouldn't be a problem
         const channel = await getTeamRedirectChannelIfIsAccesible(user, myTeam); // eslint-disable-line no-await-in-loop
         if (channel) {
-            dispatch(selectChannel(channel.id));
-            historyPushWithQueryParams(`/${myTeam.name}/channels/${channel.name}`, searchParams);
+            redirectToChannel(myTeam, channel, searchParams);
+            return;
+        }
+    }
+
+    // Membership of the default channel isn't guaranteed, so join it rather than dead-ending the user.
+    // The server decides whether the join is allowed.
+    const previousTeam = myTeams.find((myTeam) => myTeam.id === teamId);
+    const teamsToJoin = previousTeam ? [previousTeam, ...myTeams.filter((myTeam) => myTeam !== previousTeam)] : myTeams;
+    for (const teamToJoin of teamsToJoin) {
+        const {data} = await dispatch(joinChannel(user.id, teamToJoin.id, '', General.DEFAULT_CHANNEL)); // eslint-disable-line no-await-in-loop
+        if (data) {
+            redirectToChannel(teamToJoin, data.channel, searchParams);
             return;
         }
     }
