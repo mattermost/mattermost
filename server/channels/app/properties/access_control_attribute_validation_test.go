@@ -3096,7 +3096,7 @@ func TestAccessControlAttributeValidationHookChangePolicy(t *testing.T) {
 
 	hook := NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, group.ID)
 	th.service.AddHook(hook)
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return false }, nil, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return false }, nil, nil, nil))
 
 	// optionIDs returns the persisted option IDs in rank order, so a test can
 	// name a rung ("the middle one") without hardcoding a generated ID.
@@ -4076,7 +4076,7 @@ func TestAccessControlAttributeValidationHookChangePolicyTranslation(t *testing.
 
 	boundsEnabled := false
 	th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, group.ID))
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return boundsEnabled }, nil, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return boundsEnabled }, nil, nil, nil))
 
 	raiseOnly := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}
 	lowerOnly := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceSelf}
@@ -4668,7 +4668,7 @@ func TestAccessControlAttributeValidationHookChangePolicyTranslation(t *testing.
 		t.Cleanup(func() { th.service.hooks = prevHooks })
 		th.service.hooks = nil
 		th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, groupID))
-		th.service.AddHook(NewBoundsHook(th.service, func() bool { return boundsEnabled }, nil, nil))
+		th.service.AddHook(NewBoundsHook(th.service, func() bool { return boundsEnabled }, nil, nil, nil))
 		belowParent := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}}
 
 		channelField := func(policy string, bounds model.PropertyBounds) *model.PropertyField {
