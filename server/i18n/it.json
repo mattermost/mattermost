@@ -1608,10 +1608,6 @@
     "translation": "[{{ .SiteName }}] Verifica il nuovo indirizzo email"
   },
   {
-    "id": "api.templates.email_footer",
-    "translation": "Per modificare le tue preferenze di notifica, accedi al gruppo e vai su Impostazioni Account > Notifiche."
-  },
-  {
     "id": "api.templates.email_info1",
     "translation": "Per qualsiasi necessità, scrivete a: "
   },

@@ -146,7 +146,9 @@ normal month is one slice per language; a large backlog is a dozen or so.
   again from where it branched and fails it if it does anything else: changes
   the English, touches a key outside its plan, edits an existing glossary term,
   or changes any file but the catalogs, the empty descriptions, new glossary
-  terms and the baseline.
+  terms and the baseline. A new term's translation must follow how the
+  catalogs already render it, or its note must name the strings it departs
+  from and say why: an error in a translation run, a warning anywhere else.
 - **Finalizing is all or nothing.** It refuses a plan the repository has moved
   away from, applies nothing if any answer has an error, runs both catalog
   checkers on the result, and restores every file if either fails.
@@ -163,11 +165,13 @@ judged without reading every translation. Its description is the run's report:
   run
 - any language left for the next run
 
-The translators' notes follow in comments, grouped by kind: defects in the
-English, in the descriptions and in the glossary, once per string with the
-languages that raised them; then wrong translations found elsewhere in the
-catalogs, and choices to check, per language. The first three are for pull
-requests of their own; a run fixes none of them.
+The follow-ups follow in comments, grouped by kind, once per string with the
+languages that raised them: defects in the English, in the descriptions and in
+the glossary, and wrong translations found elsewhere in the catalogs. Each is
+for a pull request of its own, for the reviewer to file; a run fixes none of
+them. The translators' accounts of their own choices stay in the run's work
+directory. The run reads them for what several languages noticed, such as a
+product name with no glossary term, and raises that as a follow-up instead.
 
 The changes to `en.json` in a run are only descriptions that were empty. A
 translation run never changes the English; a defect it finds is reported, for

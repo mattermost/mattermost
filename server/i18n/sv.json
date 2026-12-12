@@ -3972,10 +3972,6 @@
     "translation": "Kunde inte hämta bot."
   },
   {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} har inaktiverats. De hanterar följande bot-konton som nu är inaktiverade.\n\n{{.BotNames}}{{else}}{{.UserName}} har inaktiverats. De hanterade {{.NumBots}} bot-konton som nu är avstängda, inkluderat:\n\n{{.BotNames}}{{end}}Du kan ta ägandeskap över respektive bot genom att aktivera den på **Integrations > Bot Accounts** och där skapa nya tokens för bot:en.\n\nFör mer information, läs [dokumentationen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} har inaktiverats. De hanterar följande bot-konton som fortfarande är aktiverade.\n\n{{.BotNames}}\n{{else}}{{.UserName}} har inaktiverats. De hanterade {{.NumBots}} bot-konton som fortfarande är aktiverade, inkluderat:\n\n{{.BotNames}}{{end}}Vi rekommenderar starkt att du tar ägandeskap över respektive bot genom att aktivera dem på **Integrations > Bot Accounts** och skapa nya tokens för bot:en.\n\nFör mer information, läs [dokumentationen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nOm du vill inaktivera bot-konton automatiskt när du inaktiverar en användare, gå till **System console > Integration's > Bot Accounts** och aktivera \"Disable bot accounts when owner is deactivated\".{{end}}"
-  },
-  {
     "id": "app.bot.createbot.internal_error",
     "translation": "Det gick inte att spara bot:en."
   },
@@ -7181,10 +7177,6 @@
   {
     "id": "api.command_remote.status.help",
     "translation": "Visa status för alla säkra anslutningar"
-  },
-  {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "SajtURL är inte angiven. Gör detta i systemkonsolen > Inställningar > WebServer."
   },
   {
     "id": "api.command_remote.service_not_enabled",
@@ -15020,10 +15012,6 @@
     "translation": "Inget mål för granskningsloggen är aktivt och den här arbetsytan har {{.users}} registrerade användare. Administrativa åtgärder, inloggningar och konfigurationsändringar lämnar inget separat granskningsspår. Detta är en lucka i efterlevnaden och i möjligheten till forensisk utredning, inte en stabilitetsrisk."
   },
   {
-    "id": "health.rule.audit_log_off.remediation",
-    "translation": "Om din organisation har krav på granskning (finansiella tjänster, sjukvård, försvar, reglerad offentlig sektor), aktivera granskningsloggning i System Console > Compliance > Audit Logging, eller lägg till ett mål för granskningsnivåerna i `ExperimentalAuditSettings.AdvancedLoggingJSON`, och konfigurera rotation. Annars kan detta ignoreras."
-  },
-  {
     "id": "health.rule.audit_log_off.title",
     "translation": "Granskningsloggning är inaktiverad"
   },
@@ -15146,10 +15134,6 @@
   {
     "id": "health.rule.compliance_no_dir.message",
     "translation": "`ComplianceSettings.Directory` är tom, så efterlevnadsrapporter skrivs till en compliance-mapp under serverns arbetskatalog. De går förlorade när servern uppgraderas eller dess container byggs om."
-  },
-  {
-    "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Sätt Compliance Report Directory i System Console > Compliance > Compliance Monitoring (`ComplianceSettings.Directory`) till en beständig, skrivbar sökväg."
   },
   {
     "id": "health.rule.compliance_no_dir.title",

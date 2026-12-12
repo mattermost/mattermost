@@ -6691,6 +6691,10 @@
     "defaultMessage": "Deleting this attribute will permanently remove its definition. This action cannot be undone.",
     "description": "Body text of the confirmation dialog shown before deleting an attribute definition from System Console > System Attributes > Attribute Management."
   },
+  "admin.global_attributes.confirm.delete.checking": {
+    "defaultMessage": "Checking stored values…",
+    "description": "Status line in the delete-attribute confirmation dialog in System Console > Attribute Management while the number of stored values is still loading. Delete stays disabled until this finishes."
+  },
   "admin.global_attributes.confirm.delete.error.generic": {
     "defaultMessage": "An error occurred while deleting this attribute. Please try again.",
     "description": "Error banner shown above the attributes table after a delete request fails for an unspecified reason."
@@ -6698,6 +6702,10 @@
   "admin.global_attributes.confirm.delete.error.has_dependents": {
     "defaultMessage": "This attribute can't be deleted because other attributes are still linked to it. Remove those links first, then try again.",
     "description": "Error banner shown above the attributes table when the server returns 409 on delete because other attributes are linked to this one (i.e. it is used as a template)."
+  },
+  "admin.global_attributes.confirm.delete.linked_body": {
+    "defaultMessage": "This attribute still applies to other resources, so deleting it is blocked until those Applies-to resources are removed.",
+    "description": "Body of the delete-attribute confirmation dialog when the attribute still applies to Users, Channels, or Posts. Deleting the definition is refused until those Applies-to resources are removed; the dialog does not claim stored values will be deleted now."
   },
   "admin.global_attributes.confirm.delete.orphaned_body": {
     "defaultMessage": "This attribute was created by the plugin \"{pluginId}\", which is no longer installed.",
@@ -6710,6 +6718,18 @@
   "admin.global_attributes.confirm.delete.title": {
     "defaultMessage": "Delete {name} attribute",
     "description": "Title of the delete confirmation dialog in System Console > System Attributes > Attribute Management. {name} is the attribute's display name. \"Delete\" is a verb (imperative)."
+  },
+  "admin.global_attributes.confirm.delete.value_count": {
+    "defaultMessage": "Deleting this attribute will permanently delete {count, plural, one {# stored value} other {# stored values}}. This action cannot be undone.",
+    "description": "Body of the delete-attribute confirmation dialog when the attribute is a resource field that has stored values. {count} is how many non-empty values will be deleted."
+  },
+  "admin.global_attributes.confirm.delete.value_count_zero": {
+    "defaultMessage": "No stored values were found when this dialog opened. Deleting still permanently removes the definition and any values present when you confirm.",
+    "description": "Body of the delete-attribute confirmation dialog when a resource field had no stored values when the dialog opened. The count is a snapshot; confirming still deletes any values present then."
+  },
+  "admin.global_attributes.confirm.delete.value_unknown": {
+    "defaultMessage": "Deleting this attribute will permanently delete every value stored for it. This action cannot be undone.",
+    "description": "Fallback body of the delete-attribute confirmation dialog for a resource field when the stored-value count could not be loaded. Warns that every stored value will be deleted, not only the definition."
   },
   "admin.global_attributes.confirm.notify_channel_admins.bullet.admins": {
     "defaultMessage": "A notification will be sent to {count, plural, one {# channel administrator} other {# channel administrators}} requesting them to set a value.",
@@ -6739,17 +6759,29 @@
     "defaultMessage": "Notify all channel admins?",
     "description": "Title of the System Console confirmation modal shown before notifying all channel admins about a missing channel attribute value."
   },
-  "admin.global_attributes.confirm.remove_applies_to.body": {
-    "defaultMessage": "This will permanently delete every value stored for this attribute on {resources}. This action cannot be undone.",
-    "description": "Body of the confirmation dialog before removing an attribute from resources, warning that stored values are deleted. {resources} is a list of resource names."
-  },
   "admin.global_attributes.confirm.remove_applies_to.button": {
     "defaultMessage": "Remove and save",
     "description": "Confirm button of the dialog that removes an attribute from resources and saves the change."
   },
+  "admin.global_attributes.confirm.remove_applies_to.checking": {
+    "defaultMessage": "Checking stored values…",
+    "description": "Status line in the confirmation dialog shown before removing an Applies-to resource, while stored-value counts are still loading. The confirm button stays disabled until this finishes."
+  },
   "admin.global_attributes.confirm.remove_applies_to.title": {
     "defaultMessage": "Remove {resources}?",
     "description": "Title of the confirmation dialog shown from the attribute details page in System Console > System Attributes > Attribute Management before removing an attribute from resources. {resources} is a list of resource names."
+  },
+  "admin.global_attributes.confirm.remove_applies_to.value_count": {
+    "defaultMessage": "This will permanently delete {count, plural, one {# stored value} other {# stored values}} on {resource}. This action cannot be undone.",
+    "description": "Body line in the confirmation dialog before removing an Applies-to resource that has stored values. {count} is how many non-empty values will be deleted; {resource} is the resource name, such as Users."
+  },
+  "admin.global_attributes.confirm.remove_applies_to.value_count_zero": {
+    "defaultMessage": "No stored values were found on {resource} when this dialog opened. Removing it still deletes that Applies-to link and any values present when you confirm.",
+    "description": "Body line in the confirmation dialog before removing an Applies-to resource that had no stored values when the dialog opened. {resource} is the resource name, such as Users. The count is a snapshot; confirming still deletes any values present then."
+  },
+  "admin.global_attributes.confirm.remove_applies_to.value_unknown": {
+    "defaultMessage": "This will permanently delete every value stored for this attribute on {resource}. This action cannot be undone.",
+    "description": "Fallback body line in the confirmation dialog before removing an Applies-to resource when the stored-value count could not be loaded. {resource} is the resource name, such as Users."
   },
   "admin.global_attributes.filter.resource_type": {
     "defaultMessage": "Resource type",
@@ -14302,6 +14334,14 @@
   "admin.saml.usernameAttrTitle": {
     "defaultMessage": "Username Attribute:",
     "description": "Admin console label for the SAML setting naming the assertion attribute providing users' usernames; ends with a colon."
+  },
+  "admin.saml.verifyAudienceDescription": {
+    "defaultMessage": "When true, Mattermost only accepts SAML assertions whose Audience matches the Service Provider Identifier, the Site URL, or the Service Provider Login URL. Set the Audience (or Audience URI / Entity ID) in your Identity Provider to the Service Provider Identifier. When false, mismatched assertions are accepted and a warning is logged; use this only temporarily while updating your Identity Provider configuration.",
+    "description": "Admin console help text for the SAML 'Verify Audience' toggle, explaining which audience values are accepted and what happens when it is disabled."
+  },
+  "admin.saml.verifyAudienceTitle": {
+    "defaultMessage": "Verify Audience:",
+    "description": "Admin console label for the SAML toggle that controls whether the audience in SAML assertions is checked; ends with a colon."
   },
   "admin.saml.verifyDescription": {
     "defaultMessage": "When false, Mattermost will not verify that the signature sent from a SAML Response matches the Service Provider Login URL. Disabling verification is not recommended for production environments.",

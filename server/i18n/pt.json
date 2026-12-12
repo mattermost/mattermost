@@ -1826,10 +1826,6 @@
     "translation": "O Serviço de Ligações Seguras não está ativado."
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "O URL do Site não está definido. Por favor, defina-o em Consola do Sistema > Ambiente > Servidor Web."
-  },
-  {
     "id": "api.command_remote.status.help",
     "translation": "Mostra o estado de todas as ligações seguras"
   },
