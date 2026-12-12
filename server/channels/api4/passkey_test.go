@@ -6,8 +6,11 @@ package api4
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"regexp"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -264,9 +267,16 @@ func setupPasskeyRegistration(t *testing.T, mutate ...func(cfg *model.Config)) *
 func registerPasskey(t *testing.T, th *TestHelper, userID, name string) (*model.Passkey, *model.Response, error) {
 	t.Helper()
 
-	opts, _, err := th.Client.BeginPasskeyRegistration(context.Background(), userID)
-	require.NoError(t, err)
 	auth, err := testlib.NewSoftAuthenticator()
+	require.NoError(t, err)
+	return registerPasskeyWith(t, th, userID, name, auth)
+}
+
+// registerPasskeyWith is registerPasskey with a caller-held authenticator, so the test can sign in with it later.
+func registerPasskeyWith(t *testing.T, th *TestHelper, userID, name string, auth *testlib.SoftAuthenticator) (*model.Passkey, *model.Response, error) {
+	t.Helper()
+
+	opts, _, err := th.Client.BeginPasskeyRegistration(context.Background(), userID)
 	require.NoError(t, err)
 	credential, err := auth.CreateResponse(opts.Options, "http://localhost:8065")
 	require.NoError(t, err)
@@ -489,5 +499,462 @@ func TestPasskeyRegistration(t *testing.T) {
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.passkey.ceremony_invalid.app_error", appErr.Id)
+	})
+}
+
+func setupPasskeyLogin(t *testing.T, mutate ...func(cfg *model.Config)) *TestHelper {
+	t.Helper()
+
+	return setupPasskeyRegistration(t, append([]func(cfg *model.Config){func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnablePasskeyLogin = true
+	}}, mutate...)...)
+}
+
+func registerAndAuthenticator(t *testing.T, th *TestHelper) (*testlib.SoftAuthenticator, *model.Passkey) {
+	t.Helper()
+
+	auth, err := testlib.NewSoftAuthenticator()
+	require.NoError(t, err)
+	pk, _, err := registerPasskeyWith(t, th, model.Me, "laptop", auth)
+	require.NoError(t, err)
+	return auth, pk
+}
+
+func signInWithPasskey(t *testing.T, client *model.Client4, auth *testlib.SoftAuthenticator) (*model.User, *model.Response, error) {
+	t.Helper()
+
+	opts, _, err := client.BeginPasskeyLogin(context.Background())
+	require.NoError(t, err)
+	credential, err := auth.GetAssertion(opts.Options, "http://localhost:8065")
+	require.NoError(t, err)
+	return client.FinishPasskeyLogin(context.Background(), &model.PasskeyLoginFinish{
+		CeremonyId: opts.CeremonyId,
+		Credential: credential,
+	})
+}
+
+func TestPasskeyLogin(t *testing.T) {
+	t.Run("signs in on a fresh client and marks the session", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+
+		client := th.CreateClient()
+		user, resp, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, th.BasicUser.Id, user.Id)
+		assert.Empty(t, user.Password)
+		assert.NotEmpty(t, client.AuthToken)
+
+		me, _, err := client.GetMe(context.Background(), "")
+		require.NoError(t, err)
+		assert.Equal(t, th.BasicUser.Id, me.Id)
+
+		session, appErr := th.App.GetSession(client.AuthToken)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.SessionLoginMethodPasskey, session.Props[model.SessionPropLoginMethod])
+	})
+
+	t.Run("sets session cookies with X-Requested-With", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+
+		client := th.CreateClient()
+		client.HTTPHeader[model.HeaderRequestedWith] = model.HeaderRequestedWithXML
+		_, resp, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+
+		sessionCookie, methodCookie := "", ""
+		for _, cookie := range resp.Header["Set-Cookie"] {
+			if match := regexp.MustCompile("^" + model.SessionCookieToken + "=([a-z0-9]+)").FindStringSubmatch(cookie); match != nil {
+				sessionCookie = match[1]
+			} else if match := regexp.MustCompile("^" + model.SessionCookieLoginMethod + "=([a-z]+)").FindStringSubmatch(cookie); match != nil {
+				methodCookie = match[1]
+			}
+		}
+		assert.Equal(t, client.AuthToken, sessionCookie)
+		assert.Equal(t, model.SessionLoginMethodPasskey, methodCookie)
+	})
+
+	t.Run("sets no cookies without X-Requested-With", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.NoError(t, err)
+		assert.Empty(t, resp.Header.Get("Set-Cookie"))
+	})
+
+	t.Run("session length follows the user's normal method", func(t *testing.T) {
+		const hour = int64(time.Hour / time.Millisecond)
+		th := setupPasskeyLogin(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.SessionLengthWebInHours = 1
+			*cfg.ServiceSettings.SessionLengthSSOInHours = 2
+			*cfg.ServiceSettings.SessionLengthMobileInHours = 3
+		})
+		auth, _ := registerAndAuthenticator(t, th)
+
+		length := func(client *model.Client4) int64 {
+			session, appErr := th.App.GetSession(client.AuthToken)
+			require.Nil(t, appErr)
+			return session.ExpiresAt - session.CreateAt
+		}
+
+		web := th.CreateClient()
+		_, _, err := signInWithPasskey(t, web, auth)
+		require.NoError(t, err)
+		assert.InDelta(t, hour, length(web), 1000)
+
+		mobile := th.CreateClient()
+		mobile.HTTPHeader["User-Agent"] = "Mattermost Mobile/2.20 (iPhone; iOS 17)"
+		_, _, err = signInWithPasskey(t, mobile, auth)
+		require.NoError(t, err)
+		assert.InDelta(t, 3*hour, length(mobile), 1000)
+
+		_, err = th.App.Srv().Store().User().UpdateAuthData(th.BasicUser.Id, model.UserAuthServiceSaml, model.NewPointer("saml-id"), "", false)
+		require.NoError(t, err)
+		th.App.Srv().Store().User().InvalidateProfileCacheForUser(th.BasicUser.Id)
+		sso := th.CreateClient()
+		_, _, err = signInWithPasskey(t, sso, auth)
+		require.NoError(t, err)
+		assert.InDelta(t, 2*hour, length(sso), 1000)
+	})
+
+	t.Run("satisfies enforced MFA that a password session does not", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		// Enforced after registration: the password session that registered the passkey would be refused otherwise.
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional, "mfa"))
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.EnableMultifactorAuthentication = true
+			*cfg.ServiceSettings.EnforceMultifactorAuthentication = true
+		})
+
+		client := th.CreateClient()
+		_, _, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+		_, resp, err := client.GetTeamsForUser(context.Background(), th.BasicUser.Id, "")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		th.LoginBasic(t)
+		_, resp, err = th.Client.GetTeamsForUser(context.Background(), th.BasicUser.Id, "")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.context.mfa_required.app_error")
+	})
+
+	t.Run("a user with MFA active signs in without a code", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		err := th.App.Srv().Store().User().UpdateMfaActive(th.BasicUser.Id, true)
+		require.NoError(t, err)
+
+		user, _, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.NoError(t, err)
+		assert.Equal(t, th.BasicUser.Id, user.Id)
+	})
+
+	t.Run("a passkey session cannot register another passkey", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+
+		client := th.CreateClient()
+		_, _, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+
+		_, resp, err := client.BeginPasskeyRegistration(context.Background(), model.Me)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.recent_login_required.app_error")
+	})
+
+	t.Run("deleting the passkey just used keeps the session", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, pk := registerAndAuthenticator(t, th)
+
+		client := th.CreateClient()
+		_, _, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+
+		resp, err := client.DeletePasskey(context.Background(), model.Me, pk.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		_, _, err = client.GetMe(context.Background(), "")
+		require.NoError(t, err)
+	})
+
+	t.Run("refused when the server cannot offer sign-in", func(t *testing.T) {
+		for name, tc := range map[string]struct {
+			mutate func(th *TestHelper)
+			id     string
+		}{
+			"flag off": {func(th *TestHelper) {
+				th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.Passkeys = false })
+			}, "api.passkey.feature_disabled.app_error"},
+			"no license": {func(th *TestHelper) {
+				th.App.Srv().SetLicense(nil)
+			}, "api.passkey.license.app_error"},
+			"site url not usable": {func(th *TestHelper) {
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.SiteURL = "http://chat.example.com" })
+			}, "api.passkey.unavailable.app_error"},
+			"login off, enrollment on": {func(th *TestHelper) {
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+			}, "api.passkey.login_disabled.app_error"},
+		} {
+			t.Run(name, func(t *testing.T) {
+				th := setupPasskeyLogin(t)
+				auth, _ := registerAndAuthenticator(t, th)
+				opts, _, err := th.CreateClient().BeginPasskeyLogin(context.Background())
+				require.NoError(t, err)
+				credential, err := auth.GetAssertion(opts.Options, "http://localhost:8065")
+				require.NoError(t, err)
+
+				tc.mutate(th)
+
+				client := th.CreateClient()
+				_, resp, err := client.BeginPasskeyLogin(context.Background())
+				require.Error(t, err)
+				CheckNotImplementedStatus(t, resp)
+				CheckErrorID(t, err, tc.id)
+
+				_, resp, err = client.FinishPasskeyLogin(context.Background(), &model.PasskeyLoginFinish{CeremonyId: opts.CeremonyId, Credential: credential})
+				require.Error(t, err)
+				CheckNotImplementedStatus(t, resp)
+				CheckErrorID(t, err, tc.id)
+			})
+		}
+	})
+
+	t.Run("remote users cannot sign in", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		_, err := th.App.Srv().Store().GetInternalMasterDB().Exec(`UPDATE Users SET RemoteId = $1 WHERE Id = $2`, model.NewId(), th.BasicUser.Id)
+		require.NoError(t, err)
+		th.App.Srv().Store().User().InvalidateProfileCacheForUser(th.BasicUser.Id)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "api.user.login.remote_users.login.error")
+	})
+
+	t.Run("guests cannot sign in while guest accounts are off", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		_, err := th.App.Srv().Store().GetInternalMasterDB().Exec(`UPDATE Users SET Roles = $1 WHERE Id = $2`, model.SystemGuestRoleId, th.BasicUser.Id)
+		require.NoError(t, err)
+		th.App.Srv().Store().User().InvalidateProfileCacheForUser(th.BasicUser.Id)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "api.user.login.guest_accounts.disabled.error")
+	})
+
+	t.Run("bad requests", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, err := testlib.NewSoftAuthenticator()
+		require.NoError(t, err)
+		// A real authenticator always answers with a user handle; the library refuses a blank one first.
+		auth.UserHandle = []byte("some other server's handle")
+		client := th.CreateClient()
+
+		r, err := client.DoAPIPost(context.Background(), "/users/login/passkey/finish", "not json")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, model.BuildResponse(r))
+
+		opts, _, err := client.BeginPasskeyLogin(context.Background())
+		require.NoError(t, err)
+		credential, err := auth.GetAssertion(opts.Options, "http://localhost:8065")
+		require.NoError(t, err)
+
+		_, resp, err := client.FinishPasskeyLogin(context.Background(), &model.PasskeyLoginFinish{Credential: credential})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		// raw body: marshalling a nil credential would send "null", which only the app layer rejects
+		r, err = client.DoAPIPost(context.Background(), "/users/login/passkey/finish", `{"ceremony_id":"`+opts.CeremonyId+`"}`)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, model.BuildResponse(r))
+
+		// the failed finishes above did not consume the ceremony, so an unregistered authenticator reaches the app layer
+		_, resp, err = client.FinishPasskeyLogin(context.Background(), &model.PasskeyLoginFinish{CeremonyId: opts.CeremonyId, Credential: credential})
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.unknown_credential.app_error")
+	})
+}
+
+func TestPasskeyRateLimit(t *testing.T) {
+	// The server-wide limiter comes on with RateLimitSettings.Enable too; its limits are set out of
+	// reach so any 429 below comes from a route limiter (burst 10, so X-RateLimit-Limit is 11).
+	enableRateLimit := func(cfg *model.Config) {
+		*cfg.RateLimitSettings.Enable = true
+		*cfg.RateLimitSettings.PerSec = 1000
+		*cfg.RateLimitSettings.MaxBurst = 10000
+	}
+
+	// limited sends 20 back-to-back POSTs, more than the burst, and reports whether a route
+	// limiter answered 429 to any of them.
+	limited := func(th *TestHelper, path string) bool {
+		url := fmt.Sprintf("http://localhost:%v/api/v4%s", th.App.Srv().ListenAddr.Port, path)
+		for range 20 {
+			req, err := http.NewRequest(http.MethodPost, url, nil)
+			require.NoError(t, err)
+			req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+th.Client.AuthToken)
+
+			resp, err := http.DefaultClient.Do(req)
+			require.NoError(t, err)
+			resp.Body.Close()
+
+			if resp.StatusCode == http.StatusTooManyRequests {
+				// The server-wide limiter adds its own value to this header first.
+				assert.Contains(t, resp.Header.Values("X-RateLimit-Limit"), "11")
+				return true
+			}
+		}
+		return false
+	}
+
+	t.Run("limits each passkey route when rate limiting is enabled", func(t *testing.T) {
+		th := setupPasskeyLogin(t, enableRateLimit)
+
+		for _, path := range []string{
+			"/users/login/passkey/begin",
+			"/users/login/passkey/finish",
+			"/users/me/passkeys/registration/begin",
+			"/users/me/passkeys/registration/finish",
+		} {
+			assert.True(t, limited(th, path), path)
+		}
+	})
+
+	t.Run("does not limit when rate limiting is disabled", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+
+		assert.False(t, limited(th, "/users/login/passkey/begin"))
+	})
+}
+
+func TestRevokePasskeySessions(t *testing.T) {
+	revoke := func(client *model.Client4) (*model.Response, error) {
+		return client.RevokePasskeySessions(context.Background())
+	}
+
+	sessionClient := func(t *testing.T, th *TestHelper, user *model.User, method string) *model.Client4 {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: user.Id,
+			Roles:  user.GetRawRoles(),
+			Props:  model.StringMap{model.SessionPropLoginMethod: method},
+		})
+		require.Nil(t, appErr)
+		client := th.CreateClient()
+		client.SetToken(session.Token)
+		return client
+	}
+
+	works := func(t *testing.T, client *model.Client4) bool {
+		t.Helper()
+		_, resp, err := client.GetMe(context.Background(), "")
+		if err != nil {
+			require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+			return false
+		}
+		return true
+	}
+
+	t.Run("system admin revokes every user's passkey sessions and leaves the rest", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		passkeyA := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
+		passkeyB := sessionClient(t, th, th.BasicUser2, model.SessionLoginMethodPasskey)
+		passwordA := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodStandard)
+		passwordB := sessionClient(t, th, th.BasicUser2, model.SessionLoginMethodStandard)
+
+		resp, err := revoke(th.SystemAdminClient)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		assert.False(t, works(t, passkeyA))
+		assert.False(t, works(t, passkeyB))
+		assert.True(t, works(t, passwordA))
+		assert.True(t, works(t, passwordB))
+	})
+
+	t.Run("a system admin's own passkey session is revoked too", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		adminPasskey := sessionClient(t, th, th.SystemAdminUser, model.SessionLoginMethodPasskey)
+
+		resp, err := revoke(adminPasskey)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		assert.False(t, works(t, adminPasskey))
+	})
+
+	t.Run("works with passkey login and enrollment turned off", func(t *testing.T) {
+		th := setupPasskeyLogin(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.EnablePasskeyLogin = false
+			*cfg.ServiceSettings.EnablePasskeyEnrollment = false
+		})
+		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
+
+		resp, err := revoke(th.SystemAdminClient)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		assert.False(t, works(t, passkey))
+	})
+
+	t.Run("a regular user is forbidden and nothing is revoked", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
+
+		resp, err := revoke(th.Client)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = revoke(passkey)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		assert.True(t, works(t, passkey))
+	})
+
+	t.Run("flag off", func(t *testing.T) {
+		th := setupPasskeyLogin(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.Passkeys = false
+		})
+		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
+
+		resp, err := revoke(th.SystemAdminClient)
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
+		assert.True(t, works(t, passkey))
+	})
+
+	t.Run("no license", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
+		th.App.Srv().SetLicense(nil)
+
+		resp, err := revoke(th.SystemAdminClient)
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
+		assert.True(t, works(t, passkey))
+	})
+
+	t.Run("local mode", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
+
+		resp, err := revoke(th.LocalClient)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		assert.False(t, works(t, passkey))
 	})
 }

@@ -18,6 +18,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	emailmocks "github.com/mattermost/mattermost/server/v8/channels/app/email/mocks"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
@@ -308,6 +309,81 @@ func TestBeginPasskeyRegistration(t *testing.T) {
 			*cfg.ServiceSettings.SiteURL = ""
 		})
 		requireFails(t, recentSession(th.CreateUser(t).Id), http.StatusNotImplemented, "app.passkey.unavailable.app_error")
+	})
+}
+
+func TestBeginPasskeyLogin(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.UpdateConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.SiteURL = "http://localhost:8065"
+	})
+
+	// assertion mirrors the parts of the library's assertion options the tests inspect.
+	type assertion struct {
+		PublicKey struct {
+			Challenge        string `json:"challenge"`
+			RPID             string `json:"rpId"`
+			UserVerification string `json:"userVerification"`
+			AllowCredentials []struct {
+				ID string `json:"id"`
+			} `json:"allowCredentials"`
+		} `json:"publicKey"`
+	}
+	begin := func(t *testing.T) (*model.PasskeyLoginOptions, assertion) {
+		t.Helper()
+		opts, appErr := th.App.BeginPasskeyLogin(th.Context)
+		require.NoError(t, appErr)
+		require.NotNil(t, opts)
+		var a assertion
+		require.NoError(t, json.Unmarshal(opts.Options, &a))
+		return opts, a
+	}
+
+	t.Run("options are usernameless and a ceremony is stored", func(t *testing.T) {
+		opts, a := begin(t)
+
+		require.Equal(t, "localhost", a.PublicKey.RPID)
+		require.Equal(t, "required", a.PublicKey.UserVerification)
+		require.NotEmpty(t, a.PublicKey.Challenge)
+		require.Empty(t, a.PublicKey.AllowCredentials)
+
+		token, err := th.App.Srv().Store().Token().GetByToken(opts.CeremonyId)
+		require.NoError(t, err)
+		require.Equal(t, model.TokenTypePasskeyLogin, token.Type)
+		var ceremony passkeyCeremony
+		require.NoError(t, json.Unmarshal([]byte(token.Extra), &ceremony))
+		require.NotNil(t, ceremony.SessionData)
+		require.Equal(t, a.PublicKey.Challenge, ceremony.SessionData.Challenge)
+		require.Empty(t, ceremony.SessionData.UserID)
+		require.Empty(t, ceremony.UserID)
+		require.Empty(t, ceremony.SessionID)
+	})
+
+	t.Run("each call gets its own ceremony and challenge", func(t *testing.T) {
+		first, a1 := begin(t)
+		second, a2 := begin(t)
+		require.NotEqual(t, first.CeremonyId, second.CeremonyId)
+		require.NotEqual(t, a1.PublicKey.Challenge, a2.PublicKey.Challenge)
+	})
+
+	t.Run("token expires after the ceremony window", func(t *testing.T) {
+		now := model.GetMillis()
+		stale := &model.Token{Type: model.TokenTypePasskeyLogin, CreateAt: now - 6*60*1000}
+		fresh := &model.Token{Type: model.TokenTypePasskeyLogin, CreateAt: now - 4*60*1000}
+		require.True(t, stale.IsExpired())
+		require.False(t, fresh.IsExpired())
+	})
+
+	t.Run("unusable Site URL passes the relying party error through", func(t *testing.T) {
+		th.UpdateConfig(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.SiteURL = "http://chat.example.com"
+		})
+		opts, appErr := th.App.BeginPasskeyLogin(th.Context)
+		require.Nil(t, opts)
+		require.Error(t, appErr)
+		require.Equal(t, http.StatusNotImplemented, model.AsAppError(appErr).StatusCode)
+		require.Equal(t, "app.passkey.unavailable.app_error", model.AsAppError(appErr).Id)
 	})
 }
 
@@ -604,4 +680,372 @@ func TestFinishPasskeyRegistration(t *testing.T) {
 		require.NoError(t, appErr)
 		require.NotNil(t, pk)
 	})
+}
+
+func TestFinishPasskeyLogin(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.UpdateConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.SiteURL = "http://localhost:8065"
+	})
+	const origin = "http://localhost:8065"
+
+	register := func(t *testing.T, user *model.User, auth *testlib.SoftAuthenticator, authOpts ...testlib.SoftAuthenticatorOption) {
+		t.Helper()
+		session := recentSession(user.Id)
+		opts, appErr := th.App.BeginPasskeyRegistration(th.Context, session)
+		require.NoError(t, appErr)
+		resp, err := auth.CreateResponse(opts.Options, origin, authOpts...)
+		require.NoError(t, err)
+		_, appErr = th.App.FinishPasskeyRegistration(th.Context, session, opts.CeremonyId, "a", "", resp)
+		require.NoError(t, appErr)
+	}
+	newAuthenticator := func(t *testing.T) *testlib.SoftAuthenticator {
+		t.Helper()
+		auth, err := testlib.NewSoftAuthenticator()
+		require.NoError(t, err)
+		return auth
+	}
+	registered := func(t *testing.T, authOpts ...testlib.SoftAuthenticatorOption) (*model.User, *testlib.SoftAuthenticator) {
+		t.Helper()
+		user, auth := th.CreateUser(t), newAuthenticator(t)
+		register(t, user, auth, authOpts...)
+		return user, auth
+	}
+	begin := func(t *testing.T) *model.PasskeyLoginOptions {
+		t.Helper()
+		opts, appErr := th.App.BeginPasskeyLogin(th.Context)
+		require.NoError(t, appErr)
+		return opts
+	}
+	finish := func(t *testing.T, auth *testlib.SoftAuthenticator, origin string, authOpts ...testlib.SoftAuthenticatorOption) (*model.User, error) {
+		t.Helper()
+		opts := begin(t)
+		resp, err := auth.GetAssertion(opts.Options, origin, authOpts...)
+		require.NoError(t, err)
+		return th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+	}
+	requireFails := func(t *testing.T, user *model.User, err error, status int, id string) {
+		t.Helper()
+		require.Nil(t, user)
+		require.Error(t, err)
+		appErr := model.AsAppError(err)
+		require.Equal(t, status, appErr.StatusCode)
+		require.Equal(t, id, appErr.Id)
+	}
+	requireSucceeds := func(t *testing.T, want *model.User, got *model.User, err error) {
+		t.Helper()
+		require.NoError(t, err)
+		require.NotNil(t, got)
+		require.Equal(t, want.Id, got.Id)
+	}
+	storedPasskey := func(t *testing.T, userID string) *model.Passkey {
+		t.Helper()
+		passkeys, appErr := th.App.GetPasskeysForUser(userID)
+		require.NoError(t, appErr)
+		require.Len(t, passkeys, 1)
+		return passkeys[0]
+	}
+	setFailedAttempts := func(t *testing.T, userID string, n int) {
+		t.Helper()
+		require.NoError(t, th.App.Srv().Store().User().UpdateFailedPasswordAttempts(userID, n))
+		th.App.InvalidateCacheForUser(userID)
+	}
+	failedAttempts := func(t *testing.T, userID string) int {
+		t.Helper()
+		user, err := th.App.Srv().Store().User().Get(th.Context, userID)
+		require.NoError(t, err)
+		return user.FailedAttempts
+	}
+
+	t.Run("signs in the passkey's user and records the use", func(t *testing.T) {
+		user, auth := registered(t)
+		require.Zero(t, storedPasskey(t, user.Id).LastUsedAt)
+
+		got, appErr := finish(t, auth, origin)
+		requireSucceeds(t, user, got, appErr)
+		require.Positive(t, storedPasskey(t, user.Id).LastUsedAt)
+	})
+
+	t.Run("the counter must increase", func(t *testing.T) {
+		user, auth := registered(t)
+
+		auth.SignCount = 5
+		got, appErr := finish(t, auth, origin)
+		requireSucceeds(t, user, got, appErr)
+		require.EqualValues(t, 5, storedPasskey(t, user.Id).SignCount)
+
+		auth.SignCount = 3
+		got, appErr = finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+		require.EqualValues(t, 5, storedPasskey(t, user.Id).SignCount)
+
+		auth.SignCount = 5
+		got, appErr = finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+		require.EqualValues(t, 5, storedPasskey(t, user.Id).SignCount)
+
+		auth.SignCount = 0
+		got, appErr = finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+
+		auth.SignCount = 6
+		got, appErr = finish(t, auth, origin)
+		requireSucceeds(t, user, got, appErr)
+		require.EqualValues(t, 6, storedPasskey(t, user.Id).SignCount)
+	})
+
+	t.Run("a counter that stays at zero is accepted", func(t *testing.T) {
+		user, auth := registered(t)
+
+		for range 2 {
+			got, appErr := finish(t, auth, origin)
+			requireSucceeds(t, user, got, appErr)
+		}
+		require.Zero(t, storedPasskey(t, user.Id).SignCount)
+	})
+
+	t.Run("a synced passkey signs in", func(t *testing.T) {
+		user, auth := registered(t, testlib.WithBackupEligible())
+
+		got, appErr := finish(t, auth, origin, testlib.WithBackupEligible())
+		requireSucceeds(t, user, got, appErr)
+	})
+
+	t.Run("a passkey the server does not know is refused as unknown", func(t *testing.T) {
+		registered(t)
+		stranger := newAuthenticator(t)
+		// A real authenticator always answers with a user handle; the library refuses a blank one first.
+		stranger.UserHandle = []byte("some other server's handle")
+
+		got, appErr := finish(t, stranger, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.unknown_credential.app_error")
+	})
+
+	t.Run("a deleted passkey is refused as unknown", func(t *testing.T) {
+		user, auth := registered(t)
+		require.NoError(t, th.App.DeletePasskey(user.Id, storedPasskey(t, user.Id).Id))
+
+		got, appErr := finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.unknown_credential.app_error")
+	})
+
+	t.Run("a user handle that is not the passkey's is refused", func(t *testing.T) {
+		user, auth := registered(t)
+		auth.UserHandle = append([]byte{}, auth.UserHandle...)
+		auth.UserHandle[0] ^= 0xff
+
+		got, appErr := finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.invalid_credential.app_error")
+		require.Zero(t, storedPasskey(t, user.Id).LastUsedAt)
+	})
+
+	t.Run("wrong origin is refused", func(t *testing.T) {
+		_, auth := registered(t)
+
+		got, appErr := finish(t, auth, "http://evil.example")
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.invalid_credential.app_error")
+	})
+
+	t.Run("an assertion without user verification is refused", func(t *testing.T) {
+		_, auth := registered(t)
+
+		got, appErr := finish(t, auth, origin, testlib.WithoutUserVerification())
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.invalid_credential.app_error")
+	})
+
+	t.Run("garbage credential is refused", func(t *testing.T) {
+		got, appErr := th.App.FinishPasskeyLogin(th.Context, begin(t).CeremonyId, []byte(`{"id":`))
+		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.invalid_credential.app_error")
+	})
+
+	t.Run("a ceremony can only be finished once", func(t *testing.T) {
+		user, auth := registered(t)
+		opts := begin(t)
+		resp, err := auth.GetAssertion(opts.Options, origin)
+		require.NoError(t, err)
+
+		got, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		requireSucceeds(t, user, got, appErr)
+
+		got, appErr = th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
+	})
+
+	t.Run("unknown ceremony is refused", func(t *testing.T) {
+		_, auth := registered(t)
+		resp, err := auth.GetAssertion(begin(t).Options, origin)
+		require.NoError(t, err)
+
+		got, appErr := th.App.FinishPasskeyLogin(th.Context, model.NewId(), resp)
+		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
+	})
+
+	t.Run("expired ceremony is refused", func(t *testing.T) {
+		_, auth := registered(t)
+		opts := begin(t)
+		resp, err := auth.GetAssertion(opts.Options, origin)
+		require.NoError(t, err)
+		_, err = th.SQLStore.GetMaster().Exec(`UPDATE Tokens SET CreateAt = ? WHERE Token = ?`, model.GetMillis()-6*60*1000, opts.CeremonyId)
+		require.NoError(t, err)
+
+		got, appErr := th.App.FinishPasskeyLogin(th.Context, opts.CeremonyId, resp)
+		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
+	})
+
+	t.Run("a registration ceremony cannot finish a sign-in", func(t *testing.T) {
+		_, auth := registered(t)
+		reg, appErr := th.App.BeginPasskeyRegistration(th.Context, recentSession(th.CreateUser(t).Id))
+		require.NoError(t, appErr)
+		resp, err := auth.GetAssertion(begin(t).Options, origin)
+		require.NoError(t, err)
+
+		got, appErr := th.App.FinishPasskeyLogin(th.Context, reg.CeremonyId, resp)
+		requireFails(t, got, appErr, http.StatusBadRequest, "app.passkey.ceremony_invalid.app_error")
+	})
+
+	t.Run("a deactivated user is refused as inactive", func(t *testing.T) {
+		user, auth := registered(t)
+		_, appErr := th.App.UpdateActive(th.Context, user, false)
+		require.Nil(t, appErr)
+
+		got, err := finish(t, auth, origin)
+		requireFails(t, got, err, http.StatusUnauthorized, "api.user.login.inactive.app_error")
+		require.Zero(t, storedPasskey(t, user.Id).LastUsedAt)
+	})
+
+	t.Run("a user converted to a bot is refused", func(t *testing.T) {
+		user, auth := registered(t)
+		_, appErr := th.App.ConvertUserToBot(th.Context, user)
+		require.Nil(t, appErr)
+
+		got, err := finish(t, auth, origin)
+		requireFails(t, got, err, http.StatusUnauthorized, "api.user.login.bot_login_forbidden.app_error")
+	})
+
+	t.Run("a user locked out by failed password attempts is refused", func(t *testing.T) {
+		user, auth := registered(t)
+		setFailedAttempts(t, user.Id, *th.App.Config().ServiceSettings.MaximumLoginAttempts)
+
+		got, appErr := finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "api.user.check_user_login_attempts.too_many.app_error")
+	})
+
+	t.Run("an LDAP user is locked out at the LDAP threshold", func(t *testing.T) {
+		th.UpdateConfig(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.MaximumLoginAttempts = 10
+			*cfg.LdapSettings.MaximumLoginAttempts = 3
+		})
+		t.Cleanup(func() {
+			th.UpdateConfig(t, func(cfg *model.Config) { *cfg.LdapSettings.MaximumLoginAttempts = 10 })
+		})
+		ldapUser, ldapAuth := registered(t)
+		_, err := th.SQLStore.GetMaster().Exec(`UPDATE Users SET AuthService = ?, AuthData = ?, Password = '' WHERE Id = ?`, model.UserAuthServiceLdap, model.NewId(), ldapUser.Id)
+		require.NoError(t, err)
+		th.App.InvalidateCacheForUser(ldapUser.Id)
+		setFailedAttempts(t, ldapUser.Id, 5)
+		emailUser, emailAuth := registered(t)
+		setFailedAttempts(t, emailUser.Id, 5)
+
+		got, appErr := finish(t, ldapAuth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "api.user.check_user_login_attempts.too_many_ldap.app_error")
+
+		got, appErr = finish(t, emailAuth, origin)
+		requireSucceeds(t, emailUser, got, appErr)
+	})
+
+	t.Run("an unverified email is refused when verification is required", func(t *testing.T) {
+		user, auth := registered(t)
+		_, err := th.SQLStore.GetMaster().Exec(`UPDATE Users SET EmailVerified = false WHERE Id = ?`, user.Id)
+		require.NoError(t, err)
+		th.App.InvalidateCacheForUser(user.Id)
+
+		got, appErr := finish(t, auth, origin)
+		requireSucceeds(t, user, got, appErr)
+
+		th.UpdateConfig(t, func(cfg *model.Config) { *cfg.EmailSettings.RequireEmailVerification = true })
+		t.Cleanup(func() {
+			th.UpdateConfig(t, func(cfg *model.Config) { *cfg.EmailSettings.RequireEmailVerification = false })
+		})
+		got, appErr = finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "api.user.login.not_verified.app_error")
+	})
+
+	t.Run("a user with MFA active signs in without a code", func(t *testing.T) {
+		user, auth := registered(t)
+		_, err := th.SQLStore.GetMaster().Exec(`UPDATE Users SET MfaActive = true WHERE Id = ?`, user.Id)
+		require.NoError(t, err)
+		th.App.InvalidateCacheForUser(user.Id)
+
+		got, appErr := finish(t, auth, origin)
+		requireSucceeds(t, user, got, appErr)
+	})
+
+	t.Run("failed password attempts are left alone by a failure and by a success", func(t *testing.T) {
+		user, auth := registered(t)
+		setFailedAttempts(t, user.Id, 2)
+
+		got, appErr := finish(t, auth, "http://evil.example")
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.invalid_credential.app_error")
+		require.Equal(t, 2, failedAttempts(t, user.Id))
+
+		got, appErr = finish(t, auth, origin)
+		requireSucceeds(t, user, got, appErr)
+		require.Equal(t, 2, failedAttempts(t, user.Id))
+	})
+
+	// The sequential counter tests above never reach UpdateUsage's compare-and-set failing,
+	// because the library's clone check refuses first. Swapping the store is the only way to
+	// make two sign-ins race deterministically.
+	t.Run("a sign-in that loses the race to record its use is refused", func(t *testing.T) {
+		_, auth := registered(t)
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(&passkeyStoreWrapper{Store: original, passkeys: &racingPasskeyStore{
+			PasskeyStore: original.Passkey(),
+			updateUsage: func(next func() error, id string, prev, _, at int64) error {
+				// Another sign-in records its use between this one's verification and update.
+				require.NoError(t, original.Passkey().UpdateUsage(id, prev, prev+1, at))
+				return next()
+			},
+		}})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		got, appErr := finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusUnauthorized, "app.passkey.counter_regressed.app_error")
+	})
+
+	t.Run("a failure to record the use is a server error", func(t *testing.T) {
+		_, auth := registered(t)
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(&passkeyStoreWrapper{Store: original, passkeys: &racingPasskeyStore{
+			PasskeyStore: original.Passkey(),
+			updateUsage: func(func() error, string, int64, int64, int64) error {
+				return errors.New("db down")
+			},
+		}})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		got, appErr := finish(t, auth, origin)
+		requireFails(t, got, appErr, http.StatusInternalServerError, "app.passkey.update_usage.app_error")
+	})
+}
+
+type passkeyStoreWrapper struct {
+	store.Store
+	passkeys store.PasskeyStore
+}
+
+func (w *passkeyStoreWrapper) Passkey() store.PasskeyStore { return w.passkeys }
+
+// racingPasskeyStore lets a test run code around, or instead of, UpdateUsage. Every other
+// call passes through to the real store.
+type racingPasskeyStore struct {
+	store.PasskeyStore
+	updateUsage func(next func() error, id string, prevSignCount, signCount, lastUsedAt int64) error
+}
+
+func (s *racingPasskeyStore) UpdateUsage(id string, prevSignCount, signCount, lastUsedAt int64) error {
+	return s.updateUsage(func() error {
+		return s.PasskeyStore.UpdateUsage(id, prevSignCount, signCount, lastUsedAt)
+	}, id, prevSignCount, signCount, lastUsedAt)
 }

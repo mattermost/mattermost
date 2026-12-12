@@ -70,6 +70,30 @@ func testTokensCleanup(t *testing.T, rctx request.CTX, ss store.Store) {
 	// CWS access tokens are kept by the cleanup regardless of their age.
 	_, err = ss.Token().GetByToken(cwsToken.Token)
 	require.NoError(t, err)
+
+	t.Run("expired passkey ceremony tokens are deleted before the general cutoff", func(t *testing.T) {
+		now := model.GetMillis()
+		save := func(tokenType string, createAt int64) *model.Token {
+			token := model.NewToken(tokenType, "")
+			token.CreateAt = createAt
+			require.NoError(t, ss.Token().Save(token))
+			t.Cleanup(func() { _ = ss.Token().Delete(token.Token) })
+			return token
+		}
+		expiredPasskey := save(model.TokenTypePasskeyLogin, now-model.PasskeyCeremonyExpiryTime-1000)
+		freshPasskey := save(model.TokenTypePasskeyLogin, now)
+		otherType := save(model.TokenTypeOAuth, now-6*60*1000)
+
+		ss.Token().Cleanup(model.GetMillis() - model.MaxTokenExipryTime)
+
+		_, err := ss.Token().GetByToken(expiredPasskey.Token)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+		_, err = ss.Token().GetByToken(freshPasskey.Token)
+		require.NoError(t, err)
+		_, err = ss.Token().GetByToken(otherType.Token)
+		require.NoError(t, err)
+	})
 }
 
 func testConsumeOnce(t *testing.T, rctx request.CTX, ss store.Store) {

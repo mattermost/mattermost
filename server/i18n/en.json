@@ -3814,6 +3814,11 @@
     "description": "API error when a passkey endpoint is called on a server without at least a Professional license."
   },
   {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Signing in with a passkey is turned off on this server.",
+    "description": "API error when a user tries to sign in with a passkey while the admin has turned passkey login off."
+  },
+  {
     "id": "api.passkey.unavailable.app_error",
     "translation": "Passkeys are not available with this server's Site URL.",
     "description": "API error when a user tries to register a passkey but the Site URL is unset, not HTTPS, an IP address, or otherwise unusable as a WebAuthn relying party."
@@ -6051,6 +6056,11 @@
     "id": "api.user.auth_switch.not_available.login_disabled.app_error",
     "translation": "Authentication Transfer is not available as neither email login nor username login is enabled.",
     "description": "API error shown when switching a user's sign-in method to email/password fails because both email and username login are disabled."
+  },
+  {
+    "id": "api.user.auth_switch.passkey_session.app_error",
+    "translation": "You signed in with a passkey. Sign in with your usual sign-in method, then change it.",
+    "description": "API error when a session that was started by signing in with a passkey tries to switch the account's sign-in method (for example SSO to email, or email to LDAP). 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
     "id": "api.user.authorize_oauth_user.bad_response.app_error",
@@ -10753,19 +10763,34 @@
     "description": "API error when finishing passkey registration with an authenticator credential that is already registered (the authenticator ignored the exclusion list)."
   },
   {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Unable to start passkey sign-in.",
+    "description": "API error when building the WebAuthn sign-in options fails."
+  },
+  {
     "id": "app.passkey.begin_registration.app_error",
     "translation": "Unable to start passkey registration.",
     "description": "API error when building the WebAuthn registration options (or generating the user handle) fails."
   },
   {
     "id": "app.passkey.ceremony_invalid.app_error",
-    "translation": "This passkey registration has expired or is no longer valid. Start again.",
-    "description": "API error when finishing passkey registration with a ceremony that is unknown, already used, expired, or begun by a different session or user."
+    "translation": "This passkey request has expired or is no longer valid. Start again.",
+    "description": "API error when finishing passkey registration or sign-in with a ceremony that is unknown, already used, expired, or (for registration) begun by a different session or user."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "This passkey could not be used to sign in. Sign in another way and check your passkeys under Profile > Security.",
+    "description": "API error when a passkey sign-in presents a signature counter that did not increase (a possibly cloned authenticator), or when the passkey was used or deleted by another sign-in at the same moment. The user can sign in with another method; Profile > Security is a menu path, match the translated UI labels."
   },
   {
     "id": "app.passkey.delete.app_error",
     "translation": "Unable to delete the passkey.",
     "description": "API error when deleting a user's passkey from the database fails."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Unable to finish passkey sign-in.",
+    "description": "API error when consuming the stored sign-in ceremony, reading the passkey or checking the account fails for a reason other than a normal refusal."
   },
   {
     "id": "app.passkey.finish_registration.app_error",
@@ -10780,7 +10805,7 @@
   {
     "id": "app.passkey.invalid_credential.app_error",
     "translation": "The passkey could not be verified. Try again.",
-    "description": "API error when the authenticator response to a registration is malformed or fails verification (wrong origin, relying party, challenge, or user verification missing)."
+    "description": "API error when the authenticator response to a registration or sign-in is malformed or fails verification (wrong origin, relying party, challenge, signature, or user verification missing)."
   },
   {
     "id": "app.passkey.limit_reached.app_error",
@@ -10816,6 +10841,16 @@
     "id": "app.passkey.unavailable.app_error",
     "translation": "Passkeys are not available on this server.",
     "description": "API error when a passkey ceremony is started but the Site URL cannot serve as a WebAuthn relying party (unset, not HTTPS, an IP address, or rejected by the WebAuthn library)."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "This passkey isn't registered on this server.",
+    "description": "API error when a passkey sign-in presents a passkey the server does not know, for example one that was deleted from the account but is still saved on the device."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Unable to finish passkey sign-in.",
+    "description": "API error when recording a passkey sign-in (its new counter and last-used time) in the database fails."
   },
   {
     "id": "app.passkey.user_not_allowed.app_error",
@@ -12771,6 +12806,11 @@
     "id": "app.session.get_lru_sessions.app_error",
     "translation": "Unable to get least recently used sessions.",
     "description": "API error returned when fetching a user's oldest (least recently used) login sessions fails, used when enforcing session limits."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "We encountered an error finding passkey sessions.",
+    "description": "API error shown when the server fails to load the sessions started by passkey sign-in from the database, used when an admin revokes all passkey sessions."
   },
   {
     "id": "app.session.get_sessions.app_error",

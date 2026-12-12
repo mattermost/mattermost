@@ -33,6 +33,16 @@ export type PasskeyCreationOptionsJSON = {
     hints?: string[];
 };
 
+export type PasskeyRequestOptionsJSON = {
+    challenge: string;
+    rpId?: string;
+    allowCredentials?: PasskeyCredentialDescriptorJSON[];
+    timeout?: number;
+    userVerification?: string;
+    extensions?: Record<string, unknown>;
+    hints?: string[];
+};
+
 export type PasskeyRegistrationOptions = {
     ceremony_id: string;
     options: {publicKey: PasskeyCreationOptionsJSON};
@@ -49,5 +59,25 @@ export type PasskeyRegistrationCredential = {
         clientDataJSON: string;
         attestationObject: string;
         transports: string[];
+    };
+};
+
+export type PasskeyLoginOptions = {
+    ceremony_id: string;
+    options: {publicKey: PasskeyRequestOptionsJSON};
+};
+
+// Sign-in result in the WebAuthn JSON form the server parses. Binary fields are base64url.
+export type PasskeyAssertionCredential = {
+    id: string;
+    rawId: string;
+    type: string;
+    authenticatorAttachment: string | null;
+    clientExtensionResults: AuthenticationExtensionsClientOutputs;
+    response: {
+        clientDataJSON: string;
+        authenticatorData: string;
+        signature: string;
+        userHandle: string | null;
     };
 };
