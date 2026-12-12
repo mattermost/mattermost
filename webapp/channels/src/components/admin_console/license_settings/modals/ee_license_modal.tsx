@@ -45,7 +45,14 @@ const EELicenseModal: React.FC<Props> = (props: Props): JSX.Element | null => {
             onExited={handleOnClose}
         >
             <>
-                <div className='enterprise-license-text'>
+                <div
+                    className='enterprise-license-text'
+                    role='region'
+                    aria-labelledby='genericModalLabel'
+
+                    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the modal body scrolls when the license doesn't fit; without a focusable element in it, keyboard users can't scroll it with the arrow keys
+                    tabIndex={0}
+                >
                     <div>
                         <p>{'The Mattermost Enterprise Edition (EE) license (the “EE License”)'}</p>
                         <p>{'Copyright (c) 2016-present Mattermost, Inc.'}</p>
