@@ -7,15 +7,22 @@ import type {FileInfo} from '@mattermost/types/files';
 
 import FilePreviewModal, {computeZoomAtCursor} from 'components/file_preview_modal/file_preview_modal';
 
-import {act, render, screen} from 'tests/react_testing_utils';
+import {act, fireEvent, render, screen} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 import * as Utils from 'utils/utils';
 
 jest.mock('react-bootstrap', () => {
-    const Modal = ({children, show}: {children: React.ReactNode; show: boolean}) => (show ? <div>{children}</div> : null);
+    const Modal = ({children, show, dialogClassName}: {children: React.ReactNode; show: boolean; dialogClassName?: string}) => (show ? <div className={dialogClassName}>{children}</div> : null);
     Modal.Header = ({children}: {children: React.ReactNode}) => <div>{children}</div>;
-    Modal.Body = ({children}: {children: React.ReactNode}) => <div>{children}</div>;
+    Modal.Body = ({children, className, onContextMenu}: {children: React.ReactNode; className?: string; onContextMenu?: React.MouseEventHandler}) => (
+        <div
+            className={className}
+            onContextMenu={onContextMenu}
+        >
+            {children}
+        </div>
+    );
     Modal.Title = ({children}: {children: React.ReactNode}) => <div>{children}</div>;
     return {Modal};
 });
@@ -54,6 +61,7 @@ jest.mock('components/file_preview_modal/image_preview', () => (props: unknown) 
     return <div>{'Image Preview'}</div>;
 });
 jest.mock('components/file_preview_modal/popover_bar', () => () => <div>{'Popover Bar'}</div>);
+jest.mock('components/file_preview_modal/burn_on_read_preview_protection', () => () => <div>{'BoR Preview Protection'}</div>);
 
 describe('components/FilePreviewModal', () => {
     const baseProps = {
@@ -867,5 +875,57 @@ describe('FilePreviewModal markdown view', () => {
 
         expect(ref.current?.state.imageIndex).toBe(0);
         expect(lastHeaderProps().content).toBe('# Title');
+    });
+
+    test('should keep the BoR deterrents active only while previewing a revealed BoR attachment', () => {
+        const baseProps = {
+            fileInfos: [TestHelper.getFileInfoMock({id: 'file_id', extension: 'jpg'})],
+            startIndex: 0,
+            canDownloadFiles: true,
+            enablePublicLink: true,
+            isMobileView: false,
+            pluginFilePreviewComponents: [],
+            post: TestHelper.getPostMock(),
+            onExited: jest.fn(),
+        };
+
+        const {unmount} = render(
+            <FilePreviewModal
+                {...baseProps}
+                isRevealedBurnOnRead={true}
+            />,
+        );
+        expect(screen.getByText('BoR Preview Protection')).toBeInTheDocument();
+        unmount();
+
+        render(<FilePreviewModal {...baseProps}/>);
+        expect(screen.queryByText('BoR Preview Protection')).not.toBeInTheDocument();
+    });
+
+    test('should blur and block right-click only in the preview of a revealed BoR attachment', () => {
+        const baseProps = {
+            fileInfos: [TestHelper.getFileInfoMock({id: 'file_id', extension: 'jpg'})],
+            startIndex: 0,
+            canDownloadFiles: true,
+            enablePublicLink: true,
+            isMobileView: false,
+            pluginFilePreviewComponents: [],
+            post: TestHelper.getPostMock(),
+            onExited: jest.fn(),
+        };
+
+        const {unmount} = render(
+            <FilePreviewModal
+                {...baseProps}
+                isRevealedBurnOnRead={true}
+            />,
+        );
+        expect(document.querySelector('.file-preview-modal--burn-on-read')).toBeInTheDocument();
+        expect(fireEvent.contextMenu(document.querySelector('.file-preview-modal__body')!)).toBe(false);
+        unmount();
+
+        render(<FilePreviewModal {...baseProps}/>);
+        expect(document.querySelector('.file-preview-modal--burn-on-read')).not.toBeInTheDocument();
+        expect(fireEvent.contextMenu(document.querySelector('.file-preview-modal__body')!)).toBe(true);
     });
 });

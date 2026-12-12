@@ -8,11 +8,13 @@ import type {Post} from '@mattermost/types/posts';
 
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {getIsMobileView} from 'selectors/views/browser';
 
 import {makeAsyncComponent} from 'components/async_load';
 
+import {PostTypes} from 'utils/constants';
 import {canDownloadFiles} from 'utils/file_utils';
 
 import type {GlobalState} from 'types/store';
@@ -26,15 +28,19 @@ type OwnProps = {
     postId?: string;
 };
 
-function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
+export function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const config = getConfig(state);
+    const post = ownProps.post || getPost(state, ownProps.postId || '');
 
     return {
         canDownloadFiles: canDownloadFiles(config),
         enablePublicLink: config.EnablePublicLink === 'true',
         isMobileView: getIsMobileView(state),
         pluginFilePreviewComponents: state.plugins.components.FilePreview,
-        post: ownProps.post || getPost(state, ownProps.postId || ''),
+        isRevealedBurnOnRead: post?.type === PostTypes.BURN_ON_READ &&
+            post.user_id !== getCurrentUserId(state) &&
+            typeof post.metadata?.expire_at === 'number',
+        post,
     };
 }
 

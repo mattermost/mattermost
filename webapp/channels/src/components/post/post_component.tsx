@@ -46,6 +46,8 @@ import type {Props as TimestampProps} from 'components/timestamp/timestamp';
 import InfoSmallIcon from 'components/widgets/icons/info_small_icon';
 
 import {createBurnOnReadDeleteModalHandlers} from 'hooks/useBurnOnReadDeleteModal';
+import {useBurnOnReadScreenshotDetection} from 'hooks/useBurnOnReadScreenshotDetection';
+import {useIsInViewport} from 'hooks/useIsInViewport';
 import Pluggable from 'plugins/pluggable';
 import {getHistory} from 'utils/browser_history';
 import {getArchiveIconComponent} from 'utils/channel_utils';
@@ -369,6 +371,7 @@ function PostComponent(props: Props) {
             'mention-comment': props.isCommentMention,
             'post--thread': isRHS,
             'post--modal': isModal,
+            'post--burn-on-read-revealed': isRevealedBoR,
         });
     };
 
@@ -390,6 +393,24 @@ function PostComponent(props: Props) {
         setHover(false);
         setAlt(false);
     }, []);
+
+    const showConcealedPlaceholder = props.shouldDisplayBurnOnReadConcealed && post.type === PostTypes.BURN_ON_READ;
+
+    // Revealed BoR post for a recipient — used for content protection handlers and CSS class.
+    const isRevealedBoR = post.type === PostTypes.BURN_ON_READ &&
+        post.user_id !== props.currentUserId &&
+        typeof post.metadata?.expire_at === 'number' &&
+        !showConcealedPlaceholder;
+
+    const blockForRevealedBoR = useCallback((e: React.SyntheticEvent) => {
+        if (isRevealedBoR) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, [isRevealedBoR]);
+
+    const isRevealedBoRInViewport = useIsInViewport(postRef, isRevealedBoR);
+    useBurnOnReadScreenshotDetection(isRevealedBoRInViewport);
 
     const handleCardClick = (post?: Post) => {
         if (!post) {
@@ -618,9 +639,6 @@ function PostComponent(props: Props) {
         }
     }
 
-    // Determine if we should show concealed placeholder for burn-on-read posts
-    const showConcealedPlaceholder = props.shouldDisplayBurnOnReadConcealed && post.type === PostTypes.BURN_ON_READ;
-
     let message;
     if (showConcealedPlaceholder) {
         message = (
@@ -788,6 +806,8 @@ function PostComponent(props: Props) {
                 onMouseOver={handleMouseOver}
                 onMouseLeave={handleMouseLeave}
                 autotranslated={props.isChannelAutotranslated}
+                onCopy={blockForRevealedBoR}
+                onCut={blockForRevealedBoR}
             >
                 {props.isChannelAutotranslated && isTranslating && (
                     <div className='post-message__shimmer'/>
@@ -924,6 +944,7 @@ function PostComponent(props: Props) {
                             className={postClass}
                             id={isRHS ? undefined : `${post.id}_message`}
                             data-testid='post-body'
+                            onContextMenu={isRevealedBoR ? blockForRevealedBoR : undefined}
                         >
                             {post.failed && <FailedPostOptions post={post}/>}
                             <AutoHeightSwitcher

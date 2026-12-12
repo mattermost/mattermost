@@ -24,6 +24,7 @@ import * as Utils from 'utils/utils';
 
 import type {FilePreviewComponent} from 'types/store/plugins';
 
+import BurnOnReadPreviewProtection from './burn_on_read_preview_protection';
 import FilePreviewModalFooter from './file_preview_modal_footer/file_preview_modal_footer';
 import FilePreviewModalHeader from './file_preview_modal_header/file_preview_modal_header';
 import ImagePreview from './image_preview';
@@ -47,6 +48,12 @@ export type Props = {
     fileInfos: Array<FileInfo | LinkInfo>;
 
     isMobileView: boolean;
+
+    /**
+     * The files belong to a revealed Burn-on-Read post and the current user is a recipient
+     */
+    isRevealedBurnOnRead?: boolean;
+
     pluginFilePreviewComponents: FilePreviewComponent[];
     onExited: () => void;
 
@@ -542,6 +549,10 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         }
     };
 
+    preventContextMenu = (e: {preventDefault: () => void}) => {
+        e.preventDefault();
+    };
+
     render() {
         if (this.props.fileInfos.length < 1 || this.props.fileInfos.length - 1 < this.state.imageIndex) {
             return null;
@@ -576,6 +587,9 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         }
 
         let dialogClassName = 'a11y__modal modal-image file-preview-modal';
+        if (this.props.isRevealedBurnOnRead) {
+            dialogClassName += ' file-preview-modal--burn-on-read';
+        }
 
         let content;
         let zoomBar;
@@ -707,7 +721,11 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                 style={{paddingLeft: 0}}
                 aria-labelledby='viewImageModalLabel'
             >
-                <Modal.Body className='file-preview-modal__body'>
+                <Modal.Body
+                    className='file-preview-modal__body'
+                    onContextMenu={this.props.isRevealedBurnOnRead ? this.preventContextMenu : undefined}
+                >
+                    {this.props.isRevealedBurnOnRead && <BurnOnReadPreviewProtection/>}
                     <div
                         className={'modal-image__wrapper'}
                         onClick={this.handleModalClose}
