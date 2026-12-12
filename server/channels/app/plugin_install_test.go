@@ -60,6 +60,41 @@ func makeInMemoryGzipTarFile(t *testing.T, files []testFile) *bytes.Reader {
 	return bytes.NewReader(buf.Bytes())
 }
 
+func TestExtractPlugin(t *testing.T) {
+	manifest := &model.Manifest{
+		Id:      "test.plugin",
+		Version: "1.0.0",
+	}
+	manifestJSON, err := json.Marshal(manifest)
+	require.NoError(t, err)
+
+	t.Run("manifest at the root of the bundle", func(t *testing.T) {
+		extractDir := t.TempDir()
+		reader := makeInMemoryGzipTarFile(t, []testFile{
+			{"plugin.json", string(manifestJSON)},
+		})
+
+		actualManifest, pluginDir, appErr := extractPlugin(reader, extractDir)
+		require.Nil(t, appErr)
+		require.Equal(t, manifest, actualManifest)
+		require.Equal(t, extractDir, pluginDir)
+	})
+
+	t.Run("manifest in a directory alongside macOS metadata files", func(t *testing.T) {
+		extractDir := t.TempDir()
+		reader := makeInMemoryGzipTarFile(t, []testFile{
+			{"test.plugin/plugin.json", string(manifestJSON)},
+			{"._test.plugin", "macOS AppleDouble metadata"},
+			{".DS_Store", "macOS Finder metadata"},
+		})
+
+		actualManifest, pluginDir, appErr := extractPlugin(reader, extractDir)
+		require.Nil(t, appErr)
+		require.Equal(t, manifest, actualManifest)
+		require.Equal(t, filepath.Join(extractDir, "test.plugin"), pluginDir)
+	})
+}
+
 func TestInstallPluginLocally(t *testing.T) {
 	mainHelper.Parallel(t)
 	t.Run("invalid tar", func(t *testing.T) {
