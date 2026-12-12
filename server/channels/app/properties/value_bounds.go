@@ -82,6 +82,21 @@ func (h *BoundsHook) boundsBreak(rctx request.CTX, groupID string, e ValueAuditE
 	return boundsRefusal(err)
 }
 
+// singleOptionRank resolves the rank of the one option a rank value carries. A
+// rank field is select-shaped, so anything other than exactly one known option
+// is unresolvable.
+func singleOptionRank(fieldType model.PropertyFieldType, raw json.RawMessage, ranks map[string]int) (int, bool) {
+	optionIDs, err := extractOptionIDsFromValue(fieldType, raw)
+	if err != nil || len(optionIDs) != 1 {
+		return 0, false
+	}
+	for optionID := range optionIDs {
+		rank, ok := ranks[optionID]
+		return rank, ok
+	}
+	return 0, false
+}
+
 // compareByRank checks next against ref by option rank under op. Which value
 // ref is (the parent's or the object's own) is the caller's to resolve, and
 // empty values are the caller's to handle: an empty one fails the check.
@@ -306,6 +321,21 @@ func (h *BoundsHook) PreUpdatePropertyValues(rctx request.CTX, groupID string, v
 		return nil, err
 	}
 	return values, nil
+}
+
+// ValidateValueWrite runs the checks an upsert of values would, without writing, so a write that
+// has to follow another step (a group message becoming a channel) is refused before that step. It
+// returns what the write would: a refusal with Enterprise Advanced, nil during a lapse. Nothing is
+// audited, since no write follows; the write audits its own breaks. The write conditions it
+// records are discarded, and the write records its own.
+func (h *BoundsHook) ValidateValueWrite(rctx request.CTX, values []*model.PropertyValue) error {
+	if len(values) == 0 {
+		return nil
+	}
+	rctx, _ = withValueWriteConditions(rctx)
+	unaudited := *h
+	unaudited.valueAudit = nil
+	return unaudited.checkValueWrite(rctx, values[0].GroupID, values, false)
 }
 
 // A delete is a clear, so on a v3 group the delete hooks refuse what the write path refuses to
@@ -746,8 +776,8 @@ func sortedElements(arr []any) []string {
 	return out
 }
 
-// newMutabilityError returns the refusal for a write a field's mutability forbids, written like
-// newChangePolicyError. Details name the field only, never a value or option.
+// newMutabilityError returns the refusal for a write a field's mutability forbids. Details name the
+// field only, never a value or option.
 //
 // Each key is written inline: i18n-extract only sees IDs passed literally to NewAppError.
 func newMutabilityError(field *model.PropertyField) error {

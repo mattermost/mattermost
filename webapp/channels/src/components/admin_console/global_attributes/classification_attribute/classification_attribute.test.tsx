@@ -458,7 +458,7 @@ describe('ClassificationAttribute', () => {
                 'access_control',
                 'channel',
                 'channel_field_id_1234567890',
-                {attrs: {required: false, change_policy: 'any', editable: null, actions: []}},
+                {attrs: {required: false, change_policy: 'any', actions: []}},
             );
         });
         expect(createSpy).not.toHaveBeenCalled();

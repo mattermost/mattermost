@@ -2658,7 +2658,6 @@ describe('AttributeDetails', () => {
                         display_name: 'Department',
                         required: true,
                         change_policy: expect.any(String),
-                        editable: null,
                         actions: expect.any(Array),
                     }),
                 }));

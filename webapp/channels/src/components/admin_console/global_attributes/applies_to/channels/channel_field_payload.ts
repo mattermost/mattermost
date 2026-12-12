@@ -95,16 +95,15 @@ export function parseChannelFieldConfig(field: PropertyField): ChannelResourceCo
  * attrs: an omitted key keeps whatever was there before. `false`, `'any'` and `[]`
  * are each that key's way of spelling "unset".
  *
- * editable needs an explicit null. It predates change_policy and still wins when
- * change_policy is absent, so one left over from a previous "never" would keep the
- * attribute locked however the policy reads.
+ * editable is left out: the server derives it from the stated change_policy,
+ * writing it for "never" and clearing an editable=false a previous "never" left
+ * behind. It refuses a null editable on these fields.
  */
 export function buildChannelFieldPatch(config: ChannelResourceConfig): Partial<PropertyField> & Record<string, unknown> {
     return {
         attrs: {
             required: config.required,
             change_policy: config.changePolicy,
-            editable: config.changePolicy === 'never' ? false : null,
             actions: [...config.displayLocations],
         },
     };
