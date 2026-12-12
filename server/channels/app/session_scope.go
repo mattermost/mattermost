@@ -4,6 +4,7 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 // SessionScopeTarget is the object a permission check is about. Set at most one
@@ -35,65 +37,117 @@ type SessionScopeTarget struct {
 // model.SessionScopeGrantsTeamPublicChannels) or holding a channel the scope
 // lists by ID. Everything else, including every system-wide check, is denied.
 func (a *App) EvaluateSessionScope(rctx request.CTX, session *model.Session, permissionID string, target SessionScopeTarget) (scoped bool, allowed bool) {
+	scoped, allowed, _ = a.evaluateSessionScopeWithError(rctx, session, permissionID, target)
+	return scoped, allowed
+}
+
+func (a *App) evaluateSessionScopeWithError(rctx request.CTX, session *model.Session, permissionID string, target SessionScopeTarget) (scoped bool, allowed bool, err error) {
 	if session == nil {
-		return false, false
+		return false, false, nil
 	}
 	scope, scoped := session.Scope()
 	if !scoped {
-		return false, false
+		return false, false, nil
 	}
 	if !slices.Contains(model.ScopeReadPermissions, permissionID) || !scope.HasPermission(permissionID) {
-		return true, false
+		return true, false, nil
 	}
 
 	switch {
 	case target.Channel != nil:
-		return true, a.ScopeAllowsChannel(rctx, scope, target.Channel) && a.HasChannelReadAccess(rctx, session.UserId, target.Channel)
+		inScope, scopeErr := a.scopeAllowsChannelWithError(rctx, scope, target.Channel)
+		if scopeErr != nil || !inScope {
+			return true, false, scopeErr
+		}
+		readAllowed, readErr := a.hasChannelReadAccessWithError(rctx, session.UserId, target.Channel)
+		if readErr != nil {
+			return true, false, readErr
+		}
+		return true, readAllowed, nil
 	case target.ChannelID != "":
 		channel, appErr := a.GetChannel(rctx, target.ChannelID)
 		if appErr != nil {
-			return true, false
+			return true, false, appErr
 		}
-		return true, a.ScopeAllowsChannel(rctx, scope, channel) && a.HasChannelReadAccess(rctx, session.UserId, channel)
+		inScope, scopeErr := a.scopeAllowsChannelWithError(rctx, scope, channel)
+		if scopeErr != nil || !inScope {
+			return true, false, scopeErr
+		}
+		readAllowed, readErr := a.hasChannelReadAccessWithError(rctx, session.UserId, channel)
+		if readErr != nil {
+			return true, false, readErr
+		}
+		return true, readAllowed, nil
 	case target.PostID != "":
-		channel, err := a.Srv().Store().Channel().GetForPost(target.PostID)
-		if err != nil {
-			return true, false
+		channel, postErr := a.Srv().Store().Channel().GetForPost(target.PostID)
+		if postErr != nil {
+			status := http.StatusInternalServerError
+			if _, ok := errors.AsType[*store.ErrNotFound](postErr); ok || errors.Is(postErr, sql.ErrNoRows) {
+				status = http.StatusNotFound
+			}
+			return true, false, model.NewAppError("evaluateSessionScopeWithError", "app.channel.get_for_post.app_error", nil, "", status).Wrap(postErr)
 		}
-		return true, a.ScopeAllowsChannel(rctx, scope, channel) && a.HasChannelReadAccess(rctx, session.UserId, channel)
+		inScope, scopeErr := a.scopeAllowsChannelWithError(rctx, scope, channel)
+		if scopeErr != nil || !inScope {
+			return true, false, scopeErr
+		}
+		readAllowed, readErr := a.hasChannelReadAccessWithError(rctx, session.UserId, channel)
+		if readErr != nil {
+			return true, false, readErr
+		}
+		return true, readAllowed, nil
 	case target.TeamID != "":
 		if permissionID != model.PermissionViewTeam.Id && permissionID != model.PermissionListTeamChannels.Id {
-			return true, false
+			return true, false, nil
 		}
 		team, appErr := a.GetTeam(target.TeamID)
 		if appErr != nil {
-			return true, false
+			return true, false, appErr
 		}
 		if team.DeleteAt != 0 || team.PolicyEnforced {
-			return true, false
+			return true, false, nil
 		}
-		return true, model.SessionScopeGrantsTeamPublicChannels(scope, team, a.sessionScopeLimits(rctx)) || a.scopeListsChannelOnTeam(rctx, scope, team.Id)
+		limits := model.SessionScopeLimits{ComplianceMode: *a.Config().ComplianceSettings.Enable}
+		if !limits.ComplianceMode && scope.Resources.OpenTeamPublicChannels && team.IsOpenToAllUsers() && !slices.Contains(scope.Resources.PublicChannelTeamIDs, team.Id) {
+			limits, err = a.sessionScopeLimitsWithError(rctx)
+			if err != nil {
+				return true, false, err
+			}
+		}
+		if model.SessionScopeGrantsTeamPublicChannels(scope, team, limits) {
+			return true, true, nil
+		}
+		listedOnTeam, listErr := a.scopeListsChannelOnTeam(rctx, scope, team.Id)
+		if listErr != nil {
+			return true, false, listErr
+		}
+		return true, listedOnTeam, nil
 	}
 
-	return true, false
+	return true, false, nil
 }
 
 // sessionScopeLimits returns the server settings that turn a scope's
 // public-channel grants off. Failing to read the system user role turns the
 // open-team grant off.
 func (a *App) sessionScopeLimits(rctx request.CTX) model.SessionScopeLimits {
+	limits, _ := a.sessionScopeLimitsWithError(rctx)
+	return limits
+}
+
+func (a *App) sessionScopeLimitsWithError(rctx request.CTX) (model.SessionScopeLimits, error) {
 	limits := model.SessionScopeLimits{ComplianceMode: *a.Config().ComplianceSettings.Enable}
 	if limits.ComplianceMode {
-		return limits
+		return limits, nil
 	}
 	role, err := a.Srv().Store().Role().GetByName(rctx, model.SystemUserRoleId)
 	if err != nil {
 		rctx.Logger().Warn("Failed to get the system user role for a session scope check", mlog.Err(err))
 		limits.UsersCannotJoinOpenTeams = true
-		return limits
+		return limits, model.NewAppError("sessionScopeLimits", "app.role.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	limits.UsersCannotJoinOpenTeams = !slices.Contains(role.Permissions, model.PermissionJoinPublicTeams.Id)
-	return limits
+	return limits, nil
 }
 
 // scopeListedChannels returns the channels the scope lists by ID that are in
@@ -145,7 +199,7 @@ func (a *App) teamsByIDForChannels(channels []*model.Channel) (map[string]*model
 	}
 	teams, err := a.Srv().Store().Team().GetMany(teamIDs)
 	if err != nil {
-		return nil, err
+		return nil, model.NewAppError("teamsByIDForChannels", "app.team.get_all.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	byID := make(map[string]*model.Team, len(teams))
 	for _, team := range teams {
@@ -156,18 +210,28 @@ func (a *App) teamsByIDForChannels(channels []*model.Channel) (map[string]*model
 
 // scopeListsChannelOnTeam reports whether the scope lists, by ID, an in-scope
 // channel on the team, which makes the team itself visible to the session.
-func (a *App) scopeListsChannelOnTeam(rctx request.CTX, scope *model.SessionScope, teamID string) bool {
-	return slices.ContainsFunc(a.scopeListedChannels(rctx, scope), func(channel *model.Channel) bool {
+func (a *App) scopeListsChannelOnTeam(rctx request.CTX, scope *model.SessionScope, teamID string) (bool, error) {
+	listed, err := a.getScopeListedChannels(rctx, scope)
+	if err != nil {
+		rctx.Logger().Warn("Failed to get the channels listed by a session scope", mlog.Err(err))
+		return false, err
+	}
+	return slices.ContainsFunc(listed, func(channel *model.Channel) bool {
 		return channel.TeamId == teamID
-	})
+	}), nil
 }
 
 // ScopeAllowsChannel reports whether channel is in scope, loading the channel's
 // team (to enforce team deletion and policy checks) and loading server limits
 // only when a public-channel grant needs them.
 func (a *App) ScopeAllowsChannel(rctx request.CTX, scope *model.SessionScope, channel *model.Channel) bool {
+	allowed, _ := a.scopeAllowsChannelWithError(rctx, scope, channel)
+	return allowed
+}
+
+func (a *App) scopeAllowsChannelWithError(rctx request.CTX, scope *model.SessionScope, channel *model.Channel) (bool, error) {
 	if scope == nil || channel == nil {
-		return false
+		return false, nil
 	}
 
 	var team *model.Team
@@ -176,26 +240,36 @@ func (a *App) ScopeAllowsChannel(rctx request.CTX, scope *model.SessionScope, ch
 		team, appErr = a.GetTeam(channel.TeamId)
 		if appErr != nil {
 			rctx.Logger().Debug("Failed to get team for session scope check", mlog.String("team_id", channel.TeamId), mlog.Err(appErr))
-			return false
+			return false, appErr
 		}
 	}
 
-	var limits model.SessionScopeLimits
-	publicGrant := scope.Resources.OpenTeamPublicChannels || slices.Contains(scope.Resources.PublicChannelTeamIDs, channel.TeamId)
-	if publicGrant && channel.Type == model.ChannelTypeOpen && !scope.ListsChannel(channel.Id) {
-		limits = a.sessionScopeLimits(rctx)
+	limits := model.SessionScopeLimits{ComplianceMode: *a.Config().ComplianceSettings.Enable}
+	if !limits.ComplianceMode && channel.Type == model.ChannelTypeOpen && !scope.ListsChannel(channel.Id) &&
+		scope.Resources.OpenTeamPublicChannels && team != nil && team.DeleteAt == 0 && !team.PolicyEnforced &&
+		team.IsOpenToAllUsers() && !slices.Contains(scope.Resources.PublicChannelTeamIDs, channel.TeamId) {
+		var err error
+		limits, err = a.sessionScopeLimitsWithError(rctx)
+		if err != nil {
+			return false, err
+		}
 	}
 
-	return model.SessionScopeAllowsChannel(scope, channel, team, limits)
+	return model.SessionScopeAllowsChannel(scope, channel, team, limits), nil
 }
 
 // sessionScopeDecision is EvaluateSessionScope for callers without a request
 // context.
 func (a *App) sessionScopeDecision(session *model.Session, permissionID string, target SessionScopeTarget) (scoped bool, allowed bool) {
+	scoped, allowed, _ = a.sessionScopeDecisionWithError(session, permissionID, target)
+	return scoped, allowed
+}
+
+func (a *App) sessionScopeDecisionWithError(session *model.Session, permissionID string, target SessionScopeTarget) (scoped bool, allowed bool, err error) {
 	if !session.IsScoped() {
-		return false, false
+		return false, false, nil
 	}
-	return a.EvaluateSessionScope(request.EmptyContext(a.Log()), session, permissionID, target)
+	return a.evaluateSessionScopeWithError(request.EmptyContext(a.Log()), session, permissionID, target)
 }
 
 // requestScopeDecision applies the request session's scope to a check made by

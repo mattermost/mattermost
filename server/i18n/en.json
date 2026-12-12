@@ -6908,6 +6908,11 @@
     "description": "API error when the caller lacks permission to manage an attribute-based access control policy; admin-facing."
   },
   {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Invalid resource identifier for access evaluation.",
+    "description": "API error (400) returned when a team- or channel-scoped access evaluation is requested with an empty resource identifier."
+  },
+  {
     "id": "app.access_control.plugin.batch_too_large.app_error",
     "translation": "Too many resources in one access control evaluation; the limit is {{.Max}}.",
     "description": "API error (400) returned to a plugin when a batch access control evaluation asks for decisions on more distinct resource IDs than the server allows in one call. {{.Max}} is the maximum number of resource IDs."
