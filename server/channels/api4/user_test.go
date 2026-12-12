@@ -12778,7 +12778,7 @@ func TestSessionAttributesProxyDeviceIDIsRequestScoped(t *testing.T) {
 	const managedDeviceID = "managed-device"
 
 	// Stands in for a policy that grants downloads only to the managed device.
-	mockACS := &mocks.AccessControlServiceInterface{}
+	mockACS := newMockAccessControlService()
 	original := th.App.Srv().Channels().AccessControl
 	th.App.Srv().Channels().AccessControl = mockACS
 	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = original })
