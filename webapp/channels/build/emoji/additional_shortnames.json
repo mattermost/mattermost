@@ -2200,6 +2200,24 @@
     "om_symbol":[
         "om"
     ],
+    "pray":[
+        "folded_hands"
+    ],
+    "pray_dark_skin_tone":[
+        "folded_hands_dark_skin_tone"
+    ],
+    "pray_light_skin_tone":[
+        "folded_hands_light_skin_tone"
+    ],
+    "pray_medium_dark_skin_tone":[
+        "folded_hands_medium_dark_skin_tone"
+    ],
+    "pray_medium_light_skin_tone":[
+        "folded_hands_medium_light_skin_tone"
+    ],
+    "pray_medium_skin_tone":[
+        "folded_hands_medium_skin_tone"
+    ],
     "racing_motorcycle":[
         "motorcycle"
     ],
