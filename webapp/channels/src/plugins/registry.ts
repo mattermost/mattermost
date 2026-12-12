@@ -1681,11 +1681,16 @@ export default class PluginRegistry {
      * the channel or the registrations change, so it should decide from the channel. `kind` must be one the
      * webapp knows: 'board'. Registrations are cleaned up automatically when the plugin is removed.
      *
+     * `fetchBrowsable` is optional. The webapp calls it with the team id each time it opens its browse
+     * list for that kind, and it should load the kind's joinable channels into the store so the matcher
+     * lists them. The webapp waits for the returned promise, up to a time limit, and ignores rejections.
+     *
      * @returns Auto-generated unique id for this registration.
      */
-    registerChannelKind = reArg(['matcher', 'kind'], ({matcher, kind}: {
+    registerChannelKind = reArg(['matcher', 'kind', 'fetchBrowsable'], ({matcher, kind, fetchBrowsable}: {
         matcher: ChannelKindRegistration['matcher'];
         kind: ChannelKindRegistration['kind'];
+        fetchBrowsable?: ChannelKindRegistration['fetchBrowsable'];
     }) => {
         if (!(CHANNEL_KINDS as readonly string[]).includes(kind)) {
             // eslint-disable-next-line no-console
@@ -1701,6 +1706,7 @@ export default class PluginRegistry {
             pluginId: this.id,
             matcher,
             kind,
+            ...(typeof fetchBrowsable === 'function' ? {fetchBrowsable} : {}),
         });
         return id;
     });

@@ -517,6 +517,9 @@ export type ChannelKind = 'channel' | RegisteredChannelKind;
 export type ChannelKindRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     kind: RegisteredChannelKind;
+
+    /** Loads the kind's joinable channels for the team into the store; called when the webapp opens its browse list for the kind. */
+    fetchBrowsable?: (teamId: string) => Promise<unknown>;
 };
 
 export type ChannelComposerBannerComponent = PluginComponent & {
