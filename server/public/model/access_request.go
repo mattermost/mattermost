@@ -246,6 +246,10 @@ const AccessDecisionContextKeyReason = "reason"
 // error AccessDecision, when available.
 const AccessDecisionContextKeyError = "error"
 
+// AccessDecisionContextKeyIsMember records channel membership determined during
+// RBAC evaluation so audit trails preserve real membership on policy denials.
+const AccessDecisionContextKeyIsMember = "is_member"
+
 // AccessDecisionReason enumerates the well-known reasons the PDP reports in
 // the decision context.
 type AccessDecisionReason string
@@ -310,6 +314,27 @@ func (d AccessDecision) IsNoPolicy() bool {
 // error. An allow is never treated as an error decision.
 func (d AccessDecision) IsError() bool {
 	return !d.Decision && d.Reason() == AccessDecisionReasonError
+}
+
+// IsMember returns the channel membership recorded in the decision context and
+// whether the key was set.
+func (d AccessDecision) IsMember() (bool, bool) {
+	isMember, ok := d.Context[AccessDecisionContextKeyIsMember].(bool)
+	return isMember, ok
+}
+
+func (d AccessDecision) WithMembership(other AccessDecision) AccessDecision {
+	isMember, ok := other.IsMember()
+	if !ok {
+		return d
+	}
+	if d.Context == nil {
+		d.Context = map[string]any{AccessDecisionContextKeyIsMember: isMember}
+		return d
+	}
+	d.Context = maps.Clone(d.Context)
+	d.Context[AccessDecisionContextKeyIsMember] = isMember
+	return d
 }
 
 type QueryExpressionParams struct {

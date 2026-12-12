@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 func handlerForHTTPErrors(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -1411,4 +1412,177 @@ type userLookupOuterStore struct {
 
 func (s *userLookupOuterStore) User() store.UserStore {
 	return s.users
+}
+
+type failingAttributesStore struct {
+	store.AttributesStore
+	err error
+}
+
+func (s *failingAttributesStore) GetSubject(_ request.CTX, _, _, _ string) (*model.Subject, error) {
+	return nil, s.err
+}
+
+type attributesOuterStore struct {
+	store.Store
+	attrs *failingAttributesStore
+}
+
+func (s *attributesOuterStore) Attributes() store.AttributesStore {
+	return s.attrs
+}
+
+func TestServeHTTPSubjectMiddleware(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.SessionAttributes = true
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+	})
+
+	prevActions := append([]model.ActionEntry(nil), model.AccessControlActions...)
+	model.AccessControlActions = []model.ActionEntry{{
+		Name:         "create_bot",
+		ResourceType: model.AccessControlPolicyTypePermission,
+		Grantable:    true,
+		Permissions:  []string{model.PermissionCreateBot.Id},
+	}}
+	t.Cleanup(func() { model.AccessControlActions = prevActions })
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.BasicUser.Id,
+		Roles:  model.SystemUserRoleId,
+		Props:  model.StringMap{},
+	})
+	require.Nil(t, appErr)
+
+	var observed *model.Subject
+	handler := th.Web.NewHandler(func(c *Context, rw http.ResponseWriter, r *http.Request) {
+		observed = c.AppContext.Subject()
+		rw.WriteHeader(http.StatusOK)
+	})
+
+	t.Run("skips subject when ABAC is inactive (no license or service)", func(t *testing.T) {
+		observed = nil
+		req := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Nil(t, observed)
+	})
+
+	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
+
+	saGroup, appErr := th.App.GetPropertyGroup(request.TestContext(t), model.SessionAttributesPropertyGroupName)
+	require.Nil(t, appErr)
+	uaField, appErr := th.App.GetPropertyFieldByNameForObjectType(request.TestContext(t), saGroup.ID, "", model.PropertyFieldObjectTypeSession, model.SessionAttributesPropertyFieldUserAgentPlatform)
+	require.Nil(t, appErr)
+	uaField.Attrs["enabled"] = true
+	_, _, appErr = th.App.UpdatePropertyField(request.TestContext(t), saGroup.ID, uaField, true, "")
+	require.Nil(t, appErr)
+
+	mockACS := &eMocks.AccessControlServiceInterface{}
+	originalACS := th.App.Srv().Channels().AccessControl
+	th.App.Srv().Channels().AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = originalACS })
+
+	t.Run("unauthenticated request builds no subject", func(t *testing.T) {
+		observed = nil
+		req := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Nil(t, observed)
+	})
+
+	t.Run("static handler skips subject", func(t *testing.T) {
+		observed = nil
+		staticHandler := Handler{
+			Srv: th.Web.srv,
+			HandleFunc: func(c *Context, rw http.ResponseWriter, r *http.Request) {
+				observed = c.AppContext.Subject()
+				rw.WriteHeader(http.StatusOK)
+			},
+			IsStatic: true,
+		}
+		req := httptest.NewRequest(http.MethodGet, "/static/main.js", nil)
+		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+		rec := httptest.NewRecorder()
+		staticHandler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Nil(t, observed)
+	})
+
+	t.Run("authenticated request attaches subject with user and session attributes", func(t *testing.T) {
+		var evalDec model.AccessDecision
+		var evalErr error
+		evalHandler := th.Web.NewHandler(func(c *Context, rw http.ResponseWriter, r *http.Request) {
+			observed = c.AppContext.Subject()
+			evalDec, evalErr = c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+				Action: model.PermissionCreateBot.Id,
+			})
+			rw.WriteHeader(http.StatusOK)
+		})
+
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == "create_bot" &&
+				req.Subject.ID == th.BasicUser.Id &&
+				req.Subject.Session[model.SessionAttributesPropertyFieldUserAgentPlatform] == "Macintosh"
+		})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
+
+		observed = nil
+		req := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+		req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")
+		rec := httptest.NewRecorder()
+		evalHandler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.NotNil(t, observed)
+		require.Equal(t, th.BasicUser.Id, observed.ID)
+		require.Equal(t, th.BasicUser.Email, observed.Email)
+		require.Equal(t, model.SystemUserRoleId, observed.RoleForScope(model.AccessControlSubjectScopeSystem))
+		require.Equal(t, "Macintosh", observed.Session[model.SessionAttributesPropertyFieldUserAgentPlatform])
+		require.NoError(t, evalErr)
+		require.True(t, evalDec.Decision)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("subject build failure leaves Subject nil without failing unrelated route", func(t *testing.T) {
+		origStore := th.App.Srv().Store()
+		th.App.Srv().SetStore(&attributesOuterStore{
+			Store: origStore,
+			attrs: &failingAttributesStore{
+				AttributesStore: origStore.Attributes(),
+				err:             errors.New("attribute view unavailable"),
+			},
+		})
+		t.Cleanup(func() { th.App.Srv().SetStore(origStore) })
+
+		observed = nil
+		req := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Nil(t, observed)
+
+		var evalDec model.AccessDecision
+		var evalErr error
+		evalHandler := th.Web.NewHandler(func(c *Context, rw http.ResponseWriter, r *http.Request) {
+			evalDec, evalErr = c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+				Action: model.PermissionCreateBot.Id,
+			})
+			rw.WriteHeader(http.StatusOK)
+		})
+
+		evalReq := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		evalReq.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+		evalRec := httptest.NewRecorder()
+		evalHandler.ServeHTTP(evalRec, evalReq)
+		require.Equal(t, http.StatusOK, evalRec.Code)
+		require.Error(t, evalErr)
+		require.False(t, evalDec.Decision)
+	})
 }

@@ -6913,6 +6913,11 @@
     "description": "API error (400) returned when a team- or channel-scoped access evaluation is requested with an empty resource identifier."
   },
   {
+    "id": "app.access_control.missing_subject.app_error",
+    "translation": "Access control subject is missing from the request context.",
+    "description": "Internal access control error (403) returned when attribute-based access control is active on the server, a policy-registered action is evaluated, and the caller's attribute subject was not attached to the request context."
+  },
+  {
     "id": "app.access_control.plugin.batch_too_large.app_error",
     "translation": "Too many resources in one access control evaluation; the limit is {{.Max}}.",
     "description": "API error (400) returned to a plugin when a batch access control evaluation asks for decisions on more distinct resource IDs than the server allows in one call. {{.Max}} is the maximum number of resource IDs."

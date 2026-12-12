@@ -3206,3 +3206,40 @@ func TestOAuthStoreErrorClassification(t *testing.T) {
 		requireMapped(t, got, "app.oauth.save_app.save.app_error", http.StatusInternalServerError, cause)
 	})
 }
+
+func TestCompleteSwitchWithOAuthInvalidatesUserCache(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	service := model.ServiceGitlab
+	authData := model.NewId()
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.GitLabSettings.Enable = true
+	})
+
+	prevProvider := einterfaces.GetOAuthProvider(service)
+	t.Cleanup(func() {
+		einterfaces.RegisterOAuthProvider(service, prevProvider)
+	})
+
+	mockProvider := &mocks.OAuthProvider{}
+	einterfaces.RegisterOAuthProvider(service, mockProvider)
+	mockProvider.On("GetSSOSettings", mock.Anything, mock.Anything, service).Return(&model.SSOSettings{
+		Enable: new(true),
+	}, nil)
+	mockProvider.On("GetUserFromJSON", mock.Anything, mock.Anything, (*model.User)(nil), mock.Anything).Return(&model.User{
+		Email:    th.BasicUser.Email,
+		AuthData: &authData,
+	}, nil)
+
+	cached, appErr := th.App.GetUser(th.Context, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	require.Empty(t, cached.AuthService)
+
+	_, appErr = th.App.CompleteSwitchWithOAuth(th.Context, service, strings.NewReader("{}"), th.BasicUser.Email, nil)
+	require.Nil(t, appErr)
+
+	switched, appErr := th.App.GetUser(th.Context, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	require.Equal(t, service, switched.AuthService)
+}
