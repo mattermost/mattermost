@@ -11,7 +11,7 @@ import {Client4} from 'mattermost-redux/client';
 import {clearGraphOptionNamesForField, commitGraphOptionNames} from 'components/property_fields/graph/use_graph_option_names';
 
 import type {ValueRulesPayload} from './applies_to/value_rules';
-import {ALL_RESOURCE_TYPES} from './attribute_details/attribute_applies_to_constants';
+import {ALL_RESOURCE_TYPES, APPLIES_TO_ORDER} from './attribute_details/attribute_applies_to_constants';
 import type {ResourceObjectType} from './attribute_details/attribute_applies_to_constants';
 import {ALL_EXTERNAL_SOURCES} from './attribute_details/external_source';
 import type {ExternalSourceLinks} from './attribute_details/external_source';
@@ -185,17 +185,18 @@ export async function fetchAttributeField(fieldId: string, allowedTypes: readonl
 }
 
 export function isResourceObjectType(value: string): value is ResourceObjectType {
-    return (ALL_RESOURCE_TYPES as string[]).includes(value);
+    return (APPLIES_TO_ORDER as string[]).includes(value);
 }
 
-// Lists user/channel/post fields and keeps those pointing at the template.
-// There is no cross-object-type listing endpoint.
+// Lists the fields of each allowed resource type and keeps those pointing at
+// the template. There is no cross-object-type listing endpoint. System fields
+// are listed only for a caller that allows 'system'.
 //
 // allowedTypes matches fetchAttributeField. That earlier fetch's own skip does
 // not protect this later Promise.all; a 501 on the channel scope would reject
 // the whole load and bounce the template details page to the list.
 export async function fetchLinkedFieldsForTemplate(templateFieldId: string, allowedTypes: readonly ResourceObjectType[]): Promise<PropertyField[]> {
-    const objectTypes = ALL_RESOURCE_TYPES.filter((type) => allowedTypes.includes(type));
+    const objectTypes = APPLIES_TO_ORDER.filter((type) => allowedTypes.includes(type));
     const pages = await Promise.all(
         objectTypes.map((objectType) => listPropertyFields(objectType)),
     );
@@ -204,6 +205,17 @@ export async function fetchLinkedFieldsForTemplate(templateFieldId: string, allo
         field.delete_at === 0 &&
         isResourceObjectType(field.object_type)
     ));
+}
+
+// The server's own value of a linked system field, or null when it holds none.
+export async function fetchSystemValue(fieldId: string): Promise<unknown> {
+    const values = await Client4.getSystemPropertyValues<unknown>(GLOBAL_ATTRIBUTES_GROUP_NAME);
+    return values?.find((value) => value.field_id === fieldId)?.value ?? null;
+}
+
+// null clears the value.
+export function saveSystemValue(fieldId: string, value: unknown): Promise<unknown> {
+    return Client4.patchSystemPropertyValues(GLOBAL_ATTRIBUTES_GROUP_NAME, [{field_id: fieldId, value}]);
 }
 
 export function linkedFieldsByResourceType(fields: PropertyField[]): Partial<Record<ResourceObjectType, PropertyField>> {

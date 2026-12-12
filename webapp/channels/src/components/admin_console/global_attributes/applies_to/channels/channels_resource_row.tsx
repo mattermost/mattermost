@@ -48,6 +48,8 @@ type Props = {
     // See ChannelsResourceSettings.
     serverField?: boolean;
     serverLevelName?: string;
+    classification?: boolean;
+    warnWithoutLimit?: boolean;
 };
 
 /**
@@ -57,7 +59,7 @@ type Props = {
  * so this drops into a card owned by another team without either side owning
  * half a save.
  */
-const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName}: Props) => {
+const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName, classification, warnWithoutLimit}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
     const [expanded, setExpanded] = useState(true);
@@ -125,6 +127,8 @@ const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, chan
                         channelFieldUpdateAt={channelFieldUpdateAt}
                         serverField={serverField}
                         serverLevelName={serverLevelName}
+                        classification={classification}
+                        warnWithoutLimit={warnWithoutLimit}
                     />
                 </div>
             )}

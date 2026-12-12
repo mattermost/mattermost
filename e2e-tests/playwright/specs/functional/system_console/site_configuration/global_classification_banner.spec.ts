@@ -99,7 +99,7 @@ test.describe('Global Classification Banner', () => {
             await page.getByRole('button', {name: 'Save', exact: true}).click();
 
             // Validation error is shown
-            await expect(page.getByText(/A global classification level must be selected/i)).toBeVisible();
+            await expect(page.getByText(/A server classification level must be selected/i)).toBeVisible();
         },
     );
 

@@ -2358,9 +2358,11 @@ export default class Client4 {
         );
     };
 
+    // The system target holds at most one value per field, so as above, one
+    // page of 200 holds every value the group can have.
     getSystemPropertyValues = <T>(groupName: string) => {
         return this.doFetch<Array<PropertyValue<T>>>(
-            `${this.getBaseRoute()}/properties/groups/${groupName}/system/values`,
+            `${this.getBaseRoute()}/properties/groups/${groupName}/system/values${buildQueryString({per_page: 200})}`,
             {method: 'get'},
         );
     };

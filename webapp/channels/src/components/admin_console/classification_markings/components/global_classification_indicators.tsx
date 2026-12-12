@@ -22,14 +22,15 @@ import type {ClassificationLevel} from '../utils/presets';
 
 const msg = defineMessages({
     sectionTitle: {id: 'admin.classification_markings.global_banner.section_title', defaultMessage: 'Global Classification Indicators'},
-    sectionDescription: {id: 'admin.classification_markings.global_banner.section_description', defaultMessage: 'Configure the global classification banner'},
+    sectionDescription: {id: 'admin.classification_markings.global_banner.section_description', defaultMessage: 'Set the server classification level and configure the global classification banner.'},
     enableTitle: {id: 'admin.classification_markings.global_banner.enable.title', defaultMessage: 'Global Classification Banner'},
-    enableDescription: {id: 'admin.classification_markings.global_banner.enable.description', defaultMessage: 'Displays a global banner for the system-wide classification.'},
+    enableDescription: {id: 'admin.classification_markings.global_banner.enable.description', defaultMessage: 'Displays the server classification level in a banner on every page.'},
     placementTitle: {id: 'admin.classification_markings.global_banner.placement.title', defaultMessage: 'Banner visibility'},
     placementTop: {id: 'admin.classification_markings.global_banner.placement.top', defaultMessage: 'Top only'},
     placementTopAndBottom: {id: 'admin.classification_markings.global_banner.placement.top_and_bottom', defaultMessage: 'Top and bottom'},
-    levelTitle: {id: 'admin.classification_markings.global_banner.level.title', defaultMessage: 'Global classification level'},
-    levelDescription: {id: 'admin.classification_markings.global_banner.level.description', defaultMessage: 'Select a classification level to display on the global banner. The banner text and color are determined by the chosen level.'},
+    levelTitle: {id: 'admin.classification_markings.global_banner.level.title', defaultMessage: 'Server classification level'},
+    levelDescription: {id: 'admin.classification_markings.global_banner.level.description', defaultMessage: 'The classification of this server. When Channels has a limit set, channels can\'t be marked above this level. The global banner, when on, shows this level\'s name and color.'},
+    levelNone: {id: 'admin.classification_markings.global_banner.level.none', defaultMessage: 'None'},
     levelMissingError: {id: 'admin.classification_markings.global_banner.level.missing_error', defaultMessage: 'The previously selected level no longer exists. Select a level from the current classification levels.'},
 });
 
@@ -45,31 +46,28 @@ type GlobalClassificationIndicatorsProps = {
 export default function GlobalClassificationIndicators({levels, globalBanner, disabled, onChange}: GlobalClassificationIndicatorsProps) {
     const {formatMessage} = useIntl();
 
+    // "None" clears the level, offered only while the banner is off: a shown banner needs a level.
     const levelOptions = useMemo((): LevelDropdownOption[] => {
-        return levels.
+        const options = levels.
             filter((l) => l.name.trim() !== '').
             map((l) => ({value: l.id, label: l.name.trim(), color: l.color}));
-    }, [levels]);
+        return globalBanner.enabled ? options : [{value: '', label: formatMessage(msg.levelNone), color: ''}, ...options];
+    }, [levels, globalBanner.enabled, formatMessage]);
 
     const selectedLevelOption = useMemo(() => {
         return levelOptions.find((o) => o.value === globalBanner.level_id);
     }, [levelOptions, globalBanner.level_id]);
 
-    // Inline validation: when the banner is enabled, a level is configured, but that level is
-    // no longer present in the current levels list (e.g. deleted), surface a visible error so
-    // the admin is forced to pick a valid replacement.
-    const levelMissing = Boolean(
-        globalBanner.enabled &&
-        globalBanner.level_id &&
-        !selectedLevelOption,
-    );
+    // A level that is set but no longer in the levels list (e.g. deleted) gets a visible error,
+    // banner on or off: the level still caps channels under a Channels limit.
+    const levelMissing = Boolean(globalBanner.level_id && !selectedLevelOption);
     const levelError = levelMissing ? formatMessage(msg.levelMissingError) : undefined;
 
     const formatLevelOptionLabel = useCallback((option: ValueType) => {
         const levelOption = option as LevelDropdownOption;
         return (
             <LevelOptionLabel>
-                <ColorSwatch style={{backgroundColor: levelOption.color}}/>
+                {levelOption.color && <ColorSwatch style={{backgroundColor: levelOption.color}}/>}
                 <span>{levelOption.label}</span>
             </LevelOptionLabel>
         );
@@ -101,6 +99,31 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
                 onSubmit={(e) => e.preventDefault()}
             >
                 <GlobalBannerSectionSetting>
+                    <Setting
+                        inputId='DropdownInput_globalBannerLevel'
+                        label={<FormattedMessage {...msg.levelTitle}/>}
+                        helpText={<FormattedMessage {...msg.levelDescription}/>}
+                        setByEnv={false}
+                    >
+                        <PresetDropdownWrapper>
+                            <DropdownInput
+                                className='classificationPresetDropdownFieldset'
+                                name='globalBannerLevel'
+                                testId='globalBannerLevel'
+                                options={levelOptions}
+                                value={selectedLevelOption}
+                                onChange={handleLevelChange}
+                                isDisabled={disabled}
+                                isClearable={false}
+                                menuPortalTarget={document.body}
+                                styles={classificationPresetDropdownStyles}
+                                formatOptionLabel={formatLevelOptionLabel}
+                                error={levelError}
+                            />
+                        </PresetDropdownWrapper>
+                    </Setting>
+                </GlobalBannerSectionSetting>
+                <GlobalBannerSectionSetting>
                     <BooleanSetting
                         id='globalBannerEnabled'
                         label={<FormattedMessage {...msg.enableTitle}/>}
@@ -124,46 +147,19 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
                     />
                 </GlobalBannerSectionSetting>
                 {globalBanner.enabled && (
-                    <>
-                        <GlobalBannerSectionSetting>
-                            <BooleanSetting
-                                id='globalBannerPlacement'
-                                label={<FormattedMessage {...msg.placementTitle}/>}
-                                value={globalBanner.placement === 'top'}
-                                onChange={handlePlacementChange}
-                                disabled={disabled}
-                                setByEnv={false}
-                                helpText={''}
-                                trueText={<FormattedMessage {...msg.placementTop}/>}
-                                falseText={<FormattedMessage {...msg.placementTopAndBottom}/>}
-                            />
-                        </GlobalBannerSectionSetting>
-                        <GlobalBannerSectionSetting>
-                            <Setting
-                                inputId='DropdownInput_globalBannerLevel'
-                                label={<FormattedMessage {...msg.levelTitle}/>}
-                                helpText={<FormattedMessage {...msg.levelDescription}/>}
-                                setByEnv={false}
-                            >
-                                <PresetDropdownWrapper>
-                                    <DropdownInput
-                                        className='classificationPresetDropdownFieldset'
-                                        name='globalBannerLevel'
-                                        testId='globalBannerLevel'
-                                        options={levelOptions}
-                                        value={selectedLevelOption}
-                                        onChange={handleLevelChange}
-                                        isDisabled={disabled}
-                                        isClearable={false}
-                                        menuPortalTarget={document.body}
-                                        styles={classificationPresetDropdownStyles}
-                                        formatOptionLabel={formatLevelOptionLabel}
-                                        error={levelError}
-                                    />
-                                </PresetDropdownWrapper>
-                            </Setting>
-                        </GlobalBannerSectionSetting>
-                    </>
+                    <GlobalBannerSectionSetting>
+                        <BooleanSetting
+                            id='globalBannerPlacement'
+                            label={<FormattedMessage {...msg.placementTitle}/>}
+                            value={globalBanner.placement === 'top'}
+                            onChange={handlePlacementChange}
+                            disabled={disabled}
+                            setByEnv={false}
+                            helpText={''}
+                            trueText={<FormattedMessage {...msg.placementTop}/>}
+                            falseText={<FormattedMessage {...msg.placementTopAndBottom}/>}
+                        />
+                    </GlobalBannerSectionSetting>
                 )}
             </form>
         </AdminPanel>
