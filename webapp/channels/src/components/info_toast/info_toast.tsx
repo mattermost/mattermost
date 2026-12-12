@@ -62,6 +62,7 @@ function InfoToast({content, onExited, className, position = DEFAULT_POSITION}: 
             <div
                 ref={nodeRef}
                 className={toastContainerClassname}
+                role='status'
             >
                 {content.icon}
                 <span>{content.message}</span>
