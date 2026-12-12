@@ -91,7 +91,7 @@ func (r *BulkRetrier) Handle(item BulkItem, status int, err error) {
 	if isGone(item, status) {
 		return
 	}
-	if !isTransient(status) {
+	if !IsTransientStatus(status) {
 		r.reject(item, status, err)
 		return
 	}
@@ -146,7 +146,7 @@ func (r *BulkRetrier) Handle(item BulkItem, status int, err error) {
 		case status >= 200 && status < 300, isGone(item, status):
 			r.retried.Add(1)
 			return
-		case !isTransient(status):
+		case !IsTransientStatus(status):
 			r.reject(item, status, err)
 			return
 		}
@@ -167,8 +167,8 @@ func isGone(item BulkItem, status int) bool {
 	return item.Action == BulkActionDelete && status == http.StatusNotFound
 }
 
-// isTransient is true when the outcome is unknown or worth a retry.
-func isTransient(status int) bool {
+// IsTransientStatus is true when the outcome is unknown or worth a retry.
+func IsTransientStatus(status int) bool {
 	return status == 0 || status == http.StatusTooManyRequests || status >= http.StatusInternalServerError
 }
 
