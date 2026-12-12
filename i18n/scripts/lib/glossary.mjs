@@ -9,7 +9,8 @@
 // would mean the other (avoid). matchCase matches avoid only as written, for a
 // formal pronoun that is an ordinary one capitalized: German "Sie" is "you",
 // "sie" is "she" or "they".
-import {flatten, GLOSSARY_DIR, STYLE} from './catalogs.mjs';
+import {catalogPath, flatten, GLOSSARY_DIR, isBlank, localesOf, parseCatalog, readSource, same, STYLE, SURFACES} from './catalogs.mjs';
+import {mentions} from './words.mjs';
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -121,4 +122,72 @@ export function droppedNames(glossary, english, translation) {
         }
     }
     return dropped;
+}
+
+/**
+ * The terms added to the glossary since then whose target in some locale the
+ * catalogs at then do not follow: strings that use the term are translated in
+ * that locale, and not one of their translations uses the target, even
+ * inflected. A target with no precedent, or a doNotTranslate one, is never
+ * reported. Nor is one whose note names one of those strings' keys, which is
+ * how a note says why the target departs from them. A base with no glossary
+ * has no terms to tell new ones from, so nothing is reported.
+ *
+ * Returns [{locale, term, target, precedent: [{ref, translation}]}], ref being
+ * "<surface>:<key>".
+ */
+export function departures(then, now) {
+    const before = then.read(`${GLOSSARY_DIR}/en.json`);
+    if (before === null) {
+        return [];
+    }
+    const existing = new Set(Object.keys(parseObject(before, `${GLOSSARY_DIR}/en.json`)));
+    const added = readGlossary(now, 'en').filter((e) => !existing.has(e.term) && !e.doNotTranslate);
+    if (!added.length) {
+        return [];
+    }
+
+    const uses = new Map(added.map((e) => [e.term, []]));
+    for (const surface of Object.keys(SURFACES)) {
+        for (const [key, {english}] of readSource(then, surface)) {
+            const text = flatten(english);
+            for (const e of added) {
+                if (e.patterns.some(({re}) => re.test(text))) {
+                    uses.get(e.term).push({surface, key, english});
+                }
+            }
+        }
+    }
+
+    const out = [];
+    const locales = new Set(Object.keys(SURFACES).flatMap((surface) => localesOf(then, surface)));
+    for (const locale of [...locales].sort()) {
+        const catalogs = Object.fromEntries(Object.keys(SURFACES).map((surface) => {
+            const text = then.read(catalogPath(surface, locale));
+            return [surface, text === null ? new Map() : parseCatalog(text, surface).map];
+        }));
+        for (const {term, target, note} of readGlossary(now, locale).filter((e) => uses.has(e.term))) {
+            if (!target) {
+                continue;
+            }
+            const precedent = uses.get(term).
+                map(({surface, key, english}) => ({ref: `${surface}:${key}`, key, english, translation: catalogs[surface].get(key)})).
+                filter(({english, translation}) => !isBlank(translation) && !same(translation, english));
+            if (!precedent.length || precedent.some(({translation}) => mentions(translation, target))) {
+                continue;
+            }
+            if (note && precedent.some(({key}) => note.includes(key))) {
+                continue;
+            }
+            out.push({locale, term, target, precedent: precedent.map(({ref, translation}) => ({ref, translation}))});
+        }
+    }
+    return out;
+}
+
+/** A departure as one line, for check_glossary.mjs and check_changes.mjs. */
+export function describeDeparture({locale, term, target, precedent}) {
+    const [first] = precedent;
+    const example = flatten(first.translation).replace(/\s+/g, ' ');
+    return `${GLOSSARY_DIR}/${locale}.json: "${term}": the target "${target}" is in none of the ${precedent.length} translation(s) of strings that use the term, such as ${first.ref}: ${JSON.stringify(example.length > 160 ? `${example.slice(0, 157)}...` : example)}. Follow the catalogs, or name the keys in the term's note and say why the target departs from them`;
 }

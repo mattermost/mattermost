@@ -800,6 +800,7 @@ export type SamlSettings = {
     EnableSyncWithLdapIncludeAuth: boolean;
     IgnoreGuestsLdapSync: boolean;
     Verify: boolean;
+    VerifyAudience: boolean;
     Encrypt: boolean;
     SignRequest: boolean;
     IdpURL: string;

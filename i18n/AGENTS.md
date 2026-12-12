@@ -105,14 +105,29 @@ planning, which holds every English string the run will translate:
    code hardcodes. Its target in every locale is the term itself.
 
    Any other term's target is chosen per locale, by whoever translates that
-   locale, from how its catalog already renders the term or its parts. Write
-   a `note` where the choice needs explaining: a rendering the catalog is
-   inconsistent about, or a term with no precedent.
+   locale, from how its catalog already renders the term or its parts. Search
+   both catalogs, `webapp/channels/src/i18n/<locale>.json` and
+   `server/i18n/<locale>.json`, for every string whose English uses the term,
+   and follow what they say. Every such target has a `note` that shows the
+   evidence: the keys whose rendering it follows, such as "As in
+   `admin.cluster.nodes` and `health.rule.cluster_not_enabled.remediation`",
+   or "No precedent in the catalogs". A target that departs from the catalogs,
+   because they are wrong or inconsistent, names the keys it departs from and
+   says why.
+
+   `node i18n/scripts/check_glossary.mjs --upstream origin/<target>` checks
+   it: for each term added since the base, where the catalogs translate
+   strings that use the term but none of those translations uses the target,
+   even inflected, it reports the term unless its note names one of those
+   keys. In a translation run that is an error; on any other branch, a
+   warning.
 5. A term is a product vocabulary decision, not a translation decision. A run
    may add terms, and lists them in its PR for the reviewer to agree; it never
-   changes or removes one. A correction to an existing term is a PR of its own.
-   A run's translations are checked against the glossary as of its base, so a
-   term it adds cannot exempt them from a rule.
+   changes or removes a term its base already has. A correction to such a term
+   is a PR of its own. The terms the run added itself are its own until it
+   merges, and it corrects them like any other of its work. A run's
+   translations are checked against the glossary as of its base, so a term it
+   adds cannot exempt them from a rule.
 
 `node i18n/scripts/check_glossary.mjs` checks the files. If a term is genuinely
 one-off, appearing in a single string that will never recur, skip it. The
@@ -227,7 +242,18 @@ an item out. Each note has a `kind`, which the report groups by:
   a message "thread" in a string about operating-system threads
 - `catalog`: a wrong translation in this locale's catalog, outside the item or
   fixed in passing while repairing it
-- `choice`: a translation decision the reviewer should check
+- `choice`: a decision you could not settle and want checked, such as two
+  renderings that both fit and a catalog that uses both. Not an account of how
+  you translated: a translation that follows its description, terms and
+  siblings needs no note. A defect you found is one of the kinds above, even
+  if it shaped your choice: a name the glossary lacks is a `glossary` note, a
+  wrong translation elsewhere a `catalog` note.
+
+The `english`, `description`, `glossary` and `catalog` notes go to the pull
+request as follow-ups. The `choice` notes stay with the run: the orchestrator
+reads them across locales, since a string on which several locales noted a
+choice usually has a missing glossary term or a defect in the English behind
+it, and raises that as a follow-up instead.
 
 A file belongs in its locale's directory, which is where `validate_locale.mjs`
 takes the locale from.

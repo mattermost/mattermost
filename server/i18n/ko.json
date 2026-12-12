@@ -6622,10 +6622,6 @@
     "translation": "모든 보안 연결에 대한 상태 표시"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "사이트 URL이 설정되지 않았습니다. 시스템 콘솔 > 환경 > 웹 서버에서 설정해 주세요."
-  },
-  {
     "id": "api.command_remote.service_not_enabled",
     "translation": "보안 연결 서비스를 사용할 수 없습니다."
   },
