@@ -269,6 +269,23 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
         expect(screen.getByText('Professional feature')).toBeInTheDocument();
     });
 
+    test('member radio is disabled with an explanation when the user cannot add members', () => {
+        renderWithContext(
+            <InviteAs
+                {...props}
+                canAddUsers={false}
+                memberHelp={'Only team admins can invite members to Partners'}
+            />,
+            state,
+            {useMockedStore: true},
+        );
+
+        expect(screen.getByDisplayValue('MEMBER')).toBeDisabled();
+        expect(screen.getByDisplayValue('GUEST')).toBeEnabled();
+        expect(screen.getByText('Only team admins can invite members to Partners')).toBeInTheDocument();
+        expect(screen.getByText('Limited to select channels and teams')).toBeInTheDocument();
+    });
+
     test('guest radio-button is disabled when canInviteGuests prop is false', () => {
         const propsWithCanInviteGuestsFalse = {
             ...props,
