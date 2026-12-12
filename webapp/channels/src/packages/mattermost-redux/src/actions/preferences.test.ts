@@ -193,6 +193,40 @@ describe('Actions.Preferences', () => {
         expect(!myPreferences['test--test3']).toBeTruthy();
     });
 
+    it('deletePreferences for another user leaves the current user preferences alone', async () => {
+        const user = TestHelper.basicUser!;
+        const otherUserId = 'other_user_id';
+        const mine = {user_id: user.id, category: 'test', name: 'mine', value: 'test'};
+        const theirs = [
+            {user_id: otherUserId, category: 'test', name: 'a', value: 'x'},
+            {user_id: otherUserId, category: 'test', name: 'mine', value: 'y'},
+        ];
+
+        nock(Client4.getUsersRoute()).
+            get('/me/preferences').
+            reply(200, [mine]);
+        await store.dispatch(Actions.getMyPreferences());
+
+        nock(Client4.getUsersRoute()).
+            get(`/${otherUserId}/preferences`).
+            reply(200, theirs);
+        await store.dispatch(Actions.getUserPreferences(otherUserId));
+
+        nock(Client4.getUsersRoute()).
+            post(`/${otherUserId}/preferences/delete`).
+            reply(200, OK_RESPONSE);
+        await store.dispatch(Actions.deletePreferences(otherUserId, [theirs[1]]));
+
+        const {myPreferences, userPreferences} = store.getState().entities.preferences;
+
+        // The current user's preference with the same category and name is untouched
+        expect(myPreferences['test--mine']).toEqual(mine);
+
+        // The other user's cached preferences reflect the deletion
+        expect(userPreferences[otherUserId]['test--mine']).toBeUndefined();
+        expect(userPreferences[otherUserId]['test--a']).toEqual(theirs[0]);
+    });
+
     it('saveTheme', async () => {
         const user = TestHelper.basicUser!;
         const team = TestHelper.basicTeam!;

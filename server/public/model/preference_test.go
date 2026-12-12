@@ -120,6 +120,40 @@ func TestPreferenceIsValid(t *testing.T) {
 		preference.Value = "-10"
 		require.NotNil(t, preference.IsValid())
 	})
+
+	t.Run("datetime display format is invalid", func(t *testing.T) {
+		preference.Category = PreferenceCategoryDisplaySettings
+		preference.Name = PreferenceNameDateTimeDisplayFormat
+		preference.Value = "invalid"
+		require.NotNil(t, preference.IsValid())
+	})
+
+	t.Run("datetime display format is valid", func(t *testing.T) {
+		preference.Category = PreferenceCategoryDisplaySettings
+		preference.Name = PreferenceNameDateTimeDisplayFormat
+		preference.Value = DateTimeDisplayFormatRelative
+		require.Nil(t, preference.IsValid())
+	})
+
+	t.Run("show timestamp seconds is valid", func(t *testing.T) {
+		preference.Category = PreferenceCategoryDisplaySettings
+		preference.Name = PreferenceNameShowTimestampSeconds
+		preference.Value = "true"
+		require.Nil(t, preference.IsValid())
+	})
+
+	t.Run("show timestamp seconds is invalid", func(t *testing.T) {
+		for _, value := range []string{"yes", "1", "TRUE"} {
+			preference.Category = PreferenceCategoryDisplaySettings
+			preference.Name = PreferenceNameShowTimestampSeconds
+			preference.Value = value
+
+			// The error must say what is wrong, not that the value is too long
+			appErr := preference.IsValid()
+			require.NotNil(t, appErr, value)
+			require.Equal(t, "model.preference.is_valid.show_timestamp_seconds.app_error", appErr.Id, value)
+		}
+	})
 }
 
 func TestPreferencePreUpdate(t *testing.T) {

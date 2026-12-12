@@ -18193,6 +18193,11 @@
     "description": "Config validation error shown to system admins for the custom URL schemes display setting; {{.Scheme}} is the rejected scheme string."
   },
   {
+    "id": "model.config.is_valid.display.datetime_display_format.app_error",
+    "translation": "Invalid date and time display format.",
+    "description": "Config validation error shown to system admins when DisplaySettings.DateTimeDisplayFormat is not standard, relative, or date_and_time. Also used when a user preference for the timestamp format is rejected."
+  },
+  {
     "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
     "translation": "Search AggregatePostsAfterDays setting must be a number greater than or equal to 1.",
     "description": "Config validation error shown to system admins for Elasticsearch/OpenSearch; 'AggregatePostsAfterDays' is the config setting name."
@@ -19866,6 +19871,11 @@
     "id": "model.preference.is_valid.name.app_error",
     "translation": "Invalid name.",
     "description": "API error when saving a user preference whose name identifier is too long; 'name' is the preference key, not a person's name."
+  },
+  {
+    "id": "model.preference.is_valid.show_timestamp_seconds.app_error",
+    "translation": "Show seconds in timestamps must be true or false.",
+    "description": "API error when saving the preference that controls whether message timestamps show seconds ('show_timestamp_seconds') with a value other than the literal strings true or false."
   },
   {
     "id": "model.preference.is_valid.theme.app_error",

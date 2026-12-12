@@ -136,7 +136,10 @@ export function makeFilterRepliesAndAddSeparators() {
                     }
 
                     if ((!lastDate || lastDate.toDateString() !== postDate.toDateString())) {
-                        out.push(DATE_LINE + postDate.getTime());
+                        // postDate is shifted so that its browser-local calendar day is the day in the user's
+                        // time zone, which is only good for deciding where a new day starts. The separator is
+                        // rendered in the user's time zone, so it needs the original time or it is converted twice.
+                        out.push(DATE_LINE + post.create_at);
                         lastDate = postDate;
                     }
                 }
