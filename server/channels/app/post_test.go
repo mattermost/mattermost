@@ -41,57 +41,45 @@ func enableBoRFeature(th *TestHelper) {
 	})
 }
 
-func setupTranslationSupplement(t *testing.T, th *TestHelper, available bool, lang string, langErr *model.AppError) {
-	t.Helper()
-	mockAT := &eMocks.AutoTranslationInterface{}
-	mockAT.On("IsFeatureAvailable").Return(available)
-	if available {
-		mockAT.On("GetUserLanguage", th.BasicUser.Id, th.BasicChannel.Id).Return(lang, langErr)
-	}
-	original := th.Server.AutoTranslation
-	th.Server.AutoTranslation = mockAT
-	t.Cleanup(func() { th.Server.AutoTranslation = original })
-}
-
-func saveTestTranslation(t *testing.T, th *TestHelper, postID, lang, text string) {
-	t.Helper()
-	require.NoError(t, th.App.Srv().Store().AutoTranslation().Save(&model.Translation{
-		ObjectID:   postID,
-		ObjectType: model.TranslationObjectTypePost,
-		ChannelID:  th.BasicChannel.Id,
-		Lang:       lang,
-		Provider:   "test",
-		Type:       model.TranslationTypeString,
-		Text:       text,
-		State:      model.TranslationStateReady,
-	}))
-}
-
-func createTestPostInThread(t *testing.T, th *TestHelper, rootID string) *model.Post {
-	t.Helper()
-	p, _, appErr := th.App.CreatePost(th.Context, &model.Post{
-		UserId:    th.BasicUser.Id,
-		ChannelId: th.BasicChannel.Id,
-		RootId:    rootID,
-		Message:   "hello " + model.NewId(),
-	}, th.BasicChannel, model.CreatePostFlags{SetOnline: true})
-	require.Nil(t, appErr)
-	return p
-}
-
 func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.Context.Session().UserId = th.BasicUser.Id
 
-	root := createTestPostInThread(t, th, "")
-	reply := createTestPostInThread(t, th, root.Id)
-	deleted := createTestPostInThread(t, th, "")
-	inList := createTestPostInThread(t, th, "")
-	saveTestTranslation(t, th, root.Id, "es", "hola")
-	saveTestTranslation(t, th, reply.Id, "es", "respuesta")
-	saveTestTranslation(t, th, deleted.Id, "es", "borrado")
-	saveTestTranslation(t, th, inList.Id, "es", "ya")
-	saveTestTranslation(t, th, root.Id, "fr", "bonjour")
+	setupTranslationSupplement := func(t *testing.T, available bool, lang string, langErr *model.AppError) {
+		t.Helper()
+		mockAT := &eMocks.AutoTranslationInterface{}
+		mockAT.On("IsFeatureAvailable").Return(available)
+		if available {
+			mockAT.On("GetUserLanguage", th.BasicUser.Id, th.BasicChannel.Id).Return(lang, langErr)
+		}
+		original := th.Server.AutoTranslation
+		th.Server.AutoTranslation = mockAT
+		t.Cleanup(func() { th.Server.AutoTranslation = original })
+	}
+
+	saveTestTranslation := func(postID, lang, text string) {
+		t.Helper()
+		require.NoError(t, th.App.Srv().Store().AutoTranslation().Save(&model.Translation{
+			ObjectID:   postID,
+			ObjectType: model.TranslationObjectTypePost,
+			ChannelID:  th.BasicChannel.Id,
+			Lang:       lang,
+			Provider:   "test",
+			Type:       model.TranslationTypeString,
+			Text:       text,
+			State:      model.TranslationStateReady,
+		}))
+	}
+
+	root := th.CreatePost(t, th.BasicChannel)
+	reply := th.CreatePostReply(t, root)
+	deleted := th.CreatePost(t, th.BasicChannel)
+	inList := th.CreatePost(t, th.BasicChannel)
+	saveTestTranslation(root.Id, "es", "hola")
+	saveTestTranslation(reply.Id, "es", "respuesta")
+	saveTestTranslation(deleted.Id, "es", "borrado")
+	saveTestTranslation(inList.Id, "es", "ya")
+	saveTestTranslation(root.Id, "fr", "bonjour")
 	_, appErr := th.App.DeletePost(th.Context, deleted.Id, th.BasicUser.Id)
 	require.Nil(t, appErr)
 
@@ -103,7 +91,7 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	}
 
 	t.Run("feature unavailable leaves list untouched", func(t *testing.T) {
-		setupTranslationSupplement(t, th, false, "", nil)
+		setupTranslationSupplement(t, false, "", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 		assert.Len(t, pl.Posts, 1)
@@ -119,21 +107,21 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	})
 
 	t.Run("language lookup error leaves list untouched", func(t *testing.T) {
-		setupTranslationSupplement(t, th, true, "es", model.NewAppError("x", "x", nil, "", http.StatusInternalServerError))
+		setupTranslationSupplement(t, true, "es", model.NewAppError("x", "x", nil, "", http.StatusInternalServerError))
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 		assert.Len(t, pl.Posts, 1)
 	})
 
 	t.Run("empty user language leaves list untouched", func(t *testing.T) {
-		setupTranslationSupplement(t, th, true, "", nil)
+		setupTranslationSupplement(t, true, "", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 		assert.Len(t, pl.Posts, 1)
 	})
 
 	t.Run("adds updated posts to Posts but not Order", func(t *testing.T) {
-		setupTranslationSupplement(t, th, true, "es", nil)
+		setupTranslationSupplement(t, true, "es", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 
@@ -155,7 +143,7 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	})
 
 	t.Run("collapsed threads skips replies", func(t *testing.T) {
-		setupTranslationSupplement(t, th, true, "es", nil)
+		setupTranslationSupplement(t, true, "es", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, true)
 		assert.Contains(t, pl.Posts, root.Id)
@@ -164,7 +152,7 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	})
 
 	t.Run("uses the user's language", func(t *testing.T) {
-		setupTranslationSupplement(t, th, true, "fr", nil)
+		setupTranslationSupplement(t, true, "fr", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 		assert.Len(t, pl.Posts, 2)
@@ -172,14 +160,14 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	})
 
 	t.Run("translations older than since are ignored", func(t *testing.T) {
-		setupTranslationSupplement(t, th, true, "es", nil)
+		setupTranslationSupplement(t, true, "es", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, model.GetMillis()+60000, false)
 		assert.Len(t, pl.Posts, 1)
 	})
 
 	t.Run("nothing missing leaves list untouched", func(t *testing.T) {
-		setupTranslationSupplement(t, th, true, "es", nil)
+		setupTranslationSupplement(t, true, "es", nil)
 		pl := model.NewPostList()
 		for _, p := range []*model.Post{root, reply, deleted, inList} {
 			pl.AddPost(p)
@@ -2977,25 +2965,14 @@ func TestDeleteEphemeralPostPublishesPostDeletedToUser(t *testing.T) {
 	}
 }
 
-type warnRecorder struct {
-	mlog.LoggerIFace
-	warns []string
-}
-
-func (r *warnRecorder) Warn(msg string, _ ...mlog.Field) {
-	r.warns = append(r.warns, msg)
-}
-
 func TestDeleteEphemeralPostDoesNotLogOnSuccess(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	rec := &warnRecorder{}
-	rctx := th.Context.WithLogger(rec)
+	th.App.DeleteEphemeralPost(th.Context, th.BasicUser.Id, model.NewId())
 
-	th.App.DeleteEphemeralPost(rctx, th.BasicUser.Id, model.NewId())
-
-	assert.Empty(t, rec.warns)
+	require.NoError(t, th.Server.Log().Flush())
+	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Failed to encode post to JSON")
 }
 
 func TestDeleteEphemeralPostTargetsGivenUser(t *testing.T) {
@@ -7999,14 +7976,28 @@ func TestCheckPostRemindersDoesNotResend(t *testing.T) {
 	require.Len(t, reminderDMs(t, th, th.BasicUser.Id), 1, "a delivered reminder must not be sent again")
 }
 
-type failingReminderPostStore struct {
+// reminderPostStore wraps the real post store and fails reminder lookups on demand: the
+// whole load when failLoad is set, or the metadata of one post when failMetadataPostID is set.
+type reminderPostStore struct {
 	store.PostStore
-	calls *int
+	failLoad           bool
+	loadCalls          int
+	failMetadataPostID string
 }
 
-func (s failingReminderPostStore) GetPostReminders(int64) ([]*model.PostReminder, error) {
-	*s.calls++
-	return nil, errors.New("reminders unavailable")
+func (s *reminderPostStore) GetPostReminders(now int64) ([]*model.PostReminder, error) {
+	s.loadCalls++
+	if s.failLoad {
+		return nil, errors.New("reminders unavailable")
+	}
+	return s.PostStore.GetPostReminders(now)
+}
+
+func (s *reminderPostStore) GetPostReminderMetadata(postID string) (*store.PostReminderMetadata, error) {
+	if postID == s.failMetadataPostID {
+		return nil, errors.New("metadata unavailable")
+	}
+	return s.PostStore.GetPostReminderMetadata(postID)
 }
 
 type reminderStore struct {
@@ -8025,12 +8016,12 @@ func TestCheckPostRemindersStoreErrorSendsNothing(t *testing.T) {
 	post := th.CreatePost(t, th.BasicChannel)
 	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
 
-	calls := 0
-	th.App.Srv().SetStore(reminderStore{Store: ss, post: failingReminderPostStore{PostStore: ss.Post(), calls: &calls}})
+	failing := &reminderPostStore{PostStore: ss.Post(), failLoad: true}
+	th.App.Srv().SetStore(reminderStore{Store: ss, post: failing})
 	t.Cleanup(func() { th.App.Srv().SetStore(ss) })
 
 	th.App.CheckPostReminders(th.Context)
-	assert.Equal(t, 1, calls)
+	assert.Equal(t, 1, failing.loadCalls)
 
 	th.App.Srv().SetStore(ss)
 	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id), "nothing is sent when reminders cannot be loaded")
@@ -8067,21 +8058,6 @@ func TestCheckPostRemindersFutureSendsNothing(t *testing.T) {
 	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id))
 }
 
-// metadataFailingPostStore fails the reminder-metadata lookup for one post only,
-// so a test can check that the rest of the batch is still delivered whatever order
-// the reminders come back in.
-type metadataFailingPostStore struct {
-	store.PostStore
-	failPostID string
-}
-
-func (s metadataFailingPostStore) GetPostReminderMetadata(postID string) (*store.PostReminderMetadata, error) {
-	if postID == s.failPostID {
-		return nil, errors.New("metadata unavailable")
-	}
-	return s.PostStore.GetPostReminderMetadata(postID)
-}
-
 func TestCheckPostRemindersSkipsMissingMetadata(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -8093,7 +8069,7 @@ func TestCheckPostRemindersSkipsMissingMetadata(t *testing.T) {
 	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: broken.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
 	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
 
-	th.App.Srv().SetStore(reminderStore{Store: ss, post: metadataFailingPostStore{PostStore: ss.Post(), failPostID: broken.Id}})
+	th.App.Srv().SetStore(reminderStore{Store: ss, post: &reminderPostStore{PostStore: ss.Post(), failMetadataPostID: broken.Id}})
 	t.Cleanup(func() { th.App.Srv().SetStore(ss) })
 
 	th.App.CheckPostReminders(th.Context)
@@ -8478,15 +8454,6 @@ func TestDeletePostRemovesFlaggedPreference(t *testing.T) {
 	}, 5*time.Second, 50*time.Millisecond)
 }
 
-type errorRecorder struct {
-	mlog.LoggerIFace
-	errors []string
-}
-
-func (r *errorRecorder) Error(msg string, _ ...mlog.Field) {
-	r.errors = append(r.errors, msg)
-}
-
 func TestDeleteDraftsAssociatedWithPostStoreError(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupWithStoreMock(t)
@@ -8501,16 +8468,12 @@ func TestDeleteDraftsAssociatedWithPostStoreError(t *testing.T) {
 			mockStore := th.App.Srv().Store().(*storemocks.Store)
 			mockStore.On("Draft").Return(&mockDraftStore).Once()
 
-			rec := &errorRecorder{}
-			rctx := th.Context.WithLogger(rec)
 			assert.NotPanics(t, func() {
-				th.App.deleteDraftsAssociatedWithPost(rctx, channel, post)
+				th.App.deleteDraftsAssociatedWithPost(th.Context, channel, post)
 			})
-			if retErr != nil {
-				assert.Equal(t, []string{"Failed to delete drafts associated with post when deleting post"}, rec.errors)
-			} else {
-				assert.Empty(t, rec.errors)
-			}
+			require.NoError(t, th.Server.Log().Flush())
+			logged := testlib.CheckLog(t, th.LogBuffer, mlog.LvlError.Name, "Failed to delete drafts associated with post when deleting post")
+			assert.Equal(t, retErr != nil, logged)
 			mockDraftStore.AssertNumberOfCalls(t, "DeleteDraftsAssociatedWithPost", 1)
 			mockDraftStore.AssertExpectations(t)
 		})
