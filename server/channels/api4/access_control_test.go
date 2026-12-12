@@ -6,8 +6,10 @@ package api4
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"slices"
 	"strings"
@@ -17,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/web"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/require"
 )
@@ -4360,4 +4363,600 @@ func TestCreateAccessControlPolicyBurnOnRead(t *testing.T) {
 	require.Error(t, err)
 	CheckNotImplementedStatus(t, resp)
 	CheckErrorID(t, err, "api.access_control_policy.channel_permission_policies.feature_disabled")
+}
+
+// failingWriter is a response recorder whose body writes always fail.
+type failingWriter struct{ *httptest.ResponseRecorder }
+
+func (w failingWriter) Write([]byte) (int, error) { return 0, errors.New("write failure") }
+
+func TestUpdateActiveStatus(t *testing.T) {
+	th := setupMaskingOff(t).InitBasic(t)
+	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+	})
+	th.App.Srv().Channels().AccessControl = &mocks.AccessControlServiceInterface{}
+
+	saveChannelPolicy := func(t *testing.T, id string) {
+		t.Helper()
+		_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+			ID:       id,
+			Type:     model.AccessControlPolicyTypeChannel,
+			Version:  model.AccessControlPolicyVersionV0_3,
+			Revision: 1,
+			Rules: []model.AccessControlPolicyRule{
+				{Expression: "user.attributes.team == 'engineering'", Actions: []string{"membership"}},
+			},
+		})
+		require.NoError(t, err)
+	}
+
+	channelAutoAdd := func(t *testing.T, id string) bool {
+		t.Helper()
+		p, err := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, id)
+		require.NoError(t, err)
+		return p.AutoAddMembers()
+	}
+
+	// swapAccessControl installs svc (nil allowed) and restores the previous
+	// service when the (sub)test ends.
+	swapAccessControl := func(t *testing.T, svc *mocks.AccessControlServiceInterface) {
+		t.Helper()
+		prev := th.App.Srv().Channels().AccessControl
+		if svc == nil {
+			th.App.Srv().Channels().AccessControl = nil
+		} else {
+			th.App.Srv().Channels().AccessControl = svc
+		}
+		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = prev })
+	}
+
+	mockGetPolicy := func(t *testing.T, ids ...string) {
+		t.Helper()
+		m := &mocks.AccessControlServiceInterface{}
+		for _, id := range ids {
+			p, err := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, id)
+			require.NoError(t, err)
+			m.On("GetPolicy", mock.AnythingOfType("*request.Context"), id).Return(p, nil)
+		}
+		swapAccessControl(t, m)
+	}
+
+	// directActivateCtx builds a *Context by hand so the handler can be called without the middleware.
+	directActivateCtx := func(policyID string) (*Context, *http.Request) {
+		c := &Context{
+			App: th.App,
+			AppContext: th.Context.WithSession(&model.Session{
+				UserId: th.SystemAdminUser.Id,
+				Roles:  model.SystemAdminRoleId,
+			}),
+			Logger: th.TestLogger,
+			Params: &web.Params{PolicyId: policyID},
+		}
+		r := httptest.NewRequest(http.MethodGet, "/api/v4/access_control_policies/"+policyID+"/activate?active=true", nil)
+		r.Header.Set(model.HeaderAuth, model.HeaderBearer+" sometoken")
+		return c, r
+	}
+
+	t.Run("toggles auto-add, headers and body", func(t *testing.T) {
+		id := th.CreatePrivateChannel(t).Id
+		saveChannelPolicy(t, id)
+		require.False(t, channelAutoAdd(t, id))
+
+		resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=true", "")
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.Equal(t, "true", resp.Header.Get("Deprecation"))
+		require.Equal(t, "</api/v4/access_control/policies/activate>; rel=\"successor-version\"", resp.Header.Get("Link"))
+		require.Equal(t, "application/json", resp.Header.Get("Content-Type"))
+		var body map[string]any
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+		require.Equal(t, map[string]any{"status": "OK"}, body)
+		require.True(t, channelAutoAdd(t, id))
+
+		resp2, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=false", "")
+		require.NoError(t, err)
+		defer resp2.Body.Close()
+		require.Equal(t, http.StatusOK, resp2.StatusCode)
+		require.False(t, channelAutoAdd(t, id))
+	})
+
+	t.Run("invalid active param", func(t *testing.T) {
+		// Run from both starting states: a rejected request must leave auto-add exactly as it was,
+		// so a handler that applied the value before validating it fails from at least one of them.
+		for _, startOn := range []bool{true, false} {
+			id := th.CreatePrivateChannel(t).Id
+			saveChannelPolicy(t, id)
+			mode := ""
+			if startOn {
+				mode = model.AccessControlAutoAddAlways
+			}
+			_, appErr := th.App.UpdateAccessControlPoliciesAutoAdd(th.Context, []model.AccessControlPolicyAutoAddUpdate{{ID: id, AutoAdd: mode}})
+			require.Nil(t, appErr)
+			require.Equal(t, startOn, channelAutoAdd(t, id))
+
+			for _, q := range []string{"", "?active=", "?active=yes", "?active=1", "?active=TRUE"} {
+				resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate"+q, "")
+				require.Error(t, err, q)
+				require.Equal(t, http.StatusBadRequest, resp.StatusCode, q)
+				require.Equal(t, "", resp.Header.Get("Deprecation"), q)
+				require.Equal(t, startOn, channelAutoAdd(t, id), "start on=%v query=%q", startOn, q)
+			}
+		}
+	})
+
+	t.Run("invalid policy id route", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/not-an-id/activate?active=true", "")
+		require.Error(t, err)
+		require.Equal(t, http.StatusNotFound, resp.StatusCode)
+	})
+
+	t.Run("cookie and no credentials", func(t *testing.T) {
+		id := th.CreatePrivateChannel(t).Id
+		saveChannelPolicy(t, id)
+
+		// Intended behaviour, enforced deliberately by the handler as a CSRF barrier
+		// (updateActiveStatus rejects cookie sessions): this GET changes state, so only
+		// header-based auth is accepted. A valid admin session sent as a cookie must be a
+		// 401 with the cookie-specific error and must not toggle the policy.
+		req, err := http.NewRequest(http.MethodGet, th.SystemAdminClient.APIURL+"/access_control_policies/"+id+"/activate?active=true", nil)
+		require.NoError(t, err)
+		req.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: th.SystemAdminClient.AuthToken})
+		resp, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+		appErr := model.AppErrorFromJSON(resp.Body).(*model.AppError)
+		require.Equal(t, "api.context.session_cookie_not_allowed.app_error", appErr.Id)
+		require.False(t, channelAutoAdd(t, id))
+
+		// No credentials at all is rejected too.
+		resp2, err := th.CreateClient().DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=true", "")
+		require.Error(t, err)
+		require.Equal(t, http.StatusUnauthorized, resp2.StatusCode)
+		require.False(t, channelAutoAdd(t, id))
+	})
+
+	t.Run("regular user forbidden", func(t *testing.T) {
+		// Created by the system admin so the basic user holds no channel-admin role on it.
+		id := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate).Id
+		saveChannelPolicy(t, id)
+		mockGetPolicy(t, id)
+
+		resp, err := th.Client.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=true", "")
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		require.False(t, channelAutoAdd(t, id))
+	})
+
+	t.Run("channel admin scope", func(t *testing.T) {
+		th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+
+		own := th.CreatePrivateChannel(t)
+		other := th.CreatePrivateChannel(t)
+		admin := th.CreateUser(t)
+		th.LinkUserToTeam(t, admin, th.BasicTeam)
+		th.AddUserToChannel(t, admin, own)
+		th.MakeUserChannelAdmin(t, admin, own)
+		saveChannelPolicy(t, own.Id)
+		saveChannelPolicy(t, other.Id)
+		mockGetPolicy(t, own.Id, other.Id)
+		client := th.CreateClient()
+		_, _, err := client.Login(context.Background(), admin.Email, admin.Password)
+		require.NoError(t, err)
+
+		resp, err := client.DoAPIGet(context.Background(), "/access_control_policies/"+other.Id+"/activate?active=true", "")
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		require.False(t, channelAutoAdd(t, other.Id))
+
+		resp, err = client.DoAPIGet(context.Background(), "/access_control_policies/"+own.Id+"/activate?active=true", "")
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.True(t, channelAutoAdd(t, own.Id))
+		require.False(t, channelAutoAdd(t, other.Id))
+	})
+
+	t.Run("direct response", func(t *testing.T) {
+		id := th.CreatePrivateChannel(t).Id
+		saveChannelPolicy(t, id)
+
+		c, r := directActivateCtx(id)
+		w := httptest.NewRecorder()
+		updateActiveStatus(c, w, r)
+		require.Nil(t, c.Err)
+		require.Equal(t, "application/json", w.Header().Get("Content-Type"))
+		require.Equal(t, "true", w.Header().Get("Deprecation"))
+		require.JSONEq(t, `{"status":"OK"}`, w.Body.String())
+		require.True(t, channelAutoAdd(t, id))
+		require.NoError(t, th.TestLogger.Flush())
+		require.NotContains(t, th.LogBuffer.String(), "Error while writing response")
+	})
+
+	t.Run("direct write failure logged", func(t *testing.T) {
+		id := th.CreatePrivateChannel(t).Id
+		saveChannelPolicy(t, id)
+
+		c, r := directActivateCtx(id)
+		updateActiveStatus(c, failingWriter{httptest.NewRecorder()}, r)
+		require.Nil(t, c.Err)
+		require.True(t, channelAutoAdd(t, id))
+		require.NoError(t, th.TestLogger.Flush())
+		require.Contains(t, th.LogBuffer.String(), "Error while writing response")
+	})
+
+	t.Run("direct invalid policy id", func(t *testing.T) {
+		c, r := directActivateCtx("short")
+		w := httptest.NewRecorder()
+		updateActiveStatus(c, w, r)
+		require.NotNil(t, c.Err)
+		require.Equal(t, http.StatusBadRequest, c.Err.StatusCode)
+		require.Equal(t, "", w.Header().Get("Deprecation"))
+		require.Equal(t, 0, w.Body.Len())
+	})
+
+	t.Run("nil service not implemented", func(t *testing.T) {
+		id := th.CreatePrivateChannel(t).Id
+		saveChannelPolicy(t, id)
+		swapAccessControl(t, nil)
+
+		resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=true", "")
+		require.Error(t, err)
+		require.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+		require.Equal(t, "", resp.Header.Get("Deprecation"))
+		require.False(t, channelAutoAdd(t, id))
+	})
+}
+
+func TestConvertToVisualAST(t *testing.T) {
+	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+
+	expr := "user.attributes.team == 'engineering'"
+	ast := &model.VisualExpression{
+		Conditions: []model.Condition{
+			{Attribute: "user.attributes.team", Operator: "==", Value: "engineering", ValueType: model.LiteralValue},
+		},
+	}
+
+	postVisualAST := func(t *testing.T, client *model.Client4, body any) (*http.Response, error) {
+		t.Helper()
+		r, err := client.DoAPIPostJSON(context.Background(), "/access_control_policies/cel/visual_ast", body)
+		if r != nil {
+			t.Cleanup(func() { r.Body.Close() })
+		}
+		return r, err
+	}
+
+	setup := func(t *testing.T) *mocks.AccessControlServiceInterface {
+		t.Helper()
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+			cfg.FeatureFlags.AttributeValueMasking = false
+		})
+		return mockACS
+	}
+
+	t.Run("system admin and local get the AST from the service for the given expression", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("ExpressionToVisualAST", mock.AnythingOfType("*request.Context"), expr).Return(ast, nil)
+
+		th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+			r, err := postVisualAST(t, client, map[string]string{"expression": expr})
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, r.StatusCode)
+			var got model.VisualExpression
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+			require.Equal(t, *ast, got)
+		})
+		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 2)
+	})
+
+	t.Run("masked path is used when attribute value masking is on", func(t *testing.T) {
+		mockACS := setup(t)
+		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+			cfg.FeatureFlags.AttributeValueMasking = true
+		})
+		// The attribute names no real property field, so masking fails closed: the literal is
+		// dropped and the condition is flagged. The unmasked path would return it unchanged.
+		unresolvable := &model.VisualExpression{
+			Conditions: []model.Condition{
+				{Attribute: "user.attributes.no_such_field", Operator: "==", Value: "secret", ValueType: model.LiteralValue},
+			},
+		}
+		mockACS.On("ExpressionToVisualAST", mock.Anything, "user.attributes.no_such_field == 'secret'").Return(unresolvable, nil).Once()
+
+		r, err := postVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "user.attributes.no_such_field == 'secret'"})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		var got model.VisualExpression
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+		require.Len(t, got.Conditions, 1)
+		require.Nil(t, got.Conditions[0].Value)
+		require.True(t, got.Conditions[0].HasMaskedValues)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("service error is returned with its status", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("ExpressionToVisualAST", mock.Anything, "bad").
+			Return(nil, model.NewAppError("ExpressionToVisualAST", "x.y", nil, "", http.StatusBadRequest)).Once()
+
+		r, err := postVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "bad"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("malformed body is a bad request", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := postVisualAST(t, th.SystemAdminClient, "not an object")
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
+	})
+
+	t.Run("invalid channel id is a bad request even for system admin", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := postVisualAST(t, th.SystemAdminClient, map[string]string{"expression": expr, "channelId": "bogus"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
+	})
+
+	t.Run("regular user without context is forbidden", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := postVisualAST(t, th.Client, map[string]string{"expression": expr})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
+	})
+
+	t.Run("regular user with team id but no team permission is forbidden", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := postVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
+	})
+
+	t.Run("regular user with channel permission and no system permission is allowed", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("ExpressionToVisualAST", mock.Anything, expr).Return(ast, nil).Once()
+		th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelUserRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelUserRoleId)
+
+		r, err := postVisualAST(t, th.Client, map[string]string{"expression": expr, "channelId": th.BasicChannel.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		mockACS.AssertExpectations(t)
+
+		// A channel the user is not a member of stays forbidden.
+		other := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+		r, err = postVisualAST(t, th.Client, map[string]string{"expression": expr, "channelId": other.Id})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 1)
+	})
+
+	t.Run("team admin allowed for own team, rejected for foreign channel or missing team", func(t *testing.T) {
+		mockACS := setup(t)
+		th.AddPermissionToRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		mockACS.On("ExpressionToVisualAST", mock.Anything, expr).Return(ast, nil).Twice()
+		r, err := postVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+
+		r, err = postVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id, "channelId": th.BasicChannel.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		mockACS.AssertExpectations(t)
+
+		// No team id: not a team-scoped context and no channel -> forbidden.
+		r, err = postVisualAST(t, th.Client, map[string]string{"expression": expr})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+
+		// Channel from another team paired with own team id -> forbidden.
+		// Team created by the system admin so the team admin holds no role there.
+		otherTeam := th.CreateTeamWithClient(t, th.SystemAdminClient)
+		otherChannel := th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, model.ChannelTypePrivate, otherTeam.Id)
+		r, err = postVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id, "channelId": otherChannel.Id})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 2)
+	})
+}
+
+func TestValidateExpressionAgainstRequester(t *testing.T) {
+	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+
+	expr := "user.attributes.team == 'engineering'"
+
+	postValidateRequester := func(t *testing.T, client *model.Client4, body any) (*http.Response, error) {
+		t.Helper()
+		r, err := client.DoAPIPostJSON(context.Background(), "/access_control_policies/cel/validate_requester", body)
+		if r != nil {
+			t.Cleanup(func() { r.Body.Close() })
+		}
+		return r, err
+	}
+
+	decodeRequesterMatches := func(t *testing.T, r *http.Response) bool {
+		t.Helper()
+		var got map[string]bool
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+		require.Contains(t, got, "requester_matches")
+		return got["requester_matches"]
+	}
+
+	setup := func(t *testing.T) *mocks.AccessControlServiceInterface {
+		t.Helper()
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+			cfg.FeatureFlags.AttributeValueMasking = false
+		})
+		return mockACS
+	}
+
+	t.Run("requester matching the expression returns true and queries only the requester", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), expr, model.SubjectSearchOptions{
+			SubjectID:               th.SystemAdminUser.Id,
+			Limit:                   1,
+			ExcludeNativeAttributes: true,
+		}).Return([]*model.User{{Id: th.SystemAdminUser.Id}}, int64(1), nil).Once()
+
+		r, err := postValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.Equal(t, "application/json", r.Header.Get("Content-Type"))
+		require.True(t, decodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("local mode also validates", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.Anything).
+			Return([]*model.User{}, int64(0), nil).Once()
+
+		r, err := postValidateRequester(t, th.LocalClient, map[string]string{"expression": expr})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.False(t, decodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("requester not returned by the service yields false", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.Anything).
+			Return([]*model.User{}, int64(0), nil).Once()
+
+		r, err := postValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.False(t, decodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("a different user returned by the service yields false", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.Anything).
+			Return([]*model.User{{Id: model.NewId()}}, int64(1), nil).Once()
+
+		r, err := postValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.False(t, decodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("service error is returned with its status", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.Anything, "bad", mock.Anything).
+			Return(nil, int64(0), model.NewAppError("QueryUsersForExpression", "x.y", nil, "", http.StatusBadRequest)).Once()
+
+		r, err := postValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": "bad"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("malformed body is a bad request", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := postValidateRequester(t, th.SystemAdminClient, "not an object")
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("invalid channel and team ids are bad requests even for system admin", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := postValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr, "channelId": "bogus"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+
+		r, err = postValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr, "teamId": "bogus"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("regular user is forbidden without a channel", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := postValidateRequester(t, th.Client, map[string]string{"expression": expr})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("regular user is forbidden for a channel without manage access rules", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := postValidateRequester(t, th.Client, map[string]string{"expression": expr, "channelId": th.BasicChannel.Id})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("channel admin may validate for their channel and is the queried subject", func(t *testing.T) {
+		mockACS := setup(t)
+		th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+
+		privateChannel := th.CreatePrivateChannel(t)
+		channelAdmin := th.CreateUser(t)
+		th.LinkUserToTeam(t, channelAdmin, th.BasicTeam)
+		th.AddUserToChannel(t, channelAdmin, privateChannel)
+		th.MakeUserChannelAdmin(t, channelAdmin, privateChannel)
+		client := th.CreateClient()
+		_, _, err := client.Login(context.Background(), channelAdmin.Email, channelAdmin.Password)
+		require.NoError(t, err)
+
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.MatchedBy(func(o model.SubjectSearchOptions) bool {
+			return o.SubjectID == channelAdmin.Id
+		})).Return([]*model.User{{Id: channelAdmin.Id}}, int64(1), nil).Once()
+
+		r, err := postValidateRequester(t, client, map[string]string{"expression": expr, "channelId": privateChannel.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.True(t, decodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("team admin may validate with team id only", func(t *testing.T) {
+		mockACS := setup(t)
+		th.AddPermissionToRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.Anything).
+			Return([]*model.User{{Id: th.TeamAdminUser.Id}}, int64(1), nil).Once()
+		r, err := postValidateRequester(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.True(t, decodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+
+		// Neither team nor channel: not a team-scoped context -> forbidden.
+		r, err = postValidateRequester(t, th.Client, map[string]string{"expression": expr})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNumberOfCalls(t, "QueryUsersForExpression", 1)
+	})
 }
