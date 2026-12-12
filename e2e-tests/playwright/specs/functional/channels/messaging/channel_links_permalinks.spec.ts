@@ -52,9 +52,10 @@ test('MM-T2222 Channel shortlinking autocomplete', {tag: '@messaging'}, async ({
     // * Verify Town Square is suggested
     await expect(postCreate.suggestionList.getByText('Town Square', {exact: true})).toBeVisible();
 
-    // # Accept the suggestion and post it
+    // # Accept the suggestion and post it with the Send button: the composer ignores Enter for 500 ms after the channel opens
     await postCreate.input.press('Enter');
-    await postCreate.input.press('Enter');
+    await expect(postCreate.input).toHaveValue('~town-square ');
+    await postCreate.sendMessage();
     const post = await channelsPage.getLastPost();
     await post.toContainText('Town Square');
 
@@ -84,7 +85,7 @@ test('MM-T2224 Channel short link joins a public channel', {tag: '@messaging'}, 
     await expect(postCreate.suggestionList.getByText(channel.display_name, {exact: true})).toBeVisible();
     await postCreate.input.press('Enter');
     await expect(postCreate.input).toHaveValue(new RegExp(channel.name));
-    await postCreate.input.press('Enter');
+    await postCreate.sendMessage();
     await (await channelsPage.getLastPost()).toContainText(channel.display_name);
 
     // # Open Town Square as someone who is not in the channel and click the link
