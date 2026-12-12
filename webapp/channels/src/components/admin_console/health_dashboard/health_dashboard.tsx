@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useId, useMemo, useState} from 'react';
 import {defineMessage, FormattedMessage} from 'react-intl';
-import type {MessageDescriptor} from 'react-intl';
+import type {MessageDescriptor, MessageValue} from 'react-intl';
 
 import {BellOffOutlineIcon, RefreshIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -106,7 +106,7 @@ const runReloadErrorMessage = defineMessage({
     defaultMessage: 'The health check results could not be loaded. Reload the page to see them.',
 });
 
-const runFailedMessage = defineMessage({
+const runFailedMessage = defineMessage<{readonly error: MessageValue}>({
     id: 'admin.health_dashboard.run.failed',
     // eslint-disable-next-line formatjs/enforce-placeholders -- error is provided where the banner renders it
     defaultMessage: 'The health check failed: {error}',

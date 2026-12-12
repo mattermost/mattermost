@@ -4,6 +4,7 @@
 import React, {useCallback, useState} from 'react';
 import type {ChangeEvent} from 'react';
 import {defineMessages} from 'react-intl';
+import type {NoMessageValues, MessageValue} from 'react-intl';
 
 import type {Team} from '@mattermost/types/teams';
 
@@ -21,7 +22,7 @@ import type {PropsFromRedux, OwnProps} from '.';
 import './team_info_tab.scss';
 
 const ACCEPTED_TEAM_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/bmp'];
-const translations = defineMessages({
+const translations = defineMessages<{readonly Required: NoMessageValues; readonly TeamNameRestrictions: {readonly max: MessageValue; readonly min: MessageValue}; readonly TeamIconInvalidFileType: NoMessageValues; readonly TeamIconTooLarge: NoMessageValues; readonly TeamIconError: NoMessageValues}>({
     Required: {
         id: 'general_tab.required',
         defaultMessage: 'This field is required',
@@ -29,7 +30,6 @@ const translations = defineMessages({
     TeamNameRestrictions: {
         id: 'general_tab.teamNameRestrictions',
         defaultMessage: 'Team Name must be {min} or more characters up to a maximum of {max}. You can add a longer team description.',
-        values: {min: Constants.MIN_TEAMNAME_LENGTH, max: Constants.MAX_TEAMNAME_LENGTH},
     },
     TeamIconInvalidFileType: {
         id: 'general_tab.teamIconInvalidFileType',
@@ -65,7 +65,7 @@ const InfoTab = ({team, areThereUnsavedChanges, maxFileSize, showTabSwitchError,
             setNameClientError(translations.Required);
             return false;
         } else if (name.length < Constants.MIN_TEAMNAME_LENGTH) {
-            setNameClientError(translations.TeamNameRestrictions);
+            setNameClientError({...translations.TeamNameRestrictions, values: {min: Constants.MIN_TEAMNAME_LENGTH, max: Constants.MAX_TEAMNAME_LENGTH}});
             return false;
         }
         setNameClientError(undefined);

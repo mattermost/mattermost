@@ -43,7 +43,7 @@ const config = {
     modulePaths: ['<rootDir>/src'],
     moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
     transformIgnorePatterns: [
-        'node_modules/(?!react-native|react-router|pdfjs-dist|p-queue|p-timeout|@mattermost/compass-icons|cidr-regex|ip-regex|serialize-error|non-error|@redux-devtools/extension|memoize-one|@tiptap|marked|lowlight|devlop|fault|hast-util-to-text|@types/hast|unist-util-find-after|nock|@mswjs/interceptors|rettime|@open-draft/until)',
+        'node_modules/(?!react-native|react-router|react-intl|intl-messageformat|@formatjs|pdfjs-dist|p-queue|p-timeout|@mattermost/compass-icons|cidr-regex|ip-regex|serialize-error|non-error|@redux-devtools/extension|memoize-one|@tiptap|marked|lowlight|devlop|fault|hast-util-to-text|@types/hast|unist-util-find-after|nock|@mswjs/interceptors|rettime|@open-draft/until)',
     ],
     transform: {
         '^.+\\.(js|jsx|ts|tsx|mjs)$': 'babel-jest',

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 import type {PreferenceType} from '@mattermost/types/preferences';
@@ -89,7 +89,7 @@ class SidebarDirectChannel extends React.PureComponent<Props> {
 
         let displayName = channel.display_name;
         if (this.props.currentUserId === teammate.id) {
-            displayName = this.props.intl.formatMessage({
+            displayName = this.props.intl.formatMessage<{readonly displayname: MessageValue}>({
                 id: 'sidebar.directchannel.you',
                 defaultMessage: '{displayname} (you)',
             }, {

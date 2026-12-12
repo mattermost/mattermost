@@ -8,6 +8,7 @@
 import React, {useEffect, useState, type JSX} from 'react';
 import './custom_profile_attributes.scss';
 import {FormattedList, FormattedMessage, defineMessages} from 'react-intl';
+import type {NoMessageValues, MessageTag} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -30,7 +31,7 @@ import {getUserPropertyFieldLabel} from 'utils/properties';
 
 import type {GlobalState} from 'types/store';
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly title: NoMessageValues; readonly subtitle: {readonly link: MessageTag}; readonly legacyTitle: NoMessageValues}>({
     title: {
         id: 'admin.customProfileAttributes.title',
         defaultMessage: 'User attributes sync',

@@ -3,6 +3,7 @@
 
 import React, {useCallback} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {
@@ -86,13 +87,13 @@ const ViewUserGroupListItem = (props: Props) => {
             </div>
             {
                 (!isSyncableSource(group.source.toLowerCase()) && props.permissionToLeaveGroup) &&
-                <WithTooltip title={formatMessage({id: 'view_user_group_list_item.removeUserFromGroup', defaultMessage: 'Remove {user} from group'}, {user: Utils.getFullName(user)})}>
+                <WithTooltip title={formatMessage<{readonly user: MessageValue}>({id: 'view_user_group_list_item.removeUserFromGroup', defaultMessage: 'Remove {user} from group'}, {user: Utils.getFullName(user)})}>
                     <IconButton
                         size='small'
                         destructive={true}
                         className='remove-group-member'
                         icon={<Icon glyph={<TrashCanOutlineIcon/>}/>}
-                        aria-label={formatMessage({
+                        aria-label={formatMessage<{readonly user: MessageValue}>({
                             id: 'view_user_group_list_item.removeUserFromGroup',
                             defaultMessage: 'Remove {user} from group',
                         }, {user: Utils.getFullName(user)})}

@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {CheckIcon, ChevronDownIcon, CloseCircleIcon} from '@mattermost/compass-icons/components';
@@ -334,7 +335,7 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                                                                     className='ChannelAttributesSettings__chipRemove'
                                                                     role='button'
                                                                     tabIndex={0}
-                                                                    aria-label={formatMessage({id: 'admin.channel_settings.channel_detail.attributes.remove_value', defaultMessage: 'Remove {value}'}, {value: option.name})}
+                                                                    aria-label={formatMessage<{readonly value: MessageValue}>({id: 'admin.channel_settings.channel_detail.attributes.remove_value', defaultMessage: 'Remove {value}'}, {value: option.name})}
 
                                                                     // Inside the trigger button: pointerdown must be canceled
                                                                     // or the button activates and reopens the menu the removal

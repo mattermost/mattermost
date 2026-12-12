@@ -44,10 +44,10 @@ const SCOPE_TEXT: Record<PolicyScope, ScopeText> = {
     bot: botText,
 };
 
-const SIMULATE_BLOCKED_TOOLTIP: Record<SimulateBlockedReason, MessageDescriptor> = defineMessages({
+const SIMULATE_BLOCKED_TOOLTIP = defineMessages({
     simulation_disabled: {id: 'admin.permission_policies.edit.simulate_disabled_tooltip', defaultMessage: 'Rule simulation isn\'t enabled on this server.'},
     no_permissions: {id: 'admin.permission_policies.edit.simulate_no_permissions_tooltip', defaultMessage: 'Add a permission to this policy to simulate it.'},
-});
+}) satisfies Record<SimulateBlockedReason, MessageDescriptor>;
 
 const modeMessages = defineMessages({
     advanced: {id: 'admin.permission_policies.edit.switch_to_advanced', defaultMessage: 'Switch to Advanced Mode'},

@@ -51,7 +51,7 @@ const MAP_MARKDOWN_MODE_TO_ICON: Record<FormattingIconProps['mode'], React.FC<Ic
     ol: FormatListNumberedIcon,
 };
 
-const MAP_MARKDOWN_MODE_TO_ARIA_LABEL: Record<FormattingIconProps['mode'], MessageDescriptor> = defineMessages({
+const MAP_MARKDOWN_MODE_TO_ARIA_LABEL = defineMessages({
     bold: {id: 'accessibility.button.bold', defaultMessage: 'bold'},
     italic: {id: 'accessibility.button.italic', defaultMessage: 'italic'},
     link: {id: 'accessibility.button.link', defaultMessage: 'link'},
@@ -61,7 +61,7 @@ const MAP_MARKDOWN_MODE_TO_ARIA_LABEL: Record<FormattingIconProps['mode'], Messa
     quote: {id: 'accessibility.button.quote', defaultMessage: 'quote'},
     ul: {id: 'accessibility.button.bulleted_list', defaultMessage: 'bulleted list'},
     ol: {id: 'accessibility.button.numbered_list', defaultMessage: 'numbered list'},
-});
+}) satisfies Record<FormattingIconProps['mode'], MessageDescriptor>;
 
 const MAP_MARKDOWN_MODE_TO_KEYBOARD_SHORTCUTS: Record<FormattingIconProps['mode'], KeyboardShortcutDescriptor> = {
     bold: KEYBOARD_SHORTCUTS.msgMarkdownBold,

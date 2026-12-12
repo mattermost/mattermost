@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useState, type JSX} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue, NoMessageValues} from 'react-intl';
 
 import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -105,7 +106,7 @@ function AttributeAppliesToPostItem({disabled = false, lockedTooltip, onRemove}:
 
 export default AttributeAppliesToPostItem;
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly expandLabel: {readonly label: MessageValue}; readonly collapseLabel: {readonly label: MessageValue}; readonly removeLabel: NoMessageValues; readonly bodyPlaceholder: NoMessageValues}>({
     expandLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.expand', defaultMessage: 'Expand {label}'},
     collapseLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.collapse', defaultMessage: 'Collapse {label}'},
     removeLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.remove', defaultMessage: 'Remove resource'},

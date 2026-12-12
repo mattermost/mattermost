@@ -28,7 +28,7 @@
     "@typescript/native": "npm:typescript@7.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-intl": "7.1.14",
+    "react-intl": "12.2.3",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "devDependencies": {

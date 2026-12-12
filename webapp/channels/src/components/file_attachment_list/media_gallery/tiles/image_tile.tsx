@@ -4,6 +4,7 @@
 import React, {useCallback} from 'react';
 import type {CSSProperties} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import type {FileInfo} from '@mattermost/types/files';
 
@@ -47,7 +48,7 @@ const ImageTile = ({fileInfo, index, total, enablePublicLink, onClick}: Props) =
 
     const src = isGIFImage(fileInfo.extension) ? getFileUrl(fileInfo.id) : getFilePreviewUrl(fileInfo.id) || getFileThumbnailUrl(fileInfo.id);
 
-    const label = formatMessage(
+    const label = formatMessage<{readonly current: MessageValue; readonly name: MessageValue; readonly total: MessageValue}>(
         {id: 'media_gallery.image_label', defaultMessage: 'Image {current} of {total}: {name}'},
         {current: index + 1, total, name: fileInfo.name || ''},
     );

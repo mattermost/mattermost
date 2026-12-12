@@ -4,6 +4,7 @@
 import React from 'react';
 import type {ReactNode} from 'react';
 import {FormattedDate, FormattedMessage, FormattedTime, defineMessage, defineMessages} from 'react-intl';
+import type {MessageValue, NoMessageValues, MessageTag} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 import type {Post} from '@mattermost/types/posts';
@@ -597,7 +598,7 @@ export function renderReminderSystemBotMessage(post: Post, currentTeam: Team): R
 
 // The server's removed move-thread feature stored these ids in the TranslationID prop of the
 // system_wrangler posts it created. They render existing posts of that type.
-defineMessages({
+defineMessages<{readonly channelMultipleMessages: {readonly link: MessageValue; readonly numMessages: number | bigint}; readonly channelOneMessage: {readonly link: MessageValue}; readonly dmMultipleMessages: {readonly numMessages: number | bigint}; readonly dmOneMessage: NoMessageValues; readonly fromAnotherChannel: NoMessageValues}>({
     channelMultipleMessages: {
         id: 'app.post.move_thread_command.channel.multiple_messages',
         defaultMessage: 'A thread with {numMessages, number} messages has been moved: {link}\n',
@@ -646,88 +647,88 @@ export function renderWranglerSystemMessage(post: Post): ReactNode {
 
 const messages = {
     joined: {
-        channel: defineMessage({id: 'api.channel.join_channel.post_and_forget', defaultMessage: '{username} joined the channel.'}),
-        board: defineMessage({id: 'api.channel.join_channel.post_and_forget.board', defaultMessage: '{username} joined the board.'}),
+        channel: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.join_channel.post_and_forget', defaultMessage: '{username} joined the channel.'}),
+        board: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.join_channel.post_and_forget.board', defaultMessage: '{username} joined the board.'}),
     },
     guestJoined: {
-        channel: defineMessage({id: 'api.channel.guest_join_channel.post_and_forget', defaultMessage: '{username} joined the channel as a guest.'}),
-        board: defineMessage({id: 'api.channel.guest_join_channel.post_and_forget.board', defaultMessage: '{username} joined the board as a guest.'}),
+        channel: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.guest_join_channel.post_and_forget', defaultMessage: '{username} joined the channel as a guest.'}),
+        board: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.guest_join_channel.post_and_forget.board', defaultMessage: '{username} joined the board as a guest.'}),
     },
     left: {
-        channel: defineMessage({id: 'api.channel.leave.left', defaultMessage: '{username} left the channel.'}),
-        board: defineMessage({id: 'api.channel.leave.left.board', defaultMessage: '{username} left the board.'}),
+        channel: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.leave.left', defaultMessage: '{username} left the channel.'}),
+        board: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.leave.left.board', defaultMessage: '{username} left the board.'}),
     },
     added: {
-        channel: defineMessage({id: 'api.channel.add_member.added', defaultMessage: '{addedUsername} added to the channel by {username}.'}),
-        board: defineMessage({id: 'api.channel.add_member.added.board', defaultMessage: '{addedUsername} added to the board by {username}.'}),
+        channel: defineMessage<{readonly addedUsername: MessageValue; readonly username: MessageValue}>({id: 'api.channel.add_member.added', defaultMessage: '{addedUsername} added to the channel by {username}.'}),
+        board: defineMessage<{readonly addedUsername: MessageValue; readonly username: MessageValue}>({id: 'api.channel.add_member.added.board', defaultMessage: '{addedUsername} added to the board by {username}.'}),
     },
     guestAdded: {
-        channel: defineMessage({id: 'api.channel.add_guest.added', defaultMessage: '{addedUsername} added to the channel as a guest by {username}.'}),
-        board: defineMessage({id: 'api.channel.add_guest.added.board', defaultMessage: '{addedUsername} added to the board as a guest by {username}.'}),
+        channel: defineMessage<{readonly addedUsername: MessageValue; readonly username: MessageValue}>({id: 'api.channel.add_guest.added', defaultMessage: '{addedUsername} added to the channel as a guest by {username}.'}),
+        board: defineMessage<{readonly addedUsername: MessageValue; readonly username: MessageValue}>({id: 'api.channel.add_guest.added.board', defaultMessage: '{addedUsername} added to the board as a guest by {username}.'}),
     },
     removed: {
-        channel: defineMessage({id: 'api.channel.remove_member.removed', defaultMessage: '{removedUsername} was removed from the channel'}),
-        board: defineMessage({id: 'api.channel.remove_member.removed.board', defaultMessage: '{removedUsername} was removed from the board'}),
+        channel: defineMessage<{readonly removedUsername: MessageValue}>({id: 'api.channel.remove_member.removed', defaultMessage: '{removedUsername} was removed from the channel'}),
+        board: defineMessage<{readonly removedUsername: MessageValue}>({id: 'api.channel.remove_member.removed.board', defaultMessage: '{removedUsername} was removed from the board'}),
     },
     headerUpdatedFrom: {
-        channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from', defaultMessage: '{username} updated the channel header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
-        board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from.board', defaultMessage: '{username} updated the board header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
+        channel: defineMessage<{readonly br: MessageTag; readonly new: MessageValue; readonly old: MessageValue; readonly strong: MessageTag; readonly username: MessageValue}>({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from', defaultMessage: '{username} updated the channel header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
+        board: defineMessage<{readonly br: MessageTag; readonly new: MessageValue; readonly old: MessageValue; readonly strong: MessageTag; readonly username: MessageValue}>({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from.board', defaultMessage: '{username} updated the board header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
     },
     headerUpdatedTo: {
-        channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to', defaultMessage: '{username} updated the channel header to: {new}'}),
-        board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to.board', defaultMessage: '{username} updated the board header to: {new}'}),
+        channel: defineMessage<{readonly new: MessageValue; readonly username: MessageValue}>({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to', defaultMessage: '{username} updated the channel header to: {new}'}),
+        board: defineMessage<{readonly new: MessageValue; readonly username: MessageValue}>({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to.board', defaultMessage: '{username} updated the board header to: {new}'}),
     },
     headerRemoved: {
-        channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.removed', defaultMessage: '{username} removed the channel header (was: {old})'}),
-        board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.removed.board', defaultMessage: '{username} removed the board header (was: {old})'}),
+        channel: defineMessage<{readonly old: MessageValue; readonly username: MessageValue}>({id: 'api.channel.post_update_channel_header_message_and_forget.removed', defaultMessage: '{username} removed the channel header (was: {old})'}),
+        board: defineMessage<{readonly old: MessageValue; readonly username: MessageValue}>({id: 'api.channel.post_update_channel_header_message_and_forget.removed.board', defaultMessage: '{username} removed the board header (was: {old})'}),
     },
     displayNameUpdated: {
-        channel: defineMessage({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from', defaultMessage: '{username} updated the channel display name from: {old} to: {new}'}),
-        board: defineMessage({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from.board', defaultMessage: '{username} updated the board display name from: {old} to: {new}'}),
+        channel: defineMessage<{readonly new: MessageValue; readonly old: MessageValue; readonly username: MessageValue}>({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from', defaultMessage: '{username} updated the channel display name from: {old} to: {new}'}),
+        board: defineMessage<{readonly new: MessageValue; readonly old: MessageValue; readonly username: MessageValue}>({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from.board', defaultMessage: '{username} updated the board display name from: {old} to: {new}'}),
     },
     convertedToPrivate: {
-        channel: defineMessage({id: 'api.channel.post_convert_channel_to_private.updated_from', defaultMessage: '{username} converted the channel from public to private'}),
-        board: defineMessage({id: 'api.channel.post_convert_channel_to_private.updated_from.board', defaultMessage: '{username} converted the board from public to private'}),
+        channel: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.post_convert_channel_to_private.updated_from', defaultMessage: '{username} converted the channel from public to private'}),
+        board: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.post_convert_channel_to_private.updated_from.board', defaultMessage: '{username} converted the board from public to private'}),
     },
     purposeUpdatedFrom: {
-        channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_from', defaultMessage: '{username} updated the channel purpose from: {old} to: {new}'}),
-        board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_from.board', defaultMessage: '{username} updated the board purpose from: {old} to: {new}'}),
+        channel: defineMessage<{readonly new: MessageValue; readonly old: MessageValue; readonly username: MessageValue}>({id: 'app.channel.post_update_channel_purpose_message.updated_from', defaultMessage: '{username} updated the channel purpose from: {old} to: {new}'}),
+        board: defineMessage<{readonly new: MessageValue; readonly old: MessageValue; readonly username: MessageValue}>({id: 'app.channel.post_update_channel_purpose_message.updated_from.board', defaultMessage: '{username} updated the board purpose from: {old} to: {new}'}),
     },
     purposeUpdatedTo: {
-        channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_to', defaultMessage: '{username} updated the channel purpose to: {new}'}),
-        board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_to.board', defaultMessage: '{username} updated the board purpose to: {new}'}),
+        channel: defineMessage<{readonly new: MessageValue; readonly username: MessageValue}>({id: 'app.channel.post_update_channel_purpose_message.updated_to', defaultMessage: '{username} updated the channel purpose to: {new}'}),
+        board: defineMessage<{readonly new: MessageValue; readonly username: MessageValue}>({id: 'app.channel.post_update_channel_purpose_message.updated_to.board', defaultMessage: '{username} updated the board purpose to: {new}'}),
     },
     purposeRemoved: {
-        channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.removed', defaultMessage: '{username} removed the channel purpose (was: {old})'}),
-        board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.removed.board', defaultMessage: '{username} removed the board purpose (was: {old})'}),
+        channel: defineMessage<{readonly old: MessageValue; readonly username: MessageValue}>({id: 'app.channel.post_update_channel_purpose_message.removed', defaultMessage: '{username} removed the channel purpose (was: {old})'}),
+        board: defineMessage<{readonly old: MessageValue; readonly username: MessageValue}>({id: 'app.channel.post_update_channel_purpose_message.removed.board', defaultMessage: '{username} removed the board purpose (was: {old})'}),
     },
     archived: {
-        channel: defineMessage({id: 'api.channel.delete_channel.archived', defaultMessage: '{username} archived the channel.'}),
-        board: defineMessage({id: 'api.channel.delete_channel.archived.board', defaultMessage: '{username} archived the board.'}),
+        channel: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.delete_channel.archived', defaultMessage: '{username} archived the channel.'}),
+        board: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.delete_channel.archived.board', defaultMessage: '{username} archived the board.'}),
     },
     unarchived: {
-        channel: defineMessage({id: 'api.channel.restore_channel.unarchived', defaultMessage: '{username} unarchived the channel.'}),
-        board: defineMessage({id: 'api.channel.restore_channel.unarchived.board', defaultMessage: '{username} unarchived the board.'}),
+        channel: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.restore_channel.unarchived', defaultMessage: '{username} unarchived the channel.'}),
+        board: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.restore_channel.unarchived.board', defaultMessage: '{username} unarchived the board.'}),
     },
     autoTranslationEnabled: {
-        channel: defineMessage({id: 'api.channel.auto_translation_change.message.enabled', defaultMessage: '{username} enabled Auto-translation for this channel. All new messages will appear in your preferred language.'}),
-        board: defineMessage({id: 'api.channel.auto_translation_change.message.enabled.board', defaultMessage: '{username} enabled Auto-translation for this board. All new messages will appear in your preferred language.'}),
+        channel: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.auto_translation_change.message.enabled', defaultMessage: '{username} enabled Auto-translation for this channel. All new messages will appear in your preferred language.'}),
+        board: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.auto_translation_change.message.enabled.board', defaultMessage: '{username} enabled Auto-translation for this board. All new messages will appear in your preferred language.'}),
     },
     autoTranslationDisabled: {
-        channel: defineMessage({id: 'api.channel.auto_translation_change.message.disabled', defaultMessage: '{username} disabled Auto-translation for this channel. All messages will appear in the original language.'}),
-        board: defineMessage({id: 'api.channel.auto_translation_change.message.disabled.board', defaultMessage: '{username} disabled Auto-translation for this board. All messages will appear in the original language.'}),
+        channel: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.auto_translation_change.message.disabled', defaultMessage: '{username} disabled Auto-translation for this channel. All messages will appear in the original language.'}),
+        board: defineMessage<{readonly username: MessageValue}>({id: 'api.channel.auto_translation_change.message.disabled.board', defaultMessage: '{username} disabled Auto-translation for this board. All messages will appear in the original language.'}),
     },
     nowShared: {
-        channel: defineMessage({id: 'shared_channel.system_message.now_shared', defaultMessage: 'This channel is now shared with {workspaceName}.'}),
-        board: defineMessage({id: 'shared_channel.system_message.now_shared.board', defaultMessage: 'This board is now shared with {workspaceName}.'}),
+        channel: defineMessage<{readonly workspaceName: MessageValue}>({id: 'shared_channel.system_message.now_shared', defaultMessage: 'This channel is now shared with {workspaceName}.'}),
+        board: defineMessage<{readonly workspaceName: MessageValue}>({id: 'shared_channel.system_message.now_shared.board', defaultMessage: 'This board is now shared with {workspaceName}.'}),
     },
     noLongerSharedUnknown: {
         channel: defineMessage({id: 'shared_channel.system_message.no_longer_shared_unknown', defaultMessage: 'This channel is no longer shared with another workspace.'}),
         board: defineMessage({id: 'shared_channel.system_message.no_longer_shared_unknown.board', defaultMessage: 'This board is no longer shared with another workspace.'}),
     },
     noLongerShared: {
-        channel: defineMessage({id: 'shared_channel.system_message.no_longer_shared', defaultMessage: 'This channel is no longer shared with {workspaceName}.'}),
-        board: defineMessage({id: 'shared_channel.system_message.no_longer_shared.board', defaultMessage: 'This board is no longer shared with {workspaceName}.'}),
+        channel: defineMessage<{readonly workspaceName: MessageValue}>({id: 'shared_channel.system_message.no_longer_shared', defaultMessage: 'This channel is no longer shared with {workspaceName}.'}),
+        board: defineMessage<{readonly workspaceName: MessageValue}>({id: 'shared_channel.system_message.no_longer_shared.board', defaultMessage: 'This board is no longer shared with {workspaceName}.'}),
     },
 } satisfies Record<string, KindMessages>;
 

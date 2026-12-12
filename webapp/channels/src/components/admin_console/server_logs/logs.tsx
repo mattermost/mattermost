@@ -57,7 +57,7 @@ export const searchableStrings = [
 ];
 
 const POLL_INTERVALS = [10000, 30000, 60000] as const;
-const POLL_INTERVAL_LABELS = defineMessages<number>({
+const POLL_INTERVAL_LABELS = defineMessages({
     10000: {id: 'admin.logs.pollInterval.10s', defaultMessage: 'Every 10 seconds'},
     30000: {id: 'admin.logs.pollInterval.30s', defaultMessage: 'Every 30 seconds'},
     60000: {id: 'admin.logs.pollInterval.60s', defaultMessage: 'Every 60 seconds'},

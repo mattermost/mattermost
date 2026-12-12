@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import type {Emoji} from '@mattermost/types/emojis';
@@ -24,7 +25,7 @@ const EmojiItem = ({emoji, onItemClick, order}: Props) => {
     };
 
     const emojiName = getEmojiName(emoji);
-    const ariaLabel = formatMessage(
+    const ariaLabel = formatMessage<{readonly emojiName: MessageValue}>(
         {
             id: 'emoji_picker_item.emoji_aria_label',
             defaultMessage: '{emojiName} emoji',

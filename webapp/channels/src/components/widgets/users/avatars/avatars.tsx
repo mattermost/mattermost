@@ -4,6 +4,7 @@
 import React, {memo, useMemo, useEffect} from 'react';
 import type {ComponentProps, CSSProperties} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 import tinycolor from 'tinycolor2';
 
@@ -109,7 +110,7 @@ function Avatars({
     let overflowUsersTooltip = '';
     if (nonDisplayCount) {
         if (overflowUserIds.length) {
-            overflowUsersTooltip = formatMessage(
+            overflowUsersTooltip = formatMessage<{readonly names: MessageValue; readonly overflowUnnamedCount: number | bigint}>(
                 {
                     id: 'avatars.overflowUsers',
                     defaultMessage: '{overflowUnnamedCount, plural, =0 {{names}} =1 {{names} and one other} other {{names} and # others}}',
@@ -120,7 +121,7 @@ function Avatars({
                 },
             );
         } else {
-            overflowUsersTooltip = formatMessage(
+            overflowUsersTooltip = formatMessage<{readonly overflowUnnamedCount: number | bigint}>(
                 {
                     id: 'avatars.overflowUnnamedOnly',
                     defaultMessage: '{overflowUnnamedCount, plural, =1 {one other} other {# others}}',

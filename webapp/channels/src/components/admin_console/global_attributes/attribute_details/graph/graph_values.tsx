@@ -4,6 +4,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {flushSync} from 'react-dom';
 import {defineMessages, FormattedMessage} from 'react-intl';
+import type {NoMessageValues} from 'react-intl';
 
 import {SitemapIcon} from '@mattermost/compass-icons/components';
 import type {PropertyFieldOption} from '@mattermost/types/properties';
@@ -432,7 +433,7 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
 
 export default AttributeOptionsGraphValues;
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly helper: NoMessageValues; readonly emptyHeading: NoMessageValues; readonly emptyBody: NoMessageValues; readonly footer: {readonly maxDepth: number | bigint; readonly maxParents: number | bigint}}>({
     helper: {
         id: 'admin.global_attributes.attribute_details.options.graph.helper',
         defaultMessage: 'Each value can have parents and children.',

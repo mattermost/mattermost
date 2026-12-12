@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {defineMessages, FormattedMessage} from 'react-intl';
+import type {NoMessageValues, MessageValue} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -128,7 +129,7 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
     );
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly title: NoMessageValues; readonly subtitle: NoMessageValues; readonly addResource: NoMessageValues; readonly empty: NoMessageValues; readonly readOnlyResource: {readonly name: MessageValue; readonly resource: MessageValue}}>({
     title: {id: 'admin.global_attributes.applies_to.title', defaultMessage: 'Applies to'},
     subtitle: {id: 'admin.global_attributes.applies_to.subtitle', defaultMessage: 'Resources this attribute applies to, and how it behaves on each.'},
     addResource: {id: 'admin.global_attributes.applies_to.add_resource', defaultMessage: 'Add resource'},

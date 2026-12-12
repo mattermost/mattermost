@@ -4,8 +4,8 @@
 import classNames from 'classnames';
 import type {ComponentType} from 'react';
 import React, {useMemo, useState} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageDescriptor, MessageValue} from 'react-intl';
 
 import {ArrowDownBoldCircleOutlineIcon, ArrowDownIcon, ArrowUpBoldCircleOutlineIcon, ArrowUpIcon, CheckAllIcon, CheckIcon, ClockOutlineIcon, ElementOfIcon, EqualIcon, FunctionIcon, NotEqualVariantIcon} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
@@ -499,7 +499,7 @@ const GRAPH_OPERATOR_GROUPS: Array<{
             {
                 id: OperatorLabel.COVERS_ALL,
                 functionName: 'Covers All',
-                description: defineMessage({
+                description: defineMessage<{readonly functionName: MessageValue}>({
                     id: 'admin.access_control.table_editor.operator.covers_all.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has each selected value, or a parent of it. {functionName}',
@@ -508,7 +508,7 @@ const GRAPH_OPERATOR_GROUPS: Array<{
             {
                 id: OperatorLabel.COVERS_ANY,
                 functionName: 'Covers Any',
-                description: defineMessage({
+                description: defineMessage<{readonly functionName: MessageValue}>({
                     id: 'admin.access_control.table_editor.operator.covers_any.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has at least one selected value, or a parent of it. {functionName}',
@@ -526,7 +526,7 @@ const GRAPH_OPERATOR_GROUPS: Array<{
             {
                 id: OperatorLabel.WITHIN_ALL,
                 functionName: 'Within All',
-                description: defineMessage({
+                description: defineMessage<{readonly functionName: MessageValue}>({
                     id: 'admin.access_control.table_editor.operator.within_all.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has at least one value, and each is a selected value or a child of one. {functionName}',
@@ -535,7 +535,7 @@ const GRAPH_OPERATOR_GROUPS: Array<{
             {
                 id: OperatorLabel.WITHIN_ANY,
                 functionName: 'Within Any',
-                description: defineMessage({
+                description: defineMessage<{readonly functionName: MessageValue}>({
                     id: 'admin.access_control.table_editor.operator.within_any.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'At least one value the user has is a selected value, or a child of one. {functionName}',
@@ -553,7 +553,7 @@ const GRAPH_OPERATOR_GROUPS: Array<{
             {
                 id: OperatorLabel.HAS_ANY_OF,
                 functionName: 'Has Any Of',
-                description: defineMessage({
+                description: defineMessage<{readonly functionName: MessageValue}>({
                     id: 'admin.access_control.table_editor.operator.graph.has_any_of.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has at least one selected value. A parent or a child is not enough. {functionName}',
@@ -562,7 +562,7 @@ const GRAPH_OPERATOR_GROUPS: Array<{
             {
                 id: OperatorLabel.HAS_ALL_OF,
                 functionName: 'Has All Of',
-                description: defineMessage({
+                description: defineMessage<{readonly functionName: MessageValue}>({
                     id: 'admin.access_control.table_editor.operator.graph.has_all_of.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has every selected value. A parent or a child is not enough. {functionName}',

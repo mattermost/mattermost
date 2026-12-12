@@ -3,6 +3,7 @@
 
 import React, {useMemo} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 
@@ -124,11 +125,11 @@ const messages = {
         }),
     },
     valueSet: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly value: MessageValue}>({
             id: 'channel_attributes.banner.token_value_set',
             defaultMessage: 'Value on this channel: {value}',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly value: MessageValue}>({
             id: 'channel_attributes.banner.token_value_set.board',
             defaultMessage: 'Value on this board: {value}',
         }),

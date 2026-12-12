@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import {isMac} from '@mattermost/shared/utils/user_agent';
 import type {Channel} from '@mattermost/types/channels';
@@ -124,7 +124,7 @@ export const intlShim = {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorMessage = (intl: IntlShape, error: string, _command: string, _position: number): string => {
-    return intl.formatMessage({
+    return intl.formatMessage<{readonly error: MessageValue}>({
         id: 'apps.error.parser',
         defaultMessage: 'Parsing error: {error}',
     }, {

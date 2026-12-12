@@ -39,11 +39,13 @@ import usePopoutTitle from 'utils/popouts/use_popout_title';
 
 import type {GlobalState} from 'types/store';
 
+// eslint-disable-next-line formatjs/enforce-message-types -- the placeholders are filled in by the popout, not by formatMessage
 const THREAD_POPOUT_TITLE = defineMessage({
     id: 'thread_popout.title',
     // eslint-disable-next-line formatjs/enforce-placeholders -- provided later
     defaultMessage: 'Thread - {channelName} - {teamName} - {serverName}',
 });
+// eslint-disable-next-line formatjs/enforce-message-types -- the placeholders are filled in by the popout, not by formatMessage
 const THREAD_POPOUT_TITLE_DM = defineMessage({
     id: 'thread_popout.title.dm',
     // eslint-disable-next-line formatjs/enforce-placeholders -- provided later

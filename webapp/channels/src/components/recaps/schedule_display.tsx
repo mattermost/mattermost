@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {Weekdays, Weekend, EveryDay} from '@mattermost/types/recaps';
 
@@ -44,7 +45,7 @@ export function useScheduleDisplay() {
     const formatSchedule = (daysOfWeek: number, timeOfDay: string): string => {
         const days = formatDaysOfWeek(daysOfWeek);
         const time = formatTimeOfDay(timeOfDay);
-        return formatMessage(
+        return formatMessage<{readonly days: MessageValue; readonly time: MessageValue}>(
             {id: 'recaps.scheduled.scheduleFormat', defaultMessage: '{days} at {time}'},
             {days, time},
         );
@@ -70,7 +71,7 @@ export function useScheduleDisplay() {
             {includeTimezoneAbbreviation: true},
         );
 
-        return formatMessage(
+        return formatMessage<{readonly date: MessageValue}>(
             {id: 'recaps.scheduled.nextRun', defaultMessage: 'Next: {date}'},
             {date: dateStr},
         );
@@ -83,14 +84,14 @@ export function useScheduleDisplay() {
 
         const date = new Date(lastRunAt);
         const dateStr = formatDate(date, {month: 'short', day: 'numeric', year: 'numeric'});
-        return formatMessage(
+        return formatMessage<{readonly date: MessageValue}>(
             {id: 'recaps.scheduled.lastRun', defaultMessage: 'Last run: {date}'},
             {date: dateStr},
         );
     };
 
     const formatRunCount = (count: number): string => {
-        return formatMessage(
+        return formatMessage<{readonly count: number | bigint}>(
             {id: 'recaps.scheduled.runCount', defaultMessage: '{count} {count, plural, one {run} other {runs}}'},
             {count},
         );

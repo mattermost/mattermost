@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {IntlShape} from 'react-intl';
 import {FormattedMessage, defineMessages} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import type {PasswordConfig} from 'mattermost-redux/selectors/entities/general';
 
@@ -74,7 +74,7 @@ export function isValidPassword(password: string, passwordConfig: PasswordConfig
     return {valid, error};
 }
 
-export const passwordErrors = defineMessages({
+export const passwordErrors = defineMessages<{readonly passwordError: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorLowercase: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorLowercaseNumber: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorLowercaseNumberSymbol: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorLowercaseSymbol: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorLowercaseUppercase: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorLowercaseUppercaseNumber: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorLowercaseUppercaseNumberSymbol: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorLowercaseUppercaseSymbol: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorNumber: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorNumberSymbol: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorSymbol: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorUppercase: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorUppercaseNumber: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorUppercaseNumberSymbol: {readonly max: MessageValue; readonly min: MessageValue}; readonly passwordErrorUppercaseSymbol: {readonly max: MessageValue; readonly min: MessageValue}}>({
     passwordError: {id: 'user.settings.security.passwordError', defaultMessage: 'Your password must be {min}-{max} characters long.'},
     passwordErrorLowercase: {id: 'user.settings.security.passwordErrorLowercase', defaultMessage: 'Your password must be {min}-{max} characters long and include lowercase letters.'},
     passwordErrorLowercaseNumber: {id: 'user.settings.security.passwordErrorLowercaseNumber', defaultMessage: 'Your password must be {min}-{max} characters long and include lowercase letters and numbers.'},

@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 
 import type {AdminConfig} from '@mattermost/types/config';
 import type {DeepPartial} from '@mattermost/types/utilities';
@@ -34,7 +34,7 @@ type State = BaseState & {
     maximumLoginAttempts?: string;
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly passwordMinLength: NoMessageValues; readonly password: NoMessageValues; readonly minimumLength: NoMessageValues; readonly minimumLengthDescription: {readonly max: MessageValue; readonly min: MessageValue}; readonly lowercase: NoMessageValues; readonly uppercase: NoMessageValues; readonly number: NoMessageValues; readonly symbol: NoMessageValues; readonly preview: NoMessageValues; readonly attemptTitle: NoMessageValues; readonly attemptDescription: NoMessageValues; readonly passwordRequirements: NoMessageValues}>({
     passwordMinLength: {id: 'user.settings.security.passwordMinLength', defaultMessage: 'Invalid minimum length, cannot show preview.'},
     password: {id: 'admin.security.password', defaultMessage: 'Password'},
     minimumLength: {id: 'admin.password.minimumLength', defaultMessage: 'Minimum Password Length:'},

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import type {AppContext, AppField, AppForm, AppFormValues, FormResponseData, AppLookupResponse} from '@mattermost/types/apps';
 
@@ -62,7 +62,7 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
 
     submitForm = async (submission: {values: AppFormValues}): Promise<DoAppCallResult<FormResponseData>> => {
         const makeErrorMsg = (msg: string) => {
-            return this.props.intl.formatMessage(
+            return this.props.intl.formatMessage<{readonly details: MessageValue}>(
                 {
                     id: 'apps.error.form.submit.pretext',
                     defaultMessage: 'There has been an error submitting the modal. Contact the app developer. Details: {details}',
@@ -108,7 +108,7 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
         case AppCallResponseTypes.NAVIGATE:
             break;
         default:
-            return {error: makeCallErrorResponse(makeErrorMsg(this.props.intl.formatMessage(
+            return {error: makeCallErrorResponse(makeErrorMsg(this.props.intl.formatMessage<{readonly type: MessageValue}>(
                 {
                     id: 'apps.error.responses.unknown_type',
                     defaultMessage: 'App response type not supported. Response type: {type}.',
@@ -121,7 +121,7 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
     };
 
     refreshOnSelect = async (field: AppField, values: AppFormValues): Promise<DoAppCallResult<FormResponseData>> => {
-        const makeErrMsg = (message: string) => this.props.intl.formatMessage(
+        const makeErrMsg = (message: string) => this.props.intl.formatMessage<{readonly details: MessageValue}>(
             {
                 id: 'apps.error.form.update',
                 defaultMessage: 'There has been an error updating the modal. Contact the app developer. Details: {details}',
@@ -170,7 +170,7 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
             break;
         case AppCallResponseTypes.OK:
         case AppCallResponseTypes.NAVIGATE:
-            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage({
+            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unexpected_type',
                 defaultMessage: 'App response type was not expected. Response type: {type}',
             }, {
@@ -178,7 +178,7 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
             },
             )))};
         default:
-            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage({
+            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {
@@ -213,7 +213,7 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
 
     performLookupCall = async (field: AppField, values: AppFormValues, userInput: string): Promise<DoAppCallResult<AppLookupResponse>> => {
         const intl = this.props.intl;
-        const makeErrorMsg = (message: string) => intl.formatMessage(
+        const makeErrorMsg = (message: string) => intl.formatMessage<{readonly details: MessageValue}>(
             {
                 id: 'apps.error.form.refresh',
                 defaultMessage: 'There has been an error updating the modal. Contact the app developer. Details: {details}',

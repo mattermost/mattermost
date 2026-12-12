@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useState, useRef} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {AuthChangeResponse} from '@mattermost/types/users';
@@ -78,8 +79,7 @@ const EmailToOAuth = (props: Props) => {
             <LoginMfa
                 loginId={props.email}
                 password={password}
-                // eslint-disable-next-line formatjs/enforce-placeholders -- uiType provided when message is formatted at component level
-                title={formatMessage({id: 'claim.email_to_oauth.title', defaultMessage: 'Switch Email/Password Account to {uiType}'})}
+                title={formatMessage<{readonly uiType: MessageValue}>({id: 'claim.email_to_oauth.title', defaultMessage: 'Switch Email/Password Account to {uiType}'}, {uiType})}
                 onSubmit={submit}
             />
         );

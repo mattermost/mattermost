@@ -5,6 +5,7 @@ import moment from 'moment';
 import React, {useMemo} from 'react';
 import type {MouseEvent, KeyboardEvent} from 'react';
 import {FormattedDate, FormattedMessage, FormattedTime, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {CheckIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
@@ -154,14 +155,14 @@ export default function UserAccountDndMenuItem(props: Props) {
         const diffDays = endTime.clone().startOf('day').diff(currentTime.clone().startOf('day'), 'days');
 
         if (diffDays === 0) {
-            return formatMessage({
+            return formatMessage<{readonly time: MessageValue}>({
                 id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilTodaySomeTime',
                 defaultMessage: 'Until {time}',
             }, {
                 time: endTime.format('h:mm A'),
             });
         } else if (diffDays === 1) {
-            return formatMessage({
+            return formatMessage<{readonly time: MessageValue}>({
                 id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilTomorrowSomeTime',
                 defaultMessage: 'Until tomorrow {time}',
             }, {
@@ -169,7 +170,7 @@ export default function UserAccountDndMenuItem(props: Props) {
             });
         }
 
-        return formatMessage({
+        return formatMessage<{readonly time: MessageValue}>({
             id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilLaterSomeTime',
             defaultMessage: 'Until {time}',
         }, {

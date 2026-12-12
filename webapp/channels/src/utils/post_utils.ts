@@ -3,7 +3,7 @@
 
 import {useMemo} from 'react';
 import {useIntl} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {isMobile} from '@mattermost/shared/utils/user_agent';
@@ -561,7 +561,7 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
 
     let ariaLabel;
     if (post.root_id) {
-        ariaLabel = formatMessage({
+        ariaLabel = formatMessage<{readonly authorName: MessageValue; readonly date: MessageValue; readonly message: MessageValue; readonly time: MessageValue}>({
             id: 'post.ariaLabel.replyMessage',
             defaultMessage: 'At {time} {date}, {authorName} replied, {message}',
         },
@@ -572,7 +572,7 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
             message,
         });
     } else {
-        ariaLabel = formatMessage({
+        ariaLabel = formatMessage<{readonly authorName: MessageValue; readonly date: MessageValue; readonly message: MessageValue; readonly time: MessageValue}>({
             id: 'post.ariaLabel.message',
             defaultMessage: 'At {time} {date}, {authorName} wrote, {message}',
         },
@@ -594,7 +594,7 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
 
     if (attachmentCount) {
         if (attachmentCount > 1) {
-            ariaLabel += formatMessage({
+            ariaLabel += formatMessage<{readonly attachmentCount: MessageValue}>({
                 id: 'post.ariaLabel.attachmentMultiple',
                 defaultMessage: ', {attachmentCount} attachments',
             },
@@ -620,7 +620,7 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
         }
 
         if (emojiNames.length > 1) {
-            ariaLabel += formatMessage({
+            ariaLabel += formatMessage<{readonly reactionCount: MessageValue}>({
                 id: 'post.ariaLabel.reactionMultiple',
                 defaultMessage: ', {reactionCount} reactions',
             },
@@ -663,7 +663,7 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
 
         const targetLanguageName = intl.formatDisplayName(intl.locale, {type: 'language'});
 
-        ariaLabel += formatMessage({
+        ariaLabel += formatMessage<{readonly sourceLanguage: MessageValue; readonly targetLanguage: MessageValue}>({
             id: 'post.ariaLabel.translated',
             defaultMessage: ', translated from {sourceLanguage} to {targetLanguage}',
         },

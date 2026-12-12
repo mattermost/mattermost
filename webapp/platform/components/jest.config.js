@@ -8,6 +8,7 @@ const config = {
     modulePaths: ['<rootDir>/src'],
     testEnvironment: 'jsdom',
     testPathIgnorePatterns: ['/node_modules/', '/.rollup.cache/', '/dist/'],
+    transformIgnorePatterns: ['node_modules/(?!react-intl|intl-messageformat|@formatjs)'],
     clearMocks: true,
     moduleNameMapper: {
         '^@mattermost/(components)$': '<rootDir>/../platform/$1/src',

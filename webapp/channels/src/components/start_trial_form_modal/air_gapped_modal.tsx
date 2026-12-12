@@ -4,6 +4,7 @@
 import React from 'react';
 import {Modal} from 'react-bootstrap';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 
@@ -44,7 +45,7 @@ function AirGappedModal({onClose}: Props) {
                 <div className='body'>
                     <div className='description'>
                         {
-                            formatMessage(
+                            formatMessage<{readonly link: MessageValue}>(
                                 {
                                     id: 'air_gapped_modal.description',
                                     defaultMessage: 'To start your trial, please visit {link} and request a trial key.',

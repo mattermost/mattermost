@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageTag} from 'react-intl';
 
 import ExternalLink from 'components/external_link';
 import BaseSettingItem from 'components/widgets/modals/components/base_setting_item';
@@ -22,7 +23,7 @@ const OpenInvite = ({isPublic, isGroupConstrained, onChange}: Props) => {
     if (isGroupConstrained) {
         const groupConstrainedContent = (
             <p id='groupConstrainedContent'>{
-                formatMessage({
+                formatMessage<{readonly link: MessageTag}>({
                     id: 'team_settings.openInviteDescription.groupConstrained',
                     defaultMessage: 'Members of this team are added and removed by linked groups. <link>Learn More</link>',
                 }, {

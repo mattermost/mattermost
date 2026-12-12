@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React from 'react';
 import {defineMessages, useIntl} from 'react-intl';
+import type {NoMessageValues} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {CheckIcon} from '@mattermost/compass-icons/components';
@@ -26,7 +27,7 @@ import {imageURLForTeam} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly buttonLabel: NoMessageValues; readonly buttonLabelWithMentions: {readonly count: number | bigint}; readonly buttonLabelWithUnreads: NoMessageValues; readonly menuLabel: NoMessageValues}>({
     buttonLabel: {
         id: 'product_rail.teamMenu.buttonLabel',
         defaultMessage: 'Switch teams',

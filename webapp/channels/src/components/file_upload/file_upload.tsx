@@ -4,7 +4,7 @@
 import React, {PureComponent} from 'react';
 import type {ChangeEvent, DragEvent, MouseEvent, RefObject} from 'react';
 import {defineMessages} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue, NoMessageValues} from 'react-intl';
 
 import type {ServerError} from '@mattermost/types/errors';
 import type {FileInfo, FileUploadResponse} from '@mattermost/types/files';
@@ -36,7 +36,7 @@ import {
 
 import type {FilesWillUploadHook} from 'types/store/plugins';
 
-const holders = defineMessages({
+const holders = defineMessages<{readonly limited: {readonly count: number | bigint}; readonly filesAbove: {readonly filenames: MessageValue; readonly max: MessageValue}; readonly fileAbove: {readonly filename: MessageValue; readonly max: MessageValue}; readonly zeroBytesFiles: {readonly filenames: MessageValue}; readonly zeroBytesFile: {readonly filename: MessageValue}; readonly uploadFile: NoMessageValues}>({
     limited: {
         id: 'file_upload.limited',
         defaultMessage: 'Uploads limited to {count, number} files maximum. Please use additional posts for more files.',

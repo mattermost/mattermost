@@ -3,7 +3,7 @@
 
 import React, {useCallback, useEffect, useMemo, useState, useRef} from 'react';
 import {defineMessage, defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageDescriptor} from 'react-intl';
+import type {MessageDescriptor, MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {DotsHorizontalIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -229,11 +229,11 @@ const messages = {
         }),
     },
     nameUnique: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly name: MessageValue}>({
             id: 'channel_settings.permissions_policy.error.name_unique',
             defaultMessage: 'Rule name "{name}" is used more than once. Names must be unique within this channel.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly name: MessageValue}>({
             id: 'channel_settings.permissions_policy.error.name_unique.board',
             defaultMessage: 'Rule name "{name}" is used more than once. Names must be unique within this board.',
         }),

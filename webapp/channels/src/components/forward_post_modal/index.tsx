@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, useRef, useState, useMemo} from 'react';
 import {FormattedList, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import type {OnChangeValue} from 'react-select';
 
@@ -249,7 +250,7 @@ const ForwardPostModal = ({onExited, post}: Props) => {
         });
     };
 
-    const postPreviewFooterMessage = formatMessage({
+    const postPreviewFooterMessage = formatMessage<{readonly channel: MessageValue}>({
         id: 'forward_post_modal.preview.footer_message',
         defaultMessage: 'Originally posted in ~{channel}',
     },

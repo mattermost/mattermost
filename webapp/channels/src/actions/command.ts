@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {MessageValue} from 'react-intl';
+
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
 import type {AppCallResponse} from '@mattermost/types/apps';
 import type {CommandArgs, CommandResponse} from '@mattermost/types/integrations';
@@ -174,7 +176,7 @@ export function executeCommand(message: string, args: CommandArgs): ActionFuncAs
                     case AppCallResponseTypes.NAVIGATE:
                         return {data: {appResponse: callResp}};
                     default:
-                        return createErrorMessage(intl.formatMessage(
+                        return createErrorMessage(intl.formatMessage<{readonly type: MessageValue}>(
                             {
                                 id: 'apps.error.responses.unknown_type',
                                 defaultMessage: 'App response type not supported. Response type: {type}.',

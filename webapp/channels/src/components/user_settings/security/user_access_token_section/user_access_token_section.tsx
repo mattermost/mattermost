@@ -671,7 +671,7 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
             const startOfToday = new Date();
             startOfToday.setHours(0, 0, 0, 0);
             const daysUntilExpiry = hasExpiry ? Math.max(0, Math.floor(((token.expires_at as number) - startOfToday.getTime()) / MS_PER_DAY)) : 0;
-            const expiresSoonLabel = approachingExpiry ? this.props.intl.formatMessage(
+            const expiresSoonLabel = approachingExpiry ? this.props.intl.formatMessage<{readonly days: number | bigint}>(
                 {
                     id: 'user.settings.tokens.expiresSoon',
                     defaultMessage: 'Expires in {days, number} {days, plural, one {day} other {days}}',

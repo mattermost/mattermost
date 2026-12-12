@@ -4,6 +4,7 @@
 import React, {useState} from 'react';
 import {Modal} from 'react-bootstrap';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {InformationOutlineIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -76,7 +77,7 @@ export default function IPFilteringAddOrEditModal({onExited, onSave, existingRan
                 <div className='body'>
                     <div className='current_ip_notice'>
                         <div className='Content'>
-                            <span><InformationOutlineIcon/>{formatMessage({id: 'admin.ip_filtering.your_current_ip_is', defaultMessage: 'Your current IP address is {ip}'}, {ip: currentIP})}</span>
+                            <span><InformationOutlineIcon/>{formatMessage<{readonly ip: MessageValue}>({id: 'admin.ip_filtering.your_current_ip_is', defaultMessage: 'Your current IP address is {ip}'}, {ip: currentIP})}</span>
                         </div>
                     </div>
                     <div className='inputs'>

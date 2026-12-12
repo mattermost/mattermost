@@ -3,6 +3,7 @@
 
 import React, {memo, type JSX} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
 import type {AppBinding} from '@mattermost/types/apps';
@@ -139,7 +140,7 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
                 }
                 break;
             default: {
-                const errorMessage = intl.formatMessage({
+                const errorMessage = intl.formatMessage<{readonly type: MessageValue}>({
                     id: 'apps.error.responses.unknown_type',
                     defaultMessage: 'App response type not supported. Response type: {type}.',
                 }, {

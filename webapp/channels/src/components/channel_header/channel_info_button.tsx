@@ -3,6 +3,7 @@
 
 import React, {useCallback} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {InformationOutlineIcon} from '@mattermost/compass-icons/components';
@@ -57,7 +58,7 @@ const ChannelInfoButton = ({channel}: Props) => {
         tooltip = intl.formatMessage({id: 'channel_header.openChannelInfo', defaultMessage: 'View Info'});
     }
 
-    const ariaLabelOverride = hasMissingValues ? intl.formatMessage(
+    const ariaLabelOverride = hasMissingValues ? intl.formatMessage<{readonly label: MessageValue}>(
         {
             id: 'channel_header.openChannelInfo.missing_values',
             defaultMessage: '{label}, channel attribute values are missing',

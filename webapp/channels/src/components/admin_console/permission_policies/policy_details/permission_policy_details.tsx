@@ -3,7 +3,7 @@
 
 import React, {forwardRef, useState, useEffect, useCallback, useMemo, useRef, type JSX} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageDescriptor} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
@@ -90,7 +90,7 @@ const whoSubtitleMessages = defineMessages({
     bot: {id: 'admin.permission_policies.edit.who.subtitle_bot', defaultMessage: 'Define rules based on bot attributes and values'},
 });
 
-const syncedBotMessages = defineMessages({
+const syncedBotMessages = defineMessages<{readonly title: NoMessageValues; readonly text: {readonly attributes: MessageValue; readonly count: number | bigint}}>({
     title: {
         id: 'admin.permission_policies.edit.notice.synced_bot.title',
         defaultMessage: 'Bots can\'t hold synced attributes',
@@ -101,7 +101,7 @@ const syncedBotMessages = defineMessages({
     },
 });
 
-const hiddenNativeBotMessages = defineMessages({
+const hiddenNativeBotMessages = defineMessages<{readonly title: NoMessageValues; readonly text: {readonly attributes: MessageValue; readonly count: number | bigint}; readonly error: {readonly attributes: MessageValue; readonly count: number | bigint}}>({
     title: {
         id: 'admin.permission_policies.edit.notice.hidden_native_bot.title',
         defaultMessage: 'Some attributes aren\'t available for bots',
@@ -119,7 +119,7 @@ const hiddenNativeBotMessages = defineMessages({
 // Measured by the server from the connection itself rather than reported by the client.
 const SERVER_VERIFIED_SESSION_ATTRIBUTES = ['ip_address'];
 
-const unverifiedAttributeMessages = defineMessages({
+const unverifiedAttributeMessages = defineMessages<{readonly title: NoMessageValues; readonly session: {readonly attributes: MessageValue}; readonly userManaged: {readonly attributes: MessageValue}; readonly advice: NoMessageValues}>({
     title: {
         id: 'admin.permission_policies.edit.notice.unverified.title',
         defaultMessage: 'Some attributes in these rules aren\'t verified',
@@ -513,7 +513,7 @@ function PermissionPolicyDetails({
         try {
             const result = await actions.deletePolicy(policyId);
             if (result.error) {
-                setServerError(formatMessage({
+                setServerError(formatMessage<{readonly error: MessageValue}>({
                     id: 'admin.permission_policies.edit.error.delete',
                     defaultMessage: 'Error deleting policy: {error}',
                 }, {error: String(result.error.message || result.error)}));
@@ -522,7 +522,7 @@ function PermissionPolicyDetails({
             actions.setNavigationBlocked(false);
             getHistory().push('/admin_console/system_attributes/permission_policies');
         } catch (error: any) {
-            setServerError(formatMessage({
+            setServerError(formatMessage<{readonly error: MessageValue}>({
                 id: 'admin.permission_policies.edit.error.delete',
                 defaultMessage: 'Error deleting policy: {error}',
             }, {error: error.message}));

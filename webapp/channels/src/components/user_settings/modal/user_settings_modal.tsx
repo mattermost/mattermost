@@ -3,7 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import type {PreferencesType} from '@mattermost/types/preferences';
@@ -323,7 +323,7 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
 
         let modalTitle: string;
         if (this.props.adminMode && this.props.user) {
-            modalTitle = formatMessage(
+            modalTitle = formatMessage<{readonly userDisplayName: MessageValue}>(
                 {id: 'userSettings.adminMode.modal_header', defaultMessage: "Manage {userDisplayName}'s Settings"},
                 {userDisplayName: getDisplayName(this.props.user)},
             );

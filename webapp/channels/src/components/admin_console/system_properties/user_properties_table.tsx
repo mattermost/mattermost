@@ -5,6 +5,7 @@ import {createColumnHelper, getCoreRowModel, getSortedRowModel, useReactTable, t
 import type {ReactNode} from 'react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues} from 'react-intl';
 import styled, {css} from 'styled-components';
 
 import {AlertOutlineIcon, InformationOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -628,7 +629,7 @@ const nameBannerTitles = defineMessages({
     },
 });
 
-const nameBannerBodies = defineMessages({
+const nameBannerBodies = defineMessages<{readonly [ValidationWarningNameRequired]: {readonly count: number | bigint}; readonly [ValidationWarningNameUnique]: {readonly count: number | bigint}; readonly [ValidationWarningNameTaken]: NoMessageValues; readonly [ValidationWarningNameInvalidCEL]: NoMessageValues}>({
     [ValidationWarningNameRequired]: {
         id: 'admin.system_properties.user_properties.table.validation.banner.name_required',
         defaultMessage: '{count, plural, one {# attribute is} other {# attributes are}} missing a Name. Enter a Name to continue.',
@@ -690,7 +691,7 @@ export const ValidationBanners = ({warnings}: ValidationBannersProps) => {
                     title={<FormattedMessage {...nameBannerTitles[id]}/>}
                     message={
                         <FormattedMessage
-                            {...nameBannerBodies[id]}
+                            {...nameBannerBodies[id] as MessageDescriptor}
                             values={{count: counts[id]}}
                         />
                     }

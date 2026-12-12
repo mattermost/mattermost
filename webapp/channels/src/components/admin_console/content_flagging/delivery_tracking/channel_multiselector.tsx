@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import type {MultiValue, MultiValueProps, OptionProps} from 'react-select';
 import AsyncSelect from 'react-select/async';
 
@@ -147,7 +148,7 @@ export default function ChannelMultiSelector({id, channelIds, onChange, disabled
                 failedIds.forEach((channelId) => {
                     next[channelId] = {
                         value: channelId,
-                        label: formatMessage(
+                        label: formatMessage<{readonly channelId: MessageValue}>(
                             {
                                 id: 'admin.dataSpillage.deliveryTracking.channelSelector.unknownChannel',
                                 defaultMessage: 'Unknown channel ({channelId})',

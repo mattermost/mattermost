@@ -3,7 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 import {SyncableType} from '@mattermost/types/groups';
@@ -154,7 +154,7 @@ class ChannelGroupsManageModal extends React.PureComponent<Props> {
         const {formatMessage} = this.props.intl;
         return (
             <ListModal
-                titleText={formatMessage({id: 'channel_groups', defaultMessage: '{channel} Groups'}, {channel: this.props.channel.display_name})}
+                titleText={formatMessage<{readonly channel: MessageValue}>({id: 'channel_groups', defaultMessage: '{channel} Groups'}, {channel: this.props.channel.display_name})}
                 searchPlaceholderText={formatMessage({id: 'manage_channel_groups_modal.search_placeholder', defaultMessage: 'Search groups'})}
                 renderRow={this.renderRow}
                 loadItems={this.loadItems}

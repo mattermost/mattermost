@@ -1,8 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {MessageDescriptor} from 'react-intl';
 import {defineMessages} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 
 export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>> = {
     delete_posts: defineMessages({
@@ -215,7 +215,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
             defaultMessage: 'Author\'s own posts can be deleted.',
         },
     }),
-    guest_edit_post: defineMessages({
+    guest_edit_post: defineMessages<{readonly name: NoMessageValues; readonly description: {readonly editTimeLimitButton: MessageValue}}>({
         name: {
             id: 'admin.permissions.group.guest_edit_post.name',
             defaultMessage: 'Edit Own Posts',

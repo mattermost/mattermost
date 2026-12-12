@@ -10,7 +10,7 @@ import SuccessIllustration from '@mattermost/compass-ui/illustrations/success';
 
 import type {HealthFindingTab} from 'mattermost-redux/utils/health_utils';
 
-const titles = defineMessages<HealthFindingTab>({
+const titles = defineMessages({
     open: {id: 'admin.health_dashboard.all_clear.title', defaultMessage: 'All clear'},
     critical: {id: 'admin.health_dashboard.empty_tab.critical', defaultMessage: 'No critical findings'},
     warning: {id: 'admin.health_dashboard.empty_tab.warning', defaultMessage: 'No warning findings'},

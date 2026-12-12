@@ -3,6 +3,7 @@
 
 import React, {useMemo, memo} from 'react';
 import {defineMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 import styled from 'styled-components';
 
@@ -130,7 +131,7 @@ const PrewrittenChips = ({channelId, currentUserId, prefillMessage}: Props) => {
         return [
             {
                 event: 'prefilled_message_selected_dm_hey',
-                message: defineMessage({
+                message: defineMessage<{readonly username: MessageValue}>({
                     id: 'create_post.prewritten.tip.dm_hey_message',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- username provided when message is formatted
                     defaultMessage: ':wave: Hey @{username}',

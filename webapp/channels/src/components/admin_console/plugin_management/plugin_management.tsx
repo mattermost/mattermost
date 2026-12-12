@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {type JSX} from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
+import type {NoMessageValues, MessageTag, MessageValue} from 'react-intl';
 import {Link} from 'react-router-dom';
 import semver from 'semver';
 
@@ -230,7 +231,7 @@ type PluginItemProps = {
     showLogsLink?: boolean;
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly title: NoMessageValues; readonly enable: NoMessageValues; readonly enableDesc: {readonly link: MessageTag}; readonly uploadTitle: NoMessageValues; readonly installedTitle: NoMessageValues; readonly installedDesc: NoMessageValues; readonly uploadDesc: {readonly link: MessageTag}; readonly uploadDisabledDesc: {readonly link: MessageTag}; readonly enableMarketplace: NoMessageValues; readonly enableMarketplaceDesc: {readonly link: MessageTag}; readonly enableRemoteMarketplace: NoMessageValues; readonly enableRemoteMarketplaceDesc: NoMessageValues; readonly automaticPrepackagedPlugins: NoMessageValues; readonly automaticPrepackagedPluginsDesc: NoMessageValues; readonly restrictUnauthenticatedWebappPlugins: NoMessageValues; readonly restrictUnauthenticatedWebappPluginsDesc: {readonly code: MessageTag}; readonly marketplaceUrl: NoMessageValues; readonly marketplaceUrlDesc: NoMessageValues; readonly uploadSuccess: {readonly pluginName: MessageValue}; readonly uploadSuccessUpdated: {readonly pluginName: MessageValue}; readonly uploadSuccessUpgraded: {readonly pluginName: MessageValue; readonly previousVersion: MessageValue; readonly version: MessageValue}; readonly uploadSuccessDowngraded: {readonly pluginName: MessageValue; readonly previousVersion: MessageValue; readonly version: MessageValue}; readonly uploadSuccessSame: {readonly pluginName: MessageValue; readonly version: MessageValue}}>({
     title: {id: 'admin.plugin.management.title', defaultMessage: 'Plugin Management'},
     enable: {id: 'admin.plugins.settings.enable', defaultMessage: 'Enable Plugins: '},
     enableDesc: {id: 'admin.plugins.settings.enableDesc', defaultMessage: 'When true, enables plugins on your Mattermost server. Use plugins to integrate with third-party systems, extend functionality, or customize the user interface of your Mattermost server. See <link>documentation</link> to learn more.'},

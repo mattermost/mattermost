@@ -3,6 +3,7 @@
 
 import React, {useEffect, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {GenericModal} from '@mattermost/components';
@@ -129,7 +130,7 @@ function GlobalAttributeDeleteModal({name, onConfirm, onExited, isOrphaned = fal
         };
     }, [valueImpact]);
 
-    const title = formatMessage({
+    const title = formatMessage<{readonly name: MessageValue}>({
         id: 'admin.global_attributes.confirm.delete.title',
         defaultMessage: 'Delete {name} attribute',
     }, {name});

@@ -58,11 +58,15 @@ describe('check_icu', () => {
         // the parser from react-intl's own node_modules, which works only while
         // react-intl keeps depending on the parser directly.
         test('is the copy react-intl loads', () => {
-            const wantedByReactIntl = require('react-intl/package.json').dependencies['@formatjs/icu-messageformat-parser'];
+            // Neither package's exports map exposes its package.json, so read it next to the entry point.
+            const readPackage = (entry) => JSON.parse(fs.readFileSync(path.join(path.dirname(entry), 'package.json'), 'utf8'));
+
+            const reactIntlEntry = require.resolve('react-intl');
+            const wantedByReactIntl = readPackage(reactIntlEntry).dependencies['@formatjs/icu-messageformat-parser'];
             expect(wantedByReactIntl).toBeDefined();
 
-            const fromReactIntl = createRequire(require.resolve('react-intl'));
-            const resolved = fromReactIntl('@formatjs/icu-messageformat-parser/package.json').version;
+            const fromReactIntl = createRequire(reactIntlEntry);
+            const resolved = readPackage(fromReactIntl.resolve('@formatjs/icu-messageformat-parser')).version;
 
             expect(resolved).toBe(wantedByReactIntl);
         });

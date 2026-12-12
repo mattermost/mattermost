@@ -4,7 +4,7 @@
 /* eslint-disable formatjs/enforce-placeholders -- link placeholders provided by admin panel components */
 
 import React from 'react';
-import {type MessageDescriptor} from 'react-intl';
+import type {NoMessageValues, MessageTag, MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
@@ -47,7 +47,7 @@ type State = {
     phase2MigrationIsComplete: boolean;
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly teamOverrideSchemesNoSchemes: NoMessageValues; readonly loadMoreSchemes: NoMessageValues; readonly introBanner: {readonly link: MessageTag}; readonly systemSchemeBannerTitle: NoMessageValues; readonly systemSchemeBannerText: {readonly link: MessageTag}; readonly systemSchemeBannerButton: NoMessageValues; readonly teamOverrideSchemesTitle: NoMessageValues; readonly teamOverrideSchemesBannerText: {readonly link: MessageTag}; readonly teamOverrideSchemesNewButton: NoMessageValues}>({
     teamOverrideSchemesNoSchemes: {id: 'admin.permissions.teamOverrideSchemesNoSchemes', defaultMessage: 'No team override schemes created.'},
     loadMoreSchemes: {id: 'admin.permissions.loadMoreSchemes', defaultMessage: 'Load more schemes'},
     introBanner: {id: 'admin.permissions.introBanner', defaultMessage: 'Permission Schemes set the default permissions for Team Admins, Channel Admins and everyone else. Learn more about permission schemes in our <link>documentation</link>.'},
@@ -126,7 +126,7 @@ export default class PermissionSchemesSettings extends React.PureComponent<Props
 
         if (this.props.jobsAreEnabled && !this.props.clusterIsEnabled) {
             return this.teamOverrideUnavalableView(
-                defineMessage({
+                defineMessage<{readonly link: MessageTag}>({
                     id: 'admin.permissions.teamOverrideSchemesInProgress',
                     defaultMessage: 'Migration job in progress: Team Override Schemes are not available until the job server completes the permissions migration. Learn more in the <link>documentation</link>.',
                 }),
@@ -134,7 +134,7 @@ export default class PermissionSchemesSettings extends React.PureComponent<Props
         }
 
         return this.teamOverrideUnavalableView(
-            defineMessage({
+            defineMessage<{readonly link: MessageTag}>({
                 id: 'admin.permissions.teamOverrideSchemesNoJobsEnabled',
                 defaultMessage: 'Migration job on hold: Team Override Schemes are not available until the job server can execute the permissions migration. The job will be automatically started when the job server is enabled. Learn more in the <link>documentation</link>.',
             }),

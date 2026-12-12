@@ -3,6 +3,7 @@
 
 import {parseISO, isValid, addDays, addWeeks, addMonths, addHours, addMinutes, addSeconds, startOfDay} from 'date-fns';
 import {defineMessage} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import type {DialogElement} from '@mattermost/types/integrations';
 
@@ -134,7 +135,7 @@ export function checkDialogElementForError(elem: DialogElement, value: any): Dia
 
     if (type === 'text' || type === 'textarea') {
         if (value && value.length < elem.min_length) {
-            return defineMessage({
+            return defineMessage<{readonly minLength: MessageValue}>({
                 id: 'interactive_dialog.error.too_short',
 
                 // minLength provided by InteractiveDialog
