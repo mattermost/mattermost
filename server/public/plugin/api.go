@@ -2026,9 +2026,12 @@ type API interface {
 	// req.Scope.Resources.ChannelIDs must not name direct or group channels. The
 	// server sets CreatedByPluginID to the calling plugin. Read access is
 	// exactly the scope: the user's memberships neither add to it nor are
-	// required for it. Every write, websocket and plugin route is denied. The
-	// session is revoked when the plugin is disabled; revoke it sooner with
-	// RevokeSession.
+	// required for it. Every write, websocket and plugin route is denied, except that
+	// req.Scope.WritePermissions (a subset of model.ScopeWritePermissions) may
+	// grant reactions and bookmark writes on req.Scope.Resources.WriteChannelIDs
+	// (at most model.SessionScopeMaxWriteChannelIDs, each also in ChannelIDs),
+	// and only where the user already holds the permission. The session is
+	// revoked when the plugin is disabled; revoke it sooner with RevokeSession.
 	// EXPERIMENTAL: This API is experimental and can be changed without advance notice.
 	//
 	// @tag User
