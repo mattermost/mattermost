@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -7709,9 +7709,13 @@ func (s *reminderPostStore) GetPostReminders(now int64) ([]*model.PostReminder, 
 	}
 	// The real query has no ORDER BY; put the reminder whose metadata fails first so that
 	// stopping at it, instead of skipping it, would drop the rest of the batch.
-	sort.SliceStable(reminders, func(i, j int) bool {
-		return reminders[i].PostId == s.failMetadataPostID && reminders[j].PostId != s.failMetadataPostID
-	})
+	rank := func(r *model.PostReminder) int {
+		if r.PostId == s.failMetadataPostID {
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(reminders, func(a, b *model.PostReminder) int { return rank(a) - rank(b) })
 	return reminders, nil
 }
 
