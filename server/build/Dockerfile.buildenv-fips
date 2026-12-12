@@ -1,4 +1,4 @@
-FROM cgr.dev/mattermost.com/go-openssl-fips:1.27.4-dev@sha256:f12de93e63ae33e4bfe93e5237e79e03255396ad92e2d0bd07da2371a87d93b4
+FROM cgr.dev/mattermost.com/go-openssl-fips:1.27.5-dev@sha256:3e0af1ceb4a84ca9bc27ae24d806716ebdd2daaf731f502926f2810331779f9c
 ARG NODE_VERSION=24.11.1
 
 # Select the OpenSSL backend. Also overrides the image's insecurepath GODEBUG defaults.
