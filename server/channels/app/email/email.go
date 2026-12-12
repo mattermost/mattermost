@@ -338,6 +338,31 @@ func (es *Service) SendUserAccessTokenAddedEmail(email, locale, siteURL string) 
 	return nil
 }
 
+func (es *Service) SendMobileQRLoginEmail(email, locale, siteURL, deviceDescription string, loginTime time.Time) error {
+	T := i18n.GetUserTranslations(locale)
+
+	subject := T("api.templates.mobile_qr_login_subject",
+		map[string]any{"SiteName": es.config().TeamSettings.SiteName})
+
+	data := es.NewEmailTemplateData(locale)
+	data.Props["SiteURL"] = siteURL
+	data.Props["Title"] = T("api.templates.mobile_qr_login_body.title")
+	data.Props["Info"] = T("api.templates.mobile_qr_login_body.info",
+		map[string]any{
+			"SiteName": es.config().TeamSettings.SiteName,
+			"Device":   deviceDescription,
+			"Time":     loginTime.UTC().Format(time.RFC1123),
+		})
+	data.Props["Warning"] = T("api.templates.email_warning")
+
+	body, err := es.templatesContainer.RenderToString("password_change_body", data)
+	if err != nil {
+		return err
+	}
+
+	return es.sendMail(email, subject, body, "MobileQRLoginEmail")
+}
+
 func (es *Service) SendUserAccessTokenRotatedEmail(email, locale, siteURL string) error {
 	T := i18n.GetUserTranslations(locale)
 

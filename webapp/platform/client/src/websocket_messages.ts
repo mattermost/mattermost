@@ -340,6 +340,13 @@ export type UserUpdated = BaseWebSocketMessage<WebSocketEvents.UserUpdated, {
 
 export type UserActivationStatusChanged = BaseWebSocketMessage<WebSocketEvents.UserActivationStatusChange>;
 
+export type MobileQRLoginRedeemed = BaseWebSocketMessage<WebSocketEvents.MobileQRLoginRedeemed, {
+    source_session_id: string;
+    session_id: string;
+    platform: string;
+    os: string;
+}>;
+
 export type UserRoleUpdated = BaseWebSocketMessage<WebSocketEvents.UserRoleUpdated, {
     user_id: string;
     roles: string;
