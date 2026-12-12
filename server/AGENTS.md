@@ -13,6 +13,11 @@ Do not interpolate internal file-store or filesystem paths into error text shown
 Prefer request-scoped loggers when logging from request paths. If a method needs to log and does not have access to the request logger, it is reasonable to add `request.CTX` to the method signature when the caller can provide it.
 In the store layer, do not use `context.Context` in store method signatures. Use `request.CTX` and only call `rctx.Context()` inside internals that require a standard `context.Context`.
 
+Lessons from master failures (sources: `e2e-tests/playwright/docs/lessons.md`):
+
+- **P-004** Don't post the first replies to one thread from concurrent goroutines: the second `Threads` insert hits the unique key. Serialize them.
+- **P-005** A fallback for an error (e.g. search engine to database) must be visible to the caller, not only in a warn log.
+
 ## Modules
 
 `server/go.work` (gitignored, created by `make setup-go-work`, which the local `make` targets and CI run) resolves `github.com/mattermost/mattermost/server/public` to the local `server/public` directory. Read public types from `server/public`, not from the version pinned in `server/go.mod`. A new symbol in `server/public` needs no `replace` directive or version bump in `server/go.mod`.
