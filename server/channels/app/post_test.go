@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,6 +20,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/plugin/plugintest"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -36,6 +39,143 @@ func enableBoRFeature(th *TestHelper) {
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.ServiceSettings.EnableBurnOnRead = new(true)
+	})
+}
+
+func TestSupplementTranslationUpdatedPosts(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.Context.Session().UserId = th.BasicUser.Id
+
+	setupTranslationSupplement := func(t *testing.T, available bool, lang string, langErr *model.AppError) {
+		t.Helper()
+		mockAT := &eMocks.AutoTranslationInterface{}
+		mockAT.On("IsFeatureAvailable").Return(available)
+		if available {
+			mockAT.On("GetUserLanguage", th.BasicUser.Id, th.BasicChannel.Id).Return(lang, langErr)
+		}
+		original := th.Server.AutoTranslation
+		th.Server.AutoTranslation = mockAT
+		t.Cleanup(func() { th.Server.AutoTranslation = original })
+	}
+
+	saveTestTranslation := func(postID, lang, text string) {
+		t.Helper()
+		require.NoError(t, th.App.Srv().Store().AutoTranslation().Save(&model.Translation{
+			ObjectID:   postID,
+			ObjectType: model.TranslationObjectTypePost,
+			ChannelID:  th.BasicChannel.Id,
+			Lang:       lang,
+			Provider:   "test",
+			Type:       model.TranslationTypeString,
+			Text:       text,
+			State:      model.TranslationStateReady,
+		}))
+	}
+
+	root := th.CreatePost(t, th.BasicChannel)
+	reply := th.CreatePostReply(t, root)
+	deleted := th.CreatePost(t, th.BasicChannel)
+	inList := th.CreatePost(t, th.BasicChannel)
+	saveTestTranslation(root.Id, "es", "hola")
+	saveTestTranslation(reply.Id, "es", "respuesta")
+	saveTestTranslation(deleted.Id, "es", "borrado")
+	saveTestTranslation(inList.Id, "es", "ya")
+	saveTestTranslation(root.Id, "fr", "bonjour")
+	_, appErr := th.App.DeletePost(th.Context, deleted.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	newList := func() *model.PostList {
+		pl := model.NewPostList()
+		pl.AddPost(inList)
+		pl.AddOrder(inList.Id)
+		return pl
+	}
+
+	t.Run("feature unavailable leaves list untouched", func(t *testing.T) {
+		setupTranslationSupplement(t, false, "", nil)
+		pl := newList()
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
+		assert.Len(t, pl.Posts, 1)
+	})
+
+	t.Run("nil auto translation leaves list untouched", func(t *testing.T) {
+		original := th.Server.AutoTranslation
+		th.Server.AutoTranslation = nil
+		t.Cleanup(func() { th.Server.AutoTranslation = original })
+		pl := newList()
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
+		assert.Len(t, pl.Posts, 1)
+	})
+
+	t.Run("language lookup error leaves list untouched", func(t *testing.T) {
+		setupTranslationSupplement(t, true, "es", model.NewAppError("x", "x", nil, "", http.StatusInternalServerError))
+		pl := newList()
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
+		assert.Len(t, pl.Posts, 1)
+	})
+
+	t.Run("empty user language leaves list untouched", func(t *testing.T) {
+		setupTranslationSupplement(t, true, "", nil)
+		pl := newList()
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
+		assert.Len(t, pl.Posts, 1)
+	})
+
+	t.Run("adds updated posts to Posts but not Order", func(t *testing.T) {
+		setupTranslationSupplement(t, true, "es", nil)
+		pl := newList()
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
+
+		assert.Len(t, pl.Posts, 3)
+		assert.Equal(t, []string{inList.Id}, pl.Order)
+		require.Contains(t, pl.Posts, root.Id)
+		require.Contains(t, pl.Posts, reply.Id)
+		assert.NotContains(t, pl.Posts, deleted.Id)
+		// existing entry is not replaced
+		assert.Same(t, inList, pl.Posts[inList.Id])
+		assert.Empty(t, inList.Metadata.Translations)
+
+		tr := pl.Posts[root.Id].Metadata.Translations
+		require.Len(t, tr, 1)
+		require.Contains(t, tr, "es")
+		assert.Equal(t, "hola", tr["es"].Text)
+		assert.Equal(t, string(model.TranslationStateReady), tr["es"].State)
+		assert.Equal(t, "respuesta", pl.Posts[reply.Id].Metadata.Translations["es"].Text)
+	})
+
+	t.Run("collapsed threads skips replies", func(t *testing.T) {
+		setupTranslationSupplement(t, true, "es", nil)
+		pl := newList()
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, true)
+		assert.Contains(t, pl.Posts, root.Id)
+		assert.NotContains(t, pl.Posts, reply.Id)
+		assert.NotContains(t, pl.Posts, deleted.Id)
+	})
+
+	t.Run("uses the user's language", func(t *testing.T) {
+		setupTranslationSupplement(t, true, "fr", nil)
+		pl := newList()
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
+		assert.Len(t, pl.Posts, 2)
+		assert.Equal(t, "bonjour", pl.Posts[root.Id].Metadata.Translations["fr"].Text)
+	})
+
+	t.Run("translations older than since are ignored", func(t *testing.T) {
+		setupTranslationSupplement(t, true, "es", nil)
+		pl := newList()
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, model.GetMillis()+60000, false)
+		assert.Len(t, pl.Posts, 1)
+	})
+
+	t.Run("nothing missing leaves list untouched", func(t *testing.T) {
+		setupTranslationSupplement(t, true, "es", nil)
+		pl := model.NewPostList()
+		for _, p := range []*model.Post{root, reply, deleted, inList} {
+			pl.AddPost(p)
+		}
+		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
+		assert.Len(t, pl.Posts, 4)
+		assert.Empty(t, pl.Posts[root.Id].Metadata.Translations)
 	})
 }
 
@@ -2781,6 +2921,99 @@ func TestUpdateEphemeralPost(t *testing.T) {
 		testPost, _ = th.App.UpdateEphemeralPost(th.Context, th.BasicUser2.Id, testPost)
 		require.Nil(t, testPost.Metadata.Embeds)
 	})
+}
+
+func TestDeleteEphemeralPostPublishesPostDeletedToUser(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
+	defer closeWS()
+	otherMessages, closeOtherWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted, model.WebsocketEventTyping})
+	defer closeOtherWS()
+
+	postID := model.NewId()
+	before := model.GetMillis()
+	th.App.DeleteEphemeralPost(th.Context, th.BasicUser.Id, postID)
+	after := model.GetMillis()
+
+	select {
+	case ev := <-messages:
+		require.Equal(t, model.WebsocketEventPostDeleted, ev.EventType())
+		assert.Equal(t, th.BasicUser.Id, ev.GetBroadcast().UserId)
+		assert.Empty(t, ev.GetBroadcast().ChannelId)
+		assert.Empty(t, ev.GetBroadcast().TeamId)
+
+		postStr, ok := ev.GetData()["post"].(string)
+		require.True(t, ok, "post should be a JSON string")
+		var got model.Post
+		require.NoError(t, json.Unmarshal([]byte(postStr), &got))
+		assert.Equal(t, postID, got.Id)
+		assert.Equal(t, th.BasicUser.Id, got.UserId)
+		assert.Equal(t, model.PostTypeEphemeral, got.Type)
+		assert.GreaterOrEqual(t, got.DeleteAt, before)
+		assert.LessOrEqual(t, got.DeleteAt, after)
+		assert.GreaterOrEqual(t, got.UpdateAt, before)
+		assert.LessOrEqual(t, got.UpdateAt, after)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "timed out waiting for post_deleted event")
+	}
+
+	// Events reach a connection in publish order, so once the follow-up sentinel arrives on
+	// the other connection, a wrongly broadcast post_deleted would already have been seen.
+	th.App.Publish(model.NewWebSocketEvent(model.WebsocketEventTyping, "", "", th.BasicUser2.Id, nil, ""))
+	select {
+	case ev := <-otherMessages:
+		require.Equal(t, model.WebsocketEventTyping, ev.EventType(), "other user must not receive the post_deleted event")
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "timed out waiting for the follow-up event on the other connection")
+	}
+}
+
+func TestDeleteEphemeralPostDoesNotLogOnSuccess(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.DeleteEphemeralPost(th.Context, th.BasicUser.Id, model.NewId())
+
+	require.NoError(t, th.Server.Log().Flush())
+	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Failed to encode post to JSON")
+}
+
+func TestDeleteEphemeralPostTargetsGivenUser(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted, model.WebsocketEventTyping})
+	defer closeWS()
+	otherMessages, closeOtherWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
+	defer closeOtherWS()
+
+	postID := model.NewId()
+	th.App.DeleteEphemeralPost(th.Context, th.BasicUser2.Id, postID)
+
+	select {
+	case ev := <-otherMessages:
+		assert.Equal(t, th.BasicUser2.Id, ev.GetBroadcast().UserId)
+		postStr, ok := ev.GetData()["post"].(string)
+		require.True(t, ok)
+		var got model.Post
+		require.NoError(t, json.Unmarshal([]byte(postStr), &got))
+		assert.Equal(t, postID, got.Id)
+		assert.Equal(t, th.BasicUser2.Id, got.UserId)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "timed out waiting for post_deleted event")
+	}
+
+	// Events reach a connection in publish order, so once the follow-up sentinel arrives on
+	// the first connection, a wrongly broadcast post_deleted would already have been seen.
+	th.App.Publish(model.NewWebSocketEvent(model.WebsocketEventTyping, "", "", th.BasicUser.Id, nil, ""))
+	select {
+	case ev := <-messages:
+		require.Equal(t, model.WebsocketEventTyping, ev.EventType(), "first user must not receive the post_deleted event")
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "timed out waiting for the follow-up event on the first connection")
+	}
 }
 
 func TestUpdatePost(t *testing.T) {
@@ -7372,6 +7605,649 @@ func TestPostMutationsReadFromMaster(t *testing.T) {
 		_, appErr := th.App.DeletePost(th.Context, post.Id, th.BasicUser.Id)
 		require.Nil(t, appErr, "DeletePost must not depend on its caller having pinned the context")
 	})
+}
+
+func reminderDMs(t *testing.T, th *TestHelper, userID string) []*model.Post {
+	t.Helper()
+	bot, appErr := th.App.GetSystemBot(th.Context)
+	require.Nil(t, appErr)
+	ch, appErr := th.App.GetOrCreateDirectChannel(th.Context, userID, bot.UserId)
+	require.Nil(t, appErr)
+	pl, appErr := th.App.GetPosts(th.Context, ch.Id, 0, 100)
+	require.Nil(t, appErr)
+	var out []*model.Post
+	for _, id := range pl.Order {
+		p := pl.Posts[id]
+		if p.Type == model.PostTypeReminder {
+			assert.Equal(t, bot.UserId, p.UserId)
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func TestCheckPostRemindersSendsDueReminders(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+	now := model.GetMillis() / 1000
+
+	post1 := th.CreatePost(t, th.BasicChannel)
+	post2 := th.CreatePost(t, th.BasicChannel)
+	futurePost := th.CreatePost(t, th.BasicChannel)
+
+	// two due reminders for one user, one future reminder for the same user, one due for another user
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post1.Id, UserId: th.BasicUser.Id, TargetTime: now - 10}))
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post2.Id, UserId: th.BasicUser.Id, TargetTime: now - 10}))
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: futurePost.Id, UserId: th.BasicUser.Id, TargetTime: now + 100000}))
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post1.Id, UserId: th.BasicUser2.Id, TargetTime: now - 10}))
+
+	th.App.CheckPostReminders(th.Context)
+
+	dms := reminderDMs(t, th, th.BasicUser.Id)
+	require.Len(t, dms, 2, "only the due reminders of the user are delivered")
+	got := map[string]*model.Post{}
+	for _, p := range dms {
+		got[p.GetProp("post_id").(string)] = p
+	}
+	require.Contains(t, got, post1.Id)
+	require.Contains(t, got, post2.Id)
+	require.NotContains(t, got, futurePost.Id)
+
+	team, err := ss.Team().Get(th.BasicTeam.Id)
+	require.NoError(t, err)
+	for _, p := range got {
+		assert.Equal(t, th.BasicUser.Username, p.GetProp("username"))
+		assert.Equal(t, team.Name, p.GetProp("team_name"))
+		assert.Contains(t, p.Message, p.GetProp("post_id").(string))
+		assert.Contains(t, p.Message, team.Name)
+	}
+
+	dms2 := reminderDMs(t, th, th.BasicUser2.Id)
+	require.Len(t, dms2, 1)
+	assert.Equal(t, post1.Id, dms2[0].GetProp("post_id"))
+
+	// due reminders were consumed, the future one remains
+	remaining, err := ss.Post().GetPostReminders(now + 1000000)
+	require.NoError(t, err)
+	require.Len(t, remaining, 1)
+	assert.Equal(t, futurePost.Id, remaining[0].PostId)
+}
+
+func TestCheckPostRemindersDoesNotResend(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: model.GetMillis()/1000 - 5}))
+
+	th.App.CheckPostReminders(th.Context)
+	require.Len(t, reminderDMs(t, th, th.BasicUser.Id), 1)
+
+	th.App.CheckPostReminders(th.Context)
+	require.Len(t, reminderDMs(t, th, th.BasicUser.Id), 1, "a delivered reminder must not be sent again")
+}
+
+// reminderPostStore wraps the real post store and fails reminder lookups on demand: the
+// whole load when failLoad is set, or the metadata of one post when failMetadataPostID is set.
+type reminderPostStore struct {
+	store.PostStore
+	failLoad           bool
+	loadCalls          int
+	failMetadataPostID string
+}
+
+func (s *reminderPostStore) GetPostReminders(now int64) ([]*model.PostReminder, error) {
+	s.loadCalls++
+	if s.failLoad {
+		return nil, errors.New("reminders unavailable")
+	}
+	reminders, err := s.PostStore.GetPostReminders(now)
+	if err != nil || s.failMetadataPostID == "" {
+		return reminders, err
+	}
+	// The real query has no ORDER BY; put the reminder whose metadata fails first so that
+	// stopping at it, instead of skipping it, would drop the rest of the batch.
+	rank := func(r *model.PostReminder) int {
+		if r.PostId == s.failMetadataPostID {
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(reminders, func(a, b *model.PostReminder) int { return rank(a) - rank(b) })
+	return reminders, nil
+}
+
+func (s *reminderPostStore) GetPostReminderMetadata(postID string) (*store.PostReminderMetadata, error) {
+	if postID == s.failMetadataPostID {
+		return nil, errors.New("metadata unavailable")
+	}
+	return s.PostStore.GetPostReminderMetadata(postID)
+}
+
+type reminderStore struct {
+	store.Store
+	post store.PostStore
+}
+
+func (s reminderStore) Post() store.PostStore { return s.post }
+
+func TestCheckPostRemindersStoreErrorSendsNothing(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+	now := model.GetMillis() / 1000
+
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
+
+	failing := &reminderPostStore{PostStore: ss.Post(), failLoad: true}
+	th.App.Srv().SetStore(reminderStore{Store: ss, post: failing})
+	t.Cleanup(func() { th.App.Srv().SetStore(ss) })
+
+	th.App.CheckPostReminders(th.Context)
+	assert.Equal(t, 1, failing.loadCalls)
+
+	th.App.Srv().SetStore(ss)
+	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id), "nothing is sent when reminders cannot be loaded")
+	remaining, err := ss.Post().GetPostReminders(now + 1000)
+	require.NoError(t, err)
+	require.Len(t, remaining, 1, "the reminder is untouched when loading fails")
+}
+
+func TestCheckPostRemindersUnknownUserSendsNothing(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: model.NewId(), TargetTime: model.GetMillis()/1000 - 5}))
+
+	require.NotPanics(t, func() { th.App.CheckPostReminders(th.Context) })
+	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id))
+
+	remaining, err := ss.Post().GetPostReminders(model.GetMillis()/1000 + 1000)
+	require.NoError(t, err)
+	assert.Empty(t, remaining, "reminder was consumed even though the DM channel could not be created")
+}
+
+func TestCheckPostRemindersFutureSendsNothing(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: model.GetMillis()/1000 + 100000}))
+
+	th.App.CheckPostReminders(th.Context)
+	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id))
+}
+
+func TestCheckPostRemindersSkipsMissingMetadata(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+	now := model.GetMillis() / 1000
+
+	post := th.CreatePost(t, th.BasicChannel)
+	broken := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: broken.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
+
+	th.App.Srv().SetStore(reminderStore{Store: ss, post: &reminderPostStore{PostStore: ss.Post(), failMetadataPostID: broken.Id}})
+	t.Cleanup(func() { th.App.Srv().SetStore(ss) })
+
+	th.App.CheckPostReminders(th.Context)
+	th.App.Srv().SetStore(ss)
+
+	dms := reminderDMs(t, th, th.BasicUser.Id)
+	require.Len(t, dms, 1, "a failed metadata lookup skips only that reminder; the rest of the batch is still delivered")
+	assert.Equal(t, post.Id, dms[0].GetProp("post_id"))
+}
+
+func TestParseChannelFromInFilter(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	user3 := th.CreateUser(t)
+	gm := th.CreateGroupChannel(t, th.BasicUser2, user3)
+	dm := th.CreateDmChannel(t, th.BasicUser2)
+
+	t.Run("channel name with tilde prefix", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "~"+th.BasicChannel.Name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, th.BasicChannel.Id, ch.Id)
+	})
+
+	t.Run("channel name without tilde", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, th.BasicChannel.Name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, th.BasicChannel.Id, ch.Id)
+	})
+
+	t.Run("unknown channel returns error", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "~nosuchchannel", th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+	})
+
+	t.Run("deleted channel respects includeDeleted", func(t *testing.T) {
+		deleted := th.CreateChannel(t, th.BasicTeam)
+		require.Nil(t, th.App.DeleteChannel(th.Context, deleted, th.BasicUser.Id))
+
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, deleted.Name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+
+		ch, err = th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, deleted.Name, th.BasicUser.Id, th.BasicTeam.Id, true)
+		require.NoError(t, err)
+		assert.Equal(t, deleted.Id, ch.Id)
+	})
+
+	t.Run("direct message by @username", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "@"+th.BasicUser2.Username, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, dm.Id, ch.Id)
+		assert.Equal(t, model.ChannelTypeDirect, ch.Type)
+	})
+
+	t.Run("direct message with ~@username", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "~@"+th.BasicUser2.Username, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, dm.Id, ch.Id)
+	})
+
+	t.Run("direct message uses the requesting user", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "@"+th.BasicUser2.Username, user3.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.NotEqual(t, dm.Id, ch.Id)
+		assert.Equal(t, model.ChannelTypeDirect, ch.Type)
+		assert.Equal(t, model.GetDMNameFromIds(user3.Id, th.BasicUser2.Id), ch.Name)
+	})
+
+	t.Run("direct message with unknown username", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "@nosuchuser12345", th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+	})
+
+	t.Run("group message by usernames", func(t *testing.T) {
+		name := "@" + th.BasicUser.Username + "," + th.BasicUser2.Username + "," + user3.Username
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, gm.Id, ch.Id)
+		assert.Equal(t, model.ChannelTypeGroup, ch.Type)
+	})
+
+	t.Run("group message with no existing group channel", func(t *testing.T) {
+		other := th.CreateUser(t)
+		name := "~@" + th.BasicUser.Username + "," + th.BasicUser2.Username + "," + other.Username
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+	})
+}
+
+func TestGetPostIdBeforeTime(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	channel := th.CreateChannel(t, th.BasicTeam)
+	base := model.GetMillis() - 100000
+	at := func(v int64) PostOptions { return func(p *model.Post) { p.CreateAt = v } }
+
+	p1 := th.CreatePost(t, channel, at(base+1000))
+	p2 := th.CreatePost(t, channel, at(base+2000))
+	reply := th.CreatePost(t, channel, at(base+3000), func(p *model.Post) { p.RootId = p1.Id })
+
+	t.Run("returns the latest post strictly before the time", func(t *testing.T) {
+		id, appErr := th.App.GetPostIdBeforeTime(channel.Id, base+2500, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, p2.Id, id)
+
+		id, appErr = th.App.GetPostIdBeforeTime(channel.Id, base+1500, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, p1.Id, id)
+	})
+
+	t.Run("time is exclusive", func(t *testing.T) {
+		id, appErr := th.App.GetPostIdBeforeTime(channel.Id, base+2000, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, p1.Id, id)
+	})
+
+	t.Run("no earlier post returns empty id", func(t *testing.T) {
+		id, appErr := th.App.GetPostIdBeforeTime(channel.Id, base+1000, false)
+		require.Nil(t, appErr)
+		assert.Empty(t, id)
+	})
+
+	t.Run("collapsed threads skips replies", func(t *testing.T) {
+		id, appErr := th.App.GetPostIdBeforeTime(channel.Id, base+4000, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, reply.Id, id)
+
+		id, appErr = th.App.GetPostIdBeforeTime(channel.Id, base+4000, true)
+		require.Nil(t, appErr)
+		assert.Equal(t, p2.Id, id)
+	})
+
+	t.Run("other channel posts are ignored", func(t *testing.T) {
+		other := th.CreateChannel(t, th.BasicTeam)
+		id, appErr := th.App.GetPostIdBeforeTime(other.Id, base+4000, false)
+		require.Nil(t, appErr)
+		assert.Empty(t, id)
+	})
+}
+
+func TestGetPostIdBeforeTimeErrors(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	setup := func(t *testing.T, chErr error) (*TestHelper, *storemocks.PostStore) {
+		th := SetupWithStoreMock(t)
+		mockStore := th.App.Srv().Store().(*storemocks.Store)
+		mockChannelStore := &storemocks.ChannelStore{}
+		mockPostStore := &storemocks.PostStore{}
+		if chErr == nil {
+			mockChannelStore.On("Get", "chid", true).Return(&model.Channel{Id: "chid", Type: model.ChannelTypeOpen}, nil)
+		} else {
+			mockChannelStore.On("Get", "chid", true).Return(nil, chErr)
+		}
+		mockStore.On("Channel").Return(mockChannelStore)
+		mockStore.On("Post").Return(mockPostStore)
+		return th, mockPostStore
+	}
+
+	t.Run("channel lookup failure is returned and post store is not queried", func(t *testing.T) {
+		th, postStore := setup(t, errors.New("db down"))
+		id, appErr := th.App.GetPostIdBeforeTime("chid", 1000, false)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+		assert.Equal(t, "app.channel.get.find.app_error", appErr.Id)
+		assert.Empty(t, id)
+		postStore.AssertNotCalled(t, "GetPostIdBeforeTime", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("post store failure is wrapped as internal error", func(t *testing.T) {
+		th, postStore := setup(t, nil)
+		postStore.On("GetPostIdBeforeTime", "chid", int64(1000), true, false).Return("", errors.New("boom"))
+		id, appErr := th.App.GetPostIdBeforeTime("chid", 1000, true)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+		assert.Equal(t, "app.post.get_post_id_around.app_error", appErr.Id)
+		assert.Empty(t, id)
+	})
+
+	t.Run("channel not found is tolerated and store result is returned", func(t *testing.T) {
+		th, postStore := setup(t, store.NewErrNotFound("Channel", "chid"))
+		postStore.On("GetPostIdBeforeTime", "chid", int64(1000), false, false).Return("postid", nil)
+		id, appErr := th.App.GetPostIdBeforeTime("chid", 1000, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, "postid", id)
+	})
+}
+
+func TestGetPostAfterTime(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	channel := th.CreateChannel(t, th.BasicTeam)
+	base := model.GetMillis() - 100000
+	at := func(v int64) PostOptions { return func(p *model.Post) { p.CreateAt = v } }
+
+	p1 := th.CreatePost(t, channel, at(base+1000))
+	reply := th.CreatePost(t, channel, at(base+2000), func(p *model.Post) { p.RootId = p1.Id })
+	p3 := th.CreatePost(t, channel, at(base+3000))
+
+	t.Run("returns the earliest post strictly after the time", func(t *testing.T) {
+		post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base+500, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, p1.Id, post.Id)
+
+		post, appErr = th.App.GetPostAfterTime(th.Context, channel.Id, base+1500, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, reply.Id, post.Id)
+	})
+
+	t.Run("time is exclusive", func(t *testing.T) {
+		post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base+1000, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, reply.Id, post.Id)
+	})
+
+	t.Run("collapsed threads skips replies", func(t *testing.T) {
+		post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base+1000, true)
+		require.Nil(t, appErr)
+		assert.Equal(t, p3.Id, post.Id)
+	})
+
+	t.Run("no later post returns empty post", func(t *testing.T) {
+		post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base+3000, false)
+		require.Nil(t, appErr)
+		require.NotNil(t, post)
+		assert.Empty(t, post.Id)
+	})
+
+	t.Run("other channel posts are ignored", func(t *testing.T) {
+		other := th.CreateChannel(t, th.BasicTeam)
+		post, appErr := th.App.GetPostAfterTime(th.Context, other.Id, base, false)
+		require.Nil(t, appErr)
+		assert.Empty(t, post.Id)
+	})
+
+	t.Run("deleted posts are skipped", func(t *testing.T) {
+		ch := th.CreateChannel(t, th.BasicTeam)
+		d := th.CreatePost(t, ch, at(base+1000))
+		keep := th.CreatePost(t, ch, at(base+2000))
+		_, appErr := th.App.DeletePost(th.Context, d.Id, th.BasicUser.Id)
+		require.Nil(t, appErr)
+		post, appErr := th.App.GetPostAfterTime(th.Context, ch.Id, base, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, keep.Id, post.Id)
+	})
+}
+
+func TestGetPostAfterTimeAppliesConsumedHook(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	var mockAPI plugintest.API
+	mockAPI.On("LoadPluginConfiguration", mock.Anything).Return(nil)
+	mockAPI.On("LogDebug", mock.Anything).Return(nil)
+
+	tearDown, _, _ := SetAppEnvironmentWithPlugins(t, []string{`
+		package main
+
+		import (
+			"github.com/mattermost/mattermost/server/public/plugin"
+			"github.com/mattermost/mattermost/server/public/model"
+		)
+
+		type MyPlugin struct {
+			plugin.MattermostPlugin
+		}
+
+		func (p *MyPlugin) MessagesWillBeConsumed(posts []*model.Post) []*model.Post {
+			for _, post := range posts {
+				post.Message = "mwbc_plugin:" + post.Message
+			}
+			return posts
+		}
+
+		func main() {
+			plugin.ClientMain(&MyPlugin{})
+		}
+	`}, th.App, func(*model.Manifest) plugin.API { return &mockAPI })
+	t.Cleanup(tearDown)
+
+	channel := th.CreateChannel(t, th.BasicTeam)
+	base := model.GetMillis() - 100000
+	p1 := th.CreatePost(t, channel, func(p *model.Post) { p.CreateAt = base + 1000; p.Message = "hello" })
+
+	post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base, false)
+	require.Nil(t, appErr)
+	assert.Equal(t, p1.Id, post.Id)
+	assert.Equal(t, "mwbc_plugin:hello", post.Message)
+}
+
+func TestGetPostAfterTimeStoreError(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupWithStoreMock(t)
+	mockStore := th.App.Srv().Store().(*storemocks.Store)
+	mockPostStore := &storemocks.PostStore{}
+	mockStore.On("Post").Return(mockPostStore)
+	mockPostStore.On("GetPostAfterTime", "chid", int64(1000), true).Return(nil, errors.New("boom"))
+
+	post, appErr := th.App.GetPostAfterTime(th.Context, "chid", 1000, true)
+	require.NotNil(t, appErr)
+	assert.Nil(t, post)
+	assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+	assert.Equal(t, "app.post.get_post_after_time.app_error", appErr.Id)
+	mockPostStore.AssertCalled(t, "GetPostAfterTime", "chid", int64(1000), true)
+}
+
+func TestDeleteFlaggedPostsRemovesOnlyTargetPostFlags(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	u1 := th.BasicUser
+	u2 := th.BasicUser2
+	target := model.NewId()
+	other := model.NewId()
+
+	prefs1 := model.Preferences{
+		{UserId: u1.Id, Category: model.PreferenceCategoryFlaggedPost, Name: target, Value: "true"},
+		{UserId: u1.Id, Category: model.PreferenceCategoryFlaggedPost, Name: other, Value: "true"},
+		{UserId: u1.Id, Category: model.PreferenceCategoryDisplaySettings, Name: target, Value: "keep"},
+	}
+	prefs2 := model.Preferences{
+		{UserId: u2.Id, Category: model.PreferenceCategoryFlaggedPost, Name: target, Value: "true"},
+	}
+	require.NoError(t, th.App.Srv().Store().Preference().Save(prefs1))
+	require.NoError(t, th.App.Srv().Store().Preference().Save(prefs2))
+
+	th.App.deleteFlaggedPosts(th.Context, target)
+
+	require.NoError(t, th.TestLogger.Flush())
+	assert.NotContains(t, th.LogBuffer.String(), "Unable to delete flagged post preference")
+
+	_, err := th.App.Srv().Store().Preference().Get(u1.Id, model.PreferenceCategoryFlaggedPost, target)
+	require.Error(t, err)
+	_, err = th.App.Srv().Store().Preference().Get(u2.Id, model.PreferenceCategoryFlaggedPost, target)
+	require.Error(t, err)
+
+	pref, err := th.App.Srv().Store().Preference().Get(u1.Id, model.PreferenceCategoryFlaggedPost, other)
+	require.NoError(t, err)
+	assert.Equal(t, "true", pref.Value)
+
+	pref, err = th.App.Srv().Store().Preference().Get(u1.Id, model.PreferenceCategoryDisplaySettings, target)
+	require.NoError(t, err)
+	assert.Equal(t, "keep", pref.Value)
+}
+
+func TestDeleteFlaggedPostsStoreErrorIsSwallowed(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupWithStoreMock(t)
+	mockStore := th.App.Srv().Store().(*storemocks.Store)
+	mockPrefStore := &storemocks.PreferenceStore{}
+	mockStore.On("Preference").Return(mockPrefStore)
+	mockPrefStore.On("DeleteCategoryAndName", model.PreferenceCategoryFlaggedPost, "pid").Return(errors.New("boom"))
+
+	require.NotPanics(t, func() { th.App.deleteFlaggedPosts(th.Context, "pid") })
+	mockPrefStore.AssertCalled(t, "DeleteCategoryAndName", model.PreferenceCategoryFlaggedPost, "pid")
+
+	require.NoError(t, th.TestLogger.Flush())
+	assert.Contains(t, th.LogBuffer.String(), "Unable to delete flagged post preference when deleting post.")
+}
+
+func TestDeletePostRemovesFlaggedPreference(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	post, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "flag me"}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	require.NoError(t, th.App.Srv().Store().Preference().Save(model.Preferences{
+		{UserId: th.BasicUser.Id, Category: model.PreferenceCategoryFlaggedPost, Name: post.Id, Value: "true"},
+	}))
+
+	_, appErr = th.App.DeletePost(th.Context, post.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	require.Eventually(t, func() bool {
+		_, err := th.App.Srv().Store().Preference().Get(th.BasicUser.Id, model.PreferenceCategoryFlaggedPost, post.Id)
+		return err != nil
+	}, 5*time.Second, 50*time.Millisecond)
+}
+
+func TestDeleteDraftsAssociatedWithPostStoreError(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupWithStoreMock(t)
+
+	channel := &model.Channel{Id: model.NewId()}
+	post := &model.Post{Id: model.NewId(), ChannelId: channel.Id}
+
+	for name, retErr := range map[string]error{"store error is swallowed": errors.New("db down"), "success": nil} {
+		t.Run(name, func(t *testing.T) {
+			mockDraftStore := storemocks.DraftStore{}
+			mockDraftStore.On("DeleteDraftsAssociatedWithPost", channel.Id, post.Id).Return(retErr).Once()
+			mockStore := th.App.Srv().Store().(*storemocks.Store)
+			mockStore.On("Draft").Return(&mockDraftStore).Once()
+
+			assert.NotPanics(t, func() {
+				th.App.deleteDraftsAssociatedWithPost(th.Context, channel, post)
+			})
+			require.NoError(t, th.Server.Log().Flush())
+			logged := testlib.CheckLog(t, th.LogBuffer, mlog.LvlError.Name, "Failed to delete drafts associated with post when deleting post")
+			assert.Equal(t, retErr != nil, logged)
+			mockDraftStore.AssertNumberOfCalls(t, "DeleteDraftsAssociatedWithPost", 1)
+			mockDraftStore.AssertExpectations(t)
+		})
+	}
+}
+
+func TestDeleteDraftsAssociatedWithPost(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	post, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "root"}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	otherPost, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "other root"}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	otherChannel := th.CreateChannel(t, th.BasicTeam)
+
+	upsert := func(userID, channelID, rootID string) {
+		_, err := th.App.Srv().Store().Draft().Upsert(&model.Draft{UserId: userID, ChannelId: channelID, RootId: rootID, Message: "draft"})
+		require.NoError(t, err)
+	}
+	exists := func(userID, channelID, rootID string) bool {
+		_, err := th.App.Srv().Store().Draft().Get(userID, channelID, rootID, false)
+		if err != nil {
+			var nfErr *store.ErrNotFound
+			require.ErrorAs(t, err, &nfErr)
+			return false
+		}
+		return true
+	}
+
+	upsert(th.BasicUser.Id, th.BasicChannel.Id, post.Id)
+	upsert(th.BasicUser2.Id, th.BasicChannel.Id, post.Id)
+	upsert(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id)
+	upsert(th.BasicUser.Id, th.BasicChannel.Id, "")
+	upsert(th.BasicUser.Id, otherChannel.Id, post.Id)
+
+	th.App.deleteDraftsAssociatedWithPost(th.Context, th.BasicChannel, post)
+
+	assert.False(t, exists(th.BasicUser.Id, th.BasicChannel.Id, post.Id))
+	assert.False(t, exists(th.BasicUser2.Id, th.BasicChannel.Id, post.Id))
+	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id))
+	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, ""))
+	assert.True(t, exists(th.BasicUser.Id, otherChannel.Id, post.Id))
+
+	// Nothing left to delete: must not touch unrelated drafts.
+	// (see also TestDeleteDraftsAssociatedWithPostStoreError)
+	th.App.deleteDraftsAssociatedWithPost(th.Context, th.BasicChannel, post)
+	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id))
 }
 
 func TestCheckPostRemindersWithoutSystemAdmin(t *testing.T) {
