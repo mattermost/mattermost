@@ -368,10 +368,22 @@ func (api *PluginAPI) CreateSession(session *model.Session) (*model.Session, *mo
 	return api.app.CreateSession(api.ctx, session)
 }
 
+func (api *PluginAPI) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	session, err := api.app.CreateScopedSession(api.ctx, api.id, req)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return session, nil
+}
+
 func (api *PluginAPI) ExtendSessionExpiry(sessionID string, expiresAt int64) *model.AppError {
 	session, err := api.app.ch.srv.platform.GetSessionByID(api.ctx, sessionID)
 	if err != nil {
 		return model.NewAppError("extendSessionExpiry", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if session.IsScoped() && (expiresAt <= 0 || expiresAt > session.CreateAt+model.SessionScopeMaxLifetimeMillis) {
+		return model.NewAppError("extendSessionExpiry", "app.session.create_scoped.expires_at.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if err := api.app.ch.srv.platform.ExtendSessionExpiry(session, expiresAt); err != nil {
@@ -1142,6 +1154,10 @@ func (api *PluginAPI) GetPostsForChannel(channelID string, page, perPage int) (*
 }
 
 func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError) {
+	if post == nil {
+		return nil, model.NewAppError("UpdatePost", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
+	}
+
 	// Display-identity props are not granted AllowIdentityPropsUpdate: no
 	// render path honors a plugin-authored override (see CreatePost above), so
 	// SanitizeProps' default strip-and-preserve-from-old behavior applies to
@@ -1155,6 +1171,10 @@ func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError
 
 // UpdatePostWithOptions updates a post using the supplied options.
 func (api *PluginAPI) UpdatePostWithOptions(post *model.Post, options *model.UpdatePostOptions) (*model.Post, *model.AppError) {
+	if post == nil {
+		return nil, model.NewAppError("UpdatePostWithOptions", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
+	}
+
 	options = options.Copy()
 	if options == nil {
 		options = &model.UpdatePostOptions{}
@@ -1278,28 +1298,83 @@ func (api *PluginAPI) GetFile(fileID string) ([]byte, *model.AppError) {
 	return api.app.GetFile(api.ctx, fileID)
 }
 
-func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
-	if sessionID == "" || fileID == "" || !model.IsPermissionAction(action) {
-		return false
+func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
+	if !model.IsValidId(sessionID) {
+		return nil
 	}
 
 	session, appErr := api.app.GetSessionById(api.ctx, sessionID)
-	if appErr != nil || session == nil || session.IsValid() != nil {
+	if appErr != nil || session == nil || session.Id != sessionID || session.IsValid() != nil || session.IsExpired() || session.Token == "" {
+		return nil
+	}
+
+	if api.app.isSessionIdleTimedOut(session) {
+		return nil
+	}
+
+	user, appErr := api.app.GetUser(api.ctx, session.UserId)
+	if appErr != nil || user == nil || user.DeleteAt != 0 {
+		return nil
+	}
+
+	return session
+}
+
+func (api *PluginAPI) hasPermissionToChannelAction(session *model.Session, channelID, action string) bool {
+	if session == nil || !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
 		return false
 	}
 
-	session, appErr = api.app.GetSession(session.Token)
-	if appErr != nil || session == nil || session.Id != sessionID {
-		return false
-	}
-
-	fileInfo, appErr := api.app.Srv().getFileInfo(fileID)
-	if appErr != nil || fileInfo.ChannelId == "" {
+	channel, err := api.app.Srv().getChannel(api.ctx, channelID)
+	if err != nil || channel == nil {
 		return false
 	}
 
 	rctx := api.ctx.WithSession(session)
-	return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, fileInfo.ChannelId, action)
+	switch action {
+	case model.AccessControlPolicyActionChannelReadAccess:
+		return api.app.HasChannelReadAccess(WithChannelAccessMemo(rctx), session.UserId, channel)
+	case model.AccessControlPolicyActionChannelWriteAccess:
+		return api.app.channelWriteAccessDecision(WithChannelAccessMemo(rctx), session.UserId, channel)
+	case model.AccessControlPolicyActionChannelManagementAccess:
+		return api.app.channelManagementAccessDecision(WithChannelAccessMemo(rctx), session.UserId, channel)
+	default:
+		if model.IsChannelPermissionAction(action) {
+			return false
+		}
+		return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, channel.Id, action)
+	}
+}
+
+func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
+	if !model.IsValidId(fileID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	fileInfo, appErr := api.app.Srv().getFileInfo(fileID)
+	if appErr != nil || fileInfo == nil || fileInfo.DeleteAt != 0 || fileInfo.ChannelId == "" {
+		return false
+	}
+
+	return api.hasPermissionToChannelAction(session, fileInfo.ChannelId, action)
+}
+
+func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	if !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	return api.hasPermissionToChannelAction(session, channelID, action)
 }
 
 func (api *PluginAPI) UploadFile(data []byte, channelID string, filename string) (*model.FileInfo, *model.AppError) {
@@ -1440,7 +1515,11 @@ func (api *PluginAPI) KVSetWithExpiry(key string, value []byte, expireInSeconds 
 }
 
 func (api *PluginAPI) KVGet(key string) ([]byte, *model.AppError) {
-	return api.app.GetPluginKey(api.id, key)
+	value, err := api.app.GetPluginKey(api.id, key)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return value, nil
 }
 
 func (api *PluginAPI) KVDelete(key string) *model.AppError {
@@ -1448,7 +1527,10 @@ func (api *PluginAPI) KVDelete(key string) *model.AppError {
 }
 
 func (api *PluginAPI) KVDeleteAll() *model.AppError {
-	return api.app.DeleteAllKeysForPlugin(api.id)
+	if err := api.app.DeleteAllKeysForPlugin(api.id); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) KVList(page, perPage int) ([]string, *model.AppError) {

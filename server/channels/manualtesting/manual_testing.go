@@ -77,7 +77,7 @@ func ManualTest(c *web.Context, w http.ResponseWriter, r *http.Request) {
 		team := &model.Team{
 			DisplayName: teamDisplayName[0],
 			Name:        "zz" + teamNameSuffix,
-			Email:       "success+" + model.NewId() + "simulator.amazonses.com",
+			Email:       "success+" + model.NewId() + "@simulator.amazonses.com",
 			Type:        model.TeamOpen,
 		}
 
@@ -106,7 +106,7 @@ func ManualTest(c *web.Context, w http.ResponseWriter, r *http.Request) {
 
 		// Create user for testing
 		user := &model.User{
-			Email:    "success+" + model.NewId() + "simulator.amazonses.com",
+			Email:    "success+" + model.NewId() + "@simulator.amazonses.com",
 			Nickname: username[0],
 			Password: slashcommands.UserPassword}
 

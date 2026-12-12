@@ -247,6 +247,21 @@ type ChannelStore interface {
 	GetDeletedByName(teamID string, name string) (*model.Channel, error)
 	GetDeleted(teamID string, offset int, limit int, userID string, skipTeamMembershipCheck bool) (model.ChannelList, error)
 	GetChannels(teamID, userID string, opts *model.ChannelSearchOpts) (model.ChannelList, error)
+	// GetChannelIDsInSessionScope returns the IDs of the channels in a session
+	// scope's resources, ordered by display name, on teamID when it is set and
+	// only public ones when publicOnly is set.
+	GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error)
+	// GetPublicChannelsForTeamInSessionScope is GetPublicChannelsForTeam limited
+	// to the public channels in a session scope's resources, paged in SQL.
+	GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error)
+	// SearchInTeamInSessionScope is SearchInTeam limited to the channels in a
+	// session scope's resources.
+	SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error)
+	// AutocompleteInSessionScope is Autocomplete limited to the channels in a
+	// session scope's resources, on teamID when it is set. Of opts it applies
+	// Public, Private (which leaves out shared channels), and
+	// ExcludeGroupConstrained, before the result limit.
+	AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error)
 	GetChannelsByUser(userID string, includeDeleted bool, lastDeleteAt, pageSize int, fromChannelID string) (model.ChannelList, error)
 	GetAllChannelMemberIdsByChannelId(id string) ([]string, error)
 	// GetAllChannelMemberIdsByChannelIds returns member user IDs keyed by channel ID.
@@ -629,6 +644,8 @@ type SessionStore interface {
 	GetSessionsWithActiveDeviceIds(userID string) ([]*model.Session, error)
 	GetAllSessionsWithActiveDeviceIds() ([]*model.Session, error)
 	GetSessionsExpired(thresholdMillis int64, mobileOnly bool, unnotifiedOnly bool) ([]*model.Session, error)
+	// GetScopedSessions returns every unexpired session that carries a scope.
+	GetScopedSessions(rctx request.CTX) ([]*model.Session, error)
 	UpdateExpiredNotify(sessionid string, notified bool) error
 	Remove(sessionIDOrToken string) error
 	RemoveAllSessions() error
@@ -1294,6 +1311,7 @@ type PropertyFieldStore interface {
 	CountLinkedFields(fieldID string) (int64, error)
 	GetLinkedFields(fieldIDs, excludeIDs []string) ([]*model.PropertyField, error)
 	GetExistingOptionIDs(field *model.PropertyField, optionIDs []string) ([]string, error)
+	GetDeletedOptionIDs(field *model.PropertyField, optionIDs []string) ([]string, error)
 	GetFieldOptions(field *model.PropertyField, cursorCreateAt int64, cursorID string, perPage int, filter *model.PropertyFieldOptionPageFilter) (*model.PropertyFieldOptionPage, error)
 	GetOptionsByID(field *model.PropertyField, optionIDs []string) ([]*model.PropertyFieldOption, error)
 	GetOptionsByName(field *model.PropertyField, names []string) ([]*model.PropertyFieldOption, error)
@@ -1330,6 +1348,20 @@ type PropertyFieldStore interface {
 type PropertyValueKey struct {
 	FieldID  string
 	TargetID string
+}
+
+// PostValueScope narrows a count of property values to those on live posts.
+type PostValueScope struct {
+	// ChannelID keeps only posts in this channel; empty keeps every channel.
+	ChannelID string
+	// ChannelFieldID names a channel field whose value the post's channel must
+	// hold (ChannelValue) or must not hold (ChannelValue empty); empty skips
+	// the check.
+	ChannelFieldID string
+	// ChannelValue is the JSON string value ChannelFieldID must equal on the
+	// post's channel; empty keeps the posts whose channel holds no non-empty
+	// value of ChannelFieldID.
+	ChannelValue string
 }
 
 type PropertyValueStore interface {
@@ -1369,6 +1401,18 @@ type PropertyValueStore interface {
 	// template together with the fields linking to it to cover every value
 	// that points at the template's options.
 	GetReferencedOptionIDs(groupID string, fieldIDs []string) ([]string, error)
+	// CountForField counts live, non-empty PropertyValue rows for one field
+	// across every target. Empty is the same set CountValuesOutsideOptions
+	// uses (null, "" and []). The read is from master: callers warn before a
+	// destructive delete, so a lagging replica must not hide a value just written.
+	CountForField(groupID, fieldID string) (int64, error)
+	// CountValuesOutsideOptions counts the live, non-empty values of a field
+	// that name an option outside optionIDs: a string value whose text is not
+	// listed, an array with an element that is not listed, or any other
+	// non-empty value. It returns that count and the target IDs of up to
+	// examples of them, lowest first. A nil scope counts every value of the
+	// field; a scope counts only values on live posts that match it.
+	CountValuesOutsideOptions(groupID, fieldID string, optionIDs []string, scope *PostValueScope, examples int) (int64, []string, error)
 	// SelectOptionIDsInUse returns the subset of optionIDs that a live value of
 	// one of the given fields holds on a channel, archived or not. A value
 	// counts when it is the option's ID or a JSON array containing it.

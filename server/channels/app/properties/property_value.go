@@ -342,6 +342,7 @@ func (ps *PropertyService) UpsertPropertyValues(rctx request.CTX, values []*mode
 }
 
 func (ps *PropertyService) DeletePropertyValue(rctx request.CTX, groupID, id string) error {
+	rctx, _ = withValueWriteConditions(rctx)
 	// Snapshot before the gates so post-hooks have the target/field metadata
 	// the row ID alone does not carry, and so a denied delete is observable.
 	// A genuine miss (ErrNotFound) yields a nil snapshot; a real read failure
@@ -380,6 +381,7 @@ func (ps *PropertyService) DeletePropertyValuesForTarget(rctx request.CTX, group
 }
 
 func (ps *PropertyService) DeletePropertyValuesForField(rctx request.CTX, groupID, fieldID string) error {
+	rctx, _ = withValueWriteConditions(rctx)
 	if err := ps.runPreDeletePropertyValuesForField(rctx, groupID, fieldID); err != nil {
 		return fmt.Errorf("DeletePropertyValuesForField: %w", err)
 	}

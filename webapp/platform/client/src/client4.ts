@@ -1243,14 +1243,6 @@ export default class Client4 {
         );
     };
 
-    moveThread = (postId: string, channelId: string) => {
-        const url = this.getPostRoute(postId) + '/move';
-        return this.doFetch<StatusOK>(
-            url,
-            {method: 'post', body: JSON.stringify({channel_id: channelId})},
-        );
-    };
-
     switchEmailToOAuth = (service: string, email: string, password: string, mfaCode = '') => {
         return this.doFetch<AuthChangeResponse>(
             `${this.getUsersRoute()}/login/switch`,
@@ -2639,6 +2631,14 @@ export default class Client4 {
         return this.doFetch<PropertyField>(
             `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}`,
             {method: 'PATCH', body: JSON.stringify(patch)},
+        );
+    };
+
+    // Live, non-empty values stored for the field across every target.
+    getPropertyFieldValueCount = async (groupName: string, objectType: string, fieldId: string) => {
+        return this.doFetch<{count: number}>(
+            `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}/values/count`,
+            {method: 'GET'},
         );
     };
 

@@ -22,9 +22,11 @@ func eolDate(year int, month time.Month, day int) time.Time {
 
 // releaseLifecycles is newest first, like versions. It ends at the oldest ESR still supported
 // when the table was written, so every line below it had ended. Add an entry when a line is
-// added to versions.
+// added to versions: the release pipeline runs `make release-lifecycle VERSION=x.y.0` in server/
+// to add one on the release cadence, and its bump PR's reviewer confirms the date.
 // Source: https://docs.mattermost.com/product-overview/mattermost-server-releases.html
 var releaseLifecycles = []ReleaseLifecycle{
+	{MajorMinor: "12.3", EOLDate: eolDate(2027, time.April, 15)},
 	{MajorMinor: "12.2", EOLDate: eolDate(2027, time.March, 15)},
 	{MajorMinor: "12.1", EOLDate: eolDate(2027, time.February, 15)},
 	{MajorMinor: "12.0", EOLDate: eolDate(2027, time.January, 15)},

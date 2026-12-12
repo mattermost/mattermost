@@ -355,16 +355,6 @@ func TestFeatureFlagsIsValid(t *testing.T) {
 		require.NotNil(t, appErr)
 		require.Equal(t, "model.config.is_valid.feature_flags.apps_enabled.app_error", appErr.Id)
 	})
-
-	t.Run("MoveThreadsEnabled is rejected", func(t *testing.T) {
-		f := &FeatureFlags{}
-		f.SetDefaults()
-		f.MoveThreadsEnabled = true
-
-		appErr := f.isValid()
-		require.NotNil(t, appErr)
-		require.Equal(t, "model.config.is_valid.feature_flags.move_threads_enabled.app_error", appErr.Id)
-	})
 }
 
 func TestConfigIsValidAppsEnabled(t *testing.T) {
@@ -376,21 +366,6 @@ func TestConfigIsValidAppsEnabled(t *testing.T) {
 	appErr := c.IsValid()
 	require.NotNil(t, appErr)
 	require.Equal(t, "model.config.is_valid.feature_flags.apps_enabled.app_error", appErr.Id)
-
-	// A nil FeatureFlags must not panic the validation chain.
-	c.FeatureFlags = nil
-	require.Nil(t, c.IsValid())
-}
-
-func TestConfigIsValidMoveThreadsEnabled(t *testing.T) {
-	c := Config{}
-	c.SetDefaults()
-	require.Nil(t, c.IsValid())
-
-	c.FeatureFlags.MoveThreadsEnabled = true
-	appErr := c.IsValid()
-	require.NotNil(t, appErr)
-	require.Equal(t, "model.config.is_valid.feature_flags.move_threads_enabled.app_error", appErr.Id)
 
 	// A nil FeatureFlags must not panic the validation chain.
 	c.FeatureFlags = nil
@@ -1428,24 +1403,76 @@ func TestConfigOverwriteSignatureAlgorithm(t *testing.T) {
 	require.Equal(t, *c1.SamlSettings.CanonicalAlgorithm, testAlgorithm)
 }
 
-func TestWranglerSettingsIsValid(t *testing.T) {
-	// // Test valid domains
-	w := &WranglerSettings{
-		AllowedEmailDomain: []string{"example.com", "subdomain.example.com"},
-	}
-	if err := w.IsValid(); err != nil {
-		t.Errorf("Expected no error for valid domains, but got %v", err)
-	}
+func TestSamlSettingsVerifyAudienceDefaults(t *testing.T) {
+	t.Run("fresh install defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
 
-	// Test invalid domains
-	w = &WranglerSettings{
-		AllowedEmailDomain: []string{"example", "example..com", "example-.com", "-example.com", "example.com.", "example.com-"},
-	}
-	if err := w.IsValid(); err == nil {
-		t.Errorf("Expected error for invalid domains, but got none")
-	}
+	t.Run("upgrade without SAML enabled defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("upgrade with SAML enabled defaults VerifyAudience to false", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable: new(true),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.False(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("explicit VerifyAudience is preserved regardless of SAML Enable", func(t *testing.T) {
+		enabledCfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable:         new(true),
+				VerifyAudience: new(true),
+			},
+		}
+		enabledCfg.SetDefaults()
+		require.NotNil(t, enabledCfg.SamlSettings.VerifyAudience)
+		assert.True(t, *enabledCfg.SamlSettings.VerifyAudience)
+
+		disabledCfg := Config{
+			SamlSettings: SamlSettings{
+				Enable:         new(false),
+				VerifyAudience: new(false),
+			},
+		}
+		disabledCfg.SetDefaults()
+		require.NotNil(t, disabledCfg.SamlSettings.VerifyAudience)
+		assert.False(t, *disabledCfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("SamlSettings.SetDefaults keys off Enable", func(t *testing.T) {
+		disabled := SamlSettings{}
+		disabled.SetDefaults()
+		require.NotNil(t, disabled.VerifyAudience)
+		assert.True(t, *disabled.VerifyAudience)
+
+		enabled := SamlSettings{Enable: new(true)}
+		enabled.SetDefaults()
+		require.NotNil(t, enabled.VerifyAudience)
+		assert.False(t, *enabled.VerifyAudience)
+	})
 }
-
 func TestConfigIsValidDefaultAlgorithms(t *testing.T) {
 	c1 := Config{}
 	c1.SetDefaults()

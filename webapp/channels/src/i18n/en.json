@@ -3788,7 +3788,7 @@
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
   "admin.customization.allowedThemesDesc": {
-    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Leave this field blank to allow all themes.",
+    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Include at least one light theme (`denim`, `sapphire`, `quartz`) and one dark theme (`indigo`, `onyx`) so users who sync their theme with their operating system can choose both. Leave this field blank to allow all themes.",
     "description": "Help text under the 'Allowed Themes' field in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog, and the backticked theme names (denim, sapphire, quartz, indigo, onyx) are literal config values that must not be translated."
   },
   "admin.customization.allowedThemesPlaceholder": {
@@ -4090,6 +4090,10 @@
   "admin.customProfileAttributes.exclusiveSource": {
     "defaultMessage": "This attribute is synced from {sources}. An attribute synced from OpenID Connect can't also sync from AD/LDAP or SAML.",
     "description": "Help text under a disabled field in the 'User attributes sync' section, explaining that the attribute is already synced from another identity source that cannot be combined with OpenID Connect. {sources} is a list of source names, such as AD/LDAP or OpenID Connect."
+  },
+  "admin.customProfileAttributes.legacyTitle": {
+    "defaultMessage": "Custom profile attributes sync",
+    "description": "Legacy name of the 'User attributes sync' section on the AD/LDAP, SAML 2.0 and OpenID Connect System Console pages, kept as a searchable string so old searches for 'Custom profile attributes' still find those pages. Never displayed."
   },
   "admin.customProfileAttributes.linkedNonText": {
     "defaultMessage": "This field is linked to an attribute of type {type} in Attribute Management, so it cannot be synced from an identity source. Only text, select and multiselect attributes support sync.",
@@ -5211,14 +5215,6 @@
     "defaultMessage": "Web Server",
     "description": "Page name for Environment > Web Server in the System Console sidebar."
   },
-  "admin.experimental.allowedEmailDomain.desc": {
-    "defaultMessage": "(Optional) When set, users must have an email ending in this domain to move threads. Multiple domains can be specified by separating them with commas.",
-    "description": "Admin console help text for the allowed email domain setting on the Move Threads (Wrangler) page."
-  },
-  "admin.experimental.allowedEmailDomain.title": {
-    "defaultMessage": "Allowed Email Domain",
-    "description": "Admin console field label on the Move Threads (Wrangler) page restricting which email domains may move threads."
-  },
   "admin.experimental.collapsedThreads.always_on": {
     "defaultMessage": "Always On",
     "description": "Dropdown option for the Threaded Discussions setting: the feature is mandatory for all users."
@@ -5334,54 +5330,6 @@
   "admin.experimental.linkMetadataTimeoutMilliseconds.title": {
     "defaultMessage": "Link Metadata Timeout:",
     "description": "Setting label for a numeric field (milliseconds) on the Experimental Features admin page; ends with a colon."
-  },
-  "admin.experimental.moveThreadFromDirectMessageChannelEnable.desc": {
-    "defaultMessage": "Control whether move thread is permitted to move message threads from direct message channels or not.",
-    "description": "Admin console help text under a toggle on the Experimental Features page; move thread is the feature for relocating a message thread to another channel."
-  },
-  "admin.experimental.moveThreadFromDirectMessageChannelEnable.title": {
-    "defaultMessage": "Enable Moving Threads From Direct Message Channels",
-    "description": "Setting label (toggle) on the Experimental Features admin page; Threads here are message threads being moved out of direct message channels."
-  },
-  "admin.experimental.moveThreadFromGroupMessageChannelEnable.desc": {
-    "defaultMessage": "Control whether move thread is permitted to move message threads from group message channels or not.",
-    "description": "Admin console help text under a toggle on the Experimental Features page; move thread is the feature for relocating a message thread to another channel."
-  },
-  "admin.experimental.moveThreadFromGroupMessageChannelEnable.title": {
-    "defaultMessage": "Enable Moving Threads From Group Message Channels",
-    "description": "Setting label (toggle) on the Experimental Features admin page; Threads here are message threads being moved out of group message channels."
-  },
-  "admin.experimental.moveThreadFromPrivateChannelEnable.desc": {
-    "defaultMessage": "Control whether move thread is permitted to move message threads from private channels or not.",
-    "description": "Admin console help text under a toggle on the Experimental Features page; move thread is the feature for relocating a message thread to another channel."
-  },
-  "admin.experimental.moveThreadFromPrivateChannelEnable.title": {
-    "defaultMessage": "Enable Moving Threads From Private Channels",
-    "description": "Setting label (toggle) on the Experimental Features admin page; Threads here are message threads being moved out of private channels."
-  },
-  "admin.experimental.moveThreadMaxCount.desc": {
-    "defaultMessage": "The maximum number of messages in a thread that the plugin is allowed to move. Leave empty for unlimited messages.",
-    "description": "Admin console help text under a numeric field on the Experimental Features page; the plugin refers to the move-thread plugin and messages are posts within a thread."
-  },
-  "admin.experimental.moveThreadMaxCount.title": {
-    "defaultMessage": "Max Thread Count Move Size",
-    "description": "Setting label for a numeric field on the Experimental Features admin page; the maximum number of messages a moved thread may contain."
-  },
-  "admin.experimental.moveThreadToAnotherTeamEnable.desc": {
-    "defaultMessage": "Control whether move thread is permitted to move message threads from one team to another or not.",
-    "description": "Admin console help text under a toggle on the Experimental Features page; move thread is the feature for relocating a message thread to another channel or team."
-  },
-  "admin.experimental.moveThreadToAnotherTeamEnable.title": {
-    "defaultMessage": "Enable Moving Threads To Different Teams",
-    "description": "Setting label (toggle) on the Experimental Features admin page; Threads here are message threads being moved between teams."
-  },
-  "admin.experimental.PermittedMoveThreadRoles.desc": {
-    "defaultMessage": "Choose who is allowed to move threads to other channels based on roles. (Other permissions below still apply).",
-    "description": "Admin console help text for the permitted roles setting on the Site Configuration > Move Threads (Wrangler) page."
-  },
-  "admin.experimental.PermittedMoveThreadRoles.title": {
-    "defaultMessage": "Permitted Roles",
-    "description": "Admin console setting label on the Move Threads (Wrangler) page choosing which roles may move threads."
   },
   "admin.experimental.threadAutoFollow.desc": {
     "defaultMessage": "This setting must be enabled in order to enable Threaded Discussions. When enabled, threads a user starts, participates in, or is mentioned in are automatically followed. A new `Threads` table is added in the database that tracks threads and thread participants, and a `ThreadMembership` table tracks followed threads for each user and the read or unread state of each followed thread. When false, all backend operations to support Threaded Discussions are disabled.",
@@ -6280,7 +6228,7 @@
     "description": "Error shown in the value hierarchy editor when an admin tries to make {parent} a parent of {child} although {child} is already an ancestor of {parent}. Both are admin-defined value names; 'grants' means 'is above in the hierarchy'."
   },
   "admin.global_attributes.attribute_details.options.graph.parent_edge.depth_limit": {
-    "defaultMessage": "Adding this parent pushes \"{name}\" to depth {n}; the limit is {max, number}.",
+    "defaultMessage": "Adding this parent pushes \"{name}\" to depth {n, number}; the limit is {max, number}.",
     "description": "Error shown in the value hierarchy editor when adding a parent would make the hierarchy too deep. {name} is the affected value; {n} is the depth (number of levels) it would reach; {max} is the deepest level allowed."
   },
   "admin.global_attributes.attribute_details.options.graph.parent_edge.parent_limit": {
@@ -6743,6 +6691,10 @@
     "defaultMessage": "Deleting this attribute will permanently remove its definition. This action cannot be undone.",
     "description": "Body text of the confirmation dialog shown before deleting an attribute definition from System Console > System Attributes > Attribute Management."
   },
+  "admin.global_attributes.confirm.delete.checking": {
+    "defaultMessage": "Checking stored values…",
+    "description": "Status line in the delete-attribute confirmation dialog in System Console > Attribute Management while the number of stored values is still loading. Delete stays disabled until this finishes."
+  },
   "admin.global_attributes.confirm.delete.error.generic": {
     "defaultMessage": "An error occurred while deleting this attribute. Please try again.",
     "description": "Error banner shown above the attributes table after a delete request fails for an unspecified reason."
@@ -6750,6 +6702,10 @@
   "admin.global_attributes.confirm.delete.error.has_dependents": {
     "defaultMessage": "This attribute can't be deleted because other attributes are still linked to it. Remove those links first, then try again.",
     "description": "Error banner shown above the attributes table when the server returns 409 on delete because other attributes are linked to this one (i.e. it is used as a template)."
+  },
+  "admin.global_attributes.confirm.delete.linked_body": {
+    "defaultMessage": "This attribute still applies to other resources, so deleting it is blocked until those Applies-to resources are removed.",
+    "description": "Body of the delete-attribute confirmation dialog when the attribute still applies to Users, Channels, or Posts. Deleting the definition is refused until those Applies-to resources are removed; the dialog does not claim stored values will be deleted now."
   },
   "admin.global_attributes.confirm.delete.orphaned_body": {
     "defaultMessage": "This attribute was created by the plugin \"{pluginId}\", which is no longer installed.",
@@ -6762,6 +6718,18 @@
   "admin.global_attributes.confirm.delete.title": {
     "defaultMessage": "Delete {name} attribute",
     "description": "Title of the delete confirmation dialog in System Console > System Attributes > Attribute Management. {name} is the attribute's display name. \"Delete\" is a verb (imperative)."
+  },
+  "admin.global_attributes.confirm.delete.value_count": {
+    "defaultMessage": "Deleting this attribute will permanently delete {count, plural, one {# stored value} other {# stored values}}. This action cannot be undone.",
+    "description": "Body of the delete-attribute confirmation dialog when the attribute is a resource field that has stored values. {count} is how many non-empty values will be deleted."
+  },
+  "admin.global_attributes.confirm.delete.value_count_zero": {
+    "defaultMessage": "No stored values were found when this dialog opened. Deleting still permanently removes the definition and any values present when you confirm.",
+    "description": "Body of the delete-attribute confirmation dialog when a resource field had no stored values when the dialog opened. The count is a snapshot; confirming still deletes any values present then."
+  },
+  "admin.global_attributes.confirm.delete.value_unknown": {
+    "defaultMessage": "Deleting this attribute will permanently delete every value stored for it. This action cannot be undone.",
+    "description": "Fallback body of the delete-attribute confirmation dialog for a resource field when the stored-value count could not be loaded. Warns that every stored value will be deleted, not only the definition."
   },
   "admin.global_attributes.confirm.notify_channel_admins.bullet.admins": {
     "defaultMessage": "A notification will be sent to {count, plural, one {# channel administrator} other {# channel administrators}} requesting them to set a value.",
@@ -6791,17 +6759,29 @@
     "defaultMessage": "Notify all channel admins?",
     "description": "Title of the System Console confirmation modal shown before notifying all channel admins about a missing channel attribute value."
   },
-  "admin.global_attributes.confirm.remove_applies_to.body": {
-    "defaultMessage": "This will permanently delete every value stored for this attribute on {resources}. This action cannot be undone.",
-    "description": "Body of the confirmation dialog before removing an attribute from resources, warning that stored values are deleted. {resources} is a list of resource names."
-  },
   "admin.global_attributes.confirm.remove_applies_to.button": {
     "defaultMessage": "Remove and save",
     "description": "Confirm button of the dialog that removes an attribute from resources and saves the change."
   },
+  "admin.global_attributes.confirm.remove_applies_to.checking": {
+    "defaultMessage": "Checking stored values…",
+    "description": "Status line in the confirmation dialog shown before removing an Applies-to resource, while stored-value counts are still loading. The confirm button stays disabled until this finishes."
+  },
   "admin.global_attributes.confirm.remove_applies_to.title": {
     "defaultMessage": "Remove {resources}?",
     "description": "Title of the confirmation dialog shown from the attribute details page in System Console > System Attributes > Attribute Management before removing an attribute from resources. {resources} is a list of resource names."
+  },
+  "admin.global_attributes.confirm.remove_applies_to.value_count": {
+    "defaultMessage": "This will permanently delete {count, plural, one {# stored value} other {# stored values}} on {resource}. This action cannot be undone.",
+    "description": "Body line in the confirmation dialog before removing an Applies-to resource that has stored values. {count} is how many non-empty values will be deleted; {resource} is the resource name, such as Users."
+  },
+  "admin.global_attributes.confirm.remove_applies_to.value_count_zero": {
+    "defaultMessage": "No stored values were found on {resource} when this dialog opened. Removing it still deletes that Applies-to link and any values present when you confirm.",
+    "description": "Body line in the confirmation dialog before removing an Applies-to resource that had no stored values when the dialog opened. {resource} is the resource name, such as Users. The count is a snapshot; confirming still deletes any values present then."
+  },
+  "admin.global_attributes.confirm.remove_applies_to.value_unknown": {
+    "defaultMessage": "This will permanently delete every value stored for this attribute on {resource}. This action cannot be undone.",
+    "description": "Fallback body line in the confirmation dialog before removing an Applies-to resource when the stored-value count could not be loaded. {resource} is the resource name, such as Users."
   },
   "admin.global_attributes.filter.resource_type": {
     "defaultMessage": "Resource type",
@@ -14355,6 +14335,14 @@
     "defaultMessage": "Username Attribute:",
     "description": "Admin console label for the SAML setting naming the assertion attribute providing users' usernames; ends with a colon."
   },
+  "admin.saml.verifyAudienceDescription": {
+    "defaultMessage": "When true, Mattermost only accepts SAML assertions whose Audience matches the Service Provider Identifier, the Site URL, or the Service Provider Login URL. Set the Audience (or Audience URI / Entity ID) in your Identity Provider to the Service Provider Identifier. When false, mismatched assertions are accepted and a warning is logged; use this only temporarily while updating your Identity Provider configuration.",
+    "description": "Admin console help text for the SAML 'Verify Audience' toggle, explaining which audience values are accepted and what happens when it is disabled."
+  },
+  "admin.saml.verifyAudienceTitle": {
+    "defaultMessage": "Verify Audience:",
+    "description": "Admin console label for the SAML toggle that controls whether the audience in SAML assertions is checked; ends with a colon."
+  },
   "admin.saml.verifyDescription": {
     "defaultMessage": "When false, Mattermost will not verify that the signature sent from a SAML Response matches the Service Provider Login URL. Disabling verification is not recommended for production environments.",
     "description": "Admin console help text for the SAML 'Verify Signature' toggle, explaining behavior when disabled."
@@ -15543,10 +15531,6 @@
     "defaultMessage": "Mobile Security",
     "description": "Navigation item in the System Console sidebar; opens the mobile app security settings page; compact space."
   },
-  "admin.sidebar.move_thread": {
-    "defaultMessage": "Move Thread (Beta)",
-    "description": "Navigation item in the System Console sidebar; opens settings for the feature that moves message threads between channels; '(Beta)' marks pre-release status; 'Move' is a verb; compact space."
-  },
   "admin.sidebar.notices": {
     "defaultMessage": "Notices",
     "description": "Navigation item in the System Console sidebar under Site Configuration; opens settings for in-product admin/user notices; compact space."
@@ -15822,10 +15806,6 @@
   "admin.site.localization.targetLanguagesTitle": {
     "defaultMessage": "Languages allowed",
     "description": "Setting label on the System Console Localization page for the list of languages available for auto-translation."
-  },
-  "admin.site.move_thread": {
-    "defaultMessage": "Move Thread",
-    "description": "Page title of the System Console settings page for the feature that moves message threads between channels; 'Move' is a verb."
   },
   "admin.site.notices": {
     "defaultMessage": "Notices",
@@ -18667,6 +18647,14 @@
     "defaultMessage": "Scroll horizontally to see more columns.",
     "description": "Hint shown above a table in an interactive dialog's introduction text when the table is wider than the dialog."
   },
+  "apps_form.preview.open": {
+    "defaultMessage": "Open {name}",
+    "description": "Accessible label for an inline file preview in an apps form / interactive dialog; clicking it opens the full file. {name} is the file name."
+  },
+  "apps_form.preview.unavailable": {
+    "defaultMessage": "Preview unavailable",
+    "description": "Shown in place of an inline file preview in an apps form / interactive dialog when the file cannot be loaded."
+  },
   "apps.error": {
     "defaultMessage": "Error: {error}",
     "description": "Generic error wrapper for responses from the Apps framework (interactive integrations); {error} is the error detail text returned by the app or server."
@@ -19375,10 +19363,6 @@
     "defaultMessage": "An access token could not be created. Create one from this bot's Create New Token option, or ask a System Admin if you don't have permission.",
     "description": "Line in the warning banner shown after a bot is created, when its default access token could not be created; \"Create New Token\" is the name of the option on the bot's entry in the Bot Accounts list."
   },
-  "bots.disabled": {
-    "defaultMessage": "Disabled",
-    "description": "Section heading separating disabled bots from active ones in the Bot Accounts list; 'Disabled' describes the bots below it."
-  },
   "bots.emptySearch": {
     "defaultMessage": "No bot accounts match <b>{searchTerm}</b>",
     "description": "Empty-state message in the Bot Accounts list when a search returns nothing; {searchTerm} is the user's search text, shown bold."
@@ -19423,6 +19407,14 @@
     "defaultMessage": "Bot Accounts",
     "description": "Link text inserted into the Bot Accounts page help sentence as {botAccounts}; links to documentation about bot accounts."
   },
+  "bots.manage.count": {
+    "defaultMessage": "{total, plural, one {# bot account} other {# bot accounts}}",
+    "description": "Summary line above the Bot Accounts list with no search applied; {total} is the number of all bot accounts."
+  },
+  "bots.manage.count_filtered": {
+    "defaultMessage": "{matching, number} of {total, plural, one {# bot account} other {# bot accounts}}",
+    "description": "Summary line above the Bot Accounts list while a search is applied; {matching} is the number of bots that match the search and {total} is the number of all bot accounts."
+  },
   "bots.manage.created.text": {
     "defaultMessage": "Your bot account <strong>{botname}</strong> has been created successfully. Please use the following access token to connect to the bot (see <link>documentation</link> for further details).",
     "description": "Confirmation text after a bot account is created; {botname} is the bot's name (bold via <strong>) and <link> wraps a documentation link."
@@ -19430,6 +19422,10 @@
   "bots.manage.description": {
     "defaultMessage": "Use bot accounts to integrate with Mattermost through plugins or the API",
     "description": "Short description under the Bot Accounts tile on the team Integrations landing page."
+  },
+  "bots.manage.disabled_count": {
+    "defaultMessage": "Disabled ({count, number})",
+    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots shown, after any search."
   },
   "bots.manage.edit": {
     "defaultMessage": "Edit",
@@ -19458,6 +19454,10 @@
   "bots.manage.empty": {
     "defaultMessage": "No bot accounts found",
     "description": "Empty-state message on the Bot Accounts page when no bots exist."
+  },
+  "bots.manage.enabled_count": {
+    "defaultMessage": "Enabled ({count, number})",
+    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots shown, after any search."
   },
   "bots.manage.header": {
     "defaultMessage": "Bot Accounts",
@@ -27939,30 +27939,6 @@
     "defaultMessage": "Direct Messages",
     "description": "Title of the dialog for starting a direct or group message and selecting its participants."
   },
-  "move_thread_modal.button.cancel": {
-    "defaultMessage": "Cancel",
-    "description": "Cancel button label in the 'Move thread' dialog."
-  },
-  "move_thread_modal.button.forward": {
-    "defaultMessage": "Move",
-    "description": "Confirm button label in the 'Move thread' dialog; 'Move' is a verb (moves the thread to the selected channel)."
-  },
-  "move_thread_modal.notification.dm_or_gm": {
-    "defaultMessage": "Moving this thread changes who has access",
-    "description": "Warning notice in the 'Move thread' dialog when moving a thread into or out of a direct/group message, since that changes who can read it."
-  },
-  "move_thread_modal.preview.footer_message": {
-    "defaultMessage": "Originally posted in ~{channelName}",
-    "description": "Footer line under the message preview in the 'Move thread' dialog; {channelName} is the source channel's name and the ~ prefix is Mattermost channel-link syntax."
-  },
-  "move_thread_modal.preview.title": {
-    "defaultMessage": "Message preview",
-    "description": "Heading above the preview of the message being moved in the 'Move thread' dialog."
-  },
-  "move_thread_modal.title": {
-    "defaultMessage": "Move thread",
-    "description": "Title of the dialog for moving a message thread to another channel."
-  },
   "msg_typing.areTyping": {
     "defaultMessage": "{users} and {last} are typing...",
     "description": "Typing indicator below the message input when several users are typing; {users} is a comma-separated list of names and {last} is the final name."
@@ -28940,8 +28916,8 @@
     "description": "Heading of the hover card that appears over the attribute chips of a post, above the list of attribute names and values. Plural noun."
   },
   "post_attributes.chip.options_more": {
-    "defaultMessage": "{name} <more>+ {count, number} more</more>",
-    "description": "Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+    "defaultMessage": "{name} <more>{count, plural, one {+ # more} other {+ # more}}</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are, and selects the plural form."
   },
   "post_attributes.chip.post": {
     "defaultMessage": "Message",
@@ -28952,8 +28928,8 @@
     "description": "Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in."
   },
   "post_attributes.chip.users_more": {
-    "defaultMessage": "{name} <more>+ {count, number} more</more>",
-    "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+    "defaultMessage": "{name} <more>{count, plural, one {+ # more} other {+ # more}}</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are, and selects the plural form."
   },
   "post_attributes.chips.overflow": {
     "defaultMessage": "+{count, number}",
@@ -29270,10 +29246,6 @@
   "post_info.message.visible.compact": {
     "defaultMessage": " (Only visible to you)",
     "description": "Suffix appended to an ephemeral (system-only) message in compact display mode; keep the leading space and parentheses because it is concatenated to the message text."
-  },
-  "post_info.move_thread": {
-    "defaultMessage": "Move Thread",
-    "description": "Menu item in the message actions menu that moves a thread to another channel; 'Move' is a verb, 'Thread' a noun."
   },
   "post_info.permalink": {
     "defaultMessage": "Copy Link",
@@ -33341,7 +33313,7 @@
   },
   "textbox.agent_menu.attach": {
     "defaultMessage": "Attach files",
-    "description": "Menu item in the agent composer that opens the file picker. Noun phrase."
+    "description": "Menu item in the agent composer that opens the file picker. A verb phrase: the action the menu item performs."
   },
   "textbox.agent_menu.emoji": {
     "defaultMessage": "Emoji",
@@ -34631,21 +34603,49 @@
     "defaultMessage": "Apply new theme to all my teams",
     "description": "Checkbox label in the Theme setting; applies the chosen color theme to all of the user's teams instead of only the current one."
   },
+  "user.settings.display.theme.chooseScheme": {
+    "defaultMessage": "Choose a {scheme, select, dark {dark} other {light}} theme",
+    "description": "Heading for an OS theme picker. Scheme is dark for the picker used in dark mode, light otherwise."
+  },
   "user.settings.display.theme.customTheme": {
-    "defaultMessage": "Custom Theme",
+    "defaultMessage": "Custom theme",
     "description": "Radio option in the Theme setting that reveals custom color controls."
   },
-  "user.settings.display.theme.describe": {
-    "defaultMessage": "Open to manage your theme",
-    "description": "Collapsed-state summary of the Theme setting row; clicking opens theme management."
+  "user.settings.display.theme.customThemeName": {
+    "defaultMessage": "Custom Theme",
+    "description": "Stands in for a preset name in the collapsed Display settings row when a custom theme is in use."
+  },
+  "user.settings.display.theme.describeSync": {
+    "defaultMessage": "Sync with OS: {light} (light), {dark} (dark)",
+    "description": "Summary in the collapsed Display settings row when the theme follows the operating system. The values are theme names."
   },
   "user.settings.display.theme.otherThemes": {
     "defaultMessage": "See other themes",
     "description": "Link in the Theme setting to a page listing additional community themes."
   },
   "user.settings.display.theme.premadeThemes": {
-    "defaultMessage": "Premade Themes",
+    "defaultMessage": "Premade themes",
     "description": "Radio option in the Theme setting that shows the built-in preset themes."
+  },
+  "user.settings.display.theme.saveFailed": {
+    "defaultMessage": "Could not save your theme settings. Try again.",
+    "description": "Error shown in Display settings when saving theme preferences fails."
+  },
+  "user.settings.display.theme.selectionNoLongerAllowed": {
+    "defaultMessage": "Your organization no longer allows your selected {scheme, select, dark {dark theme} other {light theme}}. Choose another theme to save.",
+    "description": "Warning in an OS theme picker when an admin policy change disallows the unsaved selection. Scheme identifies the light or dark picker."
+  },
+  "user.settings.display.theme.syncWithOS": {
+    "defaultMessage": "Sync with OS appearance",
+    "description": "Checkbox label in Display settings for following the operating system appearance across all teams."
+  },
+  "user.settings.display.theme.syncWithOSDescription": {
+    "defaultMessage": "Automatically switch between light and dark themes when your operating system does. Your operating system is currently set to {mode, select, dark {dark} other {light}}.",
+    "description": "Help text under the sync checkbox in Display settings. Mode is the current operating system color scheme."
+  },
+  "user.settings.display.theme.syncWithOSHelp": {
+    "defaultMessage": "Automatically switch between light and dark themes when your operating system does.",
+    "description": "Help text in desktop Display settings when the operating system appearance is not known."
   },
   "user.settings.display.theme.title": {
     "defaultMessage": "Theme",
@@ -35872,7 +35872,7 @@
     "description": "Body of the regenerate-token confirmation dialog; {description} is the token's user-given name, rendered bold via the <b> tags."
   },
   "user.settings.tokens.confirmRegenerate.details": {
-    "defaultMessage": "Any integrations using it will need to be updated with the new secret. You cannot undo this action.",
+    "defaultMessage": "Any integrations using this token will need to be updated with the new secret. You cannot undo this action.",
     "description": "Subtext of the warning notice in the regenerate-token confirmation dialog, shown under the title. It explains that integrations must be updated and that the action is permanent."
   },
   "user.settings.tokens.confirmRegenerate.title": {

@@ -483,5 +483,39 @@
   "parent rule": {
     "target": "父層規則",
     "note": "Follows 父層政策 for parent policy and 規則 for rule (存取規則)."
+  },
+  "app node": {
+    "target": "應用程式節點",
+    "note": "The server/i18n health checks already render app node as 應用程式節點; 節點 is the catalog's word for a cluster node (admin.logs.node)."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "doNotTranslate. The zh-TW catalog translates the sibling editions (團隊版, 企業版); this one stays in English regardless."
+  },
+  "message options": {
+    "target": "訊息選項",
+    "note": "Follows 頻道選項 (Channel options) and 訊息. Keep distinct from 訊息動作, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "支援套件"
+  },
+  "revoke": {
+    "target": "廢除",
+    "note": "Button 廢除; tokens also use 撤銷. Not 取消 (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

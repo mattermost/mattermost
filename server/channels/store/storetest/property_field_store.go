@@ -31,6 +31,7 @@ func TestPropertyFieldStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("GetFieldByName", func(t *testing.T) { testGetFieldByName(t, rctx, ss) })
 	t.Run("GetFieldByNameForObjectType", func(t *testing.T) { testGetFieldByNameForObjectType(t, rctx, ss) })
 	t.Run("UpdatePropertyField", func(t *testing.T) { testUpdatePropertyField(t, rctx, ss) })
+	t.Run("UpdatePropertyFieldAdvancesUpdateAt", func(t *testing.T) { testUpdatePropertyFieldAdvancesUpdateAt(t, rctx, ss, s) })
 	t.Run("UpdatePropertyFieldPermissions", func(t *testing.T) { testUpdatePropertyFieldPermissions(t, rctx, ss, s) })
 	t.Run("LegacyPermissionColumns", func(t *testing.T) { testPropertyFieldLegacyPermissionColumns(t, rctx, ss, s) })
 	t.Run("DeletePropertyField", func(t *testing.T) { testDeletePropertyField(t, rctx, ss, s) })
@@ -924,6 +925,33 @@ func testGetFieldByNameForObjectType(t *testing.T, rctx request.CTX, ss store.St
 		var enf *store.ErrNotFound
 		require.ErrorAs(t, err, &enf)
 	})
+}
+
+// testUpdatePropertyFieldAdvancesUpdateAt pins that an update moves UpdateAt forwards even when the
+// stored one is not behind the clock, as after a write in the same millisecond, and returns what it
+// stored. A compare-and-swap on UpdateAt only catches a concurrent update if both hold.
+func testUpdatePropertyFieldAdvancesUpdateAt(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	field := &model.PropertyField{
+		GroupID: model.NewId(),
+		Name:    "My property field",
+		Type:    model.PropertyFieldTypeText,
+	}
+	_, err := ss.PropertyField().Create(field)
+	require.NoError(t, err)
+
+	ahead := model.GetMillis() + time.Hour.Milliseconds()
+	_, err = s.GetMaster().Exec("UPDATE PropertyFields SET UpdateAt = $1 WHERE ID = $2", ahead, field.ID)
+	require.NoError(t, err)
+
+	field.Name = "Renamed"
+	updated, err := ss.PropertyField().Update(field.GroupID, []*model.PropertyField{field}, map[string]int64{field.ID: ahead})
+	require.NoError(t, err)
+	require.Len(t, updated, 1)
+	require.Greater(t, updated[0].UpdateAt, ahead)
+
+	stored, err := ss.PropertyField().Get(rctx, field.GroupID, field.ID)
+	require.NoError(t, err)
+	require.Equal(t, updated[0].UpdateAt, stored.UpdateAt)
 }
 
 func testUpdatePropertyField(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -4718,6 +4746,50 @@ func testPropertyFieldOptionStorage(t *testing.T, rctx request.CTX, ss store.Sto
 		require.NoError(t, err)
 		require.JSONEq(t, string(written), string(readBack))
 		require.Zero(t, countOwnedOptions(t, field.ID))
+	})
+
+	t.Run("GetDeletedOptionIDs reports only soft-deleted options", func(t *testing.T) {
+		optA := map[string]any{"id": model.NewId(), "name": "A"}
+		optB := map[string]any{"id": model.NewId(), "name": "B"}
+		optC := map[string]any{"id": model.NewId(), "name": "C"}
+		field := newSelectField(t, "DeletedIDs", []any{optA, optB, optC})
+
+		field.Attrs = model.StringInterface{"options": []any{optA, optC}}
+		_, err := ss.PropertyField().Update("", []*model.PropertyField{field}, nil)
+		require.NoError(t, err)
+
+		neverStored := model.NewId()
+		got, err := ss.PropertyField().GetDeletedOptionIDs(field, []string{optA["id"].(string), optB["id"].(string), neverStored})
+		require.NoError(t, err)
+		require.Equal(t, []string{optB["id"].(string)}, got, "a live option and one never stored must not be reported")
+
+		got, err = ss.PropertyField().GetDeletedOptionIDs(field, nil)
+		require.NoError(t, err)
+		require.Empty(t, got)
+	})
+
+	t.Run("GetDeletedOptionIDs sees an option deleted on the link source", func(t *testing.T) {
+		optA := map[string]any{"id": model.NewId(), "name": "A"}
+		optB := map[string]any{"id": model.NewId(), "name": "B"}
+		template := newSelectField(t, "DeletedIDsTemplate", []any{optA, optB})
+		linked, err := ss.PropertyField().Create(&model.PropertyField{
+			GroupID:       groupID,
+			Name:          "DeletedIDsLinked-" + model.NewId(),
+			Type:          model.PropertyFieldTypeSelect,
+			ObjectType:    model.PropertyFieldObjectTypeUser,
+			TargetType:    string(model.PropertyFieldTargetLevelSystem),
+			LinkedFieldID: &template.ID,
+			Attrs:         model.StringInterface{"options": []any{optA, optB}},
+		})
+		require.NoError(t, err)
+
+		template.Attrs = model.StringInterface{"options": []any{optA}}
+		_, err = ss.PropertyField().Update("", []*model.PropertyField{template}, nil)
+		require.NoError(t, err)
+
+		got, err := ss.PropertyField().GetDeletedOptionIDs(linked, []string{optA["id"].(string), optB["id"].(string)})
+		require.NoError(t, err)
+		require.Equal(t, []string{optB["id"].(string)}, got)
 	})
 }
 

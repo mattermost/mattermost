@@ -509,5 +509,38 @@
   "parent rule": {
     "target": "szülőmező-szabály",
     "note": "No precedent; built from \"szülő\", \"mező\" (field) and \"szabály\", hyphenated like the shipped \"tábla-attribútum\". Suffixes go on the end: \"szülőmező-szabályok\", \"szülőmező-szabályt\". Not \"szülő szabály\", which the catalog uses for a parent policy."
+  },
+  "app node": {
+    "target": "alkalmazáscsomópont",
+    "note": "Settled in the health check strings (health.rule.cluster_not_enabled_at_scale.remediation, health.rule.es_localhost_url.message). Plural 'alkalmazáscsomópontok'."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "üzenetopciók",
+    "note": "From the catalog's 'opciók' for options menus ('Csatorna opciók', 'Tábla opciók', 'Bejegyzés extra opciók'), written as one word like 'rendszerüzenet'. Not 'üzenetbeállítások' (message settings). Keep distinct from 'Üzenet műveletek' (Message actions, post_info.tooltip.actions)."
+  },
+  "Support Packet": {
+    "target": "támogatási csomag"
+  },
+  "revoke": {
+    "target": "visszavonás",
+    "note": "Button 'Visszavonás'. Not 'Mégsem' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

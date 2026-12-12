@@ -21,30 +21,43 @@ import (
 // compatible. It returns an error if the field is PSAv1 on a PSAv2 group or
 // vice versa, or if it carries bounds or a lock in a group that isn't PSAv3.
 // The lookup uses GroupByID which checks the cache first and falls back to the
-// database.
-func (ps *PropertyService) enforceFieldGroupVersionMatch(caller string, groupID string, field *model.PropertyField) error {
+// database. It returns the group so a caller doesn't look it up again.
+func (ps *PropertyService) enforceFieldGroupVersionMatch(caller string, groupID string, field *model.PropertyField) (*model.PropertyGroup, error) {
 	group, err := ps.GroupByID(groupID)
 	if err != nil {
-		return fmt.Errorf("%s: failed to look up group for version check: %w", caller, err)
+		return nil, fmt.Errorf("%s: failed to look up group for version check: %w", caller, err)
 	}
 
 	// mutable and unset ask for nothing the group can't hold, so a v1/v2 caller
 	// stating them keeps working.
 	if !group.IsPSAv3() && (len(field.Bounds) > 0 ||
 		field.Mutability == model.PropertyFieldMutabilityWriteOnce || field.Mutability == model.PropertyFieldMutabilitySetOnCreate) {
-		return model.NewAppError(caller, "app.property_field.bounds_requires_v3_group.app_error", nil,
+		return nil, model.NewAppError(caller, "app.property_field.bounds_requires_v3_group.app_error", nil,
 			"field carries bounds or a mutability other than mutable in a group that is not version 3", http.StatusBadRequest)
 	}
 
 	if group.IsPSAv1() && field.IsPSAv1() {
-		return nil
+		return group, nil
 	}
 	if (group.IsPSAv2() || group.IsPSAv3()) && field.IsPSAv2() {
-		return nil
+		return group, nil
 	}
 
-	return model.NewAppError(caller, "app.property_field.version_mismatch.app_error", nil,
+	return nil, model.NewAppError(caller, "app.property_field.version_mismatch.app_error", nil,
 		"field and group version mismatch", http.StatusBadRequest)
+}
+
+// dropOldPolicyKeysFromV2Field drops change_policy and editable=false from a field
+// in a version 2 group, where the server never enforced them, and logs the write.
+// The access_control group is version 3 and its hook does the same for itself;
+// version 1 groups belong to plugins and are left alone.
+func (ps *PropertyService) dropOldPolicyKeysFromV2Field(rctx request.CTX, group *model.PropertyGroup, field, existing *model.PropertyField) {
+	if !group.IsPSAv2() {
+		return
+	}
+	keys := oldPolicyKeysWritten(field, existing)
+	dropOldPolicyKeys(field)
+	ps.warnOldPolicyKeys(rctx, field, keys)
 }
 
 // Private implementation methods (database access)
@@ -58,9 +71,11 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 	suppliedOptions := model.PropertyFieldSuppliesOptions(field.Attrs)
 
 	// Enforce version match between field and group
-	if err := ps.enforceFieldGroupVersionMatch("CreatePropertyField", field.GroupID, field); err != nil {
-		return nil, err
+	group, groupErr := ps.enforceFieldGroupVersionMatch("CreatePropertyField", field.GroupID, field)
+	if groupErr != nil {
+		return nil, groupErr
 	}
+	ps.dropOldPolicyKeysFromV2Field(rctx, group, field, nil)
 
 	// Legacy properties (PSAv1) skip the conflict check.
 	if field.IsPSAv1() {
@@ -748,6 +763,16 @@ func (ps *PropertyService) enforceParentField(rctx request.CTX, caller string, f
 // level below field's object type, carries a parent rule, so field is the
 // parent-side field that rule reads from.
 func (ps *PropertyService) childFieldHasParentRule(rctx request.CTX, field *model.PropertyField) (bool, error) {
+	children, err := ps.childFieldsWithParentRule(rctx, field)
+	return len(children) > 0, err
+}
+
+// childFieldPageSize is the page size of childFieldsWithParentRule's search. It is not a limit: every page is read.
+const childFieldPageSize = 100
+
+// childFieldsWithParentRule returns the fields on field's template, one level
+// below field's object type, that carry a parent rule.
+func (ps *PropertyService) childFieldsWithParentRule(rctx request.CTX, field *model.PropertyField) ([]*model.PropertyField, error) {
 	var childTypes []string
 	for _, t := range []string{model.PropertyFieldObjectTypePost, model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypeUser} {
 		if model.PropertyFieldParentObjectType(t) == field.ObjectType {
@@ -755,24 +780,36 @@ func (ps *PropertyService) childFieldHasParentRule(rctx request.CTX, field *mode
 		}
 	}
 	if field.LinkSourceID() == "" || len(childTypes) == 0 {
-		return false, nil
+		return nil, nil
 	}
 
-	// Capped at one page: a template with more than 100 child fields could slip past this guard,
-	// and writes then still refuse as broken data. Page with a cursor if that ever matters.
-	children, err := ps.searchPropertyFields(store.RequestContextWithMaster(rctx), field.GroupID, model.PropertyFieldSearchOpts{
-		ObjectTypes:   childTypes,
-		LinkedFieldID: field.LinkSourceID(),
-		PerPage:       100,
-	})
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(children, func(c *model.PropertyField) bool {
-		return slices.ContainsFunc(c.Bounds, func(r model.PropertyBoundsRule) bool {
-			return r.Reference == model.PropertyBoundsReferenceParent
+	// Every page is read: a child that was missed would go unchecked by every caller (the container
+	// check, the field-save checks, the delete and unlink guards).
+	var ruled []*model.PropertyField
+	var cursor model.PropertyFieldSearchCursor
+	for {
+		page, err := ps.searchPropertyFields(store.RequestContextWithMaster(rctx), field.GroupID, model.PropertyFieldSearchOpts{
+			ObjectTypes:   childTypes,
+			LinkedFieldID: field.LinkSourceID(),
+			PerPage:       childFieldPageSize,
+			Cursor:        cursor,
 		})
-	}), nil
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range page {
+			if slices.ContainsFunc(c.Bounds, func(r model.PropertyBoundsRule) bool {
+				return r.Reference == model.PropertyBoundsReferenceParent
+			}) {
+				ruled = append(ruled, c)
+			}
+		}
+		if len(page) < childFieldPageSize {
+			return ruled, nil
+		}
+		last := page[len(page)-1]
+		cursor = model.PropertyFieldSearchCursor{PropertyFieldID: last.ID, CreateAt: last.CreateAt}
+	}
 }
 
 // enforceSingleParentField refuses a second parent-side field on a template
@@ -935,9 +972,11 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 
 	// Enforce version match between field and group for each field
 	for _, field := range fields {
-		if err := ps.enforceFieldGroupVersionMatch("UpdatePropertyFields", groupID, field); err != nil {
+		group, err := ps.enforceFieldGroupVersionMatch("UpdatePropertyFields", groupID, field)
+		if err != nil {
 			return nil, nil, nil, err
 		}
+		ps.dropOldPolicyKeysFromV2Field(rctx, group, field, existingByID[field.ID])
 	}
 
 	// The store never writes ObjectType, so every check below and the response
@@ -1275,6 +1314,9 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		if err := ps.enforceParentField(rctx, "UpdatePropertyFields", field); err != nil {
 			return nil, nil, nil, err
 		}
+	}
+	if err := ps.refuseRulesBrokenByStoredValues(rctx, fields, existingByID, incoming); err != nil {
+		return nil, nil, nil, err
 	}
 
 	// A field left with no Permissions by translateLegacyPermissionKeys above
@@ -1880,6 +1922,7 @@ func (ps *PropertyService) CreatePropertyField(rctx request.CTX, field *model.Pr
 	callerSentPermissions := field.Permissions != nil
 	callerPinnedValues := field.PermissionValues != nil && !callerSentPermissions
 
+	rctx = withChangePolicyWrites(rctx)
 	field, err := ps.runPreCreatePropertyField(rctx, field)
 	if err != nil {
 		return nil, fmt.Errorf("CreatePropertyField: %w", err)
@@ -2024,6 +2067,7 @@ func (ps *PropertyService) pinStoredObjectTypes(rctx request.CTX, groupID string
 // the updated field's own ID. The caller is expected to publish any
 // value-cleanup WS events.
 func (ps *PropertyService) UpdatePropertyField(rctx request.CTX, groupID string, field *model.PropertyField) (*model.PropertyField, []string, error) {
+	rctx = withChangePolicyWrites(rctx)
 	if err := ps.pinStoredObjectTypes(rctx, groupID, []*model.PropertyField{field}); err != nil {
 		return nil, nil, fmt.Errorf("UpdatePropertyField: %w", err)
 	}
@@ -2041,6 +2085,7 @@ func (ps *PropertyService) UpdatePropertyField(rctx request.CTX, groupID string,
 // fields whose dependent property values were cleared as a side effect. The
 // caller is expected to publish any value-cleanup WS events.
 func (ps *PropertyService) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*model.PropertyField) (requested []*model.PropertyField, propagated []*model.PropertyField, clearedFieldIDs []string, err error) {
+	rctx = withChangePolicyWrites(rctx)
 	if err = ps.pinStoredObjectTypes(rctx, groupID, fields); err != nil {
 		return nil, nil, nil, fmt.Errorf("UpdatePropertyFields: %w", err)
 	}
@@ -2051,6 +2096,29 @@ func (ps *PropertyService) UpdatePropertyFields(rctx request.CTX, groupID string
 	}
 
 	return ps.updatePropertyFields(rctx, groupID, fields)
+}
+
+// UpdatePropertyFieldsIfUnchanged is UpdatePropertyFields for a caller that
+// judged the update against its own earlier read. readUpdateAts holds each
+// field's UpdateAt as that read returned it, and a field changed since fails
+// the call with store.ErrConflict, so the caller's read is the state the write
+// replaces.
+func (ps *PropertyService) UpdatePropertyFieldsIfUnchanged(rctx request.CTX, groupID string, fields []*model.PropertyField, readUpdateAts map[string]int64) (requested []*model.PropertyField, propagated []*model.PropertyField, clearedFieldIDs []string, err error) {
+	if readUpdateAts == nil {
+		return nil, nil, nil, errors.New("UpdatePropertyFieldsIfUnchanged: readUpdateAts is required")
+	}
+
+	rctx = withChangePolicyWrites(rctx)
+	if err = ps.pinStoredObjectTypes(rctx, groupID, fields); err != nil {
+		return nil, nil, nil, fmt.Errorf("UpdatePropertyFieldsIfUnchanged: %w", err)
+	}
+
+	fields, err = ps.runPreUpdatePropertyFields(rctx, groupID, fields)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("UpdatePropertyFieldsIfUnchanged: %w", err)
+	}
+
+	return ps.updatePropertyFieldsIfUnchanged(rctx, groupID, fields, readUpdateAts)
 }
 
 func (ps *PropertyService) DeletePropertyField(rctx request.CTX, groupID, id string) error {

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
@@ -19,6 +19,7 @@ import SmartLoader from 'components/widgets/smart_loader';
 
 import {focusElement} from 'utils/a11y_utils';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import {cmdOrCtrlPressed, isKeyPressed} from 'utils/keyboard';
 import {stopTryNotificationRing} from 'utils/notification_sounds';
 import {getDisplayName} from 'utils/utils';
@@ -155,7 +156,9 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
 
         // Cancel any ongoing notification sound, if any (from DesktopNotificationSettings)
         stopTryNotificationRing();
-        this.setState({show: false});
+
+        // Discard the active editor as soon as the close is confirmed, before the modal fades out.
+        this.setState({show: false, active_section: ''});
     };
 
     // called after the dialog is fully hidden and faded out
@@ -357,6 +360,7 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
                 id='accountSettingsModal'
                 className='a11y__modal settings-modal UserSettingsModal'
                 show={this.state.show}
+                preventClose={true}
                 onHide={this.handleHide}
                 onExited={this.handleHidden}
                 ariaLabel={modalTitle}

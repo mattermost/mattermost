@@ -93,7 +93,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "SMTP 伺服器、通訊埠或使用者名稱已有變更，請重新輸入 SMTP 密碼以測試連線。"
+    "translation": "SMTP 伺服器、通訊埠、使用者名稱或憑證驗證設定已有變更，請重新輸入 SMTP 密碼以測試連線。"
   },
   {
     "id": "api.admin.test_email.subject",
@@ -2156,10 +2156,6 @@
   {
     "id": "api.websocket_handler.invalid_param.app_error",
     "translation": "{{.Name}} 參數無效。"
-  },
-  {
-    "id": "app.admin.test_email.failure",
-    "translation": "連線失敗：{{.Error}}"
   },
   {
     "id": "app.channel.create_channel.no_team_id.app_error",
@@ -4738,10 +4734,6 @@
     "translation": "使用者的訊息格式設定無效"
   },
   {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "使用者的 Markdown 預覽設定無效"
-  },
-  {
     "id": "app.import.validate_user_import_data.advanced_props_email_interval.error",
     "translation": "使用者的批次郵件間隔值無效"
   },
@@ -4864,10 +4856,6 @@
   {
     "id": "app.bot.getbot.internal_error",
     "translation": "無法取得機器人。"
-  },
-  {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} 已被停用。下列由他們管理的機器人帳號已被停用。\n\n{{.BotNames}}{{else}}{{.UserName}} 已被停用。他們管理的 {{.NumBots}} 個機器人帳號已被停用，包括：\n\n{{.BotNames}}{{end}}可以在**「外部整合 > 機器人帳號」**對個別啟用以獲得所有權，並為其建立新的代符。\n\n詳情請參閱[文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。{{else}}{{if .printAllBots}}{{.UserName}} 已被停權。下列由他們管理的機器人帳號還在運作：\n\n{{.BotNames}}\n{{else}}{{.UserName}} 已被停權。他們管理的 {{.NumBots}} 個機器人帳號還在運作，包括：\n\n{{.BotNames}}{{end}}在此強烈建議前往**「外部整合 > 機器人帳號」**重新啟用各個機器人以獲得所有權，並為其建立新的代符。\n\n詳情請參閱 [文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。\n\n如果想要在停用使用者帳號同時自動停用機器人帳號，請前往**「系統主控台 > 外部整合 > 機器人帳號」**啟用「停權使用者時停用機器人帳號」。{{end}}"
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -7366,10 +7354,6 @@
     "translation": "未知的動作：`{{.Action}}`"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "尚未設定站點網址。請在「系統主控台 > 環境 > 網頁伺服器」中設定。"
-  },
-  {
     "id": "api.command_share.available_actions",
     "translation": "可用的動作：{{.Actions}}"
   },
@@ -9462,14 +9446,6 @@
     "translation": "使用者不具備加入此頻道所需的屬性。"
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Boards 頻道無法透過 /channels 端點存取。請改用 /boards API。"
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Boards 書籤由 Boards 功能管理，無法透過書籤 API 建立、更新或刪除。"
-  },
-  {
     "id": "api.channel.bookmark.create_channel_bookmark.deleted_channel.forbidden.app_error",
     "translation": "建立頻道書籤失敗。"
   },
@@ -9916,10 +9892,6 @@
   {
     "id": "api.post.create_post.can_not_post_in_restricted_dm.error",
     "translation": "無法在受限制的私人訊息頻道中發布訊息。"
-  },
-  {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "此伺服器未啟用卡片訊息。"
   },
   {
     "id": "api.post.create_post.silent_notification.app_error",
@@ -10458,50 +10430,6 @@
     "translation": "個人檔案圖片由您的系統管理員管理，無法變更。"
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "無法在已刪除的頻道中建立檢視。"
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "檢視不屬於指定的頻道。"
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "無法在已刪除的頻道中刪除檢視。"
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "檢視不屬於指定的頻道。"
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "無法從已刪除的頻道取得檢視。"
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "檢視不屬於指定的頻道。"
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "無法從已刪除的頻道取得檢視的訊息。"
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "無法列出已刪除頻道的檢視。"
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "檢視不屬於指定的頻道。"
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "無法在已刪除的頻道中更新檢視。"
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "無法在已刪除的頻道中更新檢視排序順序。"
-  },
-  {
     "id": "api.webhook.incoming.user_membership.app_error",
     "translation": "Webhook 使用者必須是目標團隊或頻道的成員。"
   },
@@ -10630,26 +10558,6 @@
     "translation": "擴充程式拒絕新增頻道成員：{{.Reason}}"
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "尚未啟用整合式 Boards 功能。"
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "無法建立看板頻道。"
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "無效的看板頻道資料。"
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "已達每個團隊的頻道數量上限。"
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "看板頻道無法透過 CreateChannel 建立。請改用 /boards API。"
-  },
-  {
     "id": "app.channel.create_channel.space_type.app_error",
     "translation": "Space 頻道無法透過此端點建立。"
   },
@@ -10704,10 +10612,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "頻道復原遭擴充程式拒絕：{{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "無法儲存頻道成員。"
   },
   {
     "id": "app.channel.set_members.context_cancelled.app_error",
@@ -11454,10 +11358,6 @@
     "translation": "如果您收到這則測試通知，表示運作正常！"
   },
   {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "您的個人存取 Token「{{.Description}}」將於 {{.Days}} 天內到期。請開啟**個人檔案 > 安全性**，在其失效前重新產生。"
-  },
-  {
     "id": "app.notify_expiring_access_tokens.dm_final",
     "translation": "您的個人存取 Token「{{.Description}}」將於 24 小時內到期。請開啟**個人檔案 > 安全性**，在其失效前重新產生。"
   },
@@ -11756,10 +11656,6 @@
   {
     "id": "app.post.get_posts_for_reporting.license_error",
     "translation": "您的授權不支援訊息報告功能。"
-  },
-  {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "無法取得檢視所需的訊息。"
   },
   {
     "id": "app.post.restore_post_version.get_single.app_error",
@@ -12490,78 +12386,6 @@
     "translation": "無法重新產生存取代符。"
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "計算頻道的檢視數量失敗。"
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "無法建立檢視。"
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "計算頻道的檢視數量失敗。"
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "此頻道已達檢視數量上限。"
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "檢視為必填。"
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "無法刪除檢視。"
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "檢視為必填。"
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "找不到檢視。"
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "無法取得檢視。"
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "找不到檢視。"
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "無法取得此頻道的檢視。"
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "取得頻道檢視時輸入無效。"
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "無法更新檢視。"
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "檢視為必填。"
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "找不到檢視。"
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "無法更新檢視的排序順序。"
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "檢視排序順序更新的輸入無效。"
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "找不到檢視。"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "無法從先前的工作擷取資料。"
   },
@@ -13114,36 +12938,8 @@
     "translation": "只有公開和私人頻道可以受群組限制。"
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "看板顯示名稱不得為空白。"
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "看板頻道必須屬於某個團隊。"
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "頻道類型必須是 BO（公開看板）或 BP（私人看板）。"
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "看板書籤不能參照檔案。"
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "看板書籤不能設定圖片 URL。"
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "看板書籤的連結 URL 必須是以 / 開頭的網站相對路徑，不得包含 ://，且不得超過最大長度。"
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "看板書籤需要有效的目標 ID。"
-  },
-  {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "只有參照其他實體的書籤類型才允許設定目標 ID。"
+    "translation": "連結或檔案書籤不允許設定目標 ID。"
   },
   {
     "id": "model.channel_join_request.is_valid.channel_id.app_error",
@@ -13782,70 +13578,6 @@
     "translation": "提供的訪客篩選條件無效。"
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "檢視的頻道 ID 無效。"
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "檢視的建立時間無效。"
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "檢視的建立者 ID 無效。"
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "檢視描述過長。"
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "檢視 ID 無效。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Kanban 欄的 ID 無效或遺失。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Kanban 欄的名稱不得為空白。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Kanban 欄必須至少有一個選項 ID。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Kanban 檢視必須至少有一個欄。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Kanban 檢視超過欄數上限。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Kanban 檢視必須參照有效的屬性欄位 ID。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Kanban 檢視的 props 結構無效。"
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Kanban 檢視的 props 需要包含 group_by 設定。"
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "檢視標題為必填，且必須少於 256 個字元。"
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "檢視類型無效。"
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "檢視的更新時間無效。"
-  },
-  {
     "id": "plugin.api.update_post.mm_blocks_actions.app_error",
     "translation": "擴充程式訊息更新中的 mm_blocks_actions 無效。"
   },
@@ -14134,10 +13866,6 @@
     "translation": "使用者的 mention_keys 通知屬性無效：超過 {{.MaxCount}} 個關鍵字或 {{.MaxLength}} 位元組的上限。"
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "機器人帳號 @{{.BotUsername}} 的個人存取 Token「{{.Description}}」將在 {{.Days}} 天內到期。請開啟 **整合 > 機器人帳號** 在其失效前重新產生。"
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "機器人帳號 @{{.BotUsername}} 的個人存取 Token「{{.Description}}」將在 24 小時內到期。請開啟 **整合 > 機器人帳號** 在其失效前重新產生。"
   },
@@ -14195,7 +13923,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "索引 {{.Index}} 的屬性欄位選項遭到拒絕：{{.Reason}}。"
+    "translation": "索引 {{.Index}} 的選項無效：{{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -14331,7 +14059,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "訊息匯出作業的 GlobalRelaySettings.CustomSMTPPort 必須是有效的連接埠號碼。"
+    "translation": "訊息匯出的 GlobalRelaySettings.CustomSMTPPort 必須是有效的連接埠號碼。"
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.sender_address.app_error",
@@ -14483,47 +14211,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "資料收集時間未知。"
+    "translation": "此資料的收集時間未知，因此無法計算經過時間與持續時間。若為支援套件，請產生新的支援套件。若為執行中的伺服器，請檢查伺服器日誌中的錯誤。"
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "無法取得設定區段。"
+    "translation": "此伺服器未回報此檢查所需的設定。舊版本產生的支援套件可能未包含此資訊。若為執行中的伺服器，請檢查當時的伺服器日誌。"
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "無法取得伺服器診斷資訊。"
+    "translation": "此伺服器未回報此檢查所需的診斷資訊。舊版本產生的支援套件可能未包含這些資訊。若為執行中的伺服器，請檢查當時的伺服器日誌。"
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "無法取得作業記錄。"
+    "translation": "此伺服器未回報此檢查所需的背景作業記錄。舊版本產生的支援套件可能未包含此資訊。若為執行中的伺服器，請檢查當時的伺服器日誌。"
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "無法取得授權詳細資料。"
+    "translation": "此伺服器未回報此檢查所需的授權詳細資料。舊版本產生的支援套件可能未包含這些資訊。若為執行中的伺服器，請檢查當時的伺服器日誌。"
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "無法取得擴充程式清單。"
+    "translation": "此伺服器未回報此檢查所需的擴充程式清單。舊版本產生的支援套件可能未包含此資訊。若為執行中的伺服器，請檢查當時的伺服器日誌。"
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "檢查意外失敗，無法完成。"
+    "translation": "檢查意外失敗，無法完成。這是程式錯誤：請將其連同當時的伺服器日誌回報給 Mattermost。"
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "無法取得使用統計資料。"
+    "translation": "此伺服器未回報此檢查所需的使用統計資料。舊版本產生的支援套件可能未包含這些資訊。若為執行中的伺服器，請檢查當時的伺服器日誌。"
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer {{.url}} 使用 http://，因此推播通知會以明文傳送。"
+    "translation": "`PushNotificationServer` `{{.url}}` 使用 `http://`，因此推播通知會以明文傳送。"
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer {{.url}} 的通訊協定無效。行動裝置使用者將收不到通知。"
+    "translation": "`PushNotificationServer` `{{.url}}` 的通訊協定無效。行動裝置使用者將收不到通知。"
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "請在 PushNotificationServer 前加上 https://，並確認可從應用程式節點連線至該伺服器。"
+    "translation": "請在 `PushNotificationServer` 前加上 `https://`，並確認可從應用程式節點連線至該伺服器。"
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14535,7 +14263,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "請將 PushNotificationServer 指向 https://push.mattermost.com 或自行架設的推播代理伺服器。"
+    "translation": "請將 `PushNotificationServer` 指向 `https://push.mattermost.com` 或自行架設的推播代理伺服器。"
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14543,11 +14271,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com 是 Mattermost 的測試用推播代理伺服器。它沒有 SLA、傳輸量有限，且不適用於正式環境。除了小規模測試之外，行動推播的傳遞都將不可靠。"
+    "translation": "`push-test.mattermost.com` 是 Mattermost 的測試用推播代理伺服器。它沒有 SLA、傳輸量有限，且不適用於正式環境。除了小規模測試之外，行動推播的傳遞都將不可靠。"
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "請將 PushNotificationServer 指向正式環境的推播代理伺服器：也就是自行架設、為您自行建置的行動應用程式提供服務的 Mattermost Push Proxy。"
+    "translation": "請將 `PushNotificationServer` 指向正式環境的推播代理伺服器：也就是自行架設、為您自行建置的行動應用程式提供服務的 Mattermost Push Proxy。"
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14555,11 +14283,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "Webhook 網址、OAuth 回呼、行動推播內容及電子郵件連結都需要 SiteURL。SiteURL 為空白時，整合功能將無法運作。"
+    "translation": "Webhook 網址、OAuth 回呼、行動推播內容及電子郵件連結都需要 `SiteURL`。`SiteURL` 為空白時，整合功能將無法運作。"
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "請將 SiteURL 設定為伺服器的公開 HTTPS 網址。"
+    "translation": "請將 `SiteURL` 設定為伺服器的公開 HTTPS 網址。"
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14567,11 +14295,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "網站網址為 {{.url}}。工作階段 Cookie 與驗證 Token 會以未加密的方式在網路上傳輸。"
+    "translation": "網站網址為 `{{.url}}`。工作階段 Cookie 與驗證 Token 會以未加密的方式在網路上傳輸。"
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "請透過 HTTPS 提供 Mattermost 服務，並將網站網址更新為 https:// 位址。"
+    "translation": "請透過 HTTPS 提供 Mattermost 服務，並將網站網址更新為 `https://` 位址。"
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14687,7 +14415,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "訊息屬性需要 Enterprise 授權。"
+    "translation": "訊息屬性需要 Enterprise Advanced 授權。"
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15271,7 +14999,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "若您的組織有稽核需求（金融服務、醫療照護、國防、受監管的公部門），請在「系統控制台 > 規範 > 稽核日誌」中啟用稽核日誌，或在 ExperimentalAuditSettings.AdvancedLoggingJSON 中為稽核層級新增目標，並設定日誌輪替。否則可以忽略此項目。"
+    "translation": "若您的組織有稽核需求（金融服務、醫療照護、國防、受監管的公部門），請在「系統控制台 > 規範 > 稽核日誌」中啟用稽核日誌，或在 `ExperimentalAuditSettings.AdvancedLoggingJSON` 中為稽核層級新增目標，並設定日誌輪替。否則可以忽略此項目。"
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15279,11 +15007,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress 綁定了連接埠 {{.port}}，低於 1024。在 Linux 上，未以 root 身分執行的 Mattermost 伺服器只能透過其執行檔上的 CAP_NET_BIND_SERVICE 檔案能力綁定此連接埠。套件升級會取代執行檔並清除該能力，因此伺服器可能在下次升級後無法啟動，並出現「bind: permission denied」錯誤。由於設定無法顯示該能力是如何授予的，即使您已透過 systemd 單元 授予，此警告仍會持續顯示。"
+    "translation": "`ServiceSettings.ListenAddress` 綁定了連接埠 `{{.port}}`，低於 1024。在 Linux 上，未以 root 身分執行的 Mattermost 伺服器只能透過其執行檔上的 `CAP_NET_BIND_SERVICE` 檔案能力綁定此連接埠。套件升級會取代執行檔並清除該能力，因此伺服器可能在下次升級後無法啟動，並出現「bind: permission denied」錯誤。由於設定無法顯示該能力是如何授予的，即使您已透過 systemd 單元授予，此警告仍會持續顯示。"
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "請在 Mattermost 的 systemd 單元 中加入 AmbientCapabilities=CAP_NET_BIND_SERVICE，讓該能力在升級後仍然保留；或在每次升級後重新執行 setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost。另一種做法是在 Mattermost 前方設置反向代理伺服器，並讓 Mattermost 綁定 8065 等高編號連接埠。"
+    "translation": "請在 Mattermost 的 systemd 單元中加入 `AmbientCapabilities=CAP_NET_BIND_SERVICE`，讓該能力在升級後仍然保留；或在每次升級後重新執行 `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`。另一種做法是在 Mattermost 前方設置反向代理伺服器，並讓 Mattermost 綁定 `8065` 等高編號連接埠。"
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15291,11 +15019,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "領導節點公告的位址為 {{.address}}。其他節點無法透過該位址連線，因此 gossip 會形成只有一個節點的叢集，並掩蓋腦裂狀況。"
+    "translation": "領導節點公告的位址為 `{{.address}}`。其他節點無法透過該位址連線，因此 gossip 會形成只有一個節點的叢集，並掩蓋腦裂狀況。"
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "請將 ClusterSettings.AdvertiseAddress 設為該節點可連線的 IP 位址或 DNS 名稱，或保留空白以使用網路介面的位址。此檢查讀取的是領導節點的設定，因此請檢查每個節點上的此設定。"
+    "translation": "請將 `ClusterSettings.AdvertiseAddress` 設為該節點可連線的 IP 位址或 DNS 名稱，或保留空白以使用網路介面的位址。此檢查讀取的是領導節點的設定，因此請檢查每個節點上的此設定。"
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15307,7 +15035,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "請將 ClusterSettings.ReadOnlyConfig 設為 true，並在每個節點上透過設定檔或環境變數管理設定，或將設定移至資料庫中。"
+    "translation": "請將 `ClusterSettings.ReadOnlyConfig` 設為 `true`，並在每個節點上透過設定檔或環境變數管理設定，或將設定移至資料庫中。"
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15315,7 +15043,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption 為 false，因此叢集節點之間的流量未加密。"
+    "translation": "`ClusterSettings.EnableGossipEncryption` 為 false，因此叢集節點之間的流量未加密。"
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15331,7 +15059,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "請評估將 CacheSettings.CacheType 設為 redis，並設定 CacheSettings.RedisAddress。Redis 需要包含叢集（Cluster）功能的授權。"
+    "translation": "請評估將 `CacheSettings.CacheType` 設為 `redis`，並設定 `CacheSettings.RedisAddress`。Redis 需要包含叢集（Cluster）功能的授權。"
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15343,7 +15071,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "請在負載平衡器後方執行至少兩個應用程式節點，並使用共用的資料庫與共用的檔案儲存空間，然後在每個節點上以相同的 ClusterName 啟用 ClusterSettings.Enable。"
+    "translation": "請在負載平衡器後方執行至少兩個應用程式節點，並使用共用的資料庫與共用的檔案儲存空間，然後在每個節點上以相同的 `ClusterName` 啟用 `ClusterSettings.Enable`。"
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15355,7 +15083,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "請在負載平衡器後方執行至少兩個應用程式節點，並使用共用的資料庫與共用的檔案儲存空間，然後在每個節點上以相同的 ClusterName 啟用 ClusterSettings.Enable。"
+    "translation": "請在負載平衡器後方執行至少兩個應用程式節點，並使用共用的資料庫與共用的檔案儲存空間，然後在每個節點上以相同的 `ClusterName` 啟用 `ClusterSettings.Enable`。"
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15367,7 +15095,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "請檢查 gossip 連線能力（ClusterSettings.GossipPort）、防火牆規則，以及所有應用程式節點是否使用相同的 ClusterName。ClusterName 為空白時，節點也會獨立運作：伺服器隨後會記錄高可用性已停用。"
+    "translation": "請檢查 gossip 連線能力（`ClusterSettings.GossipPort`）、防火牆規則，以及所有應用程式節點是否使用相同的 `ClusterName`。"
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15383,7 +15111,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "此節點執行 {{.version}}，而多數節點執行 {{.majority}}。"
+    "translation": "此節點執行 `{{.version}}`，而多數節點執行 `{{.majority}}`。"
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15395,11 +15123,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory 為空白，因此法遵報告會寫入伺服器工作目錄下的法遵資料夾。伺服器升級或其容器重建時，這些報告將會遺失。"
+    "translation": "`ComplianceSettings.Directory` 為空白，因此法遵報告會寫入伺服器工作目錄下的法遵資料夾。伺服器升級或其容器重建時，這些報告將會遺失。"
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "請在「系統控制台 > 規範 > 法遵監控」中，將法遵報告目錄（ComplianceSettings.Directory）設為可寫入的永久路徑。"
+    "translation": "請在「系統控制台 > 規範 > 法遵監控」中，將法遵報告目錄（`ComplianceSettings.Directory`）設為可寫入的永久路徑。"
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15407,11 +15135,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "每個節點會維持最多 MaxOpenConns 個連至主要資料庫的連線集區。在 {{.nodes}} 個節點且 MaxOpenConns={{.max_open}} 的情況下，資料庫容錯移轉可能會對新升級的主要資料庫同時發出最多 {{.burst}} 次連線嘗試，而 DataSource 主機看起來並不是連線集區器。若超過資料庫的 max_connections，資料庫會拒絕連線（'sorry, too many clients already'），並延長復原時間。"
+    "translation": "每個節點會維持最多 `MaxOpenConns` 個連至主要資料庫的連線集區。在 {{.nodes}} 個節點且 `MaxOpenConns={{.max_open}}` 的情況下，資料庫容錯移轉可能會對新升級的主要資料庫同時發出最多 {{.burst}} 次連線嘗試，而 `DataSource` 主機看起來並不是連線集區器。若超過資料庫的 `max_connections`，資料庫會拒絕連線（'sorry, too many clients already'），並延長復原時間。"
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "請依此突增量規劃每一層的容量。最持久的解決方法是降低每個節點的 SqlSettings.MaxOpenConns，及/或在資料庫前方設置 PgBouncer（transaction 模式）以吸收重新連線的突增，而非只提高 max_connections：每個連線都會耗用資料庫記憶體，因此過高的上限有記憶體耗盡的風險。若提高 max_connections，請在突增量之上保留餘裕，供複寫、監控與管理工作階段使用。在容錯移轉期間錯開節點啟動時間，也能讓突增量維持在上限以下。"
+    "translation": "請依此突增量規劃每一層的容量。最持久的解決方法是降低每個節點的 `SqlSettings.MaxOpenConns`，及/或在資料庫前方設置 PgBouncer（transaction 模式）以吸收重新連線的突增，而非只提高 `max_connections`：每個連線都會耗用資料庫記憶體，因此過高的上限有記憶體耗盡的風險。若提高 `max_connections`，請在突增量之上保留餘裕，供複寫、監控與管理工作階段使用。在容錯移轉期間錯開節點啟動時間，也能讓突增量維持在上限以下。"
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15419,11 +15147,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns（{{.max_idle}}）設定得比 MaxOpenConns（{{.max_open}}）還高。Go 的 database/sql 層會在不提示的情況下將閒置集區上限限制為 MaxOpenConns，因此多出的閒置容量不會有任何作用。這不會造成故障，但此值容易誤導，通常表示調整集區時不知道閒置連線數永遠不能超過開啟連線數。"
+    "translation": "`SqlSettings.MaxIdleConns`（{{.max_idle}}）設定得比 `MaxOpenConns`（{{.max_open}}）還高。Go 的 `database/sql` 層會在不提示的情況下將閒置集區上限限制為 `MaxOpenConns`，因此多出的閒置容量不會有任何作用。這不會造成故障，但此值容易誤導，通常表示調整集區時不知道閒置連線數永遠不能超過開啟連線數。"
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "請將 MaxIdleConns 設為小於或等於 MaxOpenConns 的值（常見的準則是 MaxOpenConns 的 25-50%）。"
+    "translation": "請將 `MaxIdleConns` 設為小於或等於 `MaxOpenConns` 的值（常見的準則是 `MaxOpenConns` 的 25-50%）。"
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15431,11 +15159,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "在 {{.users}} 位使用者且 MaxOpenConns={{.max_open}} 的情況下，突發負載時應用程式端可能會出現要求排隊。目前的預設值為 100（MaxIdleConns 為 50，比例為 2:1）。"
+    "translation": "在 {{.users}} 位使用者且 `MaxOpenConns={{.max_open}}` 的情況下，突發負載時應用程式端可能會出現要求排隊。目前的預設值為 100（`MaxIdleConns` 為 50，比例為 2:1）。"
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "若觀察到應用程式端的要求排隊，請依監控到的需求提高 SqlSettings.MaxOpenConns（以 100/50 的預設值為基準）。實際的資料庫連線上限為 MaxOpenConns x 節點數 x 資料來源數，因此在提高前，請確認資料庫的 max_connections 足以涵蓋此總數。"
+    "translation": "若觀察到應用程式端的要求排隊，請依監控到的需求提高 `SqlSettings.MaxOpenConns`（以 100/50 的預設值為基準）。實際的資料庫連線上限為 `MaxOpenConns` x 節點數 x 資料來源數，因此在提高前，請確認資料庫的 `max_connections` 足以涵蓋此總數。"
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15443,11 +15171,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas 為空白。在 {{.users}} 位使用者的情況下，所有讀取都會送往主要資料庫。建議較大型的部署使用讀取複本。"
+    "translation": "`SqlSettings.DataSourceReplicas` 為空白。在 {{.users}} 位使用者的情況下，所有讀取都會送往主要資料庫。建議較大型的部署使用讀取複本。"
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "請考慮建立讀取複本，並將其加入 SqlSettings.DataSourceReplicas。"
+    "translation": "請考慮建立讀取複本，並將其加入 `SqlSettings.DataSourceReplicas`。"
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15455,15 +15183,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "在有 {{.posts}} 則訊息且使用資料庫搜尋的情況下，主要資料庫與複本必須承擔全文掃描。在此規模下，這會造成 CPU 壓力與搜尋逾時。"
+    "translation": "在約有 {{.posts}} 則訊息且使用資料庫搜尋的情況下，主要資料庫與複本必須承擔全文掃描。在此規模下，這會造成 CPU 壓力與搜尋逾時。"
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "在有 {{.posts}} 則訊息且使用資料庫搜尋的情況下，主要資料庫與複本必須承擔全文掃描。在此規模下，這會造成 CPU 壓力與搜尋逾時。您的授權包含 Elasticsearch，可將搜尋完全移出資料庫。"
+    "translation": "在約有 {{.posts}} 則訊息且使用資料庫搜尋的情況下，主要資料庫與複本必須承擔全文掃描。在此規模下，這會造成 CPU 壓力與搜尋逾時。您的授權包含 Elasticsearch，可將搜尋完全移出資料庫。"
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "請設定 SqlSettings.DataSourceSearchReplicas。"
+    "translation": "請設定 `SqlSettings.DataSourceSearchReplicas`。"
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15471,11 +15199,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "{{.max_open}} 個主要資料庫連線中有 {{.in_use}} 個正在使用（{{.percent}}%），已達到或超過 MaxOpenConns 的 90%。新的查詢將會排隊，HTTP 延遲也會增加。"
+    "translation": "{{.max_open}} 個主要資料庫連線中有 {{.in_use}} 個正在使用（{{.percent}}%），已達到或超過 `MaxOpenConns` 的 90%。新的查詢將會排隊，HTTP 延遲也會增加。"
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "請提高 SqlSettings.MaxOpenConns 與資料庫的 max_connections，並調查長時間執行的查詢。"
+    "translation": "請提高 `SqlSettings.MaxOpenConns` 與資料庫的 `max_connections`，並調查長時間執行的查詢。"
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15483,7 +15211,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}} 低於最低支援版本 {{.minimum}}。Mattermost 仍可在此版本上啟動，但不受支援的版本可能導致非預期的行為。請升級至 PostgreSQL {{.minimum}} 或更新版本。"
+    "translation": "PostgreSQL `{{.version}}` 低於最低支援版本 `{{.minimum}}`。Mattermost 仍可在此版本上啟動，但不受支援的版本可能導致非預期的行為。請升級至 PostgreSQL `{{.minimum}}` 或更新版本。"
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15495,23 +15223,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQL 目前正在對 Posts 資料表執行 vacuum。請等待該 vacuum 完成後，再評估是否需要再次執行 vacuum。"
+    "translation": "PostgreSQL 目前正在對 `Posts` 資料表執行 vacuum。請等待該 vacuum 完成後，再評估是否需要再次執行 vacuum。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "Posts 資料表估計有 {{.dead_tuples}} 個 dead tuple（占估計 {{.estimated_rows}} 列中的 {{.dead_percent}}%），儘管它上次已於 {{.last_vacuum}} 執行 vacuum。vacuum 雖然有在執行，但很可能無法移除它們，因為有某些因素阻礙了清理，例如長時間執行或處於 idle-in-transaction 狀態的工作階段、非作用中的 replication slot，或遭棄置的 prepared transaction。資料表與索引膨脹會降低查詢效能並增加磁碟用量。"
+    "translation": "`Posts` 資料表估計有 {{.dead_tuples}} 個 dead tuple（占估計 {{.estimated_rows}} 列中的 {{.dead_percent}}%），儘管它上次已於 {{.last_vacuum}} 執行 vacuum。vacuum 雖然有在執行，但很可能無法移除它們，因為有某些因素阻礙了清理，例如長時間執行或處於 idle-in-transaction 狀態的工作階段、非作用中的 replication slot，或遭棄置的 prepared transaction。資料表與索引膨脹會降低查詢效能並增加磁碟用量。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "Posts 資料表估計有 {{.dead_tuples}} 個 dead tuple（占估計 {{.estimated_rows}} 列中的 {{.dead_percent}}%），且自統計資料上次重設以來，PostgreSQL 沒有任何對其執行 vacuum 的紀錄。Autovacuum 似乎跟不上此資料表的需求。資料表與索引膨脹會降低查詢效能並增加磁碟用量。"
+    "translation": "`Posts` 資料表估計有 {{.dead_tuples}} 個 dead tuple（占估計 {{.estimated_rows}} 列中的 {{.dead_percent}}%），且自統計資料上次重設以來，PostgreSQL 沒有任何對其執行 vacuum 的紀錄。Autovacuum 似乎跟不上此資料表的需求。資料表與索引膨脹會降低查詢效能並增加磁碟用量。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "Posts 資料表估計有 {{.dead_tuples}} 個 dead tuple（占估計 {{.estimated_rows}} 列中的 {{.dead_percent}}%），且最近一次 vacuum 是在 {{.age_days}} 天前的 {{.last_vacuum}}。Autovacuum 似乎跟不上此資料表的需求。資料表與索引膨脹會降低查詢效能並增加磁碟用量。"
+    "translation": "`Posts` 資料表估計有 {{.dead_tuples}} 個 dead tuple（占估計 {{.estimated_rows}} 列中的 {{.dead_percent}}%），且最近一次 vacuum 是在 {{.age_days}} 天前的 {{.last_vacuum}}。Autovacuum 似乎跟不上此資料表的需求。資料表與索引膨脹會降低查詢效能並增加磁碟用量。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "若 pg_stat_progress_vacuum 顯示 Posts 上有 vacuum 正在執行，請讓它完成，因為手動啟動 VACUUM 會將其取消。若 Posts 最近已執行過 vacuum，請找出阻礙清理的因素並將其結束或移除：pg_stat_activity 中長時間執行或處於 idle-in-transaction 狀態的工作階段、pg_replication_slots 中非作用中的 replication slot，以及 pg_prepared_xacts 中舊的 prepared transaction。之後下一次 vacuum 即可移除 dead tuple。若 Posts 最近未執行過 vacuum，請確認已在全域及 Posts 上啟用 autovacuum，並檢查 PostgreSQL 日誌中是否有被取消的 autovacuum 作業。若 autovacuum 跟不上，請降低 Posts 的 autovacuum_vacuum_scale_factor，並視容量提高 autovacuum_vacuum_cost_limit 與 autovacuum_work_mem，然後在低流量期間針對 Posts 排程執行 VACUUM (ANALYZE)。除非已規劃好 VACUUM FULL 所需的獨占鎖定與額外磁碟空間，否則請避免使用；若可用，pg_repack 是鎖定程度較低的替代方案。"
+    "translation": "若 `pg_stat_progress_vacuum` 顯示 `Posts` 上有 vacuum 正在執行，請讓它完成，因為手動啟動 `VACUUM` 會將其取消。若 `Posts` 最近已執行過 vacuum，請找出阻礙清理的因素並將其結束或移除：`pg_stat_activity` 中長時間執行或處於 idle-in-transaction 狀態的工作階段、`pg_replication_slots` 中非作用中的 replication slot，以及 `pg_prepared_xacts` 中舊的 prepared transaction。之後下一次 vacuum 即可移除 dead tuple。若 `Posts` 最近未執行過 vacuum，請確認已在全域及 `Posts` 上啟用 `autovacuum`，並檢查 PostgreSQL 日誌中是否有被取消的 autovacuum 作業。若 autovacuum 跟不上，請降低 `Posts` 的 `autovacuum_vacuum_scale_factor`，並視容量提高 `autovacuum_vacuum_cost_limit` 與 `autovacuum_work_mem`，然後在低流量期間針對 `Posts` 排程執行 `VACUUM (ANALYZE)`。除非已規劃好 `VACUUM FULL` 所需的獨占鎖定與額外磁碟空間，否則請避免使用；若可用，`pg_repack` 是鎖定程度較低的替代方案。"
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15519,11 +15247,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout 設為 {{.timeout}} 秒。過長的逾時會讓失控的查詢在整段期間持有鎖定，阻擋 autovacuum、結構描述遷移，以及排在同一列之後的寫入作業。在沒有讀取複本的繁忙資料庫上，這會進一步加劇風險。"
+    "translation": "`QueryTimeout` 設為 {{.timeout}} 秒。過長的逾時會讓失控的查詢在整段期間持有鎖定，阻擋 autovacuum、結構描述遷移，以及排在同一列之後的寫入作業。在沒有讀取複本的繁忙資料庫上，這會進一步加劇風險。"
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "請將 SqlSettings.QueryTimeout 降至 30。請另外調查特定的緩慢查詢，而非提高全域上限。"
+    "translation": "請將 `SqlSettings.QueryTimeout` 降至 `30`。請另外調查特定的緩慢查詢，而非提高全域上限。"
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15531,7 +15259,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "已設定 DataSourceReplicas，但無法連線至任何複本，因此讀取會改由主要資料庫處理。"
+    "translation": "已設定 `DataSourceReplicas`，但無法連線至任何複本，因此讀取會改由主要資料庫處理。"
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15547,7 +15275,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "除非正在除錯，否則請將 SqlSettings.Trace 設為 false。"
+    "translation": "除非正在除錯，否則請將 `SqlSettings.Trace` 設為 `false`。"
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15555,11 +15283,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "ServiceSettings.EnableDeveloper 為 true，因此會向使用者與用戶端顯示詳細的錯誤資訊。此設定僅供開發使用。"
+    "translation": "`ServiceSettings.EnableDeveloper` 為 true，因此會向使用者與用戶端顯示詳細的錯誤資訊。此設定僅供開發使用。"
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "請將 ServiceSettings.EnableDeveloper 設為 false。"
+    "translation": "請將 `ServiceSettings.EnableDeveloper` 設為 `false`。"
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15567,7 +15295,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "伺服器執行於 {{.os}} 上。Mattermost 的正式環境僅支援 Linux；其他作業系統僅適合用於開發。"
+    "translation": "伺服器執行於 `{{.os}}` 上。Mattermost 的正式環境僅支援 Linux；其他作業系統僅適合用於開發。"
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15583,7 +15311,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "請將 LiveIndexingBatchSize 提高至 10 到 20 之間，並依觀察到的訊息發送速率在此範圍內調整。"
+    "translation": "請將 `LiveIndexingBatchSize` 提高至 10 到 20 之間，並依觀察到的訊息發送速率在此範圍內調整。"
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15591,11 +15319,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize 為 {{.size}}。大型 _bulk 要求可能超過搜尋叢集的 http.max_content_length，並因 413 錯誤而失敗，導致重試與索引延遲。"
+    "translation": "`LiveIndexingBatchSize` 為 `{{.size}}`。大型 `_bulk` 要求可能超過搜尋叢集的 `http.max_content_length`，並因 413 錯誤而失敗，導致重試與索引延遲。"
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "請將 LiveIndexingBatchSize 降至 10 到 20 之間；若刻意使用非常大的批次，請提高搜尋叢集上的 http.max_content_length。"
+    "translation": "請將 `LiveIndexingBatchSize` 降至 10 到 20 之間；若刻意使用非常大的批次，請提高搜尋叢集上的 `http.max_content_length`。"
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15603,11 +15331,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL 指向 {{.host}}，每個應用程式節點都會將其解析為自己。沒有本機搜尋引擎的節點將無法建立索引或搜尋。"
+    "translation": "`ConnectionURL` 指向 `{{.host}}`，每個應用程式節點都會將其解析為自己。沒有本機搜尋引擎的節點將無法建立索引或搜尋。"
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "請將 ConnectionURL 設為每個應用程式節點都能連線的主機名稱或服務 DNS 名稱。"
+    "translation": "請將 `ConnectionURL` 設為每個應用程式節點都能連線的主機名稱或服務 DNS 名稱。"
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15615,7 +15343,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "搜尋叢集未回報 analysis-icu 擴充程式。訊息索引範本使用 ICU 斷詞器與正規化器，因此若缺少此擴充程式，訊息索引可能會失敗。"
+    "translation": "搜尋叢集未回報 `analysis-icu` 擴充程式。訊息索引範本使用 ICU 斷詞器與正規化器，因此若缺少此擴充程式，訊息索引可能會失敗。"
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15623,7 +15351,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "請在每個搜尋節點上安裝 analysis-icu 擴充程式（elasticsearch-plugin install analysis-icu 或 opensearch-plugin install analysis-icu），然後重新啟動節點。不只是多語言搜尋，訊息索引也需要此擴充程式。"
+    "translation": "請在每個搜尋節點上安裝 `analysis-icu` 擴充程式（`elasticsearch-plugin install analysis-icu` 或 `opensearch-plugin install analysis-icu`），然後重新啟動節點。不只是多語言搜尋，訊息索引也需要此擴充程式。"
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15631,19 +15359,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "搜尋引擎連線測試失敗：{{.error}}"
+    "translation": "搜尋引擎連線測試失敗：`{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "搜尋引擎連線測試失敗，且資料庫搜尋已停用，因此搜尋不會傳回任何結果：{{.error}}"
+    "translation": "搜尋引擎連線測試失敗，且資料庫搜尋已停用，因此搜尋不會傳回任何結果：`{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "搜尋引擎連線測試在 {{.nodes}} 上失敗，而其他節點可以連線，因此這些節點上的搜尋與索引可能會失敗。請檢查這些節點上的網路、防火牆、Proxy 與 DNS 設定。錯誤：{{.error}}"
+    "translation": "搜尋引擎連線測試在 {{.nodes}} 上失敗，而其他節點可以連線，因此這些節點上的搜尋與索引可能會失敗。請檢查這些節點上的網路、防火牆、Proxy 與 DNS 設定。錯誤：`{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "請確認 ElasticsearchSettings.ConnectionURL 的連線能力、TLS 與認證資訊。請檢查搜尋叢集的健康狀態（GET /_cluster/health）。"
+    "translation": "請確認 `ElasticsearchSettings.ConnectionURL` 的連線能力、TLS 與認證資訊。請檢查搜尋叢集的健康狀態（`GET /_cluster/health`）。"
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15651,11 +15379,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "在 https 連線上 SkipTLSVerification 為 true，因此伺服器不會驗證搜尋引擎的憑證。在受信任的內部網路上這是可以接受的，但在其他環境中將失去對中間人攻擊的防護。"
+    "translation": "在 https 連線上 `SkipTLSVerification` 為 `true`，因此伺服器不會驗證搜尋引擎的憑證。在受信任的內部網路上這是可以接受的，但在其他環境中將失去對中間人攻擊的防護。"
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "若搜尋端點位於不受信任的路徑上，請安裝其 CA（憑證授權單位）憑證，讓憑證能通過驗證，並將 SkipTLSVerification 設為 false。在受信任的內部網路上，請確認此設定是刻意為之。"
+    "translation": "若搜尋端點位於不受信任的路徑上，請安裝其 CA（憑證授權單位）憑證，讓憑證能通過驗證，並將 `SkipTLSVerification` 設為 `false`。在受信任的內部網路上，請確認此設定是刻意為之。"
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15663,11 +15391,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}} 比支援的主要版本（{{.min}} 到 {{.max}}）更新。請將 Mattermost 升級至支援此版本的發行版本，或將搜尋叢集改回受支援的版本。"
+    "translation": "{{.backend}} `{{.version}}` 比支援的主要版本（{{.min}} 到 {{.max}}）更新。請將 Mattermost 升級至支援此版本的發行版本，或將搜尋叢集改回受支援的版本。"
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}} 比支援的主要版本（{{.min}} 到 {{.max}}）更舊。請將搜尋叢集升級至受支援的版本。"
+    "translation": "{{.backend}} `{{.version}}` 比支援的主要版本（{{.min}} 到 {{.max}}）更舊。請將搜尋叢集升級至受支援的版本。"
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15687,11 +15415,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout 為 {{.value}} 秒。此設定限制匯出作業等待連線至 Global Relay SMTP 伺服器的時間，若少於 30 秒，連線緩慢時傳送就會失敗。"
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` 為 {{.value}} 秒。此設定限制匯出作業等待連線至 Global Relay SMTP 伺服器的時間，若少於 30 秒，連線緩慢時傳送就會失敗。"
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "請將 MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout 提高至至少 30 秒。預設值為 1800。"
+    "translation": "請將 `MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` 提高至至少 30 秒。預設值為 `1800`。"
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15699,11 +15427,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "FileSettings.Directory 所在的磁碟區在 {{.total_gib}} GiB 中僅剩 {{.available_gib}} GiB（{{.percent}}%）可用。磁碟區用盡時，檔案上傳與其他檔案操作可能會失敗。"
+    "translation": "`FileSettings.Directory` 所在的磁碟區在 {{.total_gib}} GiB 中僅剩 {{.available_gib}} GiB（{{.percent}}%）可用。磁碟區用盡時，檔案上傳與其他檔案操作可能會失敗。"
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "請立即擴充磁碟區，或從其檔案系統中移除無關的資料；請勿手動從 FileSettings.Directory 刪除由 Mattermost 管理的檔案。請至少保留 10% 或 10 GiB 的可用空間，且絕不少於 1 GiB。"
+    "translation": "請立即擴充磁碟區，或從其檔案系統中移除無關的資料；請勿手動從 `FileSettings.Directory` 刪除由 Mattermost 管理的檔案。請至少保留 10% 或 10 GiB 的可用空間，且絕不少於 1 GiB。"
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15711,11 +15439,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "FileSettings.Directory 所在的磁碟區在 {{.total_gib}} GiB 中有 {{.available_gib}} GiB（{{.percent}}%）可用。"
+    "translation": "`FileSettings.Directory` 所在的磁碟區在 {{.total_gib}} GiB 中有 {{.available_gib}} GiB（{{.percent}}%）可用。"
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "請擴充磁碟區，或從其檔案系統中移除無關的資料；請勿手動從 FileSettings.Directory 刪除由 Mattermost 管理的檔案。請至少保留 10% 或 10 GiB 的可用空間，且絕不少於 1 GiB。"
+    "translation": "請擴充磁碟區，或從其檔案系統中移除無關的資料；請勿手動從 `FileSettings.Directory` 刪除由 Mattermost 管理的檔案。請至少保留 10% 或 10 GiB 的可用空間，且絕不少於 1 GiB。"
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15723,11 +15451,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "FileSettings.DriverName 為 local 且 ClusterSettings.Enable 已開啟，FileSettings.Directory 為 {{.directory}}。在叢集中，此目錄必須是在每個節點上以相同方式掛載的共用掛載點（NFS、EFS、GlusterFS、CephFS），否則上傳至某個節點的檔案在其他節點上將無法看到。設定無法顯示此目錄是否為共用，且節點可能在寫入自己本機磁碟的同時，仍通過檔案儲存連線測試。"
+    "translation": "`FileSettings.DriverName` 為 `local` 且 `ClusterSettings.Enable` 已開啟，`FileSettings.Directory` 為 `{{.directory}}`。在叢集中，此目錄必須是在每個節點上以相同方式掛載的共用掛載點（NFS、EFS、GlusterFS、CephFS），否則上傳至某個節點的檔案在其他節點上將無法看到。設定無法顯示此目錄是否為共用，且節點可能在寫入自己本機磁碟的同時，仍通過檔案儲存連線測試。"
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "請在每個應用程式節點上，以 FileSettings.Directory 的路徑執行 findmnt。相對路徑會以 Mattermost 工作目錄（通常為 /opt/mattermost）為基準解析。每個節點都必須顯示相同的遠端來源，且 Mattermost 使用者必須能在該處讀取與寫入。若此目錄不是共用掛載點，請將其移至共用掛載點，或將 FileSettings.DriverName 切換為 amazons3。"
+    "translation": "請在每個應用程式節點上，以 `FileSettings.Directory` 的路徑執行 `findmnt`。相對路徑會以 Mattermost 工作目錄（通常為 `/opt/mattermost`）為基準解析。每個節點都必須顯示相同的遠端來源，且 Mattermost 使用者必須能在該處讀取與寫入。若此目錄不是共用掛載點，請將其移至共用掛載點，或將 `FileSettings.DriverName` 切換為 `amazons3`。"
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15735,11 +15463,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket 為空白，因此檔案上傳會失敗。"
+    "translation": "`FileSettings.AmazonS3Bucket` 為空白，因此檔案上傳會失敗。"
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "請設定 FileSettings.AmazonS3Bucket，以及區域與端點。"
+    "translation": "請設定 `FileSettings.AmazonS3Bucket`，以及區域與端點。"
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15747,11 +15475,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL 為 false，因此檔案在伺服器與 S3 端點之間會以未加密的方式傳輸。"
+    "translation": "`FileSettings.AmazonS3SSL` 為 `false`，因此檔案在伺服器與 S3 端點之間會以未加密的方式傳輸。"
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "除非端點僅支援純 HTTP，否則請將 FileSettings.AmazonS3SSL 設為 true。"
+    "translation": "除非端點僅支援純 HTTP，否則請將 `FileSettings.AmazonS3SSL` 設為 `true`。"
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15759,15 +15487,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "伺服器無法連線至其檔案儲存：{{.error}}。檔案上傳與下載可能會失敗。"
+    "translation": "伺服器無法連線至其檔案儲存：`{{.error}}`。檔案上傳與下載可能會失敗。"
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "檔案儲存連線測試在 {{.nodes}} 上失敗，而其他節點可以連線，因此透過這些節點進行的檔案上傳與下載可能會失敗。請檢查這些節點上的網路、防火牆、Proxy 與 DNS 設定。若使用本機儲存，也請確認共用目錄已掛載於這些節點上。錯誤：{{.error}}"
+    "translation": "檔案儲存連線測試在 {{.nodes}} 上失敗，而其他節點可以連線，因此透過這些節點進行的檔案上傳與下載可能會失敗。請檢查這些節點上的網路、防火牆、Proxy 與 DNS 設定。若使用本機儲存，也請確認共用目錄已掛載於這些節點上。錯誤：`{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "請檢查檔案儲存設定，然後在「系統控制台 > 環境 > 檔案儲存」中使用「測試連線」。若使用本機儲存，請確認 FileSettings.Directory 存在，且 Mattermost 使用者可以寫入該目錄。若使用 Amazon S3，請檢查儲存貯體、端點與認證資訊。"
+    "translation": "請檢查檔案儲存設定，然後在「系統控制台 > 環境 > 檔案儲存」中使用「測試連線」。若使用本機儲存，請確認 `FileSettings.Directory` 存在，且 Mattermost 使用者可以寫入該目錄。若使用 Amazon S3，請檢查儲存貯體、端點與認證資訊。"
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15775,11 +15503,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "最近一次完成的 {{.job_type}} 執行（{{.job_id}}）以錯誤結束：{{.error}}"
+    "translation": "最近一次完成的 `{{.job_type}}` 執行（`{{.job_id}}`）以錯誤結束：`{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "最近一次完成的 {{.job_type}} 執行（{{.job_id}}）以錯誤結束，但未記錄任何錯誤訊息。"
+    "translation": "最近一次完成的 `{{.job_type}}` 執行（`{{.job_id}}`）以錯誤結束，但未記錄任何錯誤訊息。"
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15791,15 +15519,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "{{.job_type}} 作業 {{.job_id}} 正在進行中，但已有 {{.hours}} 小時未記錄任何活動。這通常表示工作程序在執行途中終止，或排程器已卡住。"
+    "translation": "`{{.job_type}}` 作業 `{{.job_id}}` 正在進行中，但已有 {{.hours}} 小時未記錄任何活動。這通常表示工作程序在執行途中終止，或排程器已卡住。"
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "{{.job_type}} 作業 {{.job_id}} 正在進行中，但已有 {{.days}} 天未記錄任何活動。這通常表示工作程序在執行途中終止，或排程器已卡住。"
+    "translation": "`{{.job_type}}` 作業 `{{.job_id}}` 正在進行中，但已有 {{.days}} 天未記錄任何活動。這通常表示工作程序在執行途中終止，或排程器已卡住。"
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "請在該作業的系統控制台頁面、使用 mmctl job cancel，或透過 API 取消卡住的作業。請檢查作業最後一次活動前後的伺服器日誌，然後再次執行。"
+    "translation": "請在該作業的系統控制台頁面、使用 `mmctl job cancel`，或透過 API 取消卡住的作業。請檢查作業最後一次活動前後的伺服器日誌，然後再次執行。"
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15807,11 +15535,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "{{.job_type}} 作業 {{.job_id}} 超過一小時未回報任何進度，也未記錄任何活動。這通常表示工作程序在處理第一個批次之前已終止、發生死結，或失去資料庫連線。"
+    "translation": "`{{.job_type}}` 作業 `{{.job_id}}` 超過一小時未回報任何進度，也未記錄任何活動。這通常表示工作程序在處理第一個批次之前已終止、發生死結，或失去資料庫連線。"
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "請在該作業的系統控制台頁面、使用 mmctl job cancel，或透過 API 取消該作業。請檢查自作業開始時間起的伺服器日誌中是否有 panic 或連線錯誤，然後再次執行。若問題再次發生，請在作業卡住時，從效能指標伺服器的 /debug/pprof/goroutine 擷取 goroutine 剖析資料。"
+    "translation": "請在該作業的系統控制台頁面、使用 `mmctl job cancel`，或透過 API 取消該作業。請檢查自作業開始時間起的伺服器日誌中是否有 panic 或連線錯誤，然後再次執行。若問題再次發生，請在作業卡住時，從效能指標伺服器的 `/debug/pprof/goroutine` 擷取 goroutine 剖析資料。"
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15819,11 +15547,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute 為 {{.attribute}}。Mattermost 透過此屬性將每個帳號連結至其目錄項目，因此當使用者的電子郵件變更時（例如結婚、品牌更名、部門調動），連結就會中斷，使用者將無法再存取其現有帳號。"
+    "translation": "`IdAttribute` 為 `{{.attribute}}`。Mattermost 透過此屬性將每個帳號連結至其目錄項目，因此當使用者的電子郵件變更時（例如結婚、品牌更名、部門調動），連結就會中斷，使用者將無法再存取其現有帳號。"
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "請將 IdAttribute 改為穩定的屬性，例如 objectGUID（AD）或 entryUUID（OpenLDAP），然後使用 mmctl ldap idmigrate 遷移現有帳號。"
+    "translation": "請將 `IdAttribute` 改為穩定的屬性，例如 `objectGUID`（AD）或 `entryUUID`（OpenLDAP），然後使用 `mmctl ldap idmigrate` 遷移現有帳號。"
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15831,11 +15559,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "連接埠 636 依慣例使用隱含式 TLS（LDAPS），但 ConnectionSecurity 為 None 或 STARTTLS。此組合通常是設定錯誤，但在會終止 TLS 的 Proxy 後方則可能是有效的。請確認 LDAP 登入與同步皆正常運作。"
+    "translation": "連接埠 636 依慣例使用隱含式 TLS（LDAPS），但 `ConnectionSecurity` 為 `None` 或 `STARTTLS`。此組合通常是設定錯誤，但在會終止 TLS 的 Proxy 後方則可能是有效的。請確認 LDAP 登入與同步皆正常運作。"
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "若 LDAP 登入或同步失敗，請為連接埠 636 將 ConnectionSecurity 設為 TLS。若運作正常，則不需要變更。"
+    "translation": "若 LDAP 登入或同步失敗，請為連接埠 636 將 `ConnectionSecurity` 設為 `TLS`。若運作正常，則不需要變更。"
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15847,7 +15575,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "若 LDAP 登入或同步失敗，請改用連接埠 636 搭配 TLS，或為連接埠 389 將 ConnectionSecurity 改為 STARTTLS。若運作正常，則不需要變更。"
+    "translation": "若 LDAP 登入或同步失敗，請改用連接埠 636 搭配 TLS，或為連接埠 389 將 `ConnectionSecurity` 改為 `STARTTLS`。若運作正常，則不需要變更。"
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15863,7 +15591,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "請查看錯誤詳細資料，然後確認 LdapServer、LdapPort、ConnectionSecurity 與繫結認證資訊，以及 Mattermost 伺服器能否連線至 LDAP 伺服器。請在 AD/LDAP 頁面上使用「測試連線」再次檢查。"
+    "translation": "請查看錯誤詳細資料，然後確認 `LdapServer`、`LdapPort`、`ConnectionSecurity` 與繫結認證資訊，以及 Mattermost 伺服器能否連線至 LDAP 伺服器。請在 AD/LDAP 頁面上使用「測試連線」再次檢查。"
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15871,11 +15599,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout 為 {{.timeout}} 秒。逾時過短會在回應緩慢的目錄上造成不必要的 LDAP 登入與同步失敗。"
+    "translation": "`QueryTimeout` 為 {{.timeout}} 秒。逾時過短會在回應緩慢的目錄上造成不必要的 LDAP 登入與同步失敗。"
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "請將 LdapSettings.QueryTimeout 提高至 60 秒（預設值）。"
+    "translation": "請將 `LdapSettings.QueryTimeout` 提高至 60 秒（預設值）。"
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15899,7 +15627,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "請在 Mattermost 伺服器上安裝 LDAP 伺服器的 CA 憑證鏈，並將 SkipCertificateVerification 設為 false。"
+    "translation": "請在 Mattermost 伺服器上安裝 LDAP 伺服器的 CA 憑證鏈，並將 `SkipCertificateVerification` 設為 `false`。"
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15907,7 +15635,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes 為 {{.interval_minutes}}，而最近的 LDAP 同步執行平均耗時 {{.avg_run_seconds}} 秒，占間隔的 {{.duty_pct}}%。在短間隔下長時間執行，會使資料庫負載持續偏高，並可能增加複本延遲。"
+    "translation": "`SyncIntervalMinutes` 為 `{{.interval_minutes}}`，而最近的 LDAP 同步執行平均耗時 {{.avg_run_seconds}} 秒，占間隔的 {{.duty_pct}}%。在短間隔下長時間執行，會使資料庫負載持續偏高，並可能增加複本延遲。"
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15915,7 +15643,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "請縮小 LdapSettings.UserFilter 與 BaseDN 以限制目錄的走訪範圍，或延長 SyncIntervalMinutes。目標是讓每次同步執行所需時間少於間隔的 25%。"
+    "translation": "請縮小 `LdapSettings.UserFilter` 與 `BaseDN` 以限制目錄的走訪範圍，或延長 `SyncIntervalMinutes`。目標是讓每次同步執行所需時間少於間隔的 25%。"
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15923,11 +15651,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "LDAP 同步會從 BaseDN 開始搜尋目錄，因此當它為空白時，同步將找不到應更新的使用者。"
+    "translation": "LDAP 同步會從 `BaseDN` 開始搜尋目錄，因此當它為空白時，同步將找不到應更新的使用者。"
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "請將 LdapSettings.BaseDN 設為您要同步的目錄根節點。"
+    "translation": "請將 `LdapSettings.BaseDN` 設為您要同步的目錄根節點。"
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -15967,11 +15695,11 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel 為 {{.level}}。除錯層級的檔案日誌會讓日誌檔快速增長，且額外的詳細資訊可能包含要求內容。排解問題時這樣做沒有問題，但不適合作為正式環境的常態設定。"
+    "translation": "`LogSettings.FileLevel` 為 `{{.level}}`。除錯層級的檔案日誌會讓日誌檔快速增長，且額外的詳細資訊可能包含要求內容。排解問題時這樣做沒有問題，但不適合作為正式環境的常態設定。"
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "若您目前沒有在排解問題，請將 LogSettings.FileLevel 設為 INFO 以減少日誌量。"
+    "translation": "若您目前沒有在排解問題，請將 `LogSettings.FileLevel` 設為 `INFO` 以減少日誌量。"
   },
   {
     "id": "health.rule.log_debug_prod.title",
@@ -15979,11 +15707,11 @@
   },
   {
     "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile 為 false，因此伺服器不會寫入日誌檔。即使外部收集器有擷取 stdout 或 journald，支援套件中也不會包含伺服器日誌，與 Mattermost 支援團隊一同排解問題時將耗費更多時間。"
+    "translation": "`LogSettings.EnableFile` 為 `false`，因此伺服器不會寫入日誌檔。即使外部收集器有擷取 `stdout` 或 `journald`，支援套件中也不會包含伺服器日誌，與 Mattermost 支援團隊一同排解問題時將耗費更多時間。"
   },
   {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "請將 LogSettings.EnableFile 設為 true。此設定可與主控台日誌同時運作，因此現有的日誌收集器仍可繼續運作。"
+    "translation": "請將 `LogSettings.EnableFile` 設為 `true`。此設定可與主控台日誌同時運作，因此現有的日誌收集器仍可繼續運作。"
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -15991,11 +15719,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging 為 true，因此失敗的送入 Webhook 要求會連同其內容一起被記錄，而內容可能包含訊息文字。"
+    "translation": "`LogSettings.EnableWebhookDebugging` 為 `true`，因此失敗的送入 Webhook 要求會連同其內容一起被記錄，而內容可能包含訊息文字。"
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "除非您正在排解 Webhook 的問題，否則請將 LogSettings.EnableWebhookDebugging 設為 false。"
+    "translation": "除非您正在排解 Webhook 的問題，否則請將 `LogSettings.EnableWebhookDebugging` 設為 `false`。"
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16003,11 +15731,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel 為 {{.limit}}，因此在有數千名成員的頻道中，@channel、@all 與 @here 仍可使用。在這類頻道中，一次全頻道提及就會同時發出數千則通知，造成延遲飆升。"
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` 為 {{.limit}}，因此在有數千名成員的頻道中，`@channel`、`@all` 與 `@here` 仍可使用。在這類頻道中，一次全頻道提及就會同時發出數千則通知，造成延遲飆升。"
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "請將 TeamSettings.MaxNotificationsPerChannel 降至 5000 或以下（預設值為 1000）。頻道成員數達到此數量時，@channel、@all 與 @here 會被停用，因此請先與在大型頻道中使用這些提及的團隊確認。"
+    "translation": "請將 `TeamSettings.MaxNotificationsPerChannel` 降至 5000 或以下（預設值為 1000）。頻道成員數達到此數量時，`@channel`、`@all` 與 `@here` 會被停用，因此請先與在大型頻道中使用這些提及的團隊確認。"
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16019,7 +15747,7 @@
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "請在系統控制台中開啟「效能監控」，並確認已在「擴充程式 > 擴充程式管理」中啟用 Metrics 擴充程式。此擴充程式會在伺服器上保留 15 天的效能指標，不需要 Prometheus。若您有執行 Prometheus，請將其指向效能指標接聽程式（預設為連接埠 8067）。"
+    "translation": "請在系統控制台中開啟「效能監控」，並確認已在「擴充程式 > 擴充程式管理」中啟用 Metrics 擴充程式。此擴充程式會在伺服器上保留 15 天的效能指標，不需要 Prometheus。若您有執行 Prometheus，請將其指向效能指標接聽程式（預設為連接埠 `8067`）。"
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16067,7 +15795,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "請提高開啟檔案數上限：在 Mattermost 的 systemd 單元中設定 LimitNOFILE，或提高容器的 nofile ulimit，然後重新啟動伺服器。"
+    "translation": "請提高開啟檔案數上限：在 Mattermost 的 systemd 單元中設定 `LimitNOFILE`，或提高容器的 `nofile` ulimit，然後重新啟動伺服器。"
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16079,7 +15807,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "請將 GOMEMLIMIT 設為容器記憶體上限的 80–90% 左右，為 Go 堆積以外的記憶體及擴充程式處理程序保留餘裕。"
+    "translation": "請將 `GOMEMLIMIT` 設為容器記憶體上限的 80–90% 左右，為 Go 堆積以外的記憶體及擴充程式處理程序保留餘裕。"
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16087,11 +15815,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS 為 {{.go_max_procs}}，高於容器的 CPU 上限 {{.cpu_limit}} 個 CPU。多出的可執行執行緒可能會加劇 CPU 節流。"
+    "translation": "`GOMAXPROCS` 為 {{.go_max_procs}}，高於容器的 CPU 上限 {{.cpu_limit}} 個 CPU。多出的可執行執行緒可能會加劇 CPU 節流。"
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "請取消設定 GOMAXPROCS，讓 Go 執行階段依容器的 CPU 上限自動調整，然後重新啟動伺服器。"
+    "translation": "請取消設定 `GOMAXPROCS`，讓 Go 執行階段依容器的 CPU 上限自動調整，然後重新啟動伺服器。"
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16127,7 +15855,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "請確認 Mattermost 正在此節點上執行，檢查其日誌及 CPU 與記憶體用量，並確認它能透過 gossip 連接埠（ClusterSettings.GossipPort）連線至其他節點。"
+    "translation": "請確認 Mattermost 正在此節點上執行，檢查其日誌及 CPU 與記憶體用量，並確認它能透過 gossip 連接埠（`ClusterSettings.GossipPort`）連線至其他節點。"
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16155,11 +15883,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "已啟用開放伺服器與電子郵件註冊，但電子郵件驗證為關閉。TeamSettings.RestrictCreationToDomains 將註冊限制於部分網域，但 Mattermost 只會檢查地址是否以允許的網域結尾，而不會確認此人是否擁有該地址。任何能連線至此伺服器的人，都可以用允許的網域註冊，並偽裝成同事。若開放註冊是刻意的設定，請將此健康檢查結果靜音。"
+    "translation": "已啟用開放伺服器與電子郵件註冊，但電子郵件驗證為關閉。`TeamSettings.RestrictCreationToDomains` 將註冊限制於部分網域，但 Mattermost 只會檢查地址是否以允許的網域結尾，而不會確認此人是否擁有該地址。任何能連線至此伺服器的人，都可以用允許的網域註冊，並偽裝成同事。若開放註冊是刻意的設定，請將此健康檢查結果靜音。"
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "請將 EmailSettings.RequireEmailVerification 設為 true。請先確認 SMTP 運作正常：從未驗證電子郵件地址的現有使用者，必須在下次登入時進行驗證。若您不希望開放註冊，請將 TeamSettings.EnableOpenServer 設為 false；使用者仍可透過團隊邀請連結加入，因此仍建議啟用電子郵件驗證。若要將註冊限制於您的組織，請將 TeamSettings.RestrictCreationToDomains 與電子郵件驗證一併設定；若未啟用驗證，此限制可能會被繞過。"
+    "translation": "請將 `EmailSettings.RequireEmailVerification` 設為 `true`。請先確認 SMTP 運作正常：從未驗證電子郵件地址的現有使用者，必須在下次登入時進行驗證。若您不希望開放註冊，請將 `TeamSettings.EnableOpenServer` 設為 `false`；使用者仍可透過團隊邀請連結加入，因此仍建議啟用電子郵件驗證。若要將註冊限制於您的組織，請將 `TeamSettings.RestrictCreationToDomains` 與電子郵件驗證一併設定；若未啟用驗證，此限制可能會被繞過。"
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16167,11 +15895,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck 為 false，因此當機的擴充程式不會自動重新啟動。"
+    "translation": "`PluginSettings.EnableHealthCheck` 為 `false`，因此當機的擴充程式不會自動重新啟動。"
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "請將 PluginSettings.EnableHealthCheck 設為 true。"
+    "translation": "請將 `PluginSettings.EnableHealthCheck` 設為 `true`。"
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16191,11 +15919,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable 為 false，因此不會執行任何擴充程式。這適合部分嚴格鎖定的部署，但通常並非刻意的設定。"
+    "translation": "`PluginSettings.Enable` 為 `false`，因此不會執行任何擴充程式。這適合部分嚴格鎖定的部署，但通常並非刻意的設定。"
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "若這不符合預期，請將 PluginSettings.Enable 設為 true。"
+    "translation": "若這不符合預期，請將 `PluginSettings.Enable` 設為 `true`。"
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16203,11 +15931,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents 設為 full，因此訊息文字與傳送者會包含在推播內容中，並經由推播代理伺服器以及 Apple 與 Google 的推播服務傳送。"
+    "translation": "`PushNotificationContents` 設為 `full`，因此訊息文字與傳送者會包含在推播內容中，並經由推播代理伺服器以及 Apple 與 Google 的推播服務傳送。"
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "若要獲得最高的推播隱私，請將 EmailSettings.PushNotificationContents 設為 id_loaded。如此只會傳送訊息 ID，行動應用程式會再從伺服器取得訊息內容。因此行動裝置在收到通知時必須能夠連線至伺服器，若伺服器只能透過 VPN 或內部網路連線，通知將無法顯示訊息內容。若 full 是刻意的選擇，請將此健康檢查結果靜音。"
+    "translation": "若要獲得最高的推播隱私，請將 `EmailSettings.PushNotificationContents` 設為 `id_loaded`。如此只會傳送訊息 ID，行動應用程式會再從伺服器取得訊息內容。因此行動裝置在收到通知時必須能夠連線至伺服器，若伺服器只能透過 VPN 或內部網路連線，通知將無法顯示訊息內容。若 `full` 是刻意的選擇，請將此健康檢查結果靜音。"
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16215,15 +15943,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "推播通知伺服器連線測試失敗：{{.error}}。行動裝置使用者可能收不到推播通知。"
+    "translation": "推播通知伺服器連線測試失敗：`{{.error}}`。行動裝置使用者可能收不到推播通知。"
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "推播通知伺服器連線測試在 {{.nodes}} 上失敗，而其他節點可以連線。由這些節點傳送的推播通知可能會失敗。請檢查這些節點上的網路、防火牆、Proxy 與 DNS 設定。錯誤：{{.error}}"
+    "translation": "推播通知伺服器連線測試在 {{.nodes}} 上失敗，而其他節點可以連線。由這些節點傳送的推播通知可能會失敗。請檢查這些節點上的網路、防火牆、Proxy 與 DNS 設定。錯誤：`{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "請檢查 PushNotificationServer、TLS 憑證與推播代理伺服器的健康狀態。請確認每個 Mattermost 應用程式節點都能透過 HTTPS 連線至所設定的主機，然後檢查其 /version 端點。"
+    "translation": "請檢查 `PushNotificationServer`、TLS 憑證與推播代理伺服器的健康狀態。請確認每個 Mattermost 應用程式節點都能透過 HTTPS 連線至所設定的主機，然後檢查其 `/version` 端點。"
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16231,11 +15959,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com 是 Mattermost 的測試用推播代理伺服器。它沒有 SLA、傳輸量有限，且不適用於正式環境。您的授權包含 Mattermost Hosted Push Notification Service：請將 PushNotificationServer 設為 https://global.push.mattermost.com。"
+    "translation": "`push-test.mattermost.com` 是 Mattermost 的測試用推播代理伺服器。它沒有 SLA、傳輸量有限，且不適用於正式環境。您的授權包含 Mattermost Hosted Push Notification Service：請將 `PushNotificationServer` 設為 `https://global.push.mattermost.com`。"
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "RateLimitSettings.Enable 為 false，而註冊使用者有 {{.users}} 位。速率限制可保護伺服器免受大量要求，以及濫用或行為異常的用戶端影響；在有這麼多使用者，再加上 Webhook 與機器人整合的情況下，單一設定錯誤的用戶端就可能使 API 飽和。依 Mattermost 文件說明，其內建的速率限制器適用於較小型的部署（最多數百位使用者），因此在更大的規模下，通常較適合在負載平衡器或 API 閘道處理要求節流。"
+    "translation": "`RateLimitSettings.Enable` 為 `false`，而註冊使用者有 {{.users}} 位。速率限制可保護伺服器免受大量要求，以及濫用或行為異常的用戶端影響；在有這麼多使用者，再加上 Webhook 與機器人整合的情況下，單一設定錯誤的用戶端就可能使 API 飽和。依 Mattermost 文件說明，其內建的速率限制器適用於較小型的部署（最多數百位使用者），因此在更大的規模下，通常較適合在負載平衡器或 API 閘道處理要求節流。"
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16247,11 +15975,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize 為 {{.size}}，但註冊使用者有 {{.users}} 位。速率限制器最多只會追蹤此數量的用戶端；存放空間已滿時，會捨棄最久未出現的用戶端，而該用戶端的要求配額會重新計算，因此存放空間過小會削弱速率限制的效果。"
+    "translation": "`RateLimitSettings.MemoryStoreSize` 為 {{.size}}，但註冊使用者有 {{.users}} 位。速率限制器最多只會追蹤此數量的用戶端；存放空間已滿時，會捨棄最久未出現的用戶端，而該用戶端的要求配額會重新計算，因此存放空間過小會削弱速率限制的效果。"
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "請將 RateLimitSettings.MemoryStoreSize 提高至至少等於註冊使用者人數。"
+    "translation": "請將 `RateLimitSettings.MemoryStoreSize` 提高至至少等於註冊使用者人數。"
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16259,11 +15987,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds 為 {{.value}}。資料保留作業會在每批刪除之間暫停這段時間，讓資料庫有時間處理線上流量。若少於 100 毫秒，大量刪除可能會讓所有人的資料庫存取都變慢。"
+    "translation": "`TimeBetweenBatchesMilliseconds` 為 {{.value}}。資料保留作業會在每批刪除之間暫停這段時間，讓資料庫有時間處理線上流量。若少於 100 毫秒，大量刪除可能會讓所有人的資料庫存取都變慢。"
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "請在設定中將 DataRetentionSettings.TimeBetweenBatchesMilliseconds 提高至至少 100（預設值）。"
+    "translation": "請在設定中將 `DataRetentionSettings.TimeBetweenBatchesMilliseconds` 提高至至少 `100`（預設值）。"
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16275,7 +16003,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "若您的 IdP 支援斷言加密，請啟用 SamlSettings.Encrypt，並設定服務提供者的私密金鑰與公開憑證。"
+    "translation": "若您的 IdP 支援斷言加密，請啟用 `SamlSettings.Encrypt`，並設定服務提供者的私密金鑰與公開憑證。"
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16283,11 +16011,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "Mattermost 以電子郵件地址作為 SAML 帳號的識別鍵，原因是 IdAttribute 為空白，或其指定的是電子郵件屬性。當使用者的電子郵件在 IdP 上變更時，與其現有帳號的連結就會中斷。"
+    "translation": "Mattermost 以電子郵件地址作為 SAML 帳號的識別鍵，原因是 `IdAttribute` 為空白，或其指定的是電子郵件屬性。當使用者的電子郵件在 IdP 上變更時，與其現有帳號的連結就會中斷。"
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "請將 IdP 設定為傳送穩定的識別碼（例如 objectGUID 或不可變的 ID），然後將 SamlSettings.IdAttribute 設為該屬性的名稱。現有帳號會自動移轉至新的識別碼：每位使用者下次登入時，Mattermost 會透過電子郵件找到該帳號並儲存新的 ID。"
+    "translation": "請將 IdP 設定為傳送穩定的識別碼（例如 `objectGUID` 或不可變的 ID），然後將 `SamlSettings.IdAttribute` 設為該屬性的名稱。現有帳號會自動移轉至新的識別碼：每位使用者下次登入時，Mattermost 會透過電子郵件找到該帳號並儲存新的 ID。"
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16295,11 +16023,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute 為 {{.attribute}}。使用者名稱、uid 與使用者主體名稱經常在不同員工之間重複使用，發生這種情況時，第二個人會繼承第一個人的 Mattermost 帳號。"
+    "translation": "`IdAttribute` 為 `{{.attribute}}`。使用者名稱、uid 與使用者主體名稱經常在不同員工之間重複使用，發生這種情況時，第二個人會繼承第一個人的 Mattermost 帳號。"
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "建議使用永遠不會重新指派的識別碼，例如 objectGUID（AD）或不可變的 ID（Microsoft Entra ID），並檢查 IdP 關於識別碼重複使用的政策。"
+    "translation": "建議使用永遠不會重新指派的識別碼，例如 `objectGUID`（AD）或不可變的 ID（Microsoft Entra ID），並檢查 IdP 關於識別碼重複使用的政策。"
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16315,7 +16043,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "請查看錯誤詳細資料，然後在 SAML 設定中修正 IdP 憑證（IdpCertificateFile）或 IdP 網址（IdpURL）。若憑證已過期，請上傳 IdP 目前的簽署憑證。"
+    "translation": "請查看錯誤詳細資料，然後在 SAML 設定中修正 IdP 憑證（`IdpCertificateFile`）或 IdP 網址（`IdpURL`）。若憑證已過期，請上傳 IdP 目前的簽署憑證。"
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16327,7 +16055,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "請在方便時，與您的 IdP 協調後，將 SamlSettings.SignatureAlgorithm 設為 RSAwithSHA256。"
+    "translation": "請在方便時，與您的 IdP 協調後，將 `SamlSettings.SignatureAlgorithm` 設為 `RSAwithSHA256`。"
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16339,7 +16067,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "請將 SamlSettings.Verify 設為 true，並確認已設定 AssertionConsumerServiceURL。由於驗證需要正確設定 IdP 憑證，請與您的 IdP 協調後再啟用，並測試登入。"
+    "translation": "請將 `SamlSettings.Verify` 設為 `true`，並確認已設定 `AssertionConsumerServiceURL`。由於驗證需要正確設定 IdP 憑證，請與您的 IdP 協調後再啟用，並測試登入。"
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16347,7 +16075,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "此工作區有 {{.posts}} 則訊息，且搜尋是在資料庫上執行。訊息超過 2,500,000 則時建議使用 Elasticsearch，超過 5,000,000 則時則必須使用。"
+    "translation": "此工作區約有 {{.posts}} 則訊息，且搜尋是在資料庫上執行。訊息超過 2,500,000 則時建議使用 Elasticsearch，超過 5,000,000 則時則必須使用。"
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16359,11 +16087,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "此工作區有 {{.posts}} 則訊息，且搜尋是在資料庫上執行。在此規模下，可能會出現搜尋緩慢、逾時，以及資料庫 CPU 飆升的情況。"
+    "translation": "此工作區約有 {{.posts}} 則訊息，且搜尋是在資料庫上執行。在此規模下，可能會出現搜尋緩慢、逾時，以及資料庫 CPU 飆升的情況。"
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "請部署 Elasticsearch 或 OpenSearch，執行完整的初始索引，然後啟用 EnableIndexing、EnableSearching 與 EnableAutocomplete。"
+    "translation": "請部署 Elasticsearch 或 OpenSearch，執行完整的初始索引，然後啟用 `EnableIndexing`、`EnableSearching` 與 `EnableAutocomplete`。"
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16379,7 +16107,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "請在 config.json 中將 SqlSettings.DisableDatabaseSearch 設為 false（或設定 MM_SQLSETTINGS_DISABLEDATABASESEARCH=false）。"
+    "translation": "請在 `config.json` 中將 `SqlSettings.DisableDatabaseSearch` 設為 `false`（或設定 `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false`）。"
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16427,7 +16155,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "除非您的安全性政策禁止，否則請啟用 ServiceSettings.ExtendSessionLengthWithActivity。"
+    "translation": "除非您的安全性政策禁止，否則請啟用 `ServiceSettings.ExtendSessionLengthWithActivity`。"
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16439,7 +16167,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "在 {{.nodes}} 上，預設的 SMTP 位址 localhost:10025 沒有郵件伺服器回應，因此這些節點寄出的電子郵件（例如密碼重設與通知）將無法送達。其他節點可以在該位址連線至郵件伺服器。錯誤：{{.error}}"
+    "translation": "在 {{.nodes}} 上，預設的 SMTP 位址 `localhost:10025` 沒有郵件伺服器回應，因此這些節點寄出的電子郵件（例如密碼重設與通知）將無法送達。其他節點可以在該位址連線至郵件伺服器。錯誤：`{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16451,11 +16179,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "SMTP 伺服器連線測試失敗：{{.error}}"
+    "translation": "SMTP 伺服器連線測試失敗：`{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "SMTP 伺服器連線測試在 {{.nodes}} 上失敗，而其他節點可以連線。請檢查這些節點上的網路、防火牆、Proxy 與 DNS 設定。錯誤：{{.error}}"
+    "translation": "SMTP 伺服器連線測試在 {{.nodes}} 上失敗，而其他節點可以連線。請檢查這些節點上的網路、防火牆、Proxy 與 DNS 設定。錯誤：`{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16467,11 +16195,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "ServiceSettings.EnableTesting 為 true，因此測試模式會公開僅供開發使用的測試命令與端點。"
+    "translation": "`ServiceSettings.EnableTesting` 為 `true`，因此測試模式會公開僅供開發使用的測試命令與端點。"
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "請將 ServiceSettings.EnableTesting 設為 false，然後重新啟動伺服器。部分測試端點只會在重新啟動時移除。"
+    "translation": "請將 `ServiceSettings.EnableTesting` 設為 `false`，然後重新啟動伺服器。部分測試端點只會在重新啟動時移除。"
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16479,11 +16207,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "ServiceSettings.EnableInsecureOutgoingConnections 為 true，因此伺服器不會驗證對外 HTTPS 連線的 TLS 憑證，例如寄出的 Webhook、斜線命令、OAuth 權杖交換、連結預覽與擴充程式下載。網路路徑上的任何人都能讀取或竄改這些流量，包括 OAuth 權杖。"
+    "translation": "`ServiceSettings.EnableInsecureOutgoingConnections` 為 `true`，因此伺服器不會驗證對外 HTTPS 連線的 TLS 憑證，例如寄出的 Webhook、斜線命令、OAuth 權杖交換、連結預覽與擴充程式下載。網路路徑上的任何人都能讀取或竄改這些流量，包括 OAuth 權杖。"
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "請將內部 CA 憑證加入每台 Mattermost 伺服器的系統信任存放區，然後將 ServiceSettings.EnableInsecureOutgoingConnections 設為 false。"
+    "translation": "請將內部 CA 憑證加入每台 Mattermost 伺服器的系統信任存放區，然後將 `ServiceSettings.EnableInsecureOutgoingConnections` 設為 `false`。"
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16499,7 +16227,7 @@
   },
   {
     "id": "health.rule.version.unknown.line",
-    "translation": "此版本不在此建置的發行版本表中。若要評估來自較新伺服器的支援套件，請使用較新版本的 mmctl。"
+    "translation": "此版本不在此建置的發行版本表中。若要評估來自較新伺服器的支援套件，請使用較新版本的 `mmctl`。"
   },
   {
     "id": "health.rule.version.unknown.version",
@@ -16507,7 +16235,7 @@
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "目前執行 {{.version}}。最新版本為 {{.latest}}，比目前版本新兩個以上的發行版本。"
+    "translation": "目前執行 `{{.version}}`。最新版本為 `{{.latest}}`，比目前版本新兩個以上的發行版本。"
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16519,7 +16247,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "目前執行 {{.version}}。最新版本為 {{.latest}}。"
+    "translation": "目前執行 `{{.version}}`。最新版本為 `{{.latest}}`。"
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16531,23 +16259,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "目前執行 Mattermost {{.version}}。此版本系列的支援已於 {{.eol_date}} 結束。此版本系列不會再發布任何安全性修補程式。"
+    "translation": "目前執行 Mattermost `{{.version}}`。此版本系列的支援已於 {{.eol_date}} 結束。此版本系列不會再發布任何安全性修補程式。"
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "目前執行 Mattermost {{.version}}，這是已不再受支援的舊版本系列。此版本系列不會再發布任何安全性修補程式。"
+    "translation": "目前執行 Mattermost `{{.version}}`，這是已不再受支援的舊版本系列。此版本系列不會再發布任何安全性修補程式。"
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "目前執行 Mattermost {{.version}}，這是已不再受支援的舊版本系列。此版本系列不會再發布任何安全性修補程式。目前仍受支援的最新延長支援版本為 {{.target}}。"
+    "translation": "目前執行 Mattermost `{{.version}}`，這是已不再受支援的舊版本系列。此版本系列不會再發布任何安全性修補程式。目前仍受支援的最新延長支援版本為 `{{.target}}`。"
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "目前執行 Mattermost {{.version}}。此版本系列的支援已於 {{.eol_date}} 結束。此版本系列不會再發布任何安全性修補程式。請升級至最新發行版本。"
+    "translation": "目前執行 Mattermost `{{.version}}`。此版本系列的支援已於 {{.eol_date}} 結束。此版本系列不會再發布任何安全性修補程式。請升級至最新發行版本。"
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "目前執行 Mattermost {{.version}}。此版本系列的支援已於 {{.eol_date}} 結束。此版本系列不會再發布任何安全性修補程式。目前仍受支援的最新延長支援版本為 {{.target}}。"
+    "translation": "目前執行 Mattermost `{{.version}}`。此版本系列的支援已於 {{.eol_date}} 結束。此版本系列不會再發布任何安全性修補程式。目前仍受支援的最新延長支援版本為 `{{.target}}`。"
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16559,7 +16287,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "目前執行 {{.version}}，屬於延長支援版本 {{.esr}}。請在 {{.eol_date}} 之前規劃升級，以持續獲得安全性修補程式。"
+    "translation": "目前執行 `{{.version}}`，屬於延長支援版本 `{{.esr}}`。請在 {{.eol_date}} 之前規劃升級，以持續獲得安全性修補程式。"
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16656,5 +16384,251 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "檔案建立者無效。"
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "此選項已套用至頻道，因此無法刪除。"
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "無法傳送測試電子郵件：{{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "other": "機器人帳號 @{{.BotUsername}} 的個人存取 Token「{{.Description}}」將在 {{.Days}} 天內到期。請開啟 **整合 > 機器人帳號** 在其失效前重新產生。"
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "other": "您的個人存取 Token「{{.Description}}」將於 {{.Days}} 天內到期。請開啟**個人檔案 > 安全性**，在其失效前重新產生。"
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "游標必須同時以識別碼與建立時間，指定分頁要從哪個選項之後接續。"
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "欄位 {{.FieldId}} 已被刪除。"
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "other": "此欄位將包含 {{.Count}} 個選項，但每個欄位最多只能有 {{.Max}} 個。"
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "無法判斷哪些屬性欄位選項正在使用中。"
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "索引 {{.Index}} 的選項指定了選項「{{.OptionId}}」，但它已在清單中。"
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "索引 {{.Index}} 的選項指定了選項「{{.OptionId}}」，但選項「{{.ChildId}}」仍位於其下；請一併移除該選項，或先將其移走。"
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "索引 {{.Index}} 的選項帶有 ID「{{.OptionId}}」，但選項的 ID 是在建立時指派的。"
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "索引 {{.Index}} 的選項指定了選項「{{.OptionId}}」，而欄位 {{.FieldId}} 是從欄位 {{.SourceFieldId}} 繼承此選項；請改為在該欄位上變更。"
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "索引 {{.Index}} 的選項指定了選項「{{.OptionId}}」，而欄位 {{.FieldId}} 是從欄位 {{.SourceFieldId}} 繼承此選項；請改為在該欄位上刪除。"
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "索引 {{.Index}} 的選項名稱為「{{.Name}}」，但欄位 {{.FieldId}} 已有此名稱的選項。"
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "索引 {{.Index}} 的選項未指定任何選項。"
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "索引 {{.Index}} 的項目不是選項。"
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "索引 {{.Index}} 的選項指定了選項「{{.OptionId}}」，但欄位 {{.FieldId}} 沒有此選項。"
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "索引 {{.Index}} 的選項「{{.Name}}」被放在「{{.ParentName}}」之下，而欄位 {{.FieldId}} 是從欄位 {{.SourceFieldId}} 繼承該選項；選項只能放在其所屬欄位自己的選項之下。"
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "索引 {{.Index}} 的選項「{{.Name}}」被放在「{{.ParentName}}」之下，但欄位 {{.FieldId}} 沒有該名稱的選項。"
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "索引 {{.Index}} 的選項「{{.Name}}」被放在自己之下。"
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "索引 {{.Index}} 的選項帶有父值，但 {{.Type}} 欄位的選項不構成階層。"
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "索引 {{.Index}} 的選項將選項「{{.OptionId}}」重新命名為「{{.Name}}」，但欄位 {{.FieldId}} 已有此名稱的選項。"
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "選項清單遺漏了選項「{{.OptionId}}」，但選項「{{.ChildId}}」仍位於其下；請一併將該選項排除，或先將其移走。"
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "連結至欄位 {{.SourceFieldId}} 的欄位會從該欄位取得選項清單，因此建立時不能附帶自己的選項清單。"
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "欄位 {{.FieldId}} 使用其所連結範本的選項階層，不能擁有自己的選項；請改為在欄位 {{.SourceFieldId}} 上變更。"
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "連結至範本 {{.SourceFieldId}} 的欄位會從該範本取得選項清單，因此建立時不能附帶自己的選項清單。"
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "欄位 {{.FieldId}} 已有名為「{{.Name}}」的自有選項，而它也使用此欄位的選項，因此該名稱在那裡會同時指向兩個選項。"
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "此要求未指定任何選項。"
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "欄位 {{.FieldId}} 建立於選項可個別存取之前；其選項清單是欄位本身的一部分。"
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "欄位的選項只能透過從儲存區讀取的欄位進行變更。"
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "要求選項分頁時，分頁大小必須為正數。"
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "other": "此要求指定的分頁大小為 {{.Count}} 個選項，但每頁最多只能有 {{.Max}} 個。"
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "排名欄位的選項帶有順序，必須透過將其寫入欄位的選項清單來設定。"
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "other": "此要求指定了 {{.Count}} 個選項，但單次呼叫最多只能指定 {{.Max}} 個。"
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "類型為 {{.Type}} 的欄位沒有選項。"
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "頻道建立者無法設定此屬性，因此無法將其設為必填。"
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "無法更新：必填頻道屬性「{{.DependentName}}」連結至此屬性，在此遮罩設定下，頻道建立者將無法設定其值。請先將其設為選填。"
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "伺服器嘗試收集此檢查所需的診斷資訊，但失敗了。詳細資料中的錯誤會說明原因，例如缺少權限或路徑無法讀取。請檢查當時的伺服器日誌。若錯誤未指出此伺服器上的原因，請連同日誌一併回報。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "這些節點的設定與叢集中多數節點不同：{{.nodes}}。不同的設定（{{.count}} 項）：{{.settings}}。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "各節點執行的組建版本不同；待所有節點一致後，才會檢查設定差異。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "各節點分屬不同的設定，且沒有任何一種設定比其他設定更常見，因此無法判斷哪些節點不同。設定相同的節點已分組列出：{{.groups}}。不同的設定（{{.count}} 項）：{{.settings}}。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}` 的設定與共用最常見設定的 {{.majority}} 個節點不同。不同的設定（{{.count}} 項）：{{.settings}}。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "請比較所列節點上 `config.json` 中列出的設定與 `MM_*` 環境變數覆寫值，使其一致，然後在每個節點上重新載入設定。密碼等機密值不會進行比較，而節點刻意設為不同值的設定（例如 `JobSettings.RunJobs` 與 `ClusterSettings.AdvertiseAddress`）會被忽略。"
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "叢集節點正以不同的設定執行"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` 為 true，但 `ClusterSettings.ClusterName` 為空白，因此伺服器不會啟動高可用性，每個節點會各自獨立執行。"
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "請在每個應用程式節點上將 `ClusterSettings.ClusterName` 設為相同的值，然後重新啟動這些節點。"
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "已啟用高可用性，但 ClusterSettings.ClusterName 為空白"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` 為 true，但目前的授權不包含高可用性，因此伺服器不會啟動高可用性，每個節點會各自獨立執行。"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "請將 `ClusterSettings.Enable` 設為 `false`（例如使用 `mmctl config set ClusterSettings.Enable false`），並在單一應用程式節點上執行 Mattermost。在此授權下，系統控制台不會顯示「高可用性」頁面。若要改為執行高可用性，請升級至包含此功能的授權。"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "已啟用高可用性，但授權不包含此功能"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` 已開啟，但伺服器在搜尋叢集上找不到任何 CJK 分析擴充程式（`analysis-nori`、`analysis-kuromoji`、`analysis-smartcn`），因此建立訊息索引範本時未包含 CJK 分析器。韓文、日文與中文搜尋的效果與關閉此設定時相同。伺服器無法讀取擴充程式清單時，也會呈現相同的狀況。"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "由於伺服器無法讀取搜尋叢集版本，因此未收集擴充程式清單。"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "請在每個搜尋節點上至少安裝 `analysis-nori`、`analysis-kuromoji` 或 `analysis-smartcn` 其中之一，並重新啟動這些節點。若已安裝這些擴充程式，請確認 Mattermost 搜尋使用者可以列出擴充程式（`GET _cat/plugins`）。接著重新啟動每一台 Mattermost 伺服器，讓每台伺服器重新載入擴充程式清單，並以 CJK 分析器寫入訊息索引範本；然後重建訊息索引，讓現有索引取得 CJK 子欄位。或者，也可以關閉 `EnableCJKAnalyzers`。"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "已啟用 CJK 分析器，但沒有 CJK 分析擴充程式"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Mattermost 伺服器處理程序以 root 身分執行，其啟動的擴充程式也是如此。伺服器或任何擴充程式中的漏洞，都可能讓攻擊者完全控制主機。"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "請以擁有 Mattermost 目錄的專用非 root 使用者執行 Mattermost 服務，例如在 systemd 單元中設定 `User=mattermost`。若僅是為了繫結連接埠 `80` 或 `443` 才需要 root，請在 systemd 單元中加入 `AmbientCapabilities=CAP_NET_BIND_SERVICE`，或執行 `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`，或在 Mattermost 前方設置反向 Proxy，並將 Mattermost 繫結至較高的連接埠，例如 `8065`。官方 Docker 映像檔以使用者 ID 2000 執行，因此容器中以 root 執行即表示使用者設定已被覆寫。若使用 Rootless Docker 或使用者命名空間，容器中的 root 在主機上只是無特權的使用者，您可以將此健康檢查結果靜音。"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "伺服器以 root 身分執行"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "顯示名稱不得超過 {{.MaxLength}} 個字元。"
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "DefaultMessageEditor 設定必須為「markdown」或「rich_text」。"
   }
 ]

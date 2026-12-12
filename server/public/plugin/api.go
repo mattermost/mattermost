@@ -910,6 +910,31 @@ type API interface {
 	// Minimum server version: 11.7
 	HasPermissionToFileAction(sessionID, fileID, action string) bool
 
+	// HasPermissionToChannelAction evaluates the applicable attribute-based permission policy
+	// and its built-in enforcement rules for a session and channel.
+	//
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny; cached client-provided session attributes are included.
+	//
+	// Direct and group message channels are exempt for channel_read_access, channel_write_access,
+	// and channel_management_access (always allowed), whereas file and burn-on-read actions are
+	// still evaluated on direct and group channels. System admins (manage_system) are exempt for
+	// channel_management_access.
+	//
+	// Only standard message channels (open, private, direct, group) resolve; unknown or opaque
+	// backing channel IDs return false. Archived message channels (DeleteAt != 0) are still
+	// evaluated, so callers must check archive status and ordinary RBAC permissions
+	// (HasPermissionToChannel) separately. Fails closed on invalid, expired, idle-timed-out, or
+	// revoked sessions, deactivated users, unrecognized actions, evaluation errors, or RPC errors
+	// (including servers older than 12.3; plugins targeting older servers should check
+	// GetServerVersion).
+	//
+	// @tag Channel
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToChannelAction(sessionID, channelID, action string) bool
+
 	// GetFileLink gets the public link to a file by fileId.
 	//
 	// @tag File
@@ -1992,6 +2017,23 @@ type API interface {
 	// @tag AccessControl
 	// Minimum server version: 11.10
 	GetAccessControlVisualAST(actingUserID, resourceType, expression string) (*model.VisualExpression, *model.AppError)
+
+	// CreateScopedSession creates a short-lived scoped session described by req
+	// (expiring at req.ExpiresAt in unix milliseconds, at most 24 hours ahead;
+	// ExtendSessionExpiry can't move it past 24 hours after the session was
+	// created or set it to a non-positive value). Currently req.Scope.Permissions
+	// must be a non-empty subset of model.ScopeReadPermissions, and
+	// req.Scope.Resources.ChannelIDs must not name direct or group channels. The
+	// server sets CreatedByPluginID to the calling plugin. Read access is
+	// exactly the scope: the user's memberships neither add to it nor are
+	// required for it. Every write, websocket and plugin route is denied. The
+	// session is revoked when the plugin is disabled; revoke it sooner with
+	// RevokeSession.
+	// EXPERIMENTAL: This API is experimental and can be changed without advance notice.
+	//
+	// @tag User
+	// Minimum server version: 12.2
+	CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError)
 
 	// RegisterEntityType registers a type owned by the calling plugin. Its id
 	// is the plugin id, a colon, and the name. Registration is idempotent: the

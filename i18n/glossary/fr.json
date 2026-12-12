@@ -232,7 +232,7 @@
   },
   "mute": {
     "target": "mettre en sourdine",
-    "note": "Channel notifications context. Muted: 'en sourdine'; unmute: 'réactiver' or 'enlever la sourdine'."
+    "note": "Channel notifications context. Muted: 'en sourdine'; unmute: 'réactiver' or 'enlever la sourdine'. For a Site health finding the dashboard says 'Masquer' ('masquez ce constat'); muted = 'masqué'; unmute = 'Réafficher'. Not 'mettre en sourdine'."
   },
   "follow": {
     "target": "suivre"
@@ -524,5 +524,38 @@
   "parent rule": {
     "target": "règle de champ parent",
     "note": "Feminine; plural \"règles de champ parent\". No precedent; built from \"règle\" and \"champ\" (field) with the catalog’s \"parent\". Not \"règle parente\": that reads as a rule that is itself a parent, and mirrors \"politique parente\" (parent policy)."
+  },
+  "app node": {
+    "target": "nœud applicatif",
+    "note": "Masculine; plural \"nœuds applicatifs\". Every server fr.json string that names an app node already says \"nœud applicatif\", built on the catalog's \"nœud\" for a cluster node. Not \"nœud d'application\", which could read as the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "options du message",
+    "note": "Feminine plural; as a label \"Options du message\". No precedent; built like \"priorité du message\" (message priority) with the catalog's \"options\". Keep distinct from the \"Actions\" menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "paquet de support",
+    "note": "Masculine."
+  },
+  "revoke": {
+    "target": "révoquer"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

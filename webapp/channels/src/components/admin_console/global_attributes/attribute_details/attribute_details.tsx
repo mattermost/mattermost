@@ -79,10 +79,32 @@ import {
     syncUserAttributeFieldUpsert,
     updateAttributeField,
 } from '../utils';
+import {prefetchAttributeFieldValueCounts} from '../value_count_cache';
+import type {AttributeFieldValueCountTarget} from '../value_count_cache';
 
 import './attribute_details.scss';
 
 const LIST_ROUTE = GLOBAL_ATTRIBUTES_LIST_ROUTE;
+
+// Resource fields whose stored values a Remove Applies-to / Delete confirm
+// may wipe. Templates are excluded: the count API rejects them, and a
+// template delete does not itself delete values while links remain.
+function valueCountPrefetchTargetsForEdit(
+    objectType: string,
+    fieldId: string,
+    linkedByType: Partial<Record<ResourceObjectType, PropertyField>>,
+): AttributeFieldValueCountTarget[] {
+    if (objectType === GLOBAL_ATTRIBUTES_OBJECT_TYPE) {
+        return ALL_RESOURCE_TYPES.flatMap((type) => {
+            const linked = linkedByType[type];
+            return linked ? [{objectType: type, fieldId: linked.id}] : [];
+        });
+    }
+    if (objectType === 'user' || objectType === 'channel' || objectType === 'post') {
+        return [{objectType, fieldId}];
+    }
+    return [];
+}
 
 // Whether any option in `options` has a name equal to another option's name.
 // Used defensively by canSave -- both options editors already block this
@@ -580,6 +602,12 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         isMountedRef.current = false;
     }, []);
 
+    // Background-warm value counts for Remove Applies-to / Delete. See
+    // value_count_cache.ts. Empty until edit load finishes; never set for
+    // create or ?from= drafts (nothing persisted to count yet).
+    const [valueCountPrefetchTargets, setValueCountPrefetchTargets] = useState<AttributeFieldValueCountTarget[]>([]);
+    useEffect(() => prefetchAttributeFieldValueCounts(valueCountPrefetchTargets), [valueCountPrefetchTargets]);
+
     // The Source column's plugin-name resolution degrades to a raw plugin ID for
     // server-only plugins (no webapp bundle registered) until pluginStatuses has
     // been fetched -- mirrors global_attributes_table.tsx's own fetch-once
@@ -599,6 +627,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
     useEffect(() => {
         if (!fieldId) {
+            setValueCountPrefetchTargets([]);
             return undefined;
         }
 
@@ -658,6 +687,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 const loadedLinks = externalSourceLinksFromField(field);
                 originalExternalLinksRef.current = loadedLinks;
                 setExternalLinks(loadedLinks);
+
+                // Prefetch counts for linked resource fields (or this field when
+                // it is itself a user/channel/post row) — never the template.
+                setValueCountPrefetchTargets(valueCountPrefetchTargetsForEdit(field.object_type, field.id, linkedByType));
 
                 // A non-template field has no linked children: Applies-to is its
                 // own object type, so there is no other resource to add or remove.
@@ -1359,7 +1392,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             // field -- unbounded and irreversible -- so confirm before doing
             // anything else. Declining aborts the whole save; nothing has been
             // deleted or patched yet at this point.
-            if (toDelete.length > 0 && !(await confirmRemoveAppliesTo(toDelete))) {
+            const toDeleteTargets = toDelete.flatMap((type) => {
+                const existing = persisted[type];
+                return existing ? [{resourceType: type, fieldId: existing.id}] : [];
+            });
+            if (toDeleteTargets.length > 0 && !(await confirmRemoveAppliesTo(toDeleteTargets))) {
                 setSaving(false);
                 return;
             }
@@ -1909,7 +1946,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                             />
                                         ) : (
                                             <span
-                                                className={classNames({'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
+                                                className={classNames('AttributeDetails__uniqueNameValue', {'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
                                                 aria-describedby={nameDescribedBy}
                                                 data-testid='attributeUniqueNameValue'
                                             >

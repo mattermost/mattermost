@@ -243,7 +243,7 @@
   },
   "mute": {
     "target": "isključi zvuk",
-    "note": "Existing: 'Isključi zvuk kanala'; unmute = 'Uključi zvuk'; muted = 'isključen zvuk' / 'utišan'. Not 'utišaj' as the button label."
+    "note": "Existing: 'Isključi zvuk kanala'; unmute = 'Uključi zvuk'; muted = 'isključen zvuk' / 'utišan'. For channels, not 'utišaj' as the button label. For a Site health finding the dashboard says 'Utišaj' ('utišaj ovaj nalaz'); muted = 'utišan'; unmute = 'Poništi utišavanje'."
   },
   "follow": {
     "target": "prati",
@@ -540,5 +540,39 @@
   "parent rule": {
     "target": "pravilo nadređenog polja",
     "note": "No precedent; built from 'pravilo', 'polje' (field) and the catalog's 'nadređen' for parent. Neuter; plural 'pravila nadređenog polja'; decline 'pravilo' only. Not 'nadređeno pravilo', which the server catalog already uses for a parent policy."
+  },
+  "app node": {
+    "target": "aplikacijski čvor",
+    "note": "Follows the server catalog's 'aplikacijski čvorovi' in the health dashboard strings and 'čvor' for a cluster node. Masculine; plural 'aplikacijski čvorovi', dative 'aplikacijskom čvoru'."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "Keep in English, like Team Edition and Enterprise Edition. The catalog already keeps 'Entry' in English in the product switcher."
+  },
+  "message options": {
+    "target": "opcije poruke",
+    "note": "Follows the catalog's 'Opcije' plus genitive for menus named '... options' ('Opcije poziva', 'Opcije proizvoda'). Not 'Radnje za poruku', which is Message actions, nor 'objava', which the post menu uses for a posted message."
+  },
+  "Support Packet": {
+    "target": "paket podrške"
+  },
+  "revoke": {
+    "target": "opozvati",
+    "note": "Button 'Opozovi'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

@@ -565,6 +565,11 @@
     "description": "API validation error when creating a channel; 'team_id' is a literal JSON field name and must not be translated."
   },
   {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Unable to set the scheme on the channel because the supplied scheme is not a channel scheme.",
+    "description": "API error when creating a channel with a scheme that is not a channel scheme."
+  },
+  {
     "id": "api.channel.create_default_channels.off_topic",
     "translation": "Off-Topic",
     "description": "Display name of the 'Off-Topic' channel automatically created in every new team."
@@ -2701,6 +2706,11 @@
     "description": "API error returned when a request body exceeds the server's maximum allowed size."
   },
   {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "This request is outside the scope of the session.",
+    "description": "API error returned when a scoped (read-only, plugin-issued) session calls an endpoint or reads data that its scope does not cover. Distinct from a missing-permission error so callers can tell the two apart."
+  },
+  {
     "id": "api.context.server_busy.app_error",
     "translation": "Server is busy, non-critical services are temporarily unavailable.",
     "description": "API error returned while the server is in high-load ('server busy') mode and rejecting non-critical requests."
@@ -3809,6 +3819,11 @@
     "description": "API error shown to a system admin when downloading a plugin from a URL or the Marketplace fails."
   },
   {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Plugin bundle is too large. Plugins installed from a URL are limited to 1 GB, or to Maximum File Size when that is set higher.",
+    "description": "API error shown to a system admin when a plugin bundle downloaded from a URL exceeds the plugin size limit, which is 1 GB or the System Console 'Maximum File Size' setting, whichever is larger."
+  },
+  {
     "id": "api.plugin.public_key.no_file.app_error",
     "translation": "Exactly one plugin public key file must be uploaded in the public_key field.",
     "description": "Error returned by the local-mode API when a plugin-signing public key upload is missing its file; 'public_key' is the literal form field name and must not be translated."
@@ -3835,8 +3850,8 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Uploaded plugin size exceeds limit. This limit can be changed in the System Console via File Storage > Maximum File Size",
-    "description": "API error shown to a system admin when an uploaded plugin bundle exceeds the maximum file size; 'File Storage > Maximum File Size' is a System Console navigation path."
+    "translation": "Uploaded plugin is too large. Plugin uploads are limited to 1 GB, or to Maximum File Size when that is set higher.",
+    "description": "API error shown to a system admin when an uploaded plugin bundle exceeds the plugin upload size limit, which is 1 GB or the System Console 'Maximum File Size' setting, whichever is larger."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -4083,16 +4098,6 @@
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Channel not found",
     "description": "API error in an admin reporting endpoint when the channel whose posts were requested does not exist."
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Thread moving is disabled",
-    "description": "API error when a user tries to move a message thread to another channel while the Move Thread feature is disabled."
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "You do not have permission to move this thread.",
-    "description": "API error when a user lacks permission to move a message thread to another channel."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -4446,6 +4451,11 @@
     "id": "api.property_field.patch.caller_cannot_edit.app_error",
     "translation": "You cannot change a property field's permissions in a way that would prevent you from editing it.",
     "description": "API error (403) when a user updates the permissions of a custom property field (e.g. a channel attribute) in a way that would leave them unable to edit or delete the field afterwards."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy and editable cannot be cleared with null. To unlock the field, send change_policy \"any\" or set mutability to \"mutable\" instead.",
+    "description": "API error (400) when a request to update a channel attribute field sends change_policy or editable as null. Clearing either would otherwise be ignored and leave the field's lock in place. 'change_policy', 'editable', 'any', 'mutability' and 'mutable' are literal API field/value names; keep them in English."
   },
   {
     "id": "api.property_field.patch.incomplete_restrictions.app_error",
@@ -9368,13 +9378,18 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "SSO user import data is missing required fields (username or email).",
-    "description": "Bulk import error when a single sign-on (SSO) user record in the import file lacks the data needed to create the account ahead of the main import."
+    "translation": "SSO user import data is missing required fields (username, email, auth_service or auth_data).",
+    "description": "Bulk import error when a single sign-on (SSO) user record in the import file lacks the data needed to create the account ahead of the main import. username, email, auth_service and auth_data are field names in the import file; keep them in English."
   },
   {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "The {{.Service}} auth provider is not configured on this server: {{.Detail}}",
-    "description": "Bulk import pre-check error when the export contains users of a sign-in method that is not set up on this server. {{.Service}} is the internal auth service ID (e.g. ldap, saml, gitlab, google, office365, openid); {{.Detail}} is an untranslated English explanation."
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "The export contains {{.Provider}} users, but {{.Provider}} sign-in is not enabled on this server.",
+    "description": "Bulk import pre-check error when the export contains users who sign in with a method that is turned off on this server. {{.Provider}} is the sign-in method's product name (AD/LDAP, SAML, GitLab, Google, Office 365 or OpenID Connect); keep it untranslated."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "The export contains AD/LDAP users, but the AD/LDAP ID Attribute is not set on this server, so they cannot be matched to their directory accounts.",
+    "description": "Bulk import pre-check error when the export contains AD/LDAP users and AD/LDAP is enabled, but its ID Attribute setting is empty. 'ID Attribute' is a setting name in System Console > Authentication > AD/LDAP; match its translated label."
   },
   {
     "id": "app.import.preflight.team_member_limit_exceeded.error",
@@ -9887,6 +9902,11 @@
     "description": "Bulk-import validation error when a user entry's profile image path is invalid; {{.Path}} is the offending path."
   },
   {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Invalid {{.Field}} for User: the value must be a theme object in JSON.",
+    "description": "Bulk-import validation error when a user's theme preference is not a valid JSON theme object; {{.Field}} is the untranslated import field name, such as light_theme."
+  },
+  {
     "id": "app.import.validate_user_import_data.last_name_length.error",
     "translation": "User Last Name is too long.",
     "description": "Bulk-import validation error when a user entry's last name exceeds the length limit."
@@ -9955,6 +9975,11 @@
     "id": "app.import.validate_user_import_data.roles_invalid.error",
     "translation": "User roles are not valid.",
     "description": "Bulk-import validation error when a user entry lists invalid system roles."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Invalid sync_theme_with_os setting for User: the value must be \"true\" or \"false\".",
+    "description": "Bulk-import validation error when a user's sync_theme_with_os preference is neither true nor false; the field name and values should stay untranslated."
   },
   {
     "id": "app.import.validate_user_import_data.system_guest_missing_channel_guest_roles.error",
@@ -11108,36 +11133,6 @@
     "description": "Internal error when serializing a post to JSON fails; developer/log-facing."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "This thread was moved from another channel",
-    "description": "System message shown in the destination channel atop a thread that was moved there using the move-thread feature."
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "A thread with {{.NumMessages}} messages has been moved: {{.Link}}\n",
-    "description": "System message posted in the original channel after a thread is moved; {{.NumMessages}} is the message count and {{.Link}} a permalink to the new location; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "A message has been moved: {{.Link}}\n",
-    "description": "System message posted in the original channel after a single message is moved; {{.Link}} is a permalink to its new location; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "A thread with {{.NumMessages}} messages has been moved to a Direct/Group Message\n",
-    "description": "System message posted in the original channel after a thread is moved into a Direct/Group Message; {{.NumMessages}} is the message count; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "A message has been moved to a Direct/Group Message\n",
-    "description": "System message posted in the original channel after a single message is moved into a Direct/Group Message; ends with a newline."
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Unable to remove thread",
-    "description": "Error shown when the move-thread operation fails while removing the thread from its original channel."
-  },
-  {
     "id": "app.post.overwrite.app_error",
     "translation": "Unable to overwrite the Post.",
     "description": "API error shown when overwriting an existing post ('Post' = chat message) in the database fails."
@@ -11323,9 +11318,19 @@
     "description": "API error when editing a property field whose values are controlled by an external sync source (e.g. LDAP) and thus read-only."
   },
   {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "The rule can't be checked against the values already stored.",
+    "description": "API error (409) when a parent bounds rule is added to a property field, or the ranks of its options change, but the values already stored can't be compared with the rule, such as the parent holding an option that no longer exists; the change is refused instead of skipping the check."
+  },
+  {
     "id": "app.property_field.bounds_disabled.app_error",
     "translation": "Bounds and a locking mutability can't be added to a field unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on.",
     "description": "API error (400) when a property field is given a new bounds rule or made write_once unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Bounds and a locking mutability can only be added to a field with an Enterprise Advanced license.",
+    "description": "API error (501) when a property field is given a new bounds rule or made write_once on a server without an Enterprise Advanced license."
   },
   {
     "id": "app.property_field.bounds_parent_field.app_error",
@@ -11341,6 +11346,21 @@
     "id": "app.property_field.bounds_requires_v3_group.app_error",
     "translation": "Only fields in a version 3 property group can have bounds or a mutability other than mutable.",
     "description": "API error when a property field in a property group older than version 3 is saved with bounds or a write_once or set_on_create mutability; only version 3 groups enforce them."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first.",
+    "description": "API error (409) when a parent bounds rule is added to a property field while stored values of that field already break it; Examples lists up to five target IDs."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy disagrees with the mutability or bounds in the same request. Send only mutability and bounds.",
+    "description": "API error (400) when a channel field is saved with a change_policy and a changed mutability or bounds rule that the policy does not translate to."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "This field's rules can't be expressed with change_policy. Set mutability and bounds instead.",
+    "description": "API error (400) when change_policy is written on a channel field whose mutability or bounds the old format can't describe."
   },
   {
     "id": "app.property_field.count_for_group.app_error",
@@ -11503,6 +11523,11 @@
     "description": "Permission error when a non-admin tries to flag a custom property field as admin-managed."
   },
   {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field.",
+    "description": "API error (409) when a property field is changed to write_once or set_on_create while stored values of that field name an option that has been deleted; Examples lists up to five target IDs."
+  },
+  {
     "id": "app.property_field.not_found.app_error",
     "translation": "The specified property field does not exist.",
     "description": "API error when a requested custom property field (attribute definition) does not exist."
@@ -11513,13 +11538,18 @@
     "description": "API error (400) when an admin links a custom attribute to an OpenID Connect claim, or changes the claim, while the OpenIdAttributeSync feature flag is off. 'OpenID Connect' is a product name and should stay as-is."
   },
   {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first.",
+    "description": "API error (409) when the rank of an option of a rank field is changed and the new order would put stored values of fields linked to it outside their parent bounds rules; Examples lists up to five target IDs."
+  },
+  {
     "id": "app.property_field.options.create.app_error",
     "translation": "Unable to add the property field options.",
     "description": "Server error when adding new selectable options to a custom property field fails in the database."
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "A cursor names the option a page continues after by both its identifier and its creation time.",
+    "translation": "A page cursor must give both the option's ID and its creation time.",
     "description": "API error when a request to list a property field's options gives only one of the two parts of a page cursor: an option's ID and its creation time."
   },
   {
@@ -11652,7 +11682,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "Field {{.FieldId}} already has a local option named \"{{.Name}}\", and it serves this field's options as well, so the name would refer to two options there.",
+    "translation": "Field {{.FieldId}} already has a local option named \"{{.Name}}\", and that field also uses this field's options, so the name would refer to two options there.",
     "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Name}} is an option name as the admin wrote it. {{.FieldId}} is the internal ID of a field that links to this one and has an option of its own with the same name."
   },
   {
@@ -11672,7 +11702,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "A page of options has to be asked for with a positive page size.",
+    "translation": "The page size must be greater than zero.",
     "description": "API error when a request to list a property field's options asks for a page size of zero or less."
   },
   {
@@ -11897,24 +11927,24 @@
     "description": "API error (409) when a bounds rule on a property value can't be checked because the data it depends on is missing or broken, such as a stored option that no longer exists; the write is refused instead of skipping the rule."
   },
   {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first.",
+    "description": "API error (409) when the server's property value is changed while values beneath it (channels, users, and posts that fall back to the server value) would then break a parent bounds rule; Examples lists up to five IDs of those channels, users or posts."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Posts in this channel would be out of bounds after this change. Change those values first.",
+    "description": "API error (409) when a channel's property value is changed while some of its posts' values would then break a parent bounds rule. It names no count and no post IDs, since the writer may not be allowed to see the posts' values."
+  },
+  {
     "id": "app.property_value.bounds_violated.app_error",
     "translation": "This value isn't allowed for this field.",
     "description": "API error (403) when a property value write breaks one of the field's bounds rules, such as lowering a raise-only value; the message never says what the limit is."
   },
   {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "This attribute can only be lowered, never raised.",
-    "description": "API error (403) when a user tries to set a ranked attribute (e.g. a classification level) to a higher value, but the field only allows lowering it."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "This attribute cannot be changed after it is set.",
-    "description": "API error (403) when a user tries to change an attribute value whose field locks it once it has been set."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "This attribute can only be raised, never lowered.",
-    "description": "API error (403) when a user tries to set a ranked attribute (e.g. a classification level) to a lower value, but the field only allows raising it."
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Unable to count stored values for this attribute.",
+    "description": "API error (500) when counting how many non-empty values are stored for a property field fails. Shown to an admin before they confirm deleting an attribute or removing an Applies-to resource."
   },
   {
     "id": "app.property_value.create.app_error",
@@ -12342,6 +12372,11 @@
     "description": "API error when broadcasting a role update fails because the permissions scheme's scope (team or channel) is unrecognized; 'scheme' is the permissions-scheme feature term."
   },
   {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Allowed Themes must include at least one of denim, sapphire, quartz, indigo, or onyx. Leave it blank to allow all themes.",
+    "description": "Error shown to an administrator saving an Allowed Themes list with no recognized theme. The lowercase theme keys are configuration values and must not be translated."
+  },
+  {
     "id": "app.save_config.app_error",
     "translation": "An error occurred saving the configuration.",
     "description": "API error shown (e.g. in the System Console) when saving the server configuration fails."
@@ -12583,6 +12618,36 @@
     "description": "Internal error when counting user sessions fails; used by System Console analytics and session expiry notifications."
   },
   {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Scoped sessions can only be created with CreateScopedSession.",
+    "description": "Error returned when a plugin or internal caller tries to create a regular session that carries a scope property."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Scoped session channels must exist and cannot be direct or group messages.",
+    "description": "Error returned when a plugin requests a scoped session listing a channel that does not exist or is a direct or group message."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Scoped sessions must expire in the future and within 24 hours of being created.",
+    "description": "Error returned when a plugin requests or extends a scoped session with an expiry in the past or more than 24 hours after the session was created."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "A scope is required to create a scoped session.",
+    "description": "Error returned when a plugin calls CreateScopedSession without a scope."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Scoped session teams must exist.",
+    "description": "Error returned when a plugin requests a scoped session granting the public channels of a team that does not exist."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Scoped sessions can only be created for active local users.",
+    "description": "Error returned when a plugin requests a scoped session for a deactivated or remote (shared channel) user."
+  },
+  {
     "id": "app.session.extend_session_expiry.app_error",
     "translation": "Unable to extend session length",
     "description": "Internal error from the plugin API when extending a login session's expiry time fails."
@@ -12626,6 +12691,11 @@
     "id": "app.session.revoke_other_sessions.empty_voip_device_id.app_error",
     "translation": "VoIP device id cannot be empty.",
     "description": "API validation error when a mobile request omits the VoIP device ID; 'VoIP' is the iOS voice-call push token type."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Unable to revoke {{.Count}} scoped sessions.",
+    "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Count is how many failed."
   },
   {
     "id": "app.session.save.app_error",
@@ -14713,6 +14783,11 @@
     "description": "SAML login error shown to end users when the Identity Provider's response body is empty."
   },
   {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "We received a response from the Identity Provider that was not issued for this Mattermost instance. Please contact your System Administrator.",
+    "description": "SAML login error shown to end users on the login error page when the audience in the Identity Provider response does not match this Mattermost server's Service Provider Identifier, Site URL, or Service Provider Login URL."
+  },
+  {
     "id": "ent.saml.do_login.invalid_signature.app_error",
     "translation": "We received an invalid signature in the response from the Identity Provider. Please contact your System Administrator.",
     "description": "SAML login error shown to end users when the cryptographic signature on the Identity Provider response fails verification."
@@ -15282,7 +15357,7 @@
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
     "translation": "Each node keeps a pool of up to `MaxOpenConns` connections to the primary. With {{.nodes}} nodes and `MaxOpenConns={{.max_open}}`, a database failover can produce up to {{.burst}} simultaneous connection attempts to the newly promoted primary, and the `DataSource` host does not look like a connection pooler. If that exceeds the database's `max_connections`, it rejects connections ('sorry, too many clients already') and recovery takes longer.",
-    "description": "Health dashboard finding detail for the risk of a reconnection burst after a database failover in a cluster; {{.nodes}}, {{.max_open}}, {{.data_sources}} and {{.burst}} are numbers. 'MaxOpenConns', 'DataSource' and 'max_connections' are setting names and 'sorry, too many clients already' is a literal PostgreSQL error; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard finding detail for the risk of a reconnection burst after a database failover in a cluster; {{.nodes}}, {{.max_open}} and {{.burst}} are numbers. 'MaxOpenConns', 'DataSource' and 'max_connections' are setting names and 'sorry, too many clients already' is a literal PostgreSQL error; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
@@ -15316,13 +15391,28 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "If app-side request queueing is observed, raise `SqlSettings.MaxOpenConns` based on monitored need (the 100/50 defaults are the baseline). The real database ceiling is `MaxOpenConns` x nodes x data sources, so confirm the database's `max_connections` covers that total before raising it.",
+    "translation": "If app-side request queueing is observed, raise `SqlSettings.MaxOpenConns` based on monitored need (the 100/50 defaults are the baseline). The real database ceiling is `MaxOpenConns` × nodes × data sources, so confirm the database's `max_connections` covers that total before raising it.",
     "description": "Health dashboard fix-it step when the database connection limit is low for the number of users. 'SqlSettings.MaxOpenConns', 'MaxOpenConns' and 'max_connections' are setting names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
     "translation": "MaxOpenConns may be low for this user base",
     "description": "Health dashboard finding title when the database connection limit may be too low for the number of users. 'MaxOpenConns' is a setting name and should not be translated."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "This server runs on MySQL. Mattermost v11 and later run only on PostgreSQL, so this server can't be upgraded to v11 or later until its data is migrated to PostgreSQL.",
+    "description": "Health dashboard finding detail when a Support Packet shows the server runs on MySQL. 'MySQL' and 'PostgreSQL' are product names and should not be translated."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migrate the database to PostgreSQL before upgrading. The migration takes planned downtime, so schedule it soon: this server's version no longer receives security fixes.",
+    "description": "Health dashboard fix-it step when a Support Packet shows the server runs on MySQL. 'PostgreSQL' is a product name and should not be translated."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Database runs on MySQL, which Mattermost no longer supports",
+    "description": "Health dashboard finding title when a Support Packet shows the server runs on MySQL, which Mattermost v11 and later do not support. 'MySQL' is a product name and should not be translated."
   },
   {
     "id": "health.rule.db_no_read_replica.message",
@@ -15760,6 +15850,51 @@
     "description": "Health dashboard finding title when the server could not connect to its file storage (local directory or cloud bucket)."
   },
   {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM signs in through SAML, and AD/LDAP sync overrides SAML bind data with the LDAP ID attribute, which is `{{.attribute}}` rather than `msDS-aadObjectId`. Each sync then replaces a user's SAML ID with an LDAP value that differs from the Microsoft Entra ID object ID that Intune signs users in with, so Intune sign-in on mobile finds no matching account.",
+    "description": "Health dashboard finding detail when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. {{.attribute}} is the configured LDAP attribute name. 'Intune MAM', 'SAML', 'AD/LDAP', 'msDS-aadObjectId' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Set the AD/LDAP ID attribute to `msDS-aadObjectId`, the Microsoft Entra ID Domain Services attribute that stores the Entra ID object ID. Do not use `objectGUID`: it holds a different value and will not match. Alternatively, turn off Override SAML bind data with AD/LDAP information so sync keeps the SAML ID.",
+    "description": "Health dashboard fix-it step when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. 'AD/LDAP', 'msDS-aadObjectId', 'objectGUID', 'Microsoft Entra ID' and 'Microsoft Entra ID Domain Services' are config or product names and should not be translated. 'Override SAML bind data with AD/LDAP information' is the System Console label of a SAML setting and should match its translation. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP ID attribute does not match the Entra ID object ID that Intune MAM uses",
+    "description": "Health dashboard finding title when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. 'AD/LDAP', 'Entra ID' and 'Intune MAM' are product names and should not be translated."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` is `{{.attribute}}`, which does not look like the Microsoft Entra ID object identifier claim. Intune MAM signs users in by the object ID in their Microsoft token, so when SAML accounts are keyed by another value, Intune sign-in on mobile finds no matching account.",
+    "description": "Health dashboard finding detail when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. {{.attribute}} is the configured SAML attribute name. 'IdAttribute', 'Intune MAM', 'SAML' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Set `IdAttribute` to the SAML claim that carries the Microsoft Entra ID object ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Do not use `objectGUID`: it holds a different value and will not match. If the configured claim already carries the object ID under another name, ignore this finding. Changing `IdAttribute` locks out existing SAML users: their accounts stay keyed by the old ID, and sign-in does not fall back to email. Before you switch, update each user's auth data with `mmctl user edit authdata`, either to their object ID or to their email address in lowercase, which their next sign-in replaces with the object ID.",
+    "description": "Health dashboard fix-it step when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. The URL is a SAML claim name and must stay unchanged. 'mmctl user edit authdata' is a command and must stay unchanged. 'IdAttribute', 'SAML', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute may not match the Entra ID object ID that Intune MAM uses",
+    "description": "Health dashboard finding title when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. 'SAML', 'IdAttribute', 'Entra ID' and 'Intune MAM' are config or product names and should not be translated."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM is set to sign in through SAML, but `IdAttribute` is empty, so the server keeps Intune MAM off. The mobile app still offers Intune sign-in, and every attempt is refused.",
+    "description": "Health dashboard finding detail when Intune MAM uses SAML and the SAML ID attribute is empty, which turns Intune MAM off. 'IdAttribute', 'Intune MAM' and 'SAML' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Set `IdAttribute` to the SAML claim that carries the Microsoft Entra ID object ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Do not use `objectGUID`: it holds a different value and will not match.",
+    "description": "Health dashboard fix-it step when Intune MAM uses SAML and the SAML ID attribute is empty. The URL is a SAML claim name and must stay unchanged. 'IdAttribute', 'SAML', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM is off because SAML IdAttribute is empty",
+    "description": "Health dashboard finding title when Intune MAM uses SAML and the SAML ID attribute is empty, which turns Intune MAM off. 'Intune MAM', 'SAML' and 'IdAttribute' are config or product names and should not be translated."
+  },
+  {
     "id": "health.rule.job_failed.message",
     "translation": "The latest finished `{{.job_type}}` run (`{{.job_id}}`) ended in error: `{{.error}}`",
     "description": "Health dashboard finding detail when a background job's most recent finished run failed; {{.job_type}} is the job type identifier (such as ldap_sync) and {{.job_id}} is the job's ID, neither should be translated; {{.error}} is the error message the job recorded. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
@@ -15817,7 +15952,7 @@
   {
     "id": "health.rule.ldap_id_is_email.message",
     "translation": "`IdAttribute` is `{{.attribute}}`. Mattermost links each account to its directory entry by this attribute, so when a user's email changes (marriage, rebrand, department move) the link breaks and the user can no longer reach their existing account.",
-    "description": "Health dashboard finding detail when the AD/LDAP ID attribute is an email attribute. {{.attribute}} is the configured attribute name. 'IdAttribute', 'objectGUID', 'entryUUID' and the command 'mmctl ldap idmigrate' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard finding detail when the AD/LDAP ID attribute is an email attribute. {{.attribute}} is the configured attribute name. 'IdAttribute' is a config setting name and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
@@ -15872,7 +16007,7 @@
   {
     "id": "health.rule.ldap_probe_failed.remediation",
     "translation": "Check the error details, then confirm `LdapServer`, `LdapPort`, `ConnectionSecurity` and the bind credentials, and that the Mattermost servers can reach the LDAP server. Use Test Connection on the AD/LDAP page to check again.",
-    "description": "Health dashboard fix-it step when the AD/LDAP connection test run by the server failed. 'LdapServer', 'LdapPort', 'ConnectionSecurity' and the button label 'Test Connection' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard fix-it step when the AD/LDAP connection test run by the server failed. 'LdapServer', 'LdapPort' and 'ConnectionSecurity' are config setting names and should not be translated. 'Test Connection' is the button on the AD/LDAP settings page: use the same words as that button's label in this language. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -16017,7 +16152,7 @@
   {
     "id": "health.rule.log_file_off.message",
     "translation": "`LogSettings.EnableFile` is `false`, so the server writes no log file. Support Packets then contain no server logs, even if an external collector captures `stdout` or `journald`, and troubleshooting with Mattermost Support takes longer.",
-    "description": "Health dashboard finding detail when file logging is turned off; 'LogSettings.EnableFile' is a config setting path, 'stdout' and 'journald' are log destinations, and a 'sidecar' is a helper container; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard finding detail when file logging is turned off; 'LogSettings.EnableFile' is a config setting path, 'stdout' and 'journald' are log destinations; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.log_file_off.remediation",
@@ -16067,7 +16202,7 @@
   {
     "id": "health.rule.metrics_off.remediation",
     "translation": "Turn on Performance Monitoring in the System Console, and check that the Metrics plugin is enabled under Plugins > Plugin Management. The plugin keeps 15 days of metrics on the server, with no Prometheus needed. If you run Prometheus, point it at the metrics listener (port `8067` by default).",
-    "description": "Health dashboard fix-it step for disabled performance monitoring; 'Performance Monitoring' is the System Console setting name, 'Metrics plugin' is a Mattermost plugin and 'Prometheus' is a product name; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "description": "Health dashboard fix-it step for disabled performance monitoring; 'Performance Monitoring' is a System Console page: use the same words as that page's name in this language. 'Metrics plugin' is a Mattermost plugin and 'Prometheus' is a product name; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16301,7 +16436,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Run the Mattermost service as a dedicated non-root user that owns the Mattermost directory, for example with `User=mattermost` in the systemd unit. If root was only needed to bind port `80` or `443`, add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to the systemd unit or run `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, or put a reverse proxy in front of Mattermost and bind it to a high port such as `8065`. The official Docker image runs as user ID 2000, so root in a container means the user was overridden. With rootless Docker or user namespaces, root in the container is an unprivileged user on the host, and you can mute this finding.",
+    "translation": "Run the Mattermost service as a dedicated non-root user that owns the Mattermost directory, for example with `User=mattermost` in the systemd unit. If root was only needed to bind port `80` or `443`, add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to the systemd unit or run `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, or put a reverse proxy in front of Mattermost and keep Mattermost on a high port such as `8065`. The official Docker image runs as user ID 2000, so root in a container means the user was overridden. With rootless Docker or user namespaces, root in the container is an unprivileged user on the host, and you can mute this finding.",
     "description": "Health dashboard fix-it step for a server process that runs as root. 'User=mattermost' and 'AmbientCapabilities=CAP_NET_BIND_SERVICE' are systemd settings, the setcap command is a literal shell command and 'root' is the Unix superuser account name; do not translate them. 'Rootless Docker' and 'user namespaces' are container features where root inside the container has no privileges on the host. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
@@ -16481,8 +16616,8 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Prefer an identifier that is never reassigned, such as `objectGUID` (AD) or an immutable ID (Microsoft Entra ID), and review the IdP policy on identifier reuse.",
-    "description": "Health dashboard fix-it step when the SAML ID attribute is a username, uid or user principal name that the identity provider can reassign. 'IdAttribute', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "translation": "Prefer an identifier that is never reassigned, such as `objectGUID` (AD) or an immutable ID (Microsoft Entra ID), and review the IdP policy on identifier reuse. Changing `IdAttribute` locks out existing SAML users: their accounts stay keyed by the old ID, and sign-in does not fall back to email. Before you switch, update each user's auth data with `mmctl user edit authdata`, either to their new ID or to their email address in lowercase, which their next sign-in replaces with the new ID.",
+    "description": "Health dashboard fix-it step when the SAML ID attribute is a username, uid or user principal name that the identity provider can reassign. 'mmctl user edit authdata' is a command and must stay unchanged. 'IdAttribute', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -17066,8 +17201,8 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest or System Admin role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role."
+    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -17456,7 +17591,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
-    "translation": "Invalid channel id.",
+    "translation": "Invalid channel ID.",
     "description": "API validation error when saving a channel bookmark whose channel ID is malformed."
   },
   {
@@ -17471,17 +17606,20 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Display name must be {{.MaxLength}} characters or fewer.",
-    "description": "API validation error when saving a channel bookmark whose display name is too long; the display name is the bookmark label shown in the channel's bookmarks bar. {{.MaxLength}} is the maximum number of characters allowed."
+    "translation": {
+      "one": "Display name must be {{.MaxLength}} character or fewer.",
+      "other": "Display name must be {{.MaxLength}} characters or fewer."
+    },
+    "description": "API validation error when saving a channel bookmark whose display name is too long; the display name is the bookmark label shown in the channel's bookmarks bar. {{.MaxLength}} is the maximum number of characters allowed; the plural branches follow it."
   },
   {
     "id": "model.channel_bookmark.is_valid.file_id.missing_or_invalid.app_error",
-    "translation": "File id is missing or invalid.",
+    "translation": "File ID is missing or invalid.",
     "description": "API validation error when saving a file-type channel bookmark whose attached file ID is missing or malformed."
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Invalid Id.",
+    "translation": "Invalid ID.",
     "description": "API validation error when saving a channel bookmark whose ID field is malformed."
   },
   {
@@ -17501,22 +17639,22 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.original_id.app_error",
-    "translation": "Invalid original id.",
-    "description": "API validation error when saving a channel bookmark whose 'original id' (the ID of the bookmark it was copied from) is malformed."
+    "translation": "Invalid original ID.",
+    "description": "API validation error when saving a channel bookmark whose 'original ID' (the ID of the bookmark it was copied from) is malformed."
   },
   {
     "id": "model.channel_bookmark.is_valid.owner_id.app_error",
-    "translation": "Invalid owner id.",
+    "translation": "Invalid owner ID.",
     "description": "API validation error when saving a channel bookmark whose owner (creating user) ID is malformed."
   },
   {
     "id": "model.channel_bookmark.is_valid.parent_id.app_error",
-    "translation": "Invalid parent id.",
+    "translation": "Invalid parent ID.",
     "description": "API validation error when saving a channel bookmark whose parent bookmark ID (for nested bookmarks) is malformed."
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Target id is not allowed for link or file bookmarks.",
+    "translation": "Target ID is not allowed for link or file bookmarks.",
     "description": "API validation error when saving a channel bookmark that has a target ID, which link and file bookmarks must not have."
   },
   {
@@ -18210,11 +18348,6 @@
     "description": "Configuration validation error shown to a system admin when the retired AppsEnabled feature flag is still switched on. \"AppsEnabled\" is a literal flag name and must stay in English."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "The MoveThreadsEnabled feature flag is no longer supported and must be disabled.",
-    "description": "Configuration validation error shown to a system admin when the retired MoveThreadsEnabled feature flag is still switched on. \"MoveThreadsEnabled\" is a literal flag name and must stay in English."
-  },
-  {
     "id": "model.config.is_valid.file_driver.app_error",
     "translation": "Invalid driver name for file settings. Must be 'local', 'amazons3', or 'azureblob'.",
     "description": "Config validation error shown to system admins; 'local', 'amazons3', and 'azureblob' are literal file storage driver option values and must not be translated."
@@ -18558,11 +18691,6 @@
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Invalid Offline Persistence Timer value. Must be between {{.Min}} and {{.Max}} hours.",
     "description": "Config validation error shown to system admins configuring mobile ephemeral mode; {{.Min}} and {{.Max}} are the allowed range bounds for the offline persistence timer, in hours."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Invalid domain for move thread settings",
-    "description": "Config validation error shown to system admins for the 'move thread' feature settings when an entry in the allowed domains list is not a valid domain."
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -19970,6 +20098,31 @@
     "description": "API error when a login session record's UserId field is malformed; 'UserId' is the field name and can stay untranslated."
   },
   {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Session scope channel IDs must be valid, at most {{.Max}}.",
+    "description": "Validation error when a plugin asks for a scoped session with an invalid channel ID or too many channels. {{.Max}} is the maximum number of channels."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Session scope must name the plugin that created it.",
+    "description": "Validation error when a scoped session has no creating plugin ID."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Session scope on-behalf-of user ID is invalid.",
+    "description": "Validation error when the user ID recorded for audit on a scoped session is not a valid ID."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Session scope permissions must be a non-empty list of read permissions.",
+    "description": "Validation error when a plugin asks for a scoped session whose permission list is empty or includes a permission other than the allowed read permissions."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Session scope team IDs must be valid, at most {{.Max}}.",
+    "description": "Validation error when a plugin asks for a scoped session with an invalid team ID or too many teams in public_channel_team_ids. {{.Max}} is the maximum number of teams."
+  },
+  {
     "id": "model.team.is_valid.characters.app_error",
     "translation": "Name must be 2 or more lowercase alphanumeric characters.",
     "description": "API error when a team's URL name violates format rules; 'Name' here is the team's URL slug, and the constraint text (lowercase alphanumeric) should be kept precise."
@@ -20433,6 +20586,11 @@
     "id": "plugin.api.update_post.mm_blocks_actions.app_error",
     "translation": "Invalid mm_blocks_actions in plugin post update.",
     "description": "Error returned to plugins when a post update contains invalid 'mm_blocks_actions' data (interactive blocks); developer-facing, keep the property name untranslated."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Unable to update the post because no post was provided.",
+    "description": "Error returned to plugins when UpdatePost or UpdatePostWithOptions is called without a post; developer-facing."
   },
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",

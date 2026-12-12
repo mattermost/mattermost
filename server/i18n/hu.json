@@ -1844,22 +1844,6 @@
     "translation": "A jelszó minimális hosszának olyan egész számnak kell lennie, amely nagyobb vagy egyenlő, mint {{.MinLength}} és kisebb vagy egyenlő, mint {{.MaxLength}}."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.SmtpUsername -t be kell állítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.SmtpPassword -öt be kell állítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.EmailAddress-t érvényes e-mail címre kell beállítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Üzenetexportálás GlobalRelaySettings.CustomerType értékét 'A9' vagy 'A10' lehet."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
     "translation": "Üzenet exportálási munka ExportFormat beállítása 'globalrelay', de a GlobalRelaySettings hiányzik."
   },
@@ -2074,10 +2058,6 @@
   {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
     "translation": "Érvénytelen bejegyzés formázási beállítás a felhasználó számára"
-  },
-  {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Érvénytelen markdown előnézet beállítás a felhasználó számára"
   },
   {
     "id": "app.import.validate_user_import_data.advanced_props_email_interval.error",
@@ -3858,10 +3838,6 @@
   {
     "id": "app.admin.test_site_url.failure",
     "translation": "Ez nem egy érvényes élő URL"
-  },
-  {
-    "id": "app.admin.test_email.failure",
-    "translation": "Kapcsolódás sikertelen: {{.Error}}"
   },
   {
     "id": "app.admin.saml.invalid_response_from_idp.app_error",
@@ -7268,7 +7244,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "Az SMTP szerver, port, vagy a felhasználói név módosult. Kérem adja meg újra az SMTP jelszót a kapcsolat teszteléséhez."
+    "translation": "Az SMTP szerver, a port, a felhasználónév vagy a tanúsítványellenőrzési beállítás módosult. Kérjük, adja meg újra az SMTP jelszót a kapcsolat teszteléséhez."
   },
   {
     "id": "api.admin.test_email.missing_server",
@@ -8147,14 +8123,6 @@
     "translation": "A felhasználó nem rendelkezik a csatornához való csatlakozáshoz szükséges attribútumokkal."
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "A tábla típusú csatornák nem érhetők el a /channels végpontokon keresztül. Használja helyette a /boards API-t."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "A táblákhoz tartozó könyvjelzőket a táblák funkció kezeli; nem hozhatók létre, nem módosíthatók és nem törölhetők a könyvjelző API-n keresztül."
-  },
-  {
     "id": "api.channel.bookmark.channel_bookmark.license.error",
     "translation": "Az Ön licence nem támogatja a csatorna-könyvjelzőket."
   },
@@ -8805,10 +8773,6 @@
   {
     "id": "api.post.create_post.can_not_post_in_restricted_dm.error",
     "translation": "Korlátozott közvetlen üzenet csatornába nem lehet bejegyzést küldeni."
-  },
-  {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "A kártya típusú bejegyzések nincsenek engedélyezve ezen a szerveren."
   },
   {
     "id": "api.post.create_post.silent_notification.app_error",
@@ -9559,50 +9523,6 @@
     "translation": "A profilképet a rendszergazda kezeli, és nem módosítható."
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Törölt csatornában nem hozható létre nézet."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "A nézet nem a megadott csatornához tartozik."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Törölt csatornában nem törölhető nézet."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "A nézet nem a megadott csatornához tartozik."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Törölt csatornából nem kérhető le nézet."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "A nézet nem a megadott csatornához tartozik."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Törölt csatornából nem kérhetők le egy nézet bejegyzései."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Törölt csatornához nem listázhatók nézetek."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "A nézet nem a megadott csatornához tartozik."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Törölt csatornában nem frissíthető nézet."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Törölt csatornában nem frissíthető a nézetek sorrendje."
-  },
-  {
     "id": "api.webhook.incoming.user_membership.app_error",
     "translation": "A webhook felhasználójának a cél csapat vagy csatorna tagjának kell lennie."
   },
@@ -9795,26 +9715,6 @@
     "translation": "Nem sikerült megszámolni a sürgős bejegyzéseket a megadott dátum óta."
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "Az integrált Boards funkció nincs engedélyezve."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Nem sikerült létrehozni a board csatornát."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Érvénytelen board csatorna adatok."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "Elérte a csapatonkénti csatornák maximális számát."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Board csatornák nem hozhatók létre a CreateChannel hívással. Használja helyette a /boards API-t."
-  },
-  {
     "id": "app.channel.create_channel.space_type.app_error",
     "translation": "Space csatornák nem hozhatók létre ezen a végponton keresztül."
   },
@@ -9921,10 +9821,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "A csatorna visszaállítását egy bővítmény elutasította: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Nem sikerült menteni a csatornatagot."
   },
   {
     "id": "app.channel.set_members.context_cancelled.app_error",
@@ -10837,10 +10733,6 @@
     "translation": "Ha megkapta ezt a tesztértesítést, akkor működik!"
   },
   {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "A(z) \"{{.Description}}\" személyes hozzáférési tokenje {{.Days}} napon belül lejár. Nyissa meg a **Profil > Biztonság** menüt, és generálja újra, mielőtt megszűnne működni."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.dm_final",
     "translation": "A(z) \"{{.Description}}\" személyes hozzáférési tokenje 24 órán belül lejár. Nyissa meg a **Profil > Biztonság** menüt, és generálja újra, mielőtt megszűnne működni."
   },
@@ -11163,10 +11055,6 @@
   {
     "id": "app.post.get_posts_for_reporting.license_error",
     "translation": "Az Ön licence nem támogatja a bejegyzésekről készülő jelentéseket."
-  },
-  {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Nem sikerült lekérni a bejegyzéseket a nézethez."
   },
   {
     "id": "app.post.move_thread.from_another_channel",
@@ -12075,78 +11963,6 @@
     "translation": "Nem sikerült újragenerálni a hozzáférési tokent."
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Nem sikerült megszámolni a csatorna nézeteit."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Nem sikerült létrehozni a nézetet."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Nem sikerült megszámolni a csatorna nézeteit."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "Ez a csatorna elérte a nézetek maximális számát."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "A nézet megadása kötelező."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Nem sikerült törölni a nézetet."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "A nézet megadása kötelező."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "A nézet nem található."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Nem sikerült lekérni a nézetet."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "A nézet nem található."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Nem sikerült lekérni a csatorna nézeteit."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Érvénytelen bemenet a csatorna nézeteinek lekérésekor."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Nem sikerült frissíteni a nézetet."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "A nézet megadása kötelező."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "A nézet nem található."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Nem sikerült frissíteni a nézetek rendezési sorrendjét."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Érvénytelen bemenet a nézetek rendezési sorrendjének frissítéséhez."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "A nézet nem található."
-  },
-  {
     "id": "app.webhooks.get_incoming_count.app_error",
     "translation": "Nem sikerült lekérni a webhookot a következőhöz: teamID={{.TeamID}}, userID={{.UserID}}, err={{.Error}}."
   },
@@ -12799,34 +12615,6 @@
     "translation": "Csak nyilvános és privát csatornák lehetnek csoporthoz kötöttek."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "A tábla megjelenítési neve nem lehet üres."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "A táblacsatornáknak egy csapathoz kell tartozniuk."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "A csatorna típusának BO (nyílt tábla) vagy BP (privát tábla) értékűnek kell lennie."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "A táblakönyvjelzők nem hivatkozhatnak fájlra."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "A táblakönyvjelzőknél nem adható meg kép URL."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "A táblakönyvjelző hivatkozási URL-jének a webhelyhez viszonyított, / jellel kezdődő útvonalnak kell lennie, nem tartalmazhat :// karaktersort, és nem lépheti túl a maximális hosszt."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "A táblakönyvjelzőkhöz érvényes célazonosító szükséges."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
     "translation": "Érvénytelen csatornaazonosító."
   },
@@ -12872,7 +12660,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Célazonosító csak olyan könyvjelzőtípusoknál engedélyezett, amelyek másik entitásra hivatkoznak."
+    "translation": "Hivatkozás- és fájlkönyvjelzőknél nem adható meg célazonosító."
   },
   {
     "id": "model.channel_bookmark.is_valid.type.app_error",
@@ -13779,70 +13567,6 @@
     "translation": "A megadott rendezési oszlop érvénytelen."
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "Érvénytelen csatornaazonosító a nézetnél."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Érvénytelen létrehozási idő a nézetnél."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "Érvénytelen létrehozó-azonosító a nézetnél."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "A nézet leírása túl hosszú."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "Érvénytelen nézetazonosító."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "A Kanban oszlop azonosítója érvénytelen vagy hiányzik."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "A Kanban oszlop neve nem lehet üres."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "A Kanban oszlopnak legalább egy opcióazonosítóval kell rendelkeznie."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "A Kanban nézetnek legalább egy oszloppal kell rendelkeznie."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "A Kanban nézet meghaladja az oszlopok maximális számát."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "A Kanban nézetnek érvényes tulajdonságmező-azonosítóra kell hivatkoznia."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "A Kanban nézet props szerkezete érvénytelen."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "A Kanban nézethez group_by konfigurációt tartalmazó props szükséges."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "A nézet címe kötelező, és 256 karakternél rövidebbnek kell lennie."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Érvénytelen nézettípus."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Érvénytelen frissítési idő a nézetnél."
-  },
-  {
     "id": "plugin.api.update_post.mm_blocks_actions.app_error",
     "translation": "Érvénytelen mm_blocks_actions a bővítmény bejegyzésfrissítésében."
   },
@@ -14143,10 +13867,6 @@
     "translation": "Érvénytelen mention_keys Notify Prop a felhasználónál: túllépi a korlátot ({{.MaxCount}} kulcs vagy {{.MaxLength}} bájt)."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "A(z) @{{.BotUsername}} botfiók „{{.Description}}” személyes hozzáférési tokenje legfeljebb {{.Days}} napon belül lejár. Nyissa meg az **Integrációk > Bot fiókok** oldalt, és generálja újra, mielőtt megszűnik működni."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "A(z) @{{.BotUsername}} botfiók „{{.Description}}” személyes hozzáférési tokenje 24 órán belül lejár. Nyissa meg az **Integrációk > Bot fiókok** oldalt, és generálja újra, mielőtt megszűnik működni."
   },
@@ -14204,7 +13924,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "A tulajdonságmező választható értéke elutasítva (index: {{.Index}}): {{.Reason}}."
+    "translation": "A(z) {{.Index}} indexű választható érték érvénytelen: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -14340,7 +14060,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "Az üzenetexportálási feladat GlobalRelaySettings.CustomSMTPPort értékének érvényes portszámnak kell lennie."
+    "translation": "Az üzenetexportálás GlobalRelaySettings.CustomSMTPPort értékének érvényes portszámnak kell lennie."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.sender_address.app_error",
@@ -14492,47 +14212,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Az adatgyűjtés időpontja ismeretlen."
+    "translation": "Az adatgyűjtés időpontja ismeretlen, ezért az eltelt idők és az időtartamok nem mérhetők. Támogatási csomag esetén hozzon létre egy újat. Futó szerveren ellenőrizze a szervernaplókban a hibákat."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "A konfigurációs szakasz nem érhető el."
+    "translation": "Ez a szerver nem jelentette a konfigurációját ehhez az ellenőrzéshez. Előfordulhat, hogy egy régebbi verzióból származó támogatási csomag nem tartalmazza. Futó szerveren ellenőrizze az adott időszak szervernaplóit."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "A szerverdiagnosztika nem érhető el."
+    "translation": "Ez a szerver nem jelentette az ellenőrzéshez szükséges diagnosztikai adatokat. Előfordulhat, hogy egy régebbi verzióból származó támogatási csomag nem tartalmazza ezeket. Futó szerveren ellenőrizze az adott időszak szervernaplóit."
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "A feladatelőzmények nem érhetők el."
+    "translation": "Ez a szerver nem jelentette a háttérfeladatok előzményeit ehhez az ellenőrzéshez. Előfordulhat, hogy egy régebbi verzióból származó támogatási csomag nem tartalmazza ezeket. Futó szerveren ellenőrizze az adott időszak szervernaplóit."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "A licenc adatai nem érhetők el."
+    "translation": "Ez a szerver nem jelentette a licencadatait ehhez az ellenőrzéshez. Előfordulhat, hogy egy régebbi verzióból származó támogatási csomag nem tartalmazza ezeket. Futó szerveren ellenőrizze az adott időszak szervernaplóit."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "A bővítménylista nem érhető el."
+    "translation": "Ez a szerver nem jelentette a bővítménylistáját ehhez az ellenőrzéshez. Előfordulhat, hogy egy régebbi verzióból származó támogatási csomag nem tartalmazza. Futó szerveren ellenőrizze az adott időszak szervernaplóit."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "Az ellenőrzés váratlanul meghiúsult, és nem tudott befejeződni."
+    "translation": "Az ellenőrzés váratlanul meghiúsult, és nem tudott befejeződni. Ez egy hiba: jelentse a Mattermostnak az adott időszak szervernaplóival együtt."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "A használati statisztikák nem érhetők el."
+    "translation": "Ez a szerver nem jelentette a használati statisztikáit ehhez az ellenőrzéshez. Előfordulhat, hogy egy régebbi verzióból származó támogatási csomag nem tartalmazza ezeket. Futó szerveren ellenőrizze az adott időszak szervernaplóit."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "A PushNotificationServer értéke: {{.url}}. Ez a http:// sémát használja, ezért a push értesítések titkosítatlanul kerülnek továbbításra."
+    "translation": "A `PushNotificationServer` értéke: `{{.url}}`. Ez a `http://` sémát használja, ezért a push értesítések titkosítatlanul kerülnek továbbításra."
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "A PushNotificationServer értéke ({{.url}}) érvénytelen sémát használ. A mobilfelhasználók nem fognak értesítéseket kapni."
+    "translation": "A `PushNotificationServer` értéke (`{{.url}}`) érvénytelen sémát használ. A mobilfelhasználók nem fognak értesítéseket kapni."
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "Lássa el a PushNotificationServer értékét https:// előtaggal, és ellenőrizze, hogy elérhető-e az alkalmazáscsomópontról."
+    "translation": "Lássa el a `PushNotificationServer` értékét `https://` előtaggal, és ellenőrizze, hogy elérhető-e az alkalmazáscsomópontról."
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14544,7 +14264,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "Állítsa a PushNotificationServer értékét a https://push.mattermost.com címre vagy egy saját üzemeltetésű push proxyra."
+    "translation": "Állítsa a `PushNotificationServer` értékét a `https://push.mattermost.com` címre vagy egy saját üzemeltetésű push proxyra."
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14552,11 +14272,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "A push-test.mattermost.com a Mattermost teszt push proxyja. Nem tartozik hozzá SLA, korlátozott az átviteli kapacitása, és nem éles használatra készült. A mobil push értesítések kézbesítése a kis léptékű tesztelésen túl megbízhatatlan lesz."
+    "translation": "A `push-test.mattermost.com` a Mattermost teszt push proxyja. Nem tartozik hozzá SLA, korlátozott az átviteli kapacitása, és nem éles használatra készült. A mobil push értesítések kézbesítése a kis léptékű tesztelésen túl megbízhatatlan lesz."
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "Irányítsa a PushNotificationServer beállítást egy éles push proxyra: egy saját üzemeltetésű Mattermost Push Proxyra, amely a mobilalkalmazások saját buildjeit szolgálja ki."
+    "translation": "Irányítsa a `PushNotificationServer` beállítást egy éles push proxyra: egy saját üzemeltetésű Mattermost Push Proxyra, amely a mobilalkalmazások saját buildjeit szolgálja ki."
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14564,11 +14284,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "A SiteURL szükséges a webhook URL-ekhez, az OAuth visszahívásokhoz, a mobil push értesítések tartalmához és az e-mailekben lévő hivatkozásokhoz. Amíg üres, az integrációk nem működnek."
+    "translation": "A `SiteURL` szükséges a webhook URL-ekhez, az OAuth visszahívásokhoz, a mobil push értesítések tartalmához és az e-mailekben lévő hivatkozásokhoz. Amíg üres, az integrációk nem működnek."
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "Állítsa a SiteURL értékét a szerver nyilvános HTTPS URL-jére."
+    "translation": "Állítsa a `SiteURL` értékét a szerver nyilvános HTTPS URL-jére."
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14576,11 +14296,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "A Rendszer URL értéke: {{.url}}. A munkamenet-sütik és a hitelesítési tokenek titkosítatlanul haladnak át a hálózaton."
+    "translation": "A Rendszer URL értéke: `{{.url}}`. A munkamenet-sütik és a hitelesítési tokenek titkosítatlanul haladnak át a hálózaton."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Szolgálja ki a Mattermostot HTTPS-en keresztül, és frissítse a Rendszer URL értékét a https:// kezdetű címre."
+    "translation": "Szolgálja ki a Mattermostot HTTPS-en keresztül, és frissítse a Rendszer URL értékét a `https://` kezdetű címre."
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14696,7 +14416,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "A bejegyzés-attribútumokhoz Enterprise licenc szükséges."
+    "translation": "A bejegyzés-attribútumokhoz Enterprise Advanced licenc szükséges."
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15286,7 +15006,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "Ha szervezetére auditkövetelmények vonatkoznak (pénzügyi szolgáltatások, egészségügy, védelmi ipar, szabályozott közszféra), engedélyezze az auditnaplózást a Rendszerkonzol > Megfelelőség > Auditnaplózás oldalon, vagy adjon meg célt az auditszintekhez az ExperimentalAuditSettings.AdvancedLoggingJSON beállításban, és állítsa be a naplórotációt. Egyébként ez figyelmen kívül hagyható."
+    "translation": "Ha szervezetére auditkövetelmények vonatkoznak (pénzügyi szolgáltatások, egészségügy, védelmi ipar, szabályozott közszféra), engedélyezze az auditnaplózást a Rendszerkonzol > Megfelelőség > Auditnaplózás oldalon, vagy adjon meg célt az auditszintekhez az `ExperimentalAuditSettings.AdvancedLoggingJSON` beállításban, és állítsa be a naplórotációt. Egyébként ez figyelmen kívül hagyható."
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15294,11 +15014,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "A ServiceSettings.ListenAddress a(z) {{.port}} portot használja, amely 1024 alatti. Linuxon a nem root felhasználóként futó Mattermost szerver ezt a portot csak a bináris fájlján beállított CAP_NET_BIND_SERVICE fájlképességgel (file capability) tudja lefoglalni. Egy csomagfrissítés lecseréli a bináris fájlt és törli ezt a képességet, így a következő frissítés után a szerver „bind: permission denied” hibával nem indulhat el. A konfigurációból nem látható, hogyan van megadva a képesség, ezért ez a figyelmeztetés akkor is megmarad, ha a systemd unitban adja meg."
+    "translation": "A `ServiceSettings.ListenAddress` a(z) `{{.port}}` portot használja, amely 1024 alatti. Linuxon a nem root felhasználóként futó Mattermost szerver ezt a portot csak a bináris fájlján beállított `CAP_NET_BIND_SERVICE` fájlképességgel (file capability) tudja lefoglalni. Egy csomagfrissítés lecseréli a bináris fájlt és törli ezt a képességet, így a következő frissítés után a szerver „bind: permission denied” hibával nem indulhat el. A konfigurációból nem látható, hogyan van megadva a képesség, ezért ez a figyelmeztetés akkor is megmarad, ha a systemd unitban adja meg."
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "Adja hozzá az AmbientCapabilities=CAP_NET_BIND_SERVICE sort a Mattermost systemd unitjához, hogy a képesség megmaradjon a frissítések után, vagy minden frissítés után futtassa újra a setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost parancsot. Másik lehetőségként helyezzen egy fordított proxyt a Mattermost elé, és a Mattermostot egy magas számú portra, például a 8065-ösre kösse."
+    "translation": "Adja hozzá az `AmbientCapabilities=CAP_NET_BIND_SERVICE` sort a Mattermost systemd unitjához, hogy a képesség megmaradjon a frissítések után, vagy minden frissítés után futtassa újra a `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` parancsot. Másik lehetőségként helyezzen egy fordított proxyt a Mattermost elé, és a Mattermostot egy magas számú portra, például a `8065` számú portra kösse."
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15306,11 +15026,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "A vezető csomópont a(z) {{.address}} címet hirdeti. A többi csomópont ezen a címen nem éri el, ezért a gossip protokoll egycsomópontos fürtöt alkot, és az osztott agy (split-brain) helyzetek rejtve maradnak."
+    "translation": "A vezető csomópont a(z) `{{.address}}` címet hirdeti. A többi csomópont ezen a címen nem éri el, ezért a gossip protokoll egycsomópontos fürtöt alkot, és az osztott agy (split-brain) helyzetek rejtve maradnak."
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "Állítsa a ClusterSettings.AdvertiseAddress értékét a csomópont elérhető IP-címére vagy DNS-nevére, vagy hagyja üresen, hogy a hálózati interfész címe legyen használva. Ez az ellenőrzés a vezető csomópont konfigurációját olvassa, ezért a beállítást minden csomóponton ellenőrizze."
+    "translation": "Állítsa a `ClusterSettings.AdvertiseAddress` értékét a csomópont elérhető IP-címére vagy DNS-nevére, vagy hagyja üresen, hogy a hálózati interfész címe legyen használva. Ez az ellenőrzés a vezető csomópont konfigurációját olvassa, ezért a beállítást minden csomóponton ellenőrizze."
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15322,7 +15042,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "Állítsa a ClusterSettings.ReadOnlyConfig értékét true-ra, és a konfigurációt minden csomóponton a konfigurációs fájlon vagy környezeti változókon keresztül kezelje, vagy helyezze át a konfigurációt az adatbázisba."
+    "translation": "Állítsa a `ClusterSettings.ReadOnlyConfig` beállítást `true` értékre, és a konfigurációt minden csomóponton a konfigurációs fájlon vagy környezeti változókon keresztül kezelje, vagy helyezze át a konfigurációt az adatbázisba."
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15330,7 +15050,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "A ClusterSettings.EnableGossipEncryption értéke false, ezért a fürtcsomópontok közötti forgalom nincs titkosítva."
+    "translation": "A `ClusterSettings.EnableGossipEncryption` értéke false, ezért a fürtcsomópontok közötti forgalom nincs titkosítva."
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15346,7 +15066,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "Fontolja meg a CacheSettings.CacheType redis értékre állítását a CacheSettings.RedisAddress beállításával együtt. A Redis használatához Cluster funkciót tartalmazó licenc szükséges."
+    "translation": "Fontolja meg a `CacheSettings.CacheType` `redis` értékre állítását a `CacheSettings.RedisAddress` beállításával együtt. A Redis használatához Cluster funkciót tartalmazó licenc szükséges."
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15358,7 +15078,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "Futtasson legalább két alkalmazáscsomópontot egy terheléselosztó mögött, közös adatbázissal és közös fájltárolóval, majd engedélyezze a ClusterSettings.Enable beállítást minden csomóponton ugyanazzal a ClusterName értékkel."
+    "translation": "Futtasson legalább két alkalmazáscsomópontot egy terheléselosztó mögött, közös adatbázissal és közös fájltárolóval, majd engedélyezze a `ClusterSettings.Enable` beállítást minden csomóponton ugyanazzal a `ClusterName` értékkel."
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15370,7 +15090,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "Futtasson legalább két alkalmazáscsomópontot egy terheléselosztó mögött, közös adatbázissal és közös fájltárolóval, majd engedélyezze a ClusterSettings.Enable beállítást minden csomóponton ugyanazzal a ClusterName értékkel."
+    "translation": "Futtasson legalább két alkalmazáscsomópontot egy terheléselosztó mögött, közös adatbázissal és közös fájltárolóval, majd engedélyezze a `ClusterSettings.Enable` beállítást minden csomóponton ugyanazzal a `ClusterName` értékkel."
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15382,7 +15102,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Ellenőrizze a gossip kapcsolatot (ClusterSettings.GossipPort), a tűzfalszabályokat, és hogy minden alkalmazáscsomópont ugyanazt a ClusterName értéket használja-e. Üres ClusterName esetén is egyedül marad a csomópont: ilyenkor a szerver naplózza, hogy a magas rendelkezésreállás le lett tiltva."
+    "translation": "Ellenőrizze a gossip kapcsolatot (`ClusterSettings.GossipPort`), a tűzfalszabályokat, és hogy minden alkalmazáscsomópont ugyanazt a `ClusterName` értéket használja-e."
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15398,7 +15118,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "Ez a csomópont a(z) {{.version}} verziót futtatja, míg a legtöbb csomópont a(z) {{.majority}} verziót."
+    "translation": "Ez a csomópont a(z) `{{.version}}` verziót futtatja, míg a legtöbb csomópont a(z) `{{.majority}}` verziót."
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15410,11 +15130,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "A ComplianceSettings.Directory üres, ezért a megfelelőségi jelentések a szerver munkakönyvtárában lévő compliance mappába kerülnek. A szerver frissítésekor vagy a konténere újraépítésekor ezek elvesznek."
+    "translation": "A `ComplianceSettings.Directory` üres, ezért a megfelelőségi jelentések a szerver munkakönyvtárában lévő compliance mappába kerülnek. A szerver frissítésekor vagy a konténere újraépítésekor ezek elvesznek."
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "A Rendszerkonzol > Megfelelőség > Megfelelőségi monitorozás oldalon állítsa a Megfelelőségi jelentés mappa (ComplianceSettings.Directory) értékét egy tartós, írható útvonalra."
+    "translation": "A Rendszerkonzol > Megfelelőség > Megfelelőségi monitorozás oldalon állítsa a Megfelelőségi jelentés mappa (`ComplianceSettings.Directory`) értékét egy tartós, írható útvonalra."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15422,11 +15142,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "Minden csomópont legfeljebb MaxOpenConns kapcsolatból álló készletet tart fenn az elsődleges adatbázis felé. {{.nodes}} csomópont és MaxOpenConns={{.max_open}} esetén egy adatbázis-feladatátvétel akár {{.burst}} egyidejű kapcsolódási kísérletet is okozhat az újonnan előléptetett elsődleges adatbázis felé, és a DataSource gazdagépe nem tűnik kapcsolatkészlet-kezelőnek (connection pooler). Ha ez meghaladja az adatbázis max_connections értékét, az adatbázis elutasítja a kapcsolatokat ('sorry, too many clients already'), és a helyreállás tovább tart."
+    "translation": "Minden csomópont legfeljebb `MaxOpenConns` kapcsolatból álló készletet tart fenn az elsődleges adatbázis felé. {{.nodes}} csomópont és `MaxOpenConns={{.max_open}}` esetén egy adatbázis-feladatátvétel akár {{.burst}} egyidejű kapcsolódási kísérletet is okozhat az újonnan előléptetett elsődleges adatbázis felé, és a `DataSource` gazdagépe nem tűnik kapcsolatkészlet-kezelőnek (connection pooler). Ha ez meghaladja az adatbázis `max_connections` értékét, az adatbázis elutasítja a kapcsolatokat ('sorry, too many clients already'), és a helyreállás tovább tart."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "Minden réteget méretezzen erre a hirtelen terhelésre. A legtartósabb megoldás a SqlSettings.MaxOpenConns csökkentése csomópontonként és/vagy PgBouncer (tranzakciós módban) elhelyezése az adatbázis elé az újrakapcsolódási csúcsok elnyelésére, ahelyett, hogy csak a max_connections értékét emelné: minden kapcsolat adatbázis-memóriát fogyaszt, így egy magas felső korlát memóriahiány kockázatával jár. Ha emeli a max_connections értékét, hagyjon tartalékot a csúcs felett a replikáció, a monitorozás és az adminisztrátori munkamenetek számára. A csomópontok indításának időbeli széthúzása feladatátvételkor szintén a korlát alatt tartja a csúcsot."
+    "translation": "Minden réteget méretezzen erre a hirtelen terhelésre. A legtartósabb megoldás a `SqlSettings.MaxOpenConns` csökkentése csomópontonként és/vagy PgBouncer (tranzakciós módban) elhelyezése az adatbázis elé az újrakapcsolódási csúcsok elnyelésére, ahelyett, hogy csak a `max_connections` értékét emelné: minden kapcsolat adatbázis-memóriát fogyaszt, így egy magas felső korlát memóriahiány kockázatával jár. Ha emeli a `max_connections` értékét, hagyjon tartalékot a csúcs felett a replikáció, a monitorozás és az adminisztrátori munkamenetek számára. A csomópontok indításának időbeli széthúzása feladatátvételkor szintén a korlát alatt tartja a csúcsot."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15434,11 +15154,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "A SqlSettings.MaxIdleConns ({{.max_idle}}) nagyobb a MaxOpenConns ({{.max_open}}) értékénél. A Go database/sql rétege csendben a MaxOpenConns értékére korlátozza a tétlen készletet, így a többlet tétlen kapacitásnak nincs hatása. Semmi sem hibás, de az érték félrevezető, és általában arra utal, hogy a készletet úgy hangolták, hogy nem tudták: a tétlen kapcsolatok száma soha nem haladhatja meg a nyitottakét."
+    "translation": "A `SqlSettings.MaxIdleConns` ({{.max_idle}}) nagyobb a `MaxOpenConns` ({{.max_open}}) értékénél. A Go `database/sql` rétege csendben a `MaxOpenConns` értékére korlátozza a tétlen készletet, így a többlet tétlen kapacitásnak nincs hatása. Semmi sem hibás, de az érték félrevezető, és általában arra utal, hogy a készletet úgy hangolták, hogy nem tudták: a tétlen kapcsolatok száma soha nem haladhatja meg a nyitottakét."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "Állítsa a MaxIdleConns értékét legfeljebb a MaxOpenConns értékére (gyakori irányelv a MaxOpenConns 25–50%-a)."
+    "translation": "Állítsa a `MaxIdleConns` értékét legfeljebb a `MaxOpenConns` értékére (gyakori irányelv a `MaxOpenConns` 25–50%-a)."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15446,11 +15166,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "{{.users}} felhasználó és MaxOpenConns={{.max_open}} esetén hirtelen terhelésnél kérések sorakozhatnak fel az alkalmazás oldalán. A jelenlegi alapértelmezés 100 (MaxIdleConns 50, 2:1 arány)."
+    "translation": "{{.users}} felhasználó és `MaxOpenConns={{.max_open}}` esetén hirtelen terhelésnél kérések sorakozhatnak fel az alkalmazás oldalán. A jelenlegi alapértelmezés 100 (`MaxIdleConns` 50, 2:1 arány)."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Ha az alkalmazás oldalán kérések sorban állását tapasztalja, emelje a SqlSettings.MaxOpenConns értékét a megfigyelt igény alapján (a 100/50 alapértelmezés a kiindulópont). Az adatbázis valós felső korlátja MaxOpenConns × csomópontok × adatforrások, ezért emelés előtt győződjön meg róla, hogy az adatbázis max_connections értéke lefedi ezt az összeget."
+    "translation": "Ha az alkalmazás oldalán kérések sorban állását tapasztalja, emelje a `SqlSettings.MaxOpenConns` értékét a megfigyelt igény alapján (a 100/50 alapértelmezés a kiindulópont). Az adatbázis valós felső korlátja `MaxOpenConns` × csomópontok × adatforrások, ezért emelés előtt győződjön meg róla, hogy az adatbázis `max_connections` értéke lefedi ezt az összeget."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15458,11 +15178,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "A SqlSettings.DataSourceReplicas üres. {{.users}} felhasználó mellett minden olvasás az elsődleges adatbázist terheli. Nagyobb telepítésekhez olvasási replikák használata javasolt."
+    "translation": "A `SqlSettings.DataSourceReplicas` üres. {{.users}} felhasználó mellett minden olvasás az elsődleges adatbázist terheli. Nagyobb telepítésekhez olvasási replikák használata javasolt."
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "Fontolja meg egy olvasási replika létrehozását, és adja hozzá a SqlSettings.DataSourceReplicas beállításhoz."
+    "translation": "Fontolja meg egy olvasási replika létrehozását, és adja hozzá a `SqlSettings.DataSourceReplicas` beállításhoz."
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15470,15 +15190,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "{{.posts}} bejegyzés és adatbázis-alapú keresés mellett a teljes szöveges vizsgálatokat az elsődleges adatbázis és a replikák végzik. Ekkora méretben ez CPU-terhelést és keresési időtúllépéseket okoz."
+    "translation": "Körülbelül {{.posts}} bejegyzés és adatbázis-alapú keresés mellett a teljes szöveges vizsgálatokat az elsődleges adatbázis és a replikák végzik. Ekkora méretben ez CPU-terhelést és keresési időtúllépéseket okoz."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "{{.posts}} bejegyzés és adatbázis-alapú keresés mellett a teljes szöveges vizsgálatokat az elsődleges adatbázis és a replikák végzik. Ekkora méretben ez CPU-terhelést és keresési időtúllépéseket okoz. Az Ön licence tartalmazza az Elasticsearch-öt, amely teljesen leveszi a keresést az adatbázisról."
+    "translation": "Körülbelül {{.posts}} bejegyzés és adatbázis-alapú keresés mellett a teljes szöveges vizsgálatokat az elsődleges adatbázis és a replikák végzik. Ekkora méretben ez CPU-terhelést és keresési időtúllépéseket okoz. Az Ön licence tartalmazza az Elasticsearch-öt, amely teljesen leveszi a keresést az adatbázisról."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "Állítsa be a SqlSettings.DataSourceSearchReplicas értékét."
+    "translation": "Állítsa be a `SqlSettings.DataSourceSearchReplicas` értékét."
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15486,11 +15206,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "A(z) {{.max_open}} elsődleges adatbázis-kapcsolatból {{.in_use}} van használatban ({{.percent}}%), ami eléri vagy meghaladja a MaxOpenConns 90%-át. Az új lekérdezések sorba állnak, és nő a HTTP-késleltetés."
+    "translation": "A(z) {{.max_open}} elsődleges adatbázis-kapcsolatból {{.in_use}} van használatban ({{.percent}}%), ami eléri vagy meghaladja a `MaxOpenConns` 90%-át. Az új lekérdezések sorba állnak, és nő a HTTP-késleltetés."
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "Emelje a SqlSettings.MaxOpenConns és az adatbázis max_connections értékét. Vizsgálja meg a hosszan futó lekérdezéseket is."
+    "translation": "Emelje a `SqlSettings.MaxOpenConns` és az adatbázis `max_connections` értékét. Vizsgálja meg a hosszan futó lekérdezéseket is."
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15498,7 +15218,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "A PostgreSQL {{.version}} régebbi a legalacsonyabb támogatott verziónál ({{.minimum}}). A Mattermost elindul rajta, de a nem támogatott verziók váratlan működéshez vezethetnek. Frissítsen PostgreSQL {{.minimum}} vagy újabb verzióra."
+    "translation": "A PostgreSQL `{{.version}}` régebbi a legalacsonyabb támogatott verziónál (`{{.minimum}}`). A Mattermost elindul rajta, de a nem támogatott verziók váratlan működéshez vezethetnek. Frissítsen PostgreSQL `{{.minimum}}` vagy újabb verzióra."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15510,23 +15230,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "A PostgreSQL éppen vacuum műveletet végez a Posts táblán. Várja meg, amíg ez befejeződik, mielőtt eldönti, szükség van-e újabb vacuumra."
+    "translation": "A PostgreSQL éppen vacuum műveletet végez a `Posts` táblán. Várja meg, amíg ez befejeződik, mielőtt eldönti, szükség van-e újabb vacuumra."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "A Posts táblában becslés szerint {{.dead_tuples}} dead tuple van (a becsült {{.estimated_rows}} sor {{.dead_percent}}%-a), pedig a legutóbbi vacuum ekkor történt: {{.last_vacuum}}. A vacuum fut, de valószínűleg nem tudja eltávolítani őket, mert valami visszatartja a takarítást, például egy hosszan futó vagy idle-in-transaction állapotú munkamenet, egy inaktív replication slot vagy egy elhagyott prepared transaction. A tábla és az indexek felfúvódása ronthatja a lekérdezések teljesítményét, és növelheti a lemezhasználatot."
+    "translation": "A `Posts` táblában becslés szerint {{.dead_tuples}} dead tuple van (a becsült {{.estimated_rows}} sor {{.dead_percent}}%-a), pedig a legutóbbi vacuum ekkor történt: {{.last_vacuum}}. A vacuum fut, de valószínűleg nem tudja eltávolítani őket, mert valami visszatartja a takarítást, például egy hosszan futó vagy idle-in-transaction állapotú munkamenet, egy inaktív replication slot vagy egy elhagyott prepared transaction. A tábla és az indexek felfúvódása ronthatja a lekérdezések teljesítményét, és növelheti a lemezhasználatot."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "A Posts táblában becslés szerint {{.dead_tuples}} dead tuple van (a becsült {{.estimated_rows}} sor {{.dead_percent}}%-a), és a PostgreSQL nem rögzített rajta vacuumot a statisztikák legutóbbi nullázása óta. Úgy tűnik, az autovacuum nem tud lépést tartani ezzel a táblával. A tábla és az indexek felfúvódása ronthatja a lekérdezések teljesítményét, és növelheti a lemezhasználatot."
+    "translation": "A `Posts` táblában becslés szerint {{.dead_tuples}} dead tuple van (a becsült {{.estimated_rows}} sor {{.dead_percent}}%-a), és a PostgreSQL nem rögzített rajta vacuumot a statisztikák legutóbbi nullázása óta. Úgy tűnik, az autovacuum nem tud lépést tartani ezzel a táblával. A tábla és az indexek felfúvódása ronthatja a lekérdezések teljesítményét, és növelheti a lemezhasználatot."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "A Posts táblában becslés szerint {{.dead_tuples}} dead tuple van (a becsült {{.estimated_rows}} sor {{.dead_percent}}%-a), és a legutóbbi vacuum {{.age_days}} napja történt ({{.last_vacuum}}). Úgy tűnik, az autovacuum nem tud lépést tartani ezzel a táblával. A tábla és az indexek felfúvódása ronthatja a lekérdezések teljesítményét, és növelheti a lemezhasználatot."
+    "translation": "A `Posts` táblában becslés szerint {{.dead_tuples}} dead tuple van (a becsült {{.estimated_rows}} sor {{.dead_percent}}%-a), és a legutóbbi vacuum {{.age_days}} napja történt ({{.last_vacuum}}). Úgy tűnik, az autovacuum nem tud lépést tartani ezzel a táblával. A tábla és az indexek felfúvódása ronthatja a lekérdezések teljesítményét, és növelheti a lemezhasználatot."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "Ha a pg_stat_progress_vacuum szerint vacuum fut a Posts táblán, várja meg a befejezését, mert egy kézi VACUUM indítása megszakítja. Ha a Posts táblán nemrég futott vacuum, keresse meg, mi tartja vissza a takarítást, és állítsa le vagy távolítsa el: hosszan futó vagy idle-in-transaction munkamenetek a pg_stat_activity nézetben, inaktív replication slotok a pg_replication_slots nézetben, és régi prepared transactionök a pg_prepared_xacts nézetben. Ezután a következő vacuum el tudja távolítani a dead tuple-öket. Ha a Posts táblán nemrég nem futott vacuum, ellenőrizze, hogy az autovacuum globálisan és a Posts táblára is engedélyezve van-e, és keresse a PostgreSQL naplóiban a megszakított autovacuum feladatokat. Ha az autovacuum nem tud lépést tartani, csökkentse az autovacuum_vacuum_scale_factor értékét a Posts táblára, és a kapacitás függvényében emelje az autovacuum_vacuum_cost_limit és az autovacuum_work_mem értékét, majd ütemezzen célzott VACUUM (ANALYZE) futtatást a Posts táblára alacsony forgalmú időszakra. A VACUUM FULL használatát kerülje, hacsak nem tervez a kizárólagos zárolásával és a többlet lemezterülettel; ha elérhető, a pg_repack kevesebb zárolással járó alternatíva."
+    "translation": "Ha a `pg_stat_progress_vacuum` szerint vacuum fut a `Posts` táblán, várja meg a befejezését, mert egy kézi `VACUUM` indítása megszakítja. Ha a `Posts` táblán nemrég futott vacuum, keresse meg, mi tartja vissza a takarítást, és állítsa le vagy távolítsa el: hosszan futó vagy idle-in-transaction munkamenetek a `pg_stat_activity` nézetben, inaktív replication slotok a `pg_replication_slots` nézetben, és régi prepared transactionök a `pg_prepared_xacts` nézetben. Ezután a következő vacuum el tudja távolítani a dead tuple-öket. Ha a `Posts` táblán nemrég nem futott vacuum, ellenőrizze, hogy az `autovacuum` globálisan és a `Posts` táblára is engedélyezve van-e, és keresse a PostgreSQL naplóiban a megszakított autovacuum feladatokat. Ha az autovacuum nem tud lépést tartani, csökkentse az `autovacuum_vacuum_scale_factor` értékét a `Posts` táblára, és a kapacitás függvényében emelje az `autovacuum_vacuum_cost_limit` és az `autovacuum_work_mem` értékét, majd ütemezzen célzott `VACUUM (ANALYZE)` futtatást a `Posts` táblára alacsony forgalmú időszakra. A `VACUUM FULL` használatát kerülje, hacsak nem tervez a kizárólagos zárolásával és a többlet lemezterülettel; ha elérhető, a `pg_repack` kevesebb zárolással járó alternatíva."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15534,11 +15254,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "A QueryTimeout értéke {{.timeout}} másodperc. A hosszú időkorlát miatt az elszabadult lekérdezések a teljes időtartam alatt zárolásokat tarthatnak, blokkolva az autovacuumot, a sémamigrációkat és az ugyanarra a sorra váró írókat. Ez olvasási replikák nélküli, terhelt adatbázisokon tovább növeli a kockázatot."
+    "translation": "A `QueryTimeout` értéke {{.timeout}} másodperc. A hosszú időkorlát miatt az elszabadult lekérdezések a teljes időtartam alatt zárolásokat tarthatnak, blokkolva az autovacuumot, a sémamigrációkat és az ugyanarra a sorra váró írókat. Ez olvasási replikák nélküli, terhelt adatbázisokon tovább növeli a kockázatot."
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "Csökkentse a SqlSettings.QueryTimeout értékét 30-ra. Az egyes lassú lekérdezéseket külön vizsgálja meg, ahelyett hogy a globális felső korlátot emelné."
+    "translation": "Csökkentse a `SqlSettings.QueryTimeout` értékét `30` értékre. Az egyes lassú lekérdezéseket külön vizsgálja meg, ahelyett hogy a globális felső korlátot emelné."
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15546,7 +15266,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "A DataSourceReplicas be van állítva, de egyik replika sem érhető el, ezért az olvasások az elsődleges adatbázisra esnek vissza."
+    "translation": "A `DataSourceReplicas` be van állítva, de egyik replika sem érhető el, ezért az olvasások az elsődleges adatbázisra esnek vissza."
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15562,7 +15282,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "Állítsa a SqlSettings.Trace értékét false-ra, hacsak nem végez éppen hibakeresést."
+    "translation": "Állítsa a `SqlSettings.Trace` beállítást `false` értékre, hacsak nem végez éppen hibakeresést."
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15570,11 +15290,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "A ServiceSettings.EnableDeveloper értéke true, ezért a részletes hibainformációk megjelennek a felhasználók és a kliensek számára. Ez a beállítás csak fejlesztési célra szolgál."
+    "translation": "A `ServiceSettings.EnableDeveloper` értéke true, ezért a részletes hibainformációk megjelennek a felhasználók és a kliensek számára. Ez a beállítás csak fejlesztési célra szolgál."
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "Állítsa a ServiceSettings.EnableDeveloper értékét false-ra."
+    "translation": "Állítsa a `ServiceSettings.EnableDeveloper` beállítást `false` értékre."
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15582,7 +15302,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "A szerver a következő rendszeren fut: {{.os}}. A Mattermost éles használatra a Linuxot támogatja; más operációs rendszerek csak fejlesztésre alkalmasak."
+    "translation": "A szerver a következő rendszeren fut: `{{.os}}`. A Mattermost éles használatra a Linuxot támogatja; más operációs rendszerek csak fejlesztésre alkalmasak."
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15598,7 +15318,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "Emelje a LiveIndexingBatchSize értékét 10 és 20 közé, és ezen a tartományon belül a megfigyelt bejegyzési ütem alapján hangolja."
+    "translation": "Emelje a `LiveIndexingBatchSize` értékét 10 és 20 közé, és ezen a tartományon belül a megfigyelt bejegyzési ütem alapján hangolja."
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15606,11 +15326,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "A LiveIndexingBatchSize értéke {{.size}}. A nagy _bulk kérések meghaladhatják a keresőfürt http.max_content_length értékét, és 413-as hibával meghiúsulhatnak, ami újrapróbálkozásokat és indexelési lemaradást okoz."
+    "translation": "A `LiveIndexingBatchSize` értéke `{{.size}}`. A nagy `_bulk` kérések meghaladhatják a keresőfürt `http.max_content_length` értékét, és 413-as hibával meghiúsulhatnak, ami újrapróbálkozásokat és indexelési lemaradást okoz."
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "Csökkentse a LiveIndexingBatchSize értékét 10 és 20 közé, vagy ha a nagyon nagy kötegek szándékosak, emelje a keresőfürt http.max_content_length értékét."
+    "translation": "Csökkentse a `LiveIndexingBatchSize` értékét 10 és 20 közé, vagy ha a nagyon nagy kötegek szándékosak, emelje a keresőfürt `http.max_content_length` értékét."
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15618,11 +15338,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "A ConnectionURL a(z) {{.host}} címre mutat, amelyet minden alkalmazáscsomópont saját magára old fel. A helyi keresőmotor nélküli csomópontok nem tudnak indexelni és keresni."
+    "translation": "A `ConnectionURL` a(z) `{{.host}}` címre mutat, amelyet minden alkalmazáscsomópont saját magára old fel. A helyi keresőmotor nélküli csomópontok nem tudnak indexelni és keresni."
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "Állítsa a ConnectionURL értékét egy olyan gazdagépnévre vagy szolgáltatás-DNS-névre, amelyet minden alkalmazáscsomópont elér."
+    "translation": "Állítsa a `ConnectionURL` értékét egy olyan gazdagépnévre vagy szolgáltatás-DNS-névre, amelyet minden alkalmazáscsomópont elér."
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15630,7 +15350,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "A keresőfürt nem jelzi az analysis-icu bővítményt. A bejegyzések indexsablonja az ICU tokenizálót és normalizálót használja, így nélküle a bejegyzések indexelése meghiúsulhat."
+    "translation": "A keresőfürt nem jelzi az `analysis-icu` bővítményt. A bejegyzések indexsablonja az ICU tokenizálót és normalizálót használja, így nélküle a bejegyzések indexelése meghiúsulhat."
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15638,7 +15358,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "Telepítse az analysis-icu bővítményt minden keresőcsomópontra (elasticsearch-plugin install analysis-icu, vagy opensearch-plugin install analysis-icu), majd indítsa újra a csomópontokat. Nem csak a többnyelvű kereséshez, hanem a bejegyzések indexeléséhez is szükséges."
+    "translation": "Telepítse az `analysis-icu` bővítményt minden keresőcsomópontra (`elasticsearch-plugin install analysis-icu`, vagy `opensearch-plugin install analysis-icu`), majd indítsa újra a csomópontokat. Nem csak a többnyelvű kereséshez, hanem a bejegyzések indexeléséhez is szükséges."
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15646,19 +15366,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "A keresőmotor kapcsolattesztje sikertelen: {{.error}}"
+    "translation": "A keresőmotor kapcsolattesztje sikertelen: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "A keresőmotor kapcsolattesztje sikertelen, és az adatbázis-alapú keresés ki van kapcsolva, ezért a keresés nem ad találatot: {{.error}}"
+    "translation": "A keresőmotor kapcsolattesztje sikertelen, és az adatbázis-alapú keresés ki van kapcsolva, ezért a keresés nem ad találatot: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "A keresőmotor kapcsolattesztje a következő csomópontokon sikertelen: {{.nodes}}, míg a többi csomópont eléri, ezért ezeken a csomópontokon a keresés és az indexelés meghiúsulhat. Ellenőrizze ezeken a csomópontokon a hálózati, tűzfal-, proxy- és DNS-beállításokat. Hiba: {{.error}}"
+    "translation": "A keresőmotor kapcsolattesztje a következő csomópontokon sikertelen: {{.nodes}}, míg a többi csomópont eléri, ezért ezeken a csomópontokon a keresés és az indexelés meghiúsulhat. Ellenőrizze ezeken a csomópontokon a hálózati, tűzfal-, proxy- és DNS-beállításokat. Hiba: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "Ellenőrizze az ElasticsearchSettings.ConnectionURL elérhetőségét, a TLS-t és a hitelesítő adatokat. Ellenőrizze a keresőfürt állapotát (GET /_cluster/health)."
+    "translation": "Ellenőrizze az `ElasticsearchSettings.ConnectionURL` elérhetőségét, a TLS-t és a hitelesítő adatokat. Ellenőrizze a keresőfürt állapotát (`GET /_cluster/health`)."
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15666,11 +15386,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "A SkipTLSVerification értéke true egy https kapcsolaton, ezért a szerver nem ellenőrzi a keresőmotor tanúsítványát. Ez megbízható belső hálózaton elfogadható, máshol viszont megszünteti a közbeékelődéses (man-in-the-middle) támadás elleni védelmet."
+    "translation": "A `SkipTLSVerification` értéke `true` egy https kapcsolaton, ezért a szerver nem ellenőrzi a keresőmotor tanúsítványát. Ez megbízható belső hálózaton elfogadható, máshol viszont megszünteti a közbeékelődéses (man-in-the-middle) támadás elleni védelmet."
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "Ha a keresési végpont nem megbízható útvonalon érhető el, telepítse a hitelesítésszolgáltatójának (CA) tanúsítványát, hogy a tanúsítvány ellenőrizhető legyen, és állítsa a SkipTLSVerification értékét false-ra. Megbízható belső hálózaton győződjön meg róla, hogy a beállítás szándékos."
+    "translation": "Ha a keresési végpont nem megbízható útvonalon érhető el, telepítse a hitelesítésszolgáltatójának (CA) tanúsítványát, hogy a tanúsítvány ellenőrizhető legyen, és állítsa a `SkipTLSVerification` beállítást `false` értékre. Megbízható belső hálózaton győződjön meg róla, hogy a beállítás szándékos."
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15678,11 +15398,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "A(z) {{.backend}} {{.version}} újabb a támogatott főverzióknál ({{.min}}–{{.max}}). Frissítse a Mattermostot egy ezt támogató kiadásra, vagy állítsa vissza a keresőfürtöt egy támogatott verzióra."
+    "translation": "A(z) {{.backend}} `{{.version}}` újabb a támogatott főverzióknál ({{.min}}–{{.max}}). Frissítse a Mattermostot egy ezt támogató kiadásra, vagy állítsa vissza a keresőfürtöt egy támogatott verzióra."
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "A(z) {{.backend}} {{.version}} régebbi a támogatott főverzióknál ({{.min}}–{{.max}}). Frissítse a keresőfürtöt egy támogatott verzióra."
+    "translation": "A(z) {{.backend}} `{{.version}}` régebbi a támogatott főverzióknál ({{.min}}–{{.max}}). Frissítse a keresőfürtöt egy támogatott verzióra."
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15702,11 +15422,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "A GlobalRelaySettings.SMTPServerTimeout értéke {{.value}} másodperc. Ez korlátozza, hogy az exportálás mennyi ideig várjon a Global Relay SMTP-szerverhez való kapcsolódásra, és 30 másodperc alatt egy lassú kapcsolat miatt a kézbesítés meghiúsul."
+    "translation": "A `GlobalRelaySettings.SMTPServerTimeout` értéke {{.value}} másodperc. Ez korlátozza, hogy az exportálás mennyi ideig várjon a Global Relay SMTP-szerverhez való kapcsolódásra, és 30 másodperc alatt egy lassú kapcsolat miatt a kézbesítés meghiúsul."
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "Emelje a MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout értékét legalább 30 másodpercre. Az alapértelmezett érték 1800."
+    "translation": "Emelje a `MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` értékét legalább 30 másodpercre. Az alapértelmezett érték `1800`."
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15714,11 +15434,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "A FileSettings.Directory könyvtárat tartalmazó köteten {{.total_gib}} GiB-ból {{.available_gib}} GiB ({{.percent}}%) szabad. A kötet megtelésekor a fájlfeltöltések és más fájlműveletek meghiúsulhatnak."
+    "translation": "A `FileSettings.Directory` könyvtárat tartalmazó köteten {{.total_gib}} GiB-ból {{.available_gib}} GiB ({{.percent}}%) szabad. A kötet megtelésekor a fájlfeltöltések és más fájlműveletek meghiúsulhatnak."
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "Azonnal bővítse a kötetet, vagy távolítsa el a nem odatartozó adatokat a fájlrendszeréről; a Mattermost által kezelt fájlokat ne törölje kézzel a FileSettings.Directory könyvtárból. Tartson szabadon legalább 10%-ot vagy 10 GiB-ot, de semmiképp se kevesebbet 1 GiB-nál."
+    "translation": "Azonnal bővítse a kötetet, vagy távolítsa el a nem odatartozó adatokat a fájlrendszeréről; a Mattermost által kezelt fájlokat ne törölje kézzel a `FileSettings.Directory` könyvtárból. Tartson szabadon legalább 10%-ot vagy 10 GiB-ot, de semmiképp se kevesebbet 1 GiB-nál."
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15726,11 +15446,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "A FileSettings.Directory könyvtárat tartalmazó köteten {{.total_gib}} GiB-ból {{.available_gib}} GiB ({{.percent}}%) szabad."
+    "translation": "A `FileSettings.Directory` könyvtárat tartalmazó köteten {{.total_gib}} GiB-ból {{.available_gib}} GiB ({{.percent}}%) szabad."
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "Bővítse a kötetet, vagy távolítsa el a nem odatartozó adatokat a fájlrendszeréről; a Mattermost által kezelt fájlokat ne törölje kézzel a FileSettings.Directory könyvtárból. Tartson szabadon legalább 10%-ot vagy 10 GiB-ot, de semmiképp se kevesebbet 1 GiB-nál."
+    "translation": "Bővítse a kötetet, vagy távolítsa el a nem odatartozó adatokat a fájlrendszeréről; a Mattermost által kezelt fájlokat ne törölje kézzel a `FileSettings.Directory` könyvtárból. Tartson szabadon legalább 10%-ot vagy 10 GiB-ot, de semmiképp se kevesebbet 1 GiB-nál."
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15738,11 +15458,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "A FileSettings.DriverName értéke local, a ClusterSettings.Enable be van kapcsolva, a FileSettings.Directory értéke pedig {{.directory}}. Fürtben ennek a könyvtárnak megosztott csatolásnak (NFS, EFS, GlusterFS, CephFS) kell lennie, amely minden csomóponton azonos módon van csatolva, különben az egyik csomópontra feltöltött fájlok nem láthatók a többin. A konfigurációból nem állapítható meg, hogy a könyvtár megosztott-e, és egy csomópont akkor is sikeresen teljesítheti a fájltárolási kapcsolattesztet, ha a saját helyi lemezére ír."
+    "translation": "A `FileSettings.DriverName` értéke `local`, a `ClusterSettings.Enable` be van kapcsolva, a `FileSettings.Directory` értéke pedig `{{.directory}}`. Fürtben ennek a könyvtárnak megosztott csatolásnak (NFS, EFS, GlusterFS, CephFS) kell lennie, amely minden csomóponton azonos módon van csatolva, különben az egyik csomópontra feltöltött fájlok nem láthatók a többin. A konfigurációból nem állapítható meg, hogy a könyvtár megosztott-e, és egy csomópont akkor is sikeresen teljesítheti a fájltárolási kapcsolattesztet, ha a saját helyi lemezére ír."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "Minden alkalmazáscsomóponton futtassa a findmnt parancsot a FileSettings.Directory útvonalával. A relatív útvonal a Mattermost munkakönyvtárához képest értendő, amely általában az /opt/mattermost. Minden csomópontnak ugyanazt a távoli forrást kell mutatnia, és a Mattermost felhasználónak tudnia kell ott olvasni és írni. Ha a könyvtár nem megosztott csatolás, helyezze át egy megosztott csatolásra, vagy állítsa a FileSettings.DriverName értékét amazons3-ra."
+    "translation": "Minden alkalmazáscsomóponton futtassa a `findmnt` parancsot a `FileSettings.Directory` útvonalával. A relatív útvonal a Mattermost munkakönyvtárához képest értendő, amely általában az `/opt/mattermost`. Minden csomópontnak ugyanazt a távoli forrást kell mutatnia, és a Mattermost felhasználónak tudnia kell ott olvasni és írni. Ha a könyvtár nem megosztott csatolás, helyezze át egy megosztott csatolásra, vagy állítsa a `FileSettings.DriverName` beállítást `amazons3` értékre."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15750,11 +15470,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "A FileSettings.AmazonS3Bucket üres, ezért a fájlfeltöltések meghiúsulnak."
+    "translation": "A `FileSettings.AmazonS3Bucket` üres, ezért a fájlfeltöltések meghiúsulnak."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "Adja meg a FileSettings.AmazonS3Bucket értékét, a régióval és a végponttal együtt."
+    "translation": "Adja meg a `FileSettings.AmazonS3Bucket` értékét, a régióval és a végponttal együtt."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15762,11 +15482,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "A FileSettings.AmazonS3SSL értéke false, ezért a fájlok titkosítatlanul jutnak el a szerver és az S3-végpont között."
+    "translation": "A `FileSettings.AmazonS3SSL` értéke `false`, ezért a fájlok titkosítatlanul jutnak el a szerver és az S3-végpont között."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "Állítsa a FileSettings.AmazonS3SSL értékét true-ra, kivéve, ha a végpont csak titkosítatlan HTTP-t támogat."
+    "translation": "Állítsa a `FileSettings.AmazonS3SSL` beállítást `true` értékre, kivéve, ha a végpont csak titkosítatlan HTTP-t támogat."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15774,15 +15494,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "A szerver nem tudott kapcsolódni a fájltárolójához: {{.error}}. A fájlfeltöltések és -letöltések meghiúsulhatnak."
+    "translation": "A szerver nem tudott kapcsolódni a fájltárolójához: `{{.error}}`. A fájlfeltöltések és -letöltések meghiúsulhatnak."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "A fájltárolási kapcsolatteszt sikertelen volt a következő csomópontokon: {{.nodes}}, míg a többi csomópont eléri a tárolót, így az ezeken a csomópontokon keresztüli fájlfeltöltések és -letöltések meghiúsulhatnak. Ellenőrizze ezeken a csomópontokon a hálózati, tűzfal-, proxy- és DNS-beállításokat. Helyi tárolás esetén azt is ellenőrizze, hogy a megosztott könyvtár csatolva van-e rajtuk. Hiba: {{.error}}"
+    "translation": "A fájltárolási kapcsolatteszt sikertelen volt a következő csomópontokon: {{.nodes}}, míg a többi csomópont eléri a tárolót, így az ezeken a csomópontokon keresztüli fájlfeltöltések és -letöltések meghiúsulhatnak. Ellenőrizze ezeken a csomópontokon a hálózati, tűzfal-, proxy- és DNS-beállításokat. Helyi tárolás esetén azt is ellenőrizze, hogy a megosztott könyvtár csatolva van-e rajtuk. Hiba: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "Ellenőrizze a fájltárolási beállításokat, majd használja a Kapcsolat tesztelése gombot a Rendszerkonzol > Környezet > Fájltárolás oldalon. Helyi tárolás esetén ellenőrizze, hogy a FileSettings.Directory létezik-e, és hogy a Mattermost felhasználó tud-e írni bele. Amazon S3 esetén ellenőrizze a bucketet, a végpontot és a hitelesítő adatokat."
+    "translation": "Ellenőrizze a fájltárolási beállításokat, majd használja a Kapcsolat tesztelése gombot a Rendszerkonzol > Környezet > Fájltárolás oldalon. Helyi tárolás esetén ellenőrizze, hogy a `FileSettings.Directory` létezik-e, és hogy a Mattermost felhasználó tud-e írni bele. Amazon S3 esetén ellenőrizze a bucketet, a végpontot és a hitelesítő adatokat."
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15790,11 +15510,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "A(z) {{.job_type}} feladat legutóbb befejezett futása ({{.job_id}}) hibával zárult: {{.error}}"
+    "translation": "A(z) `{{.job_type}}` feladat legutóbb befejezett futása (`{{.job_id}}`) hibával zárult: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "A(z) {{.job_type}} feladat legutóbb befejezett futása ({{.job_id}}) hibával zárult, de nem rögzített hibaüzenetet."
+    "translation": "A(z) `{{.job_type}}` feladat legutóbb befejezett futása (`{{.job_id}}`) hibával zárult, de nem rögzített hibaüzenetet."
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15806,15 +15526,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "A(z) {{.job_type}} típusú, {{.job_id}} azonosítójú feladat folyamatban van, de {{.hours}} órája nem rögzített tevékenységet. Ez általában azt jelenti, hogy a feldolgozó (worker) futás közben leállt, vagy az ütemező beragadt."
+    "translation": "A(z) `{{.job_type}}` típusú, `{{.job_id}}` azonosítójú feladat folyamatban van, de {{.hours}} órája nem rögzített tevékenységet. Ez általában azt jelenti, hogy a feldolgozó (worker) futás közben leállt, vagy az ütemező beragadt."
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "A(z) {{.job_type}} típusú, {{.job_id}} azonosítójú feladat folyamatban van, de {{.days}} napja nem rögzített tevékenységet. Ez általában azt jelenti, hogy a feldolgozó (worker) futás közben leállt, vagy az ütemező beragadt."
+    "translation": "A(z) `{{.job_type}}` típusú, `{{.job_id}}` azonosítójú feladat folyamatban van, de {{.days}} napja nem rögzített tevékenységet. Ez általában azt jelenti, hogy a feldolgozó (worker) futás közben leállt, vagy az ütemező beragadt."
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "Szakítsa meg az elakadt feladatot a Rendszerkonzol megfelelő oldalán, az mmctl job cancel paranccsal vagy az API-n keresztül. Ellenőrizze a szervernaplókat a feladat utolsó tevékenysége körüli időszakban, majd futtassa újra a feladatot."
+    "translation": "Szakítsa meg az elakadt feladatot a Rendszerkonzol megfelelő oldalán, az `mmctl job cancel` paranccsal vagy az API-n keresztül. Ellenőrizze a szervernaplókat a feladat utolsó tevékenysége körüli időszakban, majd futtassa újra a feladatot."
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15822,11 +15542,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "A(z) {{.job_type}} típusú, {{.job_id}} azonosítójú feladat több mint egy órája nem jelzett előrehaladást, és nem rögzített tevékenységet. Ez általában azt jelenti, hogy a feldolgozó (worker) az első köteg előtt leállt, holtpontra jutott, vagy elvesztette az adatbázis-kapcsolatát."
+    "translation": "A(z) `{{.job_type}}` típusú, `{{.job_id}}` azonosítójú feladat több mint egy órája nem jelzett előrehaladást, és nem rögzített tevékenységet. Ez általában azt jelenti, hogy a feldolgozó (worker) az első köteg előtt leállt, holtpontra jutott, vagy elvesztette az adatbázis-kapcsolatát."
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "Szakítsa meg a feladatot a Rendszerkonzol megfelelő oldalán, az mmctl job cancel paranccsal vagy az API-n keresztül. Keressen pánikokat vagy kapcsolódási hibákat a szervernaplókban a feladat kezdési időpontjától, majd futtassa újra a feladatot. Ha a hiba ismétlődik, készítsen goroutine-profilt a metrikaszerver /debug/pprof/goroutine végpontjáról, amíg a feladat elakadt állapotban van."
+    "translation": "Szakítsa meg a feladatot a Rendszerkonzol megfelelő oldalán, az `mmctl job cancel` paranccsal vagy az API-n keresztül. Keressen pánikokat vagy kapcsolódási hibákat a szervernaplókban a feladat kezdési időpontjától, majd futtassa újra a feladatot. Ha a hiba ismétlődik, készítsen goroutine-profilt a metrikaszerver `/debug/pprof/goroutine` végpontjáról, amíg a feladat elakadt állapotban van."
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15834,11 +15554,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "Az IdAttribute értéke {{.attribute}}. A Mattermost ezzel az attribútummal kapcsolja össze az egyes fiókokat a címtárbejegyzésükkel, így ha egy felhasználó e-mail-címe megváltozik (házasságkötés, cégátnevezés, osztályváltás), a kapcsolat megszakad, és a felhasználó nem fér hozzá a meglévő fiókjához."
+    "translation": "Az `IdAttribute` értéke `{{.attribute}}`. A Mattermost ezzel az attribútummal kapcsolja össze az egyes fiókokat a címtárbejegyzésükkel, így ha egy felhasználó e-mail-címe megváltozik (házasságkötés, cégátnevezés, osztályváltás), a kapcsolat megszakad, és a felhasználó nem fér hozzá a meglévő fiókjához."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "Állítsa az IdAttribute értékét egy állandó attribútumra, például az objectGUID (AD) vagy az entryUUID (OpenLDAP) attribútumra, majd migrálja a meglévő fiókokat az mmctl ldap idmigrate paranccsal."
+    "translation": "Állítsa az `IdAttribute` értékét egy állandó attribútumra, például az `objectGUID` (AD) vagy az `entryUUID` (OpenLDAP) attribútumra, majd migrálja a meglévő fiókokat az `mmctl ldap idmigrate` paranccsal."
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15846,11 +15566,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "A 636-os port a konvenció szerint implicit TLS-t (LDAPS) vár, de a ConnectionSecurity értéke None vagy STARTTLS. Ez a kombináció általában hibás konfigurációra utal, de egy TLS-t lezáró proxy mögött érvényes lehet. Ellenőrizze, hogy az LDAP-bejelentkezés és -szinkronizálás sikeres-e."
+    "translation": "A 636-os port a konvenció szerint implicit TLS-t (LDAPS) vár, de a `ConnectionSecurity` értéke `None` vagy `STARTTLS`. Ez a kombináció általában hibás konfigurációra utal, de egy TLS-t lezáró proxy mögött érvényes lehet. Ellenőrizze, hogy az LDAP-bejelentkezés és -szinkronizálás sikeres-e."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "Ha az LDAP-bejelentkezés vagy -szinkronizálás sikertelen, állítsa a ConnectionSecurity értékét TLS-re a 636-os porthoz. Ha működnek, nincs szükség módosításra."
+    "translation": "Ha az LDAP-bejelentkezés vagy -szinkronizálás sikertelen, állítsa a `ConnectionSecurity` beállítást `TLS` értékre a 636-os porthoz. Ha működnek, nincs szükség módosításra."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15862,7 +15582,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "Ha az LDAP-bejelentkezés vagy -szinkronizálás sikertelen, használja a 636-os portot a TLS-hez, vagy állítsa a ConnectionSecurity értékét STARTTLS-re a 389-es porthoz. Ha működnek, nincs szükség módosításra."
+    "translation": "Ha az LDAP-bejelentkezés vagy -szinkronizálás sikertelen, használja a 636-os portot a TLS-hez, vagy állítsa a `ConnectionSecurity` beállítást `STARTTLS` értékre a 389-es porthoz. Ha működnek, nincs szükség módosításra."
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15878,7 +15598,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Ellenőrizze a hiba részleteit, majd az LdapServer, LdapPort és ConnectionSecurity beállításokat és a kötési hitelesítő adatokat, valamint azt, hogy a Mattermost szerverek elérik-e az LDAP-szervert. Az újbóli ellenőrzéshez használja a Kapcsolat tesztelése gombot az AD/LDAP oldalon."
+    "translation": "Ellenőrizze a hiba részleteit, majd az `LdapServer`, `LdapPort` és `ConnectionSecurity` beállításokat és a kötési hitelesítő adatokat, valamint azt, hogy a Mattermost szerverek elérik-e az LDAP-szervert. Az újbóli ellenőrzéshez használja a Kapcsolat tesztelése gombot az AD/LDAP oldalon."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15886,11 +15606,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "A QueryTimeout értéke {{.timeout}} másodperc. A szűk időkorlátok lassú címtárak esetén indokolatlan LDAP-bejelentkezési és -szinkronizálási hibákat okoznak."
+    "translation": "A `QueryTimeout` értéke {{.timeout}} másodperc. A szűk időkorlátok lassú címtárak esetén indokolatlan LDAP-bejelentkezési és -szinkronizálási hibákat okoznak."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "Emelje az LdapSettings.QueryTimeout értékét 60 másodpercre (ez az alapértelmezett)."
+    "translation": "Emelje az `LdapSettings.QueryTimeout` értékét 60 másodpercre (ez az alapértelmezett)."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15914,7 +15634,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "Telepítse az LDAP-szerver CA-láncát a Mattermost szerverekre, és állítsa a SkipCertificateVerification értékét false-ra."
+    "translation": "Telepítse az LDAP-szerver CA-láncát a Mattermost szerverekre, és állítsa a `SkipCertificateVerification` beállítást `false` értékre."
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15922,7 +15642,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "A SyncIntervalMinutes értéke {{.interval_minutes}}, és a legutóbbi LDAP-szinkronizálások átlagosan {{.avg_run_seconds}} másodpercig tartottak, ami az intervallum {{.duty_pct}}%-a. A rövid intervallumon futó hosszú szinkronizálások tartósan magasan tartják az adatbázis terhelését, és növelhetik a replikák késését."
+    "translation": "A `SyncIntervalMinutes` értéke `{{.interval_minutes}}`, és a legutóbbi LDAP-szinkronizálások átlagosan {{.avg_run_seconds}} másodpercig tartottak, ami az intervallum {{.duty_pct}}%-a. A rövid intervallumon futó hosszú szinkronizálások tartósan magasan tartják az adatbázis terhelését, és növelhetik a replikák késését."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15930,7 +15650,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "Szűkítse az LdapSettings.UserFilter és a BaseDN értékét a bejárt címtárrész korlátozásához, vagy növelje a SyncIntervalMinutes értékét. Törekedjen arra, hogy a szinkronizálási futások az intervallum kevesebb mint 25%-át vegyék igénybe."
+    "translation": "Szűkítse az `LdapSettings.UserFilter` és a `BaseDN` értékét a bejárt címtárrész korlátozásához, vagy növelje a `SyncIntervalMinutes` értékét. Törekedjen arra, hogy a szinkronizálási futások az intervallum kevesebb mint 25%-át vegyék igénybe."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15938,11 +15658,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "Az LDAP-szinkronizálás a BaseDN-től kiindulva keres a címtárban, így ha ez üres, a szinkronizálás nem találja meg a frissítendő felhasználókat."
+    "translation": "Az LDAP-szinkronizálás a `BaseDN` beállításban megadott ponttól kiindulva keres a címtárban, így ha ez üres, a szinkronizálás nem találja meg a frissítendő felhasználókat."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "Állítsa az LdapSettings.BaseDN értékét a szinkronizálni kívánt címtár gyökerére."
+    "translation": "Állítsa az `LdapSettings.BaseDN` értékét a szinkronizálni kívánt címtár gyökerére."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -15982,11 +15702,11 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "A LogSettings.FileLevel értéke {{.level}}. A debug szintű fájlnaplózás gyorsan növeli a naplófájlok méretét, és a többletrészletek a kérések tartalmát (payload) is magukban foglalhatják. Hibaelhárítás közben ez rendben van, de állandó éles beállításként nem ideális."
+    "translation": "A `LogSettings.FileLevel` értéke `{{.level}}`. A debug szintű fájlnaplózás gyorsan növeli a naplófájlok méretét, és a többletrészletek a kérések tartalmát (payload) is magukban foglalhatják. Hibaelhárítás közben ez rendben van, de állandó éles beállításként nem ideális."
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "Ha éppen nem végez hibaelhárítást, a naplómennyiség csökkentéséhez állítsa a LogSettings.FileLevel értékét INFO-ra."
+    "translation": "Ha éppen nem végez hibaelhárítást, a naplómennyiség csökkentéséhez állítsa a `LogSettings.FileLevel` beállítást `INFO` értékre."
   },
   {
     "id": "health.rule.log_debug_prod.title",
@@ -15994,11 +15714,11 @@
   },
   {
     "id": "health.rule.log_file_off.message",
-    "translation": "A LogSettings.EnableFile értéke false, ezért a szerver nem ír naplófájlt. Így a támogatási csomagok nem tartalmaznak szervernaplókat, még akkor sem, ha egy külső gyűjtő rögzíti az stdout vagy a journald kimenetét, és a hibaelhárítás a Mattermost támogatási csapatával tovább tart."
+    "translation": "A `LogSettings.EnableFile` értéke `false`, ezért a szerver nem ír naplófájlt. Így a támogatási csomagok nem tartalmaznak szervernaplókat, még akkor sem, ha egy külső gyűjtő rögzíti az `stdout` vagy a `journald` kimenetét, és a hibaelhárítás a Mattermost támogatási csapatával tovább tart."
   },
   {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "Állítsa a LogSettings.EnableFile értékét true-ra. Ez a konzolos naplózás mellett működik, így a meglévő naplógyűjtő továbbra is működni fog."
+    "translation": "Állítsa a `LogSettings.EnableFile` beállítást `true` értékre. Ez a konzolos naplózás mellett működik, így a meglévő naplógyűjtő továbbra is működni fog."
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -16006,11 +15726,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "A LogSettings.EnableWebhookDebugging értéke true, ezért a sikertelen bejövő webhook-kérések a tartalmukkal (payload) együtt naplózásra kerülnek, ami üzenetszöveget is tartalmazhat."
+    "translation": "A `LogSettings.EnableWebhookDebugging` értéke `true`, ezért a sikertelen bejövő webhook-kérések a tartalmukkal (payload) együtt naplózásra kerülnek, ami üzenetszöveget is tartalmazhat."
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "Állítsa a LogSettings.EnableWebhookDebugging értékét false-ra, hacsak nem egy webhook hibáját keresi éppen."
+    "translation": "Állítsa a `LogSettings.EnableWebhookDebugging` beállítást `false` értékre, hacsak nem egy webhook hibáját keresi éppen."
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16018,11 +15738,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "A TeamSettings.MaxNotificationsPerChannel értéke {{.limit}}, így a @channel, @all és @here a több ezer tagú csatornákban is működik. Ott egyetlen, az egész csatornát érintő említés egyszerre több ezer értesítést küld ki, ami késleltetési csúcsokat okoz."
+    "translation": "A `TeamSettings.MaxNotificationsPerChannel` értéke {{.limit}}, így a `@channel`, `@all` és `@here` a több ezer tagú csatornákban is működik. Ott egyetlen, az egész csatornát érintő említés egyszerre több ezer értesítést küld ki, ami késleltetési csúcsokat okoz."
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "Csökkentse a TeamSettings.MaxNotificationsPerChannel értékét legfeljebb 5000-re (az alapértelmezett érték 1000). A @channel, @all és @here le van tiltva, amint egy csatorna eléri ezt a taglétszámot, ezért előbb egyeztessen azokkal a csapatokkal, amelyek nagy csatornákban használják őket."
+    "translation": "Csökkentse a `TeamSettings.MaxNotificationsPerChannel` értékét legfeljebb 5000-re (az alapértelmezett érték 1000). A `@channel`, `@all` és `@here` le van tiltva, amint egy csatorna eléri ezt a taglétszámot, ezért előbb egyeztessen azokkal a csapatokkal, amelyek nagy csatornákban használják őket."
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16031,10 +15751,6 @@
   {
     "id": "health.rule.metrics_off.message",
     "translation": "A Mattermost nem rögzít teljesítménymetrikákat, például az adatbázis-kapcsolatokat, a kérések késleltetését és a szerver terhelését. Ezek nélkül nincs visszatekinthető előzmény, amikor a felhasználók lassúságot jeleznek, és nincs mit megosztani a Mattermost támogatási csapatával."
-  },
-  {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Kapcsolja be a Teljesítmény monitorozás (Performance Monitoring) beállítást a Rendszerkonzolon, és ellenőrizze, hogy a Metrics bővítmény engedélyezve van-e a Bővítmények > Bővítmény kezelés oldalon. A bővítmény 15 napnyi metrikát tárol a szerveren, Prometheus nélkül. Ha Prometheust futtat, irányítsa a metrikafigyelőre (alapértelmezés szerint a 8067-es port)."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16082,7 +15798,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "Emelje a megnyitható fájlok korlátját: állítsa be a LimitNOFILE értéket a Mattermost systemd unitjában, vagy emelje a konténer nofile ulimit értékét, majd indítsa újra a szervert."
+    "translation": "Emelje a megnyitható fájlok korlátját: állítsa be a `LimitNOFILE` értéket a Mattermost systemd unitjában, vagy emelje a konténer `nofile` ulimit értékét, majd indítsa újra a szervert."
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16094,7 +15810,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "Állítsa a GOMEMLIMIT értékét a konténer memóriakorlátjának körülbelül 80–90%-ára, így tartalék marad a Go heapen kívüli memória és a bővítményfolyamatok számára."
+    "translation": "Állítsa a `GOMEMLIMIT` értékét a konténer memóriakorlátjának körülbelül 80–90%-ára, így tartalék marad a Go heapen kívüli memória és a bővítményfolyamatok számára."
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16102,11 +15818,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "A GOMAXPROCS értéke {{.go_max_procs}}, ami meghaladja a konténer {{.cpu_limit}} CPU-s korlátját. A többlet futtatható szálak növelhetik a CPU-korlátozást (throttling)."
+    "translation": "A `GOMAXPROCS` értéke {{.go_max_procs}}, ami meghaladja a konténer {{.cpu_limit}} CPU-s korlátját. A többlet futtatható szálak növelhetik a CPU-korlátozást (throttling)."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "Szüntesse meg a GOMAXPROCS beállítását, hogy a Go futtatókörnyezet a konténer CPU-korlátjához igazítsa, majd indítsa újra a szervert."
+    "translation": "Szüntesse meg a `GOMAXPROCS` beállítását, hogy a Go futtatókörnyezet a konténer CPU-korlátjához igazítsa, majd indítsa újra a szervert."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16142,7 +15858,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "Ellenőrizze, hogy a Mattermost fut-e ezen a csomóponton, tekintse át a naplóit, valamint a CPU- és memóriahasználatát, és győződjön meg róla, hogy eléri a többi csomópontot a gossip porton (ClusterSettings.GossipPort)."
+    "translation": "Ellenőrizze, hogy a Mattermost fut-e ezen a csomóponton, tekintse át a naplóit, valamint a CPU- és memóriahasználatát, és győződjön meg róla, hogy eléri a többi csomópontot a gossip porton (`ClusterSettings.GossipPort`)."
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16170,11 +15886,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "A nyílt szerver és az e-mailes regisztráció engedélyezve van, miközben az e-mail-ellenőrzés ki van kapcsolva. A TeamSettings.RestrictCreationToDomains bizonyos tartományokra korlátozza a regisztrációt, de a Mattermost csak azt ellenőrzi, hogy a cím engedélyezett tartományra végződik-e, azt nem, hogy a cím valóban a regisztráló személyé-e. Bárki, aki eléri ezt a szervert, regisztrálhat egy engedélyezett tartomány alatt, és kollégának tűnhet. Ha a nyílt regisztráció szándékos, némítsa el ezt a megállapítást."
+    "translation": "A nyílt szerver és az e-mailes regisztráció engedélyezve van, miközben az e-mail-ellenőrzés ki van kapcsolva. A `TeamSettings.RestrictCreationToDomains` bizonyos tartományokra korlátozza a regisztrációt, de a Mattermost csak azt ellenőrzi, hogy a cím engedélyezett tartományra végződik-e, azt nem, hogy a cím valóban a regisztráló személyé-e. Bárki, aki eléri ezt a szervert, regisztrálhat egy engedélyezett tartomány alatt, és kollégának tűnhet. Ha a nyílt regisztráció szándékos, némítsa el ezt a megállapítást."
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "Állítsa az EmailSettings.RequireEmailVerification értékét true-ra. Előbb győződjön meg róla, hogy az SMTP működik: azoknak a meglévő felhasználóknak, akik soha nem erősítették meg az e-mail-címüket, a következő bejelentkezéskor meg kell erősíteniük. Ha nem szeretne nyílt regisztrációt, állítsa a TeamSettings.EnableOpenServer értékét false-ra; a felhasználók ekkor is csatlakozhatnak csapatmeghívó linkeken keresztül, ezért az e-mail-ellenőrzés továbbra is ajánlott. A regisztráció saját szervezetére korlátozásához állítsa be a TeamSettings.RestrictCreationToDomains értékét az e-mail-ellenőrzéssel együtt; ellenőrzés nélkül ez megkerülhető."
+    "translation": "Állítsa az `EmailSettings.RequireEmailVerification` beállítást `true` értékre. Előbb győződjön meg róla, hogy az SMTP működik: azoknak a meglévő felhasználóknak, akik soha nem erősítették meg az e-mail-címüket, a következő bejelentkezéskor meg kell erősíteniük. Ha nem szeretne nyílt regisztrációt, állítsa a `TeamSettings.EnableOpenServer` beállítást `false` értékre; a felhasználók ekkor is csatlakozhatnak csapatmeghívó linkeken keresztül, ezért az e-mail-ellenőrzés továbbra is ajánlott. A regisztráció saját szervezetére korlátozásához állítsa be a `TeamSettings.RestrictCreationToDomains` értékét az e-mail-ellenőrzéssel együtt; ellenőrzés nélkül ez megkerülhető."
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16182,11 +15898,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "A PluginSettings.EnableHealthCheck értéke false, ezért az összeomló bővítmények nem indulnak újra automatikusan."
+    "translation": "A `PluginSettings.EnableHealthCheck` értéke `false`, ezért az összeomló bővítmények nem indulnak újra automatikusan."
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "Állítsa a PluginSettings.EnableHealthCheck értékét true-ra."
+    "translation": "Állítsa a `PluginSettings.EnableHealthCheck` beállítást `true` értékre."
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16206,11 +15922,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "A PluginSettings.Enable értéke false, így egyetlen bővítmény sem fut. Ez egyes szigorúan lezárt telepítéseknél megfelelő, de gyakran nem szándékos."
+    "translation": "A `PluginSettings.Enable` értéke `false`, így egyetlen bővítmény sem fut. Ez egyes szigorúan lezárt telepítéseknél megfelelő, de gyakran nem szándékos."
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "Ha ez nem várt, állítsa a PluginSettings.Enable értékét true-ra."
+    "translation": "Ha ez nem várt, állítsa a `PluginSettings.Enable` beállítást `true` értékre."
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16218,11 +15934,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "A PushNotificationContents értéke full, így az üzenet szövege és küldője is bekerül a push értesítés tartalmába, amely a push proxyn, valamint az Apple és a Google push szolgáltatásain keresztül halad át."
+    "translation": "A `PushNotificationContents` értéke `full`, így az üzenet szövege és küldője is bekerül a push értesítés tartalmába, amely a push proxyn, valamint az Apple és a Google push szolgáltatásain keresztül halad át."
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "A push értesítések maximális adatvédelméhez állítsa az EmailSettings.PushNotificationContents értékét id_loaded értékre. Ekkor csak az üzenet azonosítója kerül elküldésre, és a mobilalkalmazás a szerverről tölti le az üzenet tartalmát. Ehhez a mobileszközöknek el kell érniük a szervert, amikor értesítés érkezik, így a csak VPN-en vagy belső hálózaton keresztül elérhető szervereken az értesítések nem tudják megjeleníteni az üzenet tartalmát. Ha a full érték tudatos választás, némítsa el ezt a megállapítást."
+    "translation": "A push értesítések maximális adatvédelméhez állítsa az `EmailSettings.PushNotificationContents` beállítást `id_loaded` értékre. Ekkor csak az üzenet azonosítója kerül elküldésre, és a mobilalkalmazás a szerverről tölti le az üzenet tartalmát. Ehhez a mobileszközöknek el kell érniük a szervert, amikor értesítés érkezik, így a csak VPN-en vagy belső hálózaton keresztül elérhető szervereken az értesítések nem tudják megjeleníteni az üzenet tartalmát. Ha a `full` érték tudatos választás, némítsa el ezt a megállapítást."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16230,15 +15946,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "A push értesítési szerverrel végzett kapcsolatteszt sikertelen: {{.error}}. Előfordulhat, hogy a mobilfelhasználók nem kapnak push értesítéseket."
+    "translation": "A push értesítési szerverrel végzett kapcsolatteszt sikertelen: `{{.error}}`. Előfordulhat, hogy a mobilfelhasználók nem kapnak push értesítéseket."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "A push értesítési szerverrel végzett kapcsolatteszt sikertelen volt a következő csomópontokon: {{.nodes}}, míg a többi csomópont eléri a szervert. Az ezekről a csomópontokról küldött push értesítések meghiúsulhatnak. Ellenőrizze ezeken a csomópontokon a hálózati, tűzfal-, proxy- és DNS-beállításokat. Hiba: {{.error}}"
+    "translation": "A push értesítési szerverrel végzett kapcsolatteszt sikertelen volt a következő csomópontokon: {{.nodes}}, míg a többi csomópont eléri a szervert. Az ezekről a csomópontokról küldött push értesítések meghiúsulhatnak. Ellenőrizze ezeken a csomópontokon a hálózati, tűzfal-, proxy- és DNS-beállításokat. Hiba: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "Ellenőrizze a PushNotificationServer beállítást, a TLS-tanúsítványokat és a push proxy állapotát. Győződjön meg róla, hogy minden Mattermost alkalmazáscsomópont eléri a beállított gazdagépet HTTPS-en keresztül, majd ellenőrizze annak /version végpontját."
+    "translation": "Ellenőrizze a `PushNotificationServer` beállítást, a TLS-tanúsítványokat és a push proxy állapotát. Győződjön meg róla, hogy minden Mattermost alkalmazáscsomópont eléri a beállított gazdagépet HTTPS-en keresztül, majd ellenőrizze annak `/version` végpontját."
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16246,11 +15962,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "A push-test.mattermost.com a Mattermost teszt push proxyja. Nincs hozzá SLA, korlátozott az áteresztőképessége, és nem éles használatra készült. A licenc tartalmazza a Mattermost Hosted Push Notification Service szolgáltatást: állítsa a PushNotificationServer értékét a https://global.push.mattermost.com címre."
+    "translation": "A `push-test.mattermost.com` a Mattermost teszt push proxyja. Nincs hozzá SLA, korlátozott az áteresztőképessége, és nem éles használatra készült. A licenc tartalmazza a Mattermost Hosted Push Notification Service szolgáltatást: állítsa a `PushNotificationServer` értékét a `https://global.push.mattermost.com` címre."
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "A RateLimitSettings.Enable értéke false, miközben {{.users}} regisztrált felhasználó van. A sebességkorlátozás védi a szervert a kérésáradatokkal és a visszaélő vagy hibásan működő kliensekkel szemben; ennyi felhasználó mellett, a webhookokkal és bot-integrációkkal együtt, egyetlen rosszul konfigurált kliens is telítheti az API-t. A Mattermost dokumentációja szerint a beépített sebességkorlátozó kisebb telepítésekhez (legfeljebb néhány száz felhasználóig) készült, ezért nagyobb méretben a kérések korlátozását gyakran jobb egy terheléselosztón vagy API-átjárón kezelni."
+    "translation": "A `RateLimitSettings.Enable` értéke `false`, miközben {{.users}} regisztrált felhasználó van. A sebességkorlátozás védi a szervert a kérésáradatokkal és a visszaélő vagy hibásan működő kliensekkel szemben; ennyi felhasználó mellett, a webhookokkal és bot-integrációkkal együtt, egyetlen rosszul konfigurált kliens is telítheti az API-t. A Mattermost dokumentációja szerint a beépített sebességkorlátozó kisebb telepítésekhez (legfeljebb néhány száz felhasználóig) készült, ezért nagyobb méretben a kérések korlátozását gyakran jobb egy terheléselosztón vagy API-átjárón kezelni."
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16262,11 +15978,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "A RateLimitSettings.MemoryStoreSize értéke {{.size}}, de {{.users}} regisztrált felhasználó van. A sebességkorlátozó legfeljebb ennyi klienst követ; ha megtelik, a legrégebben látottat elveti, amelynek kéréskvótája ezután újraindul, így a kis tároló gyengíti a sebességkorlátozást."
+    "translation": "A `RateLimitSettings.MemoryStoreSize` értéke {{.size}}, de {{.users}} regisztrált felhasználó van. A sebességkorlátozó legfeljebb ennyi klienst követ; ha megtelik, a legrégebben látottat elveti, amelynek kéréskvótája ezután újraindul, így a kis tároló gyengíti a sebességkorlátozást."
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "Emelje a RateLimitSettings.MemoryStoreSize értékét legalább a regisztrált felhasználók számára."
+    "translation": "Emelje a `RateLimitSettings.MemoryStoreSize` értékét legalább a regisztrált felhasználók számára."
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16274,11 +15990,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "A TimeBetweenBatchesMilliseconds értéke {{.value}}. Az adatmegőrzési feladat ennyi ideig vár a törlési kötegek között, hogy az adatbázisnak legyen ideje kiszolgálni az élő forgalmat. 100 ms alatt a nagy törlések mindenki számára lelassíthatják az adatbázist."
+    "translation": "A `TimeBetweenBatchesMilliseconds` értéke {{.value}}. Az adatmegőrzési feladat ennyi ideig vár a törlési kötegek között, hogy az adatbázisnak legyen ideje kiszolgálni az élő forgalmat. 100 ms alatt a nagy törlések mindenki számára lelassíthatják az adatbázist."
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "Emelje a konfigurációban a DataRetentionSettings.TimeBetweenBatchesMilliseconds értékét legalább 100-ra (ez az alapértelmezett)."
+    "translation": "Emelje a konfigurációban a `DataRetentionSettings.TimeBetweenBatchesMilliseconds` értékét legalább `100` értékre (ez az alapértelmezett)."
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16290,7 +16006,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "Ha az IdP támogatja az állítások titkosítását, engedélyezze a SamlSettings.Encrypt beállítást, és állítsa be a szolgáltató (service provider) privát kulcsát és nyilvános tanúsítványát."
+    "translation": "Ha az IdP támogatja az állítások titkosítását, engedélyezze a `SamlSettings.Encrypt` beállítást, és állítsa be a szolgáltató (service provider) privát kulcsát és nyilvános tanúsítványát."
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16298,11 +16014,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "A Mattermost a SAML-fiókokat e-mail-cím alapján azonosítja, mert az IdAttribute vagy üres, vagy egy e-mail-attribútumot ad meg. Ha egy felhasználó e-mail-címe megváltozik az IdP-ben, a meglévő fiókjával való kapcsolat megszakad."
+    "translation": "A Mattermost a SAML-fiókokat e-mail-cím alapján azonosítja, mert az `IdAttribute` vagy üres, vagy egy e-mail-attribútumot ad meg. Ha egy felhasználó e-mail-címe megváltozik az IdP-ben, a meglévő fiókjával való kapcsolat megszakad."
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "Állítsa be az IdP-t úgy, hogy állandó azonosítót küldjön (például objectGUID-t vagy egy nem módosítható azonosítót), majd állítsa a SamlSettings.IdAttribute értékét ennek az attribútumnak a nevére. A meglévő fiókok maguktól átállnak az új azonosítóra: minden felhasználó következő bejelentkezésekor a Mattermost e-mail-cím alapján megkeresi a fiókot, és eltárolja az új azonosítót."
+    "translation": "Állítsa be az IdP-t úgy, hogy állandó azonosítót küldjön (például `objectGUID` attribútumot vagy egy nem módosítható azonosítót), majd állítsa a `SamlSettings.IdAttribute` értékét ennek az attribútumnak a nevére. A meglévő fiókok maguktól átállnak az új azonosítóra: minden felhasználó következő bejelentkezésekor a Mattermost e-mail-cím alapján megkeresi a fiókot, és eltárolja az új azonosítót."
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16310,11 +16026,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "Az IdAttribute értéke {{.attribute}}. A felhasználóneveket, uid-ket és egyszerű felhasználóneveket (user principal name) gyakran újra kiosztják a munkatársak között, és ilyenkor a második személy megörökli az első személy Mattermost-fiókját."
+    "translation": "Az `IdAttribute` értéke `{{.attribute}}`. A felhasználóneveket, uid-ket és egyszerű felhasználóneveket (user principal name) gyakran újra kiosztják a munkatársak között, és ilyenkor a második személy megörökli az első személy Mattermost-fiókját."
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Részesítse előnyben a soha újra ki nem osztott azonosítókat, például az objectGUID (AD) vagy egy nem módosítható azonosító (Microsoft Entra ID) használatát, és tekintse át az IdP azonosító-újrafelhasználási szabályzatát."
+    "translation": "Részesítse előnyben a soha újra ki nem osztott azonosítókat, például az `objectGUID` (AD) vagy egy nem módosítható azonosító (Microsoft Entra ID) használatát, és tekintse át az IdP azonosító-újrafelhasználási szabályzatát."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16330,7 +16046,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "Ellenőrizze a hiba részleteit, majd javítsa ki az IdP-tanúsítványt (IdpCertificateFile) vagy az IdP URL-t (IdpURL) a SAML-beállításokban. Ha a tanúsítvány lejárt, töltse fel az IdP aktuális aláíró tanúsítványát."
+    "translation": "Ellenőrizze a hiba részleteit, majd javítsa ki az IdP-tanúsítványt (`IdpCertificateFile`) vagy az IdP URL-t (`IdpURL`) a SAML-beállításokban. Ha a tanúsítvány lejárt, töltse fel az IdP aktuális aláíró tanúsítványát."
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16342,7 +16058,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "Amikor alkalmas, az IdP-vel egyeztetve állítsa a SamlSettings.SignatureAlgorithm értékét RSAwithSHA256-ra."
+    "translation": "Amikor alkalmas, az IdP-vel egyeztetve állítsa a `SamlSettings.SignatureAlgorithm` beállítást `RSAwithSHA256` értékre."
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16354,7 +16070,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "Állítsa a SamlSettings.Verify értékét true-ra, és győződjön meg róla, hogy az AssertionConsumerServiceURL be van állítva. Az IdP-vel egyeztetve engedélyezze, és tesztelje a bejelentkezést, mivel az ellenőrzéshez az IdP-tanúsítványnak helyesen kell beállítva lennie."
+    "translation": "Állítsa a `SamlSettings.Verify` beállítást `true` értékre, és győződjön meg róla, hogy az `AssertionConsumerServiceURL` be van állítva. Az IdP-vel egyeztetve engedélyezze, és tesztelje a bejelentkezést, mivel az ellenőrzéshez az IdP-tanúsítványnak helyesen kell beállítva lennie."
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16362,7 +16078,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "A munkaterületen {{.posts}} bejegyzés van, és a keresés az adatbázisban fut. 2 500 000 bejegyzés felett az Elasticsearch használata ajánlott, 5 000 000 felett pedig kötelező."
+    "translation": "A munkaterületen körülbelül {{.posts}} bejegyzés van, és a keresés az adatbázisban fut. 2 500 000 bejegyzés felett az Elasticsearch használata ajánlott, 5 000 000 felett pedig kötelező."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16374,11 +16090,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "A munkaterületen {{.posts}} bejegyzés van, és a keresés az adatbázisban fut. Ekkora méretben lassú keresésekre, időtúllépésekre és adatbázis-CPU-csúcsokra kell számítani."
+    "translation": "A munkaterületen körülbelül {{.posts}} bejegyzés van, és a keresés az adatbázisban fut. Ekkora méretben lassú keresésekre, időtúllépésekre és adatbázis-CPU-csúcsokra kell számítani."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "Telepítsen Elasticsearch vagy OpenSearch rendszert, futtasson le egy teljes kezdeti indexelést, majd engedélyezze az EnableIndexing, EnableSearching és EnableAutocomplete beállításokat."
+    "translation": "Telepítsen Elasticsearch vagy OpenSearch rendszert, futtasson le egy teljes kezdeti indexelést, majd engedélyezze az `EnableIndexing`, `EnableSearching` és `EnableAutocomplete` beállításokat."
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16394,7 +16110,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "Állítsa a SqlSettings.DisableDatabaseSearch értékét false-ra a config.json fájlban (vagy használja az MM_SQLSETTINGS_DISABLEDATABASESEARCH=false beállítást)."
+    "translation": "Állítsa a `SqlSettings.DisableDatabaseSearch` beállítást `false` értékre a `config.json` fájlban (vagy használja az `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false` beállítást)."
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16442,7 +16158,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "Engedélyezze a ServiceSettings.ExtendSessionLengthWithActivity beállítást, hacsak a biztonsági szabályzata nem tiltja."
+    "translation": "Engedélyezze a `ServiceSettings.ExtendSessionLengthWithActivity` beállítást, hacsak a biztonsági szabályzata nem tiltja."
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16454,7 +16170,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "Az alapértelmezett localhost:10025 SMTP-címen egyetlen levelezőszerver sem válaszol a következő csomópontokon: {{.nodes}}. Ezért az ezen csomópontok által küldött e-mailek, például a jelszó-visszaállítások és az értesítések, nem lesznek kézbesítve. A többi csomópont elér ott egy levelezőszervert. Hiba: {{.error}}"
+    "translation": "Az alapértelmezett `localhost:10025` SMTP-címen egyetlen levelezőszerver sem válaszol a következő csomópontokon: {{.nodes}}. Ezért az ezen csomópontok által küldött e-mailek, például a jelszó-visszaállítások és az értesítések, nem lesznek kézbesítve. A többi csomópont elér ott egy levelezőszervert. Hiba: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16466,11 +16182,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "Az SMTP-szerverrel végzett kapcsolatteszt sikertelen: {{.error}}"
+    "translation": "Az SMTP-szerverrel végzett kapcsolatteszt sikertelen: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "Az SMTP-szerverrel végzett kapcsolatteszt sikertelen volt a következő csomópontokon: {{.nodes}}, míg a többi csomópont eléri a szervert. Ellenőrizze ezeken a csomópontokon a hálózati, tűzfal-, proxy- és DNS-beállításokat. Hiba: {{.error}}"
+    "translation": "Az SMTP-szerverrel végzett kapcsolatteszt sikertelen volt a következő csomópontokon: {{.nodes}}, míg a többi csomópont eléri a szervert. Ellenőrizze ezeken a csomópontokon a hálózati, tűzfal-, proxy- és DNS-beállításokat. Hiba: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16482,11 +16198,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "A ServiceSettings.EnableTesting értéke true, ezért a tesztelési mód olyan tesztparancsokat és végpontokat tesz elérhetővé, amelyek csak fejlesztési célra szolgálnak."
+    "translation": "A `ServiceSettings.EnableTesting` értéke `true`, ezért a tesztelési mód olyan tesztparancsokat és végpontokat tesz elérhetővé, amelyek csak fejlesztési célra szolgálnak."
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "Állítsa a ServiceSettings.EnableTesting értékét false-ra, majd indítsa újra a szervert. Egyes tesztvégpontok csak újraindításkor szűnnek meg."
+    "translation": "Állítsa a `ServiceSettings.EnableTesting` beállítást `false` értékre, majd indítsa újra a szervert. Egyes tesztvégpontok csak újraindításkor szűnnek meg."
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16494,11 +16210,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "A ServiceSettings.EnableInsecureOutgoingConnections értéke true, ezért a szerver nem ellenőrzi a TLS-tanúsítványokat a kimenő HTTPS-kapcsolatokon, például a kimenő webhookoknál, a perjel parancsoknál, az OAuth-tokencseréknél, a link-előnézeteknél és a bővítményletöltéseknél. A hálózati útvonalon bárki elolvashatja vagy módosíthatja ezt a forgalmat, beleértve az OAuth-tokeneket is."
+    "translation": "A `ServiceSettings.EnableInsecureOutgoingConnections` értéke `true`, ezért a szerver nem ellenőrzi a TLS-tanúsítványokat a kimenő HTTPS-kapcsolatokon, például a kimenő webhookoknál, a perjel parancsoknál, az OAuth-tokencseréknél, a link-előnézeteknél és a bővítményletöltéseknél. A hálózati útvonalon bárki elolvashatja vagy módosíthatja ezt a forgalmat, beleértve az OAuth-tokeneket is."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "Adja hozzá a belső CA-tanúsítványt a rendszer megbízható tanúsítványtárolójához minden Mattermost-szerveren, majd állítsa a ServiceSettings.EnableInsecureOutgoingConnections értékét false-ra."
+    "translation": "Adja hozzá a belső CA-tanúsítványt a rendszer megbízható tanúsítványtárolójához minden Mattermost-szerveren, majd állítsa a `ServiceSettings.EnableInsecureOutgoingConnections` beállítást `false` értékre."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16514,7 +16230,7 @@
   },
   {
     "id": "health.rule.version.unknown.line",
-    "translation": "Ez a verzió nem szerepel ennek a buildnek a kiadási táblázatában. Egy újabb szerverről származó támogatási csomag kiértékeléséhez használjon újabb mmctl-t."
+    "translation": "Ez a verzió nem szerepel ennek a buildnek a kiadási táblázatában. Egy újabb szerverről származó támogatási csomag kiértékeléséhez használja az `mmctl` egy újabb verzióját."
   },
   {
     "id": "health.rule.version.unknown.version",
@@ -16522,7 +16238,7 @@
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "A futó verzió: {{.version}}. A legújabb: {{.latest}}, amely legalább két kiadással újabb."
+    "translation": "A futó verzió: `{{.version}}`. A legújabb: `{{.latest}}`, amely legalább két kiadással újabb."
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16534,7 +16250,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "A futó verzió: {{.version}}. A legújabb: {{.latest}}."
+    "translation": "A futó verzió: `{{.version}}`. A legújabb: `{{.latest}}`."
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16546,23 +16262,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "A futó verzió: Mattermost {{.version}}. Ennek a kiadási sorozatnak a támogatása {{.eol_date}} dátummal megszűnt. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások."
+    "translation": "A futó verzió: Mattermost `{{.version}}`. Ennek a kiadási sorozatnak a támogatása {{.eol_date}} dátummal megszűnt. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások."
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "A futó verzió: Mattermost {{.version}}, egy régebbi kiadási sorozatból, amely már nem támogatott. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások."
+    "translation": "A futó verzió: Mattermost `{{.version}}`, egy régebbi kiadási sorozatból, amely már nem támogatott. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások."
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "A futó verzió: Mattermost {{.version}}, egy régebbi kiadási sorozatból, amely már nem támogatott. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások. A legújabb támogatott kiterjesztett támogatású kiadás: {{.target}}."
+    "translation": "A futó verzió: Mattermost `{{.version}}`, egy régebbi kiadási sorozatból, amely már nem támogatott. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások. A legújabb támogatott kiterjesztett támogatású kiadás: `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "A futó verzió: Mattermost {{.version}}. Ennek a kiadási sorozatnak a támogatása {{.eol_date}} dátummal megszűnt. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások. Frissítsen a legújabb kiadásra."
+    "translation": "A futó verzió: Mattermost `{{.version}}`. Ennek a kiadási sorozatnak a támogatása {{.eol_date}} dátummal megszűnt. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások. Frissítsen a legújabb kiadásra."
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "A futó verzió: Mattermost {{.version}}. Ennek a kiadási sorozatnak a támogatása {{.eol_date}} dátummal megszűnt. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások. A legújabb támogatott kiterjesztett támogatású kiadás: {{.target}}."
+    "translation": "A futó verzió: Mattermost `{{.version}}`. Ennek a kiadási sorozatnak a támogatása {{.eol_date}} dátummal megszűnt. Ehhez a kiadási sorozathoz nem jelennek meg biztonsági javítások. A legújabb támogatott kiterjesztett támogatású kiadás: `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16574,7 +16290,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "A futó verzió: {{.version}}, a(z) {{.esr}} kiterjesztett támogatású kiadási sorozatból. A biztonsági javítások további fogadásához tervezze meg a frissítést {{.eol_date}} előtt."
+    "translation": "A futó verzió: `{{.version}}`, a(z) `{{.esr}}` kiterjesztett támogatású kiadási sorozatból. A biztonsági javítások további fogadásához tervezze meg a frissítést {{.eol_date}} előtt."
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16671,5 +16387,256 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Érvénytelen fájllétrehozó."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "Ez a választható érték csatornákra van alkalmazva, ezért nem törölhető."
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Nem sikerült elküldeni a teszt e-mailt: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "A(z) @{{.BotUsername}} botfiók „{{.Description}}” személyes hozzáférési tokenje legfeljebb {{.Days}} napon belül lejár. Nyissa meg az **Integrációk > Bot fiókok** oldalt, és generálja újra, mielőtt megszűnik működni.",
+      "other": "A(z) @{{.BotUsername}} botfiók „{{.Description}}” személyes hozzáférési tokenje legfeljebb {{.Days}} napon belül lejár. Nyissa meg az **Integrációk > Bot fiókok** oldalt, és generálja újra, mielőtt megszűnik működni."
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "A(z) „{{.Description}}” személyes hozzáférési tokenje legfeljebb {{.Days}} napon belül lejár. Nyissa meg a **Profil > Biztonság** menüt, és generálja újra, mielőtt megszűnne működni.",
+      "other": "A(z) „{{.Description}}” személyes hozzáférési tokenje legfeljebb {{.Days}} napon belül lejár. Nyissa meg a **Profil > Biztonság** menüt, és generálja újra, mielőtt megszűnne működni."
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "A lapozási kurzornak az azonosítójával és a létrehozási idejével együtt kell megadnia azt a választható értéket, amely után a lap folytatódik."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "A(z) {{.FieldId}} mező törölve lett."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "A mező {{.Count}} választható értéket tartalmazna, de egy mező legfeljebb {{.Max}} értéket tartalmazhat.",
+      "other": "A mező {{.Count}} választható értéket tartalmazna, de egy mező legfeljebb {{.Max}} értéket tartalmazhat."
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Nem sikerült megállapítani, hogy a tulajdonságmező mely választható értékei vannak használatban."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték a(z) „{{.OptionId}}” értékre hivatkozik, amely már szerepel a listában."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték a(z) „{{.OptionId}}” értékre hivatkozik, amely alatt még a(z) „{{.ChildId}}” érték áll; azt is távolítsa el, vagy előbb helyezze át."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték a(z) „{{.OptionId}}” azonosítót tartalmazza, de a választható értékek azonosítója a létrehozáskor kerül kiosztásra."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték a(z) „{{.OptionId}}” értékre hivatkozik, amelyet a(z) {{.FieldId}} mező a(z) {{.SourceFieldId}} mezőtől örököl; inkább ott módosítsa."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték a(z) „{{.OptionId}}” értékre hivatkozik, amelyet a(z) {{.FieldId}} mező a(z) {{.SourceFieldId}} mezőtől örököl; inkább ott törölje."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték neve „{{.Name}}”, de a(z) {{.FieldId}} mezőnek már van ilyen nevű értéke."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték nem hivatkozik egyetlen értékre sem."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "A(z) {{.Index}} indexű elem nem választható érték."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték a(z) „{{.OptionId}}” értékre hivatkozik, amely nem szerepel a(z) {{.FieldId}} mezőben."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "A(z) {{.Index}} indexű „{{.Name}}” választható érték a(z) „{{.ParentName}}” érték alá van helyezve, amelyet a(z) {{.FieldId}} mező a(z) {{.SourceFieldId}} mezőtől örököl; egy választható érték csak a saját mezője valamelyik értéke alá helyezhető."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "A(z) {{.Index}} indexű „{{.Name}}” választható érték a(z) „{{.ParentName}}” érték alá van helyezve, de a(z) {{.FieldId}} mezőnek nincs ilyen nevű választható értéke."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "A(z) {{.Index}} indexű „{{.Name}}” választható érték saját maga alá van helyezve."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték szülőket tartalmaz, de egy {{.Type}} típusú mező választható értékei nem alkotnak hierarchiát."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "A(z) {{.Index}} indexű választható érték a(z) „{{.OptionId}}” értéket „{{.Name}}” névre nevezi át, de a(z) {{.FieldId}} mezőnek már van ilyen nevű értéke."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "A választható értékek listájából kimarad a(z) „{{.OptionId}}” érték, amely alatt még a(z) „{{.ChildId}}” érték áll; azt is hagyja ki, vagy előbb helyezze át."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "A(z) {{.SourceFieldId}} mezőhöz kapcsolódó mező ettől a mezőtől kapja a választható értékeinek listáját, ezért nem hozható létre saját listával."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "A(z) {{.FieldId}} mező annak a sablonnak a választható érték-hierarchiáját szolgálja ki, amelyhez kapcsolódik, ezért nem lehetnek saját választható értékei; ezeket inkább a(z) {{.SourceFieldId}} mezőn módosítsa."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "A(z) {{.SourceFieldId}} sablonhoz kapcsolódó mező ettől a sablontól kapja a választható értékeinek listáját, ezért nem hozható létre saját listával."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "A(z) {{.FieldId}} mezőnek már van „{{.Name}}” nevű helyi választható értéke, és abban ennek a mezőnek a választható értékei is megjelennek, így ott a név két választható értékre utalna."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "A kérés nem nevez meg egyetlen választható értéket sem."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "A(z) {{.FieldId}} mező a külön kezelhető választható értékek bevezetése előtt jött létre; a választható értékeinek listája a mező része."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "Egy mező választható értékei csak a tárolóból beolvasott mezőn keresztül módosíthatók."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "A választható értékek egy lapját pozitív lapmérettel kell lekérni."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "A kérés {{.Count}} választható értéket kér le, de egy lap legfeljebb {{.Max}} elemet tartalmazhat.",
+      "other": "A kérés {{.Count}} választható értéket kér le, de egy lap legfeljebb {{.Max}} elemet tartalmazhat."
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "A rang típusú mező választható értékeinek sorrendje van, amelyet úgy lehet beállítani, hogy az értékeket a mező választható értékeinek listájaként adja meg."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "A kérés {{.Count}} választható értéket nevez meg, de egy hívásban legfeljebb {{.Max}} nevezhető meg.",
+      "other": "A kérés {{.Count}} választható értéket nevez meg, de egy hívásban legfeljebb {{.Max}} nevezhető meg."
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "A(z) {{.Type}} típusú mezőnek nincsenek választható értékei."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "A csatornák létrehozói nem állíthatják be ezt az attribútumot, ezért nem tehető kötelezővé."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "A frissítés nem lehetséges: a(z) „{{.DependentName}}” kötelező csatornaattribútum ehhez az attribútumhoz kapcsolódik, és ezzel a maszkolással a csatornák létrehozói nem tudnák beállítani. Előbb tegye nem kötelezővé."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "A szerver megpróbálta összegyűjteni az ellenőrzéshez szükséges diagnosztikai adatokat, de nem sikerült. A részletekben szereplő hiba megmutatja az okát, például egy hiányzó jogosultságot vagy egy olvashatatlan elérési utat. Ellenőrizze az adott időszak szervernaplóit. Ha a hiba nem erre a szerverre visszavezethető okra utal, jelentse a naplókkal együtt."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "Ezek a csomópontok a fürt többségétől eltérő konfigurációval futnak: {{.nodes}}. Eltérő beállítások ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "A csomópontok eltérő buildeket futtatnak; a konfigurációs eltérések ellenőrzésére akkor kerül sor, amikor minden csomópont azonos buildet futtat."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "A csomópontok több konfiguráció között oszlanak meg, és egyik sem gyakoribb a többinél, ezért nem egyértelmű, mely csomópontok térnek el. Az azonos konfigurációjú csomópontok csoportosítva: {{.groups}}. Eltérő beállítások ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "A(z) `{{.node}}` csomópont konfigurációja eltér attól a leggyakoribb konfigurációtól, amelyet {{.majority}} csomópont használ. Eltérő beállítások ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Hasonlítsa össze a felsorolt beállításokat a `config.json` fájlban és az `MM_*` környezeti változók felülírásaiban a megnevezett csomópontokon, egyeztesse őket, majd töltse be újra a konfigurációt minden csomóponton. A titkos értékek, például a jelszavak, nem kerülnek összehasonlításra, és a csomópontok által szándékosan eltérően megadott beállítások, mint a `JobSettings.RunJobs` és a `ClusterSettings.AdvertiseAddress`, figyelmen kívül maradnak."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "A fürt csomópontjai eltérő konfigurációkkal futnak"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "A `ClusterSettings.Enable` értéke true, de a `ClusterSettings.ClusterName` üres, ezért a szerver nem indítja el a magas rendelkezésreállást, és minden csomópont önállóan fut."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Állítsa a `ClusterSettings.ClusterName` értékét minden alkalmazáscsomóponton ugyanarra az értékre, majd indítsa újra a csomópontokat."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "A magas rendelkezésreállás engedélyezve van, de a ClusterSettings.ClusterName üres"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "A `ClusterSettings.Enable` értéke true, de a jelenlegi licenc nem tartalmazza a magas rendelkezésreállást, ezért a szerver nem indítja el, és minden csomópont önállóan fut."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Állítsa a `ClusterSettings.Enable` beállítást `false` értékre, például az `mmctl config set ClusterSettings.Enable false` paranccsal, és futtassa a Mattermostot egyetlen alkalmazáscsomóponton. Ezzel a licenccel a Rendszerkonzol nem jeleníti meg a Magas rendelkezésreállás oldalt. Ha inkább magas rendelkezésreállással szeretné futtatni, váltson olyan licencre, amely tartalmazza."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "A magas rendelkezésreállás engedélyezve van, de a licenc nem tartalmazza"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "Az `EnableCJKAnalyzers` be van kapcsolva, de a szerver egyetlen CJK-elemző bővítményt (`analysis-nori`, `analysis-kuromoji`, `analysis-smartcn`) sem talált a keresőfürtön, ezért CJK-elemzők nélkül hozta létre a bejegyzések indexsablonját. A koreai, japán és kínai keresés semmivel sem működik jobban, mint kikapcsolt beállítás mellett. Ugyanígy jelenik meg az is, ha a szerver nem tudta kiolvasni a bővítménylistát."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "A bővítménylista nem lett begyűjtve, mert a szerver nem tudta kiolvasni a keresőfürt verzióját."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Telepítse az `analysis-nori`, `analysis-kuromoji` vagy `analysis-smartcn` bővítmények legalább egyikét minden keresőcsomópontra, és indítsa újra ezeket a csomópontokat. Ha a bővítmények már telepítve vannak, ellenőrizze, hogy a Mattermost keresési felhasználója lekérheti-e a bővítmények listáját (`GET _cat/plugins`). Ezután indítson újra minden Mattermost szervert, hogy mindegyik újratöltse a bővítménylistát, és a CJK-elemzőkkel írja meg a bejegyzések indexsablonját, majd építse újra a bejegyzésindexet, hogy a meglévő indexek megkapják a CJK-almezőket. Másik lehetőségként kapcsolja ki az `EnableCJKAnalyzers` beállítást."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "A CJK-elemzők engedélyezve vannak, de nincs CJK-elemző bővítmény"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "A Mattermost szerverfolyamata root felhasználóként fut, és így futnak az általa indított bővítmények is. A szerver vagy bármelyik bővítmény egyetlen hibája is teljes irányítást adhat egy támadónak a gazdagép felett."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Futtassa a Mattermost szolgáltatást egy dedikált, nem root felhasználóként, amely a Mattermost könyvtárának tulajdonosa, például a systemd unitban megadott `User=mattermost` beállítással. Ha a root jogosultságra csak a `80` vagy a `443` port lefoglalásához volt szükség, adja hozzá az `AmbientCapabilities=CAP_NET_BIND_SERVICE` sort a systemd unithoz, vagy futtassa a `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` parancsot, vagy helyezzen egy fordított proxyt a Mattermost elé, és a Mattermostot egy magas számú portra, például a `8065` portra kösse. A hivatalos Docker-image a 2000-es felhasználói azonosítóval fut, így ha egy konténerben root fut, akkor a felhasználót felülírták. Rootless Docker vagy felhasználói névterek (user namespaces) használatakor a konténerben futó root a gazdagépen jogosultság nélküli felhasználó, ilyenkor elnémíthatja ezt a megállapítást."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "A szerver root felhasználóként fut"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "A megjelenítési név legfeljebb {{.MaxLength}} karakter hosszú lehet."
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "A DefaultMessageEditor beállítás értéke csak markdown vagy rich_text lehet."
   }
 ]
