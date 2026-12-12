@@ -352,14 +352,14 @@ func (a *App) canPostScheduledPost(rctx request.CTX, scheduledPost *model.Schedu
 		return model.ScheduledPostErrorInvalidPost, nil
 	}
 
-	if appErr := PostHardenedModeCheckWithApp(a, false, scheduledPost.GetProps()); appErr != nil {
+	if err := PostHardenedModeCheckWithApp(a, false, scheduledPost.GetProps()); err != nil {
 		rctx.Logger().Debug(
 			"canPostScheduledPost hardened mode enabled: post contains props prohibited in hardened mode",
 			mlog.String("scheduled_post_id", scheduledPost.Id),
 			mlog.String("user_id", scheduledPost.UserId),
 			mlog.String("channel_id", scheduledPost.ChannelId),
 			mlog.String("error_code", model.ScheduledPostErrorInvalidPost),
-			mlog.Err(appErr),
+			mlog.Err(err),
 		)
 		return model.ScheduledPostErrorInvalidPost, nil
 	}
