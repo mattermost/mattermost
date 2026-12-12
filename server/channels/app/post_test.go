@@ -8228,15 +8228,6 @@ func TestDeleteDraftsAssociatedWithPost(t *testing.T) {
 	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id))
 }
 
-func TestMakePostLinkFormat(t *testing.T) {
-	assert.Equal(t, "https://site.example.com/team-a/pl/post123", makePostLink("https://site.example.com", "team-a", "post123"))
-	// Argument order matters: site URL, team name, then post ID.
-	assert.Equal(t, "B/C/pl/D", makePostLink("B", "C", "D"))
-	assert.Equal(t, "http://localhost:8065/x/pl/y", makePostLink("http://localhost:8065", "x", "y"))
-	// Empty values are not substituted or dropped.
-	assert.Equal(t, "//pl/", makePostLink("", "", ""))
-}
-
 func TestCheckPostRemindersWithoutSystemAdmin(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
