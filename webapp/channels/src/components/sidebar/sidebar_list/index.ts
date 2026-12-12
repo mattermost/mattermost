@@ -36,7 +36,13 @@ import {
     getCategoryIdsHiddenByProductRail,
     isUnreadFilterEnabled,
 } from 'selectors/views/channel_sidebar';
-import {getFirstBoardInCurrentTeam, getProductRailFilter} from 'selectors/views/product_rail';
+import {
+    getFirstBoardInCurrentTeam,
+    getFirstChannelInPluginRailSections,
+    getPluginRailSectionRegistration,
+    getProductRailFilter,
+    isPluginRailSection,
+} from 'selectors/views/product_rail';
 
 import type {GlobalState} from 'types/store';
 
@@ -52,6 +58,8 @@ function mapStateToProps(state: GlobalState) {
     if (collapsedThreads) {
         hasUnreadThreads = Boolean(getThreadCountsInCurrentTeam(state)?.total_unread_threads);
     }
+
+    const railFilter = getProductRailFilter(state);
 
     return {
         currentTeam,
@@ -69,7 +77,8 @@ function mapStateToProps(state: GlobalState) {
         hasUnreadThreads,
         markAllAsReadWithoutConfirm: getmarkAllAsReadWithoutConfirm(state) === 'true',
         markAllAsReadShortcutEnabled: getFeatureFlagValue(state, 'EnableShiftEscapeToMarkAllRead') === 'true',
-        showNoBoards: getProductRailFilter(state) === 'boards' && !getFirstBoardInCurrentTeam(state),
+        showNoBoards: railFilter === 'boards' && !getFirstBoardInCurrentTeam(state),
+        pluginSectionEmptyState: isPluginRailSection(railFilter) && !getFirstChannelInPluginRailSections(state).has(railFilter) ? getPluginRailSectionRegistration(state, railFilter)?.emptyState : undefined,
         categoryIdsHiddenByProductRail: getCategoryIdsHiddenByProductRail(state),
         currentStaticPageId: getCurrentStaticPageId(state),
         staticPages: getVisibleStaticPages(state),

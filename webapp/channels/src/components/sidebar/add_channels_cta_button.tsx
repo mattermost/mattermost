@@ -16,7 +16,7 @@ import {haveICurrentChannelPermission} from 'mattermost-redux/selectors/entities
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
 import {openModal} from 'actions/views/modals';
-import {getBoardCreateMenuItems} from 'selectors/views/product_rail';
+import {getBoardCreateMenuItems, getProductRailSectionCreateMenuItems, getProductRailSectionMessages} from 'selectors/views/product_rail';
 
 import BrowseChannels from 'components/browse_channels';
 import * as Menu from 'components/menu';
@@ -46,6 +46,8 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
     const intl = useIntl();
     const productRailKind = useProductRailKind();
     const boardMenuItems = useSelector(getBoardCreateMenuItems);
+    const sectionMenuItems = useSelector(getProductRailSectionCreateMenuItems);
+    const sectionMessages = useSelector(getProductRailSectionMessages);
     const touchedAddChannelsCtaButton = useSelector((state: GlobalState) => getBool(state, Preferences.TOUCHED, Touched.ADD_CHANNELS_CTA));
 
     const canCreatePublicChannel = useSelector((state: GlobalState) => haveICurrentChannelPermission(state, Permissions.CREATE_PUBLIC_CHANNEL));
@@ -59,6 +61,13 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
     // so it keeps the channel wording rather than promise one.
     const showBoardMenu = productRailKind === 'board' && canCreateChannel && boardMenuItems.length > 0;
     const railKind = showBoardMenu ? 'board' : 'channel';
+
+    // A plugin's section (Docs, say) works the same way with the create item its own plugin adds,
+    // and names the button with the section's wording.
+    const showSectionMenu = canCreateChannel && sectionMenuItems.length > 0;
+    const pluginCreateItems = showSectionMenu ? sectionMenuItems : boardMenuItems;
+    const showPluginMenu = showBoardMenu || showSectionMenu;
+    const addMessage = (showSectionMenu && sectionMessages?.addChannels) || channelKindMessages.addChannelsCta[railKind];
 
     let buttonClass = 'SidebarChannelNavigator__addChannelsCtaLhsButton';
 
@@ -96,8 +105,8 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
             );
         }
 
-        if (showBoardMenu) {
-            for (const item of boardMenuItems) {
+        if (showPluginMenu) {
+            for (const item of pluginCreateItems) {
                 items.push(
                     <Menu.Item
                         key={item.id + '_pluginmenuitem'}
@@ -158,7 +167,7 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
                 className='icon-plus-box'
                 aria-hidden={true}
             />
-            <FormattedMessage {...channelKindMessages.addChannelsCta[railKind]}/>
+            <FormattedMessage {...addMessage}/>
         </>
     );
 
@@ -191,7 +200,7 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
             menu={{
                 id: 'AddChannelCtaDropdown',
                 className: 'AddChannelsCtaDropdown',
-                'aria-label': intl.formatMessage(channelKindMessages.addChannelsCta[railKind]),
+                'aria-label': intl.formatMessage(addMessage),
                 onToggle: handleMenuToggle,
             }}
         >

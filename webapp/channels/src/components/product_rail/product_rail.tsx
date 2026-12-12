@@ -4,7 +4,7 @@
 import {DragDropContext, Draggable, Droppable} from '@hello-pangea/dnd';
 import type {DropResult} from '@hello-pangea/dnd';
 import classNames from 'classnames';
-import React, {forwardRef, useEffect, useRef, useState} from 'react';
+import React, {forwardRef, useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {Link, matchPath, useHistory, useLocation} from 'react-router-dom';
@@ -26,6 +26,9 @@ import {selectProducts} from 'selectors/products';
 import {
     getBoardChannelIds,
     getFirstBoardInCurrentTeam,
+    getFirstChannelInPluginRailSections,
+    getPluginRailSectionChannelIds,
+    getPluginRailSections,
     getProductRailHiddenItems,
     getProductRailItemOrder,
     getProductRailLastPath,
@@ -35,7 +38,10 @@ import {
     getProductRailTeamIdToRestore,
     areBoardsShownInChannels,
     areProductRailLastPathsLoaded,
+    hasBoardChannelKind,
+    isPluginRailSection,
     isTeamSidebarHidden,
+    pluginRailSection,
 } from 'selectors/views/product_rail';
 
 import * as Menu from 'components/menu';
@@ -47,7 +53,7 @@ import {getProductSwitcherLinkURL, useCurrentProduct} from 'utils/products';
 
 import type {GlobalState} from 'types/store';
 import type {ProductComponent} from 'types/store/plugins';
-import type {ProductRailSection, ProductRailTab} from 'types/store/views';
+import type {PluginProductRailSection, ProductRailSection, ProductRailTab} from 'types/store/views';
 
 import ProductRailTeamMenu from './product_rail_team_menu';
 
@@ -169,11 +175,37 @@ function saveLastPaths(userId: string, lastPaths: Record<string, Record<string, 
     }
 }
 
+// The rail's selected section, saved per user so a reload keeps the sidebar narrowed to it (a
+// plugin's section, say) rather than guessing from the channel the page loaded on.
+const sectionStorageKey = (userId: string) => `product_rail_section_${userId}`;
+
+function readSavedSection(userId: string): ProductRailSection | null {
+    try {
+        const saved = localStorage.getItem(sectionStorageKey(userId));
+        if (saved === 'channels' || saved === 'boards' || isPluginRailSection(saved)) {
+            return saved;
+        }
+    } catch {
+        // Storage is unavailable; start in Channels.
+    }
+    return null;
+}
+
+function saveSection(userId: string, section: ProductRailSection) {
+    try {
+        localStorage.setItem(sectionStorageKey(userId), section);
+    } catch {
+        // Storage is unavailable or full; the section still lasts for this session.
+    }
+}
+
 // The vertical navigation rail shown between the team sidebar and the LHS when the ProductRail
 // feature flag is on. Each item swaps what the LHS and center show. Channels and Boards both live
 // in the channels product, so they split the channel sidebar in two: boards (channels a plugin
 // registers with registerChannelKind) in Boards, everything else in Channels, where Threads is too
-// (from the channel sidebar). Each registered product (Playbooks, ...) brings its own LHS.
+// (from the channel sidebar). A plugin can add a section of its own too (registerProductRailChannelSection),
+// such as Docs for spaces, which narrows the sidebar to its channels while Channels keeps listing
+// them too. Each registered product (Playbooks, ...) brings its own LHS.
 export default function ProductRail() {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
@@ -197,6 +229,12 @@ export default function ProductRail() {
     const firstBoard = useSelector(getFirstBoardInCurrentTeam);
     const teamSidebarHidden = useSelector(isTeamSidebarHidden);
     const boardsShownInChannels = useSelector(areBoardsShownInChannels);
+    const hasBoards = useSelector(hasBoardChannelKind);
+    const pluginSections = useSelector(getPluginRailSections);
+    const firstChannelInPluginSections = useSelector(getFirstChannelInPluginRailSections);
+    const pluginSectionChannelIds = useSelector(getPluginRailSectionChannelIds);
+    const currentChannelPluginSections = useMemo(() => pluginSectionsOfChannel(pluginSectionChannelIds, currentChannelId), [pluginSectionChannelIds, currentChannelId]);
+    const savedSection = useSelector((state: GlobalState) => state.views.productRail.section);
     const hiddenItems = useSelector(getProductRailHiddenItems);
     const itemOrder = useSelector(getProductRailItemOrder);
     const history = useHistory();
@@ -226,8 +264,25 @@ export default function ProductRail() {
         if (urlMatchesChannel) {
             // A board opened in Channels while it lists boards too stays under Channels.
             boardViewedInChannels = section === 'channels' && boardsShownInChannels && currentChannelIsBoard;
-            viewedTab = section && currentChannelIsBoard && !boardViewedInChannels ? 'boards' : 'channels';
-            viewedPath = `/${team}/${path}/${identifier}`;
+            if (section && currentChannelIsBoard && !boardViewedInChannels) {
+                viewedTab = 'boards';
+            } else if (section && currentChannelPluginSections.length > 0) {
+                // A plugin section's channel stays where it's open, as Channels lists it too;
+                // opened from Boards or another plugin's section, it moves to its own.
+                if (isPluginRailSection(section) && currentChannelPluginSections.includes(section)) {
+                    viewedTab = section;
+                } else if (section === 'channels') {
+                    viewedTab = 'channels';
+                } else {
+                    viewedTab = currentChannelPluginSections[0];
+                }
+            } else {
+                viewedTab = 'channels';
+            }
+
+            // A plugin section returns to the page it was on (its sub-path); Channels and Boards
+            // to the channel, without any permalinked post.
+            viewedPath = isPluginRailSection(viewedTab) ? pathname : `/${team}/${path}/${identifier}`;
         }
     } else if (inThreads) {
         // Threads is part of the channels product, and both Channels and Boards list it in their
@@ -248,9 +303,14 @@ export default function ProductRail() {
         }
     }, [dispatch, enabled, currentProduct, teamIdToRestore]);
 
-    // Bring back where each item was in earlier sessions.
+    // Bring back where each item was in earlier sessions, and the section the sidebar showed, so a
+    // reload stays in a plugin's section or Channels even on a channel both list.
     useEffect(() => {
         if (enabled && currentUserId) {
+            const restoredSection = readSavedSection(currentUserId);
+            if (restoredSection) {
+                dispatch(setProductRailSection(restoredSection));
+            }
             dispatch(productRailPathsLoaded(readSavedLastPaths(currentUserId)));
         }
     }, [dispatch, enabled, currentUserId]);
@@ -260,6 +320,12 @@ export default function ProductRail() {
     // section. Turning Show boards on or off only changes what Channels lists: it doesn't move the
     // user, even when the open channel is a board.
     const lastBoardsShownInChannels = useRef(boardsShownInChannels);
+
+    // After a reload into a plugin's section, the plugin may not yet know the open channel is one of
+    // its own (it often registers its section's channels after it loads), so the channel looks like
+    // a Channels one for a moment. The section saved from the last session holds while the channel
+    // the page loaded on stays open.
+    const loadedChannelId = useRef<string | null>(null);
 
     // A rail item to focus once it's back on the rail, after it was pinned from the last row of More.
     const focusAfterPin = useRef<string | null>(null);
@@ -279,13 +345,20 @@ export default function ProductRail() {
 
         // Threads keeps the item it was opened from active, but isn't where that item returns: from
         // Threads, Channels and Boards always lead out of it, to a channel or board. (Leading back to
-        // Threads would make them look stuck there.)
-        if (enabled && viewedTab && currentTeamId && !inThreads) {
-            // A channel or board moves the sidebar to its section.
-            const followsKind = (viewedTab === 'boards' || viewedTab === 'channels') && !boardViewedInChannels;
+        // Threads would make them look stuck there.) Waiting for lastPathsLoaded also waits for the
+        // section restored from the last session, so a freshly loaded page doesn't record over it
+        // before it applies.
+        if (enabled && viewedTab && currentTeamId && !inThreads && lastPathsLoaded) {
+            if (loadedChannelId.current === null && channelMatch) {
+                loadedChannelId.current = currentChannelId;
+            }
+            const holdsSection = isPluginRailSection(section) && viewedTab === 'channels' && currentChannelId === loadedChannelId.current;
+
+            // A channel, board or plugin section moves the sidebar to its section.
+            const followsKind = (viewedTab === 'boards' || viewedTab === 'channels' || isPluginRailSection(viewedTab)) && !boardViewedInChannels && !holdsSection;
             dispatch(productRailPathViewed(viewedTab, currentTeamId, viewedPath, section && followsKind ? viewedTab as ProductRailSection : undefined));
         }
-    }, [dispatch, enabled, viewedTab, currentTeamId, viewedPath, section !== null, boardViewedInChannels, boardsShownInChannels, inThreads]);
+    }, [dispatch, enabled, viewedTab, currentTeamId, viewedPath, section !== null, boardViewedInChannels, boardsShownInChannels, inThreads, currentChannelId, channelMatch !== null, lastPathsLoaded]);
 
     // Saved only once the earlier paths are restored, so they're never overwritten unseen.
     useEffect(() => {
@@ -293,6 +366,11 @@ export default function ProductRail() {
             saveLastPaths(currentUserId, lastPaths);
         }
     }, [enabled, currentUserId, lastPaths, lastPathsLoaded]);
+    useEffect(() => {
+        if (enabled && currentUserId && lastPathsLoaded) {
+            saveSection(currentUserId, savedSection);
+        }
+    }, [enabled, currentUserId, savedSection, lastPathsLoaded]);
 
     // Backstage pages (Integrations, Custom Emoji) take the whole page, with their own way back.
     if (!enabled || !currentTeam || isBackstagePath(pathname)) {
@@ -307,12 +385,7 @@ export default function ProductRail() {
             return null;
         }
 
-        // A glyph name that isn't in the compass set renders no icon rather than its raw text.
-        let icon: React.ReactNode = product.switcherIcon;
-        if (typeof product.switcherIcon === 'string') {
-            const Icon = glyphMap[product.switcherIcon as IconGlyphTypes];
-            icon = Icon ? <Icon size={20}/> : null;
-        }
+        const icon = renderGlyph(product.switcherIcon);
 
         // The order and pinned preferences name a product by its plugin and base URL: its id changes
         // with every page load, and this stays the same as the plugin's other products come and go.
@@ -371,17 +444,38 @@ export default function ProductRail() {
             active: inChannelsProduct && section === 'channels',
             ...channelsUnreads,
         });
-        entries.push({
-            itemId: 'boards',
-            elementId: 'product-rail-item-boards',
-            to: boardsTo,
-            onClick: () => dispatch(setProductRailSection('boards')),
-            icon: <ProductBoardsIcon size={20}/>,
-            label: formatMessage(messages.boards),
-            active: inChannelsProduct && section === 'boards',
-            hideable: true,
-            ...sectionUnreads.boards,
-        });
+        if (hasBoards) {
+            entries.push({
+                itemId: 'boards',
+                elementId: 'product-rail-item-boards',
+                to: boardsTo,
+                onClick: () => dispatch(setProductRailSection('boards')),
+                icon: <ProductBoardsIcon size={20}/>,
+                label: formatMessage(messages.boards),
+                active: inChannelsProduct && section === 'boards',
+                hideable: true,
+                ...sectionUnreads.boards,
+            });
+        }
+
+        // Each returns to where it was, else opens its first channel; with none, it still switches
+        // the sidebar, which shows the plugin's empty state.
+        for (const registration of pluginSections) {
+            const key = pluginRailSection(registration.pluginId);
+            const first = firstChannelInPluginSections.get(key);
+            const sectionPath = lastPaths[key]?.[currentTeam.id] ?? (first ? `/${currentTeam.name}/channels/${first.name}` : pathname);
+            entries.push({
+                itemId: key,
+                elementId: `product-rail-item-${registration.pluginId}`,
+                to: sectionPath,
+                onClick: () => dispatch(setProductRailSection(key)),
+                icon: renderGlyph(registration.icon as React.ReactNode),
+                label: registration.label,
+                active: inChannelsProduct && section === key,
+                hideable: true,
+                ...(sectionUnreads[key] ?? {mentions: 0, hasUrgent: false, unread: false}),
+            });
+        }
     } else {
         entries.push({
             itemId: 'channels',
@@ -607,6 +701,24 @@ export default function ProductRail() {
             )}
         </nav>
     );
+}
+
+function pluginSectionsOfChannel(sectionChannelIds: Map<PluginProductRailSection, Set<string>>, channelId: string): PluginProductRailSection[] {
+    if (!channelId) {
+        return emptyPluginSections;
+    }
+    const sections = [...sectionChannelIds].filter(([, ids]) => ids.has(channelId)).map(([pluginSection]) => pluginSection);
+    return sections.length ? sections : emptyPluginSections;
+}
+const emptyPluginSections: PluginProductRailSection[] = [];
+
+// A glyph name that isn't in the compass set renders no icon rather than its raw text.
+function renderGlyph(icon: React.ReactNode): React.ReactNode {
+    if (typeof icon === 'string') {
+        const Icon = glyphMap[icon as IconGlyphTypes];
+        return Icon ? <Icon size={20}/> : null;
+    }
+    return icon;
 }
 
 // An item in the rail: Channels, Boards, or a product.
