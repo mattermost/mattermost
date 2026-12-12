@@ -10,6 +10,7 @@ import type {
     ElasticsearchSettings,
     EmailSettings,
     ExperimentalSettings,
+    ImageProxySettings,
     IntuneSettings,
     LdapSettings,
     LogSettings,
@@ -36,6 +37,7 @@ type TestAdminConfig = {
     ElasticsearchSettings: Partial<ElasticsearchSettings>;
     EmailSettings: Partial<EmailSettings>;
     ExperimentalSettings: Partial<ExperimentalSettings>;
+    ImageProxySettings: Partial<ImageProxySettings>;
     LogSettings: Partial<LogSettings>;
     PasswordSettings: Partial<PasswordSettings>;
     PrivacySettings: Partial<PrivacySettings>;
@@ -83,6 +85,11 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             EnableSignInWithEmail: true,
             EnableSignInWithUsername: true,
             RequireEmailVerification: false,
+        },
+        // Server default, listed so the image proxy specs don't leave it on: it rewrites file-server images to
+        // the internal SiteURL, which the browser can't resolve.
+        ImageProxySettings: {
+            Enable: false,
         },
         LogSettings: {
             EnableDiagnostics: false,
