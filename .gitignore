@@ -170,8 +170,8 @@ docker-compose.override.yaml
 
 **/CLAUDE.local.md
 **/CLAUDE.md
-.claude/*
-!.claude/launch.json
+**/.claude/*
+!/.claude/launch.json
 .cursorrules
 
 # Planning files (local only)
