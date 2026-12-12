@@ -20351,6 +20351,10 @@
     "defaultMessage": "Filter",
     "description": "Label/tooltip for the file-type filter control in the channel files list of the channel info right-hand sidebar; noun, compact space."
   },
+  "channel_info_rhs.menu.files.filter.active": {
+    "defaultMessage": "Filter: {fileType}",
+    "description": "Screen reader label for the file-type filter button while a file type other than \"All file types\" is selected; {fileType} is the selected type, such as \"Images\"."
+  },
   "channel_info_rhs.menu.files.filter.all_file_types": {
     "defaultMessage": "All file types",
     "description": "Default option in the file-type filter dropdown of the channel files list; shows files of every type."

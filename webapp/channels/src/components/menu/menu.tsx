@@ -54,6 +54,7 @@ export type MenuButtonComponentProps = ButtonHTMLAttributes<HTMLButtonElement> &
      * native button/div triggers.
      */
     count?: number;
+    unreadBadge?: boolean;
 };
 
 type MenuButtonProps = {
@@ -74,6 +75,12 @@ type MenuButtonProps = {
      * Not applied to native button/div triggers.
      */
     count?: number;
+
+    /**
+     * Unread dot shown by Compass IconButton triggers (`menuButton.as`).
+     * Not applied to native button/div triggers.
+     */
+    unreadBadge?: boolean;
 
     /**
      * Opt-in passthrough for callers that need to inspect or adjust the
@@ -491,7 +498,15 @@ export function Menu(props: Props) {
         }
 
         const isNativeTrigger = MenuButtonComponent === 'button' || MenuButtonComponent === 'div';
-        const customTriggerProps = isNativeTrigger ? undefined : {count: props.menuButton.count};
+        let customTriggerProps: Pick<MenuButtonComponentProps, 'count' | 'unreadBadge'> | undefined;
+        if (!isNativeTrigger) {
+            customTriggerProps = {count: props.menuButton.count};
+
+            // Custom triggers may spread unknown props onto the DOM, so only pass the badge when it is used.
+            if (props.menuButton.unreadBadge !== undefined) {
+                customTriggerProps.unreadBadge = props.menuButton.unreadBadge;
+            }
+        }
 
         const triggerElement = (
             <MenuButtonComponent
@@ -731,7 +746,7 @@ function MenuModal(props: MenuModalProps) {
         props.onModalClose(props.menuId);
     }
 
-    function handleModalClickCapture(event: MouseEvent<HTMLDivElement>) {
+    function handleModalClickCapture(event: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) {
         if (event && event.currentTarget.contains(event.target as Node)) {
             for (const currentElement of event.currentTarget.children) {
                 if (currentElement.contains(event.target as Node) && !currentElement.ariaHasPopup) {
@@ -741,6 +756,14 @@ function MenuModal(props: MenuModalProps) {
                     break;
                 }
             }
+        }
+    }
+
+    // MUI menu items run onClick from the keydown itself, so no click reaches the list.
+    function handleModalItemKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        const isItemActivation = isKeyPressed(event, Constants.KeyCodes.ENTER) || isKeyPressed(event, Constants.KeyCodes.SPACE);
+        if (isItemActivation && (event.target as HTMLElement).getAttribute('role')?.startsWith('menuitem')) {
+            handleModalClickCapture(event);
         }
     }
 
@@ -765,6 +788,7 @@ function MenuModal(props: MenuModalProps) {
                     component='div'
                     aria-labelledby={props.menuButtonId}
                     onClick={handleModalClickCapture}
+                    onKeyDown={handleModalItemKeyDown}
                     className={props.className}
                 >
                     {props.menuHeader}

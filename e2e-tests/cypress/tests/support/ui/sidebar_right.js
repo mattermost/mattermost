@@ -52,14 +52,10 @@ Cypress.Commands.add('uiGetFileFilterButton', () => {
 
 Cypress.Commands.add('uiGetFileFilterMenu', (option = {exist: true}) => {
     if (option.exist) {
-        return cy.get('.FilesFilterMenu').
-            find('.dropdown-menu').
-            should('be.visible');
+        return cy.get('#filesFilterMenu').should('be.visible');
     }
 
-    return cy.get('.FilesFilterMenu').
-        find('.dropdown-menu').
-        should('not.exist');
+    return cy.get('#filesFilterMenu').should('not.exist');
 });
 
 Cypress.Commands.add('uiOpenFileFilterMenu', (item = '') => {
