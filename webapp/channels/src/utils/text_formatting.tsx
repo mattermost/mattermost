@@ -486,18 +486,168 @@ export function sanitizeHtml(text: string): string {
     return output;
 }
 
+const MAX_EMAIL_DOMAIN_LENGTH = 253;
+const MAX_EMAIL_QUOTED_LOCAL_PART_LENGTH = 62;
+const emailDomainLabelCharRegex = /[\p{L}\d]/uy;
+const emailLetterCharRegex = /\p{L}/uy;
+const emailQuotedPrefixCharRegex = /[^\p{L}\d]/uy;
+// eslint-disable-next-line no-useless-escape
+const emailQuotedLocalPartCharRegex = /[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]/uy;
+
 // Copied from our fork of commonmark.js
 // eslint-disable-next-line no-useless-escape
-const emailRegex = /(^|[^\p{L}\d])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@))*|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]+")@[\p{L}\d.\-]+[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
+const emailRegex = /(?:(^|[^\p{L}\d])"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]{1,62}"|(^|[^\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~.])[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@)){0,63})@[\p{L}\d.\-]{1,250}[.]\p{L}{2,5}(?=$|[^\p{L}])/gu;
+
+function hasDomainContinuation(text: string, startIndex: number): boolean {
+    let i = startIndex;
+    while (i < text.length && (text[i] === '.' || text[i] === '-')) {
+        i++;
+    }
+
+    if (i >= text.length) {
+        return false;
+    }
+
+    emailDomainLabelCharRegex.lastIndex = i;
+    return emailDomainLabelCharRegex.test(text);
+}
+
+function hasValidQuotedEmailPrefixBefore(text: string, index: number): boolean {
+    if (index === 0) {
+        return true;
+    }
+
+    let prevIndex = index - 1;
+    const code = text.charCodeAt(prevIndex);
+    if (code >= 0xDC00 && code <= 0xDFFF && prevIndex > 0) {
+        const high = text.charCodeAt(prevIndex - 1);
+        if (high >= 0xD800 && high <= 0xDBFF) {
+            prevIndex--;
+        }
+    }
+
+    emailQuotedPrefixCharRegex.lastIndex = prevIndex;
+    return emailQuotedPrefixCharRegex.test(text);
+}
+
+function findEmailDomainEnd(text: string, domainStart: number): number {
+    let k = domainStart;
+    let lastValidEnd = -1;
+    let seenDotAfterPrefix = false;
+    let letterRunLength = 0;
+
+    while (k < text.length) {
+        const ch = text[k];
+        if (ch === '.') {
+            if (seenDotAfterPrefix && letterRunLength >= 2 && letterRunLength <= 5) {
+                lastValidEnd = k;
+            }
+            seenDotAfterPrefix = k > domainStart;
+            letterRunLength = 0;
+            k++;
+            continue;
+        }
+
+        const code = text.charCodeAt(k);
+        if (ch === '-' || (code >= 48 && code <= 57)) {
+            if (seenDotAfterPrefix && letterRunLength >= 2 && letterRunLength <= 5) {
+                lastValidEnd = k;
+            }
+            seenDotAfterPrefix = false;
+            letterRunLength = 0;
+            k++;
+            continue;
+        }
+
+        emailLetterCharRegex.lastIndex = k;
+        if (emailLetterCharRegex.test(text)) {
+            k = emailLetterCharRegex.lastIndex;
+            if (seenDotAfterPrefix) {
+                letterRunLength++;
+            }
+            continue;
+        }
+
+        break;
+    }
+
+    if (seenDotAfterPrefix && letterRunLength >= 2 && letterRunLength <= 5) {
+        lastValidEnd = k;
+    }
+
+    return lastValidEnd;
+}
+
+function findRejectedQuotedEmailRanges(text: string): Array<{start: number; end: number}> {
+    const ranges: Array<{start: number; end: number}> = [];
+    let i = 0;
+
+    while (i < text.length) {
+        const quoteStart = text.indexOf('"', i);
+        if (quoteStart === -1) {
+            break;
+        }
+
+        if (!hasValidQuotedEmailPrefixBefore(text, quoteStart)) {
+            i = quoteStart + 1;
+            continue;
+        }
+
+        let j = quoteStart + 1;
+        let codePoints = 0;
+        while (j < text.length && text[j] !== '"') {
+            emailQuotedLocalPartCharRegex.lastIndex = j;
+            if (!emailQuotedLocalPartCharRegex.test(text)) {
+                break;
+            }
+            codePoints++;
+            j = emailQuotedLocalPartCharRegex.lastIndex;
+        }
+
+        if (j >= text.length || text[j] !== '"') {
+            i = j + 1;
+            continue;
+        }
+
+        if (codePoints === 0 || text[j + 1] !== '@') {
+            i = j;
+            continue;
+        }
+
+        const domainStart = j + 2;
+        const domainEnd = findEmailDomainEnd(text, domainStart);
+        if (domainEnd === -1) {
+            i = j;
+            continue;
+        }
+
+        const domainLength = domainEnd - domainStart;
+        if (
+            codePoints > MAX_EMAIL_QUOTED_LOCAL_PART_LENGTH ||
+            domainLength > MAX_EMAIL_DOMAIN_LENGTH ||
+            hasDomainContinuation(text, domainEnd)
+        ) {
+            ranges.push({start: quoteStart, end: domainEnd});
+        }
+
+        i = domainEnd;
+    }
+
+    return ranges;
+}
 
 // Convert emails into tokens
 function autolinkEmails(text: string, tokens: Tokens) {
     function replaceEmailWithToken(
         fullMatch: string,
-        ...args: Array<string | number>
+        prefix: string,
+        email: string,
+        offset: number,
     ) {
-        const prefix = args[0] as string;
-        const email = args[1] as string;
+        const domainLength = email.length - email.lastIndexOf('@') - 1;
+        if (domainLength > MAX_EMAIL_DOMAIN_LENGTH || hasDomainContinuation(text, offset + fullMatch.length)) {
+            return fullMatch;
+        }
 
         const index = tokens.size;
         const alias = `$MM_EMAIL${index}$`;
@@ -510,7 +660,48 @@ function autolinkEmails(text: string, tokens: Tokens) {
         return prefix + alias;
     }
 
-    return text.replace(emailRegex, replaceEmailWithToken);
+    const rejectedRanges = text.includes('"') ? findRejectedQuotedEmailRanges(text) : [];
+    if (rejectedRanges.length === 0) {
+        return text.replace(
+            emailRegex,
+            (fullMatch: string, quotedPrefix: string | undefined, unquotedPrefix: string | undefined, offset: number) => {
+                const prefix = quotedPrefix ?? unquotedPrefix ?? '';
+                return replaceEmailWithToken(fullMatch, prefix, fullMatch.slice(prefix.length), offset);
+            },
+        );
+    }
+
+    let output = '';
+    let lastCopiedIndex = 0;
+    let rangeIndex = 0;
+    emailRegex.lastIndex = 0;
+
+    let match = emailRegex.exec(text);
+    while (match !== null) {
+        const matchStart = match.index;
+        const fullMatch = match[0];
+        const prefix = match[1] ?? match[2] ?? '';
+        const email = fullMatch.slice(prefix.length);
+        const emailStart = matchStart + prefix.length;
+
+        while (rangeIndex < rejectedRanges.length && rejectedRanges[rangeIndex].end <= emailStart) {
+            rangeIndex++;
+        }
+
+        if (rangeIndex < rejectedRanges.length && emailStart >= rejectedRanges[rangeIndex].start) {
+            emailRegex.lastIndex = rejectedRanges[rangeIndex].end;
+            match = emailRegex.exec(text);
+            continue;
+        }
+
+        const replacement = replaceEmailWithToken(fullMatch, prefix, email, matchStart);
+        output += text.slice(lastCopiedIndex, matchStart) + replacement;
+        lastCopiedIndex = matchStart + fullMatch.length;
+
+        match = emailRegex.exec(text);
+    }
+
+    return output + text.slice(lastCopiedIndex);
 }
 
 export function autolinkAtMentions(text: string, tokens: Tokens): string {
@@ -562,7 +753,7 @@ export function autolinkChannelMentions(
     team?: Team,
 ) {
     function channelMentionExists(c: string) {
-        return Object.hasOwn(channelNamesMap, c);
+        return c.length <= Constants.MAX_CHANNELNAME_LENGTH && Object.hasOwn(channelNamesMap, c);
     }
     function addToken(channelName: string, teamName: string, mention: string, displayName: string) {
         const index = tokens.size;
@@ -618,9 +809,13 @@ export function autolinkChannelMentions(
         // Not an exact match, attempt to truncate any punctuation to see if we can find a channel
         const originalChannelName = channelNameLower;
 
-        for (let c = channelNameLower.length; c > 0; c--) {
-            if (punctuationRegex.test(channelNameLower[c - 1])) {
-                channelNameLower = channelNameLower.substring(0, c - 1);
+        for (let c = originalChannelName.length; c > 0; c--) {
+            if (punctuationRegex.test(originalChannelName[c - 1])) {
+                if (c - 1 > Constants.MAX_CHANNELNAME_LENGTH) {
+                    continue;
+                }
+
+                channelNameLower = originalChannelName.substring(0, c - 1);
 
                 if (channelMentionExists(channelNameLower)) {
                     const suffix = originalChannelName.substr(c - 1);

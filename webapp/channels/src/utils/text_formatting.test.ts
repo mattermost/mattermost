@@ -104,6 +104,339 @@ describe('formatText', () => {
         const output = formatText('some text\nand some more ![](https://example.com/image.png)', {}, emptyEmojiMap);
         expect(output).toContain('<br/>');
     });
+
+    const longLocalPart = 'a'.repeat(64);
+    const overLongLocalPart = 'a'.repeat(65);
+    const longLocalPartWithPlus = `${'a'.repeat(30)}+${'b'.repeat(33)}`;
+    const overLongLocalPartWithPlus = `${'a'.repeat(30)}+${'b'.repeat(40)}`;
+    const overLongLocalPartWithDot = `${'a'.repeat(30)}.${'b'.repeat(40)}`;
+    const overLongLocalPartWithHyphen = `${'a'.repeat(30)}-${'b'.repeat(40)}`;
+    const overLongLocalPartWithUnderscore = `${'a'.repeat(30)}_${'b'.repeat(40)}`;
+    const overLongLocalPartWithUnicodeDigit = `${'a'.repeat(30)}٠${'b'.repeat(40)}`;
+    const longQuotedLocalPart = 'a'.repeat(62);
+    const overLongQuotedLocalPart = 'a'.repeat(63);
+    const longDomain = `${'a'.repeat(249)}.com`;
+    const overLongDomain = `${'a'.repeat(250)}.com`;
+    const longShortTldDomain = `${'a'.repeat(250)}.uk`;
+    const overLongShortTldDomain = `${'a'.repeat(251)}.uk`;
+    const overLongMultiLabelDomain = `${'a'.repeat(240)}.com.${'b'.repeat(20)}.com`;
+    const overLongHyphenatedDomain = `${'a'.repeat(240)}.com-${'b'.repeat(20)}.com`;
+    const longChannelName = 'a'.repeat(64);
+    const overLongChannelName = 'a'.repeat(65);
+    const sampleTeam = {id: 'team1', name: 'myteam', display_name: 'My Team'};
+
+    test.each([
+        {
+            name: '64-character local part email',
+            run: () => formatText(`${longLocalPart}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:${longLocalPart}@domain.com" rel="noreferrer" target="_blank">${longLocalPart}@domain.com</a></p>`,
+        },
+        {
+            name: '65-character local part is not linked as email',
+            run: () => formatText(`${overLongLocalPart}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPart}@domain.com</p>`,
+        },
+        {
+            name: '64-character local part with plus sign email',
+            run: () => formatText(`${longLocalPartWithPlus}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:${longLocalPartWithPlus}@domain.com" rel="noreferrer" target="_blank">${longLocalPartWithPlus}@domain.com</a></p>`,
+        },
+        {
+            name: 'overlong local part with plus sign is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithPlus}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithPlus}@domain.com</p>`,
+        },
+        {
+            name: 'overlong local part with dot is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithDot}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithDot}@domain.com</p>`,
+        },
+        {
+            name: 'overlong local part with hyphen is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithHyphen}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithHyphen}@domain.com</p>`,
+        },
+        {
+            name: 'overlong local part with underscore is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithUnderscore}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithUnderscore}@domain.com</p>`,
+        },
+        {
+            name: 'overlong local part with Unicode digit is not linked as email',
+            run: () => formatText(`${overLongLocalPartWithUnicodeDigit}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>${overLongLocalPartWithUnicodeDigit}@domain.com</p>`,
+        },
+        {
+            name: '65-character local part starting with plus sign is not linked as email',
+            run: () => formatText(`+${longLocalPart}@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>+${longLocalPart}@domain.com</p>`,
+        },
+        {
+            name: 'quoted local part email',
+            run: () => doFormatText('"email"@domain.com', {}, emptyEmojiMap),
+            expected: '<a class="theme" href="mailto:"email"@domain.com" rel="noreferrer" target="_blank">"email"@domain.com</a>',
+        },
+        {
+            name: 'quoted local part email after equals sign',
+            run: () => doFormatText('contact="email"@example.org', {}, emptyEmojiMap),
+            expected: 'contact=<a class="theme" href="mailto:"email"@example.org" rel="noreferrer" target="_blank">"email"@example.org</a>',
+        },
+        {
+            name: 'quoted local part containing an email links the outer quoted address',
+            run: () => doFormatText('"a@b.com"@example.org', {}, emptyEmojiMap),
+            expected: '<a class="theme" href="mailto:"a@b.com"@example.org" rel="noreferrer" target="_blank">"a@b.com"@example.org</a>',
+        },
+        {
+            name: '64-character quoted local part email',
+            run: () => doFormatText(`"${longQuotedLocalPart}"@domain.com`, {}, emptyEmojiMap),
+            expected: `<a class="theme" href="mailto:"${longQuotedLocalPart}"@domain.com" rel="noreferrer" target="_blank">"${longQuotedLocalPart}"@domain.com</a>`,
+        },
+        {
+            name: '65-character quoted local part is not linked as email',
+            run: () => doFormatText(`"${overLongQuotedLocalPart}"@domain.com`, {}, emptyEmojiMap),
+            expected: `"${overLongQuotedLocalPart}"@domain.com`,
+        },
+        {
+            name: 'overlong quoted local part containing an email is not linked',
+            run: () => doFormatText(`"${overLongQuotedLocalPart} user@example.com"@example.org`, {}, emptyEmojiMap),
+            expected: `"${overLongQuotedLocalPart} user@example.com"@example.org`,
+        },
+        {
+            name: 'overlong quoted local part containing an email after equals sign is not linked',
+            run: () => doFormatText(`contact="${overLongQuotedLocalPart} user@example.com"@example.org`, {}, emptyEmojiMap),
+            expected: `contact="${overLongQuotedLocalPart} user@example.com"@example.org`,
+        },
+        {
+            name: 'overlong quoted address with overlong domain containing an email is not linked',
+            run: () => doFormatText(`"${overLongQuotedLocalPart} user@example.com"@${'b'.repeat(260)}.org`, {}, emptyEmojiMap),
+            expected: `"${overLongQuotedLocalPart} user@example.com"@${'b'.repeat(260)}.org`,
+        },
+        {
+            name: 'overlong quoted address followed by valid email links only the valid email',
+            run: () => doFormatText(`"${overLongQuotedLocalPart} user@example.com"@example.org other@example.net`, {}, emptyEmojiMap),
+            expected: `"${overLongQuotedLocalPart} user@example.com"@example.org <a class="theme" href="mailto:other@example.net" rel="noreferrer" target="_blank">other@example.net</a>`,
+        },
+        {
+            name: 'plain quoted text containing an email without trailing domain still links the email',
+            run: () => doFormatText(`He said "${'a'.repeat(70)} user@example.com" today`, {}, emptyEmojiMap),
+            expected: `He said "${'a'.repeat(70)} <a class="theme" href="mailto:user@example.com" rel="noreferrer" target="_blank">user@example.com</a>" today`,
+        },
+        {
+            name: '253-character domain email',
+            run: () => formatText(`a@${longDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:a@${longDomain}" rel="noreferrer" target="_blank">a@${longDomain}</a></p>`,
+        },
+        {
+            name: '254-character domain is not linked as email',
+            run: () => formatText(`a@${overLongDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongDomain}</p>`,
+        },
+        {
+            name: '253-character short-TLD domain email',
+            run: () => formatText(`a@${longShortTldDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p><a class="theme" href="mailto:a@${longShortTldDomain}" rel="noreferrer" target="_blank">a@${longShortTldDomain}</a></p>`,
+        },
+        {
+            name: '254-character short-TLD domain is not linked as email',
+            run: () => formatText(`a@${overLongShortTldDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongShortTldDomain}</p>`,
+        },
+        {
+            name: 'overlong multi-label domain is not partially linked',
+            run: () => formatText(`a@${overLongMultiLabelDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongMultiLabelDomain}</p>`,
+        },
+        {
+            name: 'overlong hyphen-continued domain is not partially linked',
+            run: () => formatText(`a@${overLongHyphenatedDomain}`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongHyphenatedDomain}</p>`,
+        },
+        {
+            name: 'valid email followed by sentence punctuation',
+            run: () => formatText('user@domain.com.', {}, emptyEmojiMap).trim(),
+            expected: '<p><a class="theme" href="mailto:user@domain.com" rel="noreferrer" target="_blank">user@domain.com</a>.</p>',
+        },
+        {
+            name: 'valid email followed by ellipsis and closing parenthesis',
+            run: () => formatText('(user@domain.com...)', {}, emptyEmojiMap).trim(),
+            expected: '<p>(<a class="theme" href="mailto:user@domain.com" rel="noreferrer" target="_blank">user@domain.com</a>...)</p>',
+        },
+        {
+            name: 'overlong domain followed by valid email links only the valid email',
+            run: () => formatText(`a@${overLongMultiLabelDomain} user@domain.com`, {}, emptyEmojiMap).trim(),
+            expected: `<p>a@${overLongMultiLabelDomain} <a class="theme" href="mailto:user@domain.com" rel="noreferrer" target="_blank">user@domain.com</a></p>`,
+        },
+        {
+            name: '64-character channel mention with trailing punctuation',
+            run: () => formatText(
+                `~${longChannelName}...`,
+                {
+                    channelNamesMap: {[longChannelName]: 'Long Channel'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ).trim(),
+            expected: `<p><a class="mention-link" href="/myteam/channels/${longChannelName}" data-channel-mention="${longChannelName}">~Long Channel</a>...</p>`,
+        },
+        {
+            name: '65-character channel name is not linked',
+            run: () => formatText(
+                `~${overLongChannelName}`,
+                {
+                    channelNamesMap: {[overLongChannelName]: 'Over Long Channel'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ).trim(),
+            expected: `<p>~${overLongChannelName}</p>`,
+        },
+        {
+            name: 'uppercase channel mention with extended trailing punctuation',
+            run: () => formatText(
+                `~TOWN-SQUARE${'.'.repeat(100)}`,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ).trim(),
+            expected: `<p><a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~Town Square</a>${'.'.repeat(100)}</p>`,
+        },
+    ])('formats boundary-length emails and channel mentions: $name', ({run, expected}) => {
+        expect(run()).toBe(expected);
+    });
+
+    test.each([
+        {
+            name: 'percent sign runs',
+            buildInput: (n: number) => '%'.repeat(n),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'backtick runs',
+            buildInput: (n: number) => '`'.repeat(n),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'Unicode decimal digit runs',
+            buildInput: (n: number) => '٠'.repeat(n),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'unclosed quoted text via doFormatText',
+            buildInput: (n: number) => '"' + 'a'.repeat(n),
+            run: (input: string) => doFormatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'repeated overlong quoted email candidates via doFormatText',
+            buildInput: (n: number) => (`"${'a'.repeat(63)} user@example.com"@example.org `).repeat(Math.ceil(n / 100)),
+            run: (input: string) => doFormatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'repeated quote-at pairs via doFormatText',
+            buildInput: (n: number) => '"@'.repeat(n / 2),
+            run: (input: string) => doFormatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'repeated domain-like sequences after @',
+            buildInput: (n: number) => ('%'.repeat(64) + '@' + '.'.repeat(253) + '!').repeat(Math.ceil(n / 320)),
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'email followed by trailing periods and domain continuation',
+            buildInput: (n: number) => 'a@b.com' + '.'.repeat(n) + 'a',
+            run: (input: string) => formatText(input, {}, emptyEmojiMap),
+        },
+        {
+            name: 'percent sign runs with markdown disabled',
+            buildInput: (n: number) => '%'.repeat(n),
+            run: (input: string) => formatText(input, {markdown: false}, emptyEmojiMap),
+        },
+        {
+            name: 'percent sign runs with LinkOnlyRenderer',
+            buildInput: (n: number) => '%'.repeat(n),
+            run: (input: string) => formatText(input, {markdown: false, renderer: new LinkOnlyRenderer()}, emptyEmojiMap),
+        },
+        {
+            name: 'channel mention prefixes with trailing periods',
+            buildInput: (n: number) => ' ~' + '.'.repeat(n),
+            run: (input: string) => formatText(
+                input,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ),
+        },
+        {
+            name: 'channel mention prefixes with trailing hyphens and underscores via doFormatText',
+            buildInput: (n: number) => ' ~' + '-_'.repeat(n / 2),
+            run: (input: string) => doFormatText(
+                input,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ),
+        },
+        {
+            name: 'valid channel mention with long trailing periods',
+            buildInput: (n: number) => ' ~town-square' + '.'.repeat(n),
+            run: (input: string) => formatText(
+                input,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ),
+        },
+        {
+            name: 'over-length channel prefix with trailing periods',
+            buildInput: (n: number) => ' ~' + 'a'.repeat(65) + '.'.repeat(n),
+            run: (input: string) => formatText(
+                input,
+                {
+                    channelNamesMap: {'town-square': 'Town Square'},
+                    team: sampleTeam,
+                },
+                emptyEmojiMap,
+            ),
+        },
+    ])('formatting time grows proportionally for long $name', ({buildInput, run}) => {
+        const baseLength = 4000;
+        const scaledLength = baseLength * 4;
+        const maxGrowthRatio = 6;
+        const minDenominatorMs = 5;
+        const measurementRuns = 3;
+
+        const measureBest = (input: string): number => {
+            let bestMs = Number.POSITIVE_INFINITY;
+            for (let i = 0; i < measurementRuns; i++) {
+                const start = performance.now();
+                run(input);
+                bestMs = Math.min(bestMs, performance.now() - start);
+            }
+            return bestMs;
+        };
+
+        // Warm up before measuring.
+        run(buildInput(200));
+
+        const baseMs = measureBest(buildInput(baseLength));
+        const scaledMs = measureBest(buildInput(scaledLength));
+        const ratio = scaledMs / Math.max(baseMs, minDenominatorMs);
+        const round = (value: number) => Math.round(value * 10) / 10;
+
+        let report = 'within budget';
+        if (ratio > maxGrowthRatio) {
+            report = `over budget: ${baseLength} chars took ${round(baseMs)} ms and ${scaledLength} chars took ${round(scaledMs)} ms, a ratio of ${round(ratio)}x where at most ${maxGrowthRatio}x is allowed`;
+        }
+
+        expect(report).toBe('within budget');
+    });
 });
 
 describe('autolinkAtMentions', () => {
