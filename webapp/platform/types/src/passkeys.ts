@@ -1,0 +1,53 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+export type Passkey = {
+    id: string;
+    user_id: string;
+    name: string;
+    create_at: number;
+
+    // 0 means the passkey has never been used to sign in.
+    last_used_at: number;
+};
+
+// The WebAuthn JSON forms are declared here rather than taken from lib.dom, which has them only
+// from TypeScript 5.7, while this package supports TypeScript 4.3 and up. Only DOM names that
+// 4.3 already declares are used. Binary fields are base64url strings.
+type PasskeyCredentialDescriptorJSON = {
+    id: string;
+    type: string;
+    transports?: string[];
+};
+
+export type PasskeyCreationOptionsJSON = {
+    challenge: string;
+    rp: {id?: string; name: string};
+    user: {id: string; name: string; displayName: string};
+    pubKeyCredParams: PublicKeyCredentialParameters[];
+    timeout?: number;
+    excludeCredentials?: PasskeyCredentialDescriptorJSON[];
+    authenticatorSelection?: AuthenticatorSelectionCriteria;
+    attestation?: string;
+    extensions?: Record<string, unknown>;
+    hints?: string[];
+};
+
+export type PasskeyRegistrationOptions = {
+    ceremony_id: string;
+    options: {publicKey: PasskeyCreationOptionsJSON};
+};
+
+// Registration result in the WebAuthn JSON form the server parses. Binary fields are base64url.
+export type PasskeyRegistrationCredential = {
+    id: string;
+    rawId: string;
+    type: string;
+    authenticatorAttachment: string | null;
+    clientExtensionResults: AuthenticationExtensionsClientOutputs;
+    response: {
+        clientDataJSON: string;
+        attestationObject: string;
+        transports: string[];
+    };
+};
