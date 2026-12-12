@@ -181,7 +181,8 @@ func TestRecapCreateRejectsBadBodies(t *testing.T) {
 	status, _, _ = recapDo(t, th, http.MethodPost, "/recaps", `{"title":"t","channel_ids":`+ch+`}`)
 	assert.Equal(t, http.StatusBadRequest, status)
 
-	_, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	status, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	require.Equal(t, http.StatusOK, status)
 	assert.Empty(t, remaining)
 }
 
@@ -201,7 +202,8 @@ func TestRecapCreateSucceedsAndPersists(t *testing.T) {
 	assert.Equal(t, "agent1", recap.BotID)
 	assert.Equal(t, model.RecapStatusPending, recap.Status)
 
-	_, listed := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	status, listed := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	require.Equal(t, http.StatusOK, status)
 	require.Len(t, listed, 1)
 	assert.Equal(t, recap.Id, listed[0].Id)
 	assert.Equal(t, "My recap", listed[0].Title)
@@ -227,7 +229,8 @@ func TestRecapCreateRejectsChannelsUserCannotRead(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, status)
 	assert.Equal(t, "app.recap.permission_denied", errID)
 
-	_, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	status, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	require.Equal(t, http.StatusOK, status)
 	assert.Empty(t, remaining)
 }
 
@@ -248,7 +251,8 @@ func TestRecapCreateRejectsInvalidChannelIDs(t *testing.T) {
 		})
 	}
 
-	_, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	status, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	require.Equal(t, http.StatusOK, status)
 	assert.Empty(t, remaining)
 }
 
@@ -465,7 +469,8 @@ func TestRecapDeleteRemovesOnlyTargetRecap(t *testing.T) {
 	require.Nil(t, appErr)
 	assert.Equal(t, keep.Id, stored.Id)
 
-	_, listed := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	status, listed := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	require.Equal(t, http.StatusOK, status)
 	require.Len(t, listed, 1)
 	assert.Equal(t, keep.Id, listed[0].Id)
 
@@ -783,7 +788,8 @@ func TestRecapLimitStatusCooldownActiveAfterCompletedManualRecap(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.AIRecapSettings.DefaultLimits.CooldownMinutes = model.NewPointer(0)
 	})
-	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
+	status, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
+	require.Equal(t, http.StatusOK, status)
 	assert.False(t, out.Cooldown.IsActive)
 	assert.Zero(t, out.Cooldown.AvailableAt)
 
@@ -799,13 +805,15 @@ func TestRecapLimitStatusCooldownActiveAfterCompletedManualRecap(t *testing.T) {
 	old.CreateAt = model.GetMillis() - 5*60*1000
 	_, err := th.App.Srv().Store().Recap().SaveRecap(&old)
 	require.NoError(t, err)
-	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
+	status, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
+	require.Equal(t, http.StatusOK, status)
 	assert.False(t, out.Cooldown.IsActive)
 	assert.Zero(t, out.Cooldown.RetryAfterSeconds)
 
 	// Another user's completed recap does not put this user in cooldown.
 	th.LoginBasic2(t)
-	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
+	status, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
+	require.Equal(t, http.StatusOK, status)
 	assert.False(t, out.Cooldown.IsActive)
 	assert.Equal(t, 0, out.Daily.Used)
 }
