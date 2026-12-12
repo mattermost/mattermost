@@ -137,6 +137,8 @@ export type ClientConfig = {
     FeatureFlagChannelAttributes: string;
     FeatureFlagChannelAttributesRequired: string;
     FeatureFlagPropertyFieldRank: string;
+    FeatureFlagPropertyFieldPermissionsV3: string;
+    FeatureFlagPropertyFieldBounds: string;
     FeatureFlagPropertyFieldGraph: string;
     FeatureFlagOpenIdAttributeSync: string;
     FeatureFlagManagedChannelCategories: string;
