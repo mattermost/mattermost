@@ -21,7 +21,7 @@
     }
 
     &.deleted {
-        color: #D24B4E;
+        color: var(--error-text);
         text-decoration: line-through;
     }
 

@@ -16,7 +16,7 @@
             
             p {
                 margin: 0;
-                color: rgba(63, 67, 80, 0.72);
+                color: rgba(var(--center-channel-color-rgb), 0.72);
             }
         }
         
