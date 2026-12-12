@@ -692,7 +692,7 @@ func TestAuthorizeOAuthUser(t *testing.T) {
 
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/x-www-form-urlencoded")
-			_, err := w.Write([]byte("access_token=" + accessToken + "&scope=read&token_type=bearer&expires_in=3600"))
+			_, err := w.Write([]byte("access_token=" + accessToken + "&token_type=bearer&scope=read"))
 			require.NoError(t, err)
 		}))
 		defer server.Close()
@@ -2754,6 +2754,8 @@ func TestGetOAuthSignupEndpoint(t *testing.T) {
 	call := func(service, desktop, inviteToken, inviteId string) (string, *model.AppError, *httptest.ResponseRecorder) {
 		req, err := http.NewRequest(http.MethodGet, "https://mattermost.example.com", nil)
 		require.NoError(t, err)
+		// GetProtocol reads this header and r.TLS, not the URL scheme.
+		req.Header.Set(model.HeaderForwardedProto, "https")
 		rec := httptest.NewRecorder()
 		authURL, appErr := th.App.GetOAuthSignupEndpoint(th.Context, rec, req, service, desktop, inviteToken, inviteId)
 		return authURL, appErr, rec
@@ -2776,6 +2778,8 @@ func TestGetOAuthSignupEndpoint(t *testing.T) {
 		}
 		require.NotNil(t, oauthCookie)
 		require.NotEmpty(t, oauthCookie.Value)
+		assert.True(t, oauthCookie.Secure, "an https request must get a Secure cookie")
+		assert.True(t, oauthCookie.HttpOnly)
 
 		// The state token is bound to the MMOAUTH cookie through its Extra field.
 		require.NotEmpty(t, props["token"])
