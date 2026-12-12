@@ -650,6 +650,7 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).RegenerateOAuthAp
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RegenerateRecap
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RegenerateTeamInviteId
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RegisterChannelGuard
+github.com/mattermost/mattermost/server/v8/channels/app.(*App).RegisterChannelGuards
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RegisterOAuthClient
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RegisterPerformanceReport
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RegisterPropertyGroup
@@ -806,6 +807,7 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).UnassignPoliciesF
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).UnassignPoliciesFromTeams
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).UnmuteHealthFinding
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).UnregisterChannelGuard
+github.com/mattermost/mattermost/server/v8/channels/app.(*App).UnregisterChannelGuards
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).UpdateAccessControlPoliciesAutoAdd
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).UpdateActive
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).UpdateBotActive

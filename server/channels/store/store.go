@@ -1226,8 +1226,11 @@ type ChannelGuard struct {
 
 type ChannelGuardStore interface {
 	Save(rctx request.CTX, guard *ChannelGuard) error
+	SaveBulk(rctx request.CTX, guards []*ChannelGuard) error
 	Delete(rctx request.CTX, channelID, pluginID string) (rowsAffected int64, err error)
+	DeleteBulk(rctx request.CTX, channelIDs []string, pluginID string) (rowsAffected int64, err error)
 	GetForChannel(rctx request.CTX, channelID string) ([]*ChannelGuard, error)
+	GetForChannels(rctx request.CTX, channelIDs []string) ([]*ChannelGuard, error)
 	GetAll(rctx request.CTX) ([]*ChannelGuard, error)
 }
 

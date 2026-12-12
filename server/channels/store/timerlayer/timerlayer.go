@@ -3758,6 +3758,54 @@ func (s *TimerLayerChannelGuardStore) Save(rctx request.CTX, guard *store.Channe
 	return err
 }
 
+func (s *TimerLayerChannelGuardStore) SaveBulk(rctx request.CTX, guards []*store.ChannelGuard) error {
+	start := time.Now()
+
+	err := s.ChannelGuardStore.SaveBulk(rctx, guards)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelGuardStore.SaveBulk", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerChannelGuardStore) DeleteBulk(rctx request.CTX, channelIDs []string, pluginID string) (int64, error) {
+	start := time.Now()
+
+	result, err := s.ChannelGuardStore.DeleteBulk(rctx, channelIDs, pluginID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelGuardStore.DeleteBulk", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerChannelGuardStore) GetForChannels(rctx request.CTX, channelIDs []string) ([]*store.ChannelGuard, error) {
+	start := time.Now()
+
+	result, err := s.ChannelGuardStore.GetForChannels(rctx, channelIDs)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelGuardStore.GetForChannels", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerChannelJoinRequestStore) CountPending(channelId string) (int64, error) {
 	start := time.Now()
 

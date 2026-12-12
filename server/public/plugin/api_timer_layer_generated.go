@@ -595,6 +595,20 @@ func (api *apiTimerLayer) UnregisterChannelGuard(channelID string) *model.AppErr
 	return _returnsA
 }
 
+func (api *apiTimerLayer) RegisterChannelGuards(channelIDs []string) *model.AppError {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.RegisterChannelGuards(channelIDs)
+	api.recordTime(startTime, "RegisterChannelGuards", _returnsA == nil)
+	return _returnsA
+}
+
+func (api *apiTimerLayer) UnregisterChannelGuards(channelIDs []string) *model.AppError {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.UnregisterChannelGuards(channelIDs)
+	api.recordTime(startTime, "UnregisterChannelGuards", _returnsA == nil)
+	return _returnsA
+}
+
 func (api *apiTimerLayer) SearchChannels(teamID string, term string) ([]*model.Channel, *model.AppError) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := api.apiImpl.SearchChannels(teamID, term)

@@ -4,6 +4,7 @@
 package app
 
 import (
+	"encoding/json"
 	"sync"
 	"testing"
 	"time"
@@ -95,15 +96,30 @@ func TestChannelGuardCacheBroadcastShape(t *testing.T) {
 	th := SetupWithClusterMock(t, cluster)
 	cluster.reset() // drop init-time noise; only inspect messages from code under test
 
-	th.App.Channels().broadcastChannelGuardInvalidation()
+	channelID := model.NewId()
+	th.App.Channels().broadcastChannelGuardInvalidation([]string{channelID})
 
 	guardEvents := filterGuardCacheEvents(cluster.snapshot())
 	require.Len(t, guardEvents, 1, "broadcast must produce exactly one guard-cache invalidation")
 	msg := guardEvents[0]
 	assert.Equal(t, clusterEventInvalidateChannelGuardCache, msg.Event)
 	assert.Equal(t, model.ClusterSendReliable, msg.SendType)
-	assert.Empty(t, msg.Data, "broadcast payload should be empty (D9: receiver does a full reload)")
+	assert.NotEmpty(t, msg.Data, "broadcast payload must carry channel IDs for incremental refresh")
 	assert.True(t, msg.WaitForAllToSend, "guard invalidation must wait for cluster ack (matches access_control precedent)")
+}
+
+func TestChannelGuardCacheBroadcastEmptyChannelIDs(t *testing.T) {
+	mainHelper.Parallel(t)
+	cluster := &captureClusterMock{}
+	th := SetupWithClusterMock(t, cluster)
+	cluster.reset()
+
+	th.App.Channels().broadcastChannelGuardInvalidation(nil)
+
+	guardEvents := filterGuardCacheEvents(cluster.snapshot())
+	require.Len(t, guardEvents, 1)
+	msg := guardEvents[0]
+	assert.Empty(t, msg.Data, "empty channelIDs must produce empty payload (receiver falls back to full reload)")
 }
 
 func TestChannelGuardRegisterTriggersBroadcast(t *testing.T) {
@@ -381,4 +397,194 @@ func TestChannelGuardInvalidChannelIDRejected(t *testing.T) {
 	require.NotNil(t, appErr)
 	assert.Equal(t, "app.channel_guard.invalid_channel.app_error", appErr.Id)
 	assert.Equal(t, 400, appErr.StatusCode)
+}
+
+// TestChannelGuardIncrementalCacheRefresh verifies that refreshGuardCacheForChannels updates only
+// the specified channels and does not disturb unrelated entries in the cache.
+func TestChannelGuardIncrementalCacheRefresh(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	channelA := model.NewId()
+	channelB := model.NewId()
+	pluginA := "com.example.incremental-a"
+	pluginB := "com.example.incremental-b"
+
+	rctx := request.EmptyContext(th.App.Srv().Log())
+	require.NoError(t, th.App.Srv().Store().ChannelGuard().Save(rctx, &store.ChannelGuard{ChannelId: channelA, PluginId: pluginA, CreatedAt: 1}))
+	require.NoError(t, th.App.Srv().Store().ChannelGuard().Save(rctx, &store.ChannelGuard{ChannelId: channelB, PluginId: pluginB, CreatedAt: 2}))
+
+	// Seed the full cache so both channels are present.
+	ch := th.App.Channels()
+	require.NoError(t, ch.reloadGuardCache(rctx, th.App.Srv().Store()))
+	require.Len(t, ch.getGuardsForChannel(channelA), 1)
+	require.Len(t, ch.getGuardsForChannel(channelB), 1)
+
+	// Delete channelA's guard directly in the store (simulating a concurrent delete on another
+	// node) and refresh only channelA.
+	_, err := th.App.Srv().Store().ChannelGuard().Delete(rctx, channelA, pluginA)
+	require.NoError(t, err)
+	require.NoError(t, ch.refreshGuardCacheForChannels(rctx, th.App.Srv().Store(), []string{channelA}))
+
+	// channelA is gone from the cache; channelB is untouched.
+	assert.Empty(t, ch.getGuardsForChannel(channelA), "channelA should have no cache entry after incremental refresh")
+	assert.Len(t, ch.getGuardsForChannel(channelB), 1, "channelB must be untouched by channelA refresh")
+}
+
+// TestChannelGuardClusterHandlerIncremental verifies that the cluster handler uses incremental
+// refresh when the message payload carries channel IDs, and falls back to a full reload on an
+// empty payload.
+func TestChannelGuardClusterHandlerIncremental(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	channelA := model.NewId()
+	channelB := model.NewId()
+	pluginID := "com.example.cluster-incremental"
+
+	rctx := request.EmptyContext(th.App.Srv().Log())
+	require.NoError(t, th.App.Srv().Store().ChannelGuard().Save(rctx, &store.ChannelGuard{ChannelId: channelA, PluginId: pluginID, CreatedAt: 1}))
+	require.NoError(t, th.App.Srv().Store().ChannelGuard().Save(rctx, &store.ChannelGuard{ChannelId: channelB, PluginId: pluginID, CreatedAt: 2}))
+
+	ch := th.App.Channels()
+	ch.guardCache.Store(&sync.Map{}) // empty cache, as if this node just started
+
+	// Send a cluster message carrying only channelA's ID.
+	payload, encErr := json.Marshal([]string{channelA})
+	require.NoError(t, encErr)
+	ch.clusterInvalidateGuardCacheHandler(&model.ClusterMessage{
+		Event: clusterEventInvalidateChannelGuardCache,
+		Data:  payload,
+	})
+
+	// channelA should now be in the cache; channelB was not in the payload and is still absent.
+	assert.Len(t, ch.getGuardsForChannel(channelA), 1, "channelA must be loaded by incremental refresh")
+	assert.Empty(t, ch.getGuardsForChannel(channelB), "channelB was not in the payload and must remain absent")
+
+	// A message with no payload triggers a full reload, which populates both.
+	ch.guardCache.Store(&sync.Map{})
+	ch.clusterInvalidateGuardCacheHandler(&model.ClusterMessage{
+		Event: clusterEventInvalidateChannelGuardCache,
+	})
+	assert.Len(t, ch.getGuardsForChannel(channelA), 1, "full reload must populate channelA")
+	assert.Len(t, ch.getGuardsForChannel(channelB), 1, "full reload must populate channelB")
+}
+
+// TestRegisterChannelGuardsBulk verifies that RegisterChannelGuards persists all guards and
+// updates the cache for each channel.
+func TestRegisterChannelGuardsBulk(t *testing.T) {
+	mainHelper.Parallel(t)
+	cluster := &captureClusterMock{}
+	th := SetupWithClusterMock(t, cluster)
+
+	channelA := model.NewId()
+	channelB := model.NewId()
+	pluginID := "com.example.bulk-register"
+	rctx := request.EmptyContext(th.App.Srv().Log())
+	cluster.reset()
+
+	appErr := th.App.RegisterChannelGuards(rctx, []string{channelA, channelB}, pluginID)
+	require.Nil(t, appErr)
+
+	// Both channels must be in the cache after the call.
+	assert.Len(t, th.App.Channels().getGuardsForChannel(channelA), 1)
+	assert.Len(t, th.App.Channels().getGuardsForChannel(channelB), 1)
+
+	// Exactly one broadcast must have been sent.
+	guardEvents := filterGuardCacheEvents(cluster.snapshot())
+	require.Len(t, guardEvents, 1, "bulk Register must produce exactly one broadcast")
+}
+
+// TestUnregisterChannelGuardsBulk verifies that UnregisterChannelGuards removes all guards and
+// clears the cache entries for each channel.
+func TestUnregisterChannelGuardsBulk(t *testing.T) {
+	mainHelper.Parallel(t)
+	cluster := &captureClusterMock{}
+	th := SetupWithClusterMock(t, cluster)
+
+	channelA := model.NewId()
+	channelB := model.NewId()
+	pluginID := "com.example.bulk-unregister"
+	rctx := request.EmptyContext(th.App.Srv().Log())
+
+	require.Nil(t, th.App.RegisterChannelGuards(rctx, []string{channelA, channelB}, pluginID))
+	cluster.reset()
+
+	appErr := th.App.UnregisterChannelGuards(rctx, []string{channelA, channelB}, pluginID)
+	require.Nil(t, appErr)
+
+	assert.Empty(t, th.App.Channels().getGuardsForChannel(channelA), "channelA cache must be cleared after bulk Unregister")
+	assert.Empty(t, th.App.Channels().getGuardsForChannel(channelB), "channelB cache must be cleared after bulk Unregister")
+
+	guardEvents := filterGuardCacheEvents(cluster.snapshot())
+	require.Len(t, guardEvents, 1, "bulk Unregister must produce exactly one broadcast")
+}
+
+// TestRegisterChannelGuardsBulkValidation ensures that invalid channel IDs abort the entire bulk
+// call without touching the store.
+func TestRegisterChannelGuardsBulkValidation(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	rctx := request.EmptyContext(th.App.Srv().Log())
+
+	appErr := th.App.RegisterChannelGuards(rctx, []string{model.NewId(), ""}, "com.example.plugin")
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel_guard.register.empty_channel.app_error", appErr.Id)
+
+	appErr = th.App.RegisterChannelGuards(rctx, []string{model.NewId(), "not-a-valid-id"}, "com.example.plugin")
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel_guard.invalid_channel.app_error", appErr.Id)
+
+	// Empty slice is a no-op.
+	appErr = th.App.RegisterChannelGuards(rctx, []string{}, "com.example.plugin")
+	assert.Nil(t, appErr)
+}
+
+// TestUnregisterChannelGuardsBulkValidation ensures that invalid channel IDs abort the entire bulk
+// call without touching the store.
+func TestUnregisterChannelGuardsBulkValidation(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	rctx := request.EmptyContext(th.App.Srv().Log())
+
+	appErr := th.App.UnregisterChannelGuards(rctx, []string{model.NewId(), ""}, "com.example.plugin")
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel_guard.unregister.empty_channel.app_error", appErr.Id)
+
+	appErr = th.App.UnregisterChannelGuards(rctx, []string{model.NewId(), "not-a-valid-id"}, "com.example.plugin")
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel_guard.invalid_channel.app_error", appErr.Id)
+
+	// Empty slice is a no-op.
+	appErr = th.App.UnregisterChannelGuards(rctx, []string{}, "com.example.plugin")
+	assert.Nil(t, appErr)
+}
+
+// TestChannelGuardsBulkTooManyIDs verifies that both bulk methods reject slices exceeding
+// maxChannelGuardsBulkSize with a 400 error before reaching the store (no DB write occurs).
+func TestChannelGuardsBulkTooManyIDs(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	rctx := request.EmptyContext(th.App.Srv().Log())
+	pluginID := "com.example.bulk-limit"
+
+	oversized := make([]string, maxChannelGuardsBulkSize+1)
+	for i := range oversized {
+		oversized[i] = model.NewId()
+	}
+
+	appErr := th.App.RegisterChannelGuards(rctx, oversized, pluginID)
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel_guard.register_bulk.too_many.app_error", appErr.Id)
+	assert.Equal(t, 400, appErr.StatusCode)
+
+	appErr = th.App.UnregisterChannelGuards(rctx, oversized, pluginID)
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel_guard.unregister_bulk.too_many.app_error", appErr.Id)
+	assert.Equal(t, 400, appErr.StatusCode)
+
+	// Exactly maxChannelGuardsBulkSize must succeed.
+	exact := oversized[:maxChannelGuardsBulkSize]
+	appErr = th.App.RegisterChannelGuards(rctx, exact, pluginID)
+	assert.Nil(t, appErr, "exactly %d IDs must be accepted", maxChannelGuardsBulkSize)
 }
