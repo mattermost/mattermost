@@ -23,6 +23,7 @@ import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
 import {usePostAttributeFields, usePostAttributeValues} from 'components/common/hooks/usePostAttributes';
 import {useUser} from 'components/common/hooks/useUser';
+import PostMarkdown from 'components/post_markdown';
 import Timestamp from 'components/timestamp';
 import Avatar from 'components/widgets/users/avatar/avatar';
 
@@ -273,8 +274,8 @@ function Subtitle({authorName, channelName}: {authorName: string; channelName: s
  *
  * `PostMessageView` is deliberately not mounted — it drags reactions, the action
  * toolbar and the whole hot-path subtree into a modal that needs none of it. The
- * avatar and the timestamp are reused directly instead, and the message is plain
- * text.
+ * avatar and the timestamp are reused directly instead, and the message goes
+ * through `PostMarkdown` so it is formatted the way the channel shows it.
  */
 function PostReprise({post, author, authorName}: {post: Post; author?: UserProfile; authorName: string}) {
     return (
@@ -297,7 +298,15 @@ function PostReprise({post, author, authorName}: {post: Post; author?: UserProfi
                         useDate={false}
                     />
                 </div>
-                <div className='PostAttributesModal__repriseMessage'>{post.message}</div>
+                <div className='PostAttributesModal__repriseMessage'>
+                    <PostMarkdown
+                        message={post.message}
+                        post={post}
+                        channelId={post.channel_id}
+                        showPostEditedIndicator={false}
+                        disableInteractions={true}
+                    />
+                </div>
             </div>
         </div>
     );
