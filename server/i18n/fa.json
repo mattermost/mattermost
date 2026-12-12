@@ -3752,10 +3752,6 @@
     "translation": "وارد Mattermost شوید"
   },
   {
-    "id": "app.notification.footer.info",
-    "translation": " و به Settings > Notifications بروید"
-  },
-  {
     "id": "app.notification.body.thread_gm.subTitle",
     "translation": "زمانی که شما دور بودید، {{.SenderName}} به یک گفت و گو در گروه شما پاسخ داد."
   },
@@ -4802,10 +4798,6 @@
   {
     "id": "app.bot.get_system_bot.empty_admin_list.app_error",
     "translation": "لیست ادمین ها خالی است."
-  },
-  {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} غیرفعال شد. آنها حساب های ربات زیر را که اکنون غیرفعال شده اند مدیریت کردند.\n\n{{.BotNames}}{{else}}{{.UserName}} غیرفعال شد. آنها حساب های ربات {{.NumBots}} را که اکنون غیرفعال شده اند ، مدیریت می کنند ، از جمله موارد زیر:\n\n{{.BotNames}}{{end}} با فعال کردن ربات می توانید در ** ادغام > حساب های ربات ** مالکیت آن را بدست آورید و ایجاد نشانه های جدید برای ربات کنید.\n\nبرای اطلاعات بیشتر ، به [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)ما مراجعه کنید . {{else}}{{if .printAllBots}}{{.UserName}} غیرفعال شد. آنها حساب های ربات زیر را که هنوز فعال هستند مدیریت کردند.\n\n{{.BotNames}}\n{{else}}{{.UserName}} غیرفعال شد. آنها حساب های ربات {{.NumBots}} را که هنوز فعال هستند ، از جمله موارد زیر را مدیریت کردند:\n\n{{.BotNames}}{{end}} ما اکیداً به شما توصیه می کنیم با فعال کردن مجدد ربات ، در ** ادغام ها> حساب های ربات **آنرا مالکیت کنید و ایجاد رمزهای جدید برای ربات کنید. .\n\nبرای اطلاعات بیشتر ، به [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nاگر می خواهید حساب ربات پس از غیرفعال شدن مالک به طور خودکار غیرفعال شود ، '** غیرفعال کردن حساب های ربات هنگام غیرفعال شدن مالک' را در ** سیستم کنسول> ادغام ها> حساب های ربات ** به صحیح تنظیم کنید . {{end}}"
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -6439,10 +6431,6 @@
   {
     "id": "api.command_remote.status.help",
     "translation": "وضعیت تمام اتصالات امن را نمایش می دهد"
-  },
-  {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "URL سایت تنظیم نشده است. لطفاً این را تنظیم کنید در System Console > Environment > Web Server."
   },
   {
     "id": "api.command_remote.service_not_enabled",
