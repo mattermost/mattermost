@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {Client4} from '@mattermost/client';
+
 import {duration, expect, hasCustomPermissionsSchemesLicense, test} from '@mattermost/playwright-lib';
 
 import {
