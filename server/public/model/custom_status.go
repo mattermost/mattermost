@@ -27,6 +27,14 @@ var validCustomStatusDuration = map[string]bool{
 	"date_and_time":  true,
 }
 
+// customStatusFixedDurations holds the durations whose length does not depend on
+// the user's timezone, so the server can compute the expiry time when it is omitted.
+var customStatusFixedDurations = map[string]time.Duration{
+	"thirty_minutes": 30 * time.Minute,
+	"one_hour":       time.Hour,
+	"four_hours":     4 * time.Hour,
+}
+
 type CustomStatus struct {
 	Emoji     string    `json:"emoji"`
 	Text      string    `json:"text"`
@@ -37,6 +45,11 @@ type CustomStatus struct {
 func (cs *CustomStatus) PreSave() {
 	if cs.Duration == "" && !cs.ExpiresAt.Before(time.Now()) {
 		cs.Duration = "date_and_time"
+	}
+
+	// Truncated to the minute, as the webapp does when it sets these durations.
+	if length, ok := customStatusFixedDurations[cs.Duration]; ok && cs.ExpiresAt.IsZero() {
+		cs.ExpiresAt = time.Now().UTC().Add(length).Truncate(time.Minute)
 	}
 
 	runes := []rune(cs.Text)
@@ -51,6 +64,11 @@ func (cs *CustomStatus) AreDurationAndExpirationTimeValid() bool {
 	}
 
 	if validCustomStatusDuration[cs.Duration] && !cs.ExpiresAt.Before(time.Now()) {
+		return true
+	}
+
+	// PreSave computes the missing expiry time for a fixed-length duration.
+	if _, ok := customStatusFixedDurations[cs.Duration]; ok && cs.ExpiresAt.IsZero() {
 		return true
 	}
 

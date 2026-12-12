@@ -411,6 +411,36 @@ func TestUpdateUserCustomStatus(t *testing.T) {
 		assert.WithinDuration(t, expiresAt, customStatus.ExpiresAt, 5*time.Second)
 	})
 
+	t.Run("update custom status with fixed-length duration and no expiry", func(t *testing.T) {
+		toUpdateCustomStatus := &model.CustomStatus{
+			Emoji:    "calendar",
+			Text:     "In a meeting",
+			Duration: "one_hour",
+		}
+		_, resp, err := client.UpdateUserCustomStatus(context.Background(), th.BasicUser.Id, toUpdateCustomStatus)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		user, _, err := client.GetUser(context.Background(), th.BasicUser.Id, "")
+		require.NoError(t, err)
+		customStatus := user.GetCustomStatus()
+		require.NotNil(t, customStatus)
+		assert.Equal(t, "one_hour", customStatus.Duration)
+		// The server truncates the expiry to the minute, so allow up to a minute of difference
+		assert.WithinDuration(t, time.Now().Add(time.Hour), customStatus.ExpiresAt, 2*time.Minute)
+	})
+
+	t.Run("attempt to set custom status with timezone-dependent duration and no expiry", func(t *testing.T) {
+		toUpdateCustomStatus := &model.CustomStatus{
+			Emoji:    "calendar",
+			Text:     "Out today",
+			Duration: "today",
+		}
+		_, resp, err := client.UpdateUserCustomStatus(context.Background(), th.BasicUser.Id, toUpdateCustomStatus)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
 	t.Run("attempt to set custom status when disabled", func(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.EnableCustomUserStatuses = false })
 		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.EnableCustomUserStatuses = true })
