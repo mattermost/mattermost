@@ -20519,6 +20519,10 @@
     "defaultMessage": "No matches found - <InvitationModalLink>Invite them to the team</InvitationModalLink>",
     "description": "Message in the add-people modal's user search when no users match; <InvitationModalLink> wraps a link that opens the team invitation modal."
   },
+  "channel_invite.no_options_message_guest": {
+    "defaultMessage": "No matches found - <InvitationModalLink>Invite them as a guest</InvitationModalLink>",
+    "description": "Message in the add-people modal when a search matches nobody and the user can invite guests but cannot add members. <InvitationModalLink> wraps a link that opens the team invitation modal as a guest invite."
+  },
   "channel_invite.policy_enforced.description": {
     "defaultMessage": "Only people who match the specified access rules can be selected and added to this channel.",
     "description": "Body of the info banner in the add-people modal for channels with attribute-based access control; explains only matching users can be added."
