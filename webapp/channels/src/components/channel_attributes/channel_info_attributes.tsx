@@ -6,6 +6,7 @@ import {FormattedMessage, defineMessage, defineMessages, useIntl} from 'react-in
 import {useDispatch, useSelector} from 'react-redux';
 
 import {LockOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
+import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
 import {Client4} from 'mattermost-redux/client';
@@ -623,11 +624,22 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                 <span className={isMissing ? 'ChannelInfoAttributes__label ChannelInfoAttributes__label--missing' : 'ChannelInfoAttributes__label'}>
                                     {label}
                                     {locked && (
-                                        <LockOutlineIcon
-                                            size={12}
-                                            data-testid={`channelInfoAttributeLock-${field.name}`}
-                                            aria-label={formatMessage(lockReason)}
-                                        />
+
+                                        // The span is there because the tooltip needs a child that takes a ref, and the icon doesn't.
+                                        <WithTooltip title={formatMessage(lockReason)}>
+                                            <span
+                                                className='ChannelInfoAttributes__lock'
+                                                role='img'
+                                                tabIndex={0}
+                                                data-testid={`channelInfoAttributeLock-${field.name}`}
+                                                aria-label={formatMessage(lockReason)}
+                                            >
+                                                <LockOutlineIcon
+                                                    size={12}
+                                                    aria-hidden={true}
+                                                />
+                                            </span>
+                                        </WithTooltip>
                                     )}
                                 </span>
 

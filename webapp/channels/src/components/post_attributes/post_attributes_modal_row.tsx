@@ -82,14 +82,16 @@ export default function PostAttributesModalRow({field, value, canEdit, allowed, 
             <span className='PostAttributesModalRow__label'>
                 <span className='PostAttributesModalRow__labelText'>{label}</span>
                 {(!canEdit || ruleLocked) && (
-                    <span
-                        className='PostAttributesModalRow__lock'
-                        role='img'
-                        aria-label={lockedTitle}
-                        title={lockedTitle}
-                    >
-                        <LockOutlineIcon size={12}/>
-                    </span>
+                    <WithTooltip title={lockedTitle}>
+                        <span
+                            className='PostAttributesModalRow__lock'
+                            role='img'
+                            tabIndex={0}
+                            aria-label={lockedTitle}
+                        >
+                            <LockOutlineIcon size={12}/>
+                        </span>
+                    </WithTooltip>
                 )}
             </span>
             <div

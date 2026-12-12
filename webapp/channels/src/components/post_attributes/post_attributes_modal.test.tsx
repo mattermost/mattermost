@@ -995,11 +995,17 @@ describe('PostAttributesModal', () => {
             expect(listed()).toEqual(['CONFIDENTIAL', 'UNCLASSIFIED']);
         });
 
-        test('a raise-only value at the top is locked with its reason', () => {
+        test('a raise-only value at the top is locked with its reason', async () => {
             renderRuled([ruledField({bounds: [{operator: 'at_or_above', reference: 'self'}]})], [makeValue({value: 'opt_ts'})]);
 
-            expect(screen.getByRole('img', {name: 'This attribute can only be raised, never lowered'})).toBeInTheDocument();
+            const reason = "This attribute can only be raised, and it's already at the highest value allowed";
+            const lock = screen.getByRole('img', {name: reason});
             expect(screen.queryByTestId('post-attribute-trigger-classification')).not.toBeInTheDocument();
+
+            // The open modal marks the tooltip's portal aria-hidden; the padlock's
+            // own label is what a screen reader reads.
+            await userEvent.hover(lock);
+            expect(await screen.findByRole('tooltip', {hidden: true})).toHaveTextContent(reason);
         });
 
         test('a mutable value can still be cleared', () => {

@@ -16,13 +16,17 @@ export const lockReasons = defineMessages({
         id: 'channel_attributes.info.locked',
         defaultMessage: 'This attribute cannot be changed after it is set',
     },
+
+    // Only shown on a locked row, so they say why it's stuck, not just the rule.
     raise_only: {
-        id: 'channel_attributes.info.locked_raise_only',
-        defaultMessage: 'This attribute can only be raised, never lowered',
+        id: 'channel_attributes.info.locked_raise_only_at_limit',
+        defaultMessage: "This attribute can only be raised, and it's already at the highest value allowed",
+        description: 'Tooltip and screen-reader label for the lock icon next to a ranked attribute, such as a classification level, in the channel info panel or the post attributes modal. The value can only move to a higher rank, and it is already at the highest rank allowed: the top option, or the most that the channel or server allows.',
     },
     lower_only: {
-        id: 'channel_attributes.info.locked_lower_only',
-        defaultMessage: 'This attribute can only be lowered, never raised',
+        id: 'channel_attributes.info.locked_lower_only_at_limit',
+        defaultMessage: "This attribute can only be lowered, and it's already at the lowest value allowed",
+        description: 'Tooltip and screen-reader label for the lock icon next to a ranked attribute, such as a classification level, in the channel info panel or the post attributes modal. The value can only move to a lower rank, and it is already at the lowest rank allowed: the bottom option, or the least that the channel or server allows.',
     },
     set_on_create: {
         id: 'channel_attributes.info.locked_set_on_create',
