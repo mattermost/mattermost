@@ -98,6 +98,8 @@ Push notifications are a convenient way to stay updated, but they can also pose 
  
 Mobile connections use the TLS configuration of your server or reverse proxy. See the [TLS minimum version](/administration-guide/configure/environment-configuration-settings#tls-minimum-version) setting. Organizations that build their own mobile app can also [enable SSL pinning certificates](https://developers.mattermost.com/contribute/more-info/mobile/build-your-own/ssl-pinning/).
 
+Mattermost server v12.1 and later offers the TLS 1.3 hybrid key exchange X25519MLKEM768, a post-quantum key exchange, when Mattermost terminates TLS. Mobile devices running iOS 26 or later request this key exchange by default, so they can negotiate it with a v12.1 or later server. Devices on earlier iOS versions use a classical key exchange. If TLS ends at a reverse proxy or load balancer, the proxy negotiates the key exchange, so check its configuration. See the [v12.1 changelog](/product-overview/mattermost-v12-changelog#release-v12-1-feature-release) for details. Android devices don't currently offer this key exchange. Support is planned for a future release.
+
 ## Disable downloads
 
 Environments with strict data loss prevention (DLP) policies or where sensitive information must not be stored on mobile devices can benefit from disabling file uploads and downloads on mobile devices.
