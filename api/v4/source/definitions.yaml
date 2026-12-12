@@ -3526,6 +3526,31 @@ components:
           type: boolean
         signature:
           type: string
+    PluginInfo:
+      allOf:
+        - $ref: "#/components/schemas/PluginManifest"
+        - type: object
+          properties:
+            notice:
+              $ref: "#/components/schemas/PluginNotice"
+    PluginNotice:
+      type: object
+      description: >
+        Server-computed notice for an installed plugin, such as a deprecation
+        or a status override. Omitted when no notice applies.
+
+
+        __Minimum server version__: 12.3
+      properties:
+        deprecated:
+          type: boolean
+          description: Whether the installed plugin is deprecated.
+        status:
+          type: string
+          description: Translated label that replaces the plugin's displayed status. Omitted when the status is not overridden.
+        message:
+          type: string
+          description: Translated message describing the notice.
     PluginStatus:
       type: object
       properties:

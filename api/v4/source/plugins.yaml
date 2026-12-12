@@ -76,11 +76,11 @@
                   active:
                     type: array
                     items:
-                      $ref: "#/components/schemas/PluginManifest"
+                      $ref: "#/components/schemas/PluginInfo"
                   inactive:
                     type: array
                     items:
-                      $ref: "#/components/schemas/PluginManifest"
+                      $ref: "#/components/schemas/PluginInfo"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
