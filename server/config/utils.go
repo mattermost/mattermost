@@ -90,6 +90,16 @@ func Desanitize(actual, target *model.Config) {
 		}
 	}
 
+	if len(target.SqlSettings.ReplicaLagSettings) == len(actual.SqlSettings.ReplicaLagSettings) {
+		for i, settings := range target.SqlSettings.ReplicaLagSettings {
+			actualSettings := actual.SqlSettings.ReplicaLagSettings[i]
+			if settings != nil && settings.DataSource != nil && *settings.DataSource == model.FakeSetting &&
+				actualSettings != nil && actualSettings.DataSource != nil {
+				*settings.DataSource = *actualSettings.DataSource
+			}
+		}
+	}
+
 	if target.MessageExportSettings.GlobalRelaySettings != nil &&
 		target.MessageExportSettings.GlobalRelaySettings.SMTPPassword != nil &&
 		*target.MessageExportSettings.GlobalRelaySettings.SMTPPassword == model.FakeSetting &&
@@ -300,12 +310,6 @@ func fixRetiredFeatureFlags(cfg *model.Config) bool {
 	if cfg.FeatureFlags.AppsEnabled {
 		mlog.Warn("The AppsEnabled feature flag is no longer supported. Setting AppsEnabled to false.")
 		cfg.FeatureFlags.AppsEnabled = false
-		changed = true
-	}
-
-	if cfg.FeatureFlags.MoveThreadsEnabled {
-		mlog.Warn("The MoveThreadsEnabled feature flag is no longer supported. Setting MoveThreadsEnabled to false.")
-		cfg.FeatureFlags.MoveThreadsEnabled = false
 		changed = true
 	}
 

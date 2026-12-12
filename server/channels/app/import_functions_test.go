@@ -871,6 +871,70 @@ func TestImportChannelArchivedOnDestinationIsPreserved(t *testing.T) {
 	assert.Equal(t, "Updated Name", stillArchived.DisplayName, "other fields should still be updated")
 }
 
+func TestImportUserDefaultMessageEditor(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	for editor, expected := range map[string]string{
+		model.DefaultMessageEditorRichText: "true",
+		model.DefaultMessageEditorMarkdown: "false",
+	} {
+		t.Run(editor, func(t *testing.T) {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				cfg.ServiceSettings.DefaultMessageEditor = new(editor)
+			})
+
+			username := model.NewUsername()
+			data := imports.UserImportData{
+				Username: &username,
+				Email:    new(model.NewId() + "@example.com"),
+			}
+			appErr := th.App.importUser(th.Context, &data, false, false, model.ImportedUsersUnset, &imports.ImportReport{})
+			require.Nil(t, appErr)
+
+			user, appErr := th.App.GetUserByUsername(username)
+			require.Nil(t, appErr)
+			checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameWysiwygEditor, expected)
+		})
+	}
+}
+
+func TestImportUserSystemThemePreference(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	for _, tt := range []struct {
+		name string
+		flag *string
+	}{
+		{"older export without flag", nil},
+		{"explicit manual theme", new("false")},
+		{"explicit system theme", new("true")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			data := imports.UserImportData{
+				Username:        new(model.NewUsername()),
+				Email:           new(model.NewId() + "@example.com"),
+				SyncThemeWithOS: tt.flag,
+			}
+			require.Nil(t, th.App.importUser(th.Context, &data, false, false, model.ImportedUsersUnset, &imports.ImportReport{}))
+			user, appErr := th.App.GetUserByUsername(*data.Username)
+			require.Nil(t, appErr)
+			if tt.flag != nil {
+				// Re-importing an older record must not reset an existing user's choice.
+				data.SyncThemeWithOS = nil
+				require.Nil(t, th.App.importUser(th.Context, &data, false, false, model.ImportedUsersUnset, &imports.ImportReport{}))
+				checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, *tt.flag)
+				return
+			}
+			prefs, err := th.App.Srv().Store().Preference().GetCategory(user.Id, model.PreferenceCategoryDisplaySettings)
+			require.NoError(t, err)
+			for _, pref := range prefs {
+				require.NotEqual(t, model.PreferenceNameSyncThemeWithOS, pref.Name)
+			}
+		})
+	}
+}
+
 func TestImportImportUser(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -1455,7 +1519,6 @@ func TestImportImportUser(t *testing.T) {
 			ColorizeUsernames:        new("true"),
 			ChannelDisplayMode:       new("centered"),
 			TutorialStep:             new("3"),
-			UseMarkdownPreview:       new("true"),
 			UseFormatting:            new("true"),
 			ShowUnreadSection:        new("true"),
 			EmailInterval:            new("immediately"),
@@ -1481,7 +1544,6 @@ func TestImportImportUser(t *testing.T) {
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameColorizeUsernames, *data.ColorizeUsernames)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameChannelDisplayMode, *data.ChannelDisplayMode)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryTutorialSteps, user.Id, *data.TutorialStep)
-		checkPreference(t, th.App, user.Id, model.PreferenceCategoryAdvancedSettings, "feature_enabled_markdown_preview", *data.UseMarkdownPreview)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryAdvancedSettings, "formatting", *data.UseFormatting)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategorySidebarSettings, "show_unread_section", *data.ShowUnreadSection)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameNameFormat, "full_name")
@@ -2462,8 +2524,8 @@ func TestExtractThreadMembersNilThreadFollowers(t *testing.T) {
 			LineNumber: 1,
 		}
 
-		memberships, lineNumber, appErr := th.App.extractThreadMembers(th.Context, line, map[string]*model.User{}, &model.Post{}, false, nil)
-		require.Nil(t, appErr)
+		memberships, lineNumber, err := th.App.extractThreadMembers(th.Context, line, map[string]*model.User{}, &model.Post{}, false, nil)
+		require.NoError(t, err)
 		assert.Equal(t, 0, lineNumber)
 		assert.Empty(t, memberships)
 	})
@@ -2476,8 +2538,8 @@ func TestExtractThreadMembersNilThreadFollowers(t *testing.T) {
 			LineNumber: 1,
 		}
 
-		memberships, lineNumber, appErr := th.App.extractThreadMembers(th.Context, line, map[string]*model.User{}, &model.Post{}, false, nil)
-		require.Nil(t, appErr)
+		memberships, lineNumber, err := th.App.extractThreadMembers(th.Context, line, map[string]*model.User{}, &model.Post{}, false, nil)
+		require.NoError(t, err)
 		assert.Equal(t, 0, lineNumber)
 		assert.Empty(t, memberships)
 	})
@@ -2662,7 +2724,7 @@ func TestImportUserTeams(t *testing.T) {
 
 			// Two times import must end with the same results
 			for range 2 {
-				appErr := th.App.importUserTeams(th.Context, user, user.Username, tc.data, false, &imports.ImportReport{})
+				appErr := th.App.importUserTeams(th.Context, user, user.Username, tc.data, false, false, &imports.ImportReport{})
 				if tc.expectedError {
 					require.NotNil(t, appErr)
 				} else {
@@ -2692,7 +2754,7 @@ func TestImportUserTeams(t *testing.T) {
 		})
 	}
 
-	t.Run("Should fail if the MaxUserPerTeam is reached", func(t *testing.T) {
+	t.Run("Should not enforce MaxUsersPerTeam", func(t *testing.T) {
 		user := th.CreateUser(t)
 		data := &[]imports.UserTeamImportData{
 			{
@@ -2701,8 +2763,11 @@ func TestImportUserTeams(t *testing.T) {
 		}
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.MaxUsersPerTeam = 1 })
 		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.MaxUsersPerTeam = 100 })
-		appErr := th.App.importUserTeams(th.Context, user, user.Username, data, false, &imports.ImportReport{})
-		require.NotNil(t, appErr)
+		appErr := th.App.importUserTeams(th.Context, user, user.Username, data, false, false, &imports.ImportReport{})
+		require.Nil(t, appErr)
+
+		_, err := th.App.Srv().Store().Team().GetMember(th.Context, th.BasicTeam.Id, user.Id)
+		require.NoError(t, err, "user should have joined the team despite it being over the limit")
 	})
 
 	t.Run("Group-synced admin should keep admin when imported roles omit team_admin", func(t *testing.T) {
@@ -2728,7 +2793,7 @@ func TestImportUserTeams(t *testing.T) {
 				Name: &th.BasicTeam.Name,
 			},
 		}
-		appErr := th.App.importUserTeams(th.Context, user, user.Username, data, false, &imports.ImportReport{})
+		appErr := th.App.importUserTeams(th.Context, user, user.Username, data, false, false, &imports.ImportReport{})
 		require.Nil(t, appErr)
 
 		teamMember, nErr := th.App.Srv().Store().Team().GetMember(th.Context, th.BasicTeam.Id, user.Id)
@@ -2848,7 +2913,7 @@ func TestImportUserChannels(t *testing.T) {
 
 			// Two times import must end with the same results
 			for range 2 {
-				appErr := th.App.importUserChannels(th.Context, user, user.Username, th.BasicTeam, tc.data, false, &imports.ImportReport{})
+				appErr := th.App.importUserChannels(th.Context, user, user.Username, th.BasicTeam, tc.data, false, false, &imports.ImportReport{})
 				if tc.expectedError {
 					require.NotNil(t, appErr)
 				} else {
@@ -6352,7 +6417,7 @@ func TestImportImportBot(t *testing.T) {
 		data := imports.BotImportData{
 			// Missing required Username
 		}
-		appErr := th.App.importBot(th.Context, &data, true)
+		appErr := th.App.importBot(th.Context, &data, true, false, nil)
 		require.NotNil(t, appErr, "Should have failed to import invalid bot.")
 	})
 
@@ -6363,7 +6428,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("A test bot"),
 			Owner:       &th.BasicUser.Username,
 		}
-		appErr := th.App.importBot(th.Context, &data, true)
+		appErr := th.App.importBot(th.Context, &data, true, false, nil)
 		require.Nil(t, appErr, "Should have succeeded to import valid bot in dry-run.")
 
 		// Verify bot was not created in DB.
@@ -6380,7 +6445,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("A test bot"),
 			Owner:       &th.BasicUser.Username,
 		}
-		appErr := th.App.importBot(th.Context, &data, false)
+		appErr := th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "Should have succeeded to import valid bot.")
 
 		// Verify bot was created.
@@ -6400,7 +6465,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("Original description"),
 			Owner:       &th.BasicUser.Username,
 		}
-		appErr := th.App.importBot(th.Context, &data, false)
+		appErr := th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "First import should succeed.")
 
 		bot, err := th.App.Srv().Store().Bot().GetByUsername(username)
@@ -6409,7 +6474,7 @@ func TestImportImportBot(t *testing.T) {
 
 		// Import again with updated description.
 		data.Description = new("Updated description")
-		appErr = th.App.importBot(th.Context, &data, false)
+		appErr = th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "Re-import should succeed.")
 
 		bot, err = th.App.Srv().Store().Bot().GetByUsername(username)
@@ -6445,7 +6510,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("Recovered bot"),
 			Owner:       &th.BasicUser.Username,
 		}
-		appErr := th.App.importBot(th.Context, &data, false)
+		appErr := th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "Import should recover when user exists without bot record.")
 
 		// Verify the bot record now exists and is linked to the pre-existing user.
@@ -6486,7 +6551,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("New description"),
 			Owner:       &th.BasicUser.Username,
 		}
-		appErr := th.App.importBot(th.Context, &data, false)
+		appErr := th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "Re-import of fully existing bot should succeed.")
 
 		bot, botErr := th.App.Srv().Store().Bot().GetByUsername(username)
@@ -6523,7 +6588,7 @@ func TestImportImportBot(t *testing.T) {
 		// Must not panic — this is the primary regression guard.
 		var appErr *model.AppError
 		require.NotPanics(t, func() {
-			appErr = th.App.importBot(th.Context, &data, false)
+			appErr = th.App.importBot(th.Context, &data, false, false, nil)
 		}, "importBot must not panic when CreateBot fails due to existing user")
 
 		// Beyond not panicking, the fix should also recover successfully.
@@ -6544,7 +6609,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("Same description"),
 			Owner:       &th.BasicUser.Username,
 		}
-		appErr := th.App.importBot(th.Context, &data, false)
+		appErr := th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "First import should succeed.")
 
 		bot, err := th.App.Srv().Store().Bot().GetByUsername(username)
@@ -6556,7 +6621,7 @@ func TestImportImportBot(t *testing.T) {
 		// Sleep briefly so that any real update would produce a different
 		// UpdateAt timestamp (millisecond resolution).
 		time.Sleep(2 * time.Millisecond)
-		appErr = th.App.importBot(th.Context, &data, false)
+		appErr = th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "Idempotent re-import should succeed.")
 
 		bot, err = th.App.Srv().Store().Bot().GetByUsername(username)
@@ -6574,7 +6639,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("Unchanged description"),
 			Owner:       &th.BasicUser.Username,
 		}
-		appErr := th.App.importBot(th.Context, &data, false)
+		appErr := th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "First import should succeed.")
 
 		bot, err := th.App.Srv().Store().Bot().GetByUsername(username)
@@ -6583,7 +6648,7 @@ func TestImportImportBot(t *testing.T) {
 
 		// Re-import changing only the DisplayName.
 		data.DisplayName = new("Updated DisplayName")
-		appErr = th.App.importBot(th.Context, &data, false)
+		appErr = th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "Re-import with changed DisplayName should succeed.")
 
 		bot, err = th.App.Srv().Store().Bot().GetByUsername(username)
@@ -6613,7 +6678,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("Should fail"),
 			Owner:       &th.BasicUser.Username,
 		}
-		appErr := th.App.importBot(th.Context, &data, false)
+		appErr := th.App.importBot(th.Context, &data, false, false, nil)
 		require.NotNil(t, appErr, "Import should fail when CreateBot hits a non-username error.")
 		assert.Contains(t, appErr.Id, "email_exists", "Error should indicate email conflict, not username conflict.")
 	})
@@ -6627,7 +6692,7 @@ func TestImportImportBot(t *testing.T) {
 			Description: new("Bot owned by plugin"),
 			Owner:       &pluginOwner,
 		}
-		appErr := th.App.importBot(th.Context, &data, false)
+		appErr := th.App.importBot(th.Context, &data, false, false, nil)
 		require.Nil(t, appErr, "Import should succeed with non-existent owner (treated as plugin).")
 
 		bot, err := th.App.Srv().Store().Bot().GetByUsername(username)

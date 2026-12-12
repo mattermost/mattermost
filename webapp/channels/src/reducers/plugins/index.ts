@@ -203,6 +203,8 @@ const initialComponents: PluginsState['components'] = {
     BottomTeamSidebar: [],
     ChannelHeader: [],
     ChannelHeaderIcon: [],
+    ChannelInfoMenu: [],
+    ChannelBookmarksMenu: [],
     ChannelIntroButton: [],
     CustomRouteComponent: [],
     FilesDropdown: [],
@@ -227,8 +229,10 @@ const initialComponents: PluginsState['components'] = {
     ChannelIconOverride: [],
     ChannelKind: [],
     ChannelComposerBanner: [],
+    EntityCardPart: [],
     ChannelIntro: [],
     ChannelView: [],
+    SidebarChannelChildren: [],
     PostHeader: [],
     ComposerPlaceholder: [],
     ProductSwitcherMenuItem: [],
@@ -527,6 +531,28 @@ function userSettings(state: PluginsState['userSettings'] = {}, action: MMAction
     }
 }
 
+function loadStatus(state: PluginsState['loadStatus'] = {inFlight: 0}, action: MMAction) {
+    switch (action.type) {
+    case ActionTypes.PLUGIN_LOADS_STARTED:
+        return {...state, inFlight: state.inFlight + 1};
+    case ActionTypes.PLUGIN_LOADS_FINISHED: {
+        let syncFailed = state.syncFailed;
+        if (action.data?.syncFailed) {
+            syncFailed = true;
+        } else if (action.data?.syncedUserId !== undefined) {
+            syncFailed = undefined;
+        }
+        return {
+            inFlight: Math.max(0, state.inFlight - 1),
+            syncedUserId: action.data?.syncedUserId ?? state.syncedUserId,
+            syncFailed,
+        };
+    }
+    default:
+        return state;
+    }
+}
+
 export default combineReducers({
 
     // object where every key is a plugin id and values are webapp plugin manifests
@@ -567,4 +593,9 @@ export default combineReducers({
     // array of normalized channel settings tab registrations shown in the
     // channel settings modal, validated via extractChannelSettingsTab
     channelSettingsTabs,
+
+    // number of plugin loads in progress and the user, or '' when logged out, whose session the
+    // last completed plugin synchronization used. Undefined until plugins have been fetched.
+    // syncFailed is set while the last plugin synchronization failed to fetch the plugin list.
+    loadStatus,
 });

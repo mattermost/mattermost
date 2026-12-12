@@ -28,11 +28,6 @@ type FeatureFlags struct {
 
 	NormalizeLdapDNs bool
 
-	// Enable WYSIWYG text editor
-	WysiwygEditor bool
-
-	MoveThreadsEnabled bool
-
 	NotificationMonitoring bool
 
 	// Mask non-held attribute values in the policy editor for delegated admins.
@@ -63,6 +58,13 @@ type FeatureFlags struct {
 	// PermissionPolicies dependency is enforced at every call site.
 	PolicySimulation bool
 
+	// FEATURE_FLAG_REMOVAL: ChannelPermissionActions - Remove this when the feature is GA.
+	// Gates the channel permission actions (channel_read_access,
+	// channel_write_access, channel_management_access) on permission
+	// and channel policies. When off, saving a policy that uses one is rejected,
+	// the webapp doesn't offer them, and rules already stored aren't enforced.
+	ChannelPermissionActions bool
+
 	ContentFlagging bool
 
 	EnableMattermostEntry bool
@@ -79,6 +81,9 @@ type FeatureFlags struct {
 	// Enable auto-translation feature for messages in channels
 	AutoTranslation bool
 
+	// Enable the entities framework: detect enrichable tokens in posts.
+	Entities bool
+
 	// Enable classification markings for banners at the system and channel level
 	ClassificationMarkings bool
 
@@ -90,10 +95,6 @@ type FeatureFlags struct {
 
 	// FEATURE_FLAG_REMOVAL: EnableAIRecaps - Remove this when GA is released
 	EnableAIRecaps bool
-
-	// FEATURE_FLAG_REMOVAL: IntegratedBoards - Remove this when GA is released
-	// Enable the Integrated Boards feature within Mattermost channels
-	IntegratedBoards bool
 
 	// FEATURE_FLAG_REMOVAL: EnableDocs - Remove this when GA is released
 	// Enable the Docs (spaces and pages) feature within Mattermost channels
@@ -115,7 +116,7 @@ type FeatureFlags struct {
 	// Enable collection of request-provided session attributes (user agent, IP address, etc.).
 	SessionAttributes bool
 
-	// Gates the Post Attributes feature (post_attributes property group).
+	// Gates the Post Attributes feature (post fields in the access_control property group).
 	PostAttributes bool
 
 	// FEATURE_FLAG_REMOVAL: DiscoverableChannels - Remove this when the feature is GA.
@@ -145,6 +146,13 @@ type FeatureFlags struct {
 	// it. A v3 group with this off keeps serving the v2 columns-and-attrs shape.
 	// It does not gate the conversion of stored settings, which runs regardless.
 	PropertyFieldPermissionsV3 bool
+
+	// Gates only adding a bounds rule or a write_once lock to a property field.
+	// Adding also needs PropertyFieldPermissionsV3 on; with it off, adding is
+	// refused whatever this flag says.
+	// Reading bounds, removing them and enforcing stored ones never depend on it,
+	// so turning it off never removes a protection.
+	PropertyFieldBounds bool
 
 	TeamMembershipAccessControl bool
 
@@ -195,7 +203,7 @@ type FeatureFlags struct {
 	EnforceLogPathRoot bool
 
 	// HealthDashboard replaces the Workspace Optimization dashboard with the rules-driven
-	// Health Dashboard. Off by default.
+	// Health Dashboard.
 	HealthDashboard bool
 
 	// EnableBrotliCompression negotiates Brotli compression for API responses with
@@ -210,6 +218,27 @@ type FeatureFlags struct {
 	// already linked keep their link, and their values stay sync-locked and
 	// untouched.
 	OpenIdAttributeSync bool
+
+	// FEATURE_FLAG_REMOVAL: SamlResponseXMLLimits - Remove this kill switch once
+	// the bound on SAML login responses is proven in production (MM-72158). When
+	// on, a SAML response whose XML, including its decrypted assertions, has too
+	// many elements or attributes, or too many encrypted assertions, is rejected
+	// before it is parsed.
+	SamlResponseXMLLimits bool
+
+	// FEATURE_FLAG_REMOVAL: WebSocketFrameLimits - Remove this kill switch once
+	// the bound on websocket request frames is proven in production (MM-72315).
+	// When on, a websocket request whose nesting depth or value count exceeds the
+	// limits for its connection is rejected before it is decoded, msgpack
+	// extension values are rejected, and frames from unauthenticated connections
+	// are not passed to plugins.
+	WebSocketFrameLimits bool
+
+	// FEATURE_FLAG_REMOVAL: ContentTypeHeaderLimit - Remove this kill switch once
+	// the bound on the Content-Type header is proven in production (MM-72884).
+	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
+	// 431 before any handler parses it.
+	ContentTypeHeaderLimit bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -220,8 +249,6 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableSyncAllUsersForRemoteCluster = false
 	f.AppsEnabled = false
 	f.NormalizeLdapDNs = false
-	f.WysiwygEditor = false
-	f.MoveThreadsEnabled = false
 	f.NotificationMonitoring = true
 	f.AttributeValueMasking = true
 	f.PermissionPolicies = true
@@ -229,6 +256,7 @@ func (f *FeatureFlags) SetDefaults() {
 	f.ResourceAttributesInPolicies = true
 	f.ChannelPermissionPolicies = true
 	f.PolicySimulation = true
+	f.ChannelPermissionActions = false
 	f.ContentFlagging = true
 	f.EnableMattermostEntry = true
 
@@ -238,6 +266,8 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.AutoTranslation = true
 
+	f.Entities = false
+
 	f.ClassificationMarkings = true
 
 	f.BurnOnRead = true
@@ -246,8 +276,6 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableAIPluginBridge = false
 
 	f.EnableAIRecaps = false
-
-	f.IntegratedBoards = false
 
 	f.EnableDocs = false
 
@@ -271,7 +299,9 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.PropertyFieldGraph = true
 
-	f.PropertyFieldPermissionsV3 = false
+	f.PropertyFieldPermissionsV3 = true
+
+	f.PropertyFieldBounds = false
 
 	f.ChannelAttributes = true
 
@@ -287,11 +317,17 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.EnforceLogPathRoot = false
 
-	f.HealthDashboard = false
+	f.HealthDashboard = true
 
 	f.EnableBrotliCompression = false
 
 	f.OpenIdAttributeSync = true
+
+	f.SamlResponseXMLLimits = true
+
+	f.WebSocketFrameLimits = true
+
+	f.ContentTypeHeaderLimit = true
 }
 
 // isValid rejects feature flag combinations that are no longer supported.
@@ -300,12 +336,6 @@ func (f *FeatureFlags) isValid() *AppError {
 	// while the AppsEnabled feature flag is enabled.
 	if f.AppsEnabled {
 		return NewAppError("FeatureFlags.IsValid", "model.config.is_valid.feature_flags.apps_enabled.app_error", nil, "", http.StatusBadRequest)
-	}
-
-	// MoveThreadsEnabled is being retired in favor of Wrangler, so the server
-	// refuses to start while it is enabled.
-	if f.MoveThreadsEnabled {
-		return NewAppError("FeatureFlags.IsValid", "model.config.is_valid.feature_flags.move_threads_enabled.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	return nil

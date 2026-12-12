@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -188,7 +189,8 @@ func (es *Service) SendWelcomeEmail(userID string, email string, verified bool, 
 		return nil
 	}
 	if !*es.config().EmailSettings.SendEmailNotifications && !*es.config().EmailSettings.RequireEmailVerification {
-		return errors.New("send email notifications and require email verification is disabled in the system console")
+		mlog.Debug("Not sending welcome email because email notifications and email verification are disabled", mlog.String("user_id", userID))
+		return nil
 	}
 
 	T := i18n.GetUserTranslations(locale)
@@ -421,13 +423,19 @@ func (es *Service) SendMfaChangeEmail(email string, activated bool, locale, site
 	return nil
 }
 
-func buildInviteTokenData(team *model.Team, invite string, profile *model.MemberInviteProfile) (map[string]string, map[string]string) {
-	tokenExtra := map[string]string{"teamId": team.Id, "email": invite}
+func buildInviteTokenData(inviteData InviteEmailData, invite string) (map[string]string, map[string]string) {
+	team := inviteData.Team
+	tokenExtra := map[string]string{"teamId": team.Id, "email": invite, "senderId": inviteData.SenderUserID}
+	if inviteData.ScheduleReminder {
+		tokenExtra[InviteTokenRemindAtKey] = strconv.FormatInt(model.GetMillis()+inviteReminderDelay(), 10)
+	}
 	tokenProps := map[string]string{
 		"email":        invite,
 		"display_name": team.DisplayName,
 		"name":         team.Name,
 	}
+
+	profile := inviteData.Profiles[invite]
 
 	// The token extra is authoritative at signup; the link props are prefill only.
 	if profile != nil {
@@ -444,19 +452,42 @@ func buildInviteTokenData(team *model.Team, invite string, profile *model.Member
 	return tokenExtra, tokenProps
 }
 
-func (es *Service) SendInviteEmails(rctx request.CTX, inviteData InviteEmailData) error {
-	if es.perHourEmailRateLimiter == nil {
+func (es *Service) checkInviteRateLimit(rctx request.CTX, inviteData InviteEmailData) error {
+	// A reminder re-sends an invite that was already counted against the sender when first sent.
+	if inviteData.ReminderData != nil && es.inviteEmailRateLimiter.Load() != nil {
+		return nil
+	}
+
+	return es.checkSenderInviteRateLimit(rctx, inviteData.SenderUserID, inviteData.Team.Id, len(inviteData.Invites))
+}
+
+func (es *Service) checkSenderInviteRateLimit(rctx request.CTX, senderUserID, teamID string, count int) error {
+	rateLimiter := es.inviteEmailRateLimiter.Load()
+	if rateLimiter == nil {
 		return NoRateLimiterError
 	}
-	rateLimited, result, err := es.perHourEmailRateLimiter.RateLimitCtx(rctx.Context(), inviteData.SenderUserID, len(inviteData.Invites))
+
+	if count > rateLimiter.perHour {
+		return &InviteBatchExceedsLimitError{Count: count, Limit: rateLimiter.perHour}
+	}
+
+	rateLimited, result, err := rateLimiter.limiter.RateLimitCtx(rctx.Context(), senderUserID, count)
 	if err != nil {
 		return SetupRateLimiterError
 	}
 
 	if rateLimited {
-		mlog.Error("rate limit exceeded", mlog.Duration("retry_after", result.RetryAfter), mlog.Duration("reset_after", result.ResetAfter), mlog.String("user_id", inviteData.SenderUserID),
-			mlog.String("team_id", inviteData.Team.Id), mlog.String("retry_after_secs", fmt.Sprintf("%f", result.RetryAfter.Seconds())), mlog.String("reset_after_secs", fmt.Sprintf("%f", result.ResetAfter.Seconds())))
+		rctx.Logger().Error("rate limit exceeded", mlog.Duration("retry_after", result.RetryAfter), mlog.Duration("reset_after", result.ResetAfter), mlog.String("user_id", senderUserID),
+			mlog.String("team_id", teamID), mlog.String("retry_after_secs", fmt.Sprintf("%f", result.RetryAfter.Seconds())), mlog.String("reset_after_secs", fmt.Sprintf("%f", result.ResetAfter.Seconds())))
 		return RateLimitExceededError
+	}
+
+	return nil
+}
+
+func (es *Service) SendInviteEmails(rctx request.CTX, inviteData InviteEmailData) error {
+	if err := es.checkInviteRateLimit(rctx, inviteData); err != nil {
+		return err
 	}
 
 	for _, invite := range inviteData.Invites {
@@ -475,7 +506,7 @@ func (es *Service) SendInviteEmails(rctx request.CTX, inviteData InviteEmailData
 			data.Props["InviteFooterInfo"] = i18n.T("api.templates.invite_body_footer.info")
 			data.Props["InviteFooterLearnMore"] = i18n.T("api.templates.invite_body_footer.learn_more")
 
-			tokenExtra, tokenProps := buildInviteTokenData(inviteData.Team, invite, inviteData.Profiles[invite])
+			tokenExtra, tokenProps := buildInviteTokenData(inviteData, invite)
 
 			token := model.NewToken(
 				TokenTypeTeamInvitation,
@@ -494,7 +525,7 @@ func (es *Service) SendInviteEmails(rctx request.CTX, inviteData InviteEmailData
 			tokenData := model.MapToJSON(tokenProps)
 
 			if err := es.store.Token().Save(token); err != nil {
-				mlog.Error("Failed to send invite email successfully ", mlog.Err(err))
+				rctx.Logger().Error("Failed to send invite email successfully ", mlog.Err(err))
 				continue
 			}
 
@@ -507,11 +538,11 @@ func (es *Service) SendInviteEmails(rctx request.CTX, inviteData InviteEmailData
 
 			body, err := es.templatesContainer.RenderToString("invite_body", data)
 			if err != nil {
-				mlog.Error("Failed to send invite email successfully ", mlog.Err(err))
+				rctx.Logger().Error("Failed to send invite email successfully ", mlog.Err(err))
 			}
 
 			if err := es.sendMail(invite, subject, body, "InviteEmail"); err != nil {
-				mlog.Error("Failed to send invite email successfully ", mlog.Err(err))
+				rctx.Logger().Error("Failed to send invite email successfully ", mlog.Err(err))
 				if inviteData.ErrorWhenNotSent {
 					return SendMailError
 				}
@@ -538,18 +569,8 @@ func (es *Service) SendGuestInviteEmails(
 	isFirstAdmin bool,
 	isGuestMagicLink bool,
 ) error {
-	if es.perHourEmailRateLimiter == nil {
-		return NoRateLimiterError
-	}
-	rateLimited, result, err := es.perHourEmailRateLimiter.RateLimitCtx(rctx.Context(), senderUserId, len(invites))
-	if err != nil {
-		return SetupRateLimiterError
-	}
-
-	if rateLimited {
-		mlog.Error("rate limit exceeded", mlog.Duration("retry_after", result.RetryAfter), mlog.Duration("reset_after", result.ResetAfter), mlog.String("user_id", senderUserId),
-			mlog.String("team_id", team.Id), mlog.String("retry_after_secs", fmt.Sprintf("%f", result.RetryAfter.Seconds())), mlog.String("reset_after_secs", fmt.Sprintf("%f", result.ResetAfter.Seconds())))
-		return RateLimitExceededError
+	if err := es.checkSenderInviteRateLimit(rctx, senderUserId, team.Id, len(invites)); err != nil {
+		return err
 	}
 
 	for _, invite := range invites {
@@ -601,7 +622,7 @@ func (es *Service) SendGuestInviteEmails(
 			tokenData := model.MapToJSON(tokenProps)
 
 			if err := es.store.Token().Save(token); err != nil {
-				mlog.Error("Failed to send invite email successfully ", mlog.Err(err))
+				rctx.Logger().Error("Failed to send invite email successfully ", mlog.Err(err))
 				continue
 			}
 
@@ -613,7 +634,7 @@ func (es *Service) SendGuestInviteEmails(
 			}
 
 			if !*es.config().EmailSettings.SendEmailNotifications {
-				mlog.Info("sending invitation ", mlog.String("to", invite), mlog.String("link", data.Props["ButtonURL"].(string)))
+				rctx.Logger().Info("sending invitation ", mlog.String("to", invite), mlog.String("link", data.Props["ButtonURL"].(string)))
 			}
 
 			senderPhoto := ""
@@ -637,11 +658,11 @@ func (es *Service) SendGuestInviteEmails(
 
 			body, err := es.templatesContainer.RenderToString("invite_body", data)
 			if err != nil {
-				mlog.Error("Failed to send invite email successfully", mlog.Err(err))
+				rctx.Logger().Error("Failed to send invite email successfully", mlog.Err(err))
 			}
 
 			if nErr := es.SendMailWithEmbeddedFiles(invite, subject, body, embeddedFiles, "", "", "", "InviteEmail"); nErr != nil {
-				mlog.Error("Failed to send invite email successfully", mlog.Err(nErr))
+				rctx.Logger().Error("Failed to send invite email successfully", mlog.Err(nErr))
 				if errorWhenNotSent {
 					return SendMailError
 				}
@@ -659,18 +680,18 @@ func (es *Service) SendMagicLinkEmailSelfService(
 	invite string,
 	siteURL string,
 ) error {
-	if es.perHourEmailRateLimiter == nil {
+	if es.inviteEmailRateLimiter.Load() == nil {
 		return NoRateLimiterError
 	}
 
 	// Rate limit by email address for self-service requests
-	rateLimited, result, err := es.perMinuteEmailRateLimiter.RateLimitCtx(rctx.Context(), invite, 1)
+	rateLimited, result, err := es.magicLinkEmailRateLimiter.RateLimitCtx(rctx.Context(), invite, 1)
 	if err != nil {
 		return SetupRateLimiterError
 	}
 
 	if rateLimited {
-		mlog.Error("rate limit exceeded", mlog.Duration("retry_after", result.RetryAfter), mlog.Duration("reset_after", result.ResetAfter), mlog.String("email", invite),
+		rctx.Logger().Error("rate limit exceeded", mlog.Duration("retry_after", result.RetryAfter), mlog.Duration("reset_after", result.ResetAfter), mlog.String("email", invite),
 			mlog.String("retry_after_secs", fmt.Sprintf("%f", result.RetryAfter.Seconds())), mlog.String("reset_after_secs", fmt.Sprintf("%f", result.ResetAfter.Seconds())))
 		return RateLimitExceededError
 	}
@@ -703,7 +724,7 @@ func (es *Service) SendMagicLinkEmailSelfService(
 	}
 
 	if saveErr := es.store.Token().Save(token); saveErr != nil {
-		mlog.Error("Failed to save guest magic link token", mlog.Err(saveErr))
+		rctx.Logger().Error("Failed to save guest magic link token", mlog.Err(saveErr))
 		return fmt.Errorf("%w: %v", SaveTokenError, saveErr)
 	}
 
@@ -711,34 +732,24 @@ func (es *Service) SendMagicLinkEmailSelfService(
 	data.Props["ButtonURL"] = fmt.Sprintf(magicLinkURL, siteURL, url.QueryEscape(token.Token))
 
 	if !*es.config().EmailSettings.SendEmailNotifications {
-		mlog.Info("sending guest magic link", mlog.String("to", invite))
+		rctx.Logger().Info("sending guest magic link", mlog.String("to", invite))
 	}
 
 	body, err := es.templatesContainer.RenderToString("invite_body", data)
 	if err != nil {
-		mlog.Error("Failed to send guest magic link email successfully", mlog.Err(err))
+		rctx.Logger().Error("Failed to send guest magic link email successfully", mlog.Err(err))
 	}
 
 	if nErr := es.SendMailWithEmbeddedFiles(invite, subject, body, nil, "", "", "", "GuestMagicLinkEmail"); nErr != nil {
-		mlog.Error("Failed to send guest magic link email successfully", mlog.Err(nErr))
+		rctx.Logger().Error("Failed to send guest magic link email successfully", mlog.Err(nErr))
 	}
 
 	return nil
 }
 
 func (es *Service) SendInviteEmailsToTeamAndChannels(rctx request.CTX, inviteData InviteEmailData) ([]*model.EmailInviteWithError, error) {
-	if es.perHourEmailRateLimiter == nil {
-		return nil, NoRateLimiterError
-	}
-	rateLimited, result, err := es.perHourEmailRateLimiter.RateLimitCtx(rctx.Context(), inviteData.SenderUserID, len(inviteData.Invites))
-	if err != nil {
-		return nil, SetupRateLimiterError
-	}
-
-	if rateLimited {
-		mlog.Error("rate limit exceeded", mlog.Duration("retry_after", result.RetryAfter), mlog.Duration("reset_after", result.ResetAfter), mlog.String("user_id", inviteData.SenderUserID),
-			mlog.String("team_id", inviteData.Team.Id), mlog.String("retry_after_secs", fmt.Sprintf("%f", result.RetryAfter.Seconds())), mlog.String("reset_after_secs", fmt.Sprintf("%f", result.ResetAfter.Seconds())))
-		return nil, RateLimitExceededError
+	if err := es.checkInviteRateLimit(rctx, inviteData); err != nil {
+		return nil, err
 	}
 
 	channelsLen := len(inviteData.Channels)
@@ -795,9 +806,8 @@ func (es *Service) SendInviteEmailsToTeamAndChannels(rctx request.CTX, inviteDat
 		}
 		data.Props["Message"] = inviteData.Message
 
-		tokenExtra, tokenProps := buildInviteTokenData(inviteData.Team, invite, inviteData.Profiles[invite])
+		tokenExtra, tokenProps := buildInviteTokenData(inviteData, invite)
 		tokenExtra["channels"] = strings.Join(channelIDs, " ")
-		tokenExtra["senderId"] = inviteData.SenderUserID
 
 		token := model.NewToken(
 			TokenTypeTeamInvitation,
@@ -815,7 +825,7 @@ func (es *Service) SendInviteEmailsToTeamAndChannels(rctx request.CTX, inviteDat
 		tokenData := model.MapToJSON(tokenProps)
 
 		if err := es.store.Token().Save(token); err != nil {
-			mlog.Error("Failed to send invite email successfully ", mlog.Err(err))
+			rctx.Logger().Error("Failed to send invite email successfully ", mlog.Err(err))
 			continue
 		}
 
@@ -841,11 +851,11 @@ func (es *Service) SendInviteEmailsToTeamAndChannels(rctx request.CTX, inviteDat
 
 		body, err := es.templatesContainer.RenderToString("invite_body", data)
 		if err != nil {
-			mlog.Error("Failed to send invite email successfully ", mlog.Err(err))
+			rctx.Logger().Error("Failed to send invite email successfully ", mlog.Err(err))
 		}
 
 		if nErr := es.SendMailWithEmbeddedFiles(invite, subject, body, embeddedFiles, "", "", "", "InviteEmailToTeamsAndChannels"); nErr != nil {
-			mlog.Error("Failed to send invite email successfully", mlog.Err(nErr))
+			rctx.Logger().Error("Failed to send invite email successfully", mlog.Err(nErr))
 			if inviteData.ErrorWhenNotSent {
 				inviteWithError := &model.EmailInviteWithError{
 					Email: invite,

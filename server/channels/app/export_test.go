@@ -57,8 +57,8 @@ func TestReactionsOfPost(t *testing.T) {
 	require.Nil(t, err)
 	_, err = th.App.SaveReactionForPost(th.Context, &reactionObjectDeleted)
 	require.Nil(t, err)
-	reactionsOfPost, err := th.App.BuildPostReactions(th.Context, post.Id)
-	require.Nil(t, err)
+	reactionsOfPost, buildErr := th.App.BuildPostReactions(th.Context, post.Id)
+	require.NoError(t, buildErr)
 
 	assert.Equal(t, reactionObject.EmojiName, *(*reactionsOfPost)[0].EmojiName)
 }
@@ -765,6 +765,35 @@ func TestExportUserCustomStatus(t *testing.T) {
 	require.Equal(t, cs.Text, gotCs.Text)
 }
 
+func TestBulkExportImportThemePreferences(t *testing.T) {
+	mainHelper.Parallel(t)
+	source := Setup(t).InitBasic(t)
+	prefs := model.Preferences{
+		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryTheme, Value: `null`},
+		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryTheme, Name: source.BasicTeam.Id, Value: `null`},
+		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryLightTheme, Value: `{"type":"Quartz"}`},
+		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryDarkTheme, Value: `{"type":"Indigo"}`},
+		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryDisplaySettings, Name: model.PreferenceNameSyncThemeWithOS, Value: "true"},
+	}
+	require.NoError(t, source.Server.Store().Preference().Save(prefs))
+
+	var archive bytes.Buffer
+	require.Nil(t, source.App.BulkExport(source.Context, &archive, "", nil, model.BulkExportOpts{}))
+
+	destination := Setup(t)
+	_, appErr := destination.App.BulkImport(destination.Context, &archive, nil, false, 1)
+	require.Nil(t, appErr)
+	user, err := destination.Server.Store().User().GetByUsername(source.BasicUser.Username)
+	require.NoError(t, err)
+	team, appErr := destination.App.GetTeamByName(source.BasicTeam.Name)
+	require.Nil(t, appErr)
+	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryTheme, "", `null`)
+	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryTheme, team.Id, `null`)
+	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryLightTheme, "", `{"type":"Quartz"}`)
+	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryDarkTheme, "", `{"type":"Indigo"}`)
+	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, "true")
+}
+
 func TestExportDMPostWithSelf(t *testing.T) {
 	mainHelper.Parallel(t)
 	th1 := Setup(t).InitBasic(t)
@@ -913,15 +942,9 @@ func TestExportFileWarnings(t *testing.T) {
 		{
 			"s3",
 			func(cfg *model.Config) {
-				s3Host := os.Getenv("CI_MINIO_HOST")
-				if s3Host == "" {
-					s3Host = "localhost"
-				}
+				s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
 
-				s3Port := os.Getenv("CI_MINIO_PORT")
-				if s3Port == "" {
-					s3Port = "9000"
-				}
+				s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 
 				s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
 				cfg.FileSettings.DriverName = model.NewPointer(model.ImageDriverS3)
@@ -1113,7 +1136,7 @@ func TestBuildPostReplies(t *testing.T) {
 
 	t.Run("basic post", func(t *testing.T) {
 		data, attachments, err := th.App.buildPostReplies(th.Context, th.BasicPost.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Empty(t, data)
 		require.Empty(t, attachments)
 	})
@@ -1121,7 +1144,7 @@ func TestBuildPostReplies(t *testing.T) {
 	t.Run("root post with attachments and no replies", func(t *testing.T) {
 		post := createPostWithAttachments(th, 5, "")
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Empty(t, data)
 		require.Empty(t, attachments)
 	})
@@ -1130,7 +1153,7 @@ func TestBuildPostReplies(t *testing.T) {
 		post := createPostWithAttachments(th, 5, "")
 		createPostWithAttachments(th, 0, post.Id)
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Len(t, data, 1)
 		require.Empty(t, attachments)
 	})
@@ -1140,7 +1163,7 @@ func TestBuildPostReplies(t *testing.T) {
 		reply1 := createPostWithAttachments(th, 2, post.Id)
 		reply2 := createPostWithAttachments(th, 3, post.Id)
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Len(t, data, 2)
 		require.Len(t, attachments, 5)
 		if reply1.Id < reply2.Id {
@@ -1830,14 +1853,8 @@ func TestGeneratePresignURLForExport(t *testing.T) {
 	// Cloud server with a dedicated export store returns a working presigned URL.
 	// Skipped when minio isn't reachable.
 	t.Run("succeeds against a presign-capable export store", func(t *testing.T) {
-		s3Host := os.Getenv("CI_MINIO_HOST")
-		if s3Host == "" {
-			s3Host = "localhost"
-		}
-		s3Port := os.Getenv("CI_MINIO_PORT")
-		if s3Port == "" {
-			s3Port = "9000"
-		}
+		s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
+		s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 		s3Endpoint := net.JoinHostPort(s3Host, s3Port)
 
 		conn, err := net.DialTimeout("tcp", s3Endpoint, 2*time.Second)
@@ -3011,8 +3028,8 @@ func TestExportVersionScopeMetadata(t *testing.T) {
 	scopeOf := func(t *testing.T, teamNames, channelNames []string) *imports.VersionInfoImportData {
 		t.Helper()
 		var buf bytes.Buffer
-		appErr := th.App.exportVersion(&buf, teamNames, channelNames)
-		require.Nil(t, appErr)
+		err := th.App.exportVersion(&buf, teamNames, channelNames)
+		require.NoError(t, err)
 
 		var line imports.LineImportData
 		require.NoError(t, json.Unmarshal(buf.Bytes(), &line))

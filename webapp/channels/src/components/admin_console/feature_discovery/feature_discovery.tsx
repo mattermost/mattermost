@@ -82,13 +82,12 @@ export default class FeatureDiscovery extends React.PureComponent<Props, State> 
     }
 
     contactSalesFunc = () => {
-        const {customer, isCloud} = this.props;
+        const {customer} = this.props;
         const customerEmail = customer?.email || '';
         const firstName = customer?.contact_first_name || '';
         const lastName = customer?.contact_last_name || '';
         const companyName = customer?.name || '';
-        const utmMedium = isCloud ? 'in-product-cloud' : 'in-product';
-        goToMattermostContactSalesForm(firstName, lastName, companyName, customerEmail, 'mattermost', utmMedium);
+        goToMattermostContactSalesForm(firstName, lastName, companyName, customerEmail, 'mattermost', 'in-product');
     };
 
     renderLearnMoreSecondaryAction = (

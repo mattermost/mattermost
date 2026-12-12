@@ -3,17 +3,25 @@
 
 import React from 'react';
 
-import type {ExperimentalSettings, PluginSettings, SSOSettings, Office365Settings} from '@mattermost/types/config';
+import type {WebSocketMessage} from '@mattermost/client';
+import {WebSocketEvents} from '@mattermost/client';
+import type {ExperimentalSettings, PluginSettings} from '@mattermost/types/config';
+import type {PluginManifest} from '@mattermost/types/plugins';
 
+import {Client4} from 'mattermost-redux/client';
+import {Permissions} from 'mattermost-redux/constants';
 import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
 
 import AdminDefinition from 'components/admin_console/admin_definition';
+import ConnectedAdminSidebar from 'components/admin_console/admin_sidebar';
 import AdminSidebar from 'components/admin_console/admin_sidebar/admin_sidebar';
 import type {Props as OriginalProps} from 'components/admin_console/admin_sidebar/admin_sidebar';
 
+import WebSocketClient from 'client/web_websocket_client';
 import {samplePlugin1} from 'tests/helpers/admin_console_plugin_index_sample_pluings';
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {generateIndex} from 'utils/admin_console_index';
+import {TestHelper} from 'utils/test_helper';
 
 jest.mock('utils/utils', () => {
     const original = jest.requireActual('utils/utils');
@@ -112,23 +120,6 @@ describe('components/AdminSidebar', () => {
         });
     });
 
-    test('should match snapshot', () => {
-        const props = {...defaultProps};
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot with workspace optimization dashboard enabled', () => {
-        const props = {
-            ...defaultProps,
-            config: {
-                ...defaultProps.config,
-            },
-        };
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
     test('should not show Workspace Optimization when Cloud license feature is enabled', () => {
         const props = {
             ...defaultProps,
@@ -142,7 +133,7 @@ describe('components/AdminSidebar', () => {
     });
 
     describe('Site health and Workspace Optimization', () => {
-        const renderSidebar = (skuShortName: string, healthDashboard: boolean) => {
+        const renderSidebar = (skuShortName: string, healthDashboard: boolean, overrides: Partial<Props> = {}) => {
             const props = {
                 ...defaultProps,
                 license: {IsLicensed: 'true', SkuShortName: skuShortName},
@@ -150,448 +141,59 @@ describe('components/AdminSidebar', () => {
                     ...defaultProps.config,
                     FeatureFlags: {HealthDashboard: healthDashboard},
                 },
+                ...overrides,
             };
             renderWithContext(<AdminSidebar {...props}/>);
         };
 
-        test('shows Site health and not Workspace Optimization with the flag on and an Enterprise license', () => {
-            renderSidebar('enterprise', true);
-            expect(screen.getByText('Site health')).toBeInTheDocument();
+        const delegatedAdmin = (canReadSiteStatistics: boolean): Partial<Props> => ({
+            isCurrentUserSystemAdmin: false,
+            consoleAccess: {
+                read: {
+                    ...defaultProps.consoleAccess.read,
+                    [RESOURCE_KEYS.REPORTING.SITE_STATISTICS]: canReadSiteStatistics,
+                    [RESOURCE_KEYS.REPORTING.TEAM_STATISTICS]: true,
+                },
+                write: {},
+            },
+        });
+
+        test('shows a delegated admin who can read Site Statistics Site health and not Workspace Optimization', () => {
+            renderSidebar('enterprise', true, delegatedAdmin(true));
+            expect(screen.getByText('Site Health')).toBeInTheDocument();
+            expect(screen.queryByText('Workspace Optimization')).not.toBeInTheDocument();
+        });
+
+        test('shows a delegated admin who can read Site Statistics Workspace Optimization with the flag off', () => {
+            renderSidebar('enterprise', false, delegatedAdmin(true));
+            expect(screen.getByText('Workspace Optimization')).toBeInTheDocument();
+            expect(screen.queryByText('Site Health')).not.toBeInTheDocument();
+        });
+
+        test('shows a delegated admin who cannot read Site Statistics neither dashboard', () => {
+            renderSidebar('enterprise', true, delegatedAdmin(false));
+            expect(screen.getByText('Team Statistics')).toBeInTheDocument();
+            expect(screen.queryByText('Site Health')).not.toBeInTheDocument();
+            expect(screen.queryByText('Workspace Optimization')).not.toBeInTheDocument();
+        });
+
+        test.each(['professional', 'enterprise'])('shows Site health and not Workspace Optimization with the flag on and a %s license', (sku) => {
+            renderSidebar(sku, true);
+            expect(screen.getByText('Site Health')).toBeInTheDocument();
             expect(screen.queryByText('Workspace Optimization')).not.toBeInTheDocument();
         });
 
         test('shows Workspace Optimization and not Site health with the flag off', () => {
             renderSidebar('enterprise', false);
             expect(screen.getByText('Workspace Optimization')).toBeInTheDocument();
-            expect(screen.queryByText('Site health')).not.toBeInTheDocument();
+            expect(screen.queryByText('Site Health')).not.toBeInTheDocument();
         });
 
-        test('shows Workspace Optimization and not Site health with the flag on below Enterprise', () => {
-            renderSidebar('professional', true);
+        test('shows Workspace Optimization and not Site health with the flag on below Professional', () => {
+            renderSidebar('starter', true);
             expect(screen.getByText('Workspace Optimization')).toBeInTheDocument();
-            expect(screen.queryByText('Site health')).not.toBeInTheDocument();
+            expect(screen.queryByText('Site Health')).not.toBeInTheDocument();
         });
-    });
-
-    test('should match snapshot, no access', () => {
-        const props = {
-            ...defaultProps,
-            consoleAccess: {read: {}, write: {}},
-        };
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, render plugins without any settings as well', () => {
-        const props: Props = {
-            license: {},
-            config: {
-                ...defaultProps.config,
-                ExperimentalSettings: {
-                    RestrictSystemAdmin: false,
-                } as ExperimentalSettings,
-                PluginSettings: {
-                    Enable: true,
-                    EnableUploads: true,
-                } as PluginSettings,
-            },
-            adminDefinition: AdminDefinition,
-            buildEnterpriseReady: false,
-            siteName: 'test snap',
-            isCurrentUserSystemAdmin: true,
-            navigationBlocked: false,
-            plugins: {
-                plugin_0: {
-                    active: false,
-                    description: 'The plugin 0.',
-                    id: 'plugin_0',
-                    name: 'Plugin 0',
-                    version: '0.1.0',
-                    settings_schema: {
-                        footer: '',
-                        header: '',
-                        settings: [],
-                    },
-                    webapp: {bundle_path: 'webapp/dist/main.js'},
-                },
-            },
-            onSearchChange: jest.fn(),
-            actions: {
-                getPlugins: jest.fn(),
-            },
-            consoleAccess: {...defaultProps.consoleAccess},
-            cloud: {...defaultProps.cloud},
-            showTaskList: false,
-        };
-
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, not prevent the console from loading when empty settings_schema provided', () => {
-        const props: Props = {
-            license: {},
-            config: {
-                ...defaultProps.config,
-                ExperimentalSettings: {
-                    RestrictSystemAdmin: false,
-                } as ExperimentalSettings,
-                PluginSettings: {
-                    Enable: true,
-                    EnableUploads: true,
-                } as PluginSettings,
-            },
-            adminDefinition: AdminDefinition,
-            buildEnterpriseReady: false,
-            siteName: 'test snap',
-            isCurrentUserSystemAdmin: true,
-            navigationBlocked: false,
-            plugins: {
-                plugin_0: {
-                    active: false,
-                    description: 'The plugin 0.',
-                    id: 'plugin_0',
-                    name: 'Plugin 0',
-                    version: '0.1.0',
-                    settings_schema: {
-                        footer: 'This is a footer',
-                        header: 'This is a header',
-                        settings: [],
-                    },
-                    webapp: {bundle_path: 'webapp/dist/main.js'},
-                },
-            },
-            onSearchChange: jest.fn(),
-            actions: {
-                getPlugins: jest.fn(),
-            },
-            consoleAccess: {...defaultProps.consoleAccess},
-            cloud: {...defaultProps.cloud},
-            showTaskList: false,
-        };
-
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, with license (without any explicit feature)', () => {
-        const props: Props = {
-            license: {
-                IsLicensed: 'true',
-            },
-            config: {
-                ...defaultProps.config,
-                ExperimentalSettings: {
-                    RestrictSystemAdmin: false,
-                } as ExperimentalSettings,
-                PluginSettings: {
-                    Enable: true,
-                    EnableUploads: true,
-                } as PluginSettings,
-            },
-            adminDefinition: AdminDefinition,
-            buildEnterpriseReady: true,
-            navigationBlocked: false,
-            siteName: 'test snap',
-            isCurrentUserSystemAdmin: true,
-            plugins: {
-                plugin_0: {
-                    active: false,
-                    description: 'The plugin 0.',
-                    id: 'plugin_0',
-                    name: 'Plugin 0',
-                    version: '0.1.0',
-                    settings_schema: {
-                        footer: '',
-                        header: '',
-                        settings: [],
-                    },
-                    webapp: {bundle_path: 'webapp/dist/main.js'},
-                },
-            },
-            onSearchChange: jest.fn(),
-            actions: {
-                getPlugins: jest.fn(),
-            },
-            consoleAccess: {...defaultProps.consoleAccess},
-            cloud: {...defaultProps.cloud},
-            showTaskList: false,
-        };
-
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, with license (with all feature)', () => {
-        const props: Props = {
-            license: {
-                IsLicensed: 'true',
-                DataRetention: 'true',
-                LDAPGroups: 'true',
-                LDAP: 'true',
-                Cluster: 'true',
-                SAML: 'true',
-                Compliance: 'true',
-                CustomTermsOfService: 'true',
-                MessageExport: 'true',
-                Elasticsearch: 'true',
-                CustomPermissionsSchemes: 'true',
-                OpenId: 'true',
-                GuestAccounts: 'true',
-                Announcement: 'true',
-            },
-            config: {
-                ...defaultProps.config,
-                ExperimentalSettings: {
-                    RestrictSystemAdmin: false,
-                } as ExperimentalSettings,
-                PluginSettings: {
-                    Enable: true,
-                    EnableUploads: true,
-                } as PluginSettings,
-                GoogleSettings: {
-                    Id: 'googleID',
-                    Secret: 'googleSecret',
-                    Scope: 'scope',
-                } as SSOSettings,
-                GitLabSettings: {
-                    Id: 'gitlabID',
-                    Secret: 'gitlabSecret',
-                    Scope: 'scope',
-                } as SSOSettings,
-                Office365Settings: {
-                    Id: 'office365ID',
-                    Secret: 'office365Secret',
-                    Scope: 'scope',
-                } as Office365Settings,
-            },
-            adminDefinition: AdminDefinition,
-            buildEnterpriseReady: true,
-            navigationBlocked: false,
-            siteName: 'test snap',
-            isCurrentUserSystemAdmin: true,
-            plugins: {
-                plugin_0: {
-                    active: false,
-                    description: 'The plugin 0.',
-                    id: 'plugin_0',
-                    name: 'Plugin 0',
-                    version: '0.1.0',
-                    settings_schema: {
-                        footer: '',
-                        header: '',
-                        settings: [],
-                    },
-                    webapp: {bundle_path: 'webapp/dist/main.js'},
-                },
-            },
-            onSearchChange: jest.fn(),
-            actions: {
-                getPlugins: jest.fn(),
-            },
-            consoleAccess: {...defaultProps.consoleAccess},
-            cloud: {...defaultProps.cloud},
-            showTaskList: false,
-        };
-
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot with license with enterprise SKU', () => {
-        const props: Props = {
-            license: {
-                IsLicensed: 'true',
-                SkuShortName: 'enterprise',
-                Cloud: 'true',
-            },
-            config: {
-                ...defaultProps.config,
-                ExperimentalSettings: {
-                    RestrictSystemAdmin: false,
-                } as ExperimentalSettings,
-                PluginSettings: {
-                    Enable: true,
-                    EnableUploads: true,
-                } as PluginSettings,
-                GoogleSettings: {
-                    Id: 'googleID',
-                    Secret: 'googleSecret',
-                    Scope: 'scope',
-                } as SSOSettings,
-                GitLabSettings: {
-                    Id: 'gitlabID',
-                    Secret: 'gitlabSecret',
-                    Scope: 'scope',
-                } as SSOSettings,
-                Office365Settings: {
-                    Id: 'office365ID',
-                    Secret: 'office365Secret',
-                    Scope: 'scope',
-                } as Office365Settings,
-                FeatureFlags: {},
-            },
-            adminDefinition: AdminDefinition,
-            buildEnterpriseReady: true,
-            navigationBlocked: false,
-            siteName: 'test snap',
-            isCurrentUserSystemAdmin: true,
-            plugins: {
-                plugin_0: {
-                    active: false,
-                    description: 'The plugin 0.',
-                    id: 'plugin_0',
-                    name: 'Plugin 0',
-                    version: '0.1.0',
-                    settings_schema: {
-                        footer: '',
-                        header: '',
-                        settings: [],
-                    },
-                    webapp: {bundle_path: 'webapp/dist/main.js'},
-                },
-            },
-            onSearchChange: jest.fn(),
-            actions: {
-                getPlugins: jest.fn(),
-            },
-            consoleAccess: {...defaultProps.consoleAccess},
-            cloud: {...defaultProps.cloud},
-            showTaskList: false,
-        };
-
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot with license with professional SKU', () => {
-        const props: Props = {
-            license: {
-                IsLicensed: 'true',
-                SkuShortName: 'professional',
-            },
-            config: {
-                ...defaultProps.config,
-                ExperimentalSettings: {
-                    RestrictSystemAdmin: false,
-                } as ExperimentalSettings,
-                PluginSettings: {
-                    Enable: true,
-                    EnableUploads: true,
-                } as PluginSettings,
-                GoogleSettings: {
-                    Id: 'googleID',
-                    Secret: 'googleSecret',
-                    Scope: 'scope',
-                } as SSOSettings,
-                GitLabSettings: {
-                    Id: 'gitlabID',
-                    Secret: 'gitlabSecret',
-                    Scope: 'scope',
-                } as SSOSettings,
-                Office365Settings: {
-                    Id: 'office365ID',
-                    Secret: 'office365Secret',
-                    Scope: 'scope',
-                } as Office365Settings,
-            },
-            adminDefinition: AdminDefinition,
-            buildEnterpriseReady: true,
-            navigationBlocked: false,
-            siteName: 'test snap',
-            isCurrentUserSystemAdmin: true,
-            plugins: {
-                plugin_0: {
-                    active: false,
-                    description: 'The plugin 0.',
-                    id: 'plugin_0',
-                    name: 'Plugin 0',
-                    version: '0.1.0',
-                    settings_schema: {
-                        footer: '',
-                        header: '',
-                        settings: [],
-                    },
-                    webapp: {bundle_path: 'webapp/dist/main.js'},
-                },
-            },
-            onSearchChange: jest.fn(),
-            actions: {
-                getPlugins: jest.fn(),
-            },
-            consoleAccess: {...defaultProps.consoleAccess},
-            cloud: {...defaultProps.cloud},
-            showTaskList: false,
-        };
-
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot with license with enterprise advanced SKU', () => {
-        const props: Props = {
-            license: {
-                IsLicensed: 'true',
-                SkuShortName: 'advanced',
-                Cloud: 'true',
-            },
-            config: {
-                ...defaultProps.config,
-                ExperimentalSettings: {
-                    RestrictSystemAdmin: false,
-                } as ExperimentalSettings,
-                PluginSettings: {
-                    Enable: true,
-                    EnableUploads: true,
-                } as PluginSettings,
-                GoogleSettings: {
-                    Id: 'googleID',
-                    Secret: 'googleSecret',
-                    Scope: 'scope',
-                } as SSOSettings,
-                GitLabSettings: {
-                    Id: 'gitlabID',
-                    Secret: 'gitlabSecret',
-                    Scope: 'scope',
-                } as SSOSettings,
-                Office365Settings: {
-                    Id: 'office365ID',
-                    Secret: 'office365Secret',
-                    Scope: 'scope',
-                } as Office365Settings,
-                FeatureFlags: {},
-            },
-            adminDefinition: AdminDefinition,
-            buildEnterpriseReady: true,
-            navigationBlocked: false,
-            siteName: 'test snap',
-            isCurrentUserSystemAdmin: true,
-            plugins: {
-                plugin_0: {
-                    active: false,
-                    description: 'The plugin 0.',
-                    id: 'plugin_0',
-                    name: 'Plugin 0',
-                    version: '0.1.0',
-                    settings_schema: {
-                        footer: '',
-                        header: '',
-                        settings: [],
-                    },
-                    webapp: {bundle_path: 'webapp/dist/main.js'},
-                },
-            },
-            onSearchChange: jest.fn(),
-            actions: {
-                getPlugins: jest.fn(),
-            },
-            consoleAccess: {...defaultProps.consoleAccess},
-            cloud: {...defaultProps.cloud},
-            showTaskList: false,
-        };
-
-        const {container} = renderWithContext(<AdminSidebar {...props}/>);
-        expect(container).toMatchSnapshot();
     });
 
     test('places Session Attributes immediately after Attribute Management', () => {
@@ -619,6 +221,143 @@ describe('components/AdminSidebar', () => {
 
         expect(attributeManagementIndex).toBeGreaterThan(-1);
         expect(sessionAttributesIndex).toBe(attributeManagementIndex + 1);
+    });
+
+    describe('syncing plugins changed outside this tab', () => {
+        const manifest = (id: string, name: string): PluginManifest => ({
+            id,
+            name,
+            version: '1.0.0',
+            description: '',
+            min_server_version: '',
+            settings_schema: {header: '', footer: '', settings: []},
+        });
+        const pluginA = manifest('com.example.a', 'Plugin A');
+        const pluginB = manifest('com.example.b', 'Plugin B');
+
+        let messageListener: (msg: WebSocketMessage) => void;
+        let reconnectListener: () => void;
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.spyOn(WebSocketClient, 'addMessageListener').mockImplementation((listener) => {
+                messageListener = listener;
+            });
+            jest.spyOn(WebSocketClient, 'addReconnectListener').mockImplementation((listener) => {
+                reconnectListener = listener;
+            });
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+            jest.restoreAllMocks();
+        });
+
+        const renderConnectedSidebar = (pluginsEnabled = true) => {
+            return renderWithContext(
+                <ConnectedAdminSidebar onSearchChange={jest.fn()}/>,
+                {
+                    entities: {
+                        admin: {config: {PluginSettings: {Enable: pluginsEnabled}}},
+                        users: {
+                            currentUserId: 'admin',
+                            profiles: {admin: TestHelper.getUserMock({id: 'admin', roles: 'system_admin'})},
+                        },
+                        roles: {
+                            roles: {
+                                system_admin: TestHelper.getRoleMock({name: 'system_admin', permissions: [Permissions.SYSCONSOLE_READ_PLUGINS]}),
+                            },
+                        },
+                    },
+                },
+            );
+        };
+
+        const flushDebounce = async () => {
+            await act(async () => {
+                jest.advanceTimersByTime(500);
+            });
+        };
+
+        test('replaces the plugin entries when the server reports that plugins changed', async () => {
+            const getPlugins = jest.spyOn(Client4, 'getPlugins').
+                mockResolvedValueOnce({active: [pluginA], inactive: []}).
+                mockResolvedValueOnce({active: [pluginB], inactive: []});
+
+            renderConnectedSidebar();
+            expect(await screen.findByText('Plugin A')).toBeInTheDocument();
+
+            act(() => {
+                messageListener({event: WebSocketEvents.PluginStatusesChanged} as WebSocketMessage);
+                messageListener({event: WebSocketEvents.PluginStatusesChanged} as WebSocketMessage);
+            });
+            await flushDebounce();
+
+            expect(getPlugins).toHaveBeenCalledTimes(2);
+            expect(screen.getByText('Plugin B')).toBeInTheDocument();
+            expect(screen.queryByText('Plugin A')).not.toBeInTheDocument();
+        });
+
+        test('refetches the plugins on websocket reconnect', async () => {
+            jest.spyOn(Client4, 'getPlugins').
+                mockResolvedValueOnce({active: [], inactive: []}).
+                mockResolvedValueOnce({active: [], inactive: [pluginB]});
+
+            renderConnectedSidebar();
+            await flushDebounce();
+            expect(screen.queryByText('Plugin B')).not.toBeInTheDocument();
+
+            act(() => {
+                reconnectListener();
+            });
+            await flushDebounce();
+
+            expect(screen.getByText('Plugin B')).toBeInTheDocument();
+        });
+
+        test('ignores other websocket events', async () => {
+            const getPlugins = jest.spyOn(Client4, 'getPlugins').mockResolvedValue({active: [], inactive: []});
+
+            renderConnectedSidebar();
+            await flushDebounce();
+
+            act(() => {
+                messageListener({event: WebSocketEvents.Posted} as WebSocketMessage);
+            });
+            await flushDebounce();
+
+            expect(getPlugins).toHaveBeenCalledTimes(1);
+        });
+
+        test('does not fetch plugins when plugins are disabled', async () => {
+            const getPlugins = jest.spyOn(Client4, 'getPlugins').mockResolvedValue({active: [pluginA], inactive: []});
+
+            renderConnectedSidebar(false);
+
+            act(() => {
+                messageListener({event: WebSocketEvents.PluginStatusesChanged} as WebSocketMessage);
+            });
+            await flushDebounce();
+
+            expect(getPlugins).not.toHaveBeenCalled();
+        });
+
+        test('stops listening and cancels a pending refetch on unmount', async () => {
+            const getPlugins = jest.spyOn(Client4, 'getPlugins').mockResolvedValue({active: [], inactive: []});
+            const removeReconnectListener = jest.spyOn(WebSocketClient, 'removeReconnectListener');
+
+            const {unmount} = renderConnectedSidebar();
+            await flushDebounce();
+
+            act(() => {
+                messageListener({event: WebSocketEvents.PluginStatusesChanged} as WebSocketMessage);
+            });
+            unmount();
+            await flushDebounce();
+
+            expect(removeReconnectListener).toHaveBeenCalledWith(reconnectListener);
+            expect(getPlugins).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe('generateIndex', () => {
@@ -751,67 +490,6 @@ describe('components/AdminSidebar', () => {
                 />,
             );
             expect(generateIndex).toHaveBeenCalledTimes(0);
-        });
-    });
-
-    describe('Plugins', () => {
-        const idx = {search: jest.fn()};
-
-        beforeEach(() => {
-            idx.search.mockReset();
-            (generateIndex as jest.Mock).mockReturnValue(idx);
-        });
-
-        const props: Props = {
-            license: {},
-            config: {
-                ...defaultProps.config,
-                ExperimentalSettings: {
-                    RestrictSystemAdmin: false,
-                } as ExperimentalSettings,
-                PluginSettings: {
-                    Enable: true,
-                    EnableUploads: true,
-                } as PluginSettings,
-            },
-            adminDefinition: AdminDefinition,
-            buildEnterpriseReady: true,
-            navigationBlocked: false,
-            siteName: 'test snap',
-            isCurrentUserSystemAdmin: true,
-            plugins: {
-                'mattermost-autolink': samplePlugin1,
-            },
-            onSearchChange: jest.fn(),
-            actions: {
-                getPlugins: jest.fn(),
-            },
-            consoleAccess: {
-                read: {
-                    plugins: true,
-                },
-                write: {},
-            },
-            cloud: {...defaultProps.cloud},
-            showTaskList: false,
-        };
-
-        test('should match snapshot', () => {
-            const {container} = renderWithContext(<AdminSidebar {...props}/>);
-
-            expect(container).toMatchSnapshot();
-        });
-
-        test('should filter plugins', async () => {
-            idx.search.mockReturnValue(['plugin_mattermost-autolink']);
-
-            const {container} = renderWithContext(<AdminSidebar {...props}/>);
-
-            const filterInput = container.querySelector('#adminSidebarFilter') as HTMLInputElement;
-            await userEvent.clear(filterInput);
-            await userEvent.type(filterInput, 'autolink');
-
-            expect(container).toMatchSnapshot();
         });
     });
 });

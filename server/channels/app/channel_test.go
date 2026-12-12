@@ -9,11 +9,11 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
 	"github.com/mattermost/mattermost/server/v8/channels/app/teams"
 	"github.com/mattermost/mattermost/server/v8/channels/app/users"
 
@@ -551,7 +551,11 @@ func TestCreateChannelWithUserIgnoresRequiredAttributesWithNoValues(t *testing.T
 	require.Nil(t, appErr)
 
 	memberLevel := model.PermissionLevelMember
-	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+
+	// Seeded through the property service: App.CreatePropertyField refuses a
+	// field created already required while any active channel lacks a value,
+	// and this test is about creating a channel once such a field exists.
+	field, err := th.App.Srv().PropertyService().CreatePropertyField(th.Context, &model.PropertyField{
 		Name:              "f_" + model.NewId(),
 		Type:              model.PropertyFieldTypeText,
 		GroupID:           group.ID,
@@ -563,8 +567,8 @@ func TestCreateChannelWithUserIgnoresRequiredAttributesWithNoValues(t *testing.T
 		Attrs: model.StringInterface{
 			model.PropertyFieldAttrRequired: true,
 		},
-	}, false, "")
-	require.Nil(t, appErr)
+	})
+	require.NoError(t, err)
 	t.Cleanup(func() {
 		require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
 	})
@@ -577,6 +581,112 @@ func TestCreateChannelWithUserIgnoresRequiredAttributesWithNoValues(t *testing.T
 	}, th.BasicUser.Id)
 	require.Nil(t, appErr)
 	require.NotNil(t, channel)
+}
+
+// markerRecordingHook records the write marker and values seen by each
+// PreUpsertPropertyValues call.
+type markerRecordingHook struct {
+	properties.BasePropertyHook
+	mu    sync.Mutex
+	calls []recordedUpsert
+}
+
+type recordedUpsert struct {
+	marker  properties.WriteMarker
+	fields  []string
+	targets []string
+}
+
+func (h *markerRecordingHook) PreUpsertPropertyValues(rctx request.CTX, values []*model.PropertyValue) ([]*model.PropertyValue, error) {
+	rec := recordedUpsert{marker: properties.WriteMarkerFromContext(rctx)}
+	for _, v := range values {
+		rec.fields = append(rec.fields, v.FieldID)
+		rec.targets = append(rec.targets, v.TargetID)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.calls = append(h.calls, rec)
+	return values, nil
+}
+
+func (h *markerRecordingHook) recorded() []recordedUpsert {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return slices.Clone(h.calls)
+}
+
+func TestCreateChannelMarksPropertyValueWrite(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	hook := &markerRecordingHook{}
+	th.App.Srv().PropertyService().AddHook(hook)
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	memberLevel := model.PermissionLevelMember
+	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		Name:              "f_" + model.NewId(),
+		Type:              model.PropertyFieldTypeText,
+		GroupID:           group.ID,
+		ObjectType:        "channel",
+		TargetType:        "system",
+		PermissionField:   &memberLevel,
+		PermissionValues:  &memberLevel,
+		PermissionOptions: &memberLevel,
+	}, false, "")
+	require.Nil(t, appErr)
+	t.Cleanup(func() {
+		require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
+	})
+
+	channel, appErr := th.App.CreateChannelWithUserAndPropertyValues(th.Context, &model.Channel{
+		DisplayName: "Marked Create",
+		Name:        "marked-create-" + model.NewId(),
+		Type:        model.ChannelTypeOpen,
+		TeamId:      th.BasicTeam.Id,
+	}, th.BasicUser.Id, []*model.PropertyValue{{
+		GroupID: group.ID,
+		FieldID: field.ID,
+		Value:   json.RawMessage(`"first"`),
+	}})
+	require.Nil(t, appErr)
+
+	callsForField := func() (fieldCalls []recordedUpsert) {
+		for _, c := range hook.recorded() {
+			if slices.Contains(c.fields, field.ID) {
+				fieldCalls = append(fieldCalls, c)
+			}
+		}
+		return fieldCalls
+	}
+	fieldCalls := callsForField()
+	require.Len(t, fieldCalls, 1)
+	assert.Equal(t, properties.WriteMarker{Kind: properties.WriteCreate, ObjectID: channel.Id}, fieldCalls[0].marker)
+	for _, target := range fieldCalls[0].targets {
+		assert.Equal(t, channel.Id, target)
+	}
+
+	// Set-on-create will trust this marker, so an ordinary write to an existing
+	// channel must stay a standard write; otherwise moving the marking into a
+	// shared write path would let edits pass as creates.
+	_, appErr = th.App.UpsertPropertyValues(th.Context, []*model.PropertyValue{{
+		GroupID:    group.ID,
+		FieldID:    field.ID,
+		TargetID:   channel.Id,
+		TargetType: model.PropertyValueTargetTypeChannel,
+		Value:      json.RawMessage(`"second"`),
+	}}, model.PropertyFieldObjectTypeChannel, channel.Id, "")
+	require.Nil(t, appErr)
+
+	fieldCalls = callsForField()
+	require.Len(t, fieldCalls, 2)
+	assert.Equal(t, properties.WriteMarker{}, fieldCalls[1].marker)
 }
 
 func TestCreateChannelSpaceRequiresEnableDocs(t *testing.T) {
@@ -637,7 +747,7 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 	privateChannel := th.createChannel(t, th.BasicTeam, model.ChannelTypePrivate)
 	privateChannel.Type = model.ChannelTypeOpen
 
-	publicChannel, appErr := th.App.UpdateChannelPrivacy(th.Context, privateChannel, th.BasicUser)
+	publicChannel, appErr := th.App.UpdateChannelPrivacy(th.Context, privateChannel, th.BasicUser, UpdateChannelPrivacyOptions{})
 	require.Nil(t, appErr, "Failed to update channel privacy.")
 	assert.Equal(t, publicChannel.Id, privateChannel.Id)
 	assert.Equal(t, publicChannel.Type, model.ChannelTypeOpen)
@@ -655,7 +765,7 @@ func TestUpdateChannelPrivacyRejectsSpace(t *testing.T) {
 	}, -1)
 	require.NoError(t, err)
 
-	_, appErr := th.App.UpdateChannelPrivacy(th.Context, space, th.BasicUser)
+	_, appErr := th.App.UpdateChannelPrivacy(th.Context, space, th.BasicUser, UpdateChannelPrivacyOptions{})
 	require.NotNil(t, appErr)
 	assert.Equal(t, "app.channel.update_channel_privacy.space.app_error", appErr.Id)
 	assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
@@ -672,7 +782,7 @@ func TestUpdateChannelPrivacyWebSocketEvent(t *testing.T) {
 		defer closeWS()
 
 		privateChannel.Type = model.ChannelTypeOpen
-		_, appErr := th.App.UpdateChannelPrivacy(th.Context, privateChannel, th.BasicUser)
+		_, appErr := th.App.UpdateChannelPrivacy(th.Context, privateChannel, th.BasicUser, UpdateChannelPrivacyOptions{})
 		require.Nil(t, appErr)
 
 		select {
@@ -692,7 +802,7 @@ func TestUpdateChannelPrivacyWebSocketEvent(t *testing.T) {
 		defer closeWS()
 
 		publicChannel.Type = model.ChannelTypePrivate
-		_, appErr := th.App.UpdateChannelPrivacy(th.Context, publicChannel, th.BasicUser)
+		_, appErr := th.App.UpdateChannelPrivacy(th.Context, publicChannel, th.BasicUser, UpdateChannelPrivacyOptions{})
 		require.Nil(t, appErr)
 
 		select {
@@ -1352,7 +1462,7 @@ func TestFillInChannelProps(t *testing.T) {
 	otherTeam := &model.Team{
 		DisplayName: "dn_" + otherTeamId,
 		Name:        "name" + otherTeamId,
-		Email:       "success+" + otherTeamId + "@simulator.amazonses.com",
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 	otherTeam, appErr = th.App.CreateTeam(th.Context, otherTeam)
@@ -1628,7 +1738,7 @@ func TestGetChannelMembersTimezones(t *testing.T) {
 	_, appErr = th.App.UpdateUser(th.Context, user2, false)
 	require.Nil(t, appErr)
 
-	user3 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user3 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 	ruser, appErr := th.App.CreateUser(th.Context, &user3)
 	require.Nil(t, appErr)
 
@@ -1642,7 +1752,7 @@ func TestGetChannelMembersTimezones(t *testing.T) {
 	_, appErr = th.App.UpdateUser(th.Context, ruser, false)
 	require.Nil(t, appErr)
 
-	user4 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user4 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 	ruser, _ = th.App.CreateUser(th.Context, &user4)
 	_, appErr = th.App.AddUserToChannel(th.Context, ruser, th.BasicChannel, false)
 	require.NotNil(t, appErr, "user should not be able to join the channel without being in the team.")
@@ -1785,7 +1895,7 @@ func TestUpdateChannelMemberRolesChangingGuest(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
 	t.Run("from guest to user", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateGuest(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1799,7 +1909,7 @@ func TestUpdateChannelMemberRolesChangingGuest(t *testing.T) {
 	})
 
 	t.Run("from user to guest", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateUser(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1813,7 +1923,7 @@ func TestUpdateChannelMemberRolesChangingGuest(t *testing.T) {
 	})
 
 	t.Run("from user to admin", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateUser(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1827,7 +1937,7 @@ func TestUpdateChannelMemberRolesChangingGuest(t *testing.T) {
 	})
 
 	t.Run("from guest to guest plus custom", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateGuest(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1844,7 +1954,7 @@ func TestUpdateChannelMemberRolesChangingGuest(t *testing.T) {
 	})
 
 	t.Run("a guest cant have user role", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateGuest(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1862,7 +1972,7 @@ func TestUpdateChannelMemberRolesRejectsOutOfScopeBuiltInRoles(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 	ruser, _ := th.App.CreateUser(th.Context, &user)
 
 	_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1887,7 +1997,7 @@ func TestUpdateChannelMemberRolesRequireUser(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
 	t.Run("empty roles string requires user or guest scheme role", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateUser(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1907,7 +2017,7 @@ func TestUpdateChannelMemberRolesRequireUser(t *testing.T) {
 	})
 
 	t.Run("admin role requires user or guest scheme role", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateUser(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1922,7 +2032,7 @@ func TestUpdateChannelMemberRolesRequireUser(t *testing.T) {
 	})
 
 	t.Run("valid user and admin roles update succeeds", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateUser(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -1939,7 +2049,7 @@ func TestUpdateChannelMemberRolesRequireUser(t *testing.T) {
 	})
 
 	t.Run("removing admin role while keeping user role succeeds", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser, _ := th.App.CreateUser(th.Context, &user)
 
 		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
@@ -2232,7 +2342,7 @@ func TestAddUserToChannel(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user1 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user1 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 	ruser1, _ := th.App.CreateUser(th.Context, &user1)
 	defer func() {
 		appErr := th.App.PermanentDeleteUser(th.Context, &user1)
@@ -2272,7 +2382,7 @@ func TestAddUserToChannel(t *testing.T) {
 	require.Nil(t, appErr)
 	require.False(t, cm1.SchemeAdmin)
 
-	user2 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user2 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 	ruser2, _ := th.App.CreateUser(th.Context, &user2)
 	defer func() {
 		appErr = th.App.PermanentDeleteUser(th.Context, &user2)
@@ -2326,7 +2436,7 @@ func TestRemoveUserFromChannel(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 	ruser, _ := th.App.CreateUser(th.Context, &user)
 	defer func() {
 		appErr := th.App.PermanentDeleteUser(th.Context, ruser)
@@ -3535,7 +3645,7 @@ func TestConvertGroupMessageToChannel(t *testing.T) {
 	mockChannelStore.On("Update", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.Channel")).Return(&model.Channel{}, nil)
 	mockChannelStore.On("InvalidateChannel", "channelidchannelidchanneli")
 	mockChannelStore.On("InvalidateChannelByName", "team_id_1", "new_name").Times(1)
-	mockChannelStore.On("InvalidateChannelByName", "dm", "")
+	mockChannelStore.On("InvalidateChannelByName", "", "")
 	mockChannelStore.On("GetMember", mock.AnythingOfType("*request.Context"), "channelidchannelidchanneli", "user_id_1").Return(&model.ChannelMember{}, nil)
 	mockChannelStore.On("UpdateMember", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.ChannelMember")).Return(&model.ChannelMember{UserId: "user_id_1"}, nil)
 	mockChannelStore.On("InvalidateAllChannelMembersForUser", "user_id_1").Return()

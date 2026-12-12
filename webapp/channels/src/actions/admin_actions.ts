@@ -497,8 +497,8 @@ export async function invalidateAllEmailInvites(success: SuccessCallback, error:
     }
 }
 
-export async function testSmtp(success: SuccessCallback, error: ErrorCallback) {
-    const {data, error: err} = await dispatch(AdminActions.testEmail());
+export async function testSmtp(success: SuccessCallback, error: ErrorCallback, siteUrl: string, config?: AdminConfig) {
+    const {data, error: err} = await dispatch(AdminActions.testEmail(config));
     if (data && success) {
         success(data);
     } else if (err && error) {
@@ -594,38 +594,6 @@ export async function setSamlIdpCertificateFromMetadata(success: SuccessCallback
     } else if (err && error) {
         error({id: err.server_error_id, ...err});
     }
-}
-
-export function upgradeToE0() {
-    return async () => {
-        const data = await Client4.upgradeToEnterprise();
-        return data;
-    };
-}
-
-export function upgradeToE0Status() {
-    return async () => {
-        const data = await Client4.upgradeToEnterpriseStatus();
-        return data;
-    };
-}
-
-export function isAllowedToUpgradeToEnterprise() {
-    return async () => {
-        try {
-            await Client4.isAllowedToUpgradeToEnterprise();
-            return {data: true};
-        } catch (error) {
-            return {error};
-        }
-    };
-}
-
-export function restartServer() {
-    return async () => {
-        const data = await Client4.restartServer();
-        return data;
-    };
 }
 
 export function ping(getServerStatus?: boolean, deviceId?: string) {

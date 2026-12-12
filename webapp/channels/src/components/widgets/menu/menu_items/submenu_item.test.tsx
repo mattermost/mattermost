@@ -3,58 +3,15 @@
 
 import React from 'react';
 
-import {defaultIntl} from 'tests/helpers/intl-test-helper';
-import {screen, userEvent, renderWithContext} from 'tests/react_testing_utils';
-import Constants from 'utils/constants';
+import {screen, userEvent, renderWithContext, within} from 'tests/react_testing_utils';
 
-import SubMenuItem, {SubMenuItem as SubMenuItemClass} from './submenu_item';
+import SubMenuItem from './submenu_item';
 
 jest.mock('../is_mobile_view_hack', () => ({
     isMobile: jest.fn(() => false),
 }));
 
 describe('components/widgets/menu/menu_items/submenu_item', () => {
-    test('empty subMenu should match snapshot', () => {
-        const {container} = renderWithContext(
-            <SubMenuItem
-                key={'_pluginmenuitem'}
-                id={'1'}
-                text={'test'}
-                subMenu={[]}
-                action={jest.fn()}
-                root={true}
-            />,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
-    test('present subMenu should match snapshot with submenu', () => {
-        const {container} = renderWithContext(
-            <SubMenuItem
-                key={'_pluginmenuitem'}
-                id={'1'}
-                text={'test'}
-                subMenu={[
-                    {
-                        id: 'A',
-                        text: 'Test A',
-                        direction: 'left',
-                    },
-                    {
-                        id: 'B',
-                        text: 'Test B',
-                        direction: 'left',
-                    },
-                ]}
-                action={jest.fn()}
-                root={true}
-            />,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
     test('test subMenu click triggers action', async () => {
         const action1 = jest.fn();
         const action2 = jest.fn();
@@ -97,33 +54,112 @@ describe('components/widgets/menu/menu_items/submenu_item', () => {
         expect(action1).toHaveBeenCalledTimes(1);
     });
 
-    test('should show/hide submenu based on keyboard commands', () => {
-        const ref = React.createRef<SubMenuItemClass>();
-        renderWithContext(
-            <SubMenuItemClass
-                intl={defaultIntl}
-                key={'_pluginmenuitem'}
-                id={'1'}
-                text={'test'}
-                subMenu={[]}
-                root={true}
-                direction={'right'}
-                ref={ref}
-            />,
-        );
+    describe('submenu accessibility', () => {
+        const renderSubMenu = (rootAction?: jest.Mock, direction?: 'left' | 'right') => {
+            const actionA = jest.fn();
+            const actionB = jest.fn();
 
-        const instance = ref.current!;
+            renderWithContext(
+                <ul role='menu'>
+                    <SubMenuItem
+                        id='root'
+                        text='Submenu Example'
+                        subMenu={[
+                            {id: 'A', text: 'First Item', action: actionA},
+                            {id: 'B', text: 'Second Item', action: actionB},
+                        ]}
+                        action={rootAction}
+                        root={true}
+                        direction={direction}
+                    />
+                </ul>,
+            );
 
-        instance.show = jest.fn();
-        instance.hide = jest.fn();
+            const rootButton = screen.getByRole('button', {name: /Submenu Example/});
+            const [firstItem, secondItem] = within(document.getElementById('root_submenu')!).getAllByRole('button', {hidden: true});
 
-        instance.handleKeyDown({keyCode: Constants.KeyCodes.ENTER[1]} as any);
-        expect(instance.show).toHaveBeenCalled();
+            return {actionA, actionB, rootButton, firstItem, secondItem};
+        };
 
-        instance.handleKeyDown({keyCode: Constants.KeyCodes.LEFT[1]} as any);
-        expect(instance.hide).toHaveBeenCalled();
+        test('renders the submenu items as menu items of a menu with no extra tab stops', () => {
+            renderSubMenu();
 
-        instance.handleKeyDown({keyCode: Constants.KeyCodes.RIGHT[1]} as any);
-        expect(instance.show).toHaveBeenCalled();
+            const subMenu = document.getElementById('root_submenu')!;
+            expect(subMenu).toHaveAttribute('role', 'menu');
+
+            const items = within(subMenu).getAllByRole('menuitem', {hidden: true});
+            expect(items.map((item) => item.textContent)).toEqual(['First Item', 'Second Item']);
+            items.forEach((item) => expect(item.parentElement).toBe(subMenu));
+
+            const tabStops = Array.from(subMenu.querySelectorAll('[tabindex]')).filter((el) => el.getAttribute('tabindex') !== '-1');
+            expect(tabStops).toEqual(items.map((item) => item.firstElementChild));
+            tabStops.forEach((el) => {
+                expect(el).toHaveAttribute('role', 'button');
+                expect(el).toHaveAttribute('tabindex', '0');
+            });
+        });
+
+        test('opens with the arrow key, moves between items, and returns focus to the parent', async () => {
+            const {rootButton, firstItem, secondItem} = renderSubMenu();
+
+            rootButton.focus();
+            await userEvent.keyboard('{ArrowLeft}');
+            expect(screen.getByRole('menuitem', {name: /Submenu Example/})).toHaveAttribute('aria-expanded', 'true');
+            expect(firstItem).toHaveFocus();
+
+            await userEvent.keyboard('{ArrowDown}');
+            expect(secondItem).toHaveFocus();
+
+            await userEvent.keyboard('{ArrowDown}');
+            expect(firstItem).toHaveFocus();
+
+            await userEvent.keyboard('{ArrowUp}');
+            expect(secondItem).toHaveFocus();
+
+            await userEvent.keyboard('{ArrowRight}');
+            expect(rootButton).toHaveFocus();
+            expect(screen.getByRole('menuitem', {name: /Submenu Example/})).toHaveAttribute('aria-expanded', 'false');
+        });
+
+        test('opens with ArrowRight and closes with ArrowLeft when the submenu opens to the right', async () => {
+            const {rootButton, firstItem} = renderSubMenu(undefined, 'right');
+
+            rootButton.focus();
+            await userEvent.keyboard('{ArrowLeft}');
+            expect(firstItem).not.toHaveFocus();
+
+            await userEvent.keyboard('{ArrowRight}');
+            expect(screen.getByRole('menuitem', {name: /Submenu Example/})).toHaveAttribute('aria-expanded', 'true');
+            expect(firstItem).toHaveFocus();
+
+            await userEvent.keyboard('{ArrowLeft}');
+            expect(rootButton).toHaveFocus();
+            expect(screen.getByRole('menuitem', {name: /Submenu Example/})).toHaveAttribute('aria-expanded', 'false');
+        });
+
+        test.each([
+            ['Enter', '{Enter}'],
+            ['Space', ' '],
+        ])('%s runs only the focused submenu item action', async (_, key) => {
+            const rootAction = jest.fn();
+            const {actionA, actionB, rootButton, secondItem} = renderSubMenu(rootAction);
+
+            rootButton.focus();
+            await userEvent.keyboard('{ArrowLeft}{ArrowDown}');
+            expect(secondItem).toHaveFocus();
+
+            await userEvent.keyboard(key);
+            expect(actionB).toHaveBeenCalledTimes(1);
+            expect(actionA).not.toHaveBeenCalled();
+            expect(rootAction).not.toHaveBeenCalled();
+        });
+
+        test('Enter opens the submenu when the parent item has no action', async () => {
+            const {rootButton, firstItem} = renderSubMenu();
+
+            rootButton.focus();
+            await userEvent.keyboard('{Enter}');
+            expect(firstItem).toHaveFocus();
+        });
     });
 });

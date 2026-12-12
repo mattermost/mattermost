@@ -12,6 +12,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; the common noun 'channel' is 채널."
@@ -212,7 +224,7 @@
   },
   "mute": {
     "target": "음소거",
-    "note": "Channel-mute strings often render 'Mute Channel' as 채널 알림 끄기; plain Mute label is 음소거. Keep Calls microphone mute also 음소거."
+    "note": "Channel-mute strings often render 'Mute Channel' as 채널 알림 끄기; plain Mute label is 음소거. Keep Calls microphone mute also 음소거. For a Site health finding the dashboard says 숨기기 ('이 발견 사항을 숨기세요'); muted = 숨긴; unmute = 숨김 해제. Not 음소거."
   },
   "follow": {
     "target": "팔로우",
@@ -443,5 +455,83 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "보드",
+    "note": "Established in both catalogs (보드 채널, 보드 속성, 비공개 보드). The ordinary noun; the product name Boards stays in English."
+  },
+  "post attribute": {
+    "target": "게시물 속성",
+    "note": "No precedent; composed from post = 게시물 and attribute = 속성. Keep 게시물 so it stays distinct from user profile attributes (사용자 속성)."
+  },
+  "holdings": {
+    "target": "보유 값",
+    "note": "No precedent; the catalog says a user 보유하다 a value (admin.global_attributes.attribute_details.options.synced_help). In running text 사용자가 보유한 값 also reads well."
+  },
+  "Manage Channel": {
+    "target": "채널 관리",
+    "note": "Follows the permission-name pattern 채널 설정 관리, 채널 배너 관리. Use 채널 관리 for both Title Case and sentence case; the ordinary verb phrase (Manage channel settings) stays 채널 설정 관리."
+  },
+  "Channel Read Access": {
+    "target": "채널 읽기 권한",
+    "note": "The catalog renders read access as 읽기 권한 (admin.ldap.bindUserDesc, system roles copy). Same rendering in System Console, Channel Settings and server errors."
+  },
+  "Channel Write Access": {
+    "target": "채널 쓰기 권한",
+    "note": "The catalog renders write access as 쓰기 권한 in both catalogs. Same rendering in System Console and Channel Settings."
+  },
+  "Extended Support Release": {
+    "target": "확장 지원 릴리스",
+    "note": "No precedent. The acronym ESR stays ESR. Use 릴리스, the standard spelling; the webapp catalog mixes 릴리스 and 릴리즈."
+  },
+  "release line": {
+    "target": "릴리스 라인",
+    "note": "No precedent. Use 릴리스, not 릴리즈, as for Extended Support Release."
+  },
+  "bounds": {
+    "target": "값 제약",
+    "note": "No precedent. 제약 follows the catalog's 그룹 제약 (group constraints); not 제한, which the catalog uses for size and count limits. A bounds rule is 제약 규칙."
+  },
+  "mutability": {
+    "target": "값 변경 방식",
+    "note": "The System Console label for this setting, 'Changing the value', is already 값 변경 방식 (admin.global_attributes.applies_to.channels.change_policy.label); use it for the noun too."
+  },
+  "parent rule": {
+    "target": "상위 규칙",
+    "note": "From the catalog's 상위 정책 (parent policy) and 규칙 (rule)."
+  },
+  "app node": {
+    "target": "앱 노드",
+    "note": "The server/i18n health checks already render app node as 앱 노드; 노드 is the catalog's word for a cluster node (admin.logs.node)."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "doNotTranslate. The ko catalog transliterates the sibling editions (팀 에디션, 엔터프라이즈 에디션); this one stays in English regardless."
+  },
+  "message options": {
+    "target": "메시지 옵션",
+    "note": "Follows 채널 옵션 (Channel options) and 메시지. Keep distinct from 메시지 작업, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "지원 패킷"
+  },
+  "revoke": {
+    "target": "해지",
+    "note": "Verb: 해지하다 (세션 해지, 토큰 해지). Never 취소, which is the Cancel button: with it, the Revoke sessions dialog showed two 취소 buttons."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

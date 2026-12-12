@@ -301,6 +301,24 @@ describe('PluginRegistry — registerChannelIconOverride', () => {
     });
 });
 
+describe('PluginRegistry — registerEntityCardPart', () => {
+    const PLUGIN_ID = 'test_plugin';
+
+    beforeEach(() => {
+        mockCurrentStore = createStore(pluginsReducer);
+    });
+
+    it('keeps a map part and a later part on the same card', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        registry.registerEntityCardPart({part: 'map', component: () => null});
+        registry.registerEntityCardPart({part: 'timeline', component: () => null});
+
+        const parts = mockCurrentStore.getState().components.EntityCardPart;
+        expect(parts.map((part: {part: string}) => part.part)).toEqual(['map', 'timeline']);
+        expect(parts.every((part: {pluginId: string}) => part.pluginId === PLUGIN_ID)).toBe(true);
+    });
+});
+
 describe('PluginRegistry — registerChannelComposerBannerComponent', () => {
     const PLUGIN_ID = 'test_plugin';
 
@@ -407,6 +425,7 @@ describe('PluginRegistry — registerChannelViewComponent', () => {
         expect(entries[0].pluginId).toBe(PLUGIN_ID);
         expect(entries[0].matcher).toBe(matcher);
         expect(entries[0].component).toBe(component);
+        expect(entries[0].handlesSubpaths).toBe(false);
     });
 
     it('(b) accepts positional arguments', () => {
@@ -414,11 +433,24 @@ describe('PluginRegistry — registerChannelViewComponent', () => {
         const matcher = () => true;
         const component = () => null;
         registry.registerChannelViewComponent(matcher, component);
+        registry.registerChannelViewComponent(matcher, component, true);
 
         const entries = getChannelViewRegs();
-        expect(entries).toHaveLength(1);
+        expect(entries).toHaveLength(2);
         expect(entries[0].matcher).toBe(matcher);
         expect(entries[0].component).toBe(component);
+        expect(entries[0].handlesSubpaths).toBe(false);
+        expect(entries[1].handlesSubpaths).toBe(true);
+    });
+
+    it('(b3) stores handlesSubpaths only when it is exactly true', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        registry.registerChannelViewComponent({matcher: () => true, component: () => null, handlesSubpaths: true});
+        registry.registerChannelViewComponent({matcher: () => true, component: () => null, handlesSubpaths: 'yes' as unknown as boolean});
+
+        const entries = getChannelViewRegs();
+        expect(entries[0].handlesSubpaths).toBe(true);
+        expect(entries[1].handlesSubpaths).toBe(false);
     });
 
     it('(c) unregisterComponent removes only that registration', () => {
@@ -470,6 +502,93 @@ describe('PluginRegistry — registerChannelViewComponent', () => {
 
         expect(typeof id).toBe('string');
         expect(getChannelViewRegs()).toHaveLength(0);
+    });
+});
+
+describe('PluginRegistry — registerSidebarChannelChildrenComponent', () => {
+    const PLUGIN_ID = 'test_plugin';
+
+    beforeEach(() => {
+        mockCurrentStore = createStore(pluginsReducer);
+    });
+
+    function getRegistrations() {
+        return mockCurrentStore.getState().components.SidebarChannelChildren;
+    }
+
+    it('adds an entry with the returned id, plugin id, matcher, and component', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        const matcher = () => true;
+        const component = () => null;
+        const id = registry.registerSidebarChannelChildrenComponent({matcher, component});
+
+        expect(typeof id).toBe('string');
+        expect(id.length).toBeGreaterThan(0);
+
+        const entries = getRegistrations();
+        expect(entries).toHaveLength(1);
+        expect(entries[0].id).toBe(id);
+        expect(entries[0].pluginId).toBe(PLUGIN_ID);
+        expect(entries[0].matcher).toBe(matcher);
+        expect(entries[0].component).toBe(component);
+    });
+
+    it('accepts positional arguments', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        const matcher = () => true;
+        const component = () => null;
+        registry.registerSidebarChannelChildrenComponent(matcher, component);
+
+        const entries = getRegistrations();
+        expect(entries).toHaveLength(1);
+        expect(entries[0].matcher).toBe(matcher);
+        expect(entries[0].component).toBe(component);
+    });
+
+    it('keeps every registration, and unregisterComponent removes only that one', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        const id1 = registry.registerSidebarChannelChildrenComponent({matcher: () => true, component: () => null});
+        const id2 = registry.registerSidebarChannelChildrenComponent({matcher: () => true, component: () => null});
+        expect(id1).not.toBe(id2);
+        expect(getRegistrations()).toHaveLength(2);
+
+        registry.unregisterComponent(id1);
+
+        const entries = getRegistrations();
+        expect(entries).toHaveLength(1);
+        expect(entries[0].id).toBe(id2);
+    });
+
+    it('REMOVED_WEBAPP_PLUGIN sweeps entries for that plugin and leaves others intact', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        const otherRegistry = new PluginRegistry('other_plugin');
+
+        registry.registerSidebarChannelChildrenComponent({matcher: () => true, component: () => null});
+        otherRegistry.registerSidebarChannelChildrenComponent({matcher: () => true, component: () => null});
+
+        mockCurrentStore.dispatch({
+            type: ActionTypes.REMOVED_WEBAPP_PLUGIN,
+            data: {id: PLUGIN_ID},
+        });
+
+        const entries = getRegistrations();
+        expect(entries).toHaveLength(1);
+        expect(entries[0].pluginId).toBe('other_plugin');
+    });
+
+    it('sorts registrations from different plugins by pluginId', () => {
+        new PluginRegistry('zzz_plugin').registerSidebarChannelChildrenComponent({matcher: () => true, component: () => null});
+        new PluginRegistry('aaa_plugin').registerSidebarChannelChildrenComponent({matcher: () => true, component: () => null});
+
+        expect(getRegistrations().map((entry: {pluginId: string}) => entry.pluginId)).toEqual(['aaa_plugin', 'zzz_plugin']);
+    });
+
+    it('is ignored when the plugin is no longer active', () => {
+        const registry = new PluginRegistry(PLUGIN_ID, () => false);
+        const id = registry.registerSidebarChannelChildrenComponent({matcher: () => true, component: () => null});
+
+        expect(typeof id).toBe('string');
+        expect(getRegistrations()).toHaveLength(0);
     });
 });
 
@@ -729,6 +848,42 @@ describe('PluginRegistry — registerProduct', () => {
         registry.registerProduct({...baseArgs, baseURL: '/boards', isTeamScoped: false});
 
         expect(getProducts()[0].isTeamScoped).toBe(false);
+    });
+});
+
+describe('PluginRegistry — registerSearchComponents', () => {
+    beforeEach(() => {
+        mockCurrentStore = createStore(pluginsReducer);
+    });
+
+    const baseArgs = {
+        buttonComponent: () => null,
+        suggestionsComponent: () => null,
+        hintsComponent: () => null,
+        action: jest.fn(),
+    };
+
+    test.each([
+        {name: 'defaults priority to 0', args: baseArgs, expected: 0},
+        {name: 'stores the given priority', args: {...baseArgs, priority: 10}, expected: 10},
+    ])('$name', ({args, expected}) => {
+        const registry = new PluginRegistry('test_plugin');
+        const id = registry.registerSearchComponents(args);
+
+        const [button] = mockCurrentStore.getState().components.SearchButtons;
+        expect(button).toMatchObject({id, pluginId: 'test_plugin', priority: expected});
+    });
+
+    test('unregisterComponent removes the button, suggestions and hints', () => {
+        const registry = new PluginRegistry('test_plugin');
+        const id = registry.registerSearchComponents({...baseArgs, priority: 10});
+
+        registry.unregisterComponent(id);
+
+        const {components} = mockCurrentStore.getState();
+        expect(components.SearchButtons).toHaveLength(0);
+        expect(components.SearchSuggestions).toHaveLength(0);
+        expect(components.SearchHints).toHaveLength(0);
     });
 });
 

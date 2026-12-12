@@ -925,7 +925,7 @@ func TestUserHasBeenDeactivated(t *testing.T) {
 	defer tearDown()
 
 	user := &model.User{
-		Email:    "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Nickname: "testnickname",
 		Username: "testusername",
 		Password: model.NewTestPassword(),
@@ -974,7 +974,7 @@ func TestUserHasBeenCreated(t *testing.T) {
 	defer tearDown()
 
 	user := &model.User{
-		Email:    "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Nickname: "testnickname",
 		Username: "testusername",
 		Password: model.NewTestPassword(),
@@ -1161,7 +1161,7 @@ func TestActiveHooks(t *testing.T) {
 
 		require.True(t, th.App.GetPluginsEnvironment().IsActive(pluginID))
 		user1 := &model.User{
-			Email:    "success+test@example.com",
+			Email:    model.NewTestEmail(),
 			Nickname: "testnickname",
 			Username: "testusername",
 			Password: model.NewTestPassword(),
@@ -1266,7 +1266,7 @@ func TestHookMetrics(t *testing.T) {
 		require.True(t, th.App.GetPluginsEnvironment().IsActive(pluginID))
 
 		user1 := &model.User{
-			Email:       "success+test@example.com",
+			Email:       model.NewTestEmail(),
 			Nickname:    "testnickname",
 			Username:    "testusername",
 			Password:    model.NewTestPassword(),
@@ -1512,8 +1512,8 @@ func TestHookOnPluginClusterEvent(t *testing.T) {
 		Data: []byte("data"),
 	})
 
-	value, appErr := th.App.GetPluginKey(pluginID, "event")
-	require.Nil(t, appErr)
+	value, err := th.App.GetPluginKey(pluginID, "event")
+	require.NoError(t, err)
 	assert.Equal(t, "node2|data", string(value))
 }
 
@@ -1613,12 +1613,12 @@ func TestHookOnLicenseChanged(t *testing.T) {
 	newLicense.Id = model.NewId()
 	require.True(t, th.App.Srv().SetLicense(newLicense))
 
-	oldID, appErr := th.App.GetPluginKey(pluginID, "old_license_id")
-	require.Nil(t, appErr)
+	oldID, err := th.App.GetPluginKey(pluginID, "old_license_id")
+	require.NoError(t, err)
 	require.Equal(t, []byte(oldLicense.Id), oldID)
 
-	newID, appErr := th.App.GetPluginKey(pluginID, "new_license_id")
-	require.Nil(t, appErr)
+	newID, err := th.App.GetPluginKey(pluginID, "new_license_id")
+	require.NoError(t, err)
 	require.Equal(t, []byte(newLicense.Id), newID)
 
 	require.True(t, th.App.GetPluginsEnvironment().IsActive(pluginID))
@@ -3440,8 +3440,8 @@ func TestUserHasJoinedChannel(t *testing.T) {
 	waitForPluginActivated := func(t *testing.T, th *TestHelper) {
 		t.Helper()
 		require.EventuallyWithT(t, func(c *assert.CollectT) {
-			value, appErr := th.App.GetPluginKey(pluginID, pluginActivatedKey)
-			assert.Nil(c, appErr)
+			value, err := th.App.GetPluginKey(pluginID, pluginActivatedKey)
+			assert.NoError(c, err)
 			assert.Equal(c, []byte("true"), value)
 		}, 5*time.Second, 100*time.Millisecond)
 	}
@@ -3449,8 +3449,8 @@ func TestUserHasJoinedChannel(t *testing.T) {
 	assertHookCalled := func(t *testing.T, th *TestHelper, channelID, userID string) {
 		t.Helper()
 		assert.EventuallyWithT(t, func(c *assert.CollectT) {
-			value, appErr := th.App.GetPluginKey(pluginID, joinedKey(channelID, userID))
-			assert.Nil(c, appErr)
+			value, err := th.App.GetPluginKey(pluginID, joinedKey(channelID, userID))
+			assert.NoError(c, err)
 			assert.Equal(c, []byte("true"), value)
 		}, 5*time.Second, 100*time.Millisecond)
 	}
@@ -3459,8 +3459,8 @@ func TestUserHasJoinedChannel(t *testing.T) {
 		t.Helper()
 		assert.Never(t, func() bool {
 			for _, userID := range userIDs {
-				value, appErr := th.App.GetPluginKey(pluginID, joinedKey(channelID, userID))
-				if appErr == nil && value != nil {
+				value, err := th.App.GetPluginKey(pluginID, joinedKey(channelID, userID))
+				if err == nil && value != nil {
 					return true
 				}
 			}
@@ -4693,7 +4693,7 @@ func TestHookChannelWillBeRestored(t *testing.T) {
 		archived, err := th.App.GetChannel(th.Context, th.BasicChannel.Id)
 		require.Nil(t, err)
 
-		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id)
+		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id, RestoreChannelOptions{})
 		require.NotNil(t, appErr)
 		assert.Contains(t, appErr.Id, "rejected_by_plugin")
 
@@ -4735,7 +4735,7 @@ func TestHookChannelWillBeRestored(t *testing.T) {
 		archived, err := th.App.GetChannel(th.Context, th.BasicChannel.Id)
 		require.Nil(t, err)
 
-		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id)
+		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id, RestoreChannelOptions{})
 		require.Nil(t, appErr)
 
 		fetched, err := th.App.GetChannel(th.Context, th.BasicChannel.Id)
@@ -4915,8 +4915,8 @@ func TestHookScheduledPostWillBeCreated(t *testing.T) {
 		// merely learning that a burn-on-read post exists is the leak.
 		hookCalledFor := func(t *testing.T, scheduledPostID string) bool {
 			t.Helper()
-			value, appErr := th.App.GetPluginKey(pluginID, "called_"+scheduledPostID)
-			require.Nil(t, appErr)
+			value, err := th.App.GetPluginKey(pluginID, "called_"+scheduledPostID)
+			require.NoError(t, err)
 			return value != nil
 		}
 
@@ -5072,7 +5072,7 @@ func TestHookDraftWillBeUpserted(t *testing.T) {
 		assert.Contains(t, appErr.Id, "rejected_by_plugin")
 
 		drafts, getErr := th.App.GetDraftsForUser(th.Context, th.BasicUser.Id, th.BasicTeam.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		assert.Empty(t, drafts)
 	})
 
@@ -5179,7 +5179,7 @@ func TestHooksNoOpWhenNoPlugin(t *testing.T) {
 	require.Nil(t, th.App.DeleteChannel(th.Context, th.BasicChannel, th.BasicUser.Id))
 	archived, err := th.App.GetChannel(th.Context, th.BasicChannel.Id)
 	require.Nil(t, err)
-	_, appErr = th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id)
+	_, appErr = th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id, RestoreChannelOptions{})
 	require.Nil(t, appErr)
 
 	// UpsertDraft exercises the DraftWillBeUpserted hook path with no plugin loaded.
@@ -5720,7 +5720,7 @@ func TestChannelGuardBlocksRestoreWhenPluginInactive(t *testing.T) {
 		require.Nil(t, err)
 		require.NotEqual(t, int64(0), archived.DeleteAt, "channel must be archived before restore")
 
-		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id)
+		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id, RestoreChannelOptions{})
 		require.Nil(t, appErr, "expected no error when guard plugin is active")
 
 		// Re-archive for the next subtest.
@@ -5737,7 +5737,7 @@ func TestChannelGuardBlocksRestoreWhenPluginInactive(t *testing.T) {
 		require.Nil(t, err)
 		require.NotEqual(t, int64(0), archived.DeleteAt, "channel must be archived for this subtest")
 
-		result, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id)
+		result, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id, RestoreChannelOptions{})
 		require.NotNil(t, appErr, "expected error when guard plugin is inactive")
 		require.Nil(t, result)
 		assert.Equal(t, "app.plugin.inactive_guard.app_error", appErr.Id)
@@ -5971,7 +5971,7 @@ func main() {
 
 		archived, err := th.App.GetChannel(th.Context, guardedCh.Id)
 		require.Nil(t, err)
-		_, appErr = th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id)
+		_, appErr = th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id, RestoreChannelOptions{})
 		require.NotNil(t, appErr)
 		assert.Equal(t, "app.plugin.guard_hook_failed.app_error", appErr.Id)
 		assert.Equal(t, 503, appErr.StatusCode)
@@ -5981,7 +5981,7 @@ func main() {
 		require.Nil(t, th.App.DeleteChannel(th.Context, unguardedCh, th.BasicUser.Id))
 		archived2, err2 := th.App.GetChannel(th.Context, unguardedCh.Id)
 		require.Nil(t, err2)
-		_, appErr2 := th.App.RestoreChannel(th.Context, archived2, th.BasicUser.Id)
+		_, appErr2 := th.App.RestoreChannel(th.Context, archived2, th.BasicUser.Id, RestoreChannelOptions{})
 		require.Nil(t, appErr2)
 	})
 }
@@ -6099,7 +6099,7 @@ func main() {
 		require.Nil(t, th.App.DeleteChannel(th.Context, restoreCh, th.BasicUser.Id))
 		archived, err := th.App.GetChannel(th.Context, restoreCh.Id)
 		require.Nil(t, err)
-		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id)
+		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id, RestoreChannelOptions{})
 		require.Nil(t, appErr)
 	})
 }
@@ -6257,7 +6257,7 @@ func main() {
 
 		archived, err := th.App.GetChannel(th.Context, ch.Id)
 		require.Nil(t, err)
-		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id)
+		_, appErr := th.App.RestoreChannel(th.Context, archived, th.BasicUser.Id, RestoreChannelOptions{})
 		require.NotNil(t, appErr)
 		assert.NotEqual(t, "app.plugin.inactive_guard.app_error", appErr.Id)
 		assert.Equal(t, "app.channel.restore_channel.rejected_by_plugin", appErr.Id)
@@ -7080,7 +7080,7 @@ func main() {
 
 		archived, err := th2.App.GetChannel(th2.Context, restoreCh.Id)
 		require.Nil(t, err)
-		_, appErr := th2.App.RestoreChannel(th2.Context, archived, th2.BasicUser.Id)
+		_, appErr := th2.App.RestoreChannel(th2.Context, archived, th2.BasicUser.Id, RestoreChannelOptions{})
 		require.Nil(t, appErr, "RestoreChannel must succeed when guard plugin doesn't implement ChannelWillBeRestored")
 	})
 }

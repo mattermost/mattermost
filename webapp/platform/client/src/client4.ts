@@ -22,6 +22,7 @@ import type {
     ChannelMembership,
     ChannelModeration,
     ChannelModerationPatch,
+    ChannelPropertyValuePatchItems,
     ChannelStats,
     ChannelsWithTotalCount,
     ChannelUnread,
@@ -70,6 +71,7 @@ import type {CustomEmoji} from '@mattermost/types/emojis';
 import type {ServerError} from '@mattermost/types/errors';
 import type {FileInfo, FileUploadResponse, FileSearchResults} from '@mattermost/types/files';
 import type {SystemSetting} from '@mattermost/types/general';
+import type {GlobalAttributeListing, GlobalAttributeListingSearch} from '@mattermost/types/global_attributes';
 import type {
     Group,
     GroupPatch,
@@ -113,10 +115,10 @@ import type {
     PluginsResponse,
     PluginStatus,
 } from '@mattermost/types/plugins';
-import type {Post, PostList, PostSearchResults, PostsUsageResponse, TeamsUsageResponse, PaginatedPostList, FilesUsageResponse, PostAcknowledgement, PostAnalytics, PostInfo} from '@mattermost/types/posts';
+import type {Post, PostList, PostSearchResults, PostsUsageResponse, TeamsUsageResponse, PaginatedPostList, FilesUsageResponse, PostAcknowledgement, PostAnalytics, PostInfo, EntityCard} from '@mattermost/types/posts';
 import type {PreferenceType} from '@mattermost/types/preferences';
 import type {ProductNotices} from '@mattermost/types/product_notices';
-import type {NameMappedPropertyFields, PropertyField, PropertyFieldOptionPage, PropertyFieldsQuery, PropertyValue} from '@mattermost/types/properties';
+import type {ChannelAttributeComplianceSummary, ChannelAttributeNotifyResult, ChannelsMissingAttributeValueList, NameMappedPropertyFields, PropertyField, PropertyFieldOptionPage, PropertyFieldsQuery, PropertyPermissionsPatch, PropertyValue} from '@mattermost/types/properties';
 import type {UserPropertyField, UserPropertyFieldPatch} from '@mattermost/types/properties_user';
 import type {Reaction} from '@mattermost/types/reactions';
 import type {Recap, CreateRecapRequest, ScheduledRecap, ScheduledRecapInput, RecapLimitStatus} from '@mattermost/types/recaps';
@@ -374,6 +376,17 @@ export default class Client4 {
 
     getPropertyFieldOptionsRoute(groupName: string, objectType: string, fieldId: string) {
         return `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}/options`;
+    }
+
+    // channelAttributeMissingValuesRoute builds the route for the required-
+    // channel-attribute compliance endpoints. An empty fieldId targets the
+    // field-less "create mode" form, used before the attribute has been saved
+    // and thus has no ID yet.
+    channelAttributeMissingValuesRoute(groupName: string, fieldId?: string) {
+        if (!fieldId) {
+            return `${this.getPropertyFieldsRoute(groupName, 'channel')}/missing_values`;
+        }
+        return `${this.getPropertyFieldRoute(groupName, 'channel', fieldId)}/missing_values`;
     }
 
     getCustomProfileAttributeFieldsRoute() {
@@ -1230,14 +1243,6 @@ export default class Client4 {
         );
     };
 
-    moveThread = (postId: string, channelId: string) => {
-        const url = this.getPostRoute(postId) + '/move';
-        return this.doFetch<StatusOK>(
-            url,
-            {method: 'post', body: JSON.stringify({channel_id: channelId})},
-        );
-    };
-
     switchEmailToOAuth = (service: string, email: string, password: string, mfaCode = '') => {
         return this.doFetch<AuthChangeResponse>(
             `${this.getUsersRoute()}/login/switch`,
@@ -1841,10 +1846,10 @@ export default class Client4 {
         );
     };
 
-    unarchiveChannel = (channelId: string) => {
+    unarchiveChannel = (channelId: string, propertyValues?: ChannelPropertyValuePatchItems) => {
         return this.doFetch<ServerChannel>(
             `${this.getChannelRoute(channelId)}/restore`,
-            {method: 'post'},
+            {method: 'post', body: propertyValues?.length ? JSON.stringify({property_values: propertyValues}) : undefined},
         );
     };
 
@@ -1855,10 +1860,10 @@ export default class Client4 {
         );
     };
 
-    updateChannelPrivacy = (channelId: string, privacy: any) => {
+    updateChannelPrivacy = (channelId: string, privacy: any, propertyValues?: ChannelPropertyValuePatchItems) => {
         return this.doFetch<ServerChannel>(
             `${this.getChannelRoute(channelId)}/privacy`,
-            {method: 'put', body: JSON.stringify({privacy})},
+            {method: 'put', body: JSON.stringify(propertyValues?.length ? {privacy, property_values: propertyValues} : {privacy})},
         );
     };
 
@@ -2342,9 +2347,13 @@ export default class Client4 {
         );
     };
 
+    // One target holds at most one value per field, and the access_control
+    // group caps its fields at 200 (AccessControlGroupFieldLimit), the
+    // server's per_page maximum -- so one page always holds every value. The
+    // default page of 60 would silently drop the rest.
     getPropertyValues = <T>(groupName: string, objectType: string, targetId: string) => {
         return this.doFetch<Array<PropertyValue<T>>>(
-            `${this.getBaseRoute()}/properties/groups/${groupName}/${objectType}/values/${targetId}`,
+            `${this.getBaseRoute()}/properties/groups/${groupName}/${objectType}/values/${targetId}${buildQueryString({per_page: 200})}`,
             {method: 'get'},
         );
     };
@@ -2587,6 +2596,23 @@ export default class Client4 {
         );
     };
 
+    // getPropertyFieldOptionsInUse reports which of optionIds are held by a
+    // channel value, on the field or any channel field linking to it. Only the
+    // verdict is returned, never counts.
+    getPropertyFieldOptionsInUse = async (groupName: string, objectType: string, fieldId: string, optionIds: string[]) => {
+        return this.doFetch<{option_ids: string[]}>(
+            `${this.getPropertyFieldOptionsRoute(groupName, objectType, fieldId)}/in_use`,
+            {method: 'POST', body: JSON.stringify(optionIds)},
+        );
+    };
+
+    searchGlobalAttributes = async (search: GlobalAttributeListingSearch) => {
+        return this.doFetch<GlobalAttributeListing>(
+            `${this.getBaseRoute()}/properties/groups/access_control/attributes/search`,
+            {method: 'POST', body: JSON.stringify(search)},
+        );
+    };
+
     createPropertyField = async (groupName: string, objectType: string, field: Partial<PropertyField> & Record<string, unknown>) => {
         return this.doFetch<PropertyField>(
             `${this.getPropertyFieldsRoute(groupName, objectType)}`,
@@ -2594,10 +2620,25 @@ export default class Client4 {
         );
     };
 
-    patchPropertyField = async (groupName: string, objectType: string, fieldId: string, patch: Partial<PropertyField> & Record<string, unknown>) => {
+    // `permissions` is patched key by key on the server, so it takes the patch
+    // shape rather than the full object a field is read back with.
+    patchPropertyField = async (
+        groupName: string,
+        objectType: string,
+        fieldId: string,
+        patch: Partial<Omit<PropertyField, 'permissions'>> & {permissions?: PropertyPermissionsPatch} & Record<string, unknown>,
+    ) => {
         return this.doFetch<PropertyField>(
             `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}`,
             {method: 'PATCH', body: JSON.stringify(patch)},
+        );
+    };
+
+    // Live, non-empty values stored for the field across every target.
+    getPropertyFieldValueCount = async (groupName: string, objectType: string, fieldId: string) => {
+        return this.doFetch<{count: number}>(
+            `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}/values/count`,
+            {method: 'GET'},
         );
     };
 
@@ -2605,6 +2646,35 @@ export default class Client4 {
         return this.doFetch<StatusOK>(
             `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}`,
             {method: 'DELETE'},
+        );
+    };
+
+    // getChannelsMissingAttributeValue returns a paginated list of active
+    // channels lacking a value for the given channel attribute field.
+    getChannelsMissingAttributeValue = async (groupName: string, fieldId: string, page: number, perPage: number) => {
+        const params = new URLSearchParams({page: String(page), per_page: String(perPage)});
+        return this.doFetch<ChannelsMissingAttributeValueList>(
+            `${this.getPropertyFieldRoute(groupName, 'channel', fieldId)}/missing_values?${params.toString()}`,
+            {method: 'GET'},
+        );
+    };
+
+    // getChannelAttributeComplianceSummary returns the compliance counts used
+    // by the Required toggle's banner. An empty fieldId reports the count for
+    // every active channel (create mode).
+    getChannelAttributeComplianceSummary = async (groupName: string, fieldId?: string) => {
+        return this.doFetch<ChannelAttributeComplianceSummary>(
+            `${this.channelAttributeMissingValuesRoute(groupName, fieldId)}/summary`,
+            {method: 'GET'},
+        );
+    };
+
+    // notifyChannelAdminsOfMissingAttributeValue sends a batched system-bot DM
+    // to every unique channel admin of a channel missing a value for fieldId.
+    notifyChannelAdminsOfMissingAttributeValue = async (groupName: string, fieldId: string) => {
+        return this.doFetch<ChannelAttributeNotifyResult>(
+            `${this.channelAttributeMissingValuesRoute(groupName, fieldId)}/notify`,
+            {method: 'POST'},
         );
     };
 
@@ -3060,37 +3130,6 @@ export default class Client4 {
         }>(
             `${this.getBaseRoute()}/system/ping${buildQueryString({get_server_status: getServerStatus, device_id: deviceId, use_rest_semantics: true})}`,
             {method: 'get'},
-        );
-    };
-
-    upgradeToEnterprise = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise`,
-            {method: 'post'},
-        );
-    };
-
-    upgradeToEnterpriseStatus = async () => {
-        return this.doFetch<{
-            percentage: number;
-            error: string | null;
-        }>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise/status`,
-            {method: 'get'},
-        );
-    };
-
-    isAllowedToUpgradeToEnterprise = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise/allowed`,
-            {method: 'get'},
-        );
-    };
-
-    restartServer = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/restart`,
-            {method: 'post'},
         );
     };
 
@@ -3791,10 +3830,10 @@ export default class Client4 {
 
     // Admin Routes
 
-    getLogs = (logFilter: LogFilterQuery, page = 0, perPage = LOGS_PER_PAGE_DEFAULT) => {
+    getLogs = (logFilter: LogFilterQuery, page = 0, perPage = LOGS_PER_PAGE_DEFAULT, signal?: AbortSignal) => {
         return this.doFetch<LogsByNode>(
             `${this.getBaseRoute()}/logs/query${buildQueryString({page, logs_per_page: perPage})}`,
-            {method: 'post', body: JSON.stringify(logFilter)},
+            {method: 'post', body: JSON.stringify(logFilter), signal},
         );
     };
 
@@ -4864,6 +4903,41 @@ export default class Client4 {
         );
     };
 
+    getSupportPacket = async (
+        {basicServerLogs, pluginPackets = []}: {basicServerLogs: boolean; pluginPackets?: string[]},
+        signal?: AbortSignal,
+    ): Promise<{blob: Blob; filename: string}> => {
+        const params = new URLSearchParams({basic_server_logs: String(basicServerLogs)});
+        pluginPackets.forEach((pluginId) => params.append('plugin_packets', pluginId));
+
+        const {data, headers} = await this.doFetchWithResponse<Blob>(
+            `${this.getSystemRoute()}/support_packet?${params}`,
+            {method: 'get', signal},
+        );
+
+        return {
+            blob: data,
+            filename: extractFilenameFromContentDisposition(
+                headers.get('Content-Disposition'),
+                `mm_support_packet_${new Date().toISOString().slice(0, 16).replace(':', '-')}.zip`,
+            ),
+        };
+    };
+
+    getEntityCard = (typeId: string, value: string, postId?: string, occurrence?: string) => {
+        const params = new URLSearchParams({type_id: typeId, value});
+        if (postId) {
+            params.set('post_id', postId);
+        }
+        if (occurrence) {
+            params.set('id', occurrence);
+        }
+        return this.doFetch<EntityCard>(
+            `${this.getBaseRoute()}/entities/card?${params.toString()}`,
+            {method: 'get'},
+        );
+    };
+
     getCallsChannelState = (channelId: string) => {
         return this.doFetch<{enabled: boolean; id: string}>(
             `${this.url}/plugins/${'com.mattermost.calls'}/${channelId}`,
@@ -4906,13 +4980,16 @@ export default class Client4 {
         let data;
         try {
             const contentType = headers.get('Content-Type');
+
+            // The media type without parameters such as "; charset=binary", which proxies may add.
+            const mediaType = contentType?.split(';')[0].trim().toLowerCase();
             if (contentType === 'application/json') {
                 data = await response.json();
             } else if (contentType === 'application/x-ndjson') {
                 const text = await response.text();
                 const objects = text.trim().split('\n');
                 data = objects.map((obj) => JSON.parse(obj));
-            } else if (contentType === 'application/zip' || contentType?.startsWith('text/csv')) {
+            } else if (mediaType === 'application/zip' || mediaType === 'application/octet-stream' || contentType?.startsWith('text/csv')) {
                 data = await response.blob();
             } else {
                 data = await response.text();
@@ -5029,12 +5106,13 @@ export default class Client4 {
         );
     };
 
-    convertGroupMessageToPrivateChannel = (channelId: string, teamId: string, displayName: string, name: string) => {
+    convertGroupMessageToPrivateChannel = (channelId: string, teamId: string, displayName: string, name: string, propertyValues?: ChannelPropertyValuePatchItems) => {
         const body = {
             channel_id: channelId,
             team_id: teamId,
             display_name: displayName,
             name,
+            ...(propertyValues?.length ? {property_values: propertyValues} : {}),
         };
         return this.doFetchWithResponse<Channel>(
             `${this.getChannelRoute(channelId)}/convert_to_channel?team_id=${teamId}`,
@@ -5270,13 +5348,17 @@ export default class Client4 {
         );
     };
 
-    checkAccessControlExpression = (expression: string, channelId?: string, teamId?: string) => {
-        const requestBody: {expression: string; channelId?: string; teamId?: string} = {expression};
+    // membership also rejects what the membership sync can't evaluate.
+    checkAccessControlExpression = (expression: string, channelId?: string, teamId?: string, membership?: boolean) => {
+        const requestBody: {expression: string; channelId?: string; teamId?: string; membership?: boolean} = {expression};
         if (channelId) {
             requestBody.channelId = channelId;
         }
         if (teamId) {
             requestBody.teamId = teamId;
+        }
+        if (membership) {
+            requestBody.membership = true;
         }
 
         return this.doFetch<CELExpressionError[]>(
@@ -5493,12 +5575,26 @@ export default class Client4 {
         );
     };
 
+    exportHealthFindings = async (format: 'html' | 'md'): Promise<{content: string; filename: string}> => {
+        const {data, headers} = await this.doFetchWithResponse<string>(
+            `${this.getHealthFindingsRoute()}/export${buildQueryString({format})}`,
+            {method: 'get'},
+        );
+
+        return {
+            content: data,
+            filename: extractFilenameFromContentDisposition(headers.get('Content-Disposition'), `site-health.${format}`),
+        };
+    };
+
     getFlaggedPostReportUrl = (postId: string) => {
         return `${this.getContentFlaggingRoute()}/post/${postId}/report`;
     };
 
-    generateFlaggedPostReport = (postId: string, comment: string, action?: 'keep' | 'remove', signal?: AbortSignal): Promise<Blob> => {
-        return this.doFetch<Blob>(
+    // The filename comes from the server's Content-Disposition header so it matches the name
+    // the server posts to reviewers alongside the report's checksum.
+    generateFlaggedPostReport = async (postId: string, comment: string, action?: 'keep' | 'remove', signal?: AbortSignal): Promise<{blob: Blob; filename: string}> => {
+        const {data, headers} = await this.doFetchWithResponse<Blob>(
             this.getFlaggedPostReportUrl(postId),
             {
                 method: 'post',
@@ -5506,6 +5602,14 @@ export default class Client4 {
                 signal,
             },
         );
+
+        return {
+            blob: data,
+            filename: extractFilenameFromContentDisposition(
+                headers.get('Content-Disposition'),
+                `flagged-post-${postId}-${Date.now()}.zip`,
+            ),
+        };
     };
 
     getPostExposureReportUrl = (postId: string) => {

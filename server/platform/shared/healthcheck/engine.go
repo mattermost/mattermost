@@ -4,6 +4,7 @@
 package healthcheck
 
 import (
+	"cmp"
 	"fmt"
 	"time"
 
@@ -18,6 +19,7 @@ var (
 	ReasonPluginsUnavailable     = TranslationId("health.reason.plugins_unavailable")
 	ReasonLicenseUnavailable     = TranslationId("health.reason.license_unavailable")
 	ReasonDiagnosticsUnavailable = TranslationId("health.reason.diagnostics_unavailable")
+	ReasonDiagnosticsFailed      = TranslationId("health.reason.diagnostics_failed")
 	ReasonCollectedAtUnknown     = TranslationId("health.reason.collected_at_unknown")
 )
 
@@ -145,9 +147,7 @@ func stampScope(results []Result, hostname string) []Result {
 
 func stampSubject(results []Result, ruleSubject string) []Result {
 	for i := range results {
-		if results[i].Subject == "" {
-			results[i].Subject = ruleSubject
-		}
+		results[i].Subject = cmp.Or(results[i].Subject, ruleSubject)
 	}
 
 	return results

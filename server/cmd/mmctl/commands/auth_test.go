@@ -85,4 +85,19 @@ func (s *MmctlUnitTestSuite) TestAuthList() {
 		s.Require().Contains(lines[1], "|--------|--------|------------|-----------------|")
 		s.Require().Contains(lines[0], "| Active |   Name |   Username |     InstanceURL |")
 	})
+
+	s.Run("entries keyed differently from their name", func() {
+		printer.Clean()
+
+		err = CleanCredentials()
+		s.Require().NoError(err)
+		configPath := resolveConfigFilePath()
+		s.Require().NoError(os.MkdirAll(filepath.Dir(configPath), 0700))
+		// e.g. the server's config.json passed with --config
+		s.Require().NoError(os.WriteFile(configPath, []byte(`{"ServiceSettings": {"SiteURL": "http://localhost:8065"}, "TeamSettings": {}}`), 0600))
+
+		errListCmdF := listCmdF(&cobra.Command{}, []string{})
+		s.Require().NoError(errListCmdF)
+		s.Require().Len(printer.GetLines(), 5)
+	})
 }

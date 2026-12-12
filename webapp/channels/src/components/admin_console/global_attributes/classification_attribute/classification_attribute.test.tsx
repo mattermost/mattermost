@@ -100,6 +100,19 @@ function render() {
 describe('ClassificationAttribute', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+
+        // The Channels row's missing-values banner (MM-70717) fetches on
+        // every render; stub it to zero so it never blocks the Required
+        // toggle in the tests below, none of which are about that fetch.
+        jest.spyOn(Client4, 'getChannelAttributeComplianceSummary').mockResolvedValue({
+            required: false,
+            missing_channel_count: 0,
+            shared_channel_count: 0,
+            unique_admin_count: 0,
+            channels_without_admin_count: 0,
+            message_preview: '',
+            notify_cooldown_ms: 0,
+        });
     });
 
     it('shows the definition without offering any way to edit it', async () => {
@@ -445,7 +458,7 @@ describe('ClassificationAttribute', () => {
                 'access_control',
                 'channel',
                 'channel_field_id_1234567890',
-                {attrs: {required: false, change_policy: 'any', editable: null, actions: []}},
+                {attrs: {required: false, change_policy: 'any', actions: []}},
             );
         });
         expect(createSpy).not.toHaveBeenCalled();
@@ -495,5 +508,50 @@ describe('ClassificationAttribute', () => {
 
         expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
         expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
+    });
+    it("shows the server's message and turns Required back off when channel creators can't set the attribute", async () => {
+        mockLoad(channelField({actions: ['display_label_header']}));
+        jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+            message: "Channel creators can't set this attribute, so it can't be required.",
+            server_error_id: 'app.property_field.required_unfillable.app_error',
+            status_code: 400,
+            url: 'https://example.com/api/v4/properties',
+        }));
+
+        render();
+
+        await userEvent.click(await screen.findByTestId('channelsResourceRequired-button'));
+        expect(screen.getByTestId('channelsResourceRequired-button')).toBeChecked();
+        await userEvent.click(screen.getByTestId('saveSetting'));
+
+        expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent("Channel creators can't set this attribute, so it can't be required.");
+        expect(screen.getByTestId('channelsResourceRequired-button')).not.toBeChecked();
+    });
+
+    it('keeps a stored Required on when a save of the field is refused because channel creators cannot set it', async () => {
+        mockLoad(channelField({required: true, actions: ['display_label_header']}));
+        jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+            message: "Channel creators can't set this attribute, so it can't be required.",
+            server_error_id: 'app.property_field.required_unfillable.app_error',
+            status_code: 400,
+            url: 'https://example.com/api/v4/properties',
+        }));
+
+        render();
+
+        expect(await screen.findByTestId('channelsResourceRequired-button')).toBeChecked();
+        await userEvent.click(screen.getByLabelText('Header'));
+        await userEvent.click(screen.getByTestId('saveSetting'));
+
+        expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
+        expect(screen.getByTestId('channelsResourceRequired-button')).toBeChecked();
+    });
+
+    it('warns about a required field channel creators cannot set', async () => {
+        mockLoad({...channelField({required: true, actions: ['display_label_header']}), permission_values: 'sysadmin'});
+
+        render();
+
+        expect(await screen.findByTestId('requiredUnfillableWarning')).toHaveTextContent("Channel creators can't set this attribute");
     });
 });

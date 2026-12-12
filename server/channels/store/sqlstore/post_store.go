@@ -4,10 +4,14 @@
 package sqlstore
 
 import (
+	"cmp"
+	"context"
 	"database/sql"
 	"fmt"
+	"math"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -799,9 +803,7 @@ func (s *SqlPostStore) Get(rctx request.CTX, id string, opts model.GetPostsOptio
 	if !opts.SkipFetchThreads {
 		rootId := post.RootId
 
-		if rootId == "" {
-			rootId = post.Id
-		}
+		rootId = cmp.Or(rootId, post.Id)
 
 		if rootId == "" {
 			return nil, errors.Wrapf(err, "invalid rootId with value=%s", rootId)
@@ -1569,12 +1571,11 @@ func (s *SqlPostStore) HasAutoResponsePostByUserSince(options model.GetPostsSinc
 }
 
 func (s *SqlPostStore) GetPostsSinceForSync(options model.GetPostsSinceForSyncOptions, cursor model.GetPostsSinceForSyncCursor, limit int) ([]*model.Post, model.GetPostsSinceForSyncCursor, error) {
-	query := s.postsQuery.
-		OrderBy("Posts.UpdateAt", "Id").
-		Limit(uint64(limit))
+	query := s.postsQuery
 
 	if options.SinceCreateAt {
-		query = query.Where(sq.Or{
+		// The redundant lower bound lets the CreateAt index range start at the cursor.
+		query = query.Where(sq.GtOrEq{"Posts.CreateAt": cursor.LastPostCreateAt}).Where(sq.Or{
 			sq.Gt{"Posts.CreateAt": cursor.LastPostCreateAt},
 			sq.And{
 				sq.Eq{"Posts.CreateAt": cursor.LastPostCreateAt},
@@ -1582,7 +1583,7 @@ func (s *SqlPostStore) GetPostsSinceForSync(options model.GetPostsSinceForSyncOp
 			},
 		})
 	} else {
-		query = query.Where(sq.Or{
+		query = query.Where(sq.GtOrEq{"Posts.UpdateAt": cursor.LastPostUpdateAt}).Where(sq.Or{
 			sq.Gt{"Posts.UpdateAt": cursor.LastPostUpdateAt},
 			sq.And{sq.Eq{"Posts.UpdateAt": cursor.LastPostUpdateAt}, sq.Gt{"Posts.Id": cursor.LastPostUpdateID}},
 		})
@@ -1613,7 +1614,16 @@ func (s *SqlPostStore) GetPostsSinceForSync(options model.GetPostsSinceForSyncOp
 	}
 
 	posts := []*model.Post{}
-	if err := s.GetReplica().SelectBuilder(&posts, query); err != nil {
+	var err error
+	switch {
+	case options.SinceCreateAt && options.IncludeDeleted:
+		posts, err = s.getPostsSinceCreateForSyncIncludingDeleted(query, limit)
+	case options.SinceCreateAt:
+		err = s.GetReplica().SelectBuilder(&posts, query.OrderBy("Posts.CreateAt", "Posts.Id").Limit(uint64(limit)))
+	default:
+		err = s.GetReplica().SelectBuilder(&posts, query.OrderBy("Posts.UpdateAt", "Id").Limit(uint64(limit)))
+	}
+	if err != nil {
 		return nil, cursor, errors.Wrapf(err, "error getting Posts with channelId=%s", options.ChannelId)
 	}
 
@@ -1627,6 +1637,48 @@ func (s *SqlPostStore) GetPostsSinceForSync(options model.GetPostsSinceForSyncOp
 		}
 	}
 	return posts, cursor, nil
+}
+
+// getPostsSinceCreateForSyncIncludingDeleted pages live and deleted posts with separate queries, since no
+// index orders a channel's posts by CreateAt across all DeleteAt values, and merges them by (CreateAt, Id).
+// Both queries must share one snapshot on one replica, or a deleted post could be missed for good or
+// returned by both.
+func (s *SqlPostStore) getPostsSinceCreateForSyncIncludingDeleted(query sq.SelectBuilder, limit int) (_ []*model.Post, err error) {
+	tx, err := s.GetReplica().BeginWithIsolation(&sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return nil, errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	live := []*model.Post{}
+	liveQuery := query.Where(sq.Eq{"Posts.DeleteAt": 0}).OrderBy("Posts.CreateAt", "Posts.Id").Limit(uint64(limit))
+	if err = tx.SelectBuilder(&live, liveQuery); err != nil {
+		return nil, errors.Wrap(err, "failed to get live posts")
+	}
+
+	deletedQuery := query.Where(sq.Gt{"Posts.DeleteAt": 0})
+	if len(live) == limit {
+		deletedQuery = deletedQuery.Where(sq.LtOrEq{"Posts.CreateAt": live[limit-1].CreateAt})
+	}
+	// "+ 0" keeps the planner from walking the server-wide CreateAt index hoping LIMIT stops it early.
+	deletedQuery = deletedQuery.OrderBy("Posts.CreateAt + 0", "Posts.Id").Limit(uint64(limit))
+	deleted := []*model.Post{}
+	if err = tx.SelectBuilder(&deleted, deletedQuery); err != nil {
+		return nil, errors.Wrap(err, "failed to get deleted posts")
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "commit_transaction")
+	}
+
+	posts := append(live, deleted...)
+	slices.SortFunc(posts, func(a, b *model.Post) int {
+		return cmp.Or(cmp.Compare(a.CreateAt, b.CreateAt), strings.Compare(a.Id, b.Id))
+	})
+	if len(posts) > limit {
+		posts = posts[:limit]
+	}
+	return posts, nil
 }
 
 func (s *SqlPostStore) GetPostsBefore(rctx request.CTX, options model.GetPostsOptions, sanitizeOptions map[string]bool) (*model.PostList, error) {
@@ -2151,8 +2203,8 @@ func (s *SqlPostStore) buildSearchTeamFilterClause(teamId string, builder sq.Sel
 	}
 
 	return builder.Where(sq.Or{
-		sq.Eq{"TeamId": teamId},
-		sq.Eq{"TeamId": ""},
+		sq.Eq{"Channels.TeamId": teamId},
+		sq.Eq{"Channels.TeamId": ""},
 	})
 }
 
@@ -2163,15 +2215,15 @@ func (s *SqlPostStore) buildSearchChannelFilterClause(channels []string, exclusi
 
 	if byName {
 		if exclusion {
-			return builder.Where(sq.NotEq{"Name": channels})
+			return builder.Where(sq.NotEq{"Channels.Name": channels})
 		}
-		return builder.Where(sq.Eq{"Name": channels})
+		return builder.Where(sq.Eq{"Channels.Name": channels})
 	}
 
 	if exclusion {
-		return builder.Where(sq.NotEq{"Id": channels})
+		return builder.Where(sq.NotEq{"Channels.Id": channels})
 	}
-	return builder.Where(sq.Eq{"Id": channels})
+	return builder.Where(sq.Eq{"Channels.Id": channels})
 }
 
 func (s *SqlPostStore) buildSearchUserFilterClause(users []string, exclusion bool, byUsername bool, builder sq.SelectBuilder) sq.SelectBuilder {
@@ -2307,8 +2359,6 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 	).From("Posts q2").
 		Where("q2.DeleteAt = 0").
 		Where(fmt.Sprintf("q2.Type NOT LIKE '%s%%'", model.PostSystemMessagePrefix)).
-		// FIXME(IntegratedBoardMVP): Temporarily excluded
-		Where(sq.NotEq{"q2.Type": model.PostTypeCard}).
 		OrderByClause("q2.CreateAt DESC").
 		Limit(100)
 
@@ -2399,28 +2449,45 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		baseQuery = baseQuery.Where(searchClause, tsQueryClause)
 	}
 
-	inQuery := s.getSubQueryBuilder().Select("Id").
-		From("Channels, ChannelMembers").
-		Where("Id = ChannelId")
+	if params.ScopedChannels != nil {
+		if !sessionScopeHasResources(params.ScopedChannels) {
+			list.MakeNonNil()
+			return list, nil
+		}
+		inQuery := sessionScopeChannelInQuery(s.getSubQueryBuilder(), teamId, params.ScopedChannels)
+		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
 
-	if !params.IncludeDeletedChannels {
-		inQuery = inQuery.Where("Channels.DeleteAt = 0")
+		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
+		if err != nil {
+			return nil, err
+		}
+
+		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
+	} else {
+		inQuery := s.getSubQueryBuilder().Select("Id").
+			From("Channels, ChannelMembers").
+			Where("Id = ChannelId")
+
+		if !params.IncludeDeletedChannels {
+			inQuery = inQuery.Where("Channels.DeleteAt = 0")
+		}
+
+		if !params.SearchWithoutUserId {
+			inQuery = inQuery.Where("ChannelMembers.UserId = ?", userId)
+		}
+
+		inQuery = s.buildSearchTeamFilterClause(teamId, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
+
+		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
+		if err != nil {
+			return nil, err
+		}
+
+		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 	}
-
-	if !params.SearchWithoutUserId {
-		inQuery = inQuery.Where("ChannelMembers.UserId = ?", userId)
-	}
-
-	inQuery = s.buildSearchTeamFilterClause(teamId, inQuery)
-	inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
-	inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
-
-	inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
-	if err != nil {
-		return nil, err
-	}
-
-	baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 
 	var posts []*model.Post
 
@@ -2637,6 +2704,92 @@ func (s *SqlPostStore) AnalyticsPostCount(options *model.PostCountOptions) (int6
 	}
 
 	return v, nil
+}
+
+// postsTableStatsQuery reads the planner statistics for Posts from the catalog, never the table
+// itself. It must run against the primary: pg_stat_user_tables change counters are not maintained
+// on standbys.
+const postsTableStatsQuery = `
+SELECT
+    c.reltuples,
+    c.relpages,
+    pg_relation_size(c.oid) / current_setting('block_size')::bigint AS pages,
+    COALESCE(s.n_mod_since_analyze, 0) AS n_mod_since_analyze
+FROM pg_class AS c
+LEFT JOIN pg_stat_user_tables AS s ON s.relid = c.oid
+WHERE c.oid = to_regclass('posts')`
+
+// maxPostsChangedSinceAnalyze and maxPostsChangedSinceAnalyzeBase bound the number of Posts rows
+// that may have changed since the last ANALYZE before the statistics count as out of date.
+// Autovacuum analyzes Posts after 50 rows plus 5% have changed, so allowing twice that only trips
+// when an ANALYZE is held up, typically by a long autovacuum after a bulk delete.
+const (
+	maxPostsChangedSinceAnalyze     = 0.1
+	maxPostsChangedSinceAnalyzeBase = 100
+)
+
+type postsTableStats struct {
+	RelTuples        float64 `db:"reltuples"`
+	RelPages         int64   `db:"relpages"`
+	Pages            int64   `db:"pages"`
+	ModsSinceAnalyze int64   `db:"n_mod_since_analyze"`
+}
+
+// estimate scales the row density of the last VACUUM or ANALYZE by the table's current size,
+// as the planner does.
+func (st postsTableStats) estimate() (int64, bool) {
+	switch {
+	case st.RelTuples < 0:
+		// Never vacuumed or analyzed.
+		return 0, false
+	case st.RelTuples == 0 || st.RelPages == 0:
+		// Analyzed while empty, as migrations do on a fresh install, or after every post was deleted.
+		return 0, st.Pages == 0
+	case float64(st.ModsSinceAnalyze) > maxPostsChangedSinceAnalyzeBase+maxPostsChangedSinceAnalyze*st.RelTuples:
+		return 0, false
+	}
+
+	return int64(math.Round(st.RelTuples / float64(st.RelPages) * float64(st.Pages))), true
+}
+
+// postCountFallbackMaxPages is the largest Posts table, in pages, that AnalyticsPostCountEstimate
+// counts exactly when the statistics give no estimate: 10 MB with the default 8 kB pages.
+const postCountFallbackMaxPages = 1280
+
+func (s *SqlPostStore) AnalyticsPostCountEstimate() (int64, bool, error) {
+	var stats postsTableStats
+	if err := s.GetMaster().Get(&stats, postsTableStatsQuery); err != nil {
+		return 0, false, fmt.Errorf("failed to read Posts table statistics: %w", err)
+	}
+
+	if count, known := stats.estimate(); known {
+		return count, true, nil
+	}
+
+	// A physically small table is cheap to count exactly, however many dead rows it holds. A row
+	// limit would not bound the work: after a purge, the scan reads past every dead row first.
+	// This covers a new install, whose Posts table was analyzed while empty and won't be analyzed
+	// again until enough posts have changed.
+	if stats.Pages > postCountFallbackMaxPages {
+		return 0, false, nil
+	}
+
+	// Count on the primary, like the statistics: a lagging replica could report a large table as small.
+	var count int64
+	if err := s.GetMaster().Get(&count, "SELECT COUNT(*) FROM Posts"); err != nil {
+		return 0, false, fmt.Errorf("failed to count Posts: %w", err)
+	}
+	return count, true, nil
+}
+
+func (s *SqlPostStore) AnalyticsPostCountUpTo(limit int) (int64, error) {
+	var count int64
+	// Postgres before 16 requires the subquery alias.
+	if err := s.GetReplica().Get(&count, "SELECT COUNT(*) FROM (SELECT 1 FROM Posts LIMIT ?) AS p", limit); err != nil {
+		return 0, fmt.Errorf("failed to count Posts: %w", err)
+	}
+
+	return count, nil
 }
 
 func (s *SqlPostStore) GetPostsCreatedAt(channelId string, time int64) ([]*model.Post, error) {
@@ -3501,14 +3654,14 @@ func (s *SqlPostStore) RefreshPostStats() error {
 	// is not a very frequent activity, we accept the tradeoff to let the
 	// refresh happen as fast as possible.
 
-	postsCtx, postsCancel := s.analyticsContext()
+	postsCtx, postsCancel := s.analyticsContext(context.Background())
 	defer postsCancel()
 
 	if _, err := s.GetMaster().ExecContext(postsCtx, "REFRESH MATERIALIZED VIEW posts_by_team_day"); err != nil {
 		return errors.Wrap(err, "error refreshing materialized view posts_by_team_day")
 	}
 
-	botPostsCtx, botPostsCancel := s.analyticsContext()
+	botPostsCtx, botPostsCancel := s.analyticsContext(context.Background())
 	defer botPostsCancel()
 
 	if _, err := s.GetMaster().ExecContext(botPostsCtx, "REFRESH MATERIALIZED VIEW bot_posts_by_team_day"); err != nil {

@@ -61,6 +61,37 @@ func TestHasAnalysisPlugin(t *testing.T) {
 	}
 }
 
+func TestCJKFieldVariants(t *testing.T) {
+	allPlugins := []string{"analysis-icu", "opensearch-analysis-nori", "analysis-kuromoji", "analysis-smartcn"}
+
+	testCases := []struct {
+		Name     string
+		Query    string
+		Plugins  []string
+		Expected []string
+	}{
+		{"Hangul only searches nori", "버거", allPlugins, []string{"message.nori"}},
+		{"Hangul compatibility jamo searches nori", "ㅋㅋ", allPlugins, []string{"message.nori"}},
+		{"Hangul with Hanja searches nori", "韓國 한국", allPlugins, []string{"message.nori"}},
+		{"Hiragana searches kuromoji", "すし", allPlugins, []string{"message.kuromoji"}},
+		{"Katakana searches kuromoji", "ラーメン", allPlugins, []string{"message.kuromoji"}},
+		{"Han with kana searches kuromoji", "食べる", allPlugins, []string{"message.kuromoji"}},
+		{"Han only searches kuromoji and smartcn", "电脑", allPlugins, []string{"message.kuromoji", "message.smartcn"}},
+		{"Han with Latin searches kuromoji and smartcn", "API接口", allPlugins, []string{"message.kuromoji", "message.smartcn"}},
+		{"Hangul with kana searches nori and kuromoji", "버거 すし", allPlugins, []string{"message.nori", "message.kuromoji"}},
+		{"non-CJK searches no sub-field", "search", allPlugins, nil},
+		{"Hangul without nori searches no sub-field", "버거", []string{"analysis-kuromoji", "analysis-smartcn"}, nil},
+		{"Han only without smartcn searches kuromoji", "电脑", []string{"analysis-nori", "analysis-kuromoji"}, []string{"message.kuromoji"}},
+		{"no plugins reported", "电脑", nil, nil},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			assert.Equal(t, tc.Expected, CJKFieldVariants("message", tc.Query, tc.Plugins))
+		})
+	}
+}
+
 func TestESPostFromPostForIndexing(t *testing.T) {
 	t.Run("any form with text only", func(t *testing.T) {
 		post := model.PostForIndexing{
@@ -673,4 +704,21 @@ func TestGetMatchesForHit(t *testing.T) {
 		require.NoError(t, err)
 		require.ElementsMatch(t, []string{"deployment", "deploy", "release", "rollback", "café", "日本語", "🚀"}, actual)
 	})
+}
+
+func TestBulkRequestTimeout(t *testing.T) {
+	tests := []struct {
+		name    string
+		seconds int
+		want    time.Duration
+	}{
+		{"below floor is raised", 30, 120 * time.Second},
+		{"at floor is kept", 120, 120 * time.Second},
+		{"above floor is kept", 300, 300 * time.Second},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, BulkRequestTimeout(tc.seconds))
+		})
+	}
 }

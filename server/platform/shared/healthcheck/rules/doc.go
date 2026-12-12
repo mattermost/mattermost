@@ -26,12 +26,17 @@
 // older packet that does not record a section's status still carries its data, and rules
 // already treat missing fields as unknown.
 //
+// When a rule cannot use a node section that records collection errors, return
+// NodeSnapshot.Unavailable, or Snapshot.LeaderUnavailable for the leader's section, so the
+// finding shows the section's error.
+//
 // Measure ages from Snapshot.CollectedAt, not the current time, so a packet read later reports
 // what was true when it was collected.
 //
 // Reuse the shared helpers instead of local copies: healthcheck.Single, Gate and Licensed (and
 // their Node variants) to wire Eval, the healthcheck.Feature getters, internal/hosts.IsLocal
-// for loopback checks, and internal/versions.Major for version strings.
+// for loopback checks, internal/versions.Major for version strings, and internal/probes.Eval
+// for probes of external services, which every node runs.
 //
 // Every new code goes in its package's block in TestBuiltinRegistry.
 package rules

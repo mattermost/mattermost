@@ -531,10 +531,6 @@ The following tables list the comprehensive audit event types (`event_name` valu
 <td>Deleting scheduled posts</td>
 </tr>
 <tr>
-<td><code>moveThread</code></td>
-<td>Moving message threads</td>
-</tr>
-<tr>
 <td><code>patchPost</code></td>
 <td>Updating post properties</td>
 </tr>
@@ -724,6 +720,10 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 <td>Downloading system logs</td>
 </tr>
 <tr>
+<td><code>exportHealthFindings</code></td>
+<td>Exporting Health Dashboard findings as a report</td>
+</tr>
+<tr>
 <td><code>getAppliedSchemaMigrations</code></td>
 <td>Getting applied schema migrations</td>
 </tr>
@@ -764,10 +764,6 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 <td>Querying system logs</td>
 </tr>
 <tr>
-<td><code>restartServer</code></td>
-<td>Restarting server</td>
-</tr>
-<tr>
 <td><code>setServerBusy</code></td>
 <td>Setting server busy status</td>
 </tr>
@@ -782,10 +778,6 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 <tr>
 <td><code>updateViewedProductNotices</code></td>
 <td>Updating viewed product notices</td>
-</tr>
-<tr>
-<td><code>upgradeToEnterprise</code></td>
-<td>Upgrading to Enterprise edition</td>
 </tr>
 </tbody>
 </table>
@@ -1543,23 +1535,139 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 </tr>
 <tr>
 <td><code>assignAccessPolicy</code></td>
-<td>Assigning access policies to users/teams</td>
+<td>Assigning a system-wide access policy to channels or teams</td>
 </tr>
 <tr>
 <td><code>createAccessControlPolicy</code></td>
-<td>Creating new access control policies</td>
+<td>Creating or updating an access control policy</td>
 </tr>
 <tr>
 <td><code>deleteAccessControlPolicy</code></td>
-<td>Deleting access control policies</td>
+<td>Deleting an access control policy</td>
+</tr>
+<tr>
+<td><code>deletePluginAccessControlPolicy</code></td>
+<td>A plugin deleting an access control policy it owns</td>
+</tr>
+<tr>
+<td><code>deleteTeamAccessPolicy</code></td>
+<td>Removing a team's membership policy because the team was deleted or archived</td>
+</tr>
+<tr>
+<td><code>savePluginAccessControlPolicy</code></td>
+<td>A plugin creating or updating an access control policy it owns</td>
+</tr>
+<tr>
+<td><code>setActiveStatus</code></td>
+<td>Turning auto-add on or off for one or more policies. The event name dates from when policies had an active state.</td>
 </tr>
 <tr>
 <td><code>unassignAccessPolicy</code></td>
-<td>Unassigning access policies from users/teams</td>
+<td>Removing a system-wide access policy from channels or teams</td>
 </tr>
 <tr>
 <td><code>updateActiveStatus</code></td>
-<td>Updating active status of access control policies</td>
+<td>Turning auto-add on or off for a single policy. The event name dates from when policies had an active state.</td>
+</tr>
+</tbody>
+</table>
+
+### Access Control Membership Events
+
+<PlanAvailability slug="entry-adv" />
+
+When [Enable audit logging for membership policy decisions](/administration-guide/configure/system-attributes#enable-access-control-audit-logging) is enabled, Mattermost writes one record each time a membership sync job adds a user to a channel or team, or removes one, because of a membership policy. Individual permission decisions, such as whether a user may upload or download a file, aren't recorded.
+
+These records are written at the `audit-cli` level. If you use an advanced audit logging target, include that level in the target.
+
+<table style={{width: '83%'}}>
+<colgroup>
+<col style={{width: '26%'}} />
+<col style={{width: '56%'}} />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Event Name</strong></th>
+<th><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channelMembershipAdded</code></td>
+<td>A sync job added a user to a channel because they match its policy</td>
+</tr>
+<tr>
+<td><code>channelMembershipRemoved</code></td>
+<td>A sync job removed a user from a channel because they no longer match its policy</td>
+</tr>
+<tr>
+<td><code>teamMembershipAdded</code></td>
+<td>A sync job added a user to a team because they match its policy</td>
+</tr>
+<tr>
+<td><code>teamMembershipRemoved</code></td>
+<td>A sync job removed a user from a team because they no longer match its policy</td>
+</tr>
+<tr>
+<td><code>teamCascadedChannelRemoval</code></td>
+<td>A user removed from a team by its policy was also removed from one of the team's channels. One record is written for each channel.</td>
+</tr>
+</tbody>
+</table>
+
+Each record carries these values in `event.parameters`:
+
+<table style={{width: '83%'}}>
+<colgroup>
+<col style={{width: '26%'}} />
+<col style={{width: '56%'}} />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Parameter</strong></th>
+<th><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job_id</code></td>
+<td>ID of the sync job that made the change</td>
+</tr>
+<tr>
+<td><code>policy_id</code></td>
+<td>ID of the policy that caused the change. A channel's or team's own policy has the same ID as the channel or team. For a <code>teamCascadedChannelRemoval</code> record, this is the team's policy.</td>
+</tr>
+<tr>
+<td><code>policy_revision</code></td>
+<td>Revision of the policy when the change was made</td>
+</tr>
+<tr>
+<td><code>resource_type</code></td>
+<td><code>channel</code> or <code>team</code></td>
+</tr>
+<tr>
+<td><code>resource_id</code></td>
+<td>ID of the channel or team the user was added to or removed from</td>
+</tr>
+<tr>
+<td><code>user_id</code></td>
+<td>ID of the user who was added or removed</td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td><code>add</code> or <code>remove</code></td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>Why the change was made: <code>matches-policy</code> (the user was added because they match the policy), <code>no-longer-matches</code> (the user was removed because they no longer match), or <code>team-removal-cascade</code> (the user was removed from a channel because they were removed from its team)</td>
+</tr>
+<tr>
+<td><code>event_id</code></td>
+<td>Present on <code>teamMembershipRemoved</code> records. Identifies the team removal.</td>
+</tr>
+<tr>
+<td><code>parent_event_id</code></td>
+<td>Present on <code>teamCascadedChannelRemoval</code> records. Matches the <code>event_id</code> of the team removal that caused the channel removal.</td>
 </tr>
 </tbody>
 </table>
@@ -1579,6 +1687,10 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 </thead>
 <tbody>
 <tr>
+<td><code>cpaValueChange</code></td>
+<td>Creating, changing, or deleting an attribute value, such as a user's or a channel's. Recorded for every change, however it was made, including changes from AD/LDAP or SAML sync. The details are in the record's <code>meta</code> field.</td>
+</tr>
+<tr>
 <td><code>createCPAField</code></td>
 <td>Creating custom profile attribute fields</td>
 </tr>
@@ -1593,6 +1705,66 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 <tr>
 <td><code>patchCPAValues</code></td>
 <td>Updating custom profile attribute values for a user or bot</td>
+</tr>
+</tbody>
+</table>
+
+### Session Attributes Events
+
+<PlanAvailability slug="entry-adv" />
+
+When audit logging is enabled, Mattermost writes one batched record per request on the originating node whenever cached session attributes (client-reported attributes and, when trusted, `tls_device_id`) are first observed for a session or a cached value changes. Repeated requests that only refresh TTLs aren't recorded. Request-scoped server-derived attributes (IP address and user agent) aren't cached and aren't logged by this event.
+
+These records are written at the `audit-content` level. If you use an advanced audit logging target, include that level in the target.
+
+<table style={{width: '83%'}}>
+<colgroup>
+<col style={{width: '26%'}} />
+<col style={{width: '56%'}} />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Event Name</strong></th>
+<th><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sessionAttributesChange</code></td>
+<td>One or more session attributes were first observed or changed during a session</td>
+</tr>
+</tbody>
+</table>
+
+Each record sets `event.object_type` to `session` and includes these fields:
+
+<table style={{width: '83%'}}>
+<colgroup>
+<col style={{width: '26%'}} />
+<col style={{width: '56%'}} />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Field</strong></th>
+<th><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>meta.group</code></td>
+<td>Always <code>session_attributes</code></td>
+</tr>
+<tr>
+<td><code>meta.action</code></td>
+<td><code>observed</code> when none of the attributes in the batch had a prior cached value (such as on initial capture, or after a server restart or cache eviction), or <code>changed</code> when one or more cached values mutated</td>
+</tr>
+<tr>
+<td><code>event.prior_state</code></td>
+<td>Previous cached values for the attributes that mutated in this request (empty on <code>observed</code> records)</td>
+</tr>
+<tr>
+<td><code>event.resulting_state</code></td>
+<td>New values for the attributes observed or changed in this request</td>
 </tr>
 </tbody>
 </table>

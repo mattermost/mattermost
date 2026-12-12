@@ -101,10 +101,10 @@ func (me SqlSessionStore) Get(rctx request.CTX, sessionIdOrToken string) (*model
 
 	err = me.DBXFromContext(rctx.Context()).Select(&sessions, sql, args...)
 	if err != nil {
-		return nil, errors.Wrapf(err, "failed to find Sessions with sessionIdOrToken=%s", sessionIdOrToken)
+		return nil, errors.Wrap(err, "failed to find Sessions by id or token")
 	}
 	if len(sessions) == 0 {
-		return nil, store.NewErrNotFound("Session", fmt.Sprintf("sessionIdOrToken=%s", sessionIdOrToken))
+		return nil, store.NewErrNotFound("Session", "sessionIdOrToken")
 	}
 	session := sessions[0]
 
@@ -172,6 +172,19 @@ func (me SqlSessionStore) GetLRUSessions(rctx request.CTX, userId string, limit 
 	var sessions []*model.Session
 	if err := me.GetReplica().Select(&sessions, query, args...); err != nil {
 		return nil, errors.Wrapf(err, "failed to find Sessions with userId=%s", userId)
+	}
+	return sessions, nil
+}
+
+func (me SqlSessionStore) GetScopedSessions(rctx request.CTX) ([]*model.Session, error) {
+	builder := me.sessionSelectQuery.
+		Where(sq.Expr("Props->>'" + model.SessionPropScope + "' IS NOT NULL")).
+		Where(sq.Gt{"ExpiresAt": model.GetMillis()}).
+		OrderBy("CreateAt")
+
+	sessions := []*model.Session{}
+	if err := me.GetMaster().SelectBuilder(&sessions, builder); err != nil {
+		return nil, errors.Wrap(err, "failed to find scoped Sessions")
 	}
 	return sessions, nil
 }
@@ -290,7 +303,7 @@ func (me SqlSessionStore) UpdateExpiredNotify(sessionId string, notified bool) e
 func (me SqlSessionStore) Remove(sessionIdOrToken string) error {
 	_, err := me.GetMaster().Exec("DELETE FROM Sessions WHERE Id = ? Or Token = ?", sessionIdOrToken, sessionIdOrToken)
 	if err != nil {
-		return errors.Wrapf(err, "failed to delete Session with sessionIdOrToken=%s", sessionIdOrToken)
+		return errors.Wrap(err, "failed to delete Session by id or token")
 	}
 	return nil
 }

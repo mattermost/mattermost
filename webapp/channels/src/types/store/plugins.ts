@@ -13,7 +13,7 @@ import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {FileInfo} from '@mattermost/types/files';
 import type {CommandArgs} from '@mattermost/types/integrations';
 import type {ClientPluginManifest, NewChannelFormResult, NewChannelFormState} from '@mattermost/types/plugins';
-import type {Post, PostEmbed} from '@mattermost/types/posts';
+import type {EntityCard, Post, PostEmbed} from '@mattermost/types/posts';
 import type {ProductScope} from '@mattermost/types/products';
 import type {UserProfile} from '@mattermost/types/users';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
@@ -40,6 +40,8 @@ export type PluginsState = {
         ChannelHeaderIcon: ChannelHeaderIconComponent[];
         ChannelHeaderButton: ChannelHeaderButtonAction[];
         MobileChannelHeaderButton: MobileChannelHeaderButtonAction[];
+        ChannelInfoMenu: ChannelInfoMenuAction[];
+        ChannelBookmarksMenu: ChannelBookmarksMenuAction[];
         AppBar: AppBarAction[];
         UserGuideDropdown: UserGuideDropdownAction[];
         FileUploadMethod: FileUploadMethodAction[];
@@ -76,8 +78,10 @@ export type PluginsState = {
         ChannelIconOverride: ChannelIconOverrideRegistration[];
         ChannelKind: ChannelKindRegistration[];
         ChannelComposerBanner: ChannelComposerBannerComponent[];
+        EntityCardPart: EntityCardPartComponent[];
         ChannelIntro: ChannelIntroRegistration[];
         ChannelView: ChannelViewRegistration[];
+        SidebarChannelChildren: SidebarChannelChildrenRegistration[];
         PostHeader: PostHeaderComponent[];
         ComposerPlaceholder: ComposerPlaceholderRegistration[];
         ProductSwitcherMenuItem: ProductSwitcherMenuItemRegistration[];
@@ -123,6 +127,12 @@ export type PluginsState = {
     };
 
     channelSettingsTabs: ChannelSettingsTabComponent[];
+
+    loadStatus: {
+        inFlight: number;
+        syncedUserId?: string;
+        syncFailed?: boolean;
+    };
 };
 
 export type Menu = {
@@ -182,6 +192,24 @@ export type ChannelHeaderAction = PluginComponent & {
     text: PluggableText;
     action: (channelId: string) => void;
     shouldRender: (state: GlobalState) => boolean;
+};
+
+export type ChannelInfoMenuAction = PluginComponent & {
+    icon: React.ReactNode;
+    text: PluggableText;
+    action: (channelId: string) => void;
+    shouldRender: (state: GlobalState, channel: Channel) => boolean;
+
+    // Optional trailing badge (e.g. item count), matching built-in Files / Members rows.
+    badge?: string | number | React.ReactNode;
+    opensSubpanel?: boolean;
+};
+
+export type ChannelBookmarksMenuAction = PluginComponent & {
+    icon: React.ReactNode;
+    text: PluggableText;
+    action: (channelId: string) => void;
+    shouldRender: (state: GlobalState, channelId: string) => boolean;
 };
 
 export type ChannelHeaderButtonAction = PluginComponent & {
@@ -412,6 +440,7 @@ export type SearchSuggestionsComponent = PluginComponent & {
 export type SearchButtonsComponent = PluginComponent & {
     component: React.ComponentType; // Review the props
     action: (terms: string) => void;
+    priority?: number;
 };
 
 export type PostActionComponent = PluginComponent & {
@@ -494,6 +523,11 @@ export type ChannelComposerBannerComponent = PluginComponent & {
     component: React.ComponentType<{channel: Channel}>;
 };
 
+export type EntityCardPartComponent = PluginComponent & {
+    part: string;
+    component: React.ComponentType<{card: EntityCard; reload?: () => void}>;
+};
+
 export type ChannelIntroRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     component: React.ComponentType<{channel: Channel}>;
@@ -511,11 +545,35 @@ export type ChannelViewPluginComponentProps = {
      * removed from the URL, until the user switches channels. The component shows that post.
      */
     focusedPostId?: string;
+
+    /**
+     * URL remainder after the channel, without a leading slash (e.g. `pages/abc123` for
+     * `/:team/channels/:channel/pages/abc123`), or `''` at the channel root. Always a string for
+     * registrations with `handlesSubpaths: true` and always undefined otherwise, so plugins can
+     * feature-detect sub-path support.
+     */
+    subpath?: string;
 };
 
 export type ChannelViewRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     component: React.ComponentType<ChannelViewPluginComponentProps>;
+
+    /** When true, channel URLs with a trailing sub-path render the component with `subpath`. */
+    handlesSubpaths?: boolean;
+};
+
+export type SidebarChannelChildrenComponentProps = {
+    channel: Channel;
+
+    /** The name of the current team, as used in the team's URL. */
+    currentTeamName: string;
+    isCurrentChannel: boolean;
+};
+
+export type SidebarChannelChildrenRegistration = PluginComponent & {
+    matcher: (state: GlobalState, channel: Channel) => boolean;
+    component: React.ComponentType<SidebarChannelChildrenComponentProps>;
 };
 
 export type PostHeaderComponent = PluginComponent & {

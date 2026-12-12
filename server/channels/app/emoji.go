@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"image/color/palette"
 	"image/draw"
 	"image/gif"
@@ -193,13 +194,10 @@ func (a *App) uploadEmojiImage(rctx request.CTX, id string, filename string, fil
 
 func (a *App) DeleteEmoji(rctx request.CTX, emoji *model.Emoji) *model.AppError {
 	if err := a.Srv().Store().Emoji().Delete(emoji, model.GetMillis()); err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return model.NewAppError("DeleteEmoji", "app.emoji.delete.no_results", nil, "id="+emoji.Id, http.StatusNotFound).Wrap(err)
-		default:
-			return model.NewAppError("DeleteEmoji", "app.emoji.delete.app_error", nil, "id="+emoji.Id, http.StatusInternalServerError).Wrap(err)
 		}
+		return model.NewAppError("DeleteEmoji", "app.emoji.delete.app_error", nil, "id="+emoji.Id, http.StatusInternalServerError).Wrap(err)
 	}
 
 	a.deleteEmojiImage(rctx, emoji.Id)
@@ -218,13 +216,10 @@ func (a *App) GetEmoji(rctx request.CTX, emojiId string) (*model.Emoji, *model.A
 
 	emoji, err := a.Srv().Store().Emoji().Get(rctx, emojiId, true)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return emoji, model.NewAppError("GetEmoji", "app.emoji.get.no_result", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return emoji, model.NewAppError("GetEmoji", "app.emoji.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return emoji, model.NewAppError("GetEmoji", "app.emoji.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return emoji, nil
@@ -241,13 +236,10 @@ func (a *App) GetEmojiByName(rctx request.CTX, emojiName string) (*model.Emoji, 
 
 	emoji, err := a.Srv().Store().Emoji().GetByName(rctx, emojiName, true)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return emoji, model.NewAppError("GetEmojiByName", "app.emoji.get_by_name.no_result", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return emoji, model.NewAppError("GetEmojiByName", "app.emoji.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return emoji, model.NewAppError("GetEmojiByName", "app.emoji.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return emoji, nil
@@ -283,13 +275,10 @@ func (a *App) GetMultipleEmojiByName(rctx request.CTX, names []string) ([]*model
 func (a *App) GetEmojiImage(rctx request.CTX, emojiId string) ([]byte, string, *model.AppError) {
 	_, storeErr := a.Srv().Store().Emoji().Get(rctx, emojiId, true)
 	if storeErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(storeErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](storeErr); ok {
 			return nil, "", model.NewAppError("GetEmojiImage", "app.emoji.get.no_result", nil, "", http.StatusNotFound).Wrap(storeErr)
-		default:
-			return nil, "", model.NewAppError("GetEmojiImage", "app.emoji.get.app_error", nil, "", http.StatusInternalServerError).Wrap(storeErr)
 		}
+		return nil, "", model.NewAppError("GetEmojiImage", "app.emoji.get.app_error", nil, "", http.StatusInternalServerError).Wrap(storeErr)
 	}
 
 	img, appErr := a.ReadFile(getEmojiImagePath(emojiId))
@@ -331,13 +320,10 @@ func (a *App) GetEmojiStaticURL(rctx request.CTX, emojiName string) (string, *mo
 	if err == nil {
 		return path.Join(subPath, "/api/v4/emoji", emoji.Id, "image"), nil
 	}
-	var nfErr *store.ErrNotFound
-	switch {
-	case errors.As(err, &nfErr):
+	if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 		return "", model.NewAppError("GetEmojiStaticURL", "app.emoji.get_by_name.no_result", nil, "", http.StatusNotFound).Wrap(err)
-	default:
-		return "", model.NewAppError("GetEmojiStaticURL", "app.emoji.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+	return "", model.NewAppError("GetEmojiStaticURL", "app.emoji.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 }
 
 func resizeEmojiGif(gifImg *gif.GIF) {
@@ -346,13 +332,37 @@ func resizeEmojiGif(gifImg *gif.GIF) {
 	b := image.Rect(0, 0, firstFrame.Dx(), firstFrame.Dy())
 	img := image.NewRGBA(b)
 
+	if len(gifImg.Disposal) != len(gifImg.Image) {
+		gifImg.Disposal = make([]byte, len(gifImg.Image))
+	}
+
 	resizedImage := image.Image(nil)
 	// Resize each frame.
 	for index, frame := range gifImg.Image {
 		bounds := frame.Bounds()
+		disposal := gifImg.Disposal[index]
+
+		var previous *image.RGBA
+		if disposal == gif.DisposalPrevious {
+			previous = image.NewRGBA(b)
+			copy(previous.Pix, img.Pix)
+		}
+
 		draw.Draw(img, bounds, frame, bounds.Min, draw.Over)
 		resizedImage = resizeEmoji(img, firstFrame.Dx(), firstFrame.Dy())
 		gifImg.Image[index] = imageToPaletted(resizedImage)
+
+		// Apply the frame's disposal method, so the next frame is drawn on the
+		// right background instead of on top of every previous frame.
+		switch disposal {
+		case gif.DisposalBackground:
+			draw.Draw(img, bounds, image.Transparent, image.Point{}, draw.Src)
+		case gif.DisposalPrevious:
+			img = previous
+		}
+		// Each output frame is a full composite: clear it before the next one
+		// so its transparent pixels do not show the previous frame.
+		gifImg.Disposal[index] = gif.DisposalBackground
 	}
 	// Set new gif width and height
 	gifImg.Config.Width = resizedImage.Bounds().Dx()
@@ -373,9 +383,16 @@ func resizeEmoji(img image.Image, width int, height int) image.Image {
 	return imaging.Fit(img, MaxEmojiWidth, MaxEmojiHeight)
 }
 
+var emojiGIFPalette = func() color.Palette {
+	p := make(color.Palette, len(palette.Plan9))
+	copy(p, palette.Plan9)
+	p[0] = color.Transparent
+	return p
+}()
+
 func imageToPaletted(img image.Image) *image.Paletted {
 	b := img.Bounds()
-	pm := image.NewPaletted(b, palette.Plan9)
+	pm := image.NewPaletted(b, emojiGIFPalette)
 	draw.FloydSteinberg.Draw(pm, b, img, image.Point{})
 	return pm
 }

@@ -5,26 +5,32 @@ package app
 
 import (
 	"bufio"
+	"cmp"
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/getsentry/sentry-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/acme"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
@@ -89,15 +95,9 @@ func TestStartServerPortUnavailable(t *testing.T) {
 
 func TestStartServerNoS3Bucket(t *testing.T) {
 	mainHelper.Parallel(t)
-	s3Host := os.Getenv("CI_MINIO_HOST")
-	if s3Host == "" {
-		s3Host = "localhost"
-	}
+	s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
 
-	s3Port := os.Getenv("CI_MINIO_PORT")
-	if s3Port == "" {
-		s3Port = "9000"
-	}
+	s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 
 	s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
 	configStore, _ := config.NewFileStore("config.json", true)
@@ -161,6 +161,14 @@ func TestStartServerTLSSuccess(t *testing.T) {
 	client := &http.Client{Transport: tr}
 	err = checkEndpoint(t, client, "https://localhost:"+strconv.Itoa(s.ListenAddr.Port)+"/")
 	require.NoError(t, err)
+
+	nodeDiagnostics, _ := s.platform.GetSupportPacketDiagnostics(request.TestContext(t))
+	require.NotNil(t, nodeDiagnostics)
+	assert.Equal(t, &model.SupportPacketCertificate{
+		CommonName: "O=Default Company Ltd,L=Default City,C=XX",
+		Issuer:     "O=Default Company Ltd,L=Default City,C=XX",
+		NotAfter:   time.Date(2019, time.October, 6, 20, 3, 45, 0, time.UTC),
+	}, nodeDiagnostics.Diagnostics.TLS.Certificate)
 
 	s.Shutdown()
 	require.NoError(t, serverErr)
@@ -556,6 +564,106 @@ func TestOriginChecker(t *testing.T) {
 	}
 }
 
+func TestLetsEncryptManagerHostPolicy(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	var acmeRequests atomic.Int32
+	fakeCA := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		acmeRequests.Add(1)
+		http.Error(w, "fake CA", http.StatusBadRequest)
+	}))
+	t.Cleanup(fakeCA.Close)
+
+	const previousHost = "previous.example.com"
+
+	tcs := []struct {
+		name         string
+		siteURL      string
+		allowedHosts []string
+		deniedHosts  []string
+	}{
+		{
+			name:         "only the Site URL hostname is allowed",
+			siteURL:      "https://chat.example.com",
+			allowedHosts: []string{"chat.example.com"},
+			deniedHosts:  []string{"scanner.example.net", "www.chat.example.com", "example.com", "127.0.0.1"},
+		},
+		{
+			name:         "Site URL port and path are ignored",
+			siteURL:      "https://chat.example.com:8443/mattermost",
+			allowedHosts: []string{"chat.example.com"},
+			deniedHosts:  []string{"scanner.example.net"},
+		},
+		{
+			name:         "Site URL hostname is matched case-insensitively",
+			siteURL:      "https://Chat.Example.COM",
+			allowedHosts: []string{"chat.example.com"},
+			deniedHosts:  []string{"scanner.example.net"},
+		},
+		{
+			name:        "every hostname is denied without a Site URL",
+			siteURL:     "",
+			deniedHosts: []string{"chat.example.com", "mm.internal.example"},
+		},
+		{
+			name:        "every hostname is denied when the Site URL has no host",
+			siteURL:     "/mattermost",
+			deniedHosts: []string{"chat.example.com"},
+		},
+	}
+
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.ServiceSettings.SiteURL = "https://" + previousHost
+				*cfg.ServiceSettings.LetsEncryptCertificateCacheFile = t.TempDir()
+			})
+			// autocert remembers failed issuance per host, so each case needs its own manager.
+			m := th.Server.newLetsEncryptManager()
+			m.Client = &acme.Client{DirectoryURL: fakeCA.URL}
+			challengeHandler := m.HTTPHandler(nil)
+
+			// The Site URL changes after the manager is created, as it can at runtime.
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.ServiceSettings.SiteURL = tc.siteURL
+			})
+
+			issuanceAttempted := func(host string) bool {
+				before := acmeRequests.Load()
+				cert, err := m.GetCertificate(&tls.ClientHelloInfo{ServerName: host})
+				require.Error(t, err)
+				require.Nil(t, cert)
+				return acmeRequests.Load() > before
+			}
+
+			challengeStatus := func(host string) int {
+				req := httptest.NewRequest(http.MethodGet, "http://"+host+"/.well-known/acme-challenge/token", nil)
+				req.Host = host
+				rec := httptest.NewRecorder()
+				challengeHandler.ServeHTTP(rec, req)
+				return rec.Code
+			}
+
+			for _, host := range tc.allowedHosts {
+				assert.Truef(t, issuanceAttempted(host), "certificate for %q should be requested from the CA", host)
+				// A cache miss (404) means the request passed the host policy.
+				assert.Equalf(t, http.StatusNotFound, challengeStatus(host), "challenge for %q", host)
+				assert.Equalf(t, http.StatusNotFound, challengeStatus(strings.ToUpper(host)), "challenge for uppercase %q", host)
+			}
+
+			for _, host := range append(tc.deniedHosts, previousHost) {
+				assert.Falsef(t, issuanceAttempted(host), "certificate for %q should not be requested from the CA", host)
+				assert.Equalf(t, http.StatusForbidden, challengeStatus(host), "challenge for %q", host)
+			}
+
+			if len(tc.allowedHosts) == 0 {
+				assert.Equal(t, http.StatusForbidden, challengeStatus(""), "challenge without a Host header")
+			}
+		})
+	}
+}
+
 func TestBuiltinAccessControlPropertyGroupVersion(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -612,4 +720,168 @@ func TestEmailBatchingSettingChanged(t *testing.T) {
 			assert.Equal(t, tc.expected, emailBatchingSettingChanged(tc.oldCfg, tc.newCfg))
 		})
 	}
+}
+
+func TestHTTPRedirectURLLength(t *testing.T) {
+	longQuery := strings.Repeat("%3C", 1000)
+	longHost := strings.Repeat("a", 3000) + ".example.com"
+	handler := limitURLLength(func() int { return 2048 }, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect))
+
+	testCases := []struct {
+		name             string
+		target           string
+		host             string
+		expectedStatus   int
+		expectedLocation string
+	}{
+		{
+			name:             "normal length request redirects to https",
+			target:           "http://example.com/login?q=abc",
+			expectedStatus:   http.StatusFound,
+			expectedLocation: "https://example.com/login?q=abc",
+		},
+		{
+			name:           "over-length request returns 414",
+			target:         "http://example.com/login?q=" + longQuery,
+			expectedStatus: http.StatusRequestURITooLong,
+		},
+		{
+			name:           "over-length host returns 414",
+			target:         "/login",
+			host:           longHost,
+			expectedStatus: http.StatusRequestURITooLong,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.target, nil)
+			if tc.host != "" {
+				req.Host = tc.host
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expectedStatus, rec.Code)
+			assert.Equal(t, tc.expectedLocation, rec.Header().Get("Location"))
+			assert.NotContains(t, rec.Body.String(), longQuery)
+			assert.NotContains(t, rec.Body.String(), longHost)
+		})
+	}
+}
+
+func TestLimitContentTypeLength(t *testing.T) {
+	testCases := []struct {
+		name           string
+		disabled       bool
+		contentType    string
+		expectedStatus int
+		expectNext     bool
+	}{
+		{
+			name:           "no content type passes through",
+			contentType:    "",
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
+		{
+			name:           "normal content type passes through",
+			contentType:    "application/x-www-form-urlencoded",
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
+		{
+			name:           "content type at the limit passes through",
+			contentType:    "text/plain;x=" + strings.Repeat("a", maxContentTypeHeaderBytes-len("text/plain;x=")),
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
+		{
+			name:           "over-length content type is rejected before next runs",
+			contentType:    "application/x-www-form-urlencoded" + strings.Repeat(";a*=1", maxContentTypeHeaderBytes),
+			expectedStatus: http.StatusRequestHeaderFieldsTooLarge,
+			expectNext:     false,
+		},
+		{
+			name:           "over-length content type passes through when the feature flag is off",
+			disabled:       true,
+			contentType:    "application/x-www-form-urlencoded" + strings.Repeat(";a*=1", maxContentTypeHeaderBytes),
+			expectedStatus: http.StatusOK,
+			expectNext:     true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var nextCalled bool
+			enabled := func() bool { return !tc.disabled }
+			handler := limitContentTypeLength(enabled, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				nextCalled = true
+				w.WriteHeader(http.StatusOK)
+			}))
+
+			req := httptest.NewRequest(http.MethodPost, "/oauth/access_token", nil)
+			if tc.contentType != "" {
+				req.Header.Set("Content-Type", tc.contentType)
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expectedStatus, rec.Code)
+			assert.Equal(t, tc.expectNext, nextCalled)
+		})
+	}
+}
+
+func TestURLTooLongErrorPageDoesNotRedirectLoop(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.MaximumURLLength = 30
+	})
+	handler := limitURLLength(th.Server.maximumURLLength, th.Server.renderURLTooLong, http.NotFoundHandler())
+
+	// Follow the error page the way a browser would, until it settles on a page that no
+	// longer sends us anywhere else.
+	nextURL := "/thisurlismorethan30characterslong"
+	var visited []string
+	for range 5 {
+		visited = append(visited, nextURL)
+
+		req := httptest.NewRequest(http.MethodGet, nextURL, nil)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusRequestURITooLong, rec.Code)
+
+		nextURL = nextBrowserLocation(rec)
+		if nextURL == "" {
+			body := rec.Body.String()
+			assert.Contains(t, body, "<h2>Error</h2>")
+			assert.Contains(t, body, "URL is too long")
+			assert.NotContains(t, body, "/error?")
+			return
+		}
+	}
+
+	require.Fail(t, "the URL too long error page kept redirecting the browser", "visited: %v", visited)
+}
+
+// nextBrowserLocation returns the URL the response sends the browser to through any of the
+// mechanisms the error page uses, or an empty string if the browser stays on the page.
+func nextBrowserLocation(rec *httptest.ResponseRecorder) string {
+	if location := rec.Header().Get("Location"); location != "" {
+		return location
+	}
+
+	body := rec.Body.String()
+	for _, pattern := range []*regexp.Regexp{
+		regexp.MustCompile(`window\.location = '([^']+)'`),
+		regexp.MustCompile(`http-equiv="refresh" content="0; url=([^"]+)"`),
+		regexp.MustCompile(`href="([^"]+)"`),
+	} {
+		if matches := pattern.FindStringSubmatch(body); len(matches) == 2 {
+			return html.UnescapeString(strings.NewReplacer(`\u0026`, "&", `\u003D`, "=").Replace(matches[1]))
+		}
+	}
+
+	return ""
 }

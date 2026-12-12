@@ -380,7 +380,9 @@ function createOffTopicIntroMessage(
         />
     );
 
-    if (inviteUsers) {
+    if (totalUsers === undefined) {
+        actionButtons = null;
+    } else if (inviteUsers) {
         actionButtons = (
             <div className='channel-intro__actions'>
                 {actionButtons = channelInviteButton}
@@ -484,27 +486,34 @@ function createDefaultIntroMessage(
                         />
                     }
                     {teamIsGroupConstrained &&
-                    <ToggleModalButton
-                        className='intro-links color--link'
-                        modalId={ModalIdentifiers.ADD_GROUPS_TO_TEAM}
-                        dialogType={AddGroupsToTeamModal}
-                        dialogProps={{channel}}
+                    <TeamPermissionGate
+                        teamId={channel.team_id}
+                        permissions={[Permissions.MANAGE_TEAM]}
                     >
-                        <i
-                            className='fa fa-user-plus'
-                        />
-                        <FormattedMessage
-                            id='intro_messages.addGroupsToTeam'
-                            defaultMessage='Add other groups to this team'
-                        />
-                    </ToggleModalButton>
+                        <ToggleModalButton
+                            className='intro-links color--link'
+                            modalId={ModalIdentifiers.ADD_GROUPS_TO_TEAM}
+                            dialogType={AddGroupsToTeamModal}
+                            dialogProps={{channel}}
+                        >
+                            <i
+                                className='fa fa-user-plus'
+                            />
+                            <FormattedMessage
+                                id='intro_messages.addGroupsToTeam'
+                                defaultMessage='Add other groups to this team'
+                            />
+                        </ToggleModalButton>
+                    </TeamPermissionGate>
                     }
                 </TeamPermissionGate>
             </TeamPermissionGate>
         );
     }
 
-    if (inviteUsers) {
+    if (totalUsers === undefined) {
+        actionButtons = null;
+    } else if (inviteUsers) {
         actionButtons = (
             <div className='channel-intro__actions'>
                 {actionButtons = teamInviteLink}
@@ -785,7 +794,9 @@ function createStandardIntroMessage(
         />
     );
 
-    if (inviteUsers) {
+    if (totalUsers === undefined) {
+        actionButtons = null;
+    } else if (inviteUsers) {
         actionButtons = (
             <div className='channel-intro__actions'>
                 {actionButtons = teamInviteLink}

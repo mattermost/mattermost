@@ -1,0 +1,23 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+// A channel with many attributes scrolls the list, not the page; the search
+// box above it stays put.
+.PostAttributesFieldPicker__menu {
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.PostAttributesFieldPicker__search {
+    padding: var(--spacing-xs) var(--spacing-l) var(--spacing-xxs);
+}
+
+// The trigger of a picker that another control opens. It sits over the box of
+// whatever holds the picker, so the menu opens from there, and it is out of
+// the tab order, the accessibility tree and the pointer's way.
+.PostAttributesFieldPicker__trigger--hidden {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    visibility: hidden;
+}

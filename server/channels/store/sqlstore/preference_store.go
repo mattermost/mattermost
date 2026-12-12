@@ -8,7 +8,6 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -25,20 +24,6 @@ func newSqlPreferenceStore(sqlStore *SqlStore) store.PreferenceStore {
 		From("Preferences")
 
 	return s
-}
-
-func (s SqlPreferenceStore) deleteUnusedFeatures() {
-	sql, args, err := s.getQueryBuilder().
-		Delete("Preferences").
-		Where(sq.Eq{"Category": model.PreferenceCategoryAdvancedSettings}).
-		Where(sq.Eq{"Value": "false"}).
-		Where(sq.Like{"Name": store.FeatureTogglePrefix + "%"}).ToSql()
-	if err != nil {
-		mlog.Warn("Could not build sql query to delete unused features", mlog.Err(err))
-	}
-	if _, err = s.GetMaster().Exec(sql, args...); err != nil {
-		mlog.Warn("Failed to delete unused features", mlog.Err(err))
-	}
 }
 
 func (s SqlPreferenceStore) Save(preferences model.Preferences) (err error) {

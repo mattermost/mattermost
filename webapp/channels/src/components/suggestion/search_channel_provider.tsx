@@ -28,6 +28,9 @@ type SearchChannelAutocomplete = (term: string, teamId: string, success?: (chann
 export default class SearchChannelProvider extends Provider {
     autocompleteChannelsForSearch: SearchChannelAutocomplete;
 
+    // What the last server search found, shown while the next search waits
+    private lastResults?: {teamId: string; channels: Channel[]};
+
     constructor(channelSearchFunc: SearchChannelAutocomplete) {
         super();
         this.autocompleteChannelsForSearch = channelSearchFunc;
@@ -44,7 +47,15 @@ export default class SearchChannelProvider extends Provider {
 
         this.startNewRequest(prefix);
 
-        this.autocompleteChannelsForSearch(
+        // Until the new search returns, show the channels the last one found that still match the text
+        if (this.lastResults && this.lastResults.teamId === teamId) {
+            const stillMatching = this.lastResults.channels.filter((channel) => channelStartsWith(channel, prefix));
+            if (stillMatching.length > 0) {
+                showChannels(prefix, stillMatching, isAtSearch, resultsCallback);
+            }
+        }
+
+        this.debounceServerRequest(() => this.autocompleteChannelsForSearch(
             prefix,
             teamId,
             async (data: Channel[]) => {
@@ -52,37 +63,49 @@ export default class SearchChannelProvider extends Provider {
                     return;
                 }
 
-                let channels = data;
-                if (isAtSearch) {
-                    channels = data.filter((ch: Channel) =>
-                        isDirectChannel(ch) || isGroupChannel(ch),
-                    );
-                }
+                this.lastResults = {teamId, channels: data};
 
                 // Load profiles for group channels if needed
-                const groupChannels = channels.filter(isGroupChannel);
+                const groupChannels = data.filter(isGroupChannel);
                 if (groupChannels.length > 0) {
                     await dispatch(loadProfilesForGroupChannels(groupChannels));
                 }
 
-                // Sort channels
-                const locale = getCurrentLocale(getState());
-                channels.sort(sortChannelsByTypeListAndDisplayName.bind(null, locale, [
-                    Constants.OPEN_CHANNEL,
-                    Constants.PRIVATE_CHANNEL,
-                    Constants.DM_CHANNEL,
-                    Constants.GM_CHANNEL,
-                ]));
-
-                resultsCallback({
-                    matchedPretext: prefix,
-                    groups: groupChannelSuggestions(channels, isAtSearch),
-                });
+                showChannels(prefix, data, isAtSearch, resultsCallback);
             },
-        );
+        ));
 
         return true;
     }
+}
+
+function showChannels(prefix: string, data: Channel[], isAtSearch: boolean, resultsCallback: ResultsCallback<Channel>) {
+    let channels = data;
+    if (isAtSearch) {
+        channels = data.filter((ch: Channel) =>
+            isDirectChannel(ch) || isGroupChannel(ch),
+        );
+    }
+
+    // Sort channels
+    const locale = getCurrentLocale(getState());
+    channels = [...channels].sort(sortChannelsByTypeListAndDisplayName.bind(null, locale, [
+        Constants.OPEN_CHANNEL,
+        Constants.PRIVATE_CHANNEL,
+        Constants.DM_CHANNEL,
+        Constants.GM_CHANNEL,
+    ]));
+
+    resultsCallback({
+        matchedPretext: prefix,
+        groups: groupChannelSuggestions(channels, isAtSearch),
+    });
+}
+
+function channelStartsWith(channel: Channel, prefix: string) {
+    const names = [getChannelNameForSearchShortcut(getState(), channel.id) || channel.name, channel.display_name];
+
+    return names.some((name) => name?.toLowerCase().startsWith(prefix));
 }
 
 function groupChannelSuggestions(channels: Channel[], isAtSearch: boolean) {

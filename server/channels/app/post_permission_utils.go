@@ -97,6 +97,10 @@ func postHardenedModeCheck(hardenedModeEnabled, isIntegration bool, props model.
 	return nil
 }
 
+// userCreatePostPermissionCheckWithApp is RBAC-only, like the HasPermissionToChannel it
+// calls. It runs from the scheduled-post job, which has no session for a policy over
+// user.session.* to evaluate, so there is no channel-access gate here; the interactive
+// twin in api4/post_utils.go carries one.
 func userCreatePostPermissionCheckWithApp(rctx request.CTX, a *App, userId, channelId string) *model.AppError {
 	hasPermission := false
 	if ok, _ := a.HasPermissionToChannel(rctx, userId, channelId, model.PermissionCreatePost); ok {
@@ -112,15 +116,6 @@ func userCreatePostPermissionCheckWithApp(rctx request.CTX, a *App, userId, chan
 		return model.MakePermissionErrorForUser(userId, []*model.Permission{model.PermissionCreatePost})
 	}
 
-	return nil
-}
-
-// PostCardTypeCheckWithApp validates whether a card post can be created
-// based on the IntegratedBoards feature flag.
-func PostCardTypeCheckWithApp(where string, a *App, postType string) *model.AppError {
-	if postType == model.PostTypeCard && !a.Config().FeatureFlags.IntegratedBoards {
-		return model.NewAppError(where, "api.post.create_post.card_type_disabled.app_error", nil, "", http.StatusBadRequest)
-	}
 	return nil
 }
 

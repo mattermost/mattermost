@@ -468,6 +468,16 @@ type API interface {
 	// Minimum server version: 5.2
 	GetPublicChannelsForTeam(teamID string, page, perPage int) ([]*model.Channel, *model.AppError)
 
+	// GetPublicChannelsByIdsForTeamForUser returns the team's active public channels among channelIDs that
+	// userID may read under access control policies. It does not check team membership, channel
+	// membership or the read_public_channel permission; callers check those themselves. It returns
+	// an empty list when none match.
+	//
+	// @tag Channel
+	// @tag Team
+	// Minimum server version: 12.2
+	GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError)
+
 	// GetChannel gets a channel.
 	//
 	// @tag Channel
@@ -892,10 +902,38 @@ type API interface {
 	GetFile(fileId string) ([]byte, *model.AppError)
 
 	// HasPermissionToFileAction evaluates the applicable policy for a session and file.
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny.
 	//
 	// @tag File
 	// Minimum server version: 11.7
 	HasPermissionToFileAction(sessionID, fileID, action string) bool
+
+	// HasPermissionToChannelAction evaluates the applicable attribute-based permission policy
+	// and its built-in enforcement rules for a session and channel.
+	//
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny; cached client-provided session attributes are included.
+	//
+	// Direct and group message channels are exempt for channel_read_access, channel_write_access,
+	// and channel_management_access (always allowed), whereas file and burn-on-read actions are
+	// still evaluated on direct and group channels. System admins (manage_system) are exempt for
+	// channel_management_access.
+	//
+	// Only standard message channels (open, private, direct, group) resolve; unknown or opaque
+	// backing channel IDs return false. Archived message channels (DeleteAt != 0) are still
+	// evaluated, so callers must check archive status and ordinary RBAC permissions
+	// (HasPermissionToChannel) separately. Fails closed on invalid, expired, idle-timed-out, or
+	// revoked sessions, deactivated users, unrecognized actions, evaluation errors, or RPC errors
+	// (including servers older than 12.3; plugins targeting older servers should check
+	// GetServerVersion).
+	//
+	// @tag Channel
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToChannelAction(sessionID, channelID, action string) bool
 
 	// GetFileLink gets the public link to a file by fileId.
 	//
@@ -1408,6 +1446,15 @@ type API interface {
 	// Minimum server version: 9.5
 	UpdateSharedChannelCursor(channelID, remoteID string, cusror model.GetPostsSinceForSyncCursor) error
 
+	// GetSharedChannelCursor returns the sync cursor for the specified channel and RemoteID (passed by
+	// the plugin when registering). The remote must belong to the calling plugin. This can be used to
+	// track the progress of a re-sync started by rewinding the cursor with UpdateSharedChannelCursor.
+	// Returns an error if the remote is not invited to the channel or its invite is not yet confirmed.
+	//
+	// @tag SharedChannels
+	// Minimum server version: 12.2
+	GetSharedChannelCursor(channelID, remoteID string) (model.GetPostsSinceForSyncCursor, error)
+
 	// SyncSharedChannel forces a shared channel to send any changed content to all remotes.
 	//
 	// @tag SharedChannels
@@ -1858,6 +1905,37 @@ type API interface {
 	// Minimum server version: 11.10
 	EvaluateAccessControl(userID, resourceType, resourceID, action string) (*model.AccessDecision, *model.AppError)
 
+	// EvaluateAccessControlBatch evaluates whether userID may perform action on
+	// each of the plugin-owned resources (resourceType, resourceIDs[i]) and
+	// returns one decision per resource ID, keyed by ID. The user's subject is
+	// built once for the whole batch, so this is the method to use when
+	// filtering a list of resources for a single user. It is the plugin form of
+	// the access control engine's "evaluate candidates" step: any future
+	// plugin-facing resource or subject search must verify candidates with these
+	// same semantics (an omitted ID is a deny, IsNoPolicy() is a vacuous allow)
+	// rather than introduce a second set.
+	//
+	// Evaluation per resource is a cheap lookup once its policy is compiled; the
+	// first call for a cold policy is slower. The subject is built once but each
+	// resource is evaluated on its own, so a policy or attribute change during a
+	// call can give a mixed view across the resources.
+	//
+	// Each decision has the same semantics as EvaluateAccessControl, including
+	// IsNoPolicy(), and failures resolve the same way: when a resource could not
+	// be evaluated, the server checks whether a policy of resourceType exists
+	// for it and reports IsNoPolicy() only if none does. A resource ID that is
+	// missing from the returned map has a policy that could not be evaluated, or
+	// its existence could not be determined, and the plugin MUST treat it as a
+	// deny. The returned
+	// error covers failures that affect the whole batch (invalid arguments,
+	// more than 500 distinct resource IDs, or the store being unreachable while
+	// the access control engine is unavailable); the plugin MUST treat it as a
+	// deny for every resource.
+	//
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError)
+
 	// SaveAccessControlPolicy creates or updates a policy whose Type is
 	// "<callingPluginID>:<type>". Version is forced to v0.5 and Active to
 	// true. policy.ID must be the resource's stable 26-char ID.
@@ -1870,6 +1948,17 @@ type API interface {
 	// not-found error if no policy exists OR the stored policy's type is not
 	// owned by the calling plugin (fail closed, no existence leak).
 	//
+	// Since server version 12.3, when the access control engine is unavailable
+	// (not licensed, disabled, or not registered) the stored policy is still
+	// returned, read straight from the store, so a plugin can show its
+	// restrictions after a license lapse. In that case CPA attribute references
+	// in rule expressions are returned as stored (id-encoded, for example
+	// "user.id_<groupID>.id_<fieldID>", not "user.attributes.<name>"), so a
+	// policy editor must expect that form during a lapse. The policy is for
+	// display only and must not be passed back to SaveAccessControlPolicy;
+	// re-read it once the engine is available. Servers before 12.3 return a not-implemented error instead,
+	// which plugins can use to detect the older behavior.
+	//
 	// @tag AccessControl
 	// Minimum server version: 11.10
 	GetAccessControlPolicy(id string) (*model.AccessControlPolicy, *model.AppError)
@@ -1877,6 +1966,13 @@ type API interface {
 	// DeleteAccessControlPolicy deletes the policy stored under id after
 	// verifying the stored policy's type equals resourceType and is owned by
 	// the calling plugin. Type mismatches return a not-found error (fail closed).
+	//
+	// Since server version 12.3, when the access control engine is unavailable
+	// (not licensed, disabled, or not registered) the policy is deleted straight
+	// from the store, so a plugin can always clear a restriction; only the
+	// delete is available then, as SaveAccessControlPolicy still requires the
+	// engine. Servers before 12.3 return a not-implemented error instead, which
+	// plugins can use to detect the older behavior.
 	//
 	// @tag AccessControl
 	// Minimum server version: 11.10
@@ -1888,6 +1984,18 @@ type API interface {
 	// @tag AccessControl
 	// Minimum server version: 11.10
 	CheckAccessControlExpression(actingUserID, resourceType, expression string) ([]model.CELExpressionError, *model.AppError)
+
+	// CheckAccessControlExpressionForSearch runs CheckAccessControlExpression
+	// and additionally reports anything that would stop the expression from
+	// being translated to a user search (SQL), such as a session attribute or
+	// a function with no SQL equivalent. Plugins whose policies must also
+	// answer "which users match this rule" (for example to decide who receives
+	// a notification) should gate saves on this check; an empty slice means
+	// the expression is valid in both lanes.
+	//
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	CheckAccessControlExpressionForSearch(actingUserID, resourceType, expression string) ([]model.CELExpressionError, *model.AppError)
 
 	// QueryUsersForAccessControlExpression returns users matching the
 	// expression (test modal support for policy editors).
@@ -1909,6 +2017,63 @@ type API interface {
 	// @tag AccessControl
 	// Minimum server version: 11.10
 	GetAccessControlVisualAST(actingUserID, resourceType, expression string) (*model.VisualExpression, *model.AppError)
+
+	// CreateScopedSession creates a short-lived scoped session described by req
+	// (expiring at req.ExpiresAt in unix milliseconds, at most 24 hours ahead;
+	// ExtendSessionExpiry can't move it past 24 hours after the session was
+	// created or set it to a non-positive value). Currently req.Scope.Permissions
+	// must be a non-empty subset of model.ScopeReadPermissions, and
+	// req.Scope.Resources.ChannelIDs must not name direct or group channels. The
+	// server sets CreatedByPluginID to the calling plugin. Read access is
+	// exactly the scope: the user's memberships neither add to it nor are
+	// required for it. Every write, websocket and plugin route is denied. The
+	// session is revoked when the plugin is disabled; revoke it sooner with
+	// RevokeSession.
+	// EXPERIMENTAL: This API is experimental and can be changed without advance notice.
+	//
+	// @tag User
+	// Minimum server version: 12.2
+	CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError)
+
+	// RegisterEntityType registers a type owned by the calling plugin. Its id
+	// is the plugin id, a colon, and the name. Registration is idempotent: the
+	// same name replaces the previous display name.
+	// Returns an error with id EntitiesDisabledError when entities are off.
+	//
+	// Minimum server version: 12.2
+	RegisterEntityType(t *model.EntityType) *model.AppError
+
+	// RegisterEntityMatcher registers a RE2 pattern for a built-in type or a
+	// type this plugin registered. Registration is idempotent for the same
+	// matcher name.
+	//
+	// Minimum server version: 12.2
+	RegisterEntityMatcher(m *model.EntityMatcher) *model.AppError
+
+	// UnregisterEntityMatcher removes one matcher this plugin registered, by name.
+	//
+	// Minimum server version: 12.2
+	UnregisterEntityMatcher(name string) *model.AppError
+
+	// RegisterEntityProvider registers this plugin as a source of cards or
+	// links for types it is allowed to provide. HasCard asks the server to
+	// call EntityLookup when a reader opens a value of that type. The request
+	// always names the caller. A post id means the server has already checked
+	// that the caller can read the post. No post id means the plugin decides,
+	// and only a value an unscoped matcher accepts is asked. A scoped matcher
+	// is not enough. A glossary term with no matching pattern is not asked.
+	// A shared card stored for a post must not
+	// depend on the caller. Use cache "user" or "none" when it does.
+	//
+	// Minimum server version: 12.2
+	RegisterEntityProvider(p *model.EntityProvider) *model.AppError
+
+	// RegisterEntityTerms replaces the exact tokens this plugin contributes
+	// to one type it owns, given by name. Each term is an autolink: the hover
+	// shows Title and URL. An empty list clears the type.
+	//
+	// Minimum server version: 12.2
+	RegisterEntityTerms(typeName string, terms []model.EntityTerm) *model.AppError
 }
 
 var handshake = plugin.HandshakeConfig{

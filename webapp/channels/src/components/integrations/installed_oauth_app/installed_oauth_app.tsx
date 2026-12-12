@@ -8,7 +8,7 @@ import {Link} from 'react-router-dom';
 import type {OAuthApp} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
 
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 import FormError from 'components/form_error';
 
 import DeleteIntegrationLink from '../delete_integration_link';
@@ -235,9 +235,12 @@ export default class InstalledOAuthApp extends React.PureComponent<InstalledOAut
                         defaultMessage='Client Secret: '
                     />
                     <strong>{this.state.clientSecret}</strong>
-                    <CopyText
+                    <CopyButton
                         label={messages.copyClientSecret}
-                        value={this.state.clientSecret}
+                        content={this.state.clientSecret}
+                        className='ml-2'
+                        iconButtonProps={{size: 'x-small'}}
+                        testId='copyText'
                     />
                 </span>
             );
@@ -363,9 +366,12 @@ export default class InstalledOAuthApp extends React.PureComponent<InstalledOAut
                                 defaultMessage='Client ID: '
                             />
                             <strong>{oauthApp.id}</strong>
-                            <CopyText
+                            <CopyButton
                                 label={messages.copyClientId}
-                                value={oauthApp.id}
+                                content={oauthApp.id}
+                                className='ml-2'
+                                iconButtonProps={{size: 'x-small'}}
+                                testId='copyText'
                             />
                         </span>
                     </div>

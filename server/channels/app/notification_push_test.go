@@ -4,8 +4,10 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -19,6 +21,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
@@ -1011,15 +1014,9 @@ func TestGetPushNotificationMessage(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			locale := tc.Locale
-			if locale == "" {
-				locale = "en"
-			}
+			locale := cmp.Or(tc.Locale, "en")
 
-			pushNotificationContents := tc.PushNotificationContents
-			if pushNotificationContents == "" {
-				pushNotificationContents = model.FullNotification
-			}
+			pushNotificationContents := cmp.Or(tc.PushNotificationContents, model.FullNotification)
 
 			th.App.UpdateConfig(func(cfg *model.Config) {
 				*cfg.EmailSettings.PushNotificationContents = pushNotificationContents
@@ -1668,6 +1665,101 @@ func TestUpdateMobileAppBadgeSync(t *testing.T) {
 	assert.Equal(t, model.PushTypeUpdateBadge, handler.notifications()[1].Type)
 }
 
+func TestCanSendPushNotifications(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	testCases := []struct {
+		name       string
+		sendPush   bool
+		pushServer string
+		expected   bool
+	}{
+		{name: "push disabled", sendPush: false, pushServer: "https://push.example.com", expected: false},
+		{name: "push enabled without a push server", sendPush: true, pushServer: "", expected: false},
+		{name: "push enabled with a push server", sendPush: true, pushServer: "https://push.example.com", expected: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.EmailSettings.SendPushNotifications = tc.sendPush
+				*cfg.EmailSettings.PushNotificationServer = tc.pushServer
+			})
+
+			assert.Equal(t, tc.expected, th.App.canSendPushNotifications())
+		})
+	}
+}
+
+func TestClearAndBadgePushNotificationsRespectPushConfig(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	handler := &testPushNotificationHandler{t: t, behavior: "simple"}
+	pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+	defer pushServer.Close()
+
+	_, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		DeviceId:  "android_rn-v2:" + model.NewId(),
+		ExpiresAt: model.GetMillis() + 100000,
+	})
+	require.Nil(t, appErr)
+
+	sendClearAndBadge := func() {
+		th.App.clearPushNotification("", th.BasicUser.Id, th.BasicChannel.Id, "")
+		th.App.UpdateMobileAppBadge(th.BasicUser.Id)
+	}
+
+	t.Run("sent when push is enabled", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SendPushNotifications = true
+			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+		})
+
+		// Sent one at a time because the test handler rejects concurrent pushes to one device.
+		th.App.clearPushNotification("", th.BasicUser.Id, th.BasicChannel.Id, "")
+		require.Eventually(t, func() bool { return handler.numReqs() == 1 }, 5*time.Second, 50*time.Millisecond)
+		assert.Equal(t, model.PushTypeClear, handler.notifications()[0].Type)
+		assert.Equal(t, th.BasicChannel.Id, handler.notifications()[0].ChannelId)
+
+		th.App.UpdateMobileAppBadge(th.BasicUser.Id)
+		require.Eventually(t, func() bool { return handler.numReqs() == 2 }, 5*time.Second, 50*time.Millisecond)
+		assert.Equal(t, model.PushTypeUpdateBadge, handler.notifications()[1].Type)
+	})
+
+	t.Run("not sent when push is disabled", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SendPushNotifications = false
+			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+		})
+		reqsBefore := handler.numReqs()
+
+		sendClearAndBadge()
+
+		require.Never(t, func() bool { return handler.numReqs() != reqsBefore }, time.Second, 50*time.Millisecond)
+	})
+
+	t.Run("not attempted when no push server is configured", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SendPushNotifications = true
+			*cfg.EmailSettings.PushNotificationServer = ""
+		})
+		require.NoError(t, th.TestLogger.Flush())
+		_, err := io.Copy(io.Discard, th.LogBuffer)
+		require.NoError(t, err)
+
+		sendClearAndBadge()
+
+		// An empty server URL never reaches the handler, so the logged send error is what to watch for.
+		require.Never(t, func() bool {
+			assert.NoError(t, th.TestLogger.Flush())
+			return testlib.CheckLog(t, th.LogBuffer, mlog.LvlError.Name, "Failed to send to push proxy")
+		}, time.Second, 50*time.Millisecond)
+	})
+}
+
 func TestSendTestPushNotification(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -1989,7 +2081,7 @@ func BenchmarkPushNotificationThroughput(b *testing.B) {
 		id := model.NewId()
 		u := &model.User{
 			Id:            id,
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      model.NewTestPassword(),

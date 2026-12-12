@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -88,18 +89,6 @@ func TestGetLicenseSkuName(t *testing.T) {
 			expectedSku:      "Entry",
 			expectedPrefixed: "Mattermost Entry",
 		},
-		{
-			name:             "E10",
-			license:          &model.License{SkuName: "E10"},
-			expectedSku:      "E10",
-			expectedPrefixed: "Mattermost E10",
-		},
-		{
-			name:             "E20",
-			license:          &model.License{SkuName: "E20"},
-			expectedSku:      "E20",
-			expectedPrefixed: "Mattermost E20",
-		},
 	}
 
 	for _, tt := range tests {
@@ -111,6 +100,21 @@ func TestGetLicenseSkuName(t *testing.T) {
 			require.Equal(t, tt.expectedPrefixed, es.getPrefixedLicenseSkuName())
 		})
 	}
+}
+
+func TestSendWelcomeEmailWithEmailDisabled(t *testing.T) {
+	mainHelper.Parallel(t)
+	cfg := &model.Config{}
+	cfg.SetDefaults()
+	cfg.EmailSettings.SendEmailNotifications = new(false)
+	cfg.EmailSettings.RequireEmailVerification = new(false)
+
+	es := &Service{
+		config: func() *model.Config { return cfg },
+	}
+
+	err := es.SendWelcomeEmail(model.NewId(), "user@example.com", false, false, "en", "http://localhost:8065", "")
+	require.NoError(t, err)
 }
 
 func TestSendInviteEmails(t *testing.T) {
@@ -134,15 +138,8 @@ func TestSendInviteEmails(t *testing.T) {
 
 	retrieveEmail := func(t *testing.T) mail.JSONMessageInbucket {
 		t.Helper()
-		var resultsMailbox mail.JSONMessageHeaderInbucket
-		err2 := mail.RetryInbucket(5, func() error {
-			var err error
-			resultsMailbox, err = mail.GetMailBox(emailTo)
-			return err
-		})
-		if err2 != nil {
-			t.Skipf("No email was received, maybe due load on the server: %v", err2)
-		}
+		resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+		require.NoError(t, err)
 		require.Len(t, resultsMailbox, 1)
 		require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 		resultsEmail, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
@@ -396,22 +393,14 @@ func TestSendCloudWelcomeEmail(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.ConfigureInbucketMail(t)
 
-	emailTo := "testclouduser@example.com"
+	emailTo := model.NewTestEmail()
 
 	t.Run("TestSendCloudWelcomeEmail", func(t *testing.T) {
 		verifyMailbox := func(t *testing.T) {
 			t.Helper()
 
-			var resultsMailbox mail.JSONMessageHeaderInbucket
-			err2 := mail.RetryInbucket(5, func() error {
-				var err error
-				resultsMailbox, err = mail.GetMailBox(emailTo)
-				return err
-			})
-			if err2 != nil {
-				t.Skipf("No email was received, maybe due load on the server: %v", err2)
-			}
-
+			resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+			require.NoError(t, err)
 			require.Len(t, resultsMailbox, 1)
 			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 			resultsEmail, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
@@ -420,10 +409,7 @@ func TestSendCloudWelcomeEmail(t *testing.T) {
 			require.Contains(t, resultsEmail.Body.Text, "Your workspace is ready to go!", "Wrong body %s", resultsEmail.Body.Text)
 		}
 
-		err := mail.DeleteMailBox(emailTo)
-		require.NoError(t, err, "Failed to delete mailbox")
-
-		err = th.service.SendCloudWelcomeEmail(emailTo, th.BasicUser.Locale, "inviteID", "SomeName", "example.com", "https://example.com")
+		err := th.service.SendCloudWelcomeEmail(emailTo, th.BasicUser.Locale, "inviteID", "SomeName", "example.com", "https://example.com")
 		require.NoError(t, err)
 
 		verifyMailbox(t)

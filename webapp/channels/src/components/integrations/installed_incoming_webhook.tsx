@@ -9,7 +9,7 @@ import type {Channel} from '@mattermost/types/channels';
 import type {IncomingWebhook} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
 
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 
 import {getSiteURL} from 'utils/url';
 
@@ -159,12 +159,15 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
                                 }}
                             />
                             <span>
-                                <CopyText
+                                <CopyButton
                                     label={defineMessage({
                                         id: 'integrations.copy_url',
                                         defaultMessage: 'Copy URL',
                                     })}
-                                    value={incomingWebhookId}
+                                    content={incomingWebhookId}
+                                    className='ml-2'
+                                    iconButtonProps={{size: 'x-small'}}
+                                    testId='copyText'
                                 />
                             </span>
                         </span>

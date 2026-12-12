@@ -74,7 +74,8 @@
 package app
 
 import (
-	"bytes"
+	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -91,6 +92,15 @@ import (
 
 // fileStorePluginFolder is the folder name in the file store of the plugin bundles installed.
 const fileStorePluginFolder = "plugins"
+
+// minPluginBundleSize keeps typical plugin bundles installable when
+// FileSettings.MaxFileSize is set low to restrict post attachments.
+const minPluginBundleSize = 1024 * 1024 * 1024
+
+// MaxPluginBundleSize is the largest plugin bundle that can be uploaded or installed from a URL.
+func MaxPluginBundleSize(cfg *model.Config) int64 {
+	return max(*cfg.FileSettings.MaxFileSize, minPluginBundleSize)
+}
 
 // installPluginFromClusterMessage is called when a peer activates a plugin in the filestore,
 // signalling all other servers to do the same.
@@ -255,14 +265,8 @@ func (ch *Channels) installPluginToFilestore(manifest *model.Manifest, bundle, s
 func newPluginInstallConflictAppError(existingManifest, uploadedManifest *model.Manifest) *model.AppError {
 	// Installing only validates the plugin id, so the uploaded name and homepage may be missing.
 	// Fall back to the installed plugin's metadata to keep the plugin identifiable.
-	name := uploadedManifest.Name
-	if name == "" {
-		name = existingManifest.Name
-	}
-	homepageURL := uploadedManifest.HomepageURL
-	if homepageURL == "" {
-		homepageURL = existingManifest.HomepageURL
-	}
+	name := cmp.Or(uploadedManifest.Name, existingManifest.Name)
+	homepageURL := cmp.Or(uploadedManifest.HomepageURL, existingManifest.HomepageURL)
 
 	direction := model.PluginInstallConflictVersionDirection(existingManifest, uploadedManifest)
 
@@ -346,15 +350,19 @@ func (ch *Channels) InstallMarketplacePlugin(request *model.InstallMarketplacePl
 			if prepackagedVersion.LessThan(marketplaceVersion) { // Always true if no prepackaged plugin was found
 				logger.Debug("Found upgraded plugin from remote marketplace", mlog.String("version", plugin.Manifest.Version), mlog.String("download_url", plugin.DownloadURL))
 
-				downloadedPluginBytes, err := ch.srv.downloadFromURL(plugin.DownloadURL)
+				downloadedPluginFile, cleanup, err := ch.srv.downloadFromURL(plugin.DownloadURL, MaxPluginBundleSize(ch.cfgSvc.Config()))
+				if errors.Is(err, ErrDownloadTooLarge) {
+					return nil, model.NewAppError("InstallMarketplacePlugin", "api.plugin.install.file_too_large.app_error", nil, "", http.StatusRequestEntityTooLarge).Wrap(err)
+				}
 				if err != nil {
 					return nil, model.NewAppError("InstallMarketplacePlugin", "app.plugin.install_marketplace_plugin.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 				}
+				defer cleanup()
 				signature, err := plugin.DecodeSignature()
 				if err != nil {
 					return nil, model.NewAppError("InstallMarketplacePlugin", "app.plugin.signature_decode.app_error", nil, "", http.StatusNotImplemented).Wrap(err)
 				}
-				pluginFile = bytes.NewReader(downloadedPluginBytes)
+				pluginFile = downloadedPluginFile
 				signatureFile = signature
 			} else {
 				logger.Debug("Preferring pre-packaged plugin over version in remote marketplace", mlog.String("version", plugin.Manifest.Version), mlog.String("download_url", plugin.DownloadURL))
@@ -445,6 +453,10 @@ func extractPlugin(bundle io.ReadSeeker, extractDir string) (*model.Manifest, st
 	manifest, _, err := model.FindManifest(extractDir)
 	if err != nil {
 		return nil, "", model.NewAppError("extractPlugin", "app.plugin.manifest.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+	}
+
+	if model.IsReservedPluginID(manifest.Id) {
+		return nil, "", model.NewAppError("extractPlugin", "app.plugin.reserved_id.app_error", map[string]any{"ID": manifest.Id}, "", http.StatusBadRequest)
 	}
 
 	if !model.IsValidPluginId(manifest.Id) {
@@ -553,7 +565,7 @@ func (ch *Channels) RemovePlugin(id string) *model.AppError {
 	// Disable plugin before removal to make sure this
 	// plugin remains disabled on re-install.
 	if err := ch.disablePlugin(id); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	if err := ch.removePluginLocally(id); err != nil {
@@ -616,7 +628,7 @@ func (ch *Channels) removePluginLocally(id string) *model.AppError {
 
 	pluginsEnvironment.Deactivate(id)
 	pluginsEnvironment.RemovePlugin(id)
-	ch.unregisterPluginCommands(id)
+	ch.revokeScopedSessionsForPlugin(id)
 
 	if err := os.RemoveAll(unpackedBundlePath); err != nil {
 		return model.NewAppError("removePlugin", "app.plugin.remove.app_error", nil, "", http.StatusInternalServerError).Wrap(err)

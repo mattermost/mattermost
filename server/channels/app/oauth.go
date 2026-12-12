@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	b64 "encoding/base64"
 	"encoding/json"
 	stderrors "errors"
@@ -36,6 +37,9 @@ const (
 )
 
 const oauthTokenRedacted = "[REDACTED]"
+
+// maxOAuthTokenResponseSize caps how much of a token endpoint response is read.
+const maxOAuthTokenResponseSize = 1024 * 1024
 
 // oauthTokenPattern matches an access_token, refresh_token, or id_token field name (in JSON or
 // form-encoded format, with literal, percent-encoded, or JSON-unicode-escaped underscores) followed
@@ -216,9 +220,7 @@ func (a *App) AllowOAuthAppAccessToUser(rctx request.CTX, userID string, authReq
 		return "", model.NewAppError("AllowOAuthAppAccessToUser", "api.oauth.allow_oauth.turn_off.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	if authRequest.Scope == "" {
-		authRequest.Scope = model.DefaultScope
-	}
+	authRequest.Scope = cmp.Or(authRequest.Scope, model.DefaultScope)
 
 	oauthApp, nErr := a.Srv().Store().OAuth().GetApp(authRequest.ClientId)
 	if nErr != nil {
@@ -564,6 +566,15 @@ func (a *App) newSessionUpdateToken(rctx request.CTX, app *model.OAuthApp, acces
 	}
 
 	if _, err := a.Srv().Store().OAuth().UpdateAccessData(accessData); err != nil {
+		// Don't leave a valid session behind without a grant row to revoke it through.
+		if rmErr := a.Srv().Store().Session().Remove(session.Id); rmErr != nil {
+			rctx.Logger().Warn("error removing session after failed access data update", mlog.Err(rmErr))
+		}
+		a.ClearSessionCacheForUser(user.Id)
+
+		if _, ok := stderrors.AsType[*store.ErrNotFound](err); ok {
+			return nil, model.NewAppError("newSessionUpdateToken", "api.oauth.get_access_token.refresh_token.app_error", nil, "", http.StatusNotFound).Wrap(err)
+		}
 		return nil, model.NewAppError("newSessionUpdateToken", "web.get_access_token.internal_saving.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	audienceStr := accessData.Audience
@@ -1141,20 +1152,24 @@ func (a *App) AuthorizeOAuthUser(rctx request.CTX, w http.ResponseWriter, r *htt
 	}
 	defer resp.Body.Close()
 
-	var buf bytes.Buffer
-	tee := io.TeeReader(resp.Body, &buf)
+	// Read the whole body up front so the error details below always carry the
+	// complete response, regardless of how much the JSON decoder consumes
+	// before it gives up on a malformed one.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxOAuthTokenResponseSize))
 	var ar *model.AccessResponse
-	err = json.NewDecoder(tee).Decode(&ar)
+	if err == nil {
+		err = json.Unmarshal(body, &ar)
+	}
 	if err != nil || resp.StatusCode != http.StatusOK {
-		return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.bad_response.app_error", nil, fmt.Sprintf("response_body=%s, status_code=%d, error=%v", redactOAuthTokenResponse(buf.String()), resp.StatusCode, err), http.StatusInternalServerError).Wrap(err)
+		return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.bad_response.app_error", nil, fmt.Sprintf("response_body=%s, status_code=%d, error=%v", redactOAuthTokenResponse(string(body)), resp.StatusCode, err), http.StatusInternalServerError).Wrap(err)
 	}
 
 	if strings.ToLower(ar.TokenType) != model.AccessTokenType {
-		return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.bad_token.app_error", nil, "token_type="+ar.TokenType+", response_body="+redactOAuthTokenResponse(buf.String()), http.StatusInternalServerError)
+		return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.bad_token.app_error", nil, "token_type="+ar.TokenType+", response_body="+redactOAuthTokenResponse(string(body)), http.StatusInternalServerError)
 	}
 
 	if ar.AccessToken == "" {
-		return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.missing.app_error", nil, "response_body="+redactOAuthTokenResponse(buf.String()), http.StatusInternalServerError)
+		return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.missing.app_error", nil, "response_body="+redactOAuthTokenResponse(string(body)), http.StatusInternalServerError)
 	}
 
 	p = url.Values{}

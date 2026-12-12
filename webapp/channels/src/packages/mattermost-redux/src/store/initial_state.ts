@@ -14,6 +14,7 @@ const state: GlobalState = {
         },
         general: {
             config: {},
+            systemDarkMode: false,
             license: {},
             serverVersion: '',
             firstAdminVisitMarketplaceStatus: false,
@@ -241,6 +242,7 @@ const state: GlobalState = {
         properties: {
             fields: {byObjectType: {}, byId: {}},
             values: {byTargetId: {}, byFieldId: {}},
+            loadedValueTargets: {},
             groups: {byId: {}, byName: {}},
         },
         renderPermissions: {

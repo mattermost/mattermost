@@ -4,6 +4,7 @@
 import React, {type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import SlashCommandsSvg from '@mattermost/compass-ui/illustrations/slash-commands';
 import type {Command} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
@@ -68,20 +69,20 @@ export default class InstalledCommands extends React.PureComponent<Props> {
             filter((command) => command.team_id === this.props.team.id).
             filter((command) => matchesFilter(command, filter)).
             sort(this.commandCompare).map((command) => {
-                const canChange = this.props.canManageOthersSlashCommands || this.props.user.id === command.creator_id;
+            const canChange = this.props.canManageOthersSlashCommands || this.props.user.id === command.creator_id;
 
-                return (
-                    <InstalledCommand
-                        key={command.id}
-                        team={this.props.team}
-                        command={command}
-                        onRegenToken={this.regenCommandToken}
-                        onDelete={this.deleteCommand}
-                        creator={this.props.users[command.creator_id] || {}}
-                        canChange={canChange}
-                    />
-                );
-            });
+            return (
+                <InstalledCommand
+                    key={command.id}
+                    team={this.props.team}
+                    command={command}
+                    onRegenToken={this.regenCommandToken}
+                    onDelete={this.deleteCommand}
+                    creator={this.props.users[command.creator_id] || {}}
+                    canChange={canChange}
+                />
+            );
+        });
 
         return (
             <BackstageList
@@ -99,6 +100,7 @@ export default class InstalledCommands extends React.PureComponent<Props> {
                 }
                 addLink={'/' + this.props.team.name + '/integrations/commands/add'}
                 addButtonId='addSlashCommand'
+                emptyIllustration={<SlashCommandsSvg/>}
                 emptyText={
                     <FormattedMessage
                         id='installed_commands.empty'

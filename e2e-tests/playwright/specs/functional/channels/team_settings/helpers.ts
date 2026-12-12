@@ -4,8 +4,11 @@
 import type {Locator, Page} from '@playwright/test';
 import {expect} from '@playwright/test';
 import type {Client4} from '@mattermost/client';
+import type {UserProfile} from '@mattermost/types/users';
 
-import {newTestPassword} from '@mattermost/playwright-lib';
+import {createLdapGroup, createLdapUser, linkLdapGroupToChannel, newTestPassword} from '@mattermost/playwright-lib';
+
+import {runLdapSyncAndWait} from '../../saml/ldap_sync_wait';
 
 export async function enableABACConfig(client: Client4) {
     await client.patchConfig({
@@ -247,6 +250,33 @@ export async function waitForAttributeViewToExclude(
 export async function createPrivateChannel(client: Client4, teamId: string) {
     const id = Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
     return client.createChannel({team_id: teamId, name: `abac-${id}`, display_name: `ABAC-${id}`, type: 'P'} as any);
+}
+
+/**
+ * Group-constrains the channel while keeping `member` in it. The server refuses the constraint on a
+ * channel with no linked groups, and enabling it removes members outside them. So `member` is moved
+ * to LDAP auth, with the same username and password, put in the linked LDAP group, and synced first.
+ * Requires `pw.ensureOpenldap()`.
+ */
+export async function makeChannelGroupConstrained(
+    adminClient: Client4,
+    channelId: string,
+    member: UserProfile & {password: string},
+) {
+    await createLdapUser({
+        username: member.username,
+        password: member.password,
+        email: member.email,
+        firstname: member.first_name || member.username,
+        lastname: member.last_name || member.username,
+    });
+    await adminClient.updateUserAuth(member.id, {auth_service: 'ldap', auth_data: member.username});
+
+    const groupName = await createLdapGroup([member.username]);
+    await linkLdapGroupToChannel(groupName, channelId);
+    await runLdapSyncAndWait(adminClient);
+
+    await adminClient.patchChannel(channelId, {group_constrained: true} as any);
 }
 
 export async function createGroupConstrainedPrivateChannel(client: Client4, teamId: string) {

@@ -97,7 +97,7 @@ func assertResult(t *testing.T, rule healthcheck.Rule, s *healthcheck.Snapshot, 
 func TestConfigAbsentIsUnknown(t *testing.T) {
 	t.Parallel()
 
-	configRules := []healthcheck.Rule{esLocalhostURL, searchUnavailable, scaleESRequired, scaleESRecommended, esLiveBatchSync, esLiveBatchTooHigh, esVersionUnsupported, esMissingICU, esSkipTLSVerify}
+	configRules := []healthcheck.Rule{esLocalhostURL, searchUnavailable, scaleESRequired, scaleESRecommended, esLiveBatchSync, esLiveBatchTooHigh, esVersionUnsupported, esMissingICU, esCJKPluginsMissing, esSkipTLSVerify}
 	failed := searchSnapshot(nil, nil, nil)
 	failed.Sections[model.SectionConfig] = errors.New("boom")
 	absent := searchSnapshot(nil, nil, nil)
@@ -123,10 +123,11 @@ func TestIndexingGateClosed(t *testing.T) {
 		cfg.ElasticsearchSettings.ConnectionURL = new("https://localhost:9200")
 		cfg.ElasticsearchSettings.LiveIndexingBatchSize = new(1)
 		cfg.ElasticsearchSettings.SkipTLSVerification = new(true)
+		cfg.ElasticsearchSettings.EnableCJKAnalyzers = new(true)
 		cfg.ClusterSettings.Enable = new(true)
 	}, esDiag(model.StatusDisabled, model.ElasticsearchSettingsESBackend, "7.17.0"), nil)
 
-	for _, rule := range []healthcheck.Rule{esLocalhostURL, esLiveBatchSync, esLiveBatchTooHigh, esVersionUnsupported, esMissingICU, esSkipTLSVerify} {
+	for _, rule := range []healthcheck.Rule{esLocalhostURL, esLiveBatchSync, esLiveBatchTooHigh, esVersionUnsupported, esMissingICU, esCJKPluginsMissing, esSkipTLSVerify} {
 		assertResult(t, rule, s, resolvedWant)
 	}
 
@@ -138,13 +139,14 @@ func TestESLicenseGate(t *testing.T) {
 	t.Parallel()
 
 	// esLiveBatchTooHigh resolves on this snapshot, so it stays resolved even without license data.
-	firingRules := []healthcheck.Rule{esLocalhostURL, esServerError, esLiveBatchSync, esVersionUnsupported, esMissingICU, esSkipTLSVerify}
+	firingRules := []healthcheck.Rule{esLocalhostURL, esServerError, esLiveBatchSync, esVersionUnsupported, esMissingICU, esCJKPluginsMissing, esSkipTLSVerify}
 	esRules := append(slices.Clone(firingRules), esLiveBatchTooHigh)
 	firingSnapshot := func() *healthcheck.Snapshot {
 		return searchSnapshot(func(cfg *model.Config) {
 			cfg.ElasticsearchSettings.ConnectionURL = new("https://localhost:9200")
 			cfg.ElasticsearchSettings.LiveIndexingBatchSize = new(1)
 			cfg.ElasticsearchSettings.SkipTLSVerification = new(true)
+			cfg.ElasticsearchSettings.EnableCJKAnalyzers = new(true)
 			cfg.ClusterSettings.Enable = new(true)
 		}, esDiag(model.StatusFail, model.ElasticsearchSettingsESBackend, "7.17.0"), nil)
 	}
@@ -272,8 +274,18 @@ func TestESServerError(t *testing.T) {
 		return searchWant{
 			state:     healthcheck.StateFiring,
 			messageID: messageID,
-			details:   map[string]string{"error": `Get "https://****@search.example.com:9200/": dial tcp: connection refused`},
+			details:   map[string]string{"nodes": "app-1", "error": `Get "https://****@search.example.com:9200/": dial tcp: connection refused`},
 		}
+	}
+	// withFollowers adds app-2 and app-3 with the given search diagnostics to s.
+	withFollowers := func(s *healthcheck.Snapshot, app2, app3 *healthcheck.NodeSnapshot) *healthcheck.Snapshot {
+		nodes := append(s.Nodes(), app2, app3)
+		cluster := healthcheck.NewSnapshot(nodes)
+		cluster.Config, cluster.Sections = s.Config, s.Sections
+		return cluster
+	}
+	follower := func(hostname string, diag *model.SupportPacketDiagnostics) *healthcheck.NodeSnapshot {
+		return &healthcheck.NodeSnapshot{Hostname: hostname, Diagnostics: &model.NodeDiagnostics{Diagnostics: diag}}
 	}
 
 	dbSearchDisabled := searchSnapshot(func(cfg *model.Config) {
@@ -306,6 +318,29 @@ func TestESServerError(t *testing.T) {
 		{name: "leader without diagnostics", snapshot: searchSnapshot(nil, nil, nil), want: unknownDiagWant},
 		{name: "no leader", snapshot: &healthcheck.Snapshot{}, want: unknownLicenseWant},
 		{name: "probe section failed", snapshot: sectionFailed, want: unknownDiagWant},
+		{
+			name:     "every node fails",
+			snapshot: withFollowers(searchSnapshot(nil, failed, nil), follower("app-2", failed), follower("app-3", failed)),
+			want: searchWant{
+				state:     healthcheck.StateFiring,
+				messageID: "health.rule.es_server_error.message",
+				details:   map[string]string{"nodes": "app-1, app-2, app-3", "error": `Get "https://****@search.example.com:9200/": dial tcp: connection refused`},
+			},
+		},
+		{
+			name:     "one node of three fails",
+			snapshot: withFollowers(searchSnapshot(nil, esDiag(model.StatusOk, "", ""), nil), follower("app-2", failed), follower("app-3", esDiag(model.StatusOk, "", ""))),
+			want: searchWant{
+				state:     healthcheck.StateFiring,
+				messageID: "health.rule.es_server_error.message.partial",
+				details:   map[string]string{"nodes": "app-2", "error": `Get "https://****@search.example.com:9200/": dial tcp: connection refused`},
+			},
+		},
+		{
+			name:     "nodes without the probe are left out",
+			snapshot: withFollowers(searchSnapshot(nil, failed, nil), &healthcheck.NodeSnapshot{Hostname: "app-2", CollectErr: healthcheck.ErrNodeNoReply}, follower("app-3", esDiag("", "", ""))),
+			want:     firing("health.rule.es_server_error.message"),
+		},
 	}
 
 	for _, tc := range testCases {
@@ -589,6 +624,43 @@ func TestESMissingICU(t *testing.T) {
 	}
 }
 
+func TestESCJKPluginsMissing(t *testing.T) {
+	t.Parallel()
+
+	unavailable := searchWant{state: healthcheck.StateUnknown, messageID: "health.rule.es_cjk_plugins_missing.message.unavailable"}
+	firing := searchWant{state: healthcheck.StateFiring, messageID: "health.rule.es_cjk_plugins_missing.message"}
+	cjkOn := func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableCJKAnalyzers = new(true) }
+
+	testCases := []struct {
+		name   string
+		mutate func(*model.Config)
+		diag   *model.SupportPacketDiagnostics
+		want   searchWant
+	}{
+		{name: "setting off without plugins", diag: esDiag(model.StatusOk, "elasticsearch", "8.15.3", "analysis-icu"), want: resolvedWant},
+		{name: "setting off without diagnostics", want: resolvedWant},
+		{name: "setting absent", mutate: func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableCJKAnalyzers = nil }, diag: esDiag(model.StatusOk, "elasticsearch", "8.15.3"), want: unknownConfigWant},
+		{name: "nori", mutate: cjkOn, diag: esDiag(model.StatusOk, "elasticsearch", "8.15.3", "analysis-icu", "analysis-nori"), want: resolvedWant},
+		{name: "kuromoji", mutate: cjkOn, diag: esDiag(model.StatusOk, "elasticsearch", "8.15.3", "analysis-kuromoji"), want: resolvedWant},
+		{name: "smartcn", mutate: cjkOn, diag: esDiag(model.StatusOk, "elasticsearch", "8.15.3", "analysis-smartcn"), want: resolvedWant},
+		{name: "opensearch prefixed nori", mutate: cjkOn, diag: esDiag(model.StatusOk, "opensearch", "2.19.0", "opensearch-analysis-icu", "opensearch-analysis-nori"), want: resolvedWant},
+		{name: "opensearch prefixed kuromoji", mutate: cjkOn, diag: esDiag(model.StatusOk, "opensearch", "2.19.0", "opensearch-analysis-kuromoji"), want: resolvedWant},
+		{name: "opensearch prefixed smartcn", mutate: cjkOn, diag: esDiag(model.StatusOk, "opensearch", "2.19.0", "opensearch-analysis-smartcn"), want: resolvedWant},
+		{name: "other plugins only", mutate: cjkOn, diag: esDiag(model.StatusOk, "elasticsearch", "8.15.3", "analysis-icu", "opensearch-analysis-icu"), want: firing},
+		{name: "name must match exactly", mutate: cjkOn, diag: esDiag(model.StatusOk, "elasticsearch", "8.15.3", "analysis-nori-custom", "aws-analysis-kuromoji"), want: firing},
+		{name: "empty plugins with a version", mutate: cjkOn, diag: esDiag(model.StatusOk, "elasticsearch", "8.15.3"), want: firing},
+		{name: "empty plugins and empty version", mutate: cjkOn, diag: esDiag(model.StatusFail, "elasticsearch", ""), want: unavailable},
+		{name: "leader without diagnostics", mutate: cjkOn, want: unknownDiagWant},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assertResult(t, esCJKPluginsMissing, searchSnapshot(tc.mutate, tc.diag, nil), tc.want)
+		})
+	}
+}
+
 func TestESSkipTLSVerify(t *testing.T) {
 	t.Parallel()
 
@@ -617,20 +689,5 @@ func TestESSkipTLSVerify(t *testing.T) {
 			}, nil, nil)
 			assertResult(t, esSkipTLSVerify, s, tc.want)
 		})
-	}
-}
-
-func TestMaskURLCredentials(t *testing.T) {
-	t.Parallel()
-
-	for in, want := range map[string]string{
-		"http://search.example.com:9200":             "http://search.example.com:9200",
-		"http://user:pass@search.example.com:9200":   "http://****@search.example.com:9200",
-		"https://token@search.example.com":           "https://****@search.example.com",
-		"https://user:p@ss@search.example.com/x@y":   "https://****@search.example.com/x@y",
-		"a http://u:p@one.example.com b ftp://x@two": "a http://****@one.example.com b ftp://****@two",
-		"no url here, user@example.com":              "no url here, user@example.com",
-	} {
-		assert.Equal(t, want, maskURLCredentials(in), in)
 	}
 }

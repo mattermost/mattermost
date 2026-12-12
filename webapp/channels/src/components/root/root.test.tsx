@@ -24,7 +24,8 @@ jest.mock('components/mobile_view_watcher', () => () => <div/>);
 jest.mock('./performance_reporter_controller', () => () => <div/>);
 
 jest.mock('utils/utils', () => ({
-    applyTheme: jest.fn(),
+    applyThemeStyles: jest.fn(),
+    updateDesktopTheme: jest.fn(),
     makeIsEligibleForClick: jest.fn(),
 }));
 
@@ -102,6 +103,8 @@ describe('components/Root', () => {
             value: jest.fn().mockImplementation((query) => ({
                 matches: false,
                 media: query,
+                addEventListener: jest.fn(),
+                removeEventListener: jest.fn(),
             })),
         });
     });
@@ -287,6 +290,7 @@ describe('doesRouteBelongToTeamControllerRoutes', () => {
         expect(doesRouteBelongToTeamControllerRoutes('/team_name_example_1/channels')).toBe(true);
         expect(doesRouteBelongToTeamControllerRoutes('/team_name_example_1/threads/efg')).toBe(true);
         expect(doesRouteBelongToTeamControllerRoutes('/team_name_example_1/threads')).toBe(true);
+        expect(doesRouteBelongToTeamControllerRoutes('/team_name_example_1/boards')).toBe(true);
         expect(doesRouteBelongToTeamControllerRoutes('/team_name_example_1/drafts')).toBe(true);
         expect(doesRouteBelongToTeamControllerRoutes('/team_name_example_1/integrations/klm')).toBe(true);
         expect(doesRouteBelongToTeamControllerRoutes('/team_name_example_1/emoji/nop')).toBe(true);

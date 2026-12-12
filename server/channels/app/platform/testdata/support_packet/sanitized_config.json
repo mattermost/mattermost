@@ -91,6 +91,7 @@
         "EnableHardenedMode": null,
         "ExperimentalStrictCSRFEnforcement": null,
         "EnableEmailInvitations": null,
+        "MaxEmailInvitationsPerUserPerHour": null,
         "DisableBotsWhenOwnerIsDeactivated": null,
         "EnableBotAccountCreation": null,
         "EnableSVGs": null,
@@ -119,6 +120,7 @@
         "ManagedResourcePaths": null,
         "EnableCustomGroups": null,
         "AllowSyncedDrafts": null,
+        "DefaultMessageEditor": null,
         "UniqueEmojiReactionLimitPerPost": null,
         "RefreshPostStatsRunTime": null,
         "MaximumPayloadSizeBytes": null,
@@ -218,7 +220,6 @@
         "EnablePublicLink": null,
         "ExtractContent": null,
         "ExtractContentTimeout": null,
-        "ArchiveRecursion": null,
         "PublicLinkSalt": null,
         "InitialFont": null,
         "AmazonS3AccessKeyId": null,
@@ -453,6 +454,7 @@
         "EnableSyncWithLdapIncludeAuth": null,
         "IgnoreGuestsLdapSync": null,
         "Verify": null,
+        "VerifyAudience": null,
         "Encrypt": null,
         "SignRequest": null,
         "IdpURL": null,
@@ -616,6 +618,9 @@
         "CleanupJobsThresholdDays": null,
         "CleanupConfigThresholdDays": null
     },
+    "SiteHealthSettings": {
+        "EnableAutomaticChecks": null
+    },
     "PluginSettings": {
         "Enable": null,
         "EnableUploads": null,
@@ -652,7 +657,8 @@
         "CWSURL": null,
         "CWSAPIURL": null,
         "Disable": null,
-        "PreviewModalBucketURL": null
+        "PreviewModalBucketURL": null,
+        "PreviewLandingPath": null
     },
     "ImportSettings": {
         "Directory": null,
@@ -661,15 +667,6 @@
     "ExportSettings": {
         "Directory": null,
         "RetentionDays": null
-    },
-    "WranglerSettings": {
-        "PermittedWranglerRoles": null,
-        "AllowedEmailDomain": null,
-        "MoveThreadMaxCount": null,
-        "MoveThreadToAnotherTeamEnable": null,
-        "MoveThreadFromPrivateChannelEnable": null,
-        "MoveThreadFromDirectMessageChannelEnable": null,
-        "MoveThreadFromGroupMessageChannelEnable": null
     },
     "ConnectedWorkspacesSettings": {
         "EnableSharedChannels": null,
@@ -728,23 +725,22 @@
         "EnableSyncAllUsersForRemoteCluster": false,
         "AppsEnabled": false,
         "NormalizeLdapDNs": false,
-        "WysiwygEditor": false,
-        "MoveThreadsEnabled": false,
         "NotificationMonitoring": false,
         "AttributeValueMasking": false,
         "PermissionPolicies": false,
         "ChannelPermissionPolicies": false,
         "PolicySimulation": false,
+        "ChannelPermissionActions": false,
         "ContentFlagging": false,
         "EnableMattermostEntry": false,
         "MobileSSOCodeExchange": false,
         "EnableShiftEscapeToMarkAllRead": false,
         "AutoTranslation": false,
+        "Entities": false,
         "ClassificationMarkings": false,
         "BurnOnRead": false,
         "EnableAIPluginBridge": false,
         "EnableAIRecaps": false,
-        "IntegratedBoards": false,
         "EnableDocs": false,
         "ProductRail": false,
         "CJKSearch": false,
@@ -757,6 +753,7 @@
         "PropertyFieldRank": false,
         "PropertyFieldGraph": false,
         "PropertyFieldPermissionsV3": false,
+        "PropertyFieldBounds": false,
         "TeamMembershipAccessControl": false,
         "ChannelAttributes": false,
         "ChannelAttributesRequired": false,
@@ -769,6 +766,9 @@
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
-        "OpenIdAttributeSync": false
+        "OpenIdAttributeSync": false,
+        "SamlResponseXMLLimits": false,
+        "WebSocketFrameLimits": false,
+        "ContentTypeHeaderLimit": false
     }
 }

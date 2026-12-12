@@ -12,6 +12,7 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {LogNodeKey} from '@mattermost/types/admin';
 
+import useCopyText from 'components/common/hooks/useCopyText';
 import {useUser} from 'components/common/hooks/useUser';
 import Avatar from 'components/widgets/users/avatar';
 
@@ -20,8 +21,7 @@ import {getDisplayNameByUser, imageURLForUser} from 'utils/utils';
 import type {GlobalState} from 'types/store';
 
 import type {LogObjectWithAdditionalInfo} from './types';
-import useClipboardCopy from './use_clipboard_copy';
-import {formatLogValue, levelGroup} from './utils';
+import {formatLogRowTime, formatLogValue, levelGroup} from './utils';
 
 import './log_list.scss';
 
@@ -37,6 +37,12 @@ type Props = {
     searchTerm: string;
     wrapText: boolean;
     showNode: boolean;
+
+    // The admin's display timezone
+    timezone: string;
+
+    // From logRowTimeFormat, shared by every row so the time column keeps one width
+    timeFormat: string;
 };
 
 const LEVEL_CONFIG: Record<string, {label: MessageDescriptor; className: string}> = {
@@ -66,25 +72,6 @@ function isUserIdField(key: string): boolean {
 
 // Mattermost IDs are always 26 lowercase alphanumeric characters
 const MM_ID_PATTERN = /^[a-z0-9]{26}$/;
-
-function formatTimestampShort(timestamp: string): string {
-    // Extract time directly from the raw string to preserve original wall-clock timezone
-    const match = timestamp.match(/(\d{2}:\d{2}:\d{2}\.\d{3})/);
-    if (match) {
-        return match[1];
-    }
-
-    // Fallback: try Date parsing for non-standard formats
-    try {
-        const date = new Date(timestamp);
-        if (!isNaN(date.getTime())) {
-            return date.toISOString().slice(11, 23);
-        }
-    } catch {
-        // ignore
-    }
-    return timestamp.slice(0, 23);
-}
 
 function highlightSearchTerm(text: string, searchTerm: string): React.ReactNode {
     if (!searchTerm) {
@@ -121,9 +108,11 @@ function highlightSearchTerm(text: string, searchTerm: string): React.ReactNode 
 
 const KNOWN_KEYS = new Set(['timestamp', 'level', 'msg', 'caller']);
 
+const COPY_FEEDBACK_TIMEOUT = 2000;
+
 function CopyButton({value}: {value: string}) {
     const intl = useIntl();
-    const [status, copy] = useClipboardCopy();
+    const {copiedRecently, copy} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
 
     const handleCopy = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -138,7 +127,7 @@ function CopyButton({value}: {value: string}) {
             onClick={handleCopy}
             aria-label={intl.formatMessage({id: 'admin.logs.copyToClipboard', defaultMessage: 'Copy to clipboard'})}
         >
-            <i className={status === 'copied' ? 'icon icon-check' : 'icon icon-content-copy'}/>
+            <i className={copiedRecently ? 'icon icon-check' : 'icon icon-content-copy'}/>
         </button>
     );
 }
@@ -208,11 +197,9 @@ function DetailValue({fieldKey, value}: {fieldKey: string; value: string}) {
     );
 }
 
-function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, searchTerm, wrapText, showNode}: Props) {
-    const [copyJsonStatus, copyJson] = useClipboardCopy();
-    const [copyLineStatus, copyLine] = useClipboardCopy();
-    const copyJsonSuccess = copyJsonStatus === 'copied';
-    const copyLineSuccess = copyLineStatus === 'copied';
+function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, searchTerm, wrapText, showNode, timezone, timeFormat}: Props) {
+    const {copiedRecently: copyJsonSuccess, copy: copyJson} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
+    const {copiedRecently: copyLineSuccess, copy: copyLine} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
     const levelConfig = LEVEL_CONFIG[log.level];
 
     // Levels such as fatal or trace keep their own name but take their group's color
@@ -300,7 +287,7 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
                     className='LogRow__timestamp'
                     title={log.timestamp}
                 >
-                    {formatTimestampShort(log.timestamp)}
+                    {formatLogRowTime(log, timezone, timeFormat)}
                 </span>
                 {showNode && (
                     <span
