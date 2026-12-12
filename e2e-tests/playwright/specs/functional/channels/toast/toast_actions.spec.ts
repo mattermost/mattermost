@@ -22,15 +22,18 @@ import {
  * @objective Verify the unread toast closes after the reader scrolls to the latest post.
  */
 test('Unread messages toast disappears when scrolled to the bottom', {tag: '@toast'}, async ({pw}) => {
-    const {user, team, channel, otherClient, token} = await setupToastChannel(pw);
+    const {user, team, userClient, channel, otherClient, token} = await setupToastChannel(pw);
 
     // # Read the channel, leave it, then receive a page of messages
     const {channelsPage, page} = await pw.testBrowser.login(user);
+    await useWideViewport(page);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await channelsPage.toBeVisible();
-    await seedPosts(otherClient, channel.id, 30, token);
+    // Tall bodies so 30 unreads cannot all fit; otherwise atBottom stays true and no toast mounts.
+    await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(6));
+    await waitForUnreadPosts(userClient, channel.id, user.id, 30);
 
     // # Open the channel
     await channelsPage.sidebarLeft.goToItem(channel.name);

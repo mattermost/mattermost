@@ -23,9 +23,17 @@
 
     &__demo {
         display: flex;
+        overflow: hidden;
+        width: 100%;
         border-radius: 4px;
         margin-top: 16px !important;
         background-color: rgba(var(--center-channel-color-rgb), 0.04);
+
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
     }
 
     &__demo-placeholder {

@@ -35,7 +35,7 @@ describe('WysiwygEditorTourTip', () => {
 
     it('should render nothing once the tip has been seen', () => {
         const {container} = renderWithContext(
-            <WysiwygEditorTourTip anchorId='plus-1'/>,
+            <WysiwygEditorTourTip anchorId='post_textbox'/>,
             makeState({
                 [getPreferenceKey(WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, currentUserId)]: {
                     category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE,
@@ -49,11 +49,11 @@ describe('WysiwygEditorTourTip', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it('should enable the rich text editor and mark the tip seen on Try it out', async () => {
-        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='plus-1'/>, makeState());
+    it('should enable the rich text editor and mark the tip seen on Try now', async () => {
+        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='post_textbox'/>, makeState());
 
         await openTip(container);
-        await userEvent.click(screen.getByRole('button', {name: 'Try it out'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Try now'}));
 
         expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
             {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
@@ -61,12 +61,61 @@ describe('WysiwygEditorTourTip', () => {
         ]);
     });
 
-    it('should only mark the tip seen on Not now', async () => {
-        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='plus-1'/>, makeState());
+    it('should only mark the tip seen on Dismiss', async () => {
+        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='post_textbox'/>, makeState());
 
         await openTip(container);
-        await userEvent.click(screen.getByRole('button', {name: 'Not now'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Dismiss'}));
 
+        expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
+            {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
+        ]);
+    });
+
+    it('shows Done on the last series step and only marks the tip seen', async () => {
+        renderWithContext(
+            <WysiwygEditorTourTip
+                anchorId='post_textbox'
+                series={{
+                    tourSteps: {plus: 0, wysiwyg: 1, FINISHED: 999},
+                    step: 1,
+                    singleTip: false,
+                    isLastStep: true,
+                    startOpen: true,
+                }}
+            />,
+            makeState(),
+        );
+
+        expect(screen.getByText('Try the rich text editor')).toBeInTheDocument();
+        expect(document.getElementById('tipNextButton')).toHaveTextContent('Done');
+
+        await userEvent.click(document.getElementById('tipNextButton')!);
+        expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
+            {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
+        ]);
+    });
+
+    it('shows Next mid-series without enabling rich text', async () => {
+        const onAdvance = jest.fn();
+        renderWithContext(
+            <WysiwygEditorTourTip
+                anchorId='post_textbox'
+                series={{
+                    tourSteps: {plus: 0, wysiwyg: 1, burn: 2, FINISHED: 999},
+                    step: 1,
+                    singleTip: false,
+                    isLastStep: false,
+                    startOpen: true,
+                    onAdvance,
+                }}
+            />,
+            makeState(),
+        );
+
+        expect(document.getElementById('tipNextButton')).toHaveTextContent('Next');
+        await userEvent.click(document.getElementById('tipNextButton')!);
+        expect(onAdvance).toHaveBeenCalledTimes(1);
         expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
             {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
         ]);
