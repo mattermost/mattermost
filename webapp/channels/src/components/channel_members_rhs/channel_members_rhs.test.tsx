@@ -447,4 +447,50 @@ describe('channel_members_rhs/channel_members_rhs', () => {
         // fetch happens and no policy tags are surfaced.
         expect(useAccessControlAttributes).toHaveBeenCalledWith('channel', 'channel_id', false);
     });
+
+    test('closes the RHS on mount when a channel members modal override matches the channel', () => {
+        const closeRightHandSide = jest.fn();
+        const BoardShareModal = () => null;
+
+        renderWithContext(
+            <ChannelMembersRHS
+                {...baseProps as any}
+                actions={{...baseProps.actions, closeRightHandSide}}
+            />,
+            {
+                plugins: {
+                    components: {
+                        ChannelMembersModalOverride: [{
+                            id: 'override-1',
+                            pluginId: 'com.mattermost.boards',
+                            matcher: (_: unknown, ch: {id: string}) => ch.id === baseProps.channel.id,
+                            component: BoardShareModal,
+                        }],
+                    },
+                },
+            } as any,
+        );
+
+        expect(closeRightHandSide).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not close the RHS when no channel members modal override matches the channel', () => {
+        const closeRightHandSide = jest.fn();
+
+        renderWithContext(
+            <ChannelMembersRHS
+                {...baseProps as any}
+                actions={{...baseProps.actions, closeRightHandSide}}
+            />,
+            {
+                plugins: {
+                    components: {
+                        ChannelMembersModalOverride: [],
+                    },
+                },
+            } as any,
+        );
+
+        expect(closeRightHandSide).not.toHaveBeenCalled();
+    });
 });

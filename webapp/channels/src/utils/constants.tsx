@@ -385,6 +385,7 @@ export const ModalIdentifiers = {
     CHANNEL_NOTIFICATIONS: 'channel_notifications',
     CHANNEL_INVITE: 'channel_invite',
     CHANNEL_MEMBERS: 'channel_members',
+    CHANNEL_MEMBERS_MODAL_OVERRIDE: 'channel_members_modal_override',
     CHANNEL_SETTINGS: 'channel_settings',
     REQUEST_JOIN_CHANNEL: 'request_join_channel',
     TEAM_MEMBERS: 'team_members',

@@ -40,6 +40,7 @@ import {
     closeRightHandSide,
     showChannelMembers,
 } from 'actions/views/rhs';
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import {getRhsState} from 'selectors/rhs';
 import {makeGetCustomStatus, isCustomStatusEnabled, isCustomStatusExpired} from 'selectors/views/custom_status';
 
@@ -97,6 +98,7 @@ function makeMapStateToProps() {
             team: getCurrentTeam(state),
             channel,
             channelMember: getMyCurrentChannelMembership(state),
+            channelMembersOverride: channel ? getChannelMembersModalOverride(state, channel) : undefined,
             memberCount: stats?.member_count || 0,
             currentUser: user,
             dmUser,

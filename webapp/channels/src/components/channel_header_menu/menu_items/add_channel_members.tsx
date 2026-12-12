@@ -3,17 +3,20 @@
 
 import React, {type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
-import {useDispatch} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 
 import {AccountPlusOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 
 import {openModal} from 'actions/views/modals';
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 
 import ChannelInviteModal from 'components/channel_invite_modal';
 import * as Menu from 'components/menu';
 
 import {ModalIdentifiers} from 'utils/constants';
+
+import type {GlobalState} from 'types/store';
 
 type Props = {
     channel: Channel;
@@ -21,8 +24,17 @@ type Props = {
 
 const AddChannelMembers = ({channel}: Props): JSX.Element => {
     const dispatch = useDispatch();
+    const override = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel));
 
     const handleAddMembers = () => {
+        if (override) {
+            dispatch(openModal({
+                modalId: ModalIdentifiers.CHANNEL_MEMBERS_MODAL_OVERRIDE,
+                dialogType: override.component,
+                dialogProps: {channel},
+            }));
+            return;
+        }
         dispatch(openModal({
             modalId: ModalIdentifiers.CHANNEL_INVITE,
             dialogType: ChannelInviteModal,
