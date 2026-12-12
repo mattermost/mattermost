@@ -21,27 +21,6 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
-const recapLimitPath = "/recaps/limit_status"
-
-// recapWriteErrorLog is the warning getRecapLimitStatus logs when the response write fails.
-const recapWriteErrorLog = "Error writing response"
-
-// recapSetGates sets both gates (feature flag and admin setting) that
-// requireRecapsEnabled checks.
-func recapSetGates(th *TestHelper, flag, setting bool) {
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		cfg.FeatureFlags.EnableAIRecaps = flag
-		cfg.AIRecapSettings.Enable = model.NewPointer(setting)
-	})
-}
-
-// recapStatus returns only the status code of a recap API request.
-func recapStatus(t *testing.T, th *TestHelper, method, path string) int {
-	t.Helper()
-	status, _, _ := recapDo(t, th, method, path, "{}")
-	return status
-}
-
 // recapDoJSON is recapDo plus decoding of a successful response body into T.
 func recapDoJSON[T any](t *testing.T, th *TestHelper, method, path string) (int, T) {
 	t.Helper()
@@ -51,10 +30,6 @@ func recapDoJSON[T any](t *testing.T, th *TestHelper, method, path string) (int,
 		require.NoError(t, json.Unmarshal([]byte(data), &out))
 	}
 	return status, out
-}
-
-type recapViewedResponse struct {
-	RecapIds []string `json:"recap_ids"`
 }
 
 // recapDo issues one recap API request and returns the status, the raw body
@@ -93,36 +68,64 @@ func recapDo(t *testing.T, th *TestHelper, method, path, body string) (int, stri
 func TestRecapEndpointsRejectWhenFeatureFlagOff(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
-	recapSetGates(th, false, true)
+	recapDoStatus := func(method, path string) int {
+		status, _, _ := recapDo(t, th, method, path, "{}")
+		return status
+	}
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = false
+		cfg.AIRecapSettings.Enable = model.NewPointer(true)
+	})
 
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodGet, recapLimitPath))
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodGet, "/recaps"))
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodPost, "/recaps"))
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodGet, "/recaps/"+model.NewId()))
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodGet, "/recaps/limit_status"))
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodGet, "/recaps"))
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodPost, "/recaps"))
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodGet, "/recaps/"+model.NewId()))
 }
 
 func TestRecapEndpointsRejectWhenSettingDisabled(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
-	recapSetGates(th, true, false)
+	recapDoStatus := func(method, path string) int {
+		status, _, _ := recapDo(t, th, method, path, "{}")
+		return status
+	}
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
 
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodGet, recapLimitPath))
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodGet, "/recaps"))
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodPost, "/recaps/mark_viewed"))
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodGet, "/recaps/limit_status"))
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodGet, "/recaps"))
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodPost, "/recaps/mark_viewed"))
 }
 
 func TestRecapEndpointsRejectWhenBothGatesOff(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
-	recapSetGates(th, false, false)
+	recapDoStatus := func(method, path string) int {
+		status, _, _ := recapDo(t, th, method, path, "{}")
+		return status
+	}
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = false
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
 
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodGet, recapLimitPath))
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodGet, "/recaps/limit_status"))
 }
 
 func TestRecapEndpointsAllowedWhenBothGatesOn(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
-	recapSetGates(th, true, true)
+	recapDoStatus := func(method, path string) int {
+		status, _, _ := recapDo(t, th, method, path, "{}")
+		return status
+	}
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(true)
+	})
 
 	resp, err := th.Client.DoAPIGet(context.Background(), "/recaps/limit_status", "")
 	require.NoError(t, err)
@@ -130,12 +133,15 @@ func TestRecapEndpointsAllowedWhenBothGatesOn(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 
 	// A missing recap passes the gate and reaches the handler (not 501).
-	status := recapStatus(t, th, http.MethodGet, "/recaps/"+model.NewId())
+	status := recapDoStatus(http.MethodGet, "/recaps/"+model.NewId())
 	assert.Equal(t, http.StatusNotFound, status)
 
 	// Toggling the gate off flips the same endpoint to 501.
-	recapSetGates(th, true, false)
-	assert.Equal(t, http.StatusNotImplemented, recapStatus(t, th, http.MethodGet, recapLimitPath))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
+	assert.Equal(t, http.StatusNotImplemented, recapDoStatus(http.MethodGet, "/recaps/limit_status"))
 }
 
 // recapSetup starts a server with recaps enabled, the daily limit and cooldown
@@ -153,16 +159,6 @@ func recapSetup(t *testing.T) *TestHelper {
 		cfg.JobSettings.RunScheduler = model.NewPointer(false)
 	}).InitBasic(t)
 	return th
-}
-
-func recapList(t *testing.T, th *TestHelper) []model.Recap {
-	t.Helper()
-	resp, err := th.Client.DoAPIGet(context.Background(), "/recaps", "")
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	var recaps []model.Recap
-	require.NoError(t, json.NewDecoder(resp.Body).Decode(&recaps))
-	return recaps
 }
 
 func TestRecapCreateRejectsBadBodies(t *testing.T) {
@@ -185,7 +181,8 @@ func TestRecapCreateRejectsBadBodies(t *testing.T) {
 	status, _, _ = recapDo(t, th, http.MethodPost, "/recaps", `{"title":"t","channel_ids":`+ch+`}`)
 	assert.Equal(t, http.StatusBadRequest, status)
 
-	assert.Empty(t, recapList(t, th))
+	_, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	assert.Empty(t, remaining)
 }
 
 func TestRecapCreateSucceedsAndPersists(t *testing.T) {
@@ -204,7 +201,7 @@ func TestRecapCreateSucceedsAndPersists(t *testing.T) {
 	assert.Equal(t, "agent1", recap.BotID)
 	assert.Equal(t, model.RecapStatusPending, recap.Status)
 
-	listed := recapList(t, th)
+	_, listed := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
 	require.Len(t, listed, 1)
 	assert.Equal(t, recap.Id, listed[0].Id)
 	assert.Equal(t, "My recap", listed[0].Title)
@@ -230,7 +227,8 @@ func TestRecapCreateRejectsChannelsUserCannotRead(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, status)
 	assert.Equal(t, "app.recap.permission_denied", errID)
 
-	assert.Empty(t, recapList(t, th))
+	_, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	assert.Empty(t, remaining)
 }
 
 func TestRecapCreateRejectsInvalidChannelIDs(t *testing.T) {
@@ -250,7 +248,8 @@ func TestRecapCreateRejectsInvalidChannelIDs(t *testing.T) {
 		})
 	}
 
-	assert.Empty(t, recapList(t, th))
+	_, remaining := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
+	assert.Empty(t, remaining)
 }
 
 func recapCreate(t *testing.T, th *TestHelper) model.Recap {
@@ -337,7 +336,10 @@ func TestRecapRegenerateRejectedWhenDisabled(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
 	recap := recapCreate(t, th)
-	recapSetGates(th, true, false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
 
 	status, _, _ := recapDo(t, th, http.MethodPost, "/recaps/"+recap.Id+"/regenerate", "")
 	assert.Equal(t, http.StatusNotImplemented, status)
@@ -425,12 +427,18 @@ func TestRecapMarkAsReadRejectedWhenDisabled(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
 	recap := recapCreate(t, th)
-	recapSetGates(th, true, false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
 
 	status, _, _ := recapDo(t, th, http.MethodPost, "/recaps/"+recap.Id+"/read", "")
 	assert.Equal(t, http.StatusNotImplemented, status)
 
-	recapSetGates(th, true, true)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(true)
+	})
 	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
 	require.Nil(t, appErr)
 	assert.Zero(t, stored.ReadAt)
@@ -457,7 +465,7 @@ func TestRecapDeleteRemovesOnlyTargetRecap(t *testing.T) {
 	require.Nil(t, appErr)
 	assert.Equal(t, keep.Id, stored.Id)
 
-	listed := recapList(t, th)
+	_, listed := recapDoJSON[[]model.Recap](t, th, http.MethodGet, "/recaps")
 	require.Len(t, listed, 1)
 	assert.Equal(t, keep.Id, listed[0].Id)
 
@@ -500,12 +508,18 @@ func TestRecapDeleteRejectedWhenDisabled(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
 	recap := recapCreate(t, th)
-	recapSetGates(th, true, false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
 
 	status, _, _ := recapDo(t, th, http.MethodDelete, "/recaps/"+recap.Id, "")
 	assert.Equal(t, http.StatusNotImplemented, status)
 
-	recapSetGates(th, true, true)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(true)
+	})
 	_, appErr := th.App.GetRecap(th.Context, recap.Id)
 	require.Nil(t, appErr)
 }
@@ -540,8 +554,8 @@ func TestRecapMarkViewedMarksOnlyEligibleOwnRecaps(t *testing.T) {
 	th.LoginBasic(t)
 
 	before := model.GetMillis()
-	status, viewed := recapDoJSON[recapViewedResponse](t, th, http.MethodPost, "/recaps/mark_viewed")
-	ids := viewed.RecapIds
+	status, viewed := recapDoJSON[map[string][]string](t, th, http.MethodPost, "/recaps/mark_viewed")
+	ids := viewed["recap_ids"]
 	require.Equal(t, http.StatusOK, status)
 	assert.ElementsMatch(t, []string{completed.Id, failed.Id}, ids)
 
@@ -563,8 +577,8 @@ func TestRecapMarkViewedMarksOnlyEligibleOwnRecaps(t *testing.T) {
 	assert.NotContains(t, ids, deleted.Id)
 
 	// Second call has nothing left to mark.
-	status, viewed = recapDoJSON[recapViewedResponse](t, th, http.MethodPost, "/recaps/mark_viewed")
-	ids = viewed.RecapIds
+	status, viewed = recapDoJSON[map[string][]string](t, th, http.MethodPost, "/recaps/mark_viewed")
+	ids = viewed["recap_ids"]
 	require.Equal(t, http.StatusOK, status)
 	assert.Empty(t, ids)
 }
@@ -572,8 +586,8 @@ func TestRecapMarkViewedMarksOnlyEligibleOwnRecaps(t *testing.T) {
 func TestRecapMarkViewedNoRecapsReturnsOK(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
-	status, viewed := recapDoJSON[recapViewedResponse](t, th, http.MethodPost, "/recaps/mark_viewed")
-	ids := viewed.RecapIds
+	status, viewed := recapDoJSON[map[string][]string](t, th, http.MethodPost, "/recaps/mark_viewed")
+	ids := viewed["recap_ids"]
 	assert.Equal(t, http.StatusOK, status)
 	assert.Empty(t, ids)
 }
@@ -640,12 +654,18 @@ func TestRecapGetRejectedWhenDisabled(t *testing.T) {
 	th := recapSetup(t)
 	recap := recapCreate(t, th)
 
-	recapSetGates(th, true, false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
 	status, data, _ := recapDo(t, th, http.MethodGet, "/recaps/"+recap.Id, "")
 	assert.Equal(t, http.StatusNotImplemented, status)
 	assert.Empty(t, data)
 
-	recapSetGates(th, true, true)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(true)
+	})
 	status, _, _ = recapDo(t, th, http.MethodGet, "/recaps/"+recap.Id, "")
 	assert.Equal(t, http.StatusOK, status)
 }
@@ -655,7 +675,10 @@ func TestRecapMarkViewedRejectedWhenDisabled(t *testing.T) {
 	th := recapSetup(t)
 	recap := recapCreate(t, th)
 	recapSetStatus(t, th, recap, model.RecapStatusCompleted, 0, 0)
-	recapSetGates(th, true, false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
 
 	resp, err := th.Client.DoAPIPost(context.Background(), "/recaps/mark_viewed", "")
 	if resp != nil {
@@ -678,7 +701,7 @@ func TestRecapLimitStatusReportsLimitsAndDailyUsage(t *testing.T) {
 	})
 
 	before := model.GetMillis()
-	status, out := recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	status, out := recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	require.Equal(t, http.StatusOK, status)
 	assert.Equal(t, 7, out.Daily.Limit)
 	assert.Equal(t, 7, out.EffectiveLimits.MaxRecapsPerDay)
@@ -703,7 +726,7 @@ func TestRecapLimitStatusReportsLimitsAndDailyUsage(t *testing.T) {
 	recapCreate(t, th)
 	th.LoginBasic(t)
 
-	status, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	status, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	require.Equal(t, http.StatusOK, status)
 	// Expected usage is derived from the day window the response reports, so a
 	// test run that crosses midnight still counts the right recaps.
@@ -730,7 +753,7 @@ func TestRecapLimitStatusCooldownActiveAfterCompletedManualRecap(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.AIRecapSettings.DefaultLimits.CooldownMinutes = model.NewPointer(30)
 	})
-	status, out := recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	status, out := recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	require.Equal(t, http.StatusOK, status)
 	assert.Equal(t, 30, out.EffectiveLimits.CooldownMinutes)
 	assert.False(t, out.Cooldown.IsActive)
@@ -740,7 +763,7 @@ func TestRecapLimitStatusCooldownActiveAfterCompletedManualRecap(t *testing.T) {
 	require.Nil(t, appErr)
 
 	beforeCall := model.GetMillis()
-	status, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	status, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	afterCall := model.GetMillis()
 	require.Equal(t, http.StatusOK, status)
 	assert.True(t, out.Cooldown.IsActive)
@@ -760,7 +783,7 @@ func TestRecapLimitStatusCooldownActiveAfterCompletedManualRecap(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.AIRecapSettings.DefaultLimits.CooldownMinutes = model.NewPointer(0)
 	})
-	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	assert.False(t, out.Cooldown.IsActive)
 	assert.Zero(t, out.Cooldown.AvailableAt)
 
@@ -776,13 +799,13 @@ func TestRecapLimitStatusCooldownActiveAfterCompletedManualRecap(t *testing.T) {
 	old.CreateAt = model.GetMillis() - 5*60*1000
 	_, err := th.App.Srv().Store().Recap().SaveRecap(&old)
 	require.NoError(t, err)
-	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	assert.False(t, out.Cooldown.IsActive)
 	assert.Zero(t, out.Cooldown.RetryAfterSeconds)
 
 	// Another user's completed recap does not put this user in cooldown.
 	th.LoginBasic2(t)
-	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	_, out = recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	assert.False(t, out.Cooldown.IsActive)
 	assert.Equal(t, 0, out.Daily.Used)
 }
@@ -790,8 +813,11 @@ func TestRecapLimitStatusCooldownActiveAfterCompletedManualRecap(t *testing.T) {
 func TestRecapLimitStatusRejectedWhenDisabled(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
-	recapSetGates(th, true, false)
-	status, out := recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
+	status, out := recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	assert.Equal(t, http.StatusNotImplemented, status)
 	assert.Zero(t, out.Daily.Limit)
 }
@@ -808,27 +834,22 @@ func (f *failingRecapWriter) Write([]byte) (int, error) {
 	return 0, io.ErrClosedPipe
 }
 
-// recapLimitContext builds a handler Context logging to the helper's test logger.
-func recapLimitContext(th *TestHelper) *Context {
-	return &Context{
-		App:        th.App,
-		AppContext: th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id}),
-		Logger:     th.TestLogger,
-	}
-}
-
 func TestRecapLimitStatusWriteFailureIsLoggedNotReturned(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
 
-	c := recapLimitContext(th)
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id}),
+		Logger:     th.TestLogger,
+	}
 	w := &failingRecapWriter{header: http.Header{}}
 	getRecapLimitStatus(c, w, nil)
 
 	assert.Nil(t, c.Err)
 	assert.Equal(t, 1, w.writes)
 	require.NoError(t, th.TestLogger.Flush())
-	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, recapWriteErrorLog)
+	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error writing response")
 }
 
 func TestRecapLimitStatusSuccessWritesJSONWithoutWarning(t *testing.T) {
@@ -838,7 +859,11 @@ func TestRecapLimitStatusSuccessWritesJSONWithoutWarning(t *testing.T) {
 		cfg.AIRecapSettings.DefaultLimits.MaxRecapsPerDay = model.NewPointer(9)
 	})
 
-	c := recapLimitContext(th)
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id}),
+		Logger:     th.TestLogger,
+	}
 	rec := httptest.NewRecorder()
 	getRecapLimitStatus(c, rec, nil)
 
@@ -848,15 +873,22 @@ func TestRecapLimitStatusSuccessWritesJSONWithoutWarning(t *testing.T) {
 	assert.Equal(t, 9, out.Daily.Limit)
 	assert.Equal(t, 0, out.Daily.Used)
 	require.NoError(t, th.TestLogger.Flush())
-	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, recapWriteErrorLog)
+	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error writing response")
 }
 
 func TestRecapLimitStatusDisabledErrorComesFromHandlerGate(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
-	recapSetGates(th, true, false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.EnableAIRecaps = true
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
 
-	c := recapLimitContext(th)
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id}),
+		Logger:     th.TestLogger,
+	}
 	rec := httptest.NewRecorder()
 	getRecapLimitStatus(c, rec, nil)
 
@@ -872,6 +904,6 @@ func TestRecapLimitStatusRequiresSession(t *testing.T) {
 	th := recapSetup(t)
 	_, err := th.Client.Logout(context.Background())
 	require.NoError(t, err)
-	status, _ := recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, recapLimitPath)
+	status, _ := recapDoJSON[model.RecapLimitStatus](t, th, http.MethodGet, "/recaps/limit_status")
 	assert.Equal(t, http.StatusUnauthorized, status)
 }
