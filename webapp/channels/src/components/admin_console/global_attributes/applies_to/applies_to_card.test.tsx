@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {renderWithContext, screen, userEvent, within} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 
 import AppliesToCard from './applies_to_card';
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './channels';
@@ -183,5 +183,225 @@ describe('AppliesToCard', () => {
             toHaveTextContent('Applied to Users as clearance');
         expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
         expect(screen.queryByText('This attribute does not apply to any resource yet.')).not.toBeInTheDocument();
+    });
+});
+
+describe('AppliesToCard posts', () => {
+    beforeEach(() => {
+        mockUseChannelMissingValues.mockReturnValue({loading: false, failed: false, summary: null, reload: jest.fn()});
+    });
+
+    it('offers a menu with Channels and Posts when both are free, and picking Posts calls onPostResourceChange(true)', async () => {
+        const onPostResourceChange = jest.fn();
+        const onChannelResourceChange = jest.fn();
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={onChannelResourceChange}
+                addableTypes={['channel', 'post']}
+                onPostResourceChange={onPostResourceChange}
+            />,
+        );
+
+        await userEvent.click(screen.getByTestId('appliesToAddResource'));
+        expect(screen.getByTestId('appliesToAddResource-channel')).toBeInTheDocument();
+        await userEvent.click(screen.getByTestId('appliesToAddResource-post'));
+
+        await waitFor(() => expect(onPostResourceChange).toHaveBeenCalledWith(true));
+        expect(onChannelResourceChange).not.toHaveBeenCalled();
+    });
+
+    it('picking Channels from the menu adds it with the default config', async () => {
+        const onChannelResourceChange = jest.fn();
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={onChannelResourceChange}
+                addableTypes={['channel', 'post']}
+                onPostResourceChange={jest.fn()}
+            />,
+        );
+
+        await userEvent.click(screen.getByTestId('appliesToAddResource'));
+        await userEvent.click(screen.getByTestId('appliesToAddResource-channel'));
+
+        await waitFor(() => expect(onChannelResourceChange).toHaveBeenCalledWith(DEFAULT_CHANNEL_RESOURCE_CONFIG));
+    });
+
+    it('adds Posts in one click, with no menu, when Channels is already applied', async () => {
+        const onPostResourceChange = jest.fn();
+        renderWithContext(
+            <AppliesToCard
+                channelResource={DEFAULT_CHANNEL_RESOURCE_CONFIG}
+                onChannelResourceChange={jest.fn()}
+                addableTypes={['channel', 'post']}
+                onPostResourceChange={onPostResourceChange}
+            />,
+        );
+
+        await userEvent.click(screen.getByTestId('appliesToAddResource'));
+
+        expect(onPostResourceChange).toHaveBeenCalledWith(true);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('adds Channels in one click with the default config when Posts is already applied', async () => {
+        const onChannelResourceChange = jest.fn();
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={onChannelResourceChange}
+                addableTypes={['channel', 'post']}
+                postResource={true}
+                onPostResourceChange={jest.fn()}
+            />,
+        );
+
+        await userEvent.click(screen.getByTestId('appliesToAddResource'));
+
+        expect(onChannelResourceChange).toHaveBeenCalledWith(DEFAULT_CHANNEL_RESOURCE_CONFIG);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('hides Add resource when both types are applied', () => {
+        renderWithContext(
+            <AppliesToCard
+                channelResource={DEFAULT_CHANNEL_RESOURCE_CONFIG}
+                onChannelResourceChange={jest.fn()}
+                addableTypes={['channel', 'post']}
+                postResource={true}
+            />,
+        );
+
+        expect(screen.queryByTestId('appliesToAddResource')).not.toBeInTheDocument();
+        expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
+        expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+    });
+
+    it('renders the Posts row, and Remove after expanding it calls onPostResourceRemove', async () => {
+        const onPostResourceRemove = jest.fn();
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={jest.fn()}
+                postResource={true}
+                onPostResourceRemove={onPostResourceRemove}
+            />,
+        );
+
+        expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+        expect(screen.queryByTestId('attributeAppliesToRow-post-remove')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+
+        expect(onPostResourceRemove).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables the Add button and the Posts row while disabled', () => {
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={jest.fn()}
+                addableTypes={['channel', 'post']}
+                postResource={true}
+                onPostResourceChange={jest.fn()}
+                disabled={true}
+            />,
+        );
+
+        expect(screen.getByTestId('appliesToAddResource')).toBeDisabled();
+        expect(screen.getByTestId('attributeAppliesToRow-post-toggle')).toBeDisabled();
+    });
+
+    it('disables the menu trigger while disabled and both types are free', () => {
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={jest.fn()}
+                addableTypes={['channel', 'post']}
+                onPostResourceChange={jest.fn()}
+                disabled={true}
+            />,
+        );
+
+        expect(screen.getByTestId('appliesToAddResource')).toBeDisabled();
+    });
+
+    it('shows the Posts row and the read-only rows together, without the empty state', () => {
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={jest.fn()}
+                postResource={true}
+                readOnlyResources={[{type: 'user', name: 'clearance'}]}
+            />,
+        );
+
+        expect(within(screen.getByTestId('appliesToReadOnlyResources')).getByRole('listitem')).
+            toHaveTextContent('Applied to Users as clearance');
+        expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+        expect(screen.queryByTestId('appliesToEmpty')).not.toBeInTheDocument();
+    });
+
+    it('does not call itself empty when only Posts is applied', () => {
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={jest.fn()}
+                postResource={true}
+            />,
+        );
+
+        expect(screen.queryByTestId('appliesToEmpty')).not.toBeInTheDocument();
+    });
+
+    it('keeps Add hidden with addableTypes left out once Channels is covered', () => {
+        renderWithContext(
+            <AppliesToCard
+                channelResource={DEFAULT_CHANNEL_RESOURCE_CONFIG}
+                onChannelResourceChange={jest.fn()}
+            />,
+        );
+
+        expect(screen.queryByTestId('appliesToAddResource')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument();
+    });
+
+    it('clears the Posts resource when its row is removed and the host passes no remove handler', async () => {
+        const onPostResourceChange = jest.fn();
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={jest.fn()}
+                postResource={true}
+                onPostResourceChange={onPostResourceChange}
+            />,
+        );
+
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+
+        expect(onPostResourceChange).toHaveBeenCalledWith(false);
+    });
+
+    it('hands Posts removal to the host and does not clear the flag itself', async () => {
+        const onPostResourceChange = jest.fn();
+        const onPostResourceRemove = jest.fn();
+        renderWithContext(
+            <AppliesToCard
+                channelResource={null}
+                onChannelResourceChange={jest.fn()}
+                postResource={true}
+                onPostResourceChange={onPostResourceChange}
+                onPostResourceRemove={onPostResourceRemove}
+            />,
+        );
+
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+
+        expect(onPostResourceRemove).toHaveBeenCalledTimes(1);
+        expect(onPostResourceChange).not.toHaveBeenCalled();
     });
 });

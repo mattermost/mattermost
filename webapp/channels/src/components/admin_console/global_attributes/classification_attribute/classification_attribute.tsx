@@ -13,7 +13,7 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 
 import {Client4} from 'mattermost-redux/client';
-import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
+import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, POST_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
 import {formatPropertyFieldLabel, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 import {getContrastingSimpleColor} from 'mattermost-redux/utils/theme_utils';
 
@@ -22,6 +22,7 @@ import {setNavigationBlocked} from 'actions/admin_actions';
 import BlockableLink from 'components/admin_console/blockable_link';
 import {
     CLASSIFICATIONS_MARKINGS_ADMIN_URL,
+    CLASSIFICATIONS_POST_FIELD_NAME,
     fetchChannelClassificationField,
     fetchClassificationField,
     optionsToLevels,
@@ -33,19 +34,20 @@ import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import Input from 'components/widgets/inputs/input/input';
 
-import {useChannelResourceRemove} from './remove_channel_resource_modal';
+import {useChannelResourceRemove, usePostResourceRemove} from './remove_channel_resource_modal';
 
 import AppliesToCard from '../applies_to/applies_to_card';
 import {buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
+import {POST_VALUE_SETTER} from '../applies_to/posts';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
-import {GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
+import {CLASSIFICATION_ATTRIBUTE_ROUTE, GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
 import useAllowedResourceTypes from '../use_allowed_resource_types';
-import {fetchLinkedFieldsForTemplate, isResourceObjectType} from '../utils';
+import {createLinkedAttributeField, deleteLinkedAttributeField, fetchLinkedFieldsForTemplate, isResourceObjectType} from '../utils';
 
 import './classification_attribute.scss';
 
-export const CLASSIFICATION_ATTRIBUTE_ROUTE = `${GLOBAL_ATTRIBUTES_LIST_ROUTE}/classification`;
+export {CLASSIFICATION_ATTRIBUTE_ROUTE};
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'failed' | 'conflict';
 
@@ -76,7 +78,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const {promptRemove} = useChannelResourceRemove();
+    const {promptRemove: promptPostRemove} = usePostResourceRemove();
     const allowedResourceTypes = useAllowedResourceTypes();
+    const canEditPosts = allowedResourceTypes.includes('post');
 
     const [loadState, setLoadState] = useState<LoadState>('loading');
     const [template, setTemplate] = useState<PropertyField | null>(null);
@@ -91,6 +95,19 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
 
     // null means classification does not apply to channels.
     const [channelResource, setChannelResource] = useState<ChannelResourceConfig | null>(null);
+
+    // Whether the Channels row was edited since the field was loaded or saved, so
+    // a Save that only adds Posts does not rewrite the channel field.
+    const [channelDirty, setChannelDirty] = useState(false);
+
+    // The post field as the server holds it. Only ever set while post attributes
+    // are allowed, because the linked-field listing leaves the post scope out
+    // otherwise.
+    const [postField, setPostField] = useState<PropertyField | null>(null);
+
+    // Posts added on this page and not saved yet.
+    const [postPending, setPostPending] = useState(false);
+    const postApplied = Boolean(postField) || postPending;
 
     // The template's other linked fields. Classification Markings applies the
     // template to Users under a different name (`clearance`), and Attribute
@@ -176,12 +193,20 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                     return;
                 }
                 const otherResources: Array<{type: ResourceObjectType; name: string}> = [];
+                let linkedPostField: PropertyField | null = null;
                 for (const linked of linkedFields) {
-                    if (linked.object_type !== CHANNEL_OBJECT_TYPE && isResourceObjectType(linked.object_type)) {
+                    if (linked.object_type === POST_OBJECT_TYPE) {
+                        linkedPostField ??= linked;
+                    } else if (linked.object_type !== CHANNEL_OBJECT_TYPE && isResourceObjectType(linked.object_type)) {
                         otherResources.push({type: linked.object_type, name: linked.name});
                     }
                 }
                 setOtherLinkedResources(otherResources);
+
+                // Only this listing and Save set the post field, so one already set got
+                // there through a Save that finished first: a stale empty answer must
+                // not clear it.
+                setPostField((current) => current ?? linkedPostField);
             } catch (error) {
                 console.error('ClassificationAttribute-load-linked-resources: ', error); // eslint-disable-line no-console
             }
@@ -211,6 +236,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
 
     const handleChannelResourceChange = useCallback((next: ChannelResourceConfig | null) => {
         setChannelResource(next);
+        setChannelDirty(true);
         markDirty();
     }, [markDirty]);
 
@@ -234,7 +260,12 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             }
             setChannelField(null);
             setChannelResource(null);
-            markClean();
+            setChannelDirty(false);
+
+            // Posts added and not saved yet still need Save.
+            if (!postPending) {
+                markClean();
+            }
         } catch (error) {
             if (isMountedRef.current) {
                 setSaveFailed(true);
@@ -245,7 +276,52 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [channelField, handleChannelResourceChange, markClean, promptRemove]);
+    }, [channelField, handleChannelResourceChange, markClean, postPending, promptRemove]);
+
+    // Dropping an unsaved Posts row undoes the only change unless Channels was
+    // edited too, so the page goes back to clean.
+    const handlePostResourceChange = useCallback((applied: boolean) => {
+        setPostPending(applied);
+        if (applied || channelDirty) {
+            markDirty();
+        } else {
+            markClean();
+        }
+    }, [channelDirty, markClean, markDirty]);
+
+    // Same rule as the channel removal: a saved field is deleted after asking, an
+    // unsaved row just goes away.
+    const handlePostResourceRemove = useCallback(async () => {
+        if (!postField) {
+            handlePostResourceChange(false);
+            return;
+        }
+        if (!await promptPostRemove()) {
+            return;
+        }
+        setSaving(true);
+        setSaveFailed(false);
+        try {
+            await deleteLinkedAttributeField(POST_OBJECT_TYPE, postField.id);
+            if (!isMountedRef.current) {
+                return;
+            }
+            setPostField(null);
+            setPostPending(false);
+        } catch (error) {
+            if (isMountedRef.current) {
+                setSaveFailed(true);
+                setServerErrorMessage((error as ClientError | undefined)?.message ?? null);
+            }
+        } finally {
+            if (isMountedRef.current) {
+                setSaving(false);
+            }
+        }
+    }, [handlePostResourceChange, postField, promptPostRemove]);
+
+    const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
+        formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
 
     const canSave = dirty && !saving && !disabled;
 
@@ -256,7 +332,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         setSaving(true);
         setSaveFailed(false);
         try {
-            if (channelResource && channelField) {
+            if (channelResource && channelField && channelDirty) {
                 const patched = await Client4.patchPropertyField(
                     ACCESS_CONTROL_PROPERTY_GROUP,
                     CHANNEL_OBJECT_TYPE,
@@ -268,7 +344,8 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 }
                 setChannelField(patched);
                 setChannelResource(parseChannelFieldConfig(patched));
-            } else if (channelResource) {
+                setChannelDirty(false);
+            } else if (channelResource && !channelField) {
                 const created = await Client4.createPropertyField(
                     ACCESS_CONTROL_PROPERTY_GROUP,
                     CHANNEL_OBJECT_TYPE,
@@ -279,6 +356,24 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 }
                 setChannelField(created);
                 setChannelResource(parseChannelFieldConfig(created));
+                setChannelDirty(false);
+            }
+
+            if (postPending && !postField) {
+                const created = await createLinkedAttributeField(
+                    POST_OBJECT_TYPE,
+                    CLASSIFICATIONS_POST_FIELD_NAME,
+                    'rank',
+                    displayName,
+                    template.id,
+                    undefined,
+                    POST_VALUE_SETTER,
+                );
+                if (!isMountedRef.current) {
+                    return;
+                }
+                setPostField(created);
+                setPostPending(false);
             }
 
             if (!isMountedRef.current) {
@@ -300,10 +395,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [canSave, channelField, channelResource, markClean, template]);
-
-    const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
-        formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
+    }, [canSave, channelDirty, channelField, channelResource, displayName, markClean, postField, postPending, template]);
 
     return (
         <div
@@ -505,6 +597,10 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                 channelFieldId={channelField?.id}
                                 attributeDisplayName={displayName}
                                 channelFieldUpdateAt={channelField?.update_at}
+                                addableTypes={canEditPosts ? ['channel', 'post'] : ['channel']}
+                                postResource={canEditPosts && postApplied}
+                                onPostResourceChange={handlePostResourceChange}
+                                onPostResourceRemove={handlePostResourceRemove}
                             />
                         </>
                     )}

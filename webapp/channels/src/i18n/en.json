@@ -3111,6 +3111,18 @@
     "defaultMessage": "Classification markings cannot be configured",
     "description": "System Console > Classification Markings. Title of the blocking notice shown when the page cannot be used because an existing attribute conflicts with the classification attribute; one of the admin.classification_markings.conflict.* bodies follows."
   },
+  "admin.classification_markings.disable_confirm.confirm": {
+    "defaultMessage": "Turn off and delete values",
+    "description": "Destructive confirm button of the modal shown before turning Classification Markings off; it turns the feature off and deletes the classification values on posts and channels."
+  },
+  "admin.classification_markings.disable_confirm.message": {
+    "defaultMessage": "This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.",
+    "description": "Body of the confirmation modal shown before turning Classification Markings off. Saving deletes the Classification attribute and every classification value set on channels and posts."
+  },
+  "admin.classification_markings.disable_confirm.title": {
+    "defaultMessage": "Turn off Classification Markings?",
+    "description": "Title of the confirmation modal shown in System Console > Classification Markings when saving with Classification Markings turned off; phrased as a question."
+  },
   "admin.classification_markings.enable.description": {
     "defaultMessage": "Use this to enable classification markings as banners at the system and channel level. You can pre-select text and colors for your banner, as well as set a default option for consistency.",
     "description": "Help text under the 'Enable classification markings' toggle on the System Console Classification Markings page (Enterprise Advanced feature)."
@@ -3262,6 +3274,10 @@
   "admin.classification_markings.notice.title": {
     "defaultMessage": "Classification markings are informational only",
     "description": "Title of the informational notice explaining that classification markings do not enforce access control."
+  },
+  "admin.classification_markings.posts_hint": {
+    "defaultMessage": "To let users classify individual posts, apply the Classification attribute to Posts in <link>Attribute Management</link>.",
+    "description": "Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown only when post attributes are available. <link>…</link> wraps the words that link to the Classification attribute page in System Console > Attribute Management. \"Classification\" is the attribute's name and \"Posts\" is the resource it can be applied to."
   },
   "admin.classification_markings.preset_switch.confirm": {
     "defaultMessage": "Change preset",
@@ -6674,6 +6690,18 @@
   "admin.global_attributes.classification.remove_channels.title": {
     "defaultMessage": "Stop applying Classification to channels?",
     "description": "Title of the confirmation dialog shown when an admin removes Channels from the resources the Classification attribute applies to, in the System Console. 'Classification' is the attribute's name."
+  },
+  "admin.global_attributes.classification.remove_posts.body": {
+    "defaultMessage": "This deletes the classification value on every post that has one. It cannot be undone from Mattermost.",
+    "description": "Body of the confirmation dialog shown when an admin removes Posts from the resources the Classification attribute applies to, in the System Console. Warns that every post's classification value will be deleted permanently."
+  },
+  "admin.global_attributes.classification.remove_posts.confirm": {
+    "defaultMessage": "Remove and delete values",
+    "description": "Destructive confirm button in the dialog that stops applying Classification to posts, in the System Console. It removes the Posts resource and deletes the stored post values."
+  },
+  "admin.global_attributes.classification.remove_posts.title": {
+    "defaultMessage": "Stop applying Classification to posts?",
+    "description": "Title of the confirmation dialog shown when an admin removes Posts from the resources the Classification attribute applies to, in the System Console. 'Classification' is the attribute's name."
   },
   "admin.global_attributes.classification.save": {
     "defaultMessage": "Save",

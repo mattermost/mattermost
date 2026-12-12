@@ -5,8 +5,9 @@
 // `+N` badge fit on one line in the thread sidebar: its post body is 296px, and
 // 2 x 124px + two 6px row gaps + the ~30px badge is ~290px. The label
 // ellipsises and the hover card has the rest. Two classes, so the cap outranks
-// Compass's own `max-width: 100%`, which a plugin bundling Compass may inject
-// again after this sheet.
+// Compass `Chip`'s own single-class `max-width: 100%` whatever order its CSS
+// lands in: the bundle's lazy chunks, or a plugin bundling Compass that
+// injects it again after this sheet.
 .PostAttributeChip.PostAttributeChip--capped {
     max-width: 124px;
 }
@@ -14,11 +15,11 @@
 // A several-people chip gets more room for the first name in the centre
 // channel and the composer, so it stays recognisable next to two avatars. The
 // thread sidebar keeps 124px for its one-line rule above.
-.PostAttributeChip--capped.PostAttributeChip--users {
+.PostAttributeChip.PostAttributeChip--capped.PostAttributeChip--users {
     max-width: 160px;
 }
 
-.post--thread .PostAttributeChip--capped.PostAttributeChip--users {
+.post--thread .PostAttributeChip.PostAttributeChip--capped.PostAttributeChip--users {
     max-width: 124px;
 }
 
@@ -86,4 +87,17 @@
         font: inherit;
         letter-spacing: inherit;
     }
+}
+
+// An option chip coloured by its option. The variables are set inline by
+// PostAttributeChip; the text colour is derived from the background, so the
+// pair is opaque and readable in every theme. Compass `Chip` sets its
+// background with a single class at rest and on `:hover` and `:focus-within`,
+// so every state here uses two classes to out-rank it whatever the bundle
+// order, to keep the option colour.
+.PostAttributeChip.PostAttributeChip--colored,
+.PostAttributeChip.PostAttributeChip--colored:hover,
+.PostAttributeChip.PostAttributeChip--colored:focus-within:not(:focus-visible) {
+    background: var(--post-attribute-chip-bg);
+    color: var(--post-attribute-chip-color);
 }

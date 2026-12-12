@@ -343,3 +343,79 @@ describe('PostAttributeChip', () => {
         expect(screen.getByTestId('select-property')).toBeInTheDocument();
     });
 });
+
+describe('PostAttributeChip option colours', () => {
+    const COLORED_OPTIONS = [
+        {id: 'opt_red', name: 'RED', color: '#C8102E'},
+        {id: 'opt_yellow', name: 'YELLOW', color: '#F7EA48'},
+        {id: 'opt_plain', name: 'PLAIN'},
+        {id: 'opt_odd', name: 'ODD', color: 'chartreuse'},
+    ];
+
+    const BG = '--post-attribute-chip-bg';
+    const FG = '--post-attribute-chip-color';
+
+    test('colours a select option from its hex colour, through a class and two variables', () => {
+        renderChip(makeField({attrs: {options: COLORED_OPTIONS}}), 'opt_red');
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).toHaveClass('PostAttributeChip', 'PostAttributeChip--colored');
+        expect(chip.style.getPropertyValue(BG)).toBe('#C8102E');
+        expect(chip.style.getPropertyValue(FG)).toBe('#FFFFFF');
+    });
+
+    test.each([
+        ['no colour', 'opt_plain'],
+        ['a colour nothing recognises', 'opt_odd'],
+    ])('keeps an option with %s neutral, with no class and no style', (_, optionId) => {
+        renderChip(makeField({attrs: {options: COLORED_OPTIONS}}), optionId);
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).not.toHaveClass('PostAttributeChip--colored');
+        expect(chip).not.toHaveAttribute('style');
+    });
+
+    test('colours a multiselect chip that shows one option', () => {
+        renderChip(makeField({type: 'multiselect', attrs: {options: COLORED_OPTIONS}}), ['opt_yellow']);
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).toHaveClass('PostAttributeChip--colored');
+        expect(chip.style.getPropertyValue(BG)).toBe('#F7EA48');
+        expect(chip.style.getPropertyValue(FG)).toBe('#000000');
+    });
+
+    test.each([
+        ['two', ['opt_red', 'opt_yellow']],
+        ['three or more', ['opt_red', 'opt_yellow', 'opt_plain']],
+    ])('keeps a multiselect chip joining %s coloured options neutral', (_, optionIds) => {
+        renderChip(makeField({type: 'multiselect', attrs: {options: COLORED_OPTIONS}}), optionIds);
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).not.toHaveClass('PostAttributeChip--colored');
+        expect(chip).not.toHaveAttribute('style');
+    });
+
+    test('colours a multiselect chip whose other entries name deleted options', () => {
+        renderChip(makeField({type: 'multiselect', attrs: {options: COLORED_OPTIONS}}), ['opt_gone', 'opt_red']);
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).toHaveTextContent('RED');
+        expect(chip.style.getPropertyValue(BG)).toBe('#C8102E');
+    });
+
+    test('colours a rank field like a select', () => {
+        renderChip(makeField({type: 'rank' as FieldType, attrs: {options: COLORED_OPTIONS}}), 'opt_red');
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).toHaveClass('PostAttributeChip--colored');
+        expect(chip.style.getPropertyValue(BG)).toBe('#C8102E');
+    });
+
+    test('draws neutral chips for a field whose options were omitted', () => {
+        renderChip(makeField({type: 'multiselect', attrs: {options: COLORED_OPTIONS, options_omitted: true}}), ['opt_red']);
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).not.toHaveClass('PostAttributeChip--colored');
+        expect(chip).not.toHaveAttribute('style');
+    });
+});

@@ -62,6 +62,11 @@ export const CLASSIFICATIONS_SYSTEM_VALUE_TARGET_ID = 'system';
 export const CLASSIFICATIONS_CHANNEL_OBJECT_TYPE = 'channel';
 export const CLASSIFICATIONS_CHANNEL_FIELD_NAME = 'classification';
 
+// Post field — applied by hand from the Classification attribute page, never
+// created by this page.
+export const CLASSIFICATIONS_POST_OBJECT_TYPE = 'post';
+export const CLASSIFICATIONS_POST_FIELD_NAME = 'classification';
+
 export type GlobalBannerPlacement = 'top' | 'top_and_bottom';
 
 export type GlobalBannerConfig = {
@@ -422,6 +427,18 @@ export type ClearanceFieldLookup = {
      */
     conflict?: PropertyField;
 };
+
+// Every live post field linked to the template, whether or not post attributes
+// are enabled: disabling must delete them all before the template, or the
+// template delete fails on its dependents.
+export async function fetchPostLinkedFields(templateFieldId: string): Promise<PropertyField[]> {
+    const live = await listLiveFields(CLASSIFICATIONS_POST_OBJECT_TYPE);
+    return live.filter((field) => isLinkedTo(field, templateFieldId));
+}
+
+export async function saveDeletePostLinkedField(fieldId: string): Promise<void> {
+    await Client4.deletePropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_POST_OBJECT_TYPE, fieldId);
+}
 
 export async function fetchUserLinkedFields(templateFieldId: string): Promise<ClearanceFieldLookup> {
     const maxItems = 500;

@@ -22,10 +22,13 @@ import {
     fetchChannelClassificationField,
     fetchLinkedClassificationField,
     fetchUserLinkedFields,
+    fetchPostLinkedFields,
+    saveDeletePostLinkedField,
     CLASSIFICATIONS_CHANNEL_FIELD_NAME,
     CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
     CLASSIFICATIONS_FIELD_TARGET_ID,
     CLASSIFICATIONS_FIELD_TARGET_TYPE,
+    CLASSIFICATIONS_POST_OBJECT_TYPE,
     CLASSIFICATIONS_SYSTEM_FIELD_NAME,
     CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
     CLASSIFICATIONS_SYSTEM_VALUE_TARGET_ID,
@@ -231,6 +234,14 @@ async function waitForClearanceNameListing() {
 // unconsumed one leaks into the next test. restoreAllMocks drops the spies this
 // file puts on real modules (Utils); the resets cover the automocked Client4
 // methods, which restoring does not return to anything useful.
+// Saving with classification turned off asks before deleting anything.
+async function confirmDisable(user: ReturnType<typeof userEvent.setup>) {
+    const confirm = await screen.findByRole('button', {name: 'Turn off and delete values'});
+    await act(async () => {
+        await user.click(confirm);
+    });
+}
+
 function resetPropertyFieldMocks() {
     jest.restoreAllMocks();
     (Client4.getPropertyFields as jest.Mock).mockReset();
@@ -1414,6 +1425,7 @@ describe('GlobalClassificationIndicators section', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deleteOrder).toHaveLength(2);
@@ -1800,6 +1812,7 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deleteOrder).toHaveLength(3);
@@ -1852,6 +1865,7 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deletedTypes).toEqual([CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]);
@@ -1902,6 +1916,7 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deletedIds).toEqual([clearance.id, linked.id, field.id]);
@@ -2566,6 +2581,7 @@ describe('Save conflict error mapping', () => {
         const user = await renderConfiguredPage();
         await user.click(screen.getByTestId('classificationEnabledfalse'));
         await user.click(await screen.findByText('Save'));
+        await confirmDisable(user);
 
         expect(await screen.findByText(/Cannot disable classification markings while channel classifications exist/)).toBeInTheDocument();
     });
@@ -2652,5 +2668,339 @@ describe('Removing a level channels use', () => {
         expect(await screen.findByText(/A level you removed is applied to channels and can't be deleted/)).toBeInTheDocument();
         expect(screen.queryByText(/Cannot disable classification markings/)).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getAllByRole('button', {name: /Delete level/i})).toHaveLength(2));
+    });
+});
+
+function makePostLinkedField(overrides: Partial<PropertyField> = {}): PropertyField {
+    return {
+        id: 'post_field1',
+        group_id: ACCESS_CONTROL_PROPERTY_GROUP,
+        name: 'classification',
+        type: 'rank',
+        attrs: {},
+        target_id: '',
+        target_type: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+        object_type: CLASSIFICATIONS_POST_OBJECT_TYPE,
+        linked_field_id: 'field1',
+        create_at: 7000,
+        update_at: 7000,
+        delete_at: 0,
+        created_by: 'user1',
+        updated_by: 'user1',
+        ...overrides,
+    };
+}
+
+const POST_ATTRIBUTES_ON_STATE = {
+    entities: {
+        users: {currentUserId: MOCK_USER_ID},
+        general: {
+            config: {FeatureFlagPostAttributes: 'true'},
+            license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+        },
+    },
+};
+
+const POST_ATTRIBUTES_OFF_STATE = {
+    entities: {
+        users: {currentUserId: MOCK_USER_ID},
+        general: {
+            config: {FeatureFlagPostAttributes: 'false'},
+            license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+        },
+    },
+};
+
+describe('fetchPostLinkedFields', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    test('should return only live post fields linked to the template', async () => {
+        const mine = makePostLinkedField();
+        const other = makePostLinkedField({id: 'other_template_post', linked_field_id: 'another_template'});
+        jest.spyOn(Client4, 'getPropertyFields').
+            mockResolvedValueOnce([mine, other]).
+            mockResolvedValueOnce([]);
+
+        await expect(fetchPostLinkedFields('field1')).resolves.toEqual([mine]);
+        expect(Client4.getPropertyFields).toHaveBeenCalledWith(
+            ACCESS_CONTROL_PROPERTY_GROUP,
+            CLASSIFICATIONS_POST_OBJECT_TYPE,
+            expect.objectContaining({targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID}),
+        );
+    });
+
+    test('should skip deleted fields and unlinked fields named classification', async () => {
+        const deleted = makePostLinkedField({id: 'deleted_post', delete_at: 9000});
+        const unlinked = makePostLinkedField({id: 'unlinked_post', linked_field_id: undefined});
+        jest.spyOn(Client4, 'getPropertyFields').
+            mockResolvedValueOnce([deleted, unlinked]).
+            mockResolvedValueOnce([]);
+
+        await expect(fetchPostLinkedFields('field1')).resolves.toEqual([]);
+    });
+
+    test('should page through results with the last field as the cursor', async () => {
+        const first = makePostLinkedField({id: 'p1', create_at: 100});
+        const second = makePostLinkedField({id: 'p2', create_at: 200});
+        jest.spyOn(Client4, 'getPropertyFields').
+            mockResolvedValueOnce([first]).
+            mockResolvedValueOnce([second]).
+            mockResolvedValueOnce([]);
+
+        await expect(fetchPostLinkedFields('field1')).resolves.toEqual([first, second]);
+        expect((Client4.getPropertyFields as jest.Mock).mock.calls[1][2]).toMatchObject({cursorId: 'p1', cursorCreateAt: 100});
+        expect((Client4.getPropertyFields as jest.Mock).mock.calls[2][2]).toMatchObject({cursorId: 'p2', cursorCreateAt: 200});
+    });
+});
+
+describe('saveDeletePostLinkedField', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    test('should delete the field from the post object type of the access_control group', async () => {
+        const spy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+        await saveDeletePostLinkedField('post_field1');
+        expect(spy).toHaveBeenCalledWith('access_control', 'post', 'post_field1');
+    });
+});
+
+describe('ClassificationMarkings posts', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    const origError = console.error;
+    beforeEach(() => {
+        // The form resets through many batched setState calls once classification
+        // is turned off or on.
+        console.error = (...args: Parameters<typeof console.error>) => {
+            if (typeof args[0] === 'string' && args[0].includes('not configured to support act')) {
+                return;
+            }
+            origError(...args);
+        };
+    });
+    afterEach(() => {
+        console.error = origError;
+    });
+
+    function setupEnabled(postFields: PropertyField[], extra: Partial<Record<string, PropertyField[]>> = {}) {
+        const field = makePropertyField({
+            attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]},
+        });
+        mockFieldsByObjectType({
+            [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field],
+            [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [makeLinkedField({attrs: {actions: []}})],
+            [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()],
+            [CLASSIFICATIONS_POST_OBJECT_TYPE]: postFields,
+            ...extra,
+        });
+        const deleted: Array<{objectType: string; id: string}> = [];
+        jest.spyOn(Client4, 'deletePropertyField').mockImplementation(async (_group, objectType, id) => {
+            deleted.push({objectType, id});
+            return {status: 'OK'};
+        });
+        return deleted;
+    }
+
+    async function disableAndSave(state: Parameters<typeof renderWithContext>[1]) {
+        renderWithContext(<ClassificationMarkings/>, state);
+        await screen.findByText('Global Classification Indicators');
+        const user = userEvent.setup();
+        await act(async () => {
+            await user.click(screen.getByTestId('classificationEnabledfalse'));
+        });
+        await act(async () => {
+            await user.click(screen.getByText('Save'));
+        });
+        return user;
+    }
+
+    async function disableSaveAndConfirm(state: Parameters<typeof renderWithContext>[1]) {
+        await confirmDisable(await disableAndSave(state));
+    }
+
+    test('should ask before disabling, and delete nothing on cancel', async () => {
+        const deleted = setupEnabled([makePostLinkedField()]);
+
+        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+
+        expect(await screen.findByText('Turn off Classification Markings?')).toBeInTheDocument();
+        expect(deleted).toEqual([]);
+
+        await act(async () => {
+            await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        });
+        await waitFor(() => {
+            expect(screen.queryByText('Turn off Classification Markings?')).not.toBeInTheDocument();
+        });
+        expect(deleted).toEqual([]);
+        expect(Client4.deletePropertyField).not.toHaveBeenCalled();
+    });
+
+    test('should ask before disabling even when there is no post field', async () => {
+        const deleted = setupEnabled([]);
+
+        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+
+        expect(await screen.findByText('Turn off Classification Markings?')).toBeInTheDocument();
+        expect(deleted).toEqual([]);
+    });
+
+    test('should delete a post field before the channel field and the template when disabling', async () => {
+        const deleted = setupEnabled([makePostLinkedField()]);
+
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
+
+        await waitFor(() => {
+            expect(deleted.map((d) => d.id)).toContain('field1');
+        });
+        await act(async () => {});
+
+        const ids = deleted.map((d) => d.id);
+        expect(ids.indexOf('post_field1')).toBe(0);
+        expect(ids.indexOf('post_field1')).toBeLessThan(ids.indexOf('channel_field1'));
+        expect(ids.indexOf('channel_field1')).toBeLessThan(ids.indexOf('linked_field1'));
+        expect(ids[ids.length - 1]).toBe('field1');
+        expect(deleted[0].objectType).toBe(CLASSIFICATIONS_POST_OBJECT_TYPE);
+    });
+
+    test('should delete every post field linked to the template when disabling', async () => {
+        const deleted = setupEnabled([
+            makePostLinkedField({id: 'post_a'}),
+            makePostLinkedField({id: 'post_b', create_at: 8000}),
+        ]);
+
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
+
+        await waitFor(() => {
+            expect(deleted.map((d) => d.id)).toContain('field1');
+        });
+        const ids = deleted.map((d) => d.id);
+        expect(ids).toEqual(expect.arrayContaining(['post_a', 'post_b']));
+        expect(ids.indexOf('post_a')).toBeLessThan(ids.indexOf('channel_field1'));
+        expect(ids.indexOf('post_b')).toBeLessThan(ids.indexOf('channel_field1'));
+        await act(async () => {});
+    });
+
+    test('should still delete a post field and the template when post attributes are off', async () => {
+        const deleted = setupEnabled([makePostLinkedField()]);
+
+        await disableSaveAndConfirm(POST_ATTRIBUTES_OFF_STATE);
+
+        await waitFor(() => {
+            expect(deleted.map((d) => d.id)).toContain('field1');
+        });
+        expect(deleted.map((d) => d.id)).toContain('post_field1');
+        expect(deleted[0].id).toBe('post_field1');
+        await act(async () => {});
+    });
+
+    test('should make the same deletes as before plus one post list when there is no post field', async () => {
+        const deleted = setupEnabled([]);
+
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
+
+        await waitFor(() => {
+            expect(deleted.map((d) => d.id)).toContain('field1');
+        });
+        await act(async () => {});
+
+        expect(deleted.map((d) => d.id)).toEqual(['channel_field1', 'linked_field1', 'field1']);
+        const postListCalls = (Client4.getPropertyFields as jest.Mock).mock.calls.filter(
+            ([, objectType]) => objectType === CLASSIFICATIONS_POST_OBJECT_TYPE,
+        );
+
+        expect(postListCalls).toHaveLength(1);
+    });
+
+    test('should not create a post field when classification is turned on', async () => {
+        mockFieldsByObjectType({});
+        const createdTemplate = makePropertyField({
+            attrs: {options: [{id: 'lvl1', name: 'NEW', color: '#007A33', rank: 1}]},
+        });
+        const createSpy = jest.spyOn(Client4, 'createPropertyField').
+            mockResolvedValueOnce(createdTemplate).
+            mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}})).
+            mockResolvedValueOnce(makeChannelLinkedField());
+
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('True');
+        const user = userEvent.setup();
+        await act(async () => {
+            await user.click(screen.getByRole('radio', {name: /True/i}));
+        });
+        await act(async () => {
+            await user.click(screen.getByText('Add level'));
+        });
+        await user.type(screen.getByRole('textbox', {name: /Classification level name/i}), 'NEW');
+        await user.tab();
+        await act(async () => {
+            await user.click(screen.getByText('Save'));
+        });
+
+        await waitFor(() => {
+            expect(createSpy).toHaveBeenCalledWith(
+                ACCESS_CONTROL_PROPERTY_GROUP,
+                CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
+                expect.objectContaining({name: CLASSIFICATIONS_CHANNEL_FIELD_NAME}),
+            );
+        });
+        await act(async () => {});
+
+        expect(createSpy.mock.calls.filter(([, objectType]) => objectType === CLASSIFICATIONS_POST_OBJECT_TYPE)).toHaveLength(0);
+    });
+
+    test('should not create a post field when saving changed levels while enabled', async () => {
+        setupEnabled([]);
+        const createSpy = jest.spyOn(Client4, 'createPropertyField');
+        const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makePropertyField());
+
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('Global Classification Indicators');
+        const user = userEvent.setup();
+        const nameInput = screen.getByRole('textbox', {name: /Classification level name/i});
+        await user.clear(nameInput);
+        await user.type(nameInput, 'RENAMED');
+        await user.tab();
+        await act(async () => {
+            await user.click(screen.getByText('Save'));
+        });
+
+        await waitFor(() => {
+            expect(patchSpy).toHaveBeenCalled();
+        });
+        await act(async () => {});
+
+        expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    test('should show the post attributes help line linking to the Classification attribute page when post attributes are on', async () => {
+        setupEnabled([]);
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('Global Classification Indicators');
+
+        const hint = screen.getByTestId('classificationPostsHint');
+        expect(hint).toHaveTextContent('To let users classify individual posts, apply the Classification attribute to Posts in Attribute Management.');
+
+        const link = within(hint).getByRole('link', {name: 'Attribute Management'});
+        expect(link).toHaveAttribute('href', '/admin_console/system_attributes/manage_attributes/classification');
+
+        await userEvent.click(link);
+        expect(mockHistoryPush).toHaveBeenCalledWith('/admin_console/system_attributes/manage_attributes/classification');
+    });
+
+    test('should show the help line while classification is disabled', async () => {
+        mockFieldsByObjectType({});
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('True');
+
+        expect(screen.getByTestId('classificationPostsHint')).toBeInTheDocument();
+    });
+
+    test('should hide the help line when post attributes are off', async () => {
+        setupEnabled([]);
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_OFF_STATE);
+        await screen.findByText('Global Classification Indicators');
+
+        expect(screen.queryByTestId('classificationPostsHint')).not.toBeInTheDocument();
+        expect(screen.queryByText(/classify individual posts/)).not.toBeInTheDocument();
     });
 });
