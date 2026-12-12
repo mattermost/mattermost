@@ -11,10 +11,10 @@
             "autoPort": false
         },
         {
-            // Webpack dev server with live reload; proxies /api and /plugins to the server on :8065.
+            // Webpack dev server with live reload (`make dev` installs node_modules first); proxies /api and /plugins to the server on :8065.
             "name": "webapp",
-            "runtimeExecutable": "npm",
-            "runtimeArgs": ["run", "dev-server"],
+            "runtimeExecutable": "make",
+            "runtimeArgs": ["dev"],
             "cwd": "webapp",
             "port": 9005,
             "autoPort": false
