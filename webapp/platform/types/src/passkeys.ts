@@ -9,6 +9,10 @@ export type Passkey = {
 
     // 0 means the passkey has never been used to sign in.
     last_used_at: number;
+
+    // base64url, as the browser's credential manager knows them.
+    credential_id: string;
+    user_handle: string;
 };
 
 // The WebAuthn JSON forms are declared here rather than taken from lib.dom, which has them only
@@ -65,6 +69,11 @@ export type PasskeyRegistrationCredential = {
 export type PasskeyLoginOptions = {
     ceremony_id: string;
     options: {publicKey: PasskeyRequestOptionsJSON};
+};
+
+export type PasskeyEnrollmentTicket = {
+    ticket: string;
+    expire_at: number;
 };
 
 // Sign-in result in the WebAuthn JSON form the server parses. Binary fields are base64url.
