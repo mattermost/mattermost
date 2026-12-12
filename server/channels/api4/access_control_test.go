@@ -4464,18 +4464,26 @@ func TestUpdateActiveStatus(t *testing.T) {
 	})
 
 	t.Run("invalid active param", func(t *testing.T) {
-		id := th.CreatePrivateChannel(t).Id
-		saveChannelPolicy(t, id)
-		_, appErr := th.App.UpdateAccessControlPoliciesAutoAdd(th.Context, []model.AccessControlPolicyAutoAddUpdate{{ID: id, AutoAdd: model.AccessControlAutoAddAlways}})
-		require.Nil(t, appErr)
-		require.True(t, channelAutoAdd(t, id))
+		// Run from both starting states: a rejected request must leave auto-add exactly as it was,
+		// so a handler that applied the value before validating it fails from at least one of them.
+		for _, startOn := range []bool{true, false} {
+			id := th.CreatePrivateChannel(t).Id
+			saveChannelPolicy(t, id)
+			mode := ""
+			if startOn {
+				mode = model.AccessControlAutoAddAlways
+			}
+			_, appErr := th.App.UpdateAccessControlPoliciesAutoAdd(th.Context, []model.AccessControlPolicyAutoAddUpdate{{ID: id, AutoAdd: mode}})
+			require.Nil(t, appErr)
+			require.Equal(t, startOn, channelAutoAdd(t, id))
 
-		for _, q := range []string{"", "?active=", "?active=yes", "?active=1", "?active=TRUE"} {
-			resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate"+q, "")
-			require.Error(t, err, q)
-			require.Equal(t, http.StatusBadRequest, resp.StatusCode, q)
-			require.Equal(t, "", resp.Header.Get("Deprecation"), q)
-			require.True(t, channelAutoAdd(t, id), q)
+			for _, q := range []string{"", "?active=", "?active=yes", "?active=1", "?active=TRUE"} {
+				resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate"+q, "")
+				require.Error(t, err, q)
+				require.Equal(t, http.StatusBadRequest, resp.StatusCode, q)
+				require.Equal(t, "", resp.Header.Get("Deprecation"), q)
+				require.Equal(t, startOn, channelAutoAdd(t, id), "start on=%v query=%q", startOn, q)
+			}
 		}
 	})
 
