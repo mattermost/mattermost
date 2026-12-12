@@ -33,7 +33,8 @@ func userCreatePostPermissionCheckWithContext(c *Context, channelId string) {
 }
 
 func postHardenedModeCheckWithContext(where string, c *Context, props model.StringInterface) {
-	if appErr := app.PostHardenedModeCheckWithApp(c.App, c.AppContext.Session().IsIntegration(), props); appErr != nil {
+	if err := app.PostHardenedModeCheckWithApp(c.App, c.AppContext.Session().IsIntegration(), props); err != nil {
+		appErr := model.AsAppError(err)
 		appErr.Where = where
 		c.Err = appErr
 	}
