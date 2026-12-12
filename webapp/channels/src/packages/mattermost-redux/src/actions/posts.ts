@@ -746,7 +746,13 @@ export function getPosts(channelId: string, page = 0, perPage = Posts.POST_CHUNK
     };
 }
 
-export function getPostsUnread(channelId: string, fetchThreads = true, collapsedThreadsExtended = false): ActionFuncAsync<PostList> {
+// Prefetched posts are only on screen when they're for the current channel, so other channels leave their authors to
+// the profile poll instead of sending a request per channel
+function shouldFetchAuthorsImmediately(state: GlobalState, channelId: string, prefetch: boolean) {
+    return !prefetch || getCurrentChannelId(state) === channelId;
+}
+
+export function getPostsUnread(channelId: string, fetchThreads = true, collapsedThreadsExtended = false, prefetch = false): ActionFuncAsync<PostList> {
     return async (dispatch, getState) => {
         const state = getState();
         const shouldLoadRecent = getUnreadScrollPositionPreference(state) === Preferences.UNREAD_SCROLL_POSITION_START_FROM_NEWEST;
@@ -782,13 +788,13 @@ export function getPostsUnread(channelId: string, fetchThreads = true, collapsed
         }
 
         dispatch(batchActions(actions));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: shouldFetchAuthorsImmediately(getState(), channelId, prefetch)}));
 
         return {data: posts};
     };
 }
 
-export function getPostsSince(channelId: string, since: number, fetchThreads = true, collapsedThreadsExtended = false): ActionFuncAsync<PostList> {
+export function getPostsSince(channelId: string, since: number, fetchThreads = true, collapsedThreadsExtended = false, prefetch = false): ActionFuncAsync<PostList> {
     return async (dispatch, getState) => {
         let posts;
         try {
@@ -804,7 +810,7 @@ export function getPostsSince(channelId: string, since: number, fetchThreads = t
             receivedPosts(posts),
             receivedPostsSince(posts, channelId),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: shouldFetchAuthorsImmediately(getState(), channelId, prefetch)}));
 
         return {data: posts};
     };

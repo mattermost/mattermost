@@ -582,7 +582,7 @@ describe('Actions.Posts', () => {
 
         const actualStatusProfilePolling = jest.requireActual<typeof import('mattermost-redux/actions/status_profile_polling')>('mattermost-redux/actions/status_profile_polling');
 
-        function setUpStore(enableUserStatuses: string) {
+        function setUpStore(enableUserStatuses: string, currentChannelId = '') {
             jest.mocked(batchFetchStatusesProfilesGroupsFromPosts).mockImplementationOnce(actualStatusProfilePolling.batchFetchStatusesProfilesGroupsFromPosts);
 
             // A long poll interval means that profiles only load in time if they're fetched right away
@@ -595,6 +595,7 @@ describe('Actions.Posts', () => {
                             UsersStatusAndProfileFetchingPollIntervalMilliseconds: '60000',
                         },
                     },
+                    channels: {currentChannelId},
                     users: {
                         currentUserId: 'current_user_id',
                         profiles: {current_user_id: TestHelper.getUserMock({id: 'current_user_id', username: 'current_user'})},
@@ -653,6 +654,46 @@ describe('Actions.Posts', () => {
             await store.dispatch(Actions.getPosts('channel1'));
 
             await expectAuthorsAndMentionsLoaded();
+        });
+
+        describe.each([
+            ['getPostsUnread', () => Actions.getPostsUnread('channel1', true, false, true)],
+            ['getPostsSince', () => Actions.getPostsSince('channel1', 1000, true, false, true)],
+        ])('%s when prefetching', (name, prefetchPosts) => {
+            function mockPostsRequest() {
+                nock(Client4.getUsersRoute()).
+                    get('/current_user_id/channels/channel1/posts/unread').
+                    query(true).
+                    optionally().
+                    reply(200, postList);
+                nock(Client4.getChannelsRoute()).
+                    get('/channel1/posts').
+                    query(true).
+                    optionally().
+                    reply(200, postList);
+            }
+
+            it('loads them right away for the current channel', async () => {
+                setUpStore('true', 'channel1');
+                mockPostsRequest();
+
+                await store.dispatch(prefetchPosts());
+
+                await expectAuthorsAndMentionsLoaded();
+            });
+
+            it('leaves them to the profile poll for other channels', async () => {
+                setUpStore('true', 'other_channel');
+                mockPostsRequest();
+
+                const {data} = await store.dispatch(prefetchPosts());
+                expect(data).toEqual(postList);
+
+                await new Promise((resolve) => setTimeout(resolve, 500));
+                const {profiles} = store.getState().entities.users;
+                expect(profiles.root_author).toBeUndefined();
+                expect(profiles.reply_author).toBeUndefined();
+            });
         });
     });
 
