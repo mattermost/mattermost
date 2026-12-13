@@ -314,8 +314,8 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     const isCluster = nodes.length >= 2;
     const downloadNode = isCluster ? selectedNode : undefined;
 
-    // Until the first response, there's no telling a single server from a cluster
-    const nodesPending = !isPlainLogs && loading && nodes.length === 0;
+    // Until a response lists the nodes, there's no telling a single server from a cluster
+    const nodesPending = !isPlainLogs && nodes.length === 0;
     const canDownload = !nodesPending && !(isCluster && !selectedNode);
 
     // The server applies the view's filters to the whole log file, so the download has every

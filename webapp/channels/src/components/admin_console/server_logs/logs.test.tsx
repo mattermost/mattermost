@@ -1371,6 +1371,27 @@ describe('components/admin_console/server_logs/Logs download', () => {
         expect(await downloadQuery('Download log file')).toEqual({});
     });
 
+    test('should stay disabled when the nodes could not be loaded', async () => {
+        const getLogs = jest.fn().mockResolvedValue({error: {message: 'failed'}});
+        renderWithContext(
+            <Logs
+                logs={[]}
+                logNodes={[]}
+                truncatedLogNodes={[]}
+                plainLogs={[]}
+                isPlainLogs={false}
+                plugins={{}}
+                actions={{getLogs, getNewLogs: jest.fn().mockResolvedValue({}), getPlainLogs: jest.fn().mockResolvedValue({})}}
+            />,
+            {},
+            {history: createMemoryHistory({initialEntries: [PAGE]})},
+        );
+        await waitFor(() => expect(getLogs).toHaveBeenCalled());
+
+        expect(await screen.findByRole('button', {name: 'Download log file'})).toBeDisabled();
+        expect(screen.queryByRole('link', {name: /^Download/})).not.toBeInTheDocument();
+    });
+
     test('should be disabled in the plain viewer while every node of a cluster is shown', async () => {
         renderLogs(PAGE, {isPlainLogs: true});
 
