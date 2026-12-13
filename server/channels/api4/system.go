@@ -536,8 +536,8 @@ func newDeadlineWriter(c *Context, w http.ResponseWriter) *deadlineWriter {
 		controller:     http.NewResponseController(w),
 		timeout:        time.Duration(*c.App.Config().ServiceSettings.WriteTimeout) * time.Second,
 	}
-	// Scanning a log file, or waiting for another node's, can take longer than the timeout before
-	// the first byte is written
+	// Scanning a log file, or waiting for another node's, can outlast the timeout before anything
+	// is written, and an error is written past this writer
 	if err := dw.controller.SetWriteDeadline(time.Time{}); err != nil {
 		c.Logger.Warn("Unable to lift the write deadline for a log download", mlog.Err(err))
 	}

@@ -101,7 +101,7 @@ test.describe('System Console - Reporting - Server Logs', () => {
                 await expect(serverLogs.row(`${marker} second`)).toBeVisible({timeout: 2000});
             }).toPass({timeout: 30000});
 
-            // # On a cluster, pick the node that logged the entries, as only one node's log downloads
+            // # On a cluster, pick a node that logged an entry, as only one node's log downloads
             if (await serverLogs.nodeMenuButton.isVisible()) {
                 const node = await serverLogs.nodeName(serverLogs.row(`${marker} second`)).innerText();
                 await serverLogs.selectNode(node);
@@ -112,7 +112,14 @@ test.describe('System Console - Reporting - Server Logs', () => {
 
             // # Search for the entries
             await serverLogs.search(marker);
-            await expect(serverLogs.rows).toHaveCount(2);
+            await expect(serverLogs.row(`${marker} second`)).toBeVisible();
+
+            // Behind a load balancer, the first entry may have been logged by another node
+            const expected = [`${marker} first`, `${marker} second`];
+            if ((await serverLogs.row(expected[0]).count()) === 0) {
+                expected.shift();
+            }
+            await expect(serverLogs.rows).toHaveCount(expected.length);
 
             // * Verify the button says the download is filtered
             await expect(serverLogs.downloadButton).toHaveText('Download filtered log');
@@ -120,13 +127,12 @@ test.describe('System Console - Reporting - Server Logs', () => {
             // # Download
             const download = await serverLogs.download();
 
-            // * Verify the file is named as filtered and holds the two matching lines, in the order they were logged
+            // * Verify the file is named as filtered and holds the matching lines, in the order they were logged
             expect(download.suggestedFilename()).toMatch(/^mattermost_filtered_(.+_)?\d{8}T\d{6}Z\.log$/);
             const lines = (await readFile(await download.path(), 'utf8')).split('\n').filter((line) => line !== '');
-            expect(lines.map((line) => JSON.parse(line).msg)).toEqual([
-                expect.stringContaining(`${marker} first`),
-                expect.stringContaining(`${marker} second`),
-            ]);
+            expect(lines.map((line) => JSON.parse(line).msg)).toEqual(
+                expected.map((msg) => expect.stringContaining(msg)),
+            );
             for (const line of lines) {
                 expect(JSON.parse(line).level).toBe('error');
             }

@@ -22,6 +22,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -1006,9 +1007,10 @@ func TestDownloadLogs(t *testing.T) {
 	})
 
 	t.Run("the local node by name", func(t *testing.T) {
-		resData, _, err2 := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"default"}})
+		resData, resp, err2 := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"default"}})
 		require.NoError(t, err2)
 		assert.Contains(t, string(resData), `"msg":"0"`)
+		assert.Regexp(t, `^attachment;filename="mattermost_\d{8}T\d{6}Z\.log"`, resp.Header.Get("Content-Disposition"), "a server name isn't a filter")
 	})
 
 	t.Run("an unknown node is not found", func(t *testing.T) {
@@ -1066,20 +1068,37 @@ func TestDownloadLogs(t *testing.T) {
 // the file store as the node would.
 type downloadLogsCluster struct {
 	testlib.FakeClusterInterface
-	hostname    string
 	fileBackend filestore.FileBackend
+
+	// Read by the server's goroutines while the test sets them
+	mut         sync.Mutex
+	hostname    string
 	uploadErr   *model.AppError
+	uploadDelay time.Duration
 	lastFilter  *model.LogFilter
 }
 
+func (c *downloadLogsCluster) set(update func(c *downloadLogsCluster)) {
+	c.mut.Lock()
+	defer c.mut.Unlock()
+	update(c)
+}
+
 func (c *downloadLogsCluster) GetMyClusterInfo() *model.ClusterInfo {
+	c.mut.Lock()
+	defer c.mut.Unlock()
 	return &model.ClusterInfo{Hostname: c.hostname}
 }
 
 func (c *downloadLogsCluster) UploadNodeLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
+	c.mut.Lock()
 	c.lastFilter = logFilter
-	if c.uploadErr != nil {
-		return c.uploadErr
+	uploadErr, uploadDelay := c.uploadErr, c.uploadDelay
+	c.mut.Unlock()
+
+	time.Sleep(uploadDelay)
+	if uploadErr != nil {
+		return uploadErr
 	}
 	if _, err := c.fileBackend.WriteFile(strings.NewReader("matching lines of "+nodeName+"\n"), platform.LogUploadPath(uploadID)); err != nil {
 		return model.NewAppError("UploadNodeLogFile", "test.write_failed", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -1089,12 +1108,17 @@ func (c *downloadLogsCluster) UploadNodeLogFile(rctx request.CTX, nodeName, uplo
 
 func TestDownloadLogsInCluster(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := Setup(t)
+	th := SetupConfig(t, func(cfg *model.Config) { *cfg.ServiceSettings.WriteTimeout = 1 })
 
 	cluster := &downloadLogsCluster{hostname: "node-1", fileBackend: th.App.FileBackend()}
 	th.Server.Platform().SetCluster(cluster)
 	th.App.Srv().SetLicense(model.NewTestLicense("cluster"))
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ClusterSettings.Enable = true })
+	lastFilter := func() *model.LogFilter {
+		cluster.mut.Lock()
+		defer cluster.mut.Unlock()
+		return cluster.lastFilter
+	}
 
 	t.Run("another node's log comes from the node", func(t *testing.T) {
 		filter := &model.LogFilter{ServerNames: []string{"node-2"}, LogLevels: []string{"error"}}
@@ -1102,7 +1126,7 @@ func TestDownloadLogsInCluster(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, "matching lines of node-2\n", string(resData))
-		assert.Equal(t, filter, cluster.lastFilter)
+		assert.Equal(t, filter, lastFilter())
 		assert.Regexp(t, `^attachment;filename="mattermost_filtered_node-2_\d{8}T\d{6}Z\.log"`, resp.Header.Get("Content-Disposition"))
 
 		files, err := th.App.FileBackend().ListDirectory("server_logs_tmp")
@@ -1110,9 +1134,45 @@ func TestDownloadLogsInCluster(t *testing.T) {
 		assert.Empty(t, files, "the node's file is removed once sent")
 	})
 
+	t.Run("another node's complete log file is named after the node", func(t *testing.T) {
+		resData, resp, err := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"node-3"}})
+		require.NoError(t, err)
+
+		assert.Equal(t, "matching lines of node-3\n", string(resData))
+		assert.Regexp(t, `^attachment;filename="mattermost_node-3_\d{8}T\d{6}Z\.log"`, resp.Header.Get("Content-Disposition"))
+	})
+
+	t.Run("waiting for a node longer than the write timeout doesn't cut the download off", func(t *testing.T) {
+		cluster.set(func(c *downloadLogsCluster) { c.uploadDelay = 2 * time.Second })
+		t.Cleanup(func() { cluster.set(func(c *downloadLogsCluster) { c.uploadDelay = 0 }) })
+
+		resData, _, err := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"node-2"}, LogLevels: []string{"error"}})
+		require.NoError(t, err)
+		assert.Equal(t, "matching lines of node-2\n", string(resData))
+	})
+
+	t.Run("a node that fails after the write timeout is still reported", func(t *testing.T) {
+		cluster.set(func(c *downloadLogsCluster) {
+			c.uploadDelay = 2 * time.Second
+			c.uploadErr = model.NewAppError("UploadLogFile", "ent.cluster.upload_log_file.app_error", nil, "", http.StatusInternalServerError)
+		})
+		t.Cleanup(func() {
+			cluster.set(func(c *downloadLogsCluster) {
+				c.uploadDelay = 0
+				c.uploadErr = nil
+			})
+		})
+
+		_, resp, err := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"node-2"}})
+		CheckErrorID(t, err, "ent.cluster.upload_log_file.app_error")
+		CheckInternalErrorStatus(t, resp)
+	})
+
 	t.Run("a node that fails is an error, not an empty file", func(t *testing.T) {
-		cluster.uploadErr = model.NewAppError("UploadLogFile", "ent.cluster.timeout.error", nil, "", http.StatusGatewayTimeout)
-		t.Cleanup(func() { cluster.uploadErr = nil })
+		cluster.set(func(c *downloadLogsCluster) {
+			c.uploadErr = model.NewAppError("UploadLogFile", "ent.cluster.timeout.error", nil, "", http.StatusGatewayTimeout)
+		})
+		t.Cleanup(func() { cluster.set(func(c *downloadLogsCluster) { c.uploadErr = nil }) })
 
 		resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/logs/download?server_name=node-2", "")
 		CheckErrorID(t, err, "ent.cluster.timeout.error")
@@ -1122,8 +1182,9 @@ func TestDownloadLogsInCluster(t *testing.T) {
 	})
 
 	t.Run("the node's name in the file name is sanitized", func(t *testing.T) {
+		t.Cleanup(func() { cluster.set(func(c *downloadLogsCluster) { c.hostname = "node-1" }) })
 		for _, hostname := range []string{"../../etc/passwd", `..\..\boot.ini`, "node\x00name", "node\r\nContent-Type: text/html", `node";filename="evil.exe`} {
-			cluster.hostname = hostname
+			cluster.set(func(c *downloadLogsCluster) { c.hostname = hostname })
 			_, resp, err := th.SystemAdminClient.DownloadLogs(context.Background())
 			require.NoError(t, err, hostname)
 
@@ -1131,7 +1192,6 @@ func TestDownloadLogsInCluster(t *testing.T) {
 			assert.Regexp(t, `^attachment;filename="mattermost_[A-Za-z0-9._-]+_\d{8}T\d{6}Z\.log"; filename\*=UTF-8''mattermost_[A-Za-z0-9._-]+_\d{8}T\d{6}Z\.log$`, disposition, hostname)
 			assert.NotContains(t, disposition, "..", hostname)
 		}
-		cluster.hostname = "node-1"
 	})
 }
 

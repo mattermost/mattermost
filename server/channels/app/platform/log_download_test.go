@@ -150,6 +150,25 @@ func TestWriteLogFile(t *testing.T) {
 		}
 	})
 
+	t.Run("keeps the entries between the dates, both included", func(t *testing.T) {
+		var content bytes.Buffer
+		for i := range 10 {
+			fmt.Fprintf(&content, `{"timestamp":"2026-12-01 10:00:%02d.000 Z","level":"info","msg":"seq %d"}`+"\n", i, i)
+		}
+		ps := newLogDownloadTestService(t, content.Bytes())
+		filter := &model.LogFilter{DateFrom: "2026-12-01 10:00:03.000 +00:00", DateTo: "2026-12-01 11:00:06.000 +01:00"}
+
+		want := keepLines(content.Bytes(), func(line string) bool {
+			return strings.Contains(line, "10:00:03") || strings.Contains(line, "10:00:04") || strings.Contains(line, "10:00:05") || strings.Contains(line, "10:00:06")
+		})
+		out := writeLogFile(t, ps, filter)
+		assert.Equal(t, string(want), string(out))
+
+		lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, filter)
+		require.Nil(t, appErr)
+		assert.Len(t, lines, 4, "the logs query keeps the same entries")
+	})
+
 	t.Run("keeps plain-text lines only for a search they contain", func(t *testing.T) {
 		content := []byte(`{"timestamp":"2026-12-01 10:00:00.000 Z","level":"error","msg":"websocket closed","plugin_id":"jira"}` + "\n" +
 			"2026-12-01T10:00:01.000Z error Websocket closed in plain text\n" +

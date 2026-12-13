@@ -1309,6 +1309,16 @@ describe('components/admin_console/server_logs/Logs download', () => {
         });
     });
 
+    test('should send both ends of a custom time range', async () => {
+        renderLogs(`${PAGE}?node=node-a&from=2026-10-20T10:00:00.000Z&to=2026-10-20T11:30:00.000Z`);
+
+        expect(await downloadQuery('Download filtered log')).toEqual({
+            server_name: 'node-a',
+            date_from: '2026-10-20 10:00:00.000 +00:00',
+            date_to: '2026-10-20 11:30:00.000 +00:00',
+        });
+    });
+
     test('should follow the filters as they change', async () => {
         renderLogs(`${PAGE}?node=node-a`);
         expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-a'});
@@ -1330,6 +1340,12 @@ describe('components/admin_console/server_logs/Logs download', () => {
         await userEvent.click(screen.getByRole('menuitemradio', {name: 'node-b'}));
 
         expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-b'});
+    });
+
+    test('should be disabled in the plain viewer while every node of a cluster is shown', async () => {
+        renderLogs(PAGE, {isPlainLogs: true});
+
+        expect(await screen.findByRole('button', {name: 'Download log file'})).toBeDisabled();
     });
 
     test("should download the plain viewer's node without the structured viewer's filters", async () => {
