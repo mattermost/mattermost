@@ -1253,3 +1253,89 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         expect(getLogs).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('components/admin_console/server_logs/Logs download', () => {
+    const PAGE = '/admin_console/reporting/server_logs';
+
+    beforeEach(() => {
+        localStorage.clear();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    function renderLogs(url: string, {logNodes = ['node-a', 'node-b'], isPlainLogs = false}: {logNodes?: string[]; isPlainLogs?: boolean} = {}) {
+        const getLogs = jest.fn().mockResolvedValue({});
+        renderWithContext(
+            <Logs
+                logs={logNodes.map((node) => nodeLog(node, `from ${node}`))}
+                logNodes={logNodes}
+                truncatedLogNodes={[]}
+                plainLogs={[]}
+                isPlainLogs={isPlainLogs}
+                plugins={{}}
+                actions={{getLogs, getNewLogs: jest.fn().mockResolvedValue({}), getPlainLogs: jest.fn().mockResolvedValue({})}}
+            />,
+            {},
+            {history: createMemoryHistory({initialEntries: [url]})},
+        );
+        return {getLogs};
+    }
+
+    async function downloadQuery(name: string) {
+        const url = new URL((await screen.findByRole('link', {name})).getAttribute('href')!, 'http://localhost');
+        expect(url.pathname).toBe('/api/v4/logs/download');
+        return Object.fromEntries(url.searchParams);
+    }
+
+    test('should download the complete log file of a single server', async () => {
+        renderLogs(PAGE, {logNodes: ['default']});
+
+        expect(await downloadQuery('Download log file')).toEqual({});
+    });
+
+    test("should download the view's node with its filters, applied on the server", async () => {
+        fakeNow('2026-10-20T12:00:00Z');
+        const {getLogs} = renderLogs(`${PAGE}?search=timeout&levels=error,warn&node=node-b&range=60&field.plugin_id=github`);
+        await waitFor(() => expect(getLogs).toHaveBeenCalled());
+
+        expect(await downloadQuery('Download filtered log')).toEqual({
+            server_name: 'node-b',
+            log_levels: 'panic,fatal,critical,error,warn',
+            date_from: '2026-10-20 11:00:00.000 +00:00',
+            search: 'timeout',
+            fields: '{"plugin_id":["github"]}',
+        });
+    });
+
+    test('should follow the filters as they change', async () => {
+        renderLogs(`${PAGE}?node=node-a`);
+        expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-a'});
+
+        await userEvent.type(screen.getByLabelText('Search logs'), 'closed');
+        await waitFor(async () => expect(await downloadQuery('Download filtered log')).toEqual({server_name: 'node-a', search: 'closed'}));
+
+        await userEvent.click(screen.getByLabelText('Clear search'));
+        expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-a'});
+    });
+
+    test('should be disabled while every node of a cluster is shown', async () => {
+        renderLogs(PAGE);
+
+        expect(await screen.findByRole('button', {name: 'Download log file'})).toBeDisabled();
+        expect(screen.queryByRole('link', {name: /^Download/})).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByLabelText('Open menu to select a node'));
+        await userEvent.click(screen.getByRole('menuitemradio', {name: 'node-b'}));
+
+        expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-b'});
+    });
+
+    test("should download the plain viewer's node without the structured viewer's filters", async () => {
+        localStorage.setItem('mm_admin_logs_prefs', JSON.stringify({node: 'node-b', enabledLevels: ['error']}));
+        renderLogs(PAGE, {isPlainLogs: true});
+
+        expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-b'});
+    });
+});
