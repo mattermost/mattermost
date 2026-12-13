@@ -34,6 +34,10 @@ type ClusterInterface interface {
 	NotifyMsg(buf []byte)
 	GetClusterStats(rctx request.CTX) ([]*model.ClusterStats, *model.AppError)
 	QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.LogFilter) (map[string]NodeLogs, *model.AppError)
+	// UploadNodeLogFile asks the node named nodeName for its log file, filtered by logFilter, and
+	// waits until the node has written it to the file store with PlatformService.UploadLogFile.
+	// The caller reads the file and removes it.
+	UploadNodeLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError
 	GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, error)
 	// CollectHealthDiagnostics collects every other connected node's diagnostics for a health
 	// check, keyed by cluster ID. It waits for each node until the context is done; a node that

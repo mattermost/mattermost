@@ -4,8 +4,11 @@
 package model
 
 import (
+	"encoding/json"
 	"math/big"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -179,6 +182,74 @@ func (f *LogFilter) IsValid() *AppError {
 	}
 
 	return nil
+}
+
+// FiltersEntries reports whether the filter leaves out any of a node's entries. ServerNames
+// picks nodes, not entries, so it doesn't count.
+func (f *LogFilter) FiltersEntries() bool {
+	return f != nil && (len(f.LogLevels) > 0 || f.DateFrom != "" || f.DateTo != "" || f.Search != "" || len(f.Fields) > 0)
+}
+
+// LogDownloadQuery returns the query parameters of GET /api/v4/logs/download for the filter.
+// The endpoint downloads one node's log, so at most one server name is sent.
+func (f *LogFilter) LogDownloadQuery() url.Values {
+	query := url.Values{}
+	if f == nil {
+		return query
+	}
+	if len(f.ServerNames) > 0 {
+		query.Set("server_name", f.ServerNames[0])
+	}
+	if len(f.LogLevels) > 0 {
+		query.Set("log_levels", strings.Join(f.LogLevels, ","))
+	}
+	if f.DateFrom != "" {
+		query.Set("date_from", f.DateFrom)
+	}
+	if f.DateTo != "" {
+		query.Set("date_to", f.DateTo)
+	}
+	if f.Search != "" {
+		query.Set("search", f.Search)
+	}
+	if len(f.Fields) > 0 {
+		if fields, err := json.Marshal(f.Fields); err == nil {
+			query.Set("fields", string(fields))
+		}
+	}
+	return query
+}
+
+// LogFilterFromDownloadQuery reads the filter of a GET /api/v4/logs/download request: server_name
+// names one node, log_levels is comma-separated, and fields is a JSON object of string arrays.
+// The caller still validates the filter with IsValid.
+func LogFilterFromDownloadQuery(query url.Values) (*LogFilter, *AppError) {
+	filter := &LogFilter{
+		DateFrom: query.Get("date_from"),
+		DateTo:   query.Get("date_to"),
+		Search:   query.Get("search"),
+	}
+
+	switch serverNames := query["server_name"]; {
+	case len(serverNames) > 1:
+		return nil, NewAppError("LogFilterFromDownloadQuery", "model.log_filter.download_query.server_name.app_error", nil, "", http.StatusBadRequest)
+	case len(serverNames) == 1 && serverNames[0] != "":
+		filter.ServerNames = serverNames
+	}
+
+	for level := range strings.SplitSeq(query.Get("log_levels"), ",") {
+		if level = strings.TrimSpace(level); level != "" {
+			filter.LogLevels = append(filter.LogLevels, level)
+		}
+	}
+
+	if fields := query.Get("fields"); fields != "" {
+		if err := json.Unmarshal([]byte(fields), &filter.Fields); err != nil {
+			return nil, NewAppError("LogFilterFromDownloadQuery", "model.log_filter.download_query.fields.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
+	}
+
+	return filter, nil
 }
 
 type LogEntry struct {

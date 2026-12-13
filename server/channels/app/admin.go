@@ -18,6 +18,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/releases"
@@ -89,7 +90,9 @@ func appendNodeSeparator(lines []string, name string) []string {
 	return append(lines, rule, rule, name, rule, rule)
 }
 
-func (s *Server) QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.LogFilter) (map[string][]string, *model.AppError) {
+// localLogNode returns this node's name in the logs, and whether it's in a cluster whose other
+// nodes' logs can be queried.
+func (s *Server) localLogNode(rctx request.CTX) (string, bool) {
 	cluster := s.platform.Cluster()
 	license := s.License()
 	clustered := license != nil && *license.Features.Cluster && cluster != nil && *s.platform.Config().ClusterSettings.Enable
@@ -102,6 +105,12 @@ func (s *Server) QueryLogs(rctx request.CTX, page, perPage int, logFilter *model
 			rctx.Logger().Error("Could not get cluster info")
 		}
 	}
+	return localName, clustered
+}
+
+func (s *Server) QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.LogFilter) (map[string][]string, *model.AppError) {
+	cluster := s.platform.Cluster()
+	localName, clustered := s.localLogNode(rctx)
 
 	// "default" stays an alias for the local node so pre-cluster-aware clients keep working.
 	wantLocal := len(logFilter.ServerNames) == 0
@@ -166,6 +175,70 @@ func failedNodeLogLine(appErr *model.AppError) string {
 
 func (a *App) QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.LogFilter) (map[string][]string, *model.AppError) {
 	return a.Srv().QueryLogs(rctx, page, perPage, logFilter)
+}
+
+// LogFileNode resolves the node whose log file a download for serverName returns. An empty
+// serverName, "default" and this node's name all mean this node, as in QueryLogs; in a cluster, any
+// other name is left for the cluster to find. The name is empty when the server isn't clustered.
+func (s *Server) LogFileNode(rctx request.CTX, serverName string) (name string, local bool, appErr *model.AppError) {
+	localName, clustered := s.localLogNode(rctx)
+	if serverName == "" || serverName == "default" || serverName == localName {
+		if !clustered {
+			localName = ""
+		}
+		return localName, true, nil
+	}
+	if !clustered {
+		return "", false, model.NewAppError("LogFileNode", "app.admin.log_file_node.not_found.app_error", map[string]any{"Name": serverName}, "", http.StatusNotFound)
+	}
+	return serverName, false, nil
+}
+
+func (a *App) LogFileNode(rctx request.CTX, serverName string) (string, bool, *model.AppError) {
+	return a.Srv().LogFileNode(rctx, serverName)
+}
+
+// WriteLogFile writes the log file of the node LogFileNode resolved, filtered as
+// PlatformService.WriteLogFile filters it, to w. Another node's file is streamed from the file
+// store once that node has written it there, and removed afterwards.
+func (s *Server) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, local bool, logFilter *model.LogFilter) *model.AppError {
+	if local {
+		if err := s.platform.WriteLogFile(rctx, w, logFilter); err != nil {
+			return model.NewAppError("WriteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		return nil
+	}
+
+	uploadID := model.NewId()
+	defer func() {
+		if err := s.FileBackend().RemoveDirectory(platform.LogUploadDir(uploadID)); err != nil {
+			rctx.Logger().Warn("Failed to remove a node's log file from the file store", mlog.String("node", nodeName), mlog.Err(err))
+		}
+	}()
+
+	if appErr := s.platform.Cluster().UploadNodeLogFile(rctx, nodeName, uploadID, logFilter); appErr != nil {
+		return appErr
+	}
+
+	reader, err := s.FileBackend().Reader(platform.LogUploadPath(uploadID))
+	if err != nil {
+		return model.NewAppError("WriteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	defer reader.Close()
+
+	// Sending a large file can take longer than the file store's request timeout
+	if canceler, ok := reader.(interface{ CancelTimeout() bool }); ok {
+		canceler.CancelTimeout()
+	}
+
+	if _, err := io.Copy(w, reader); err != nil {
+		return model.NewAppError("WriteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return nil
+}
+
+func (a *App) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, local bool, logFilter *model.LogFilter) *model.AppError {
+	return a.Srv().WriteLogFile(rctx, w, nodeName, local, logFilter)
 }
 
 func (a *App) GetLogs(rctx request.CTX, page, perPage int) ([]string, *model.AppError) {

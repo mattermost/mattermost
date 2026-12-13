@@ -158,6 +158,10 @@ func (c *ClusterMock) QueryLogs(rctx request.CTX, page, perPage int, logFilter *
 	return nil, nil
 }
 
+func (c *ClusterMock) UploadNodeLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
+	return nil
+}
+
 func (c *ClusterMock) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, error) {
 	return nil, nil
 }

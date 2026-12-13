@@ -55,6 +55,11 @@ func (rw *responseWriterWrapper) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	return rw.hijacker.Hijack()
 }
 
+// Unwrap lets http.ResponseController reach the connection, e.g. to extend a write deadline.
+func (rw *responseWriterWrapper) Unwrap() http.ResponseWriter {
+	return rw.ResponseWriter
+}
+
 func (rw *responseWriterWrapper) Flush() {
 	if rw.flusher != nil {
 		rw.flusher.Flush()
