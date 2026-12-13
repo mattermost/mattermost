@@ -29,8 +29,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/channels/web"
+	"github.com/mattermost/mattermost/server/v8/config"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
 
 func TestGetPing(t *testing.T) {
@@ -884,13 +890,15 @@ func TestLogsAudit(t *testing.T) {
 	require.NoError(t, err)
 	_, _, err = th.SystemAdminClient.QueryLogs(context.Background(), 0, 1, &model.LogFilter{})
 	require.NoError(t, err)
+	_, _, err = th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"default"}, LogLevels: []string{"error"}})
+	require.NoError(t, err)
 
 	require.NoError(t, th.Server.Audit.Flush())
 	require.NoError(t, logFile.Sync())
 	data, err := os.ReadFile(logFile.Name())
 	require.NoError(t, err)
 
-	for _, event := range []string{model.AuditEventGetLogs, model.AuditEventQueryLogs} {
+	for _, event := range []string{model.AuditEventGetLogs, model.AuditEventQueryLogs, model.AuditEventDownloadLogs} {
 		var entries []*AuditEntry
 		for line := range strings.SplitSeq(string(data), "\n") {
 			if entry := FindAuditEntry(line, event, th.SystemAdminUser.Id); entry != nil {
@@ -901,6 +909,15 @@ func TestLogsAudit(t *testing.T) {
 		require.Len(t, entries, 1, event)
 		assert.Equal(t, model.AuditStatusSuccess, entries[0].Status, event)
 	}
+
+	download := FindAuditEntry(string(data), model.AuditEventDownloadLogs, th.SystemAdminUser.Id)
+	require.NotNil(t, download)
+	meta, ok := download.Raw["meta"].(map[string]any)
+	require.True(t, ok, "%v", download.Raw)
+	assert.Equal(t, "default", meta["server_name"])
+	filter, ok := meta["filter"].(map[string]any)
+	require.True(t, ok, "%v", meta)
+	assert.Equal(t, []any{"error"}, filter["log_levels"])
 }
 
 func TestDecodeLogLines(t *testing.T) {
@@ -934,17 +951,92 @@ func TestDownloadLogs(t *testing.T) {
 	err := th.TestLogger.Flush()
 	require.NoError(t, err, "failed to flush log")
 
+	logFile := config.GetLogFileLocation(*th.App.Config().LogSettings.FileLocation)
+
 	t.Run("Download Logs as system admin", func(t *testing.T) {
 		resData, resp, err2 := th.SystemAdminClient.DownloadLogs(context.Background())
 		require.NoError(t, err2)
 
 		require.Equal(t, "text/plain", resp.Header.Get("Content-Type"))
-		require.Contains(t, resp.Header.Get("Content-Disposition"), "attachment;filename=\"mattermost.log\"")
+		require.Regexp(t, `^attachment;filename="mattermost_\d{8}T\d{6}Z\.log"`, resp.Header.Get("Content-Disposition"))
+		require.Equal(t, "no-cache, no-store, must-revalidate", resp.Header.Get("Cache-Control"))
 
 		bodyString := string(resData)
 		for i := range 20 {
 			assert.Contains(t, bodyString, fmt.Sprintf(`"msg":"%d"`, i))
 		}
+
+		onDisk, err2 := os.ReadFile(logFile)
+		require.NoError(t, err2)
+		assert.True(t, bytes.HasPrefix(onDisk, resData), "the download is the log file as it is on disk")
+	})
+
+	t.Run("filtered download has every matching line as it is in the file", func(t *testing.T) {
+		marker := "downloadlogs_" + model.NewId()
+		for i := range 30 {
+			if i%3 == 0 {
+				th.TestLogger.Error(marker, mlog.Int("seq", i))
+			} else {
+				th.TestLogger.Info(marker, mlog.Int("seq", i))
+			}
+		}
+		require.NoError(t, th.TestLogger.Flush())
+
+		resData, resp, err2 := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{Search: strings.ToUpper(marker), LogLevels: []string{"error"}})
+		require.NoError(t, err2)
+		require.Regexp(t, `^attachment;filename="mattermost_filtered_\d{8}T\d{6}Z\.log"`, resp.Header.Get("Content-Disposition"))
+
+		onDisk, err2 := os.ReadFile(logFile)
+		require.NoError(t, err2)
+		var want bytes.Buffer
+		for line := range strings.SplitAfterSeq(string(onDisk), "\n") {
+			if strings.Contains(line, marker) && strings.Contains(line, `"level":"error"`) {
+				want.WriteString(line)
+			}
+		}
+		assert.Equal(t, 10, strings.Count(want.String(), "\n"))
+		assert.Equal(t, want.String(), string(resData))
+	})
+
+	t.Run("a filter matching nothing downloads an empty file", func(t *testing.T) {
+		resData, resp, err2 := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{Search: "nothing logs this " + model.NewId()})
+		require.NoError(t, err2)
+		require.Regexp(t, `^attachment;filename="mattermost_filtered_`, resp.Header.Get("Content-Disposition"))
+		assert.Empty(t, resData)
+	})
+
+	t.Run("the local node by name", func(t *testing.T) {
+		resData, _, err2 := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"default"}})
+		require.NoError(t, err2)
+		assert.Contains(t, string(resData), `"msg":"0"`)
+	})
+
+	t.Run("an unknown node is not found", func(t *testing.T) {
+		_, resp, err2 := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"node-2"}})
+		CheckErrorID(t, err2, "app.admin.log_file_node.not_found.app_error")
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("invalid parameters are rejected", func(t *testing.T) {
+		for query, errorID := range map[string]string{
+			"?server_name=a&server_name=b": "model.log_filter.download_query.server_name.app_error",
+			"?fields=not-json":             "model.log_filter.download_query.fields.app_error",
+			"?date_from=yesterday":         "model.log_filter.is_valid.date_from.app_error",
+			"?search=" + strings.Repeat("a", model.LogFilterSearchMaxLength+1): "model.log_filter.is_valid.search.app_error",
+		} {
+			resp, err2 := th.SystemAdminClient.DoAPIGet(context.Background(), "/logs/download"+query, "")
+			CheckErrorID(t, err2, errorID)
+			CheckBadRequestStatus(t, model.BuildResponse(resp))
+		}
+	})
+
+	t.Run("get_logs is enough", func(t *testing.T) {
+		th.AddPermissionToRole(t, model.PermissionGetLogs.Id, model.SystemUserRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionGetLogs.Id, model.SystemUserRoleId)
+
+		resData, _, err2 := th.Client.DownloadFilteredLogs(context.Background(), &model.LogFilter{LogLevels: []string{"info"}})
+		require.NoError(t, err2)
+		assert.Contains(t, string(resData), `"msg":"0"`)
 	})
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, c *model.Client4) {
@@ -958,12 +1050,101 @@ func TestDownloadLogs(t *testing.T) {
 	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
 
+	_, resp, err = th.Client.DownloadFilteredLogs(context.Background(), &model.LogFilter{Search: "a"})
+	require.Error(t, err)
+	CheckForbiddenStatus(t, resp)
+
 	_, err = th.Client.Logout(context.Background())
 	require.NoError(t, err)
 
 	_, resp, err = th.Client.DownloadLogs(context.Background())
 	require.Error(t, err)
 	CheckUnauthorizedStatus(t, resp)
+}
+
+// downloadLogsCluster stands in for the other nodes of a cluster, writing each node's log file to
+// the file store as the node would.
+type downloadLogsCluster struct {
+	testlib.FakeClusterInterface
+	hostname    string
+	fileBackend filestore.FileBackend
+	uploadErr   *model.AppError
+	lastFilter  *model.LogFilter
+}
+
+func (c *downloadLogsCluster) GetMyClusterInfo() *model.ClusterInfo {
+	return &model.ClusterInfo{Hostname: c.hostname}
+}
+
+func (c *downloadLogsCluster) UploadNodeLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
+	c.lastFilter = logFilter
+	if c.uploadErr != nil {
+		return c.uploadErr
+	}
+	if _, err := c.fileBackend.WriteFile(strings.NewReader("matching lines of "+nodeName+"\n"), platform.LogUploadPath(uploadID)); err != nil {
+		return model.NewAppError("UploadNodeLogFile", "test.write_failed", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return nil
+}
+
+func TestDownloadLogsInCluster(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	cluster := &downloadLogsCluster{hostname: "node-1", fileBackend: th.App.FileBackend()}
+	th.Server.Platform().SetCluster(cluster)
+	th.App.Srv().SetLicense(model.NewTestLicense("cluster"))
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ClusterSettings.Enable = true })
+
+	t.Run("another node's log comes from the node", func(t *testing.T) {
+		filter := &model.LogFilter{ServerNames: []string{"node-2"}, LogLevels: []string{"error"}}
+		resData, resp, err := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), filter)
+		require.NoError(t, err)
+
+		assert.Equal(t, "matching lines of node-2\n", string(resData))
+		assert.Equal(t, filter, cluster.lastFilter)
+		assert.Regexp(t, `^attachment;filename="mattermost_filtered_node-2_\d{8}T\d{6}Z\.log"`, resp.Header.Get("Content-Disposition"))
+
+		files, err := th.App.FileBackend().ListDirectory("server_logs_tmp")
+		require.NoError(t, err)
+		assert.Empty(t, files, "the node's file is removed once sent")
+	})
+
+	t.Run("a node that fails is an error, not an empty file", func(t *testing.T) {
+		cluster.uploadErr = model.NewAppError("UploadLogFile", "ent.cluster.timeout.error", nil, "", http.StatusGatewayTimeout)
+		t.Cleanup(func() { cluster.uploadErr = nil })
+
+		resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/logs/download?server_name=node-2", "")
+		CheckErrorID(t, err, "ent.cluster.timeout.error")
+		require.NotNil(t, resp)
+		assert.Equal(t, http.StatusGatewayTimeout, resp.StatusCode)
+		assert.Empty(t, resp.Header.Get("Content-Disposition"))
+	})
+
+	t.Run("the node's name in the file name is sanitized", func(t *testing.T) {
+		for _, hostname := range []string{"../../etc/passwd", `..\..\boot.ini`, "node\x00name", "node\r\nContent-Type: text/html", `node";filename="evil.exe`} {
+			cluster.hostname = hostname
+			_, resp, err := th.SystemAdminClient.DownloadLogs(context.Background())
+			require.NoError(t, err, hostname)
+
+			disposition := resp.Header.Get("Content-Disposition")
+			assert.Regexp(t, `^attachment;filename="mattermost_[A-Za-z0-9._-]+_\d{8}T\d{6}Z\.log"; filename\*=UTF-8''mattermost_[A-Za-z0-9._-]+_\d{8}T\d{6}Z\.log$`, disposition, hostname)
+			assert.NotContains(t, disposition, "..", hostname)
+		}
+		cluster.hostname = "node-1"
+	})
+}
+
+func TestLogDownloadFilename(t *testing.T) {
+	now := time.Date(2026, 12, 13, 15, 48, 5, 0, time.FixedZone("CET", 3600))
+
+	assert.Equal(t, "mattermost_20261213T144805Z.log", logDownloadFilename("", false, now))
+	assert.Equal(t, "mattermost_filtered_20261213T144805Z.log", logDownloadFilename("", true, now))
+	assert.Equal(t, "mattermost_app-1.example.com_20261213T144805Z.log", logDownloadFilename("app-1.example.com", false, now))
+	assert.Equal(t, "mattermost_filtered_etc_passwd_20261213T144805Z.log", logDownloadFilename("../../etc/passwd", true, now))
+	assert.Equal(t, "mattermost_node_name_20261213T144805Z.log", logDownloadFilename("node\x00name", false, now))
+	assert.Equal(t, "mattermost_20261213T144805Z.log", logDownloadFilename("...", false, now), "nothing left of the name")
+	assert.Equal(t, "mattermost_"+strings.Repeat("a", logDownloadFilenameNodeMaxLength)+"_20261213T144805Z.log", logDownloadFilename(strings.Repeat("a", 300), false, now))
 }
 
 func TestPostLog(t *testing.T) {
