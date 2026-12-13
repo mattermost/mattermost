@@ -13,16 +13,15 @@
     }
 
     .modal-header {
-        .close {
-            &:hover,
-            &:active,
-            &:focus,
-            &:active:focus {
-                background-color: rgba(var(--center-channel-color-rgb), 0.08);
-                color: rgba(var(--center-channel-color-rgb), 0.8);
-                opacity: 1;
-            }
+        height: 48px;
+        min-height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: var(--center-channel-bg) !important;
+        color: var(--center-channel-color);
 
+        .close {
             top: 6px;
             right: 4px;
             width: 4rem;
@@ -34,15 +33,16 @@
                 sans-serif;
             font-size: 32px;
             font-weight: 400;
-        }
 
-        height: 48px;
-        min-height: 48px;
-        padding: 0;
-        border: 0;
-        border-radius: 8px;
-        background: var(--center-channel-bg) !important;
-        color: var(--center-channel-color);
+            &:hover,
+            &:active,
+            &:focus,
+            &:active:focus {
+                background-color: rgba(var(--center-channel-color-rgb), 0.08);
+                color: rgba(var(--center-channel-color-rgb), 0.8);
+                opacity: 1;
+            }
+        }
     }
 
     .modal-body {
@@ -56,15 +56,6 @@
             text-align: center;
 
             .previous-btn {
-                &:hover,
-                &:active,
-                &:focus,
-                &:active:focus {
-                    border: none;
-                    border-radius: 4px;
-                    background: rgba(var(--button-bg-rgb), 0.08);
-                }
-
                 height: 30px;
                 align-items: center;
                 align-self: center;
@@ -76,18 +67,18 @@
                 font-size: 14px;
                 font-weight: 600;
                 line-height: 14px;
-            }
 
-            .next-btn {
                 &:hover,
                 &:active,
                 &:focus,
                 &:active:focus {
-                    background:
-                        linear-gradient(0deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)),
-                        var(--button-bg);
+                    border: none;
+                    border-radius: 4px;
+                    background: rgba(var(--button-bg-rgb), 0.08);
                 }
+            }
 
+            .next-btn {
                 height: 30px;
                 flex: none;
                 padding: 8px 16px;
@@ -99,6 +90,15 @@
                 font-size: 14px;
                 font-weight: 600;
                 line-height: 14px;
+
+                &:hover,
+                &:active,
+                &:focus,
+                &:active:focus {
+                    background:
+                        linear-gradient(0deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)),
+                        var(--button-bg);
+                }
             }
         }
     }

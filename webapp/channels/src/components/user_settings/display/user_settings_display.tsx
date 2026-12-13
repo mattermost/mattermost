@@ -29,6 +29,7 @@ import {a11yFocus} from 'utils/utils';
 import ManageLanguages from './manage_languages';
 import ManageTimezones from './manage_timezones';
 import RenderEmoticonsAsEmoji from './render_emoticons_as_emoji';
+import WysiwygEditorSection from './wysiwyg_editor_section';
 
 import SettingDesktopHeader from '../headers/setting_desktop_header';
 import SettingMobileHeader from '../headers/setting_mobile_header';
@@ -44,6 +45,7 @@ function getDisplayStateFromProps(props: Props) {
         messageDisplay: props.messageDisplay,
         colorizeUsernames: props.colorizeUsernames,
         collapseDisplay: props.collapseDisplay,
+        collapseCategoryWithUnreads: props.collapseCategoryWithUnreads,
         collapsedReplyThreads: props.collapsedReplyThreads,
         linkPreviewDisplay: props.linkPreviewDisplay,
         lastActiveDisplay: props.lastActiveDisplay.toString(),
@@ -112,6 +114,7 @@ type Props = OwnProps & {
     messageDisplay: string;
     colorizeUsernames: string;
     collapseDisplay: string;
+    collapseCategoryWithUnreads: string;
     collapsedReplyThreads: string;
     collapsedReplyThreadsAllowUserPreference: boolean;
     clickToReply: string;
@@ -140,6 +143,7 @@ type State = {
     messageDisplay: string;
     colorizeUsernames: string;
     collapseDisplay: string;
+    collapseCategoryWithUnreads: string;
     collapsedReplyThreads: string;
     linkPreviewDisplay: string;
     lastActiveDisplay: string;
@@ -267,6 +271,12 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             name: Preferences.COLLAPSE_DISPLAY,
             value: this.state.collapseDisplay,
         };
+        const collapseCategoryWithUnreadsPreference = {
+            user_id: userId,
+            category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+            name: Preferences.COLLAPSE_CATEGORY_WITH_UNREADS,
+            value: this.state.collapseCategoryWithUnreads,
+        };
         const collapsedReplyThreadsPreference = {
             user_id: userId,
             category: Preferences.CATEGORY_DISPLAY_SETTINGS,
@@ -306,6 +316,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             availabilityStatusOnPostsPreference,
             oneClickReactionsOnPostsPreference,
             colorizeUsernamesPreference,
+            collapseCategoryWithUnreadsPreference,
         ];
 
         await this.props.actions.savePreferences(userId, preferences);
@@ -1034,6 +1045,39 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             }),
         });
 
+        const collapseCategoryWithUnreadsSection = this.createSection({
+            section: Preferences.COLLAPSE_CATEGORY_WITH_UNREADS,
+            display: 'collapseCategoryWithUnreads',
+            value: this.state.collapseCategoryWithUnreads,
+            defaultDisplay: Preferences.COLLAPSE_CATEGORY_WITH_UNREADS_DEFAULT,
+            title: defineMessage({
+                id: 'user.settings.display.collapseCategoryWithUnreadsTitle',
+                defaultMessage: 'Collapse category with unread channels',
+            }),
+            firstOption: {
+                value: 'true',
+                radionButtonText: {
+                    label: defineMessage({
+                        id: 'user.settings.sidebar.on',
+                        defaultMessage: 'On',
+                    }),
+                },
+            },
+            secondOption: {
+                value: 'false',
+                radionButtonText: {
+                    label: defineMessage({
+                        id: 'user.settings.sidebar.off',
+                        defaultMessage: 'Off',
+                    }),
+                },
+            },
+            description: defineMessage({
+                id: 'user.settings.display.collapseCategoryWithUnreadsDescription',
+                defaultMessage: 'When enabled, collapsing a sidebar category hides all of its channels, including unread channels and channels with mentions. The channel you are viewing stays visible.',
+            }),
+        });
+
         let languagesSection;
         const userLocale = this.props.userLocale;
         const localeName = getLanguageInfo(userLocale).name;
@@ -1159,6 +1203,19 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             </div>
         );
 
+        const wysiwygEditorSection = (
+            <div>
+                <WysiwygEditorSection
+                    active={this.props.activeSection === 'wysiwygEditor'}
+                    areAllSectionsInactive={this.props.activeSection === ''}
+                    onUpdateSection={this.updateSection}
+                    user={this.props.user}
+                    userPreferences={this.props.adminMode ? this.props.userPreferences : undefined}
+                />
+                <div className='divider-dark'/>
+            </div>
+        );
+
         return (
             <div
                 id='displaySettings'
@@ -1196,8 +1253,10 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                     {linkPreviewSection}
                     {collapseSection}
                     {messageDisplaySection}
+                    {wysiwygEditorSection}
                     {clickToReply}
                     {channelDisplayModeSection}
+                    {collapseCategoryWithUnreadsSection}
                     {oneClickReactionsOnPostsSection}
                     {renderEmoticonsAsEmojiSection}
                     {languagesSection}

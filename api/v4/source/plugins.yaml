@@ -96,7 +96,8 @@
       summary: Install plugin from url
       description: >
         Supply a URL to a plugin compressed in a .tar.gz file. Plugins must be
-        enabled in the server's config settings.
+        enabled in the server's config settings. The plugin bundle can be at
+        most 1 GiB, or `FileSettings.MaxFileSize` when that is larger.
 
 
         ##### Permissions
@@ -131,6 +132,8 @@
           $ref: "#/components/responses/BadRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/TooLarge"
         "501":
           $ref: "#/components/responses/NotImplemented"
   "/api/v4/plugins/{plugin_id}":
@@ -264,6 +267,8 @@
       description: |
         Get a list of web app plugins installed and activated on the server.
 
+        When `PluginSettings.RestrictUnauthenticatedWebappPlugins` is true (available from server version 12.2), unauthenticated requests return only plugins with `webapp.pre_auth: true`, with each plugin manifest containing only `id`, `name`, `version`, and `webapp` fields. When false, all active webapp plugins are returned. Authenticated requests always receive the full list of all active webapp plugins.
+
         ##### Permissions
         No permissions required.
 
@@ -351,6 +356,8 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/TooLarge"
         "501":
           $ref: "#/components/responses/NotImplemented"
     get:

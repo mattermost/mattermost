@@ -97,13 +97,10 @@ func (ps *PlatformService) SetPluginKeyWithOptions(productID string, key string,
 	updated, err := ps.Store.Plugin().SetWithOptions(productID, key, value, options)
 	if err != nil {
 		mlog.Error("Failed to set plugin key value with options", mlog.String("plugin_id", productID), mlog.String("key", key), mlog.Err(err))
-		var appErr *model.AppError
-		switch {
-		case errors.As(err, &appErr):
+		if appErr, ok := errors.AsType[*model.AppError](err); ok {
 			return false, appErr
-		default:
-			return false, model.NewAppError("SetPluginKeyWithOptions", "app.plugin_store.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return false, model.NewAppError("SetPluginKeyWithOptions", "app.plugin_store.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	// Clean up a previous entry using the hashed key, if it exists.
@@ -117,7 +114,7 @@ func (ps *PlatformService) SetPluginKeyWithOptions(productID string, key string,
 func (ps *PlatformService) KVGet(productID, key string) ([]byte, *model.AppError) {
 	if kv, err := ps.Store.Plugin().Get(productID, key); err == nil {
 		return kv.Value, nil
-	} else if nfErr := new(store.ErrNotFound); !errors.As(err, &nfErr) {
+	} else if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
 		mlog.Error("Failed to query plugin key value", mlog.String("plugin_id", productID), mlog.String("key", key), mlog.Err(err))
 		return nil, model.NewAppError("GetPluginKey", "app.plugin_store.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -125,7 +122,7 @@ func (ps *PlatformService) KVGet(productID, key string) ([]byte, *model.AppError
 	// Lookup using the hashed version of the key for keys written prior to v5.6.
 	if kv, err := ps.Store.Plugin().Get(productID, getKeyHash(key)); err == nil {
 		return kv.Value, nil
-	} else if nfErr := new(store.ErrNotFound); !errors.As(err, &nfErr) {
+	} else if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
 		mlog.Error("Failed to query plugin key value using hashed key", mlog.String("plugin_id", productID), mlog.String("key", key), mlog.Err(err))
 		return nil, model.NewAppError("GetPluginKey", "app.plugin_store.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -191,9 +188,13 @@ func (ps *PlatformService) Publish(message *model.WebSocketEvent) {
 		ps.metricsIFace.IncrementWebsocketEvent(message.EventType())
 	}
 
-	ps.PublishSkipClusterSend(message)
+	if ps.prePublishHook != nil {
+		ps.prePublishHook(message)
+	}
 
-	if ps.clusterIFace != nil {
+	ps.publishSkipClusterSend(message, true)
+
+	if cluster := ps.clusterIFace; cluster != nil {
 		data, err := message.ToJSON()
 		if err != nil {
 			mlog.Warn("Failed to encode message to JSON", mlog.Err(err))
@@ -204,20 +205,30 @@ func (ps *PlatformService) Publish(message *model.WebSocketEvent) {
 			Data:     data,
 		}
 
-		if message.EventType() == model.WebsocketEventPosted ||
-			message.EventType() == model.WebsocketEventPostEdited ||
-			message.EventType() == model.WebsocketEventDirectAdded ||
-			message.EventType() == model.WebsocketEventGroupAdded ||
-			message.EventType() == model.WebsocketEventAddedToTeam ||
-			message.GetBroadcast().ReliableClusterSend {
+		if isReliableClusterPublish(message) {
 			cm.SendType = model.ClusterSendReliable
 		}
 
-		ps.clusterIFace.SendClusterMessage(cm)
+		cluster.SendClusterMessage(cm)
 	}
 }
 
+func isReliableClusterPublish(message *model.WebSocketEvent) bool {
+	return message.EventType() == model.WebsocketEventPosted ||
+		message.EventType() == model.WebsocketEventPostEdited ||
+		message.EventType() == model.WebsocketEventDirectAdded ||
+		message.EventType() == model.WebsocketEventGroupAdded ||
+		message.EventType() == model.WebsocketEventAddedToTeam ||
+		message.GetBroadcast().ReliableClusterSend
+}
+
 func (ps *PlatformService) PublishSkipClusterSend(event *model.WebSocketEvent) {
+	ps.publishSkipClusterSend(event, false)
+}
+
+// publishSkipClusterSend broadcasts the event to this node's clients. local is true when the
+// event was published on this node rather than received from another node.
+func (ps *PlatformService) publishSkipClusterSend(event *model.WebSocketEvent, local bool) {
 	if event.GetBroadcast().UserId != "" {
 		hub := ps.GetHubForUserId(event.GetBroadcast().UserId)
 		if hub != nil {
@@ -230,7 +241,7 @@ func (ps *PlatformService) PublishSkipClusterSend(event *model.WebSocketEvent) {
 	}
 
 	// Notify shared channel sync service
-	ps.SharedChannelSyncHandler(event)
+	ps.SharedChannelSyncHandler(event, local)
 }
 
 func (ps *PlatformService) ListPluginKeys(pluginID string, page, perPage int) ([]string, *model.AppError) {

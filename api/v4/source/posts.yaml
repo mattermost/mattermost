@@ -72,6 +72,24 @@
                         requested_ack:
                           type: boolean
                           description: Set to true to request for acknowledgements
+                    property_values:
+                      type: array
+                      description: >
+                        Values for the post's attributes, defined as post attribute
+                        fields in the `access_control` property group. Each entry is validated
+                        against the applicable fields for the post's channel; an
+                        error does not name which attribute failed validation.
+                      items:
+                        type: object
+                        required:
+                          - field_id
+                          - value
+                        properties:
+                          field_id:
+                            type: string
+                            description: The ID of the attribute field this value is for
+                          value:
+                            description: The value to set for the attribute, whose shape depends on the field's type
         description: Post object to create
         required: true
       responses:
@@ -213,9 +231,12 @@
           in: query
           description: >
             The name of a single property group whose values should be hydrated onto each post's
-            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
-            unrecognized name, returns 404. There is no support for requesting more than one group
-            per request.
+            metadata. Post attributes live in the `access_control` group. Only **PSAv2** groups are
+            accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no
+            support for requesting more than one group per request.
+
+            When this parameter is set, the response carries no `ETag` header and `If-None-Match`
+            is ignored, so the full response is always returned.
           required: false
           schema:
             type: string
@@ -328,6 +349,8 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/api/v4/users/{user_id}/posts/{post_id}/set_unread":
     post:
       tags:
@@ -432,6 +455,8 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/api/v4/posts/{post_id}/thread":
     get:
       tags:
@@ -512,9 +537,12 @@
           in: query
           description: >
             The name of a single property group whose values should be hydrated onto each post's
-            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
-            unrecognized name, returns 404. There is no support for requesting more than one group
-            per request.
+            metadata. Post attributes live in the `access_control` group. Only **PSAv2** groups are
+            accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no
+            support for requesting more than one group per request.
+
+            When this parameter is set, the response carries no `ETag` header and `If-None-Match`
+            is ignored, so the full response is always returned.
           required: false
           schema:
             type: string
@@ -786,9 +814,12 @@
           in: query
           description: >
             The name of a single property group whose values should be hydrated onto each post's
-            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
-            unrecognized name, returns 404. There is no support for requesting more than one group
-            per request.
+            metadata. Post attributes live in the `access_control` group. Only **PSAv2** groups are
+            accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no
+            support for requesting more than one group per request.
+
+            When this parameter is set, the response carries no `ETag` header and `If-None-Match`
+            is ignored, so the full response is always returned.
           required: false
           schema:
             type: string
@@ -876,9 +907,12 @@
           in: query
           description: >
             The name of a single property group whose values should be hydrated onto each post's
-            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
-            unrecognized name, returns 404. There is no support for requesting more than one group
-            per request.
+            metadata. Post attributes live in the `access_control` group. Only **PSAv2** groups are
+            accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no
+            support for requesting more than one group per request.
+
+            When this parameter is set, the response carries no `ETag` header and `If-None-Match`
+            is ignored, so the full response is always returned.
           required: false
           schema:
             type: string
@@ -997,6 +1031,8 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/api/v4/posts/{post_id}/unpin":
     post:
       tags:
@@ -1030,6 +1066,8 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/api/v4/posts/{post_id}/actions/{action_id}":
     post:
       tags:
@@ -1276,61 +1314,6 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-  "/api/v4/posts/{post_id}/move":
-    post:
-      tags:
-        - posts
-      summary: Move a post (and any posts within that post's thread)
-      description: >
-        Move a post/thread to another channel.
-
-        THIS IS A BETA FEATURE. The API is subject to change without notice.
-
-        ##### Permissions
-
-        Must have `read_channel` permission for the channel the post is in.
-        Must have `write_post` permission for the channel the post is being moved to.
-
-
-        __Minimum server version__: 9.3
-      operationId: MoveThread
-      parameters:
-        - name: post_id
-          in: path
-          description: The identifier of the post to move
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - channel_id
-              properties:
-                channel_id:
-                  type: string
-                  description: The channel identifier of where the post/thread is to be moved
-        description: The channel identifier of where the post/thread is to be moved
-        required: true
-      responses:
-        "200":
-          description: Post moved successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/StatusOK"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "501":
-          $ref: "#/components/responses/NotImplemented"
 
   "/api/v4/posts/{post_id}/restore/{restore_version_id}":
     post:

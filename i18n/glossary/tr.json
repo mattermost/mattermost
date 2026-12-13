@@ -13,6 +13,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; do not confuse with the common noun 'channel' = 'kanal'."
@@ -216,7 +228,7 @@
   },
   "mute": {
     "target": "bildirimleri kapat",
-    "note": "For channels/categories the repo renders mute as 'bildirimleri kapat' (turn off notifications), e.g. 'Mute Channel' = 'Kanal bildirimlerini kapat'; 'unmute' = 'bildirimleri aç'. Distinct from Calls microphone mute = 'sesi kapat'."
+    "note": "For channels/categories the repo renders mute as 'bildirimleri kapat' (turn off notifications), e.g. 'Mute Channel' = 'Kanal bildirimlerini kapat'; 'unmute' = 'bildirimleri aç'. Distinct from Calls microphone mute = 'sesi kapat'. For a Site health finding the dashboard says 'Sessize al' ('bu bulguyu sessize alın'); muted = 'sessize alınmış'; unmute = 'Sessizden çıkar'. Not 'bildirimleri kapat': a finding has no notifications."
   },
   "follow": {
     "target": "izle",
@@ -452,5 +464,82 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "pano",
+    "note": "Established in Board Attributes strings ('Pano öznitelikleri', 'tüm panolardaki'). Plural 'panolar'; accusative 'panoyu', dative 'panoya', locative 'panoda', genitive 'panonun'. Follow the channel string a .board variant mirrors, swapping 'kanal' for 'pano'. The product name Boards stays in English. 'sistem panosu' (System Console) is a separate fixed term; do not shorten either to bare 'pano' where they could be confused."
+  },
+  "post attribute": {
+    "target": "ileti özniteliği",
+    "note": "No precedent; built from post = 'ileti' and attribute = 'öznitelik'. Plural 'ileti öznitelikleri' (Post attributes modal: 'İleti öznitelikleri'). Keep distinct from bare 'öznitelik', the user profile attribute."
+  },
+  "holdings": {
+    "target": "sahip olunan değerler",
+    "note": "No precedent. The reader's own values in the source property field; avoid financial words such as 'varlıklar' or 'portföy'. With a possessor: 'kullanıcının sahip olduğu değerler', 'sahip olduğunuz değerler'."
+  },
+  "Manage Channel": {
+    "target": "Kanal yönetimi",
+    "note": "No precedent for this action. Noun form, like other permission names rendered as '... yönetimi' ('Kanal erişim denetimi ilkesi yönetimi'). Turkish UI uses sentence case, so both the Title Case and sentence-case English become 'Kanal yönetimi'. Not the ordinary verb phrase in strings like Manage channel settings."
+  },
+  "Channel Read Access": {
+    "target": "Kanal okuma erişimi",
+    "note": "No precedent for this action; follows 'okuma ve/veya yazma erişimi' for read and/or write access. Sentence case everywhere. Do not use 'izin', which is permission."
+  },
+  "Channel Write Access": {
+    "target": "Kanal yazma erişimi",
+    "note": "Pairs with 'Kanal okuma erişimi'; follows 'okuma ve/veya yazma erişimi'. Sentence case everywhere."
+  },
+  "Extended Support Release": {
+    "target": "Genişletilmiş Destek Sürümü",
+    "note": "No precedent in the catalogs; release = 'sürüm' as in 'sürüm notları'. Capitalized as a proper name. The acronym ESR stays as is, e.g. 'Genişletilmiş Destek Sürümü (ESR)'. Inflect through the head noun: 'Genişletilmiş Destek Sürümünü', 'Genişletilmiş Destek Sürümüne'."
+  },
+  "release line": {
+    "target": "sürüm serisi",
+    "note": "No precedent. Plural 'sürüm serileri'; e.g. '10.5 sürüm serisi'. Do not use 'sürüm hattı'."
+  },
+  "bounds": {
+    "target": "sınırlar",
+    "note": "No precedent; 'sınır' is the catalog's usual word for a limit. Always plural. A single bounds rule is 'sınır kuralı'."
+  },
+  "mutability": {
+    "target": "değiştirilebilirlik",
+    "note": "No precedent. In the System Console the same setting is labeled 'Değerin değiştirilmesi'; keep that label where the UI names the setting."
+  },
+  "parent rule": {
+    "target": "üst kural",
+    "note": "Follows 'üst ilke' for parent policy. Plural 'üst kurallar'; possessive 'üst kuralı'."
+  },
+  "app node": {
+    "target": "uygulama düğümü",
+    "note": "Already settled in the health check strings; 'düğüm' is the catalog's word for a cluster node. Plural 'uygulama düğümleri'."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "ileti seçenekleri",
+    "note": "No precedent. Built from 'ileti önceliği' (message priority) and 'biçimlendirme seçenekleri' (formatting options). Not 'İleti işlemleri', which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "destek paketi"
+  },
+  "revoke": {
+    "target": "iptal etmek",
+    "note": "For sessions the catalog says 'oturumları kapatmak'. Never a bare 'İptal' label, which is the Cancel button."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

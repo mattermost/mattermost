@@ -4,6 +4,7 @@
 package model
 
 import (
+	"cmp"
 	"crypto"
 	"crypto/aes"
 	"crypto/cipher"
@@ -51,6 +52,7 @@ const (
 	DialogMatrixRowSelectionMultiple  = "multiple"
 	DialogMatrixRowSelectionSingle    = "single"
 	MaxDialogFileIds                  = 10
+	MaxDialogElements                 = 200 // Counts top-level elements and elements nested in collapsible sections
 	// MaxDialogSubmissionIDShapedTokenScan bounds defense-in-depth scanning of
 	// request.Submission for ID-shaped tokens (file IDs, user/channel select values,
 	// etc.). This is not the per-dialog file upload limit — see MaxDialogFileIds.
@@ -546,6 +548,8 @@ type DialogElement struct {
 	MatrixConfig  *DialogMatrixConfig `json:"matrix_config,omitempty"`
 	// Action button configuration (type "action_button")
 	ActionButton *DialogActionButton `json:"action_button,omitempty"`
+	// Preview configuration (type "preview")
+	PreviewConfig *DialogPreviewConfig `json:"preview_config,omitempty"`
 }
 
 // EffectiveDateTimeConfig returns the resolved date/datetime configuration,
@@ -563,15 +567,22 @@ func (e *DialogElement) EffectiveMatrixConfig() DialogMatrixConfig {
 		return DialogMatrixConfig{RowSelection: DialogMatrixRowSelectionMultiple}
 	}
 	cfg := *e.MatrixConfig
-	if cfg.RowSelection == "" {
-		cfg.RowSelection = DialogMatrixRowSelectionMultiple
-	}
+	cfg.RowSelection = cmp.Or(cfg.RowSelection, DialogMatrixRowSelectionMultiple)
 	return cfg
 }
 
 type DialogActionButton struct {
 	URL     string            `json:"url"`
 	Context map[string]string `json:"context,omitempty"`
+}
+
+// DialogPreviewConfig groups preview specific configuration.
+type DialogPreviewConfig struct {
+	// FileID is the file to show; empty shows nothing, for example until a field refresh supplies one.
+	FileID string `json:"file_id,omitempty"`
+	// MaxHeight is the height in pixels: the crop for an image or a PDF's first page (0 shows it
+	// whole), or the scrollable PDF viewer's height (0 uses the default).
+	MaxHeight int `json:"max_height,omitempty"`
 }
 
 type DialogElementCollapsibleConfig struct {
@@ -878,6 +889,10 @@ func (e *DialogElement) isValid(seen map[string]bool) error {
 		multiErr = multierror.Append(multiErr, errors.Errorf("allow_multiple can only be used with file elements, got type %q", e.Type))
 	}
 
+	if e.PreviewConfig != nil && e.Type != "preview" {
+		multiErr = multierror.Append(multiErr, errors.Errorf("preview_config can only be used with preview elements, got type %q", e.Type))
+	}
+
 	switch e.Type {
 	case "text":
 		multiErr = multierror.Append(multiErr, checkMaxLength("Default", e.Default, DialogElementTextMaxLength))
@@ -1035,6 +1050,29 @@ func (e *DialogElement) isValid(seen map[string]bool) error {
 			multiErr = multierror.Append(multiErr, errors.Wrap(errors.New("invalid URL"), "invalid action_button URL"))
 		}
 
+	case "preview":
+		// Display-only. Without a file ID it renders nothing until a field refresh supplies one.
+		if e.SubType != "" && e.SubType != "file" && e.SubType != "first_page" {
+			multiErr = multierror.Append(multiErr, errors.Errorf("invalid preview subtype %q", e.SubType))
+		}
+		if cfg := e.PreviewConfig; cfg != nil {
+			if cfg.FileID != "" && !IsValidId(cfg.FileID) {
+				multiErr = multierror.Append(multiErr, errors.Errorf("preview_config file_id must be a valid file ID, got %q", cfg.FileID))
+			}
+			if cfg.MaxHeight < 0 {
+				multiErr = multierror.Append(multiErr, errors.Errorf("preview_config max_height cannot be negative, got %d", cfg.MaxHeight))
+			}
+			if cfg.MaxHeight != 0 && e.SubType == "file" {
+				multiErr = multierror.Append(multiErr, errors.New("preview_config max_height cannot be used with the file preview subtype"))
+			}
+		}
+		if len(e.Options) > 0 {
+			multiErr = multierror.Append(multiErr, errors.New("preview elements cannot have options"))
+		}
+		if e.DataSource != "" {
+			multiErr = multierror.Append(multiErr, errors.New("preview elements cannot have a data source"))
+		}
+
 	default:
 		multiErr = multierror.Append(multiErr, errors.Errorf("invalid element type: %q", e.Type))
 	}
@@ -1057,7 +1095,10 @@ func (e *DialogElement) validateCommon() error {
 		multiErr = multierror.Append(multiErr, errors.Errorf("min length should be less than max length, got %d > %d", e.MinLength, e.MaxLength))
 	}
 
-	multiErr = multierror.Append(multiErr, checkMaxLength("DisplayName", e.DisplayName, DialogElementDisplayNameMaxLength))
+	// A preview is display-only, so its DisplayName is optional; without one it renders unlabeled.
+	if e.Type != "preview" || e.DisplayName != "" {
+		multiErr = multierror.Append(multiErr, checkMaxLength("DisplayName", e.DisplayName, DialogElementDisplayNameMaxLength))
+	}
 	multiErr = multierror.Append(multiErr, checkMaxLength("Name", e.Name, DialogElementNameMaxLength))
 	multiErr = multierror.Append(multiErr, checkMaxLength("HelpText", e.HelpText, DialogElementHelpTextMaxLength))
 

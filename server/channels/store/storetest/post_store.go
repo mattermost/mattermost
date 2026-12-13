@@ -4,6 +4,7 @@
 package storetest
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,6 +43,7 @@ func TestPostStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("UserCountsWithPostsByDay", func(t *testing.T) { testUserCountsWithPostsByDay(t, rctx, ss) })
 	t.Run("PostCountsByDuration", func(t *testing.T) { testPostCountsByDay(t, rctx, ss) })
 	t.Run("PostCounts", func(t *testing.T) { testPostCounts(t, rctx, ss) })
+	t.Run("PostCountUpTo", func(t *testing.T) { testPostCountUpTo(t, rctx, ss) })
 	t.Run("GetFlaggedPostsForTeam", func(t *testing.T) { testPostStoreGetFlaggedPostsForTeam(t, rctx, ss, s) })
 	t.Run("GetFlaggedPosts", func(t *testing.T) { testPostStoreGetFlaggedPosts(t, rctx, ss) })
 	t.Run("GetFlaggedPostsForChannel", func(t *testing.T) { testPostStoreGetFlaggedPostsForChannel(t, rctx, ss) })
@@ -249,19 +251,6 @@ func testPostStoreSave(t *testing.T, rctx request.CTX, ss store.Store) {
 		require.NoError(t, err)
 		assert.Greater(t, rchannel3.LastPostAt, rchannel2.LastPostAt)
 		assert.Equal(t, int64(3), rchannel3.TotalMsgCount)
-	})
-
-	t.Run("Save post with type card", func(t *testing.T) {
-		o1 := model.Post{}
-		o1.ChannelId = model.NewId()
-		o1.UserId = model.NewId()
-		o1.Message = NewTestID()
-		o1.Type = model.PostTypeCard
-
-		p, err := ss.Post().Save(rctx, &o1)
-		require.NoError(t, err, "couldn't save item")
-		assert.Equal(t, model.PostTypeCard, p.Type)
-		assert.Equal(t, o1.Message, p.Message)
 	})
 
 	t.Run("Save post with priority metadata set", func(t *testing.T) {
@@ -3247,6 +3236,21 @@ func testPostCountsByDay(t *testing.T, rctx request.CTX, ss store.Store) {
 	assert.Equal(t, utils.Yesterday().Format("2006-01-02"), r1[0].Name)
 }
 
+func testPostCountUpTo(t *testing.T, rctx request.CTX, ss store.Store) {
+	for range 3 {
+		_, err := ss.Post().Save(rctx, &model.Post{ChannelId: model.NewId(), UserId: model.NewId(), Message: NewTestID()})
+		require.NoError(t, err)
+	}
+
+	count, err := ss.Post().AnalyticsPostCountUpTo(1)
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), count)
+
+	count, err = ss.Post().AnalyticsPostCountUpTo(3)
+	require.NoError(t, err)
+	assert.Equal(t, int64(3), count)
+}
+
 func testPostCounts(t *testing.T, rctx request.CTX, ss store.Store) {
 	now := time.Now()
 	twentyMinAgo := now.Add(-20 * time.Minute).UnixMilli()
@@ -5577,6 +5581,128 @@ func testGetPostsSinceCreateForSync(t *testing.T, rctx request.CTX, ss store.Sto
 		require.ElementsMatch(t, getPostIds(data[0:8]), getPostIds(posts1, posts2...))
 	})
 
+	t.Run("Posts modified after creation are paged in CreateAt order", func(t *testing.T) {
+		modifiedChannelID := model.NewId()
+		base := model.GetMillis()
+
+		posts := make([]*model.Post, 5)
+		for i := range posts {
+			p, err := ss.Post().Save(rctx, &model.Post{
+				ChannelId: modifiedChannelID,
+				UserId:    model.NewId(),
+				Message:   fmt.Sprintf("modified test post %d", i),
+				CreateAt:  base + int64(i+1)*100,
+			})
+			require.NoError(t, err)
+			posts[i] = p
+		}
+
+		// Posts of excluded types, one live and one deleted, interleaved with the others.
+		for _, p := range []*model.Post{
+			{Type: model.PostTypeHeaderChange, CreateAt: base + 150},
+			{Type: model.PostTypeReminder, CreateAt: base + 350, DeleteAt: base + 360},
+		} {
+			p.ChannelId = modifiedChannelID
+			p.UserId = model.NewId()
+			_, err := ss.Post().Save(rctx, p)
+			require.NoError(t, err)
+		}
+
+		// The second post is modified (e.g. reacted to) after all the others were created,
+		// and the fourth is deleted after that.
+		_, err := s.GetMaster().Exec("UPDATE Posts SET UpdateAt = ? WHERE Id = ?", base+900, posts[1].Id)
+		require.NoError(t, err)
+		_, err = s.GetMaster().Exec("UPDATE Posts SET UpdateAt = ?, DeleteAt = ? WHERE Id = ?", base+1000, base+1000, posts[3].Id)
+		require.NoError(t, err)
+
+		opt := model.GetPostsSinceForSyncOptions{
+			ChannelId:                         modifiedChannelID,
+			SinceCreateAt:                     true,
+			IncludeDeleted:                    true,
+			ExcludeChannelMetadataSystemPosts: true,
+			ExcludedPostTypes:                 []string{model.PostTypeReminder},
+		}
+		start := model.GetPostsSinceForSyncCursor{LastPostCreateAt: base}
+
+		page1, cursor, err := ss.Post().GetPostsSinceForSync(opt, start, 3)
+		require.NoError(t, err)
+		require.Equal(t, getPostIds(posts[0:3]), getPostIds(page1))
+		require.Equal(t, posts[2].CreateAt, cursor.LastPostCreateAt)
+		require.Equal(t, posts[2].Id, cursor.LastPostCreateID)
+
+		page2, cursor, err := ss.Post().GetPostsSinceForSync(opt, cursor, 3)
+		require.NoError(t, err)
+		require.Equal(t, getPostIds(posts[3:5]), getPostIds(page2))
+		require.Equal(t, posts[4].CreateAt, cursor.LastPostCreateAt)
+		require.Equal(t, posts[4].Id, cursor.LastPostCreateID)
+
+		page3, _, err := ss.Post().GetPostsSinceForSync(opt, cursor, 3)
+		require.NoError(t, err)
+		require.Empty(t, page3)
+
+		// A page ending on the deleted post takes its cursor from that post.
+		page1, cursor, err = ss.Post().GetPostsSinceForSync(opt, start, 4)
+		require.NoError(t, err)
+		require.Equal(t, getPostIds(posts[0:4]), getPostIds(page1))
+		require.Equal(t, posts[3].CreateAt, cursor.LastPostCreateAt)
+		require.Equal(t, posts[3].Id, cursor.LastPostCreateID)
+
+		page2, _, err = ss.Post().GetPostsSinceForSync(opt, cursor, 4)
+		require.NoError(t, err)
+		require.Equal(t, getPostIds(posts[4:5]), getPostIds(page2))
+	})
+
+	t.Run("Deleted post sharing CreateAt with the last post of a full live page", func(t *testing.T) {
+		tieChannelID := model.NewId()
+		base := model.GetMillis()
+
+		save := func(id string, createAt, deleteAt int64) *model.Post {
+			p, err := ss.Post().Save(rctx, &model.Post{
+				Id:        id,
+				RemoteId:  new(model.NewId()),
+				ChannelId: tieChannelID,
+				UserId:    model.NewId(),
+				Message:   "tie test post",
+				CreateAt:  createAt,
+				DeleteAt:  deleteAt,
+			})
+			require.NoError(t, err)
+			return p
+		}
+
+		// The deleted post sorts before the last live post by Id, so it only makes the first
+		// page if the deleted half's CreateAt bound is inclusive.
+		tiedIDs := []string{model.NewId(), model.NewId()}
+		slices.Sort(tiedIDs)
+
+		live0 := save(model.NewId(), base+100, 0)
+		live1 := save(model.NewId(), base+200, 0)
+		live2 := save(tiedIDs[1], base+300, 0)
+		tied := save(tiedIDs[0], base+300, base+500)
+		later := save(model.NewId(), base+400, base+500)
+
+		opt := model.GetPostsSinceForSyncOptions{
+			ChannelId:      tieChannelID,
+			SinceCreateAt:  true,
+			IncludeDeleted: true,
+		}
+
+		page1, cursor, err := ss.Post().GetPostsSinceForSync(opt, model.GetPostsSinceForSyncCursor{LastPostCreateAt: base}, 3)
+		require.NoError(t, err)
+		require.Equal(t, getPostIds([]*model.Post{live0, live1, tied}), getPostIds(page1))
+		require.Equal(t, tied.CreateAt, cursor.LastPostCreateAt)
+		require.Equal(t, tied.Id, cursor.LastPostCreateID)
+
+		page2, cursor, err := ss.Post().GetPostsSinceForSync(opt, cursor, 3)
+		require.NoError(t, err)
+		require.Equal(t, getPostIds([]*model.Post{live2, later}), getPostIds(page2))
+		require.Equal(t, later.Id, cursor.LastPostCreateID)
+
+		page3, _, err := ss.Post().GetPostsSinceForSync(opt, cursor, 3)
+		require.NoError(t, err)
+		require.Empty(t, page3)
+	})
+
 	t.Run("CreateAt collisions", func(t *testing.T) {
 		// this test requires all the CreateAt timestamps to be the same.
 		result, err := s.GetMaster().Exec("UPDATE Posts SET CreateAt = ?", model.GetMillis())
@@ -5586,7 +5712,8 @@ func testGetPostsSinceCreateForSync(t *testing.T, rctx request.CTX, ss store.Sto
 		require.Greater(t, rows, int64(0))
 
 		opt := model.GetPostsSinceForSyncOptions{
-			ChannelId: channelID,
+			ChannelId:     channelID,
+			SinceCreateAt: true,
 		}
 		cursor := model.GetPostsSinceForSyncCursor{}
 		posts1, cursor, err := ss.Post().GetPostsSinceForSync(opt, cursor, 5)
@@ -5598,6 +5725,20 @@ func testGetPostsSinceCreateForSync(t *testing.T, rctx request.CTX, ss store.Sto
 		require.Len(t, posts2, 3, "should get 3 posts")
 
 		require.ElementsMatch(t, getPostIds(data[0:8]), getPostIds(posts1, posts2...))
+
+		// Live and deleted posts share the CreateAt, so pages must continue across both by Id.
+		opt.IncludeDeleted = true
+		cursor = model.GetPostsSinceForSyncCursor{}
+		var all []*model.Post
+		for _, expected := range []int{4, 4, 2, 0} {
+			var page []*model.Post
+			page, cursor, err = ss.Post().GetPostsSinceForSync(opt, cursor, 4)
+			require.NoError(t, err)
+			require.Len(t, page, expected)
+			all = append(all, page...)
+		}
+		require.ElementsMatch(t, getPostIds(data), getPostIds(all))
+		require.IsIncreasing(t, getPostIds(all))
 	})
 }
 
@@ -6048,7 +6189,7 @@ func testGetPostsSinceForSyncExcludedPostTypes(t *testing.T, rctx request.CTX, s
 
 	data := []*model.Post{
 		{Id: model.NewId(), ChannelId: channelID, UserId: model.NewId(), Message: "regular post", Type: model.PostTypeDefault},
-		{Id: model.NewId(), ChannelId: channelID, UserId: model.NewId(), Message: "card post", Type: model.PostTypeCard},
+		{Id: model.NewId(), ChannelId: channelID, UserId: model.NewId(), Message: "reminder post", Type: model.PostTypeReminder},
 		{Id: model.NewId(), ChannelId: channelID, UserId: model.NewId(), Message: "another regular", Type: model.PostTypeDefault},
 		{Id: model.NewId(), ChannelId: channelID, UserId: model.NewId(), Message: "join post", Type: model.PostTypeJoinChannel},
 	}
@@ -6064,27 +6205,27 @@ func testGetPostsSinceForSyncExcludedPostTypes(t *testing.T, rctx request.CTX, s
 	t.Run("ExcludedPostTypes filters out specified types", func(t *testing.T) {
 		opt := model.GetPostsSinceForSyncOptions{
 			ChannelId:         channelID,
-			ExcludedPostTypes: []string{model.PostTypeCard},
+			ExcludedPostTypes: []string{model.PostTypeReminder},
 		}
 		cursor := model.GetPostsSinceForSyncCursor{}
 		posts, _, err := ss.Post().GetPostsSinceForSync(opt, cursor, 100)
 		require.NoError(t, err)
-		require.Len(t, posts, 3, "should exclude the card post")
+		require.Len(t, posts, 3, "should exclude the reminder post")
 
 		for _, post := range posts {
-			require.NotEqual(t, model.PostTypeCard, post.Type)
+			require.NotEqual(t, model.PostTypeReminder, post.Type)
 		}
 	})
 
 	t.Run("ExcludedPostTypes with multiple types", func(t *testing.T) {
 		opt := model.GetPostsSinceForSyncOptions{
 			ChannelId:         channelID,
-			ExcludedPostTypes: []string{model.PostTypeCard, model.PostTypeJoinChannel},
+			ExcludedPostTypes: []string{model.PostTypeReminder, model.PostTypeJoinChannel},
 		}
 		cursor := model.GetPostsSinceForSyncCursor{}
 		posts, _, err := ss.Post().GetPostsSinceForSync(opt, cursor, 100)
 		require.NoError(t, err)
-		require.Len(t, posts, 2, "should exclude card and join posts")
+		require.Len(t, posts, 2, "should exclude reminder and join posts")
 
 		for _, post := range posts {
 			require.Equal(t, model.PostTypeDefault, post.Type)
@@ -6106,15 +6247,11 @@ func testGetPostsSinceForSyncExcludedPostTypes(t *testing.T, rctx request.CTX, s
 // Store tests focus on SQL query logic, not parameter resolution/validation (which happens in API layer).
 func buildReportPostQueryParams(channelId, timeField, sortDirection string, perPage int, includeDeleted, excludeSystemPosts bool) model.ReportPostQueryParams {
 	// Set defaults
-	if timeField == "" {
-		timeField = model.ReportingTimeFieldCreateAt
-	}
+	timeField = cmp.Or(timeField, model.ReportingTimeFieldCreateAt)
 	if sortDirection == "" {
 		sortDirection = model.ReportingSortDirectionAsc
 	}
-	if perPage == 0 {
-		perPage = 100
-	}
+	perPage = cmp.Or(perPage, 100)
 
 	// Set initial cursor position based on sort direction
 	cursorTime := int64(0) // ASC: start from beginning

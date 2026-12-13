@@ -152,7 +152,7 @@ class ReportingCategory extends SidebarCategory {
 
     constructor(container: Locator) {
         super(container);
-        this.siteHealth = this.section('Site health');
+        this.siteHealth = this.section('Site Health');
         this.workspaceOptimization = this.section('Workspace Optimization');
         this.siteStatistics = this.section('System Statistics');
         this.teamStatistics = this.section('Team Statistics');
@@ -183,7 +183,6 @@ class SystemAttributesCategory extends SidebarCategory {
     readonly userAttributes: SidebarSection;
     readonly attributeManagement: SidebarSection;
     readonly sessionAttributes: SidebarSection;
-    readonly boardAttributes: SidebarSection;
     readonly attributeBasedAccess: SidebarSection;
     readonly membershipPolicies: SidebarSection;
     readonly permissionPolicies: SidebarSection;
@@ -193,7 +192,6 @@ class SystemAttributesCategory extends SidebarCategory {
         this.userAttributes = this.section('User Attributes');
         this.attributeManagement = this.section('Attribute Management');
         this.sessionAttributes = this.section('Session Attributes');
-        this.boardAttributes = this.section('Board Attributes');
         this.attributeBasedAccess = this.section('Attribute-Based Access');
         this.membershipPolicies = this.section('Membership Policies');
         this.permissionPolicies = this.section('Permission Policies');
@@ -246,7 +244,6 @@ class SiteConfigurationCategory extends SidebarCategory {
     readonly emoji: SidebarSection;
     readonly posts: SidebarSection;
     readonly contentFlagging: SidebarSection;
-    readonly moveThread: SidebarSection;
     readonly fileSharingAndDownloads: SidebarSection;
     readonly publicLinks: SidebarSection;
     readonly notices: SidebarSection;
@@ -261,7 +258,6 @@ class SiteConfigurationCategory extends SidebarCategory {
         this.emoji = this.section('Emoji');
         this.posts = this.section('Posts');
         this.contentFlagging = this.section('Data Spillage Handling');
-        this.moveThread = this.section('Move Thread (Beta)');
         this.fileSharingAndDownloads = this.section('File Sharing and Downloads');
         this.publicLinks = this.section('Public Links');
         this.notices = this.section('Notices');

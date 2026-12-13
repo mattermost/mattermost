@@ -433,6 +433,7 @@ function apiCreateUser({
         cy.apiSaveSkipStepsPreference(createdUser.id, 'true');
         cy.apiSaveOnboardingTaskListPreference(createdUser.id, 'onboarding_task_list_open', 'false');
         cy.apiSaveOnboardingTaskListPreference(createdUser.id, 'onboarding_task_list_show', 'false');
+        cy.apiSaveWysiwygEditorPreference(createdUser.id, false);
 
         if (bypassTutorial) {
             cy.apiDisableTutorials(createdUser.id);

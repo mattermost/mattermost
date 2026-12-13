@@ -3,7 +3,7 @@
 
 import React, {type JSX, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
 import type {ClientError} from '@mattermost/client';
@@ -14,6 +14,8 @@ import type {PropertyField, PropertyFieldOption} from '@mattermost/types/propert
 
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
+import {getLicense, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {formatPropertyFieldLabel, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 import {getContrastingSimpleColor} from 'mattermost-redux/utils/theme_utils';
 
 import {setNavigationBlocked} from 'actions/admin_actions';
@@ -23,24 +25,28 @@ import {
     CLASSIFICATIONS_MARKINGS_ADMIN_URL,
     fetchChannelClassificationField,
     fetchClassificationField,
+    fetchLinkedClassificationField,
+    fetchSystemClassificationValue,
     optionsToLevels,
     saveDeleteChannelLinkedField,
 } from 'components/admin_console/classification_markings/utils';
-import Card from 'components/card/card';
 import LoadingScreen from 'components/loading_screen';
 import SaveButton from 'components/save_button';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
+import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import Input from 'components/widgets/inputs/input/input';
+
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import {useChannelResourceRemove} from './remove_channel_resource_modal';
 
 import AppliesToCard from '../applies_to/applies_to_card';
-import {buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
+import {DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
 import {GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
 import useAllowedResourceTypes from '../use_allowed_resource_types';
-import {fetchLinkedFieldsForTemplate, formatAttributeHeadingName, isResourceObjectType} from '../utils';
+import {fetchLinkedFieldsForTemplate, isResourceObjectType} from '../utils';
 
 import './classification_attribute.scss';
 
@@ -76,6 +82,8 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const {formatMessage} = useIntl();
     const {promptRemove} = useChannelResourceRemove();
     const allowedResourceTypes = useAllowedResourceTypes();
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
+    const licensed = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
 
     const [loadState, setLoadState] = useState<LoadState>('loading');
     const [template, setTemplate] = useState<PropertyField | null>(null);
@@ -96,6 +104,11 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     // Management lists no row for a linked field, so this page is the only
     // place that name can be found.
     const [otherLinkedResources, setOtherLinkedResources] = useState<Array<{type: ResourceObjectType; name: string}>>([]);
+
+    // The system field linked to the template, which holds the server's level:
+    // what the channel Limit compares with. undefined until looked up.
+    const [serverField, setServerField] = useState<PropertyField | null | undefined>(undefined);
+    const [serverLevelId, setServerLevelId] = useState<string | undefined>(undefined);
 
     const [saving, setSaving] = useState(false);
     const [saveFailed, setSaveFailed] = useState(false);
@@ -191,10 +204,56 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         };
     }, [allowedResourceTypes, template]);
 
+    // Kept out of the page load, whose catch replaces the page with an error
+    // screen: a failed lookup only leaves the Limit unoffered, and the server
+    // still refuses a limit with nothing to compare.
+    useEffect(() => {
+        if (!template || !rulesEnabled) {
+            return undefined;
+        }
+
+        let cancelled = false;
+
+        (async () => {
+            try {
+                const field = (await fetchLinkedClassificationField(template.id).catch(rethrowUnlessNotFound))?.field ?? null;
+                const levelId = field ? await fetchSystemClassificationValue(field.id) : undefined;
+                if (!cancelled) {
+                    setServerField(field);
+                    setServerLevelId(levelId);
+                }
+            } catch (error) {
+                console.error('ClassificationAttribute-load-server-level: ', error); // eslint-disable-line no-console
+                if (!cancelled) {
+                    setServerField(null);
+                }
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [rulesEnabled, template]);
+
     const levels = useMemo(() => {
         const options = (template?.attrs?.options ?? []) as PropertyFieldOption[];
         return optionsToLevels(options);
     }, [template]);
+
+    const serverLevelName = levels.find((level) => level.id === serverLevelId)?.name;
+
+    // Classification's channels start capped by the server, where the server
+    // has a level field to cap them and a licence that lets the cap be added.
+    const newChannelResource = useMemo<ChannelResourceConfig>(() => (
+        serverField && licensed ? {
+            ...DEFAULT_CHANNEL_RESOURCE_CONFIG,
+            rules: {...DEFAULT_CHANNEL_RESOURCE_CONFIG.rules, limit: 'at_or_below_parent'},
+        } : DEFAULT_CHANNEL_RESOURCE_CONFIG
+    ), [licensed, serverField]);
+
+    // Until the lookup settles, Add would start the row uncapped and the result
+    // would only reach rows added later.
+    const serverFieldPending = rulesEnabled && licensed && serverField === undefined;
 
     const markDirty = useCallback(() => {
         setDirty(true);
@@ -260,7 +319,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                     ACCESS_CONTROL_PROPERTY_GROUP,
                     CHANNEL_OBJECT_TYPE,
                     channelField.id,
-                    buildChannelFieldPatch(channelResource),
+                    buildChannelFieldPatch(channelResource, rulesEnabled),
                 );
                 if (!isMountedRef.current) {
                     return;
@@ -271,7 +330,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 const created = await Client4.createPropertyField(
                     ACCESS_CONTROL_PROPERTY_GROUP,
                     CHANNEL_OBJECT_TYPE,
-                    buildChannelFieldPayload(template, channelResource),
+                    buildChannelFieldPayload(template, channelResource, rulesEnabled),
                 );
                 if (!isMountedRef.current) {
                     return;
@@ -288,16 +347,21 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             if (isMountedRef.current) {
                 setSaveFailed(true);
                 setServerErrorMessage((error as ClientError | undefined)?.message ?? null);
+                if ((error as ClientError | undefined)?.server_error_id === 'app.property_field.required_unfillable.app_error') {
+                    // Nothing was saved, so Required goes back to its stored value.
+                    const savedRequired = channelField ? isPropertyFieldRequired(channelField) : false;
+                    setChannelResource((prev) => (prev && prev.required !== savedRequired ? {...prev, required: savedRequired} : prev));
+                }
             }
         } finally {
             if (isMountedRef.current) {
                 setSaving(false);
             }
         }
-    }, [canSave, channelField, channelResource, markClean, template]);
+    }, [canSave, channelField, channelResource, markClean, rulesEnabled, template]);
 
     const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
-        formatAttributeHeadingName(template?.name ?? formatMessage(messages.nameFallback));
+        formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
 
     return (
         <div
@@ -380,128 +444,115 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                     )}
                     {loadState === 'ready' && template && (
                         <>
-                            <Card
-                                expanded={true}
-                                disableExpandAnimation={true}
-                                className='console'
+                            <AdminPanel
+                                id='classification_attribute_definition'
+                                title={messages.definitionTitle}
+                                subtitle={messages.definitionSubtitle}
                             >
-                                <Card.Header>
-                                    <div className='ClassificationAttribute__cardHeader'>
-                                        <div className='ClassificationAttribute__blockTitle'>
-                                            <FormattedMessage {...messages.definitionTitle}/>
-                                        </div>
-                                        <FormattedMessage
-                                            tagName='p'
-                                            {...messages.definitionSubtitle}
+                                <div className='ClassificationAttribute__row'>
+                                    <label
+                                        className='ClassificationAttribute__label'
+                                        htmlFor='input_display_name'
+                                    >
+                                        <FormattedMessage {...messages.displayNameLabel}/>
+                                    </label>
+                                    <div className='ClassificationAttribute__fieldControl'>
+                                        <Input
+                                            name='display_name'
+                                            type='text'
+                                            useLegend={false}
+                                            aria-label={formatMessage(messages.displayNameLabel)}
+                                            value={displayName}
+                                            disabled={true}
+                                            data-testid='classificationAttributeName'
                                         />
+                                        <div className='ClassificationAttribute__uniqueName'>
+                                            <span className='ClassificationAttribute__uniqueNameCaption'>
+                                                <span className='ClassificationAttribute__uniqueNamePrefix'>
+                                                    <FormattedMessage {...messages.uniqueNamePrefix}/>
+                                                </span>
+                                                <span data-testid='classificationAttributeUniqueName'>
+                                                    {template.name}
+                                                </span>
+                                            </span>
+                                            <p className='ClassificationAttribute__helperText'>
+                                                <FormattedMessage {...messages.helperText}/>
+                                            </p>
+                                        </div>
                                     </div>
-                                </Card.Header>
-                                <Card.Body expanded={true}>
-                                    <div className='ClassificationAttribute__row'>
-                                        <label
-                                            className='ClassificationAttribute__label'
-                                            htmlFor='input_display_name'
+                                </div>
+                                <div className='ClassificationAttribute__row'>
+                                    <span className='ClassificationAttribute__label'>
+                                        <FormattedMessage {...messages.typeLabel}/>
+                                    </span>
+                                    <div className='ClassificationAttribute__fieldControl'>
+                                        <button
+                                            type='button'
+                                            className='ClassificationAttribute__typeButton'
+                                            disabled={true}
+                                            aria-label={formatMessage(messages.typeFieldAriaLabel, {value: formatMessage(messages.typeRanked)})}
+                                            data-testid='classificationAttributeType'
                                         >
-                                            <FormattedMessage {...messages.displayNameLabel}/>
-                                        </label>
-                                        <div className='ClassificationAttribute__fieldControl'>
-                                            <Input
-                                                name='display_name'
-                                                type='text'
-                                                useLegend={false}
-                                                aria-label={formatMessage(messages.displayNameLabel)}
-                                                value={displayName}
-                                                disabled={true}
-                                                data-testid='classificationAttributeName'
-                                            />
-                                            <div className='ClassificationAttribute__uniqueName'>
-                                                <span className='ClassificationAttribute__uniqueNameCaption'>
-                                                    <span className='ClassificationAttribute__uniqueNamePrefix'>
-                                                        <FormattedMessage {...messages.uniqueNamePrefix}/>
-                                                    </span>
-                                                    <span data-testid='classificationAttributeUniqueName'>
-                                                        {template.name}
-                                                    </span>
-                                                </span>
-                                                <p className='ClassificationAttribute__helperText'>
-                                                    <FormattedMessage {...messages.helperText}/>
-                                                </p>
-                                            </div>
-                                        </div>
+                                            <span className='ClassificationAttribute__typeButtonInner'>
+                                                <SortAscendingIcon size={18}/>
+                                                <FormattedMessage {...messages.typeRanked}/>
+                                            </span>
+                                            <i className='icon icon-chevron-down'/>
+                                        </button>
                                     </div>
-                                    <div className='ClassificationAttribute__row'>
-                                        <span className='ClassificationAttribute__label'>
-                                            <FormattedMessage {...messages.typeLabel}/>
-                                        </span>
-                                        <div className='ClassificationAttribute__fieldControl'>
-                                            <button
-                                                type='button'
-                                                className='ClassificationAttribute__typeButton'
-                                                disabled={true}
-                                                aria-label={formatMessage(messages.typeFieldAriaLabel, {value: formatMessage(messages.typeRanked)})}
-                                                data-testid='classificationAttributeType'
-                                            >
-                                                <span className='ClassificationAttribute__typeButtonInner'>
-                                                    <SortAscendingIcon size={18}/>
-                                                    <FormattedMessage {...messages.typeRanked}/>
-                                                </span>
-                                                <i className='icon icon-chevron-down'/>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div className='ClassificationAttribute__row'>
-                                        <span className='ClassificationAttribute__label'>
-                                            <FormattedMessage {...messages.optionsLabel}/>
-                                        </span>
-                                        <div className='ClassificationAttribute__fieldControl'>
-                                            <ul
-                                                className='ClassificationAttribute__options'
-                                                data-testid='classificationAttributeLevels'
-                                            >
-                                                {levels.map((level) => (
-                                                    <li key={level.id}>
-                                                        <span
-                                                            className='ClassificationAttribute__optionChip'
-                                                            style={{
-                                                                backgroundColor: level.color,
-                                                                color: getContrastingSimpleColor(level.color) || '#FFFFFF',
-                                                            }}
-                                                        >
-                                                            <span
-                                                                className='ClassificationAttribute__optionRankShade'
-                                                                aria-hidden={true}
-                                                            />
-                                                            <span className='ClassificationAttribute__optionRank'>
-                                                                {level.rank}
-                                                            </span>
-                                                            <span className='ClassificationAttribute__optionLabel'>
-                                                                {level.name}
-                                                            </span>
-                                                        </span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                            <div className='ClassificationAttribute__markingsFooter'>
-                                                <div className='ClassificationAttribute__markingsCopy'>
-                                                    <FormattedMessage {...messages.markingsFooter}/>
-                                                    <Button
-                                                        asChild={true}
-                                                        emphasis='tertiary'
-                                                        size='small'
-                                                        className='ClassificationAttribute__markingsOpen'
-                                                        data-testid='classificationAttributeMarkingsLink'
-                                                        trailingIcon={<Icon glyph={<OpenInNewIcon/>}/>}
+                                </div>
+                                <div className='ClassificationAttribute__row'>
+                                    <span className='ClassificationAttribute__label'>
+                                        <FormattedMessage {...messages.optionsLabel}/>
+                                    </span>
+                                    <div className='ClassificationAttribute__fieldControl'>
+                                        <ul
+                                            className='ClassificationAttribute__options'
+                                            data-testid='classificationAttributeLevels'
+                                        >
+                                            {levels.map((level) => (
+                                                <li key={level.id}>
+                                                    <span
+                                                        className='ClassificationAttribute__optionChip'
+                                                        style={{
+                                                            backgroundColor: level.color,
+                                                            color: getContrastingSimpleColor(level.color) || '#FFFFFF',
+                                                        }}
                                                     >
-                                                        <Link to={CLASSIFICATIONS_MARKINGS_ADMIN_URL}>
-                                                            <FormattedMessage {...messages.openMarkings}/>
-                                                        </Link>
-                                                    </Button>
-                                                </div>
+                                                        <span
+                                                            className='ClassificationAttribute__optionRankShade'
+                                                            aria-hidden={true}
+                                                        />
+                                                        <span className='ClassificationAttribute__optionRank'>
+                                                            {level.rank}
+                                                        </span>
+                                                        <span className='ClassificationAttribute__optionLabel'>
+                                                            {level.name}
+                                                        </span>
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <div className='ClassificationAttribute__markingsFooter'>
+                                            <div className='ClassificationAttribute__markingsCopy'>
+                                                <FormattedMessage {...messages.markingsFooter}/>
+                                                <Button
+                                                    asChild={true}
+                                                    emphasis='tertiary'
+                                                    size='small'
+                                                    className='ClassificationAttribute__markingsOpen'
+                                                    data-testid='classificationAttributeMarkingsLink'
+                                                    trailingIcon={<Icon glyph={<OpenInNewIcon/>}/>}
+                                                >
+                                                    <Link to={CLASSIFICATIONS_MARKINGS_ADMIN_URL}>
+                                                        <FormattedMessage {...messages.openMarkings}/>
+                                                    </Link>
+                                                </Button>
                                             </div>
                                         </div>
                                     </div>
-                                </Card.Body>
-                            </Card>
+                                </div>
+                            </AdminPanel>
                             <AppliesToCard
                                 ordered={true}
                                 readOnlyResources={otherLinkedResources}
@@ -509,6 +560,13 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                 onChannelResourceChange={handleChannelResourceChange}
                                 onChannelResourceRemove={handleChannelResourceRemove}
                                 disabled={saving || disabled}
+                                addDisabled={serverFieldPending}
+                                channelFieldId={channelField?.id}
+                                attributeDisplayName={displayName}
+                                channelFieldUpdateAt={channelField?.update_at}
+                                newChannelResource={newChannelResource}
+                                serverField={Boolean(serverField)}
+                                serverLevelName={serverLevelName}
                             />
                         </>
                     )}

@@ -11,6 +11,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels"
   },
@@ -470,5 +482,83 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "tavla",
+    "note": "en tavla, tavlan, tavlor, tavlorna; compounds use tavel- (tavelkanal, tavelbokmärke, tavelattribut), as the webapp and the model errors do. Some server errors keep English board (Board-kanaler, board-kanalen, bokmärken för boards); do not propagate that. Boards, the product name, stays in English."
+  },
+  "post attribute": {
+    "target": "meddelandeattribut",
+    "note": "ett meddelandeattribut, meddelandeattributet, meddelandeattribut (pl.). No precedent; built from post = meddelande and attribute = attribut. Keep it distinct from attribut/användarattribut, the profile fields."
+  },
+  "holdings": {
+    "target": "egna värden",
+    "note": "No precedent. Literal innehav reads as financial holdings; render as the user’s own values (användarens egna värden, dina egna värden), e.g. endast de värden som överlappar läsarens egna värden."
+  },
+  "Manage Channel": {
+    "target": "Hantera kanal",
+    "note": "No precedent as a permission name. Swedish uses sentence case in both the System Console and Channel Settings. Distinct from the verb phrase in Hantera kanalinställningar."
+  },
+  "Channel Read Access": {
+    "target": "Läsbehörighet för kanal",
+    "note": "No precedent as a permission name; follows the catalog’s läsbehörighet for read access. Sentence case everywhere; lowercase läsbehörighet för kanal mid-sentence, quoted where the English quotes it."
+  },
+  "Channel Write Access": {
+    "target": "Skrivbehörighet för kanal",
+    "note": "No precedent as a permission name; follows the catalog’s skrivbehörighet for write access. Sentence case everywhere; lowercase skrivbehörighet för kanal mid-sentence."
+  },
+  "Extended Support Release": {
+    "target": "version med utökad support",
+    "note": "No precedent. The catalog renders release as version and keeps support as support. The acronym ESR stays as is: version med utökad support (ESR), ESR-version."
+  },
+  "release line": {
+    "target": "versionsserie",
+    "note": "en versionsserie, versionsserien, versionsserier. No precedent; release is rendered version in the catalog."
+  },
+  "bounds": {
+    "target": "begränsningar",
+    "note": "No precedent; begränsningar is the catalog’s usual word for limits. Always plural. A single bounds rule is en begränsningsregel."
+  },
+  "mutability": {
+    "target": "ändringsbarhet",
+    "note": "No precedent. In the System Console the same setting is labeled Ändring av värdet; keep that label where the UI names the setting."
+  },
+  "parent rule": {
+    "target": "överordnad regel",
+    "note": "Follows överordnad policy for parent policy. Definite den överordnade regeln, plural överordnade regler."
+  },
+  "app node": {
+    "target": "applikationsnod",
+    "note": "Common gender: en applikationsnod, applikationsnoden, plural applikationsnoder; Mattermost-applikationsnod. Applikation means the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "meddelandealternativ",
+    "note": "Compound like Samtalsalternativ (call options). Not Meddelandeåtgärder, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "supportpaket",
+    "note": "Definite supportpaketet."
+  },
+  "revoke": {
+    "target": "återkalla",
+    "note": "Button 'Återkalla'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

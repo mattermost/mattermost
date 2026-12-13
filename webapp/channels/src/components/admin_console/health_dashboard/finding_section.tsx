@@ -16,13 +16,15 @@ export type RowState = {
     now: number;
     expanded: string | null;
     onToggle: (fingerprint: string) => void;
-    onMute: (fingerprint: string) => void;
-    onUnmute: (fingerprint: string) => void;
+
+    // Left out for admins who may not mute, which hides the mute controls.
+    onMute?: (fingerprint: string) => void;
+    onUnmute?: (fingerprint: string) => void;
 };
 
 const sectionMessages: Record<HealthFindingSection, MessageDescriptor> = {
     ...severityMessages,
-    unknown: defineMessage({id: 'admin.health_dashboard.unknown.title', defaultMessage: 'Could not be evaluated'}),
+    unknown: defineMessage({id: 'admin.health_dashboard.unknown.title', defaultMessage: "Couldn't run"}),
     resolved: stateMessages.resolved,
 };
 
@@ -50,7 +52,7 @@ const FindingSection = ({section, findings, now, expanded, onToggle, onMute, onU
                     />
                 </span>
                 <FormattedMessage {...sectionMessages[section]}/>
-                <span className='HealthDashboard__sectionCount'>{findings.length}</span>
+                <span className='HealthDashboard__count'>{findings.length}</span>
                 <span
                     className='HealthDashboard__sectionRule'
                     aria-hidden={true}
@@ -60,7 +62,7 @@ const FindingSection = ({section, findings, now, expanded, onToggle, onMute, onU
                 <p className='HealthDashboard__unknownExplanation'>
                     <FormattedMessage
                         id='admin.health_dashboard.unknown.explanation'
-                        defaultMessage='These checks could not run, so their result is unknown. Unknown does not mean healthy: each one shows why it could not be checked.'
+                        defaultMessage="These checks couldn't run, so problems may be hidden."
                     />
                 </p>
             )}
@@ -74,6 +76,7 @@ const FindingSection = ({section, findings, now, expanded, onToggle, onMute, onU
                         onToggle={onToggle}
                         onMute={onMute}
                         onUnmute={onUnmute}
+                        hideSeverity={true}
                     />
                 ))}
             </ul>

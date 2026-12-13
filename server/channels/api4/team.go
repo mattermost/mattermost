@@ -31,11 +31,11 @@ func (api *API) InitTeam() {
 	api.BaseRoutes.Teams.Handle("", api.APISessionRequired(createTeam)).Methods(http.MethodPost)
 	api.BaseRoutes.Teams.Handle("", api.APISessionRequired(getAllTeams)).Methods(http.MethodGet)
 	api.BaseRoutes.Teams.Handle("/{team_id:[A-Za-z0-9]+}/scheme", api.APISessionRequired(updateTeamScheme)).Methods(http.MethodPut)
-	api.BaseRoutes.Teams.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchTeams)).Methods(http.MethodPost)
+	api.BaseRoutes.Teams.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchTeams, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.TeamsForUser.Handle("", api.APISessionRequired(getTeamsForUser)).Methods(http.MethodGet)
 	api.BaseRoutes.TeamsForUser.Handle("/unread", api.APISessionRequired(getTeamsUnreadForUser)).Methods(http.MethodGet)
 
-	api.BaseRoutes.Team.Handle("", api.APISessionRequired(getTeam)).Methods(http.MethodGet)
+	api.BaseRoutes.Team.Handle("", api.APISessionRequired(getTeam, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.Team.Handle("", api.APISessionRequired(updateTeam)).Methods(http.MethodPut)
 	api.BaseRoutes.Team.Handle("", api.APISessionRequired(deleteTeam)).Methods(http.MethodDelete)
 	api.BaseRoutes.Team.Handle("/patch", api.APISessionRequired(patchTeam)).Methods(http.MethodPut)
@@ -60,7 +60,7 @@ func (api *API) InitTeam() {
 
 	api.BaseRoutes.TeamForUser.Handle("/unread", api.APISessionRequired(getTeamUnread)).Methods(http.MethodGet)
 
-	api.BaseRoutes.TeamByName.Handle("", api.APISessionRequired(getTeamByName)).Methods(http.MethodGet)
+	api.BaseRoutes.TeamByName.Handle("", api.APISessionRequired(getTeamByName, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.TeamMember.Handle("", api.APISessionRequired(getTeamMember)).Methods(http.MethodGet)
 	api.BaseRoutes.TeamByName.Handle("/exists", api.APISessionRequired(teamExists)).Methods(http.MethodGet)
 	api.BaseRoutes.TeamMember.Handle("/roles", api.APISessionRequired(updateTeamMemberRoles)).Methods(http.MethodPut)
@@ -368,7 +368,8 @@ func getTeamByName(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if (!team.AllowOpenInvite || team.Type != model.TeamOpen) && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), team.Id, model.PermissionViewTeam) {
+	openInvite := team.AllowOpenInvite && team.Type == model.TeamOpen && !c.AppContext.Session().IsScoped()
+	if !openInvite && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), team.Id, model.PermissionViewTeam) {
 		c.SetPermissionError(model.PermissionViewTeam)
 		return
 	}
@@ -724,7 +725,7 @@ func getTeamsUnreadForUser(c *Context, w http.ResponseWriter, r *http.Request) {
 	teamId := r.URL.Query().Get("exclude_team")
 	includeCollapsedThreads := r.URL.Query().Get("include_collapsed_threads") == "true"
 
-	unreadTeamsList, appErr := c.App.GetTeamsUnreadForUser(teamId, c.Params.UserId, includeCollapsedThreads)
+	unreadTeamsList, appErr := c.App.GetTeamsUnreadForUser(c.AppContext, teamId, c.Params.UserId, includeCollapsedThreads)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -1282,7 +1283,7 @@ func getTeamUnread(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	unreadTeam, err := c.App.GetTeamUnread(c.Params.TeamId, c.Params.UserId)
+	unreadTeam, err := c.App.GetTeamUnread(c.AppContext, c.Params.TeamId, c.Params.UserId)
 	if err != nil {
 		c.Err = err
 		return
@@ -1487,6 +1488,38 @@ func getAllTeams(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// searchTeamsInSessionScope is searchTeams for a scoped session: it searches
+// only the teams the scope can view.
+func searchTeamsInSessionScope(c *Context, w http.ResponseWriter, props *model.TeamSearch, scope *model.SessionScope) {
+	teams, err := c.App.SearchTeamsInSessionScope(c.AppContext, scope, props)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+	c.App.SanitizeTeams(*c.AppContext.Session(), teams)
+
+	var payload []byte
+	if props.IsPaginated() {
+		if *props.Page < 0 || *props.PerPage < 0 {
+			c.SetInvalidParam("page")
+			return
+		}
+		totalCount := len(teams)
+		perPage := min(*props.PerPage, totalCount)
+		start := totalCount
+		if perPage > 0 && *props.Page <= (totalCount-1)/perPage {
+			start = *props.Page * perPage
+		}
+		teams = teams[start:min(start+perPage, totalCount)]
+		payload = model.ToJSON(map[string]any{"teams": teams, "total_count": totalCount})
+	} else {
+		payload = model.ToJSON(teams)
+	}
+	if _, err := w.Write(payload); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
 func searchTeams(c *Context, w http.ResponseWriter, r *http.Request) {
 	var props model.TeamSearch
 	if err := json.NewDecoder(r.Body).Decode(&props); err != nil {
@@ -1500,6 +1533,11 @@ func searchTeams(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 	// policy ID may only be used through the /data_retention/policies endpoint
 	props.PolicyID = nil
+
+	if scope, scoped := c.AppContext.Session().Scope(); scoped {
+		searchTeamsInSessionScope(c, w, &props, scope)
+		return
+	}
 	if c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleReadComplianceDataRetentionPolicy) {
 		props.IncludePolicyID = new(true)
 	}
@@ -1658,6 +1696,7 @@ func inviteUsersToTeam(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if len(memberInvite.ChannelIds) > 0 {
 		// Check if the user sending the invitation has access to the channels where the invitation is being sent
+		memberInvite.ChannelIds = c.App.FilterChannelIDsByManagementAccess(c.AppContext, c.AppContext.Session().UserId, memberInvite.ChannelIds)
 		memberInvite.ChannelIds = c.App.ValidateUserPermissionsOnChannels(c.AppContext, c.AppContext.Session().UserId, memberInvite.ChannelIds)
 
 		auditRec.AddMeta("channel_count", len(memberInvite.ChannelIds))
@@ -1668,7 +1707,7 @@ func inviteUsersToTeam(c *Context, w http.ResponseWriter, r *http.Request) {
 		var invitesWithError []*model.EmailInviteWithError
 		var appErr *model.AppError
 		if emailList != nil {
-			invitesWithError, appErr = c.App.InviteNewUsersToTeamGracefully(c.AppContext, memberInvite, c.Params.TeamId, c.AppContext.Session().UserId, "")
+			invitesWithError, appErr = c.App.InviteNewUsersToTeamGracefully(c.AppContext, memberInvite, c.Params.TeamId, c.AppContext.Session().UserId, false)
 		}
 
 		if invitesWithError != nil {
@@ -1683,35 +1722,6 @@ func inviteUsersToTeam(c *Context, w http.ResponseWriter, r *http.Request) {
 		if appErr != nil {
 			c.Err = appErr
 			return
-		}
-
-		if len(emailList) > 0 {
-			scheduledAt := model.GetMillis()
-			jobData := map[string]string{
-				"emailList":   model.ArrayToJSON(emailList),
-				"teamID":      c.Params.TeamId,
-				"senderID":    c.AppContext.Session().UserId,
-				"scheduledAt": strconv.FormatInt(scheduledAt, 10),
-			}
-
-			if len(memberInvite.ChannelIds) > 0 {
-				jobData["channelList"] = model.ArrayToJSON(memberInvite.ChannelIds)
-			}
-
-			if len(memberInvite.Profiles) > 0 {
-				profilesJSON, jsonErr := json.Marshal(memberInvite.Profiles)
-				if jsonErr != nil {
-					c.Err = model.NewAppError("Api4.inviteUsersToTeam", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(jsonErr)
-					return
-				}
-				jobData["profilesList"] = string(profilesJSON)
-			}
-
-			_, appErr = c.App.Srv().Jobs.CreateJob(c.AppContext, model.JobTypeResendInvitationEmail, jobData)
-			if appErr != nil {
-				c.Err = model.NewAppError("Api4.inviteUsersToTeam", appErr.Id, nil, "", appErr.StatusCode).Wrap(appErr)
-				return
-			}
 		}
 
 		// in graceful mode we return both the successful ones and the failed ones
@@ -1798,6 +1808,7 @@ func inviteGuestsToChannels(c *Context, w http.ResponseWriter, r *http.Request) 
 	auditRec.AddMeta("channels", guestsInvite.Channels)
 
 	// Check if the user sending the invitation has access to the channels where the invitation is being sent
+	guestsInvite.Channels = c.App.FilterChannelIDsByManagementAccess(c.AppContext, c.AppContext.Session().UserId, guestsInvite.Channels)
 	guestsInvite.Channels = c.App.ValidateUserPermissionsOnChannels(c.AppContext, c.AppContext.Session().UserId, guestsInvite.Channels)
 
 	if graceful {

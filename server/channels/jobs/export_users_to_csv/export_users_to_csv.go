@@ -84,20 +84,18 @@ func parseJobMetadata(data model.StringMap) (*model.UserReportOptions, error) {
 	}
 
 	options := model.UserReportOptions{
-		ReportingBaseOptions: model.ReportingBaseOptions{
-			SortColumn:      "Username",
-			PageSize:        100,
-			FromColumnValue: data["last_column_value"],
-			FromId:          data["last_user_id"],
-			StartAt:         startAt,
-			EndAt:           endAt,
-		},
-		HideInactive: hideInactive,
-		HideActive:   hideActive,
-		Role:         data["role"],
-		Team:         data["team"],
-		GuestFilter:  data["guest_filter"],
-		SearchTerm:   data["search_term"],
+		SortColumn:      "Username",
+		PageSize:        100,
+		FromColumnValue: data["last_column_value"],
+		FromId:          data["last_user_id"],
+		StartAt:         startAt,
+		EndAt:           endAt,
+		HideInactive:    hideInactive,
+		HideActive:      hideActive,
+		Role:            data["role"],
+		Team:            data["team"],
+		GuestFilter:     data["guest_filter"],
+		SearchTerm:      data["search_term"],
 	}
 
 	return &options, nil

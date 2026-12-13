@@ -22,6 +22,40 @@
     "partOfSpeech": "noun",
     "doNotTranslate": true
   },
+  "Mattermost Entry": {
+    "definition": "Name of the Mattermost license plan that is the entry-level tier below Professional. The bare \"Entry\" stays in English only where it names the plan; the ordinary noun is translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true,
+    "aliases": [
+      "Entry"
+    ],
+    "commonWord": true
+  },
+  "Mattermost Professional": {
+    "definition": "Name of the Mattermost license plan above Entry and below Enterprise. The bare \"Professional\" stays in English only where it names the plan; the ordinary adjective is translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true,
+    "aliases": [
+      "Professional"
+    ],
+    "commonWord": true
+  },
+  "Mattermost Enterprise": {
+    "definition": "Name of the Mattermost license plan above Professional. The bare \"Enterprise\" stays in English only where it names the plan; ordinary uses such as \"enterprise-grade\" are translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true,
+    "aliases": [
+      "Enterprise"
+    ]
+  },
+  "Mattermost Enterprise Advanced": {
+    "definition": "Name of the highest Mattermost license plan, above Enterprise.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true,
+    "aliases": [
+      "Enterprise Advanced"
+    ]
+  },
   "Channels": {
     "definition": "Product name of the Mattermost messaging product; as a product name it stays in English, unlike the common noun 'channel'.",
     "partOfSpeech": "noun",
@@ -172,7 +206,7 @@
     ]
   },
   "thread": {
-    "definition": "A set of replies attached to a root message, viewed and followed as one conversation.",
+    "definition": "A set of replies attached to a root message, viewed and followed as one conversation. Not an operating-system thread, as in the Site health findings about GOMAXPROCS, which takes the ordinary technical word.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
@@ -481,13 +515,16 @@
     ]
   },
   "mute": {
-    "definition": "To silence notifications from a channel while remaining a member; distinct from muting a microphone in Calls.",
+    "definition": "To silence notifications from a channel while remaining a member; distinct from muting a microphone in Calls. Muting a Site health finding is a third sense: it hides the finding from the dashboard's open list for every admin, and follows the dashboard's own Mute button, which some locales word differently (see the note).",
     "partOfSpeech": "verb",
     "doNotTranslate": false,
     "aliases": [
       "Mute",
       "muted",
-      "unmute"
+      "unmute",
+      "muting",
+      "unmuted",
+      "unmuting"
     ]
   },
   "follow": {
@@ -841,12 +878,14 @@
     ]
   },
   "personal access token": {
-    "definition": "A user-generated credential for authenticating API requests without a password.",
+    "definition": "A user-generated credential for authenticating API requests without a password. Permission names call it a user access token.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
       "Personal Access Token",
-      "personal access tokens"
+      "personal access tokens",
+      "user access token",
+      "user access tokens"
     ]
   },
   "announcement banner": {
@@ -1044,6 +1083,155 @@
   },
   "PushNotificationServer": {
     "definition": "Configuration setting that holds the push proxy URL; admin-facing text quotes it verbatim.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "board": {
+    "definition": "A channel shown as a board (task and card view) under integrated Boards. Users join, leave, mute, archive and share it like a channel, and most channel strings have a .board variant that says board instead of channel. The ordinary noun, translated in every locale, unlike the product name Boards.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "boards"
+    ]
+  },
+  "post attribute": {
+    "definition": "A custom field that admins define for posts. Users set its values when composing, and the values show as chips on the message and in the Post attributes modal. Distinct from attribute, which is a field on user profiles.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "post attributes"
+    ]
+  },
+  "holdings": {
+    "definition": "A user's own values in the property field that a masked field reads. Masking shows a reader only the values that overlap their holdings.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false
+  },
+  "Manage Channel": {
+    "definition": "Name of the permission policy action that controls who can change a channel's settings, bookmarks, members and access rules. Title Case in the System Console, sentence case (Manage channel) in Channel Settings; render both the same way. Not the ordinary verb phrase in strings such as Manage channel settings.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false
+  },
+  "Channel Read Access": {
+    "definition": "Name of the permission policy action that controls who can read a channel and its content. Title Case in the System Console, sentence case in Channel Settings and server errors quote it; render all the same way.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false
+  },
+  "Channel Write Access": {
+    "definition": "Name of the permission policy action that controls who can post in a channel and change its content. Title Case in the System Console, sentence case in Channel Settings; render both the same way.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false
+  },
+  "Extended Support Release": {
+    "definition": "Mattermost's designated release that receives security and critical fixes for an extended period, for organizations that upgrade less often.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "ESR"
+    ]
+  },
+  "release line": {
+    "definition": "A Mattermost major.minor release series (for example 10.5) and its patch releases, which share one end-of-support date.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "release lines"
+    ]
+  },
+  "bounds": {
+    "definition": "The rules on a property field that limit which values its property values may take or how they may change, such as raise-only, lower-only or a parent rule that compares against a linked field. A write that breaks them is refused. Distinct from mutability, which controls whether a value can be changed at all.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Bounds",
+      "bounds rule",
+      "bounds rules"
+    ]
+  },
+  "mutability": {
+    "definition": "The setting on a property field that controls whether and when its values can be changed: mutable (any time), write once (locked once set) or set on create (only when the object is created). The System Console shows it as the 'Changing the value' setting of an attribute.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Mutability"
+    ]
+  },
+  "parent rule": {
+    "definition": "A bounds rule on a property field that checks its values against another field of a different object type that is linked to the same template, for example a channel's value against its team's value. While a parent rule depends on that other field, the field can't be deleted or unlinked.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "parent rules",
+      "Parent rule"
+    ]
+  },
+  "app node": {
+    "definition": "A server in a Mattermost high availability cluster that runs the Mattermost application server, as opposed to a search node, a database or file storage. 'App' means the application server here, never the mobile or desktop app. Build it from the locale's settled word for a cluster node.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "app nodes",
+      "App node"
+    ]
+  },
+  "Entry Edition": {
+    "definition": "Name of the Mattermost server edition when it runs a Mattermost Entry license, shown as an edition badge in the product switcher, like Team Edition and Enterprise Edition.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "message options": {
+    "definition": "The menu behind the + button on the message composer, holding attach files, attributes and formatting, plus emoji, message priority, burn-on-read, skills and rewrite while the formatting bar is hidden. Not the 'Message actions' menu on a posted message.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Message options"
+    ]
+  },
+  "Support Packet": {
+    "definition": "The downloadable file of configuration, logs and diagnostics a System Admin generates (Download Support Packet in the System Console, or mmctl) to send to Mattermost Support; the Site health dashboard can evaluate one.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Support Packets"
+    ]
+  },
+  "revoke": {
+    "definition": "To invalidate a session, token or permission so it can no longer be used, as in Revoke Sessions. It is an action that takes effect, never the Cancel that dismisses a dialog without acting.",
+    "partOfSpeech": "verb",
+    "doNotTranslate": false,
+    "aliases": [
+      "Revoke",
+      "revokes",
+      "revoked",
+      "revoking",
+      "revocation"
+    ]
+  },
+  "@channel": {
+    "definition": "Special mention that notifies every member of a channel. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "@all": {
+    "definition": "Special mention that notifies every member of a channel, like @channel. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "@here": {
+    "definition": "Special mention that notifies the members of a channel who are online. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "Microsoft Intune": {
+    "definition": "Microsoft's mobile application management service, which an organization can require to protect its data in the Mattermost mobile app.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true,
+    "aliases": [
+      "Intune"
+    ]
+  },
+  "LaTeX": {
+    "definition": "The typesetting language Mattermost renders in messages for mathematical notation; a proper name with fixed capitalization.",
     "partOfSpeech": "noun",
     "doNotTranslate": true
   }

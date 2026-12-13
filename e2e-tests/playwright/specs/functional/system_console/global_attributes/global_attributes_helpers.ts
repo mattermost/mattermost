@@ -8,6 +8,7 @@ import {getAdminClient, licenseTier, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 export const GLOBAL_ATTRIBUTES_ADMIN_PATH = '/admin_console/system_attributes/manage_attributes';
+export const ATTRIBUTE_DETAILS_PATH = `${GLOBAL_ATTRIBUTES_ADMIN_PATH}/attribute_details`;
 
 // Canonical values: webapp/channels/src/components/admin_console/global_attributes/constants.ts
 // (cross-package import not feasible between e2e-tests and webapp)
@@ -50,6 +51,14 @@ export async function requireGlobalAttributesEnabled(pw: PlaywrightExtended) {
     return {adminUser, adminClient};
 }
 
+export async function setGlobalAttributesFeatureFlag(adminClient: Client4, enabled: boolean) {
+    await adminClient.patchConfig({
+        FeatureFlags: {
+            GlobalAttributes: enabled,
+        },
+    } as Parameters<Client4['patchConfig']>[0]);
+}
+
 /**
  * Precondition for hierarchical (graph) authoring, on top of
  * {@link requireGlobalAttributesEnabled}'s license check. Does not enable
@@ -67,7 +76,8 @@ export async function requireHierarchicalAttributesEnabled(pw: PlaywrightExtende
  */
 export async function deleteGlobalAttributeFieldIfExists(adminClient: Client4, name: string) {
     try {
-        const fields = await adminClient.getPropertyFields(PROPERTY_GROUP, OBJECT_TYPE, TARGET_TYPE, undefined, {
+        const fields = await adminClient.getPropertyFields(PROPERTY_GROUP, OBJECT_TYPE, {
+            targetType: TARGET_TYPE,
             perPage: MAX_PROPERTY_FIELDS_PER_PAGE,
         });
         for (const field of fields.filter((f) => f.name === name && f.delete_at === 0)) {
@@ -83,10 +93,26 @@ export async function deleteGlobalAttributeFieldIfExists(adminClient: Client4, n
  * if it is missing. Used to inspect the saved graph payload after a UI save.
  */
 export async function getGlobalAttributeFieldByName(adminClient: Client4, name: string) {
-    const fields = await adminClient.getPropertyFields(PROPERTY_GROUP, OBJECT_TYPE, TARGET_TYPE, undefined, {
+    const fields = await adminClient.getPropertyFields(PROPERTY_GROUP, OBJECT_TYPE, {
+        targetType: TARGET_TYPE,
         perPage: MAX_PROPERTY_FIELDS_PER_PAGE,
     });
     return fields.find((f) => f.name === name && f.delete_at === 0);
+}
+
+/**
+ * Live template field ids — used to assert Duplicate left the server unchanged
+ * until Save (compare before vs after opening create with ?from=).
+ */
+export async function listLiveGlobalAttributeTemplateIds(adminClient: Client4): Promise<string[]> {
+    const fields = await adminClient.getPropertyFields(PROPERTY_GROUP, OBJECT_TYPE, {
+        targetType: TARGET_TYPE,
+        perPage: MAX_PROPERTY_FIELDS_PER_PAGE,
+    });
+    return fields
+        .filter((field) => field.delete_at === 0)
+        .map((field) => field.id)
+        .sort();
 }
 
 /**
@@ -142,7 +168,8 @@ export async function getGlobalAttributeFieldOptions(adminClient: Client4, field
  */
 export async function deleteAppliesToAttributeAndLinkedFieldsIfExists(adminClient: Client4, name: string) {
     try {
-        const templates = await adminClient.getPropertyFields(PROPERTY_GROUP, OBJECT_TYPE, TARGET_TYPE, undefined, {
+        const templates = await adminClient.getPropertyFields(PROPERTY_GROUP, OBJECT_TYPE, {
+            targetType: TARGET_TYPE,
             perPage: MAX_PROPERTY_FIELDS_PER_PAGE,
         });
         for (const template of templates.filter((field) => field.name === name && field.delete_at === 0)) {
@@ -237,7 +264,8 @@ export async function fetchLinkedFieldsForTemplate(
 ): Promise<PropertyField[]> {
     const results = await Promise.all(
         ALL_RESOURCE_OBJECT_TYPES.map((objectType) =>
-            adminClient.getPropertyFields(PROPERTY_GROUP, objectType, TARGET_TYPE, undefined, {
+            adminClient.getPropertyFields(PROPERTY_GROUP, objectType, {
+                targetType: TARGET_TYPE,
                 perPage: MAX_PROPERTY_FIELDS_PER_PAGE,
             }),
         ),

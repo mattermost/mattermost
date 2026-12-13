@@ -3,10 +3,10 @@
 
 import commonjs from '@rollup/plugin-commonjs';
 import resolve from '@rollup/plugin-node-resolve';
-import typescript from '@rollup/plugin-typescript';
+import {transform} from '@swc/core';
 import scss from 'rollup-plugin-scss';
 
-import packagejson from './package.json';
+import packagejson from './package.json' with {type: 'json'};
 
 const externals = [
     ...Object.keys(packagejson.dependencies || {}),
@@ -20,6 +20,31 @@ const externals = [
     'mattermost-redux',
     'reselect',
 ];
+
+// Type checking and declarations come from tsc (see the build script), so this only strips types.
+function swc() {
+    return {
+        name: 'swc',
+        transform(code, id) {
+            if (!(/\.tsx?$/).test(id)) {
+                return null;
+            }
+
+            return transform(code, {
+                filename: id,
+                sourceMaps: true,
+                jsc: {
+                    parser: {syntax: 'typescript', tsx: id.endsWith('.tsx')},
+                    target: 'esnext',
+                    transform: {
+                        react: {runtime: 'classic'},
+                        useDefineForClassFields: true,
+                    },
+                },
+            });
+        },
+    };
+}
 
 function isExternal(id) {
     if (externals.includes(id)) {
@@ -51,9 +76,7 @@ export default [
                 extensions: ['.ts', '.tsx'],
             }),
             commonjs(),
-            typescript({
-                outputToFilesystem: true,
-            }),
+            swc(),
         ],
         external: isExternal,
         watch: {

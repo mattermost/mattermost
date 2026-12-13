@@ -5,7 +5,9 @@ package api4
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,15 +17,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/pkg/errors"
-
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/utils"
-	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
-	"github.com/mattermost/mattermost/server/v8/platform/services/upgrader"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/web"
 )
 
@@ -69,10 +67,6 @@ func (api *API) InitSystem() {
 	api.BaseRoutes.APIRoot.Handle("/server_busy", api.APISessionRequired(setServerBusy)).Methods(http.MethodPost)
 	api.BaseRoutes.APIRoot.Handle("/server_busy", api.APISessionRequired(getServerBusyExpires)).Methods(http.MethodGet)
 	api.BaseRoutes.APIRoot.Handle("/server_busy", api.APISessionRequired(clearServerBusy)).Methods(http.MethodDelete)
-	api.BaseRoutes.APIRoot.Handle("/upgrade_to_enterprise", api.APISessionRequired(upgradeToEnterprise)).Methods(http.MethodPost)
-	api.BaseRoutes.APIRoot.Handle("/upgrade_to_enterprise/status", api.APISessionRequired(upgradeToEnterpriseStatus)).Methods(http.MethodGet)
-	api.BaseRoutes.APIRoot.Handle("/upgrade_to_enterprise/allowed", api.APISessionRequired(isAllowedToUpgradeToEnterprise)).Methods(http.MethodGet)
-	api.BaseRoutes.APIRoot.Handle("/restart", api.APISessionRequired(restart)).Methods(http.MethodPost)
 	api.BaseRoutes.System.Handle("/notices/{team_id:[A-Za-z0-9]+}", api.APISessionRequired(getProductNotices)).Methods(http.MethodGet)
 	api.BaseRoutes.System.Handle("/notices/view", api.APISessionRequired(updateViewedProductNotices)).Methods(http.MethodPut)
 	api.BaseRoutes.System.Handle("/support_packet", api.APISessionRequired(generateSupportPacket)).Methods(http.MethodGet)
@@ -107,7 +101,7 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddMeta("include_logs", supportPacketOptions.IncludeLogs)
 	auditRec.AddMeta("plugin_packets", supportPacketOptions.PluginPackets)
 
-	// Checking to see if the server has a e10 or e20 license (this feature is only permitted for servers with licenses)
+	// This feature is only permitted for servers with a license
 	if c.App.Channels().License() == nil {
 		c.Err = model.NewAppError("Api4.generateSupportPacket", "api.no_license", nil, "", http.StatusForbidden)
 		return
@@ -242,22 +236,25 @@ func testNotifications(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func testEmail(c *Context, w http.ResponseWriter, r *http.Request) {
-	var cfg *model.Config
-	err := json.NewDecoder(r.Body).Decode(&cfg)
-	if err != nil {
-		c.Logger.Warn("Error decoding the config", mlog.Err(err))
+	if !c.App.SessionHasPermissionToAndNotRestrictedAdmin(*c.AppContext.Session(), model.PermissionTestEmail) {
+		c.SetPermissionError(model.PermissionTestEmail)
+		return
 	}
-	if cfg == nil {
+
+	var cfg *model.Config
+	if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil && !errors.Is(err, io.EOF) {
+		c.SetInvalidParamWithErr("config", err)
+		return
+	}
+
+	// An empty body or JSON null tests the saved config. So does any body from a caller without
+	// manage_system: only they can save the SMTP connection settings, so others test the saved ones.
+	if cfg == nil || !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 		cfg = c.App.Config()
 	}
 
 	if checkHasNilFields(&cfg.EmailSettings) {
 		c.Err = model.NewAppError("testEmail", "api.file.test_connection_email_settings_nil.app_error", nil, "", http.StatusBadRequest)
-		return
-	}
-
-	if !c.App.SessionHasPermissionToAndNotRestrictedAdmin(*c.AppContext.Session(), model.PermissionTestEmail) {
-		c.SetPermissionError(model.PermissionTestEmail)
 		return
 	}
 
@@ -379,27 +376,33 @@ func queryLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	logsJSON := make(map[string][]any)
-	var result any
+	logsJSON := make(map[string][]any, len(logs))
 	for node, logLines := range logs {
-		entries := make([]any, 0, len(logLines))
-		for _, log := range logLines {
-			err = json.Unmarshal([]byte(log), &result)
-			if err != nil {
-				c.Logger.Warn("Error parsing log line in Server Logs", mlog.String("from_node", node), mlog.Err(err))
-			} else {
-				entries = append(entries, result)
-			}
-		}
-		logsJSON[node] = entries
+		logsJSON[node] = decodeLogLines(logLines)
 	}
 
 	auditRec.AddMeta("page", c.Params.Page)
 	auditRec.AddMeta("logs_per_page", c.Params.LogsPerPage)
+	auditRec.Success()
 
 	if _, err := w.Write(model.ToJSON(logsJSON)); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// decodeLogLines decodes the JSON log lines and skips the others, as a log file holds plain-text
+// lines when LogSettings.FileJson is off. It doesn't log them: each message would be a line in
+// the log file, which a client polling the logs would read back on its next query.
+func decodeLogLines(logLines []string) []any {
+	entries := make([]any, 0, len(logLines))
+	for _, line := range logLines {
+		var entry any
+		if err := json.Unmarshal([]byte(line), &entry); err != nil {
+			continue
+		}
+		entries = append(entries, entry)
+	}
+	return entries
 }
 
 func getLogs(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -419,6 +422,7 @@ func getLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	model.AddEventParameterToAuditRec(auditRec, "page", c.Params.Page)
 	model.AddEventParameterToAuditRec(auditRec, "logs_per_page", c.Params.LogsPerPage)
+	auditRec.Success()
 
 	if _, err := w.Write([]byte(model.ArrayToJSON(lines))); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -494,13 +498,12 @@ func postLog(c *Context, w http.ResponseWriter, r *http.Request) {
 		mlog.String("type", "client_message"),
 		mlog.String("user_agent", c.AppContext.UserAgent()),
 		mlog.String("session_id", c.AppContext.Session().Id),
-		mlog.String("user_id", c.AppContext.Session().UserId),
 	}
 
 	if !forceToDebug && lvl == "ERROR" {
-		mlog.Error(msg, fields...)
+		c.Logger.Error(msg, fields...)
 	} else {
-		mlog.Debug(msg, fields...)
+		c.Logger.Debug(msg, fields...)
 	}
 
 	m["message"] = msg
@@ -514,18 +517,16 @@ func getAnalytics(c *Context, w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("name")
 	teamId := r.URL.Query().Get("team_id")
 
-	if name == "" {
-		name = "standard"
-	}
+	name = cmp.Or(name, "standard")
 
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionGetAnalytics) {
 		c.SetPermissionError(model.PermissionGetAnalytics)
 		return
 	}
 
-	rows, appErr := c.App.GetAnalytics(c.AppContext, name, teamId)
-	if appErr != nil {
-		c.Err = appErr
+	rows, err := c.App.GetAnalytics(c.AppContext, name, teamId)
+	if err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -545,7 +546,7 @@ func getLatestVersion(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp, appErr := c.App.GetLatestVersion(c.AppContext, app.LatestVersionURL)
+	resp, appErr := c.App.GetLatestVersion(c.AppContext, c.App.Srv().LatestVersionURL())
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -593,7 +594,7 @@ func testFileStore(c *Context, w http.ResponseWriter, r *http.Request) {
 	// after the only supported test endpoint at the time it was introduced.
 	// The new /file/test endpoint is backend-agnostic but reuses the same
 	// permission to avoid a role migration.
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionTestS3) {
+	if !c.App.SessionHasPermissionToAndNotRestrictedAdmin(*c.AppContext.Session(), model.PermissionTestS3) {
 		c.SetPermissionError(model.PermissionTestS3)
 		return
 	}
@@ -885,136 +886,6 @@ func getServerBusyExpires(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func upgradeToEnterprise(c *Context, w http.ResponseWriter, r *http.Request) {
-	auditRec := c.MakeAuditRecord(model.AuditEventUpgradeToEnterprise, model.AuditStatusFail)
-	defer c.LogAuditRec(auditRec)
-
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
-		c.SetPermissionError(model.PermissionManageSystem)
-		return
-	}
-
-	if model.BuildEnterpriseReady == "true" {
-		c.Err = model.NewAppError("upgradeToEnterprise", "api.upgrade_to_enterprise.already-enterprise.app_error", nil, "", http.StatusTooManyRequests)
-		return
-	}
-
-	percentage, _ := c.App.Srv().UpgradeToE0Status()
-
-	if percentage > 0 {
-		c.Err = model.NewAppError("upgradeToEnterprise", "api.upgrade_to_enterprise.app_error", nil, "", http.StatusTooManyRequests)
-		return
-	}
-	if percentage == 100 {
-		c.Err = model.NewAppError("upgradeToEnterprise", "api.upgrade_to_enterprise.already-done.app_error", nil, "", http.StatusTooManyRequests)
-		return
-	}
-
-	if err := c.App.Srv().CanIUpgradeToE0(); err != nil {
-		var ipErr *upgrader.InvalidPermissions
-		var iaErr *upgrader.InvalidArch
-		switch {
-		case errors.As(err, &ipErr):
-			params := map[string]any{
-				"MattermostUsername": ipErr.MattermostUsername,
-				"FileUsername":       ipErr.FileUsername,
-				"Path":               ipErr.Path,
-			}
-			if ipErr.ErrType == "invalid-user-and-permission" {
-				c.Err = model.NewAppError("upgradeToEnterprise", "api.upgrade_to_enterprise.invalid-user-and-permission.app_error", params, "", http.StatusForbidden).Wrap(err)
-			} else if ipErr.ErrType == "invalid-user" {
-				c.Err = model.NewAppError("upgradeToEnterprise", "api.upgrade_to_enterprise.invalid-user.app_error", params, "", http.StatusForbidden).Wrap(err)
-			} else if ipErr.ErrType == "invalid-permission" {
-				c.Err = model.NewAppError("upgradeToEnterprise", "api.upgrade_to_enterprise.invalid-permission.app_error", params, "", http.StatusForbidden).Wrap(err)
-			}
-		case errors.As(err, &iaErr):
-			c.Err = model.NewAppError("upgradeToEnterprise", "api.upgrade_to_enterprise.system_not_supported.app_error", nil, "", http.StatusForbidden).Wrap(err)
-		default:
-			c.Err = model.NewAppError("upgradeToEnterprise", "api.upgrade_to_enterprise.generic_error.app_error", nil, "", http.StatusForbidden).Wrap(err)
-		}
-		return
-	}
-
-	c.App.Srv().Go(func() {
-		err := c.App.Srv().UpgradeToE0()
-		if err != nil {
-			c.Logger.Error("Error while upgrading to E0", mlog.Err(err))
-		}
-	})
-
-	auditRec.Success()
-	w.WriteHeader(http.StatusAccepted)
-	ReturnStatusOK(w)
-}
-
-func upgradeToEnterpriseStatus(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
-		c.SetPermissionError(model.PermissionManageSystem)
-		return
-	}
-
-	percentage, err := c.App.Srv().UpgradeToE0Status()
-	var s map[string]any
-	if err != nil {
-		var isErr *upgrader.InvalidSignature
-		switch {
-		case errors.As(err, &isErr):
-			appErr := model.NewAppError("upgradeToEnterpriseStatus", "api.upgrade_to_enterprise_status.app_error", nil, "", http.StatusBadRequest).Wrap(isErr)
-			s = map[string]any{"percentage": 0, "error": appErr.Message}
-		default:
-			appErr := model.NewAppError("upgradeToEnterpriseStatus", "api.upgrade_to_enterprise_status.signature.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-			s = map[string]any{"percentage": 0, "error": appErr.Message}
-		}
-	} else {
-		s = map[string]any{"percentage": percentage, "error": nil}
-	}
-
-	if _, err := w.Write([]byte(model.StringInterfaceToJSON(s))); err != nil {
-		c.Logger.Warn("Error while writing response", mlog.Err(err))
-	}
-}
-
-func isAllowedToUpgradeToEnterprise(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
-		c.SetPermissionError(model.PermissionManageSystem)
-		return
-	}
-
-	err := c.App.Srv().CanIUpgradeToE0()
-	if err != nil {
-		var iaErr *upgrader.InvalidArch
-		if errors.As(err, &iaErr) {
-			c.Err = model.NewAppError("isAllowedToUpgradeToEnterprise", "api.upgrade_to_enterprise.system_not_supported.app_error", nil, "", http.StatusForbidden).Wrap(err)
-			return
-		}
-		c.Err = model.NewAppError("isAllowedToUpgradeToEnterprise", err.Error(), nil, "", http.StatusForbidden).Wrap(err)
-		return
-	}
-
-	ReturnStatusOK(w)
-}
-
-func restart(c *Context, w http.ResponseWriter, r *http.Request) {
-	auditRec := c.MakeAuditRecord(model.AuditEventRestartServer, model.AuditStatusFail)
-	defer c.LogAuditRec(auditRec)
-
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
-		c.SetPermissionError(model.PermissionManageSystem)
-		return
-	}
-
-	auditRec.Success()
-	ReturnStatusOK(w)
-	time.Sleep(1 * time.Second)
-
-	go func() {
-		err := c.App.Srv().Restart()
-		if err != nil {
-			c.Logger.Error("Error while restarting server", mlog.Err(err))
-		}
-	}()
-}
-
 func getProductNotices(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireTeamId()
 	if c.Err != nil {
@@ -1097,7 +968,12 @@ func completeOnboarding(c *Context, w http.ResponseWriter, r *http.Request) {
 	model.AddEventParameterToAuditRec(auditRec, "install_plugin", onboardingRequest.InstallPlugins)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "onboarding_request", onboardingRequest)
 
-	appErr := c.App.CompleteOnboarding(c.AppContext, onboardingRequest)
+	savedSiteURL, appErr := c.App.CompleteOnboarding(c.AppContext, onboardingRequest)
+	// The request's site_url is only what the client asked for, so record whether it was saved.
+	// Record it even on an error, since the config may have changed before a later step failed.
+	if savedSiteURL != "" {
+		model.AddEventParameterToAuditRec(auditRec, "saved_site_url", savedSiteURL)
+	}
 	if appErr != nil {
 		c.Err = appErr
 		return

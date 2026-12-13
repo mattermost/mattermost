@@ -74,10 +74,10 @@ body {
 }
 
 .container-fluid {
-    @include mixins.pie-clearfix;
-
     position: relative;
     height: 100%;
+
+    @include mixins.pie-clearfix;
 }
 
 .channel-view {
@@ -299,6 +299,8 @@ body.app__body #root {
 
     @media screen and (min-width: 768px) and (max-width: 1200px) {
         &.rhs-open-expanded {
+            --columns: min-content min-content 1fr min-content;
+
             .sidebar--right--width-holder {
                 display: none;
             }
@@ -310,8 +312,6 @@ body.app__body #root {
                 transition: width 0.25s ease-in-out;
                 border-radius: var(--radius-l);
             }
-
-            --columns: min-content min-content 1fr min-content;
         }
 
         #sidebar-right {

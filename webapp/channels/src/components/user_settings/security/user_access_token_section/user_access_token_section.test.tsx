@@ -16,7 +16,7 @@ import {
     PRESET_DAYS,
 } from 'components/common/token_expiry_picker/token_expiry';
 
-import {fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import UserAccessTokenSection from './user_access_token_section';
@@ -158,6 +158,10 @@ describe('UserAccessTokenSection component', () => {
     const FROZEN_NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
     const DAY_MS = 24 * 60 * 60 * 1000;
 
+    afterEach(() => {
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined});
+    });
+
     beforeAll(() => {
         jest.useFakeTimers().setSystemTime(FROZEN_NOW);
     });
@@ -261,7 +265,9 @@ describe('UserAccessTokenSection component', () => {
             expect(props.actions.createUserAccessToken).not.toHaveBeenCalled();
         });
 
-        test('shows a copy button for a newly created token secret', async () => {
+        test('announces a newly created token secret and copies it', async () => {
+            const writeText = jest.fn().mockResolvedValue(undefined);
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText}});
             const createUserAccessToken = jest.fn().mockResolvedValue({data: {id: 'created-token-id', description: 'my token', is_active: true, token: 'created-secret'}});
             const {container} = renderSection({
                 actions: {...getBaseProps().actions, createUserAccessToken},
@@ -272,7 +278,12 @@ describe('UserAccessTokenSection component', () => {
             clickSave();
 
             expect(await screen.findByText(/created-secret/)).toBeInTheDocument();
-            expect(screen.getByLabelText('Copy Token')).toBeInTheDocument();
+            expect(screen.getByText(/created-secret/).closest('[role="alert"]')).toHaveTextContent('Please copy the access token below');
+
+            fireEvent.click(screen.getByRole('button', {name: 'Copy Token'}));
+
+            expect(writeText).toHaveBeenCalledWith('created-secret');
+            expect(await screen.findByRole('button', {name: 'Copied'})).toBeInTheDocument();
         });
 
         test('surfaces the expiry error inline and disables Save when a custom date is cleared, without clicking Save', () => {
@@ -434,6 +445,83 @@ describe('UserAccessTokenSection component', () => {
             fireEvent.click(screen.getByText('Yes, Regenerate'));
 
             expect(await screen.findByText('rotate failed')).toBeInTheDocument();
+        });
+    });
+
+    describe('section notices', () => {
+        test('shows the one-time token warning with the token details after creating a token', async () => {
+            const createUserAccessToken = jest.fn().mockResolvedValue({data: {id: 'created-token-id', description: 'my token', is_active: true, token: 'created-secret'}});
+            const {container} = renderSection({
+                actions: {...getBaseProps().actions, createUserAccessToken},
+            });
+
+            startCreating();
+            change(container, '#newTokenDescription', 'my token');
+            clickSave();
+
+            expect(await screen.findByText("Please copy the access token below. You won't be able to see it again!")).toBeVisible();
+            expect(screen.getByText(/Token Description:\s*my token/)).toBeVisible();
+            expect(screen.getByText(/Token ID:\s*created-token-id/)).toBeVisible();
+            expect(screen.getByText(/created-secret/)).toBeVisible();
+        });
+
+        test('warns before creating a token with System Admin permissions and only creates it once confirmed', async () => {
+            const createUserAccessToken = jest.fn().mockResolvedValue({data: {id: 'created-token-id', description: 'admin token', is_active: true, token: 'admin-secret'}});
+            const {container} = renderSection({
+                user: TestHelper.getUserMock({id: 'user_id', roles: 'system_admin'}) as UserProfile,
+                actions: {...getBaseProps().actions, createUserAccessToken},
+            });
+
+            startCreating();
+            change(container, '#newTokenDescription', 'admin token');
+            clickSave();
+
+            expect(screen.getByText('Create System Admin Personal Access Token')).toBeVisible();
+            expect(screen.getByText(/You are generating a personal access token with System Admin permissions/)).toBeVisible();
+            expect(createUserAccessToken).not.toHaveBeenCalled();
+
+            fireEvent.click(screen.getByText('Yes, Create'));
+
+            expect(await screen.findByText(/admin-secret/)).toBeVisible();
+            expect(createUserAccessToken).toHaveBeenCalledTimes(1);
+        });
+
+        test('creates the token without a System Admin warning for a regular user', async () => {
+            const {props, container} = renderSection();
+
+            startCreating();
+            change(container, '#newTokenDescription', 'my token');
+            clickSave();
+
+            expect(screen.queryByText('Create System Admin Personal Access Token')).not.toBeInTheDocument();
+            await waitFor(() => expect(props.actions.createUserAccessToken).toHaveBeenCalledTimes(1));
+        });
+
+        test('warns that deleting a token cannot be undone and names the token', async () => {
+            const revokeUserAccessToken = jest.fn().mockResolvedValue({});
+            renderSection({
+                userAccessTokens: {t1: {id: 't1', description: 'my token', is_active: true}},
+                actions: {...getBaseProps().actions, revokeUserAccessToken},
+            });
+
+            fireEvent.click(screen.getByText('Delete'));
+
+            expect(screen.getByText('Delete Token?')).toBeVisible();
+            expect(screen.getByText(/Any integrations using this token will no longer be able to access the Mattermost API/)).toBeVisible();
+            expect(screen.getByText(/Are you sure you want to delete the/)).toBeVisible();
+            expect(screen.getByText('my token', {selector: 'b'})).toBeVisible();
+
+            fireEvent.click(screen.getByText('Yes, Delete'));
+
+            await waitFor(() => expect(revokeUserAccessToken).toHaveBeenCalledWith('t1'));
+        });
+
+        test('warns that regenerating a token invalidates the current secret', () => {
+            renderSection({userAccessTokens: {t1: {id: 't1', description: 'my token', is_active: true}}});
+
+            fireEvent.click(screen.getByText('Regenerate'));
+
+            expect(screen.getByText(/The current secret for this token will stop working immediately/)).toBeVisible();
         });
     });
 });

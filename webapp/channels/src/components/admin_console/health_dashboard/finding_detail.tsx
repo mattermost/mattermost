@@ -10,30 +10,39 @@ import {
     BookOutlineIcon,
     ChevronRightIcon,
     CogOutlineIcon,
+    InformationOutlineIcon,
     OpenInNewIcon,
 } from '@mattermost/compass-icons/components';
 import type {HealthFinding} from '@mattermost/types/health';
 
-import ExternalLink from 'components/external_link';
+import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
 
-import RelativeTime from './relative_time';
-import Trend from './trend';
+import ExternalLink from 'components/external_link';
+import Timestamp from 'components/timestamp';
+
+import FindingText from './finding_text';
+import {severityMessages} from './severity';
 
 type Props = {
     id: string;
     finding: HealthFinding;
-    now: number;
     hidden: boolean;
 };
 
 const iconProps = {size: 18, color: 'currentColor', 'aria-hidden': true} as const;
 
-const FindingDetail = ({id, finding, now, hidden}: Props) => {
+const FindingDetail = ({id, finding, hidden}: Props) => {
     const history = useHistory();
     const details = Object.entries(finding.details ?? {}).sort(([a], [b]) => a.localeCompare(b));
     const consolePath = finding.console_path;
-    const actionable = finding.state === 'firing' || finding.state === 'unknown';
     const hasLinks = Boolean(consolePath || finding.docs_url);
+
+    // state_since resets on every state change, so a firing finding first seen earlier was in another state before.
+    const seenEarlier = finding.state === 'firing' && finding.first_seen_at !== finding.state_since;
+
+    // A firing finding's severity is already on its badge or section header.
+    const showSeverity = finding.state !== 'firing';
+    const hasDetails = showSeverity || seenEarlier || Boolean(finding.scope) || details.length > 0;
 
     return (
         <div
@@ -41,6 +50,15 @@ const FindingDetail = ({id, finding, now, hidden}: Props) => {
             className='HealthFinding__detail'
             hidden={hidden}
         >
+            {isHealthFindingNodeLeft(finding) && (
+                <p className='HealthFinding__detailSection HealthFinding__note'>
+                    <InformationOutlineIcon {...iconProps}/>
+                    <FormattedMessage
+                        id='admin.health_dashboard.detail.node_left'
+                        defaultMessage='No running server reports this hostname any more, for example because the server was renamed, replaced or removed. The check no longer runs here, so this does not mean the problem was fixed.'
+                    />
+                </p>
+            )}
             {finding.remediation && (
                 <section className='HealthFinding__detailSection'>
                     <h4 className='HealthFinding__detailTitle'>
@@ -49,7 +67,7 @@ const FindingDetail = ({id, finding, now, hidden}: Props) => {
                             defaultMessage='How to fix it'
                         />
                     </h4>
-                    <p>{finding.remediation}</p>
+                    <p><FindingText text={finding.remediation}/></p>
                 </section>
             )}
             {hasLinks && (
@@ -97,60 +115,65 @@ const FindingDetail = ({id, finding, now, hidden}: Props) => {
                     )}
                 </section>
             )}
-            <section className='HealthFinding__detailSection'>
-                <h4 className='HealthFinding__detailTitle'>
-                    <FormattedMessage
-                        id='admin.health_dashboard.detail.details'
-                        defaultMessage='Details'
-                    />
-                </h4>
-                <dl className='HealthFinding__details'>
-                    <dt>
+            {hasDetails && (
+                <section className='HealthFinding__detailSection'>
+                    <h4 className='HealthFinding__detailTitle'>
                         <FormattedMessage
-                            id='admin.health_dashboard.detail.state'
-                            defaultMessage='State'
+                            id='admin.health_dashboard.detail.details'
+                            defaultMessage='Details'
                         />
-                    </dt>
-                    <dd>
-                        <Trend
-                            finding={finding}
-                            now={now}
-                        />
-                    </dd>
-                    <dt>
-                        <FormattedMessage
-                            id='admin.health_dashboard.detail.first_seen'
-                            defaultMessage='First detected'
-                        />
-                    </dt>
-                    <dd><RelativeTime value={finding.first_seen_at}/></dd>
-                    <dt>
-                        <FormattedMessage
-                            id='admin.health_dashboard.detail.last_seen'
-                            defaultMessage='Last checked'
-                        />
-                    </dt>
-                    <dd><RelativeTime value={finding.last_seen_at}/></dd>
-                    {finding.scope && (
-                        <>
-                            <dt>
-                                <FormattedMessage
-                                    id='admin.health_dashboard.detail.node'
-                                    defaultMessage='Node'
-                                />
-                            </dt>
-                            <dd>{finding.scope}</dd>
-                        </>
-                    )}
-                    {details.map(([key, value]) => (
-                        <React.Fragment key={key}>
-                            <dt><code>{key}</code></dt>
-                            <dd>{value}</dd>
-                        </React.Fragment>
-                    ))}
-                </dl>
-            </section>
-            {actionable && consolePath && (
+                    </h4>
+                    <dl className='HealthFinding__details'>
+                        {showSeverity && (
+                            <>
+                                <dt>
+                                    <FormattedMessage
+                                        id='admin.health_dashboard.detail.severity'
+                                        defaultMessage='Severity'
+                                    />
+                                </dt>
+                                <dd><FormattedMessage {...severityMessages[finding.severity]}/></dd>
+                            </>
+                        )}
+                        {seenEarlier && (
+                            <>
+                                <dt>
+                                    <FormattedMessage
+                                        id='admin.health_dashboard.detail.first_seen'
+                                        defaultMessage='First detected'
+                                    />
+                                </dt>
+                                <dd>
+                                    <Timestamp
+                                        value={finding.first_seen_at}
+                                        useRelative={false}
+                                        useDate={{year: 'numeric', month: 'long', day: 'numeric'}}
+                                        useTime={false}
+                                    />
+                                </dd>
+                            </>
+                        )}
+                        {finding.scope && (
+                            <>
+                                <dt>
+                                    <FormattedMessage
+                                        id='admin.health_dashboard.detail.node'
+                                        defaultMessage='Node'
+                                    />
+                                </dt>
+                                <dd>{finding.scope}</dd>
+                            </>
+                        )}
+                        {details.map(([key, value]) => (
+                            <React.Fragment key={key}>
+                                <dt><code>{key}</code></dt>
+                                <dd>{value}</dd>
+                            </React.Fragment>
+                        ))}
+                    </dl>
+                </section>
+            )}
+            {consolePath && (
                 <div className='HealthFinding__actions'>
                     <button
                         type='button'

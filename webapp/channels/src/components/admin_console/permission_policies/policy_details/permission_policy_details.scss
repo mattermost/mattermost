@@ -15,6 +15,23 @@
 
     .admin-console__warning-notice {
         margin-bottom: 16px;
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .pp-unverified-notice {
+        margin-top: 16px;
+
+        ul {
+            padding-left: 20px;
+            margin: 4px 0 8px;
+        }
+
+        p {
+            margin: 0;
+        }
     }
 
     .pp-info-notice {

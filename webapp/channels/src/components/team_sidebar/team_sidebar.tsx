@@ -5,8 +5,7 @@ import {DragDropContext, Droppable} from '@hello-pangea/dnd';
 import type {DroppableProvided, DropResult} from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import React from 'react';
-import {injectIntl, FormattedMessage} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {DockLeftIcon} from '@mattermost/compass-icons/components';
@@ -17,11 +16,14 @@ import Permissions from 'mattermost-redux/constants/permissions';
 
 import Scrollbars from 'components/common/scrollbars';
 import SystemPermissionGate from 'components/permissions_gates/system_permission_gate';
+import AddTeamButton from 'components/team_sidebar/components/add_team_button';
 import TeamButton from 'components/team_sidebar/components/team_button';
 
 import WebSocketClient from 'client/web_websocket_client';
 import Pluggable from 'plugins/pluggable';
 import {Constants} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
 import {isBackstagePath} from 'utils/path';
 import {getCurrentProduct, getTeamScopedProductURL, isTeamScopedProduct} from 'utils/products';
@@ -251,18 +253,9 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
 
         const joinableTeams = [];
 
-        const plusIcon = (
-            <i
-                className='icon icon-plus'
-                role={'img'}
-                aria-label={intl.formatMessage({id: 'sidebar.team_menu.button.plusIcon', defaultMessage: 'Plus Icon'})}
-            />
-        );
-
         if (this.props.moreTeamsToJoin && !this.props.experimentalPrimaryTeam) {
             joinableTeams.push(
-                <TeamButton
-                    btnClass='team-btn__add'
+                <AddTeamButton
                     key='more_teams'
                     url='/select_team'
                     tip={
@@ -271,12 +264,11 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
                             defaultMessage='Other teams you can join'
                         />
                     }
-                    content={plusIcon}
-                    switchTeam={this.props.actions.switchTeam}
-                    displayName={intl.formatMessage({
+                    label={intl.formatMessage({
                         id: 'team_sidebar.join',
                         defaultMessage: 'Other teams you can join',
                     })}
+                    switchTeam={this.props.actions.switchTeam}
                 />,
             );
         } else {
@@ -285,8 +277,7 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
                     permissions={[Permissions.CREATE_TEAM]}
                     key='more_teams'
                 >
-                    <TeamButton
-                        btnClass='team-btn__add'
+                    <AddTeamButton
                         url='/create_team'
                         tip={
                             <FormattedMessage
@@ -294,12 +285,11 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
                                 defaultMessage='Create a Team'
                             />
                         }
-                        content={plusIcon}
-                        switchTeam={this.props.actions.switchTeam}
-                        displayName={intl.formatMessage({
+                        label={intl.formatMessage({
                             id: 'navbar_dropdown.create',
                             defaultMessage: 'Create a Team',
                         })}
+                        switchTeam={this.props.actions.switchTeam}
                     />
                 </SystemPermissionGate>,
             );
@@ -374,8 +364,12 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
                         {joinableTeams}
                     </div>
                 </Scrollbars>
-                {plugins}
-                {hideButton}
+
+                {/* Plugins' icons and the hide button stay together at the bottom. */}
+                <div className='team-sidebar__bottom'>
+                    {plugins}
+                    {hideButton}
+                </div>
             </div>
         );
     }

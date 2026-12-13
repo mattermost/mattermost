@@ -15,6 +15,18 @@
     "target": "Mattermost Cloud",
     "note": "Keep in English. Do not render 'Cloud' as 'Sky' (about.cloudEdition does; legacy)."
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; keep in English. The common noun 'channels' is 'kanaler'."
@@ -483,5 +495,83 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "tavle",
+    "note": "Definite 'tavlen', plural 'tavler', 'tavlene', as the catalog already writes it. Compounds join directly: 'tavlekanal', 'tavlebokmerke', 'tavleattributt'. The product name Boards stays in English."
+  },
+  "post attribute": {
+    "target": "meldingsattributt",
+    "note": "No precedent. Neuter like attributt: et meldingsattributt, meldingsattributtet, meldingsattributter. Uses 'melding' because the values show on messages users compose; keep it in admin and error strings too rather than switching to 'innleggsattributt'. Distinct from the user-profile 'attributt'."
+  },
+  "holdings": {
+    "target": "egne verdier",
+    "note": "No precedent. Plural noun phrase: 'hver persons egne verdier', 'dine egne verdier'. Do not use 'beholdning' or 'eierandeler', which read as inventory or financial holdings."
+  },
+  "Manage Channel": {
+    "target": "Administrer kanal",
+    "note": "Imperative, matching the other policy action labels ('Last ned filer', 'Last opp filer') and 'Administrer kanalinnstillinger'. Sentence case as Norwegian writes it; quote it in running text with «»: «Administrer kanal»."
+  },
+  "Channel Read Access": {
+    "target": "Lesetilgang til kanal",
+    "note": "Built on the catalog's 'lesetilgang'. Sentence case; quote it in running text with «»: «Lesetilgang til kanal»."
+  },
+  "Channel Write Access": {
+    "target": "Skrivetilgang til kanal",
+    "note": "Built on the catalog's 'skrivetilgang'. Sentence case; quote it in running text with «»: «Skrivetilgang til kanal»."
+  },
+  "Extended Support Release": {
+    "target": "versjon med utvidet støtte",
+    "note": "No precedent. Masculine: versjonen med utvidet støtte, versjoner med utvidet støtte. The abbreviation ESR stays as is. Do not use 'utgave', which the catalog reserves for edition (Enterprise-utgaven)."
+  },
+  "release line": {
+    "target": "versjonsserie",
+    "note": "No precedent. Masculine: en versjonsserie, versjonsserien, versjonsserier. Matches 'versjon' for release in the catalog and in Extended Support Release."
+  },
+  "bounds": {
+    "target": "verdibegrensninger",
+    "note": "No precedent; built like the catalog's 'gruppebegrensninger' and 'lengdebegrensninger' (constraints). Plural noun; definite 'verdibegrensningene'. A bounds rule is 'begrensningsregel'. Not 'grense', which the catalog uses for size and count limits."
+  },
+  "mutability": {
+    "target": "endrbarhet",
+    "note": "No precedent for the noun. Where the System Console setting itself is meant, use its label 'Endring av verdien' (admin.global_attributes.applies_to.channels.change_policy.label)."
+  },
+  "parent rule": {
+    "target": "overordnet regel",
+    "note": "From the catalog's 'overordnet policy' (parent policy) and 'regel' (rule). Definite 'den overordnede regelen', plural 'overordnede regler'."
+  },
+  "app node": {
+    "target": "applikasjonsnode",
+    "note": "Settled in the health check strings (health.rule.cluster_not_enabled_at_scale.remediation, health.rule.es_localhost_url.message). Masculine: en applikasjonsnode, applikasjonsnoden, applikasjonsnoder. Not 'appnode', which would suggest the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "meldingsalternativer",
+    "note": "Compounded like the catalog's menu labels 'Samtalealternativer', 'Produktalternativer' and 'Tavlealternativer'. Keep distinct from 'Meldingshandlinger' (Message actions, post_info.tooltip.actions), the menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "supportpakke",
+    "note": "Definite supportpakken."
+  },
+  "revoke": {
+    "target": "tilbakekalle",
+    "note": "Button 'Tilbakekall'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

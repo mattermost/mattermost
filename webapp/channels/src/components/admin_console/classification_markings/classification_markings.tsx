@@ -15,11 +15,14 @@ import type {PropertyField} from '@mattermost/types/properties';
 import PropertyTypes from 'mattermost-redux/action_types/properties';
 import {DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
 import {getAccessControlSettings} from 'mattermost-redux/selectors/entities/access_control';
+import {getLicense, isChannelAttributesRequiredEnabled, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {setNavigationBlocked} from 'actions/admin_actions';
 
 import BooleanSetting from 'components/admin_console/boolean_setting';
+import {useOptionRemovalGuard} from 'components/admin_console/global_attributes/attribute_details/use_option_removal_guard';
+import type {OptionUsageCheck} from 'components/admin_console/global_attributes/attribute_details/use_option_removal_guard';
 import {findNameConflicts} from 'components/admin_console/global_attributes/utils';
 import Setting from 'components/admin_console/setting';
 import ConfirmModal from 'components/confirm_modal';
@@ -27,13 +30,14 @@ import DropdownInput from 'components/dropdown_input';
 import type {ValueType} from 'components/dropdown_input';
 import LoadingScreen from 'components/loading_screen';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
+import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getHistory} from 'utils/browser_history';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import {
     AddLevelButton,
-    AddLevelButtonRow,
-    ClassificationLevelsSectionContent,
+    ClassificationLevelsBody,
     InformationNoticeWrapper,
     PresetDropdownWrapper,
 } from './classification_markings_styled';
@@ -46,6 +50,7 @@ import {
     CLEARANCE_FIELD_NAME,
     DEFAULT_GLOBAL_BANNER,
     PROPERTY_FIELD_NAME_CONFLICT_ERROR_ID,
+    PROPERTY_FIELD_OPTION_IN_USE_ERROR_ID,
     actionsToGlobalBanner,
     fetchChannelClassificationField,
     fetchClassificationField,
@@ -71,7 +76,7 @@ import type {ClassificationLevel} from './utils/presets';
 import {PENDING_LEVEL_PREFIX, PRESET_CUSTOM, PRESET_EMPTY, presets} from './utils/presets';
 
 import SaveChangesPanel from '../save_changes_panel';
-import {AdminSection, AdminWrapper, DangerText, SectionHeader, SectionHeading} from '../system_properties/controls';
+import {AdminWrapper, DangerText} from '../system_properties/controls';
 
 const MEMBERSHIP_POLICIES_URL = '/admin_console/system_attributes/membership_policies';
 
@@ -86,6 +91,7 @@ const msg = defineMessages({
     clearanceHelp: {id: 'admin.classification_markings.enforcement.clearance.help', defaultMessage: 'Creates a ranked "Classification clearance" user attribute linked to these classification levels. Channel membership can then be managed with a corresponding <link>membership policy</link>.'},
     levelsTitle: {id: 'admin.classification_markings.levels.title', defaultMessage: 'Classification levels'},
     levelsDescription: {id: 'admin.classification_markings.levels.description', defaultMessage: 'Text and colors for different classification levels that will be used in the system'},
+    levelsAdd: {id: 'admin.classification_markings.levels.add', defaultMessage: 'Add level'},
     informationalNoticeTitle: {id: 'admin.classification_markings.notice.title', defaultMessage: 'Classification markings are informational only'},
     informationalNoticeBody: {id: 'admin.classification_markings.notice.body', defaultMessage: 'Markings are not tied to access control decisions at this time and are for display purposes only.'},
     globalBannerSectionTitle: {id: 'admin.classification_markings.global_banner.section_title', defaultMessage: 'Global Classification Indicators'},
@@ -99,6 +105,7 @@ const msg = defineMessages({
     globalBannerLevelDescription: {id: 'admin.classification_markings.global_banner.level.description', defaultMessage: 'Select a classification level to display on the global banner. The banner text and color are determined by the chosen level.'},
     errorGlobalBannerNoLevel: {id: 'admin.classification_markings.error.global_banner_no_level', defaultMessage: 'A global classification level must be selected when the global banner is enabled.'},
     errorGlobalBannerLevelMissing: {id: 'admin.classification_markings.error.global_banner_level_missing', defaultMessage: 'The global classification banner is configured with a level that no longer exists. Select a level that exists in the current classification levels.'},
+    errorLevelInUse: {id: 'admin.classification_markings.error.level_in_use', defaultMessage: "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses."},
     errorDeleteHasDependents: {id: 'admin.classification_markings.error.delete_has_dependents', defaultMessage: 'Cannot disable classification markings while channel classifications exist. Remove all channel classification markings first.'},
     errorCreateNameConflict: {id: 'admin.classification_markings.error.create_name_conflict', defaultMessage: 'Could not save because an attribute with a conflicting name already exists: {error} Rename or remove it in Attribute Management, then reload this page.'},
     conflictTitle: {id: 'admin.classification_markings.conflict.title', defaultMessage: 'Classification markings cannot be configured'},
@@ -124,6 +131,25 @@ const conflictMessageByKind = {
 
 export const searchableStrings = Object.values(msg);
 
+// Refusals from the attribute's Limit and Changing-the-value rules: lowering the
+// server level below its channels, reordering or deleting levels that stored
+// values or a rule depend on. Each server message says what to change, so it
+// is shown as is (as Attribute Management does) rather than as a generic 409.
+const VALUE_RULES_REFUSAL_PREFIXES = [
+    'app.property_value.bounds_',
+    'app.property_field.bounds_',
+    'app.property_field.mutability_',
+    'app.property_field.option_',
+];
+
+function isValueRulesRefusal(serverErrorId: string | undefined): boolean {
+    if (!serverErrorId) {
+        return false;
+    }
+    return serverErrorId === 'app.property_field.delete.parent_rule_dependents.app_error' ||
+        VALUE_RULES_REFUSAL_PREFIXES.some((prefix) => serverErrorId.startsWith(prefix));
+}
+
 type Props = {
     disabled?: boolean;
 };
@@ -133,6 +159,13 @@ export default function ClassificationMarkings({disabled}: Props) {
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
     const abacEnabled = Boolean(useSelector(getAccessControlSettings)?.EnableAttributeBasedAccessControl);
+    const requiredEnforcementEnabled = useSelector(isChannelAttributesRequiredEnabled);
+
+    // Whether the channel field this page creates can carry the server limit:
+    // the server adds a rule only with both flags on and Enterprise Advanced.
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
+    const license = useSelector(getLicense);
+    const channelLimitAvailable = rulesEnabled && isMinimumEnterpriseAdvancedLicense(license);
 
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string>();
@@ -140,6 +173,7 @@ export default function ClassificationMarkings({disabled}: Props) {
     const [saveError, setSaveError] = useState<string>();
     const [existingField, setExistingField] = useState<PropertyField | null>(null);
     const [existingLinkedField, setExistingLinkedField] = useState<PropertyField | null>(null);
+    const [hasChannelField, setHasChannelField] = useState(false);
 
     // A same-named field this feature does not own. Blocking, because every
     // remaining action would either adopt it, collide with it, or delete it.
@@ -229,11 +263,13 @@ export default function ClassificationMarkings({disabled}: Props) {
                 }
                 let conflict: FieldConflict | null = linkedLookup.conflict ? {kind: 'system', field: linkedLookup.conflict} : null;
 
+                let channelFieldExists = false;
                 if (!conflict) {
                     const channelLookup = await fetchChannelClassificationField(templateId);
                     if (cancelled) {
                         return;
                     }
+                    channelFieldExists = Boolean(channelLookup.field);
                     if (channelLookup.conflict) {
                         conflict = {kind: 'channel', field: channelLookup.conflict};
                     }
@@ -274,6 +310,7 @@ export default function ClassificationMarkings({disabled}: Props) {
 
                     setExistingField(field);
                     setExistingLinkedField(linkedField ?? null);
+                    setHasChannelField(channelFieldExists);
                     setClearanceEnabled(hasClearance);
                     setInitialClearanceEnabled(hasClearance);
                     setEnabled(true);
@@ -446,6 +483,30 @@ export default function ClassificationMarkings({disabled}: Props) {
         switchToCustom();
     }, [switchToCustom]);
 
+    // Only a saved level of a set that channels use can be held by a channel.
+    const levelUsageCheck: OptionUsageCheck | undefined = requiredEnforcementEnabled && hasChannelField && existingField ? {objectType: 'template', fieldId: existingField.id} : undefined;
+    const removalGuard = useOptionRemovalGuard(levelUsageCheck);
+    const {requestRemoval} = removalGuard;
+    const requestDeleteLevel = useCallback((id: string) => {
+        requestRemoval(id, () => deleteLevel(id));
+    }, [requestRemoval, deleteLevel]);
+
+    // The server refused to drop a level channels use, so show the levels it has.
+    const reloadLevels = useCallback(async () => {
+        try {
+            const field = (await fetchClassificationField()).field;
+            if (field) {
+                const result = processClassificationField(field);
+                setLevels(result.levels);
+                setInitialLevels(result.levels);
+                setPresetId(result.presetId);
+                setExistingField(field);
+            }
+        } catch {
+            // The save error is already shown; the list stays as the admin left it.
+        }
+    }, []);
+
     const addLevel = useCallback(() => {
         setLevels((prev) => {
             const maxRank = prev.reduce((max, l) => Math.max(max, l.rank), 0);
@@ -548,7 +609,27 @@ export default function ClassificationMarkings({disabled}: Props) {
             }
 
             if (resolvedBanner.enabled && resolvedBanner.level_id) {
-                const savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id);
+                let savedValues;
+                try {
+                    savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id);
+                } catch (err) {
+                    // A refused write (e.g. a level below channels it limits)
+                    // leaves the stored value as it was, so put back the banner
+                    // that showed it, unless the template save above removed
+                    // that level: a banner must never point at a stale option.
+                    const previousActions = (linkedField?.attrs?.actions as string[] | undefined) ?? [];
+                    if (linkedField && previousActions.includes(DISPLAY_BANNER_TOP)) {
+                        try {
+                            const storedLevelId = await fetchSystemClassificationValue(linkedField.id);
+                            if (storedLevelId && result.levels.some((l) => l.id === storedLevelId)) {
+                                await savePatchLinkedField(linkedField.id, actionsToGlobalBanner(previousActions, storedLevelId));
+                            }
+                        } catch (restoreErr: unknown) {
+                            console.error('ClassificationMarkings-restore-banner: ', restoreErr); // eslint-disable-line no-console
+                        }
+                    }
+                    throw err;
+                }
                 dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: savedValues}});
 
                 savedLinked = await savePatchLinkedField(savedLinked.id, resolvedBanner);
@@ -563,7 +644,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             const existingChannelField = (await fetchChannelClassificationField(savedTemplate.id)).field;
             let channelField = existingChannelField;
             if (!channelField && !initialEnabled) {
-                channelField = await saveCreateChannelLinkedField(savedTemplate.id);
+                channelField = await saveCreateChannelLinkedField(savedTemplate.id, channelLimitAvailable);
             }
             dispatch({
                 type: PropertyTypes.RECEIVED_PROPERTY_FIELDS,
@@ -593,6 +674,7 @@ export default function ClassificationMarkings({disabled}: Props) {
 
             setExistingField(savedTemplate);
             setExistingLinkedField(savedLinked);
+            setHasChannelField(Boolean(channelField));
             setInitialClearanceEnabled(clearanceEnabled);
             setLevels(result.levels);
             setInitialLevels(result.levels);
@@ -636,7 +718,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             setGlobalBanner({...DEFAULT_GLOBAL_BANNER});
             setInitialGlobalBanner({...DEFAULT_GLOBAL_BANNER});
         }
-    }, [enabled, initialEnabled, abacEnabled, clearanceEnabled, existingField, existingLinkedField, levels, globalBanner, dispatch]);
+    }, [enabled, initialEnabled, abacEnabled, channelLimitAvailable, clearanceEnabled, existingField, existingLinkedField, levels, globalBanner, dispatch]);
 
     const handleSave = useCallback(async () => {
         setSaveError(undefined);
@@ -655,6 +737,11 @@ export default function ClassificationMarkings({disabled}: Props) {
             const clientErr = err as ClientError;
             if (clientErr.server_error_id === PROPERTY_FIELD_NAME_CONFLICT_ERROR_ID) {
                 setSaveError(formatMessage(msg.errorCreateNameConflict, {error: clientErr.message}));
+            } else if (clientErr.server_error_id === PROPERTY_FIELD_OPTION_IN_USE_ERROR_ID) {
+                setSaveError(formatMessage(msg.errorLevelInUse));
+                reloadLevels();
+            } else if (isValueRulesRefusal(clientErr.server_error_id)) {
+                setSaveError(clientErr.message);
             } else if (clientErr.status_code === 409) {
                 setSaveError(formatMessage(msg.errorDeleteHasDependents));
             } else {
@@ -664,7 +751,7 @@ export default function ClassificationMarkings({disabled}: Props) {
         } finally {
             setSaving(false);
         }
-    }, [validate, persistLevels, dispatch]);
+    }, [validate, persistLevels, dispatch, reloadLevels]);
 
     if (loading) {
         return (
@@ -686,13 +773,16 @@ export default function ClassificationMarkings({disabled}: Props) {
                     <FormattedMessage {...msg.pageTitle}/>
                 </AdminHeader>
                 <AdminWrapper>
-                    <div className='alert alert-danger'>
-                        <FormattedMessage
-                            id='admin.classification_markings.load_error'
-                            defaultMessage='Failed to load classification markings: {error}'
-                            values={{error: loadError}}
-                        />
-                    </div>
+                    <SectionNotice
+                        type='danger'
+                        title={
+                            <FormattedMessage
+                                id='admin.classification_markings.load_error'
+                                defaultMessage='Failed to load classification markings: {error}'
+                                values={{error: loadError}}
+                            />
+                        }
+                    />
                 </AdminWrapper>
             </div>
         );
@@ -791,7 +881,6 @@ export default function ClassificationMarkings({disabled}: Props) {
                             setByEnv={false}
                         >
                             <Checkbox
-                                className='checkbox-inline'
                                 data-testid='clearanceAttributeCheckbox'
                                 checked={clearanceEnabled}
                                 onChange={handleClearanceChange}
@@ -825,37 +914,28 @@ export default function ClassificationMarkings({disabled}: Props) {
                 </form>
 
                 {enabled && (
-                    <AdminSection>
-                        <SectionHeader>
-                            <hgroup>
-                                <FormattedMessage
-                                    tagName={SectionHeading}
-                                    {...msg.levelsTitle}
-                                />
-                                <FormattedMessage {...msg.levelsDescription}/>
-                            </hgroup>
-                        </SectionHeader>
-                        <ClassificationLevelsSectionContent>
+                    <AdminPanel
+                        id='classification_levels'
+                        title={msg.levelsTitle}
+                        subtitle={msg.levelsDescription}
+                    >
+                        <ClassificationLevelsBody>
                             <ClassificationLevelsTable
                                 levels={levels}
                                 updateLevel={updateLevel}
-                                deleteLevel={deleteLevel}
+                                deleteLevel={requestDeleteLevel}
+                                removalGuard={removalGuard}
                                 onReorder={handleReorder}
                                 disabled={readOnly}
                             />
                             {!readOnly && (
-                                <AddLevelButtonRow>
-                                    <AddLevelButton onClick={addLevel}>
-                                        <PlusIcon size={14}/>
-                                        <FormattedMessage
-                                            id='admin.classification_markings.levels.add'
-                                            defaultMessage='Add level'
-                                        />
-                                    </AddLevelButton>
-                                </AddLevelButtonRow>
+                                <AddLevelButton onClick={addLevel}>
+                                    <PlusIcon size={14}/>
+                                    <FormattedMessage {...msg.levelsAdd}/>
+                                </AddLevelButton>
                             )}
-                        </ClassificationLevelsSectionContent>
-                    </AdminSection>
+                        </ClassificationLevelsBody>
+                    </AdminPanel>
                 )}
 
                 {enabled && (

@@ -7,8 +7,10 @@ import type {
     AdminConfig,
     AnnouncementSettings,
     ClusterSettings,
+    ElasticsearchSettings,
     EmailSettings,
     ExperimentalSettings,
+    ImageProxySettings,
     IntuneSettings,
     LdapSettings,
     LogSettings,
@@ -32,8 +34,10 @@ type TestAdminConfig = {
     AccessControlSettings: Partial<AccessControlSettings>;
     AnnouncementSettings: Partial<AnnouncementSettings>;
     ClusterSettings: Partial<ClusterSettings>;
+    ElasticsearchSettings: Partial<ElasticsearchSettings>;
     EmailSettings: Partial<EmailSettings>;
     ExperimentalSettings: Partial<ExperimentalSettings>;
+    ImageProxySettings: Partial<ImageProxySettings>;
     LogSettings: Partial<LogSettings>;
     PasswordSettings: Partial<PasswordSettings>;
     PrivacySettings: Partial<PrivacySettings>;
@@ -67,6 +71,13 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             Enable: testConfig.haClusterEnabled,
             ClusterName: testConfig.haClusterName,
         },
+        // Server defaults, listed so the Elasticsearch/OpenSearch specs don't leave search and autocomplete on the
+        // engine for later specs: its channel autocomplete matches names only, not purposes like the database does.
+        ElasticsearchSettings: {
+            EnableIndexing: false,
+            EnableSearching: false,
+            EnableAutocomplete: false,
+        },
         EmailSettings: {
             FeedbackName: 'Mattermost',
             PushNotificationServer: testConfig.pushNotificationServer,
@@ -74,6 +85,11 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             EnableSignInWithEmail: true,
             EnableSignInWithUsername: true,
             RequireEmailVerification: false,
+        },
+        // Server default, listed so the image proxy specs don't leave it on: it rewrites file-server images to
+        // the internal SiteURL, which the browser can't resolve.
+        ImageProxySettings: {
+            Enable: false,
         },
         LogSettings: {
             EnableDiagnostics: false,
@@ -99,8 +115,13 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             // internalBaseURL is the Docker network alias there, and the same as baseURL in
             // `external` mode — correct in both cases.
             SiteURL: testConfig.internalBaseURL,
-            // The server default, listed so specs that disable it don't leak that to later specs.
+            // Server defaults, listed so specs that disable them don't leak that to later specs.
             CollapsedThreads: CollapsedThreads.ALWAYS_ON,
+            // Server default, listed so the mm_blocks override specs don't leave webhook posts authored as "webhook".
+            EnablePostUsernameOverride: false,
+            // Specs drive the classic textarea composer; rich text specs opt in per user.
+            DefaultMessageEditor: 'markdown',
+            EnableTutorial: true,
             EnableOnboardingFlow: false,
             EnableSecurityFixAlert: false,
             GiphySdkKey: 's0glxvzVg9azvPipKxcPLpXV0q1x1fVP',

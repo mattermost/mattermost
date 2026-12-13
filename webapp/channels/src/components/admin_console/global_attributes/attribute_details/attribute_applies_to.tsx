@@ -7,11 +7,12 @@ import React, {useMemo} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
+import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 import {buttonClassNames, type ButtonEmphasis} from '@mattermost/shared/components/button';
 import type {FieldVisibility} from '@mattermost/types/properties';
 
-import Card from 'components/card/card';
 import * as Menu from 'components/menu';
+import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import AttributeAppliesToChannelItem from './attribute_applies_to_channel_item';
 import {ALL_RESOURCE_TYPES, ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID, resourceTypeLabels} from './attribute_applies_to_constants';
@@ -22,6 +23,7 @@ import type {ExternalSource} from './external_source';
 import ResourceTypeIcon from './resource_type_icon';
 
 import type {ChannelResourceConfig} from '../applies_to/channels/types';
+import type {ValueRules} from '../applies_to/value_rules';
 
 import './attribute_applies_to.scss';
 
@@ -71,26 +73,36 @@ type Props = {
     channelResource: ChannelResourceConfig;
     onChannelResourceChange: (next: ChannelResourceConfig) => void;
 
-    // Whether the attribute is rank-typed, which gates the directional change
-    // policies on the Channels row.
+    // Posts only: the bounds and mutability its row edits, held by the page
+    // because the linked post field is saved with them.
+    postRules: ValueRules;
+    onPostRulesChange: (next: ValueRules) => void;
+
+    // Whether the attribute is rank-typed, which gates the rank-only choices
+    // (Limit, raise-only, lower-only) on the Channels and Posts rows.
     ordered?: boolean;
 
     // Resources this server may offer. Channels is dropped below Enterprise
     // Advanced, or with the ChannelAttributes flag off.
     allowedTypes?: ResourceObjectType[];
+
+    // Channels only: the persisted linked channel field's ID (undefined in
+    // create mode) and the attribute's own display name, both forwarded to
+    // the Required toggle's missing-values banner (MM-70717).
+    channelFieldId?: string;
+    attributeDisplayName?: string;
 };
 
 // Every entry here must implement AttributeAppliesToItemProps exactly --
-// TypeScript rejects the map itself if either row component's props drift
-// from that shared signature, rather than only failing wherever they happen
-// to get used. Channels is absent: it is the one row with settings of its
-// own, so it takes props the other two have no use for.
-const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'channel'>, ComponentType<AttributeAppliesToItemProps>> = {
+// TypeScript rejects the map itself if a row component's props drift from
+// that shared signature, rather than only failing wherever they happen to get
+// used. Channels and Posts are absent: each has settings of its own, so they
+// take props Users has no use for.
+const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'channel' | 'post'>, ComponentType<AttributeAppliesToItemProps>> = {
     user: AttributeAppliesToUserItem,
-    post: AttributeAppliesToPostItem,
 };
 
-// Owns only the Card chrome (header, "Add resource" triggers, empty state)
+// Owns only the AdminPanel chrome (header, "Add resource" triggers, empty state)
 // and renders one per-type row component per entry in appliesTo (a dedicated
 // component per resource type -- AttributeAppliesToUserItem/ChannelItem/
 // PostItem -- rather than one generic item parameterized by resourceType).
@@ -114,8 +126,12 @@ function AttributeAppliesTo({
     userWhoCanSetLockedTooltip,
     channelResource,
     onChannelResourceChange,
+    postRules,
+    onPostRulesChange,
     ordered,
     allowedTypes = ALL_RESOURCE_TYPES,
+    channelFieldId,
+    attributeDisplayName,
 }: Props): JSX.Element {
     const {formatMessage} = useIntl();
 
@@ -165,99 +181,104 @@ function AttributeAppliesTo({
         </Menu.Container>
     );
 
+    const headerAddResource = availableTypes.length > 0 && !hideAddResource ? renderAddResourceMenu(
+        ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID,
+        'attributeAppliesToAddResourceButtonHeader',
+        formatMessage(messages.addResourceHeader),
+        'tertiary',
+    ) : undefined;
+
     return (
         <div data-testid='attributeAppliesTo'>
-            <Card
-                expanded={true}
-                disableExpandAnimation={true}
-                className='console AttributeAppliesTo'
+            <AdminPanel
+                id='attribute_applies_to'
+                className='AttributeAppliesTo'
+                title={messages.title}
+                subtitle={messages.subtitle}
+                button={headerAddResource}
             >
-                <Card.Header>
-                    <div className='AttributeDetails__headerGroup'>
-                        <div className='AttributeDetails__blockTitle'>
-                            <FormattedMessage {...messages.title}/>
-                        </div>
-                        <FormattedMessage
-                            tagName='p'
-                            {...messages.subtitle}
-                        />
-                    </div>
-                    {availableTypes.length > 0 && !hideAddResource && renderAddResourceMenu(
-                        ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID,
-                        'attributeAppliesToAddResourceButtonHeader',
-                        formatMessage(messages.addResourceHeader),
-                        'tertiary',
-                    )}
-                </Card.Header>
-                <Card.Body expanded={true}>
-                    {appliesTo.length === 0 ? (
-                        <div
-                            className='AttributeAppliesTo__emptyState'
-                            data-testid='attributeAppliesToEmptyState'
-                        >
-                            <h5 className='AttributeAppliesTo__emptyStateHeading'>
-                                <FormattedMessage {...messages.emptyStateHeading}/>
-                            </h5>
-                            <p className='AttributeAppliesTo__emptyStateHelperText'>
-                                <FormattedMessage {...(hideAddResource ? messages.emptyStateHelperTextPluginOwned : messages.emptyStateHelperText)}/>
-                            </p>
-                            {availableTypes.length > 0 && !hideAddResource && renderAddResourceMenu(
-                                'attribute-applies-to-add-inline',
-                                'attributeAppliesToAddResourceButtonInline',
-                                formatMessage(messages.addResourceHeader),
-                                'primary',
-                            )}
-                        </div>
-                    ) : (
-                        <>
-                            <div className='AttributeAppliesTo__list'>
-                                {appliesTo.map((type) => {
-                                    if (type === 'channel') {
-                                        return (
-                                            <AttributeAppliesToChannelItem
-                                                key={type}
-                                                config={channelResource}
-                                                onConfigChange={onChannelResourceChange}
-                                                ordered={ordered}
-                                                disabled={disabled}
-                                                lockedTooltip={lockedTooltip}
-                                                removeLockedTooltip={removeLockedTooltips?.[type]}
-                                                onRemove={() => onRemove(type)}
-                                            />
-                                        );
-                                    }
-
-                                    const Item = RESOURCE_TYPE_ITEM_COMPONENTS[type];
-                                    const userProps = type === 'user' ? {
-                                        visibility: userVisibility,
-                                        onVisibilityChange: onUserVisibilityChange,
-                                        managed: userManaged,
-                                        onManagedChange: onUserManagedChange,
-                                        externalSource,
-                                        whoCanSetLockedTooltip: userWhoCanSetLockedTooltip,
-                                    } : {};
+                {appliesTo.length === 0 ? (
+                    <EmptyState
+                        className='AttributeAppliesTo__emptyState'
+                        data-testid='attributeAppliesToEmptyState'
+                        title={<FormattedMessage {...messages.emptyStateHeading}/>}
+                        description={<FormattedMessage {...(hideAddResource ? messages.emptyStateHelperTextPluginOwned : messages.emptyStateHelperText)}/>}
+                        actionSlot={availableTypes.length > 0 && !hideAddResource ? renderAddResourceMenu(
+                            'attribute-applies-to-add-inline',
+                            'attributeAppliesToAddResourceButtonInline',
+                            formatMessage(messages.addResourceHeader),
+                            'primary',
+                        ) : undefined}
+                    />
+                ) : (
+                    <>
+                        <div className='AttributeAppliesTo__list'>
+                            {appliesTo.map((type) => {
+                                if (type === 'channel') {
                                     return (
-                                        <Item
+                                        <AttributeAppliesToChannelItem
                                             key={type}
+                                            config={channelResource}
+                                            onConfigChange={onChannelResourceChange}
+                                            ordered={ordered}
                                             disabled={disabled}
                                             lockedTooltip={lockedTooltip}
                                             removeLockedTooltip={removeLockedTooltips?.[type]}
                                             onRemove={() => onRemove(type)}
-                                            {...userProps}
+                                            channelFieldId={channelFieldId}
+                                            attributeDisplayName={attributeDisplayName}
                                         />
                                     );
-                                })}
-                            </div>
-                            {availableTypes.length > 0 && !hideAddResource && renderAddResourceMenu(
-                                'attribute-applies-to-add-inline',
-                                'attributeAppliesToAddResourceButtonInline',
-                                formatMessage(messages.addResourceInline),
-                                'tertiary',
-                            )}
-                        </>
-                    )}
-                </Card.Body>
-            </Card>
+                                }
+
+                                if (type === 'post') {
+                                    return (
+                                        <AttributeAppliesToPostItem
+                                            key={type}
+                                            rules={postRules}
+                                            onRulesChange={onPostRulesChange}
+                                            ordered={ordered}
+                                            appliesToChannels={appliesTo.includes('channel')}
+                                            channelsLimited={channelResource.rules.limit === 'at_or_below_parent'}
+                                            attributeDisplayName={attributeDisplayName}
+                                            disabled={disabled}
+                                            lockedTooltip={lockedTooltip}
+                                            removeLockedTooltip={removeLockedTooltips?.[type]}
+                                            onRemove={() => onRemove(type)}
+                                        />
+                                    );
+                                }
+
+                                const Item = RESOURCE_TYPE_ITEM_COMPONENTS[type];
+                                const userProps = type === 'user' ? {
+                                    visibility: userVisibility,
+                                    onVisibilityChange: onUserVisibilityChange,
+                                    managed: userManaged,
+                                    onManagedChange: onUserManagedChange,
+                                    externalSource,
+                                    whoCanSetLockedTooltip: userWhoCanSetLockedTooltip,
+                                } : {};
+                                return (
+                                    <Item
+                                        key={type}
+                                        disabled={disabled}
+                                        lockedTooltip={lockedTooltip}
+                                        removeLockedTooltip={removeLockedTooltips?.[type]}
+                                        onRemove={() => onRemove(type)}
+                                        {...userProps}
+                                    />
+                                );
+                            })}
+                        </div>
+                        {availableTypes.length > 0 && !hideAddResource && renderAddResourceMenu(
+                            'attribute-applies-to-add-inline',
+                            'attributeAppliesToAddResourceButtonInline',
+                            formatMessage(messages.addResourceInline),
+                            'tertiary',
+                        )}
+                    </>
+                )}
+            </AdminPanel>
         </div>
     );
 }

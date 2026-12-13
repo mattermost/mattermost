@@ -3,13 +3,14 @@
 
 import type {Dispatch} from 'redux';
 
-import {supportsHierarchy, type PropertyField, type PropertyFieldOption, type PropertyPermissionLevel} from '@mattermost/types/properties';
+import {supportsHierarchy, type ChannelAttributeComplianceSummary, type ChannelAttributeNotifyResult, type ChannelsMissingAttributeValueList, type PropertyField, type PropertyFieldOption, type PropertyPermissionLevel} from '@mattermost/types/properties';
 
 import {GeneralTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
 
 import {clearGraphOptionNamesForField, commitGraphOptionNames} from 'components/property_fields/graph/use_graph_option_names';
 
+import type {ValueRulesPayload} from './applies_to/value_rules';
 import {ALL_RESOURCE_TYPES} from './attribute_details/attribute_applies_to_constants';
 import type {ResourceObjectType} from './attribute_details/attribute_applies_to_constants';
 import {ALL_EXTERNAL_SOURCES} from './attribute_details/external_source';
@@ -137,9 +138,12 @@ export async function listPropertyFields(objectType: string): Promise<PropertyFi
         const page = await Client4.getPropertyFields(
             GLOBAL_ATTRIBUTES_GROUP_NAME,
             objectType,
-            GLOBAL_ATTRIBUTES_TARGET_TYPE,
-            undefined,
-            {perPage: MAX_PROPERTY_FIELDS_PER_PAGE, cursorId, cursorCreateAt},
+            {
+                targetType: GLOBAL_ATTRIBUTES_TARGET_TYPE,
+                perPage: MAX_PROPERTY_FIELDS_PER_PAGE,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         fields.push(...page);
         if (page.length === 0) {
@@ -200,27 +204,6 @@ export async function fetchLinkedFieldsForTemplate(templateFieldId: string, allo
         field.delete_at === 0 &&
         isResourceObjectType(field.object_type)
     ));
-}
-
-export function appliedResourceTypesByTemplateId(linkedFields: PropertyField[]): Record<string, ResourceObjectType[]> {
-    const present = new Map<string, Set<ResourceObjectType>>();
-    for (const field of linkedFields) {
-        if (!field.linked_field_id || field.delete_at !== 0 || !isResourceObjectType(field.object_type)) {
-            continue;
-        }
-        let types = present.get(field.linked_field_id);
-        if (!types) {
-            types = new Set();
-            present.set(field.linked_field_id, types);
-        }
-        types.add(field.object_type);
-    }
-
-    const byTemplate: Record<string, ResourceObjectType[]> = {};
-    for (const [templateId, types] of present) {
-        byTemplate[templateId] = ALL_RESOURCE_TYPES.filter((type) => types.has(type));
-    }
-    return byTemplate;
 }
 
 export function linkedFieldsByResourceType(fields: PropertyField[]): Partial<Record<ResourceObjectType, PropertyField>> {
@@ -296,6 +279,9 @@ export type UpdateAttributeFieldPatch = {
     externalLinks: ExternalSourceLinks;
     resourceAttrs?: Record<string, unknown>;
     permissionValues?: PropertyPermissionLevel;
+
+    // A non-template field's own bounds and mutability (top-level, not attrs).
+    resourceRules?: ValueRulesPayload;
 };
 
 // Attrs are merge-patched (mergeAttrs=true on the server): each sync source
@@ -322,6 +308,7 @@ export function updateAttributeField(
             ...patch.resourceAttrs,
         },
         ...(patch.permissionValues ? {permission_values: patch.permissionValues} : {}),
+        ...patch.resourceRules,
     });
 }
 
@@ -329,6 +316,11 @@ export function updateAttributeField(
 // (CountLinkedFields > 0); callers are expected to surface that case distinctly
 // (or, for a save-time rollback, to only delete linked fields first -- see
 // createLinkedAttributeField).
+// Non-empty live values stored on one resource field, across every target.
+export function getAttributeFieldValueCount(objectType: string, fieldId: string): Promise<{count: number}> {
+    return Client4.getPropertyFieldValueCount(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId);
+}
+
 export function deleteAttributeField(objectType: string, fieldId: string): Promise<unknown> {
     return Client4.deletePropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId);
 }
@@ -343,9 +335,8 @@ export function deleteAttributeField(objectType: string, fieldId: string): Promi
 // `attrs` is what the resource's own settings contribute -- e.g. a Users row's
 // Profile display config, or a Channels row's required/change-policy attrs
 // (buildChannelFieldAttrs) -- bundled directly into the create request so the
-// row is never created bare and then immediately patched. Trailing and
-// optional so a resource type with no config panel yet keeps calling this
-// unchanged.
+// row is never created bare and then immediately patched. Optional because
+// Posts has no attrs of its own: its settings are `rules`, below.
 //
 // `permissionValues` sets the field's actual write-permission tier -- a
 // top-level PropertyField field, not part of attrs. The server would
@@ -353,6 +344,10 @@ export function deleteAttributeField(objectType: string, fieldId: string): Promi
 // whatever the caller picked; passing it explicitly here is honored for a
 // linked field (see server/channels/app/properties/property_field.go).
 // Omitting it takes the server's own per-object-type default.
+//
+// `rules` is the field's bounds and mutability, also top-level. The server
+// accepts them only while it serves the v3 field format, so callers pass them
+// only while value rules are enabled.
 export function createLinkedAttributeField(
     objectType: ResourceObjectType,
     name: string,
@@ -361,6 +356,7 @@ export function createLinkedAttributeField(
     linkedFieldId: string,
     attrs?: Record<string, unknown>,
     permissionValues?: PropertyPermissionLevel,
+    rules?: ValueRulesPayload,
 ): Promise<PropertyField> {
     const fieldType = toServerFieldType(typeId);
     const valueType = toValueType(typeId);
@@ -371,6 +367,7 @@ export function createLinkedAttributeField(
         target_id: '',
         linked_field_id: linkedFieldId,
         ...(permissionValues ? {permission_values: permissionValues} : {}),
+        ...rules,
         attrs: {
             display_name: displayName.trim() || undefined,
             ...(valueType ? {value_type: valueType} : {}),
@@ -401,17 +398,31 @@ export function patchLinkedAttributeField(
     fieldId: string,
     attrs?: Record<string, unknown>,
     permissionValues?: PropertyPermissionLevel,
+    rules?: ValueRulesPayload,
 ): Promise<PropertyField> {
     return Client4.patchPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId, {
         ...(attrs ? {attrs} : {}),
         ...(permissionValues ? {permission_values: permissionValues} : {}),
+        ...rules,
     });
 }
 
-export function formatAttributeHeadingName(name: string): string {
-    const trimmed = name.trim();
-    if (!trimmed) {
-        return trimmed;
-    }
-    return trimmed.charAt(0).toLocaleUpperCase() + trimmed.slice(1);
+// --- Required-channel-attribute compliance (MM-70717) ---
+//
+// fieldId is undefined in create mode: the channel-linked field has no ID yet
+// (nothing has been saved), so the server treats every active channel as
+// missing a value.
+
+const CHANNEL_MISSING_VALUES_PER_PAGE = 20;
+
+export function fetchChannelsMissingValueSummary(fieldId?: string): Promise<ChannelAttributeComplianceSummary> {
+    return Client4.getChannelAttributeComplianceSummary(GLOBAL_ATTRIBUTES_GROUP_NAME, fieldId);
+}
+
+export function fetchChannelsMissingValue(fieldId: string, page: number, perPage: number = CHANNEL_MISSING_VALUES_PER_PAGE): Promise<ChannelsMissingAttributeValueList> {
+    return Client4.getChannelsMissingAttributeValue(GLOBAL_ATTRIBUTES_GROUP_NAME, fieldId, page, perPage);
+}
+
+export function notifyChannelAdminsOfMissingValue(fieldId: string): Promise<ChannelAttributeNotifyResult> {
+    return Client4.notifyChannelAdminsOfMissingAttributeValue(GLOBAL_ATTRIBUTES_GROUP_NAME, fieldId);
 }

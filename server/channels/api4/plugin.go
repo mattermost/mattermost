@@ -4,7 +4,6 @@
 package api4
 
 import (
-	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 )
@@ -25,7 +25,7 @@ const (
 )
 
 func (api *API) InitPlugin() {
-	api.BaseRoutes.Plugins.Handle("", api.APISessionRequired(uploadPlugin, handlerParamFileAPI)).Methods(http.MethodPost)
+	api.BaseRoutes.Plugins.Handle("", api.APISessionRequired(uploadPlugin, handlerParamPluginUpload)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugins.Handle("", api.APISessionRequired(getPlugins)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugin.Handle("", api.APISessionRequired(removePlugin)).Methods(http.MethodDelete)
 	api.BaseRoutes.Plugins.Handle("/install_from_url", api.APISessionRequired(installPluginFromURL)).Methods(http.MethodPost)
@@ -117,13 +117,18 @@ func installPluginFromURL(c *Context, w http.ResponseWriter, r *http.Request) {
 	downloadURL := r.URL.Query().Get("plugin_download_url")
 	model.AddEventParameterToAuditRec(auditRec, "url", downloadURL)
 
-	pluginFileBytes, err := c.App.DownloadFromURL(downloadURL)
+	pluginFile, cleanup, err := c.App.DownloadFromURL(downloadURL, app.MaxPluginBundleSize(c.App.Config()))
+	if errors.Is(err, app.ErrDownloadTooLarge) {
+		c.Err = model.NewAppError("installPluginFromURL", "api.plugin.install.file_too_large.app_error", nil, "", http.StatusRequestEntityTooLarge).Wrap(err)
+		return
+	}
 	if err != nil {
 		c.Err = model.NewAppError("installPluginFromURL", "api.plugin.install.download_failed.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 		return
 	}
+	defer cleanup()
 
-	installPlugin(c, w, bytes.NewReader(pluginFileBytes), force)
+	installPlugin(c, w, pluginFile, force)
 	auditRec.Success()
 }
 
@@ -259,15 +264,26 @@ func getWebappPlugins(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	preAuthOnly := c.AppContext.Session().UserId == "" && *c.App.Config().PluginSettings.RestrictUnauthenticatedWebappPlugins
+
 	clientManifests := []*model.Manifest{}
 	for _, m := range manifests {
-		if m.HasClient() {
-			manifest := m.ClientManifest()
-
-			// There is no reason to expose the SettingsSchema in this API call; it's not used in the webapp.
-			manifest.SettingsSchema = nil
-			clientManifests = append(clientManifests, manifest)
+		if !m.HasClient() {
+			continue
 		}
+
+		if preAuthOnly {
+			if m.Webapp.PreAuth {
+				clientManifests = append(clientManifests, m.PreAuthClientManifest())
+			}
+			continue
+		}
+
+		manifest := m.ClientManifest()
+
+		// There is no reason to expose the SettingsSchema in this API call; it's not used in the webapp.
+		manifest.SettingsSchema = nil
+		clientManifests = append(clientManifests, manifest)
 	}
 
 	js, err := json.Marshal(clientManifests)

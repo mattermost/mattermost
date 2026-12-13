@@ -109,12 +109,6 @@ const (
 	WebsocketEventPostBurned                          WebsocketEventType = "post_burned"
 	WebsocketEventBurnOnReadAllRevealed               WebsocketEventType = "burn_on_read_all_revealed"
 
-	WebsocketEventBoardCreated WebsocketEventType = "board_created"
-
-	WebsocketEventViewCreated                WebsocketEventType = "view_created"
-	WebsocketEventViewUpdated                WebsocketEventType = "view_updated"
-	WebsocketEventViewDeleted                WebsocketEventType = "view_deleted"
-	WebsocketEventViewSorted                 WebsocketEventType = "view_sorted"
 	WebsocketEventPropertyFieldCreated       WebsocketEventType = "property_field_created"
 	WebsocketEventPropertyFieldUpdated       WebsocketEventType = "property_field_updated"
 	WebsocketEventPropertyFieldDeleted       WebsocketEventType = "property_field_deleted"
@@ -135,10 +129,19 @@ type ActiveQueueItem struct {
 	Buf  json.RawMessage `json:"buf"`
 }
 
+// WSQueuesStatus explains why a node that holds a connection could not hand over its queues.
+type WSQueuesStatus string
+
+const (
+	WSQueuesStatusOldConnStillOpen    WSQueuesStatus = "old_conn_still_open"
+	WSQueuesStatusMissedEventsEvicted WSQueuesStatus = "missed_events_evicted"
+)
+
 type WSQueues struct {
 	ActiveQ    []ActiveQueueItem `json:"active_queue"` // websocketEvent|websocketResponse
 	DeadQ      []json.RawMessage `json:"dead_queue"`   // websocketEvent
 	ReuseCount int               `json:"reuse_count"`
+	Status     WSQueuesStatus    `json:"status,omitempty"`
 }
 
 type WebSocketMessage interface {

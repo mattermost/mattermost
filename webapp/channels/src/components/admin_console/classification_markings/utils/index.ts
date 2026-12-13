@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {PropertyField, PropertyFieldOption, PropertyValue} from '@mattermost/types/properties';
+import {PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, PROPERTY_BOUNDS_REFERENCE_PARENT} from '@mattermost/types/properties';
 
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, DISPLAY_BANNER_BOTTOM, DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
@@ -44,6 +45,8 @@ export const CLASSIFICATIONS_FIELD_TYPE: PropertyField['type'] = 'rank';
 // Returned by the server when a create would duplicate a live name within an
 // object type. Distinguishes a create conflict from the delete-dependents
 // conflict, which shares its HTTP status.
+// The server refused to drop an option a channel value holds.
+export const PROPERTY_FIELD_OPTION_IN_USE_ERROR_ID = 'api.property_field.options.delete.in_use.app_error';
 export const PROPERTY_FIELD_NAME_CONFLICT_ERROR_ID = 'app.property_field.create.name_conflict.app_error';
 
 // Admin console path for the Classification Markings page (System Console > Site
@@ -197,9 +200,12 @@ async function findLiveFieldByName(objectType: string, name: string): Promise<Pr
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             objectType,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         const found = fields.find((f: PropertyField) => f.name === name && f.delete_at === 0);
         if (found || fields.length === 0) {
@@ -232,9 +238,12 @@ export async function listLiveFields(objectType: string): Promise<PropertyField[
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             objectType,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         if (fields.length === 0) {
             break;
@@ -356,7 +365,9 @@ export async function fetchChannelClassificationField(templateFieldId: string): 
     return isLinkedTo(match, templateFieldId) ? {field: match} : {conflict: match};
 }
 
-export async function saveCreateChannelLinkedField(templateFieldId: string): Promise<PropertyField> {
+// withServerLimit caps the channel field at the server's level ("never above
+// the server"), which the system field created just before it holds.
+export async function saveCreateChannelLinkedField(templateFieldId: string, withServerLimit = false): Promise<PropertyField> {
     return Client4.createPropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, {
         name: CLASSIFICATIONS_CHANNEL_FIELD_NAME,
         type: CLASSIFICATIONS_FIELD_TYPE,
@@ -369,6 +380,7 @@ export async function saveCreateChannelLinkedField(templateFieldId: string): Pro
         permission_field: 'admin',
         permission_values: 'admin',
         permission_options: 'admin',
+        ...(withServerLimit ? {bounds: [{operator: PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, reference: PROPERTY_BOUNDS_REFERENCE_PARENT}]} : {}),
     });
 }
 
@@ -426,9 +438,12 @@ export async function fetchUserLinkedFields(templateFieldId: string): Promise<Cl
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             CLASSIFICATIONS_USER_OBJECT_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         for (const f of fields) {
             if (f.delete_at !== 0) {

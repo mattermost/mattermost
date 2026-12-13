@@ -13,6 +13,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; do not confuse with the common noun 'channel' = 'канал'."
@@ -469,5 +481,83 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "дошка",
+    "note": "Feminine. Genitive \"дошки\", plural \"дошки\", genitive plural \"дошок\". Grounded in server strings: \"канал дошки\", \"приватна дошка\", \"на всіх дошках\". The ordinary noun; the product name Boards stays in English."
+  },
+  "post attribute": {
+    "target": "атрибут допису",
+    "note": "Built from the glossary targets for attribute and post: decline \"атрибут\" only (\"атрибути допису\", \"атрибутів допису\"). Keep \"допис\", not \"повідомлення\", so it is not confused with the existing \"атрибути приватних повідомлень\". No precedent in the catalogs."
+  },
+  "holdings": {
+    "target": "власні значення",
+    "note": "No precedent. The catalogs speak of \"значення атрибутів\"; render holdings as the user's own values, \"власні значення\" (\"ваші власні значення\", \"збігаються з вашими власними значеннями\"), not a financial term such as \"активи\" or \"володіння\"."
+  },
+  "Manage Channel": {
+    "target": "Керування каналом",
+    "note": "Name of a policy action; render Title Case and sentence case the same way, capitalizing only the first word. Follows \"Керування закладками\", \"Керування атрибутами\". Not the verb phrase: \"Manage channel settings\" stays an ordinary \"Керувати налаштуваннями каналу\"."
+  },
+  "Channel Read Access": {
+    "target": "Доступ на читання каналу",
+    "note": "Name of a policy action; capitalize only the first word in every context. Follows \"доступ на читання та/або запис\" in existing strings; keep it parallel with \"Доступ на запис у канал\". Quote it as a name in running text: дія «Доступ на читання каналу»."
+  },
+  "Channel Write Access": {
+    "target": "Доступ на запис у канал",
+    "note": "Name of a policy action; capitalize only the first word in every context. Follows \"доступ на читання та/або запис\" in existing strings; keep it parallel with \"Доступ на читання каналу\". Not \"запис\" in the sense of a record or account (\"обліковий запис\")."
+  },
+  "Extended Support Release": {
+    "target": "випуск із розширеною підтримкою",
+    "note": "No precedent. \"Випуск\" follows existing \"наступному випуску\", \"примітки до випуску\"; \"розширений\" follows \"розширені дозволи\". Decline \"випуск\" only (\"випуску із розширеною підтримкою\"). The acronym ESR stays as is."
+  },
+  "release line": {
+    "target": "лінійка випусків",
+    "note": "No precedent. Feminine: genitive \"лінійки випусків\", e.g. \"підтримку цієї лінійки випусків завершено\". Uses \"випуск\" for release, as in Extended Support Release; the catalogs never use \"реліз\"."
+  },
+  "bounds": {
+    "target": "обмеження значень",
+    "note": "No precedent. \"Обмеження\" follows \"обмеженням за довжиною\" and \"групові обмеження\" for constraints; add \"значень\" to tell it from other restrictions. Decline \"обмеження\" only. A bounds rule is \"правило обмеження значень\"."
+  },
+  "mutability": {
+    "target": "змінюваність",
+    "note": "No precedent. Appears in server errors only; the System Console shows the setting as \"Changing the value\", translated with its own string. Feminine: genitive \"змінюваності\"."
+  },
+  "parent rule": {
+    "target": "батьківське правило",
+    "note": "Follows \"батьківська політика\" for parent policy and \"правило доступу\" for access rule. Neuter: genitive \"батьківського правила\"."
+  },
+  "app node": {
+    "target": "вузол застосунку",
+    "note": "Follows the server catalog's \"вузли застосунку\" in the health dashboard strings and \"вузол\" for a cluster node. Not \"додаток\", which the catalog uses for the mobile and desktop apps. Plural \"вузли застосунку\"; decline \"вузол\" only."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "Keep in English, like Team Edition and Enterprise Edition. The catalog already keeps \"Entry\" in English in the product switcher."
+  },
+  "message options": {
+    "target": "параметри повідомлення",
+    "note": "Follows the catalog's \"Параметри …\" for menus named \"… options\" (\"Параметри пошуку\", \"Параметри каналу\"). Not \"Дії з повідомленнями\", which is Message actions, nor \"налаштування повідомлення\", which the post menu uses."
+  },
+  "Support Packet": {
+    "target": "пакет підтримки"
+  },
+  "revoke": {
+    "target": "відкликати",
+    "note": "Button 'Відкликати'. Not 'Відміна' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

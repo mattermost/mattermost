@@ -11,6 +11,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels"
   },
@@ -221,7 +233,7 @@
   },
   "mute": {
     "target": "заглушаване",
-    "note": "Channel-notification sense; button 'Заглуши' (established). Unmute a channel: 'Включи звука'."
+    "note": "Channel-notification sense; button 'Заглуши' (established). Unmute a channel: 'Включи звука'. For a Site health finding the dashboard says 'Заглуши'; muted = 'заглушена'; unmute = 'Отмени заглушаването'."
   },
   "follow": {
     "target": "следване",
@@ -469,5 +481,83 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "дъска",
+    "note": "Plural: дъски; definite: дъската. The catalog is inconsistent: the board UI (create-board tooltip, tutorial tip, Board Attributes page) says дъска, but some server errors and the sidebar item say табло/табла. Use дъска; табло is ambiguous with dashboard. Boards, the product name, stays in English."
+  },
+  "post attribute": {
+    "target": "атрибут на публикация",
+    "note": "Plural: атрибути на публикации; definite: атрибутът на публикацията. Built from post = публикация and attribute = атрибут; keep it distinct from the user-profile attribute (потребителски атрибут)."
+  },
+  "holdings": {
+    "target": "притежавани стойности",
+    "note": "No precedent in the catalog. Plural only, like the English; refer to the user's own values (e.g. „стойностите, които притежавате“), echoing the server phrasing „не притежава необходимите атрибути“. Do not translate literally as активи or авоари."
+  },
+  "Manage Channel": {
+    "target": "Управление на канала",
+    "note": "Name of a permission action: a noun phrase, as in „Управление на роли в канал“ and „Управление на политиката за контрол на достъпа до канала“, never an imperative such as „Управлявай канала“. Same rendering for the Title Case and sentence-case English."
+  },
+  "Channel Read Access": {
+    "target": "Достъп за четене до канала",
+    "note": "Name of a permission action. Follows the catalog's „достъп за четене и/или писане до …“. Same rendering for the Title Case and sentence-case English; capitalize only the first word."
+  },
+  "Channel Write Access": {
+    "target": "Достъп за писане до канала",
+    "note": "Name of a permission action. The catalog renders write access both „достъп за … писане“ and „достъп за … запис“; use писане, the more common in that phrase, to pair with „Достъп за четене до канала“."
+  },
+  "Extended Support Release": {
+    "target": "издание с разширена поддръжка",
+    "note": "No precedent. Release = издание, as in „бележките за изданието“; support = поддръжка. The abbreviation ESR stays in English (e.g. „издание с разширена поддръжка (ESR)“). Capitalize the first word when it stands as a title."
+  },
+  "release line": {
+    "target": "серия издания",
+    "note": "No precedent. A major.minor series such as 10.5 and its patch releases; release = издание as elsewhere in the catalog. Plural: серии издания; definite: серията издания. Avoid the calque линия."
+  },
+  "bounds": {
+    "target": "ограничения на стойностите",
+    "note": "No precedent. Built on the catalog's ограничения; „на стойностите“ keeps it apart from mutability (изменяемост), which also restricts changes. Plural, like the English. A bounds rule: правило за ограничение на стойностите."
+  },
+  "mutability": {
+    "target": "изменяемост",
+    "note": "No precedent as a noun. The System Console shows this setting as „Промяна на стойността“; use that label when referring to the UI, and изменяемост in API and server errors. Feminine: изменяемостта."
+  },
+  "parent rule": {
+    "target": "родителско правило",
+    "note": "Follows the catalog's „родителска политика“ (parent policy) and правило for rule. Neuter: родителското правило, plural родителски правила."
+  },
+  "app node": {
+    "target": "възел на приложението",
+    "note": "Follows the server catalog's „възли на приложението“ in the health dashboard strings and възел for a cluster node. Plural възли на приложението."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "Keep in English, like Team Edition and Enterprise Edition. The catalog already keeps „Entry“ in English in the product switcher."
+  },
+  "message options": {
+    "target": "опции за съобщението",
+    "note": "Follows the catalog's „Опции за …“ for menus named „… options“ („Опции за продукта“, „Опции за дъската“). Not „Действия със съобщението“, which is Message actions."
+  },
+  "Support Packet": {
+    "target": "пакет за поддръжка"
+  },
+  "revoke": {
+    "target": "анулиране",
+    "note": "Button 'Анулиране'; token strings also use 'отмяна'. Never 'Откажи', the Cancel button."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

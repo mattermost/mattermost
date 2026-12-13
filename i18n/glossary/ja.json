@@ -11,6 +11,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels"
   },
@@ -420,5 +432,83 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "ボード",
+    "note": "The ordinary noun for a channel shown as a board (ボードチャンネル, ボード属性). Some older strings ship \"Board\" in English (Board属性, Boardでタスク管理する); do not propagate it. The product name Boards stays in English."
+  },
+  "post attribute": {
+    "target": "投稿属性",
+    "note": "No precedent; built from post (投稿) and attribute (属性), like ボード属性. Distinct from the user-profile attribute (属性)."
+  },
+  "holdings": {
+    "target": "保有値",
+    "note": "No precedent. A user's own values in the field a masked field reads; where a sentence reads better, \"自身の値\" (their own values) is acceptable."
+  },
+  "Manage Channel": {
+    "target": "チャンネルの管理",
+    "note": "Permission policy action name, following the catalog's permission names (チャンネルロールの管理, チャンネル設定の管理). Use the same rendering for the sentence-case \"Manage channel\". Not \"チャンネル管理\", which renders the System Console section \"Channel Management\"."
+  },
+  "Channel Read Access": {
+    "target": "チャンネル読み取りアクセス",
+    "note": "Permission policy action name; use the same rendering for sentence case. 読み取り follows the catalog (読み取り専用, 読み取りアクセス)."
+  },
+  "Channel Write Access": {
+    "target": "チャンネル書き込みアクセス",
+    "note": "Permission policy action name; use the same rendering for sentence case. Pairs with チャンネル読み取りアクセス; 書き込み follows the catalog (書き込み権限)."
+  },
+  "Extended Support Release": {
+    "target": "延長サポートリリース",
+    "note": "No precedent. The abbreviation ESR stays in Latin letters, e.g. \"延長サポートリリース (ESR)\"."
+  },
+  "release line": {
+    "target": "リリース系列",
+    "note": "No precedent. A major.minor series such as 10.5 with its patch releases."
+  },
+  "bounds": {
+    "target": "値の制約",
+    "note": "No precedent. 制約 follows the catalog's グループ制約 (group constraints); not 制限, which the catalog uses for size and count limits. A bounds rule is 制約ルール."
+  },
+  "mutability": {
+    "target": "変更可否",
+    "note": "No precedent for the noun. Where the System Console setting itself is meant, use its label 値の変更 (admin.global_attributes.applies_to.channels.change_policy.label)."
+  },
+  "parent rule": {
+    "target": "親ルール",
+    "note": "From the catalog's 親ポリシー (parent policy) and ルール (rule)."
+  },
+  "app node": {
+    "target": "アプリケーションノード",
+    "note": "The server/i18n health checks already render app node as アプリケーションノード; ノード is the catalog's word for a cluster node (admin.logs.node). Not アプリノード: 'app' is the application server, not an app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "doNotTranslate. Team Edition and Enterprise Edition are kept in English in the ja catalog; this one stays in English regardless."
+  },
+  "message options": {
+    "target": "メッセージオプション",
+    "note": "Follows チャンネルオプション (Channel options) and メッセージ. Keep distinct from メッセージアクション, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "サポートパケット"
+  },
+  "revoke": {
+    "target": "破棄",
+    "note": "Button 破棄; tokens also use 失効させる. Not キャンセル (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

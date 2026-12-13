@@ -574,10 +574,12 @@ func (h *AccessControlHook) PostGetPropertyFieldOptions(rctx request.CTX, field 
 //
 // A caller option.read refuses is served nothing on any page. So is a caller
 // of a masked field whose holdings are empty, since masking shows only what
-// overlaps them. A caller with holdings gets them as CoveredBy, which the
-// store applies as the same rule visibleOptionIDs does: coverage for a graph
-// field, and exact membership for every other type, whose options have no
-// edges to cover through.
+// overlaps them, or whose holdings field reads a different option list, since
+// held IDs mean nothing against this one. A caller with holdings gets them as
+// CoveredBy, which the store applies as the same rule visibleOptionIDs does:
+// ancestry for a graph field, rank order for a rank field, and exact
+// membership for every other type, whose options have no edges to cover
+// through.
 func (h *AccessControlHook) PreGetPropertyFieldOptions(rctx request.CTX, field *model.PropertyField, filter *model.PropertyFieldOptionPageFilter) (*model.PropertyFieldOptionPageFilter, error) {
 	if field == nil {
 		return filter, nil
@@ -607,6 +609,9 @@ func (h *AccessControlHook) PreGetPropertyFieldOptions(rctx request.CTX, field *
 	}
 	if fm.masking == nil || h.exempt(rctx, fm.masking.Except, callerID) {
 		return filter, nil
+	}
+	if fm.holdingsListDiffers {
+		return &model.PropertyFieldOptionPageFilter{ShowNothing: true}, nil
 	}
 
 	held, err := c.callerOptionIDsForHoldings(rctx, h, field.GroupID, fm.holdingsFieldID, callerID, field.Type)
@@ -859,6 +864,41 @@ func (h *AccessControlHook) PreUpsertPropertyValues(rctx request.CTX, values []*
 	}
 
 	return values, nil
+}
+
+// ValidateValueWrite runs the masking check of a value write without writing:
+// a caller who can't see the whole of a stored value may not replace it. The
+// permission gate is left to the write, since a tier can depend on the target's
+// current shape, such as a group message about to become a channel.
+func (h *AccessControlHook) ValidateValueWrite(rctx request.CTX, values []*model.PropertyValue) error {
+	if len(values) == 0 {
+		return nil
+	}
+	enforced, err := h.isGroupEnforced(values[0].GroupID)
+	if err != nil || !enforced {
+		return err
+	}
+
+	fieldMap, err := h.getFieldsForValues(rctx, values)
+	if err != nil {
+		return err
+	}
+
+	callerID := h.extractCallerID(rctx)
+	mc := newMaskingContext()
+	for _, value := range values {
+		field, exists := fieldMap[value.FieldID]
+		if !exists {
+			return fmt.Errorf("field %s: %w", value.FieldID, ErrFieldNotFound)
+		}
+		if field.Permissions == nil {
+			continue
+		}
+		if err := h.checkValueWriteVisibility(rctx, mc, field, callerID, value.TargetID); err != nil {
+			return fmt.Errorf("field %s: %w", value.FieldID, err)
+		}
+	}
+	return nil
 }
 
 // PreDeletePropertyValue enforces write access before deleting a value.
