@@ -171,16 +171,16 @@ func (a *App) ValidateTeamAdminPolicyOwnership(rctx request.CTX, teamID, policyI
 		return false, nil
 	}
 
-	otherTeam, appErr := a.parentAssignedToOtherTeam(rctx, policyID, teamID)
-	if appErr != nil {
-		return false, appErr
+	otherTeam, otherTeamErr := a.parentAssignedToOtherTeam(rctx, policyID, teamID)
+	if otherTeamErr != nil {
+		return false, model.AsAppError(otherTeamErr)
 	}
 	return !otherTeam, nil
 }
 
 // parentAssignedToOtherTeam reports whether a parent policy is assigned to the
 // team resource of any team other than teamID. Team child policies use the team ID as their ID.
-func (a *App) parentAssignedToOtherTeam(rctx request.CTX, policyID, teamID string) (bool, *model.AppError) {
+func (a *App) parentAssignedToOtherTeam(rctx request.CTX, policyID, teamID string) (bool, error) {
 	teamChildren, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
 		ParentID: policyID,
 		Type:     model.AccessControlPolicyTypeTeam,
@@ -223,12 +223,12 @@ func (a *App) ReconcilePolicyTeamScope(rctx request.CTX, policyID string) *model
 		return nil
 	}
 
-	otherTeam, appErr := a.parentAssignedToOtherTeam(rctx, policyID, policy.ScopeID)
-	if appErr != nil {
-		return appErr
+	otherTeam, otherTeamErr := a.parentAssignedToOtherTeam(rctx, policyID, policy.ScopeID)
+	if otherTeamErr != nil {
+		return model.AsAppError(otherTeamErr)
 	}
 	if otherTeam {
-		return a.clearPolicyTeamScope(rctx, policy)
+		return model.AsAppError(a.clearPolicyTeamScope(rctx, policy))
 	}
 
 	// Find all child channel policies for this parent.
@@ -269,14 +269,14 @@ func (a *App) ReconcilePolicyTeamScope(rctx request.CTX, policyID string) *model
 
 	for _, ch := range channels {
 		if ch.TeamId != policy.ScopeID {
-			return a.clearPolicyTeamScope(rctx, policy)
+			return model.AsAppError(a.clearPolicyTeamScope(rctx, policy))
 		}
 	}
 
 	return nil
 }
 
-func (a *App) clearPolicyTeamScope(rctx request.CTX, policy *model.AccessControlPolicy) *model.AppError {
+func (a *App) clearPolicyTeamScope(rctx request.CTX, policy *model.AccessControlPolicy) error {
 	policy.Scope = ""
 	policy.ScopeID = ""
 
