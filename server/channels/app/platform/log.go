@@ -165,6 +165,7 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 	var lines []string
 	search := newLogSearch(logFilter)
 	fields := newLogFields(logFilter)
+	dates := newLogDateRange(logFilter)
 
 	if *ps.Config().LogSettings.EnableFile {
 		ps.Log().Flush()
@@ -286,7 +287,7 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 				}
 
 				filtered = isLogFilteredByLevel(logFilter, entry) || filtered
-				filtered = isLogFilteredByDate(rctx, logFilter, entry) || filtered
+				filtered = dates.excludes(entry) || filtered
 			}
 			filtered = filtered || isLogFilteredByContent(search, fields, line)
 
@@ -535,34 +536,34 @@ func logEntryTimestamp(entry *model.LogEntry) (time.Time, bool) {
 	return timestamp, err == nil
 }
 
-func isLogFilteredByDate(rctx request.CTX, logFilter *model.LogFilter, entry *model.LogEntry) bool {
-	if logFilter.DateFrom == "" && logFilter.DateTo == "" {
-		return false
-	}
-
-	dateFrom, dateTo := logFilterDateBounds(logFilter)
-	timestamp, ok := logEntryTimestamp(entry)
-	if !ok {
-		rctx.Logger().Debug("Cannot parse timestamp, skipping")
-		return false
-	}
-
-	return timestamp.Before(dateFrom) || timestamp.After(dateTo)
+// logDateRange is a LogFilter's dates, both included, parsed once for every entry a scan checks.
+// A date that isn't set leaves the range open from the zero time, or up to when it was parsed.
+type logDateRange struct {
+	set      bool
+	from, to time.Time
 }
 
-// logFilterDateBounds returns the filter's dates, both included. A date that isn't set leaves the
-// range open from the zero time, or up to now.
-func logFilterDateBounds(logFilter *model.LogFilter) (time.Time, time.Time) {
+func newLogDateRange(logFilter *model.LogFilter) logDateRange {
+	r := logDateRange{set: logFilter.DateFrom != "" || logFilter.DateTo != ""}
 	// Keep parsing aligned with LogFilter.IsValid via the shared layout constant.
-	dateFrom, err := time.Parse(model.LogFilterDateLayout, logFilter.DateFrom)
-	if err != nil {
-		dateFrom = time.Time{}
+	var err error
+	if r.from, err = time.Parse(model.LogFilterDateLayout, logFilter.DateFrom); err != nil {
+		r.from = time.Time{}
 	}
-	dateTo, err := time.Parse(model.LogFilterDateLayout, logFilter.DateTo)
-	if err != nil {
-		dateTo = time.Now()
+	if r.to, err = time.Parse(model.LogFilterDateLayout, logFilter.DateTo); err != nil {
+		r.to = time.Now()
 	}
-	return dateFrom, dateTo
+	return r
+}
+
+// excludes reports whether the entry was logged outside the range. An entry whose timestamp
+// doesn't parse is kept.
+func (r logDateRange) excludes(entry *model.LogEntry) bool {
+	if !r.set {
+		return false
+	}
+	timestamp, ok := logEntryTimestamp(entry)
+	return ok && (timestamp.Before(r.from) || timestamp.After(r.to))
 }
 
 // logSearch is a LogFilter's search term, lowercased once for every line a query scans.

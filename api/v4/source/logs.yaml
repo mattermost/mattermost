@@ -4,23 +4,10 @@
         - logs
       summary: Download system logs
       description: >
-        Downloads a node's `mattermost.log` as a text file. Without parameters, it's the
-        complete log file of the node that handles the request.
-
-
-        With any of `log_levels`, `date_from`, `date_to`, `search` or `fields`, only the lines
-        of the log file that match them are downloaded, as they are in the file and in file
-        order, with the same filters as `POST /api/v4/logs/query`. The whole file is searched.
-        Lines that aren't JSON, written when `LogSettings.FileJson` is off, have no level,
-        timestamp or fields: they're downloaded only when none of `log_levels`, `date_from`,
-        `date_to` and `fields` is given, and when they contain the `search` term, if any.
-
-
-        In a cluster, `server_name` picks the node whose log is downloaded. Another node writes
-        its matching lines to the file store, and the node handling the request sends them on.
-        Nothing is sent until that node has written all of them, which for a large log can take
-        minutes, so a reverse proxy in front of the server may need a longer read timeout. A line
-        longer than 8 MiB is left out of a filtered download.
+        Downloads a node's `mattermost.log` as a text file. With any filter parameter, only
+        the matching lines are downloaded, as they are in the file. The filters work as in
+        `POST /api/v4/logs/query`, but the whole file is searched. Lines that aren't JSON
+        are kept only when `search` is the sole filter.
 
         ##### Permissions
 
@@ -29,40 +16,32 @@
       parameters:
         - name: server_name
           in: query
-          description: >
-            The node whose log to download, as named in `POST /api/v4/logs/query`. `default`
-            and an empty value mean the node handling the request.
+          description: The node to download from. Defaults to the node handling the request.
           schema:
             type: string
         - name: log_levels
           in: query
-          description: Comma-separated log levels to keep, such as `error,warn`.
+          description: Comma-separated log levels, such as `error,warn`.
           schema:
             type: string
         - name: date_from
           in: query
-          description: >
-            Keep entries logged at or after this time, in the format `2006-01-02 15:04:05.999 -07:00`.
+          description: Earliest entry time, in the format `2006-01-02 15:04:05.999 -07:00`.
           schema:
             type: string
         - name: date_to
           in: query
-          description: >
-            Keep entries logged at or before this time, in the format `2006-01-02 15:04:05.999 -07:00`.
+          description: Latest entry time, in the format `2006-01-02 15:04:05.999 -07:00`.
           schema:
             type: string
         - name: search
           in: query
-          description: >
-            Keep entries with a value, other than the level and timestamp, that contains this
-            term, ignoring case.
+          description: Case-insensitive search term.
           schema:
             type: string
         - name: fields
           in: query
-          description: >
-            A JSON object of top-level fields to filter on, each with a list of accepted
-            values, such as `{"plugin_id":["com.mattermost.calls"]}`.
+          description: 'JSON object of fields and accepted values, such as `{"plugin_id":["com.mattermost.calls"]}`.'
           schema:
             type: string
       responses:

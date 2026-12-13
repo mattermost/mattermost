@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"os"
 	"slices"
 	"time"
 
@@ -100,15 +101,20 @@ func (s *Server) localLogNode(rctx request.CTX) (string, bool) {
 	return localName, clustered
 }
 
+// isLocalLogNode reports whether name, as a client gives it, means this node. "default" stays an
+// alias for it so pre-cluster-aware clients keep working.
+func isLocalLogNode(name, localName string) bool {
+	return name == localName || name == "default"
+}
+
 func (s *Server) QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.LogFilter) (map[string][]string, *model.AppError) {
 	cluster := s.platform.Cluster()
 	localName, clustered := s.localLogNode(rctx)
 
-	// "default" stays an alias for the local node so pre-cluster-aware clients keep working.
 	wantLocal := len(logFilter.ServerNames) == 0
 	var remoteNames []string
 	for _, name := range logFilter.ServerNames {
-		if name == localName || name == "default" {
+		if isLocalLogNode(name, localName) {
 			wantLocal = true
 		} else {
 			remoteNames = append(remoteNames, name)
@@ -174,7 +180,7 @@ func (a *App) QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.Lo
 // other name is left for the cluster to find. The name is empty when the server isn't clustered.
 func (s *Server) LogFileNode(rctx request.CTX, serverName string) (name string, local bool, err error) {
 	localName, clustered := s.localLogNode(rctx)
-	if serverName == "" || serverName == "default" || serverName == localName {
+	if serverName == "" || isLocalLogNode(serverName, localName) {
 		if !clustered {
 			localName = ""
 		}
@@ -220,6 +226,12 @@ func (s *Server) WriteRemoteLogFile(rctx request.CTX, w io.Writer, nodeName stri
 		return model.NewAppError("WriteRemoteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return nil
+}
+
+// CopyLogFile writes this node's log file, opened with OpenLogFile, to w, filtered as
+// platform.CopyLogFile filters it.
+func (a *App) CopyLogFile(rctx request.CTX, file *os.File, w io.Writer, logFilter *model.LogFilter) error {
+	return platform.CopyLogFile(rctx, file, w, logFilter)
 }
 
 func (a *App) WriteRemoteLogFile(rctx request.CTX, w io.Writer, nodeName string, logFilter *model.LogFilter) error {

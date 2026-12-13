@@ -11,7 +11,6 @@ import (
 	"io"
 	"os"
 	"path"
-	"time"
 
 	"github.com/pkg/errors"
 
@@ -150,12 +149,10 @@ func (c *contextReader) Read(p []byte) (int, error) {
 // logMatcher reports whether a log line matches a LogFilter, as GetLogsSkipSend matches entries,
 // with what can be worked out from the filter done once for every line of a download.
 type logMatcher struct {
-	filter   *model.LogFilter
-	search   *logSearch
-	fields   *logFields
-	hasDates bool
-	dateFrom time.Time
-	dateTo   time.Time
+	filter *model.LogFilter
+	search *logSearch
+	fields *logFields
+	dates  logDateRange
 
 	// A line that isn't JSON has no level, timestamp or fields to match
 	keepsPlain bool
@@ -163,13 +160,12 @@ type logMatcher struct {
 
 func newLogMatcher(logFilter *model.LogFilter) *logMatcher {
 	m := &logMatcher{
-		filter:   logFilter,
-		search:   newLogSearch(logFilter),
-		fields:   newLogFields(logFilter),
-		hasDates: logFilter.DateFrom != "" || logFilter.DateTo != "",
+		filter: logFilter,
+		search: newLogSearch(logFilter),
+		fields: newLogFields(logFilter),
+		dates:  newLogDateRange(logFilter),
 	}
-	m.dateFrom, m.dateTo = logFilterDateBounds(logFilter)
-	m.keepsPlain = len(logFilter.LogLevels) == 0 && !m.hasDates && m.fields == nil
+	m.keepsPlain = len(logFilter.LogLevels) == 0 && !m.dates.set && m.fields == nil
 	return m
 }
 
@@ -184,18 +180,8 @@ func (m *logMatcher) matches(line []byte) bool {
 		return m.keepsPlain && (m.search == nil || containsFold(line, m.search.term))
 	}
 
-	if isLogFilteredByLevel(m.filter, entry) || m.isFilteredByDate(entry) {
+	if isLogFilteredByLevel(m.filter, entry) || m.dates.excludes(entry) {
 		return false
 	}
 	return !isLogFilteredByContent(m.search, m.fields, line)
-}
-
-// isFilteredByDate reports whether the entry was logged outside the filter's dates. An entry whose
-// timestamp doesn't parse is kept, as isLogFilteredByDate keeps it.
-func (m *logMatcher) isFilteredByDate(entry *model.LogEntry) bool {
-	if !m.hasDates {
-		return false
-	}
-	timestamp, ok := logEntryTimestamp(entry)
-	return ok && (timestamp.Before(m.dateFrom) || timestamp.After(m.dateTo))
 }

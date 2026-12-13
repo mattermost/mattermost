@@ -23,7 +23,6 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/utils"
-	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/web"
@@ -511,7 +510,7 @@ func downloadLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 		// response that sends nothing for that long. The file is open, so the headers go out now,
 		// and a later error aborts the response as any error past the first bytes does.
 		dw.start()
-		err = platform.CopyLogFile(c.AppContext, file, dw, logFilter)
+		err = c.App.CopyLogFile(c.AppContext, file, dw, logFilter)
 	} else {
 		err = c.App.WriteRemoteLogFile(c.AppContext, dw, nodeName, logFilter)
 	}
