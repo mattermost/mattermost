@@ -380,23 +380,29 @@ export default class PluginRegistry {
     });
 
     /**
-     * Add a calling service to the channel header. Multiple registrations share the Start call menu.
+     * Add a calling service to the channel header and profile popover. All registrations share the Start call menu.
      * Accepts the following:
-     * - button - A React element to use as the main button to be displayed in case of a single registration.
-     * - dropdownButton - A custom dropdown row, used when dropdownText is not provided.
+     * - button - A React element. Mattermost no longer shows it as its own header button: it is used as the plugin's
+     *   menu row only when neither dropdownText nor dropdownButton is given.
+     * - dropdownButton - A custom menu row, used when dropdownText is not provided.
      * - startCallAction - A function that starts a call, passed the channel and channel member as arguments.
      *   Formerly `action`, which is still accepted.
      * - icon - Optional icon for the plugin's labelled row; the desktop menu defaults to a phone icon.
      * - dropdownText - Optional label for a standard menu row. Takes precedence over dropdownButton.
+     *
+     * The fields below are read only from Mattermost Calls (com.mattermost.calls), which fills the menu's
+     * "Mattermost call" group. Any other plugin gets one row, under "Other calls", that runs startCallAction, and
+     * these fields are ignored for it:
      * - startPhoneCallAction - Optional. A function that places an outbound phone call. It is passed one object with
      *   `number`, `userId` (the user the number belongs to), `label`, and `fieldId` (the profile attribute it came from).
-     *   When given, and the other person in a DM or profile popover has a phone number, the call button offers a
-     *   phone call to each number. Formerly `phoneAction`, which is still accepted.
+     *   When given, Calls' EnableSIPOutbound setting is on, and the other person in a DM or profile popover has a
+     *   phone number, the menu offers a phone call to each number. Formerly `phoneAction`, which is still accepted.
      * - callSettingsAction - Optional. A function that opens the user's call settings.
-     * - isInCall - Optional. A selector, passed the state and a channel ID, that returns true while the current
-     *   user is starting, ringing, or in a call in that channel. Without it, a call counts once a session joins.
-     *   It runs on every store update, so it must be cheap and return a boolean. When set, Mattermost offers
-     *   Join call only for calls that Mattermost Calls runs, not for calls started by this plugin.
+     * - isInCall - Optional. A selector, passed the state and a channel ID, that returns true while this client is
+     *   starting, ringing, or in a call in that channel. It runs on every store update, so it must be cheap and return
+     *   a boolean. Without it, a session of the current user on any device counts as being in the call, and another
+     *   user's session in the channel is enough to offer Join call. With it, Join call is offered only once the call
+     *   is in the Calls plugin's state.
      * - getCallLink - Optional. Returns the link to join a call in the given channel, including DMs and GMs.
      *   When provided, the Start call menu offers Copy call link without starting a call.
      * - isConnecting - Optional. A selector, passed the state and a channel ID, that returns true while the current

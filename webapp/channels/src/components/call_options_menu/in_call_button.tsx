@@ -18,7 +18,7 @@ type Props = {
 export const inCallMessage = defineMessage({
     id: 'start_call_menu.in_call',
     defaultMessage: 'In call',
-    description: 'Label for the call button or menu item while the user is ringing or in a Mattermost call.',
+    description: 'Label for the call button or menu item once the user has started or joined a Mattermost call, including while it still rings the other person.',
 });
 
 /**
@@ -37,7 +37,6 @@ const InCallButton = ({id}: Props) => {
                 className='InCallButton'
                 size='small'
                 active={true}
-                aria-pressed={true}
                 aria-label={formatMessage(inCallMessage)}
                 icon={(
                     <span className='InCallButton__icon'>

@@ -10,12 +10,6 @@ import {channelHasCall, getSessionsInCalls} from 'selectors/calls';
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
 
-// hasStartCallMenu reports whether the plugin sent the extra menu actions. The menu is shown either way.
-// These actions only add Copy call link, Call settings, or the plugin's own in-call check.
-export function hasStartCallMenu(callButton?: CallButtonAction): boolean {
-    return Boolean(callButton?.callSettingsAction || callButton?.isInCall || callButton?.getCallLink || callButton?.isConnecting);
-}
-
 // isInCall prefers the plugin's own answer, which covers starting and ringing before anyone has joined, and tells this
 // client's call apart from one on the user's other devices. Without it, any session of the current user counts.
 export function isInCall(state: GlobalState, callButton: CallButtonAction | undefined, channelId: string | undefined): boolean {

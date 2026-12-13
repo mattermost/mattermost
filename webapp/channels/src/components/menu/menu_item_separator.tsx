@@ -22,3 +22,7 @@ export function MenuItemSeparator(props: DividerProps & {component?: ElementType
         />
     );
 }
+
+// MUI's Divider tells MenuList to skip it when choosing the item to focus on open, but this wrapper hides that from
+// MenuList. Without it, a separator right after a disabled item is chosen instead, and focus is lost.
+Object.assign(MenuItemSeparator, {muiSkipListHighlight: true});

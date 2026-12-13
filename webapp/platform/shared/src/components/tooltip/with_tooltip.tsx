@@ -147,7 +147,9 @@ export function WithTooltip({
         ],
     });
 
-    const {isMounted, styles: transitionStyles} = useTransitionStyles(floatingContext, prefersReducedMotion() ? REDUCED_MOTION_TRANSITION_STYLE_PROPS : TRANSITION_STYLE_PROPS);
+    // Checked again each time the tooltip opens or closes, so a change to the system setting applies next time.
+    const reducedMotion = useMemo(() => prefersReducedMotion(), [open]);
+    const {isMounted, styles: transitionStyles} = useTransitionStyles(floatingContext, reducedMotion ? REDUCED_MOTION_TRANSITION_STYLE_PROPS : TRANSITION_STYLE_PROPS);
 
     const hover = useHover(floatingContext, {
         restMs: OverlaysTimings.CURSOR_REST_TIME_BEFORE_OPEN,

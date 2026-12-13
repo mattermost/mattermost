@@ -27,7 +27,6 @@ type Props = {
     callButton?: CallButtonAction;
     canStartCall?: boolean;
     otherCallButtons: CallButtonAction[];
-    nativeCallButton?: CallButtonAction;
     dmUserId?: string;
     channel?: Channel | null;
     getDMChannel?: () => Promise<Channel | undefined>;
@@ -47,7 +46,6 @@ const CallMenuButton = ({
     callButton,
     canStartCall = true,
     otherCallButtons,
-    nativeCallButton,
     dmUserId,
     channel,
     getDMChannel,
@@ -66,14 +64,20 @@ const CallMenuButton = ({
     // Connecting counts as in the call for every row, so Start and Join can't be clicked again meanwhile.
     const inCall = connected || connecting;
     const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && callButton?.startPhoneCallAction) && canStartCall && !inCall);
-    const pluginItems = getCallPluginItems(menuId, otherCallButtons, handleStartCall, nativeCallButton);
+    const pluginItems = getCallPluginItems(menuId, otherCallButtons, handleStartCall);
 
     // While connecting, the menu button stays so its spinner shows. Once connected, the In call button takes over.
     const showInCallButton = connected && !connecting && pluginItems.length === 0;
     const focusHandlers = useKeepFocusOnCallButton(containerRef, showInCallButton);
 
-    // Whether the last click started or joined a call, so the label doesn't flip once the new call appears.
-    const [connectingAs, setConnectingAs] = useState<CallConnecting>('start');
+    // Whether there was a call to join just before connecting began, so the spinner says Joining or Starting call
+    // however the call was entered: this menu, the call post, the channel banner, or a slash command. It stops
+    // updating once connecting begins, so the label doesn't flip when the new call appears.
+    const [joinableBeforeConnecting, setJoinableBeforeConnecting] = useState(canJoin);
+    if (!inCall && joinableBeforeConnecting !== canJoin) {
+        setJoinableBeforeConnecting(canJoin);
+    }
+    const connectingAs: CallConnecting = joinableBeforeConnecting ? 'join' : 'start';
 
     // Whether the last Copy call link worked, while its toast shows.
     const [callLinkCopied, setCallLinkCopied] = useState<boolean>();
@@ -81,9 +85,6 @@ const CallMenuButton = ({
     useEffect(() => () => window.clearTimeout(callLinkToastTimer.current), []);
 
     function handleStartCall(button: CallButtonAction) {
-        if (button === callButton) {
-            setConnectingAs(canJoin ? 'join' : 'start');
-        }
         onSelect?.();
         onStartCall(button);
     }

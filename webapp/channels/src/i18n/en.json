@@ -32689,11 +32689,11 @@
   },
   "start_call_menu.copy_call_link": {
     "defaultMessage": "Copy call link",
-    "description": "Start call menu item, in channels, that copies a link to a call in the channel without starting the call."
+    "description": "Start call menu item, in a channel, direct message, group message, or profile popover, that copies a link to join a call there without starting the call."
   },
   "start_call_menu.in_call": {
     "defaultMessage": "In call",
-    "description": "Label for the call button or menu item while the user is ringing or in a Mattermost call."
+    "description": "Label for the call button or menu item once the user has started or joined a Mattermost call, including while it still rings the other person."
   },
   "start_call_menu.join_call": {
     "defaultMessage": "Join call",

@@ -219,7 +219,9 @@ describe('profile popover call button availability', () => {
         const callButton = makeCallButton();
         renderPopoverButton(makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAccessibleDescription(/deactivated user/);
+        await userEvent.click(button);
         expect(screen.getByRole('menuitem', {name: /^Start call/})).toHaveAccessibleDescription(/deactivated user/);
     });
 
@@ -293,6 +295,19 @@ describe('channel header call button', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
     });
 
+    test('lists a third-party plugin that registered only a button, using that button as its row', async () => {
+        const callButton = makeCallButton(false, {
+            pluginId: 'provider.old',
+            button: <span>{'Old meeting'}</span>,
+            dropdownButton: undefined,
+        });
+        renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], callsInstalled: false}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Old meeting'}));
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
+    });
+
     test('outside a DM, uses the new menu for an older plugin', async () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton], openChannel);
@@ -363,17 +378,35 @@ describe('channel header call button', () => {
         const archived = {...privateChannel, delete_at: 1};
         renderHeaderButton([callButton], archived, makeState({callButtons: [callButton]}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        // The arrow keys skip the disabled row, so the button carries the reason for screen readers too.
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAccessibleDescription('Calls are not available in archived channels.');
+
+        await userEvent.click(button);
         const startItem = screen.getByRole('menuitem', {name: /^Start call/});
         expect(startItem).toHaveAttribute('aria-disabled', 'true');
         expect(startItem).toHaveAccessibleDescription(/Calls are not available in archived channels\./);
+
+        // Focus skips the disabled row and the separator after it, landing on the first row that works.
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus());
+        expect(screen.getByRole('separator')).not.toHaveAttribute('tabindex', '0');
+    });
+
+    test('gives the button no description while Start call is available', () => {
+        const callButton = makeStartMenuCallButton();
+        renderHeaderButton([callButton], privateChannel, makeState({callButtons: [callButton]}));
+
+        expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAccessibleDescription();
     });
 
     test('disables Start call, with the reason, in a DM with a deactivated user', async () => {
         const callButton = makeStartMenuCallButton();
         renderHeaderButton([callButton], dmChannel, makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAccessibleDescription('Calls are not available with a deactivated user.');
+
+        await userEvent.click(button);
         const startItem = screen.getByRole('menuitem', {name: /^Start call/});
         expect(startItem).toHaveAttribute('aria-disabled', 'true');
         expect(startItem).toHaveAccessibleDescription(/Calls are not available with a deactivated user\./);
@@ -609,12 +642,13 @@ describe.each([
         expect(button).toHaveFocus();
     });
 
-    test('shows the pressed In call button, with no menu, during a call', async () => {
+    test('shows the In call button, with no menu, during a call', async () => {
         const callButton = makeStartMenuCallButton();
         renderButton(callButton, makeState({callButtons: [callButton], ...inCall}));
 
+        // It only shows a state, so it isn't announced as a toggle that pressing would turn off.
         const button = screen.getByRole('button', {name: 'In call'});
-        expect(button).toHaveAttribute('aria-pressed', 'true');
+        expect(button).not.toHaveAttribute('aria-pressed');
         expect(button).not.toHaveAttribute('aria-haspopup');
         expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
 
@@ -661,6 +695,34 @@ describe.each([
         updateStoreState({...state});
 
         expect(await screen.findByRole('button', {name: 'Joining call…'})).toBeDisabled();
+    });
+
+    test('says Joining call when the call is joined from outside this menu, such as the call post', () => {
+        let connecting = false;
+        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting});
+        const state = makeState({callButtons: [callButton], calls: {[dmChannel.id]: {id: 'call'}}});
+        const {updateStoreState} = renderButton(callButton, state);
+        expect(screen.getByRole('button', {name: 'Join call'})).toBeInTheDocument();
+
+        connecting = true;
+        updateStoreState({...state});
+
+        expect(screen.getByRole('button', {name: 'Joining call…'})).toBeDisabled();
+    });
+
+    test('keeps saying Starting call when the new call appears while it connects', () => {
+        let connecting = false;
+        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting});
+        const state = makeState({callButtons: [callButton]});
+        const {updateStoreState} = renderButton(callButton, state);
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
+
+        connecting = true;
+        updateStoreState({...state});
+        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
+
+        updateStoreState({'plugins-com.mattermost.calls': {calls: {[dmChannel.id]: {id: 'call'}}}} as Partial<typeof state>);
+        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
     });
 
     test('shows no connecting state without isConnecting', () => {
@@ -751,15 +813,25 @@ describe('Copy call link', () => {
     });
 
     test('hides the toast after a few seconds', async () => {
-        mockClipboard(jest.fn().mockResolvedValue(undefined));
-        const callButton = makeStartMenuCallButton(false, {getCallLink: () => callLink});
-        renderHeaderButton([callButton], openChannel);
+        jest.useFakeTimers();
+        try {
+            const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+            mockClipboard(jest.fn().mockResolvedValue(undefined));
+            const callButton = makeStartMenuCallButton(false, {getCallLink: () => callLink});
+            renderHeaderButton([callButton], openChannel);
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
-        await screen.findByRole('status');
+            await user.click(screen.getByRole('button', {name: 'Start call'}));
+            await user.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
+            await act(() => jest.runOnlyPendingTimersAsync());
+            expect(screen.getByRole('status')).toBeInTheDocument();
 
-        await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument(), {timeout: 4000});
+            act(() => {
+                jest.advanceTimersByTime(3000);
+            });
+            expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     test('from a profile, resolves a missing DM on demand and keeps copy feedback visible', async () => {

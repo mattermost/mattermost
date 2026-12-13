@@ -18,11 +18,13 @@ export function getCallMenuProviders(buttons: CallButtonAction[] = []) {
     return {primary, others: buttons.filter((button) => button !== primary)};
 }
 
-export function getCallPluginItems(menuId: string, buttons: CallButtonAction[], onSelect: (button: CallButtonAction) => void, nativeCallButton?: CallButtonAction) {
-    return (nativeCallButton ? [nativeCallButton, ...buttons] : buttons).flatMap((button) => {
-        // The Calls plugin's own row handles Join call and restricted channels.
-        const text = button === nativeCallButton && button.dropdownButton ? undefined : button.dropdownText;
-        if (!text && !button.dropdownButton) {
+export function getCallPluginItems(menuId: string, buttons: CallButtonAction[], onSelect: (button: CallButtonAction) => void) {
+    return buttons.flatMap((button) => {
+        const text = button.dropdownText;
+
+        // A plugin that registered only `button` gets it as its row, since the header no longer shows it on its own.
+        const custom = button.dropdownButton || button.button;
+        if (!text && !custom) {
             return [];
         }
 
@@ -37,7 +39,7 @@ export function getCallPluginItems(menuId: string, buttons: CallButtonAction[], 
                         aria-hidden='true'
                     />
                 )) : undefined}
-                labels={text ? <span>{text}</span> : <>{button.dropdownButton}</>}
+                labels={text ? <span>{text}</span> : <>{custom}</>}
                 onClick={() => onSelect(button)}
             />
         );

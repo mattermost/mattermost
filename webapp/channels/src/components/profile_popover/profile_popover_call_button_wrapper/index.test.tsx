@@ -417,6 +417,6 @@ describe('CallButton', () => {
         );
 
         const button = screen.getByLabelText('In call');
-        expect(button).toHaveAttribute('aria-pressed', 'true');
+        expect(button).not.toHaveAttribute('aria-pressed');
     });
 });
