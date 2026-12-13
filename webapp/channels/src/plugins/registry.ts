@@ -407,7 +407,8 @@ export default class PluginRegistry {
      * any device counts as being in the call, and without isConnecting the button shows no connecting state.
      * Returns a unique identifier
      * Minimum required version: 6.5. callSettingsAction, isInCall, getCallLink, isConnecting, and the
-     * startCallAction and startPhoneCallAction names need 12.3.
+     * startCallAction and startPhoneCallAction names need 12.3. To support servers before 12.3, pass the arguments
+     * positionally: those servers read an object with keys they don't know as positional arguments.
      */
     registerCallButtonAction = reArg([
         'button',
