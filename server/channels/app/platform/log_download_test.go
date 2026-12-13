@@ -140,6 +140,9 @@ func TestWriteLogFile(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 1000, filter)
 				require.Nil(t, appErr)
+				if name != "date to" {
+					require.NotEmpty(t, lines, "the filter matches some entries, so an empty download can't pass")
+				}
 				var want bytes.Buffer
 				for _, line := range lines {
 					// The viewer's lines start with the line break before them
