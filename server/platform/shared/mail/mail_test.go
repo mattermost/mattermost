@@ -8,7 +8,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"mime"
 	"net"
@@ -23,6 +22,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 const embeddedFileMinSize = 1500
@@ -118,35 +119,22 @@ func TestMailConnectionAdvanced(t *testing.T) {
 func TestSendMailUsingConfig(t *testing.T) {
 	cfg := getConfig()
 
-	emailTo := "test@example.com"
+	emailTo := model.NewTestEmail()
 	emailSubject := "Testing this email"
 	emailBody := "This is a test from autobot"
-	emailCC := "test@example.com"
-
-	// Delete all the messages before check the sample email
-	DeleteMailBox(emailTo)
+	emailCC := emailTo
 
 	err2 := SendMailUsingConfig(emailTo, emailSubject, emailBody, cfg, true, "", "", "", emailCC, "")
 	require.NoError(t, err2, "Should connect to the SMTP Server")
 
-	// Check if the email was send to the right email address
-	var resultsMailbox JSONMessageHeaderInbucket
-	err3 := RetryInbucket(5, func() error {
-		var err error
-		resultsMailbox, err = GetMailBox(emailTo)
-		return err
-	})
-	if err3 != nil {
-		t.Log(err3)
-		t.Log("No email was received, maybe due load on the server. Skipping this verification")
-	} else {
-		if len(resultsMailbox) > 0 {
-			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
-			resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
-			require.NoError(t, err, "Could not get message from mailbox")
-			require.Contains(t, emailBody, resultsEmail.Body.Text, "Wrong received message %s", resultsEmail.Body.Text)
-		}
-	}
+	resultsMailbox, err := WaitForMailbox(emailTo, 20*time.Second)
+	require.NoError(t, err)
+
+	assert.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+	resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+	require.NoError(t, err, "Could not get message from mailbox")
+	assert.Equal(t, emailSubject, resultsEmail.Subject)
+	assert.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
 }
 
 func TestSendMailPlainText(t *testing.T) {
@@ -191,32 +179,21 @@ func TestSendMailPlainText(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			emailTo := fmt.Sprintf("plain-text-%d@example.com", time.Now().UnixNano())
+			emailTo := model.NewTestEmail()
 			emailCC := emailTo
-			DeleteMailBox(emailTo)
 
 			err := SendMailUsingConfig(emailTo, emailSubject, test.emailBodyHTML, cfg, true, "", "", "", emailCC, "")
 			require.NoError(t, err, "Should connect to the SMTP Server")
 
-			var resultsMailbox JSONMessageHeaderInbucket
-			err = RetryInbucket(5, func() error {
-				var err2 error
-				resultsMailbox, err2 = GetMailBox(emailTo)
-				return err2
-			})
+			resultsMailbox, err := WaitForMailbox(emailTo, 20*time.Second)
+			require.NoError(t, err)
 
-			if err != nil {
-				t.Log("No email was received, maybe due load on the server. Failing this test")
-				t.Error(err)
-			} else {
-				require.NotEmpty(t, resultsMailbox, "Mailbox should contain at least one message")
-				require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
-				resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
-				require.NoError(t, err, "Could not get message from mailbox")
-				require.Contains(t, test.emailBodyHTML, resultsEmail.Body.HTML, "Wrong received message %s", resultsEmail.Body.Text)
-				require.NotEmpty(t, resultsEmail.Body.Text, "text/plain part should not be empty (MM-69721)")
-				require.Contains(t, resultsEmail.Body.Text, test.expectedBodyText, "Wrong message plain text conversion %s", resultsEmail.Body.Text)
-			}
+			assert.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+			resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+			require.NoError(t, err, "Could not get message from mailbox")
+			assert.Contains(t, test.emailBodyHTML, resultsEmail.Body.HTML, "Wrong received message %s", resultsEmail.Body.Text)
+			assert.NotEmpty(t, resultsEmail.Body.Text, "text/plain part should not be empty (MM-69721)")
+			assert.Contains(t, resultsEmail.Body.Text, test.expectedBodyText, "Wrong message plain text conversion %s", resultsEmail.Body.Text)
 		})
 	}
 }
@@ -224,13 +201,10 @@ func TestSendMailPlainText(t *testing.T) {
 func TestSendMailWithEmbeddedFilesUsingConfig(t *testing.T) {
 	cfg := getConfig()
 
-	emailTo := fmt.Sprintf("embedded-files-%d@example.com", time.Now().UnixNano())
+	emailTo := model.NewTestEmail()
 	emailSubject := "Testing this email"
 	emailBody := "This is a test from autobot"
 	emailCC := emailTo
-
-	// Delete all the messages before check the sample email
-	DeleteMailBox(emailTo)
 
 	embeddedFiles := map[string]io.Reader{
 		"test1.png": bytes.NewReader([]byte("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")),
@@ -239,40 +213,19 @@ func TestSendMailWithEmbeddedFilesUsingConfig(t *testing.T) {
 	err2 := SendMailWithEmbeddedFilesUsingConfig(emailTo, emailSubject, emailBody, embeddedFiles, cfg, true, "", "", "", emailCC, "")
 	require.NoError(t, err2, "Should connect to the SMTP Server")
 
-	// Check if the email was send to the right email address
 	var resultsMailbox JSONMessageHeaderInbucket
-	var resultsEmail JSONMessageInbucket
-	err3 := RetryInbucket(10, func() error {
+	require.Eventually(t, func() bool {
 		var err error
 		resultsMailbox, err = GetMailBox(emailTo)
-		if err != nil {
-			return err
-		}
-		if len(resultsMailbox) == 0 {
-			return fmt.Errorf("no messages in mailbox")
-		}
+		// The message size only reflects the embedded attachments once Inbucket has stored all of it.
+		return err == nil && resultsMailbox[0].Size > embeddedFileMinSize
+	}, 45*time.Second, 200*time.Millisecond, "No email with embedded files was received for %s", emailTo)
 
-		resultsEmail, err = GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
-		if err != nil {
-			return err
-		}
-		if resultsEmail.Size <= embeddedFileMinSize {
-			return fmt.Errorf("message size %d does not yet reflect embedded attachments", resultsEmail.Size)
-		}
-
-		return nil
-	})
-	if err3 != nil {
-		t.Log(err3)
-		t.Log("No email was received, maybe due load on the server. Skipping this verification")
-	} else {
-		if len(resultsMailbox) > 0 {
-			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
-			require.Contains(t, emailBody, resultsEmail.Body.Text, "Wrong received message %s", resultsEmail.Body.Text)
-			// Usign the message size because the inbucket API doesn't return embedded attachments through the API
-			require.Greater(t, resultsEmail.Size, embeddedFileMinSize, "the file size should be more because the embedded attachments")
-		}
-	}
+	assert.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+	resultsEmail, err := GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+	require.NoError(t, err, "Could not get message from mailbox")
+	assert.Equal(t, emailSubject, resultsEmail.Subject)
+	assert.Contains(t, resultsEmail.Body.Text, emailBody, "Wrong received message %s", resultsEmail.Body.Text)
 }
 
 func TestSendMailUsingConfigAdvanced(t *testing.T) {
@@ -316,14 +269,8 @@ func TestSendMailUsingConfigAdvanced(t *testing.T) {
 	require.NoError(t, err, "Should connect to the SMTP Server: %v", err)
 
 	// Check if the email was send to the right email address
-	var resultsMailbox JSONMessageHeaderInbucket
-	err = RetryInbucket(5, func() error {
-		var mailErr error
-		resultsMailbox, mailErr = GetMailBox(md.smtpTo)
-		return mailErr
-	})
-	require.NoError(t, err, "No emails found for address %s. error: %v", md.smtpTo, err)
-	require.NotEqual(t, len(resultsMailbox), 0)
+	resultsMailbox, err := WaitForMailbox(md.smtpTo, 20*time.Second)
+	require.NoError(t, err)
 
 	require.Contains(t, resultsMailbox[0].To[0], md.mimeTo, "Wrong To recipient")
 

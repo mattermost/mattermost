@@ -93,7 +93,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "SMTP sunucusu, bağlantı noktası ya da kullanıcı adı değiştirilmiş. Lütfen bağlantı sınaması için SMTP parolanızı yeniden yazın."
+    "translation": "SMTP sunucusu, bağlantı noktası, kullanıcı adı ya da sertifika doğrulama ayarı değiştirilmiş. Lütfen bağlantı sınaması için SMTP parolanızı yeniden yazın."
   },
   {
     "id": "api.admin.test_email.subject",
@@ -2161,10 +2161,6 @@
   {
     "id": "api.websocket_handler.invalid_param.app_error",
     "translation": "{{.Name}} parametresi geçersiz."
-  },
-  {
-    "id": "app.admin.test_email.failure",
-    "translation": "Bağlantı kurulamadı: {{.Error}}"
   },
   {
     "id": "app.channel.create_channel.no_team_id.app_error",
@@ -4441,10 +4437,6 @@
   {
     "id": "app.import.validate_user_import_data.auth_data_and_service_dependency.error",
     "translation": "Kullanıcı kimlik doğrulama hizmeti ve kimlik doğrulama verileri karşılıklı eşleşiyor."
-  },
-  {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Kullanıcının markdown ön izleme ayarı geçersiz"
   },
   {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
@@ -10624,14 +10616,6 @@
     "translation": "Bir Azure Blob Storage ayarı eksik ya da geçersiz."
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Boards kanallarına /channels uç noktaları üzerinden erişilemez. Bunun yerine /boards API hizmetini kullanın."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Boards yer imleri Boards özelliği tarafından yönetilir ve yer imleri API hizmeti üzerinden oluşturulamaz, güncellenemez ya da silinemez."
-  },
-  {
     "id": "api.channel.discoverable_join_request.already_member.app_error",
     "translation": "Zaten bu kanalın üyesisiniz."
   },
@@ -10918,10 +10902,6 @@
   {
     "id": "api.post.burn_post.user_not_in_channel.app_error",
     "translation": "Bu iletiyi yok etme izniniz yok. Kanalın bir üyesi olmalısınız."
-  },
-  {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "Bu sunucuda kart iletileri açılmamış."
   },
   {
     "id": "api.post.create_post.silent_notification.app_error",
@@ -11308,50 +11288,6 @@
     "translation": "Profil görseli sistem yöneticiniz tarafından yönetildiğinden değiştirilemez."
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Silinmiş bir kanalda görünüm oluşturulamaz."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "Görünüm belirtilen kanala ait değil."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Silinmiş bir kanaldaki görünüm silinemez."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "Görünüm belirtilen kanala ait değil."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Silinmiş bir kanaldan görünüm alınamaz."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "Görünüm belirtilen kanala ait değil."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Silinmiş bir kanaldaki bir görünümün iletileri alınamaz."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Silinmiş bir kanalın görünümleri listelenemez."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "Görünüm belirtilen kanala ait değil."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Silinmiş bir kanaldaki görünüm güncellenemez."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Silinmiş bir kanalda görünüm sıralaması güncellenemez."
-  },
-  {
     "id": "api.webhook.incoming.user_membership.app_error",
     "translation": "İnternet kancası kullanıcısı, hedef takımın ya da kanalın üyesi olmalıdır."
   },
@@ -11440,26 +11376,6 @@
     "translation": "Kanal üyesi ekleme işlemi uygulama eki tarafından reddedildi: {{.Reason}}"
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "Bütünleşik Boards özelliği etkin değil."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Pano kanalı oluşturulamadı."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Pano kanalı verileri geçersiz."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "Takım başına izin verilen en fazla kanal sayısına ulaşıldı."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Pano kanalları CreateChannel üzerinden oluşturulamaz. Bunun yerine /boards API uç noktasını kullanın."
-  },
-  {
     "id": "app.channel.create_channel.space_type.app_error",
     "translation": "Space kanalları bu uç nokta üzerinden oluşturulamaz."
   },
@@ -11498,10 +11414,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "Kanalın geri yüklenmesi uygulama eki tarafından reddedildi: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Kanal üyesi kaydedilemedi."
   },
   {
     "id": "app.channel.set_members.context_cancelled.app_error",
@@ -12110,10 +12022,6 @@
     "translation": "Kanala yönetilen kategori ayarlanamadı."
   },
   {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "\"{{.Description}}\" kişisel erişim kodunuzun süresi {{.Days}} gün ya da daha kısa bir süre içinde dolacak. Kod çalışmaz duruma gelmeden önce yeniden üretmek için **Profil > Güvenlik** bölümünü açın."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.dm_final",
     "translation": "\"{{.Description}}\" kişisel erişim kodunuzun süresi 24 saat içinde dolacak. Kod çalışmaz duruma gelmeden önce yeniden üretmek için **Profil > Güvenlik** bölümünü açın."
   },
@@ -12304,10 +12212,6 @@
   {
     "id": "app.post.get_posts_for_reporting.license_error",
     "translation": "Lisansınız ileti raporlamayı desteklemiyor."
-  },
-  {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Görünümün iletileri alınamadı."
   },
   {
     "id": "app.post.rewrite.agent_call_failed",
@@ -12894,78 +12798,6 @@
     "translation": "Erişim kodu yeniden oluşturulamadı."
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Kanalın görünümleri sayılamadı."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Görünüm oluşturulamadı."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Kanalın görünümleri sayılamadı."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "Bu kanal izin verilen en fazla görünüm sayısına ulaştı."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "Görünüm gereklidir."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Görünüm silinemedi."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "Görünüm gereklidir."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "Görünüm bulunamadı."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Görünüm alınamadı."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "Görünüm bulunamadı."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Bu kanalın görünümleri alınamadı."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Kanalın görünümleri alınırken girilen veriler geçersiz."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Görünüm güncellenemedi."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "Görünüm gereklidir."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "Görünüm bulunamadı."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Görünüm sıralaması güncellenemedi."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Görünüm sıralaması güncellemesi için girilen veriler geçersiz."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "Görünüm bulunamadı."
-  },
-  {
     "id": "ent.autotranslation.add_task.missing_object_id",
     "translation": "Çeviri görevi bir nesne kimliği içermelidir."
   },
@@ -13290,36 +13122,8 @@
     "translation": "Yalnızca herkese açık ve özel kanallar grupla kısıtlanabilir."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "Pano görüntülenecek adı boş olmamalıdır."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "Pano kanalları bir takıma ait olmalıdır."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "Kanal türü BO (açık pano) ya da BP (özel pano) olmalıdır."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "Pano yer imleri bir dosyaya başvuramaz."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "Pano yer imlerinde görsel adresi ayarlanamaz."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "Pano yer imi bağlantı adresi / ile başlayan siteye göreli bir yol olmalı, :// içermemeli ve izin verilen en fazla uzunluğu aşmamalıdır."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "Pano yer imleri için geçerli bir hedef kimliği gereklidir."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Hedef kimliği yalnızca başka bir varlığa başvuran yer imi türlerinde kullanılabilir."
+    "translation": "Bağlantı ya da dosya yer imlerinde hedef kimliği kullanılamaz."
   },
   {
     "id": "model.channel_join_request.is_valid.channel_id.app_error",
@@ -13838,70 +13642,6 @@
     "translation": "Belirtilen konuk süzgeci geçersiz."
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "Görünüm kanal kimliği geçersiz."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Görünüm oluşturulma zamanı geçersiz."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "Görünümü oluşturan kişinin kimliği geçersiz."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "Görünüm açıklaması çok uzun."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "Görünüm kimliği geçersiz."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Kanban sütununun kimliği geçersiz ya da eksik."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Kanban sütun adı boş olmamalıdır."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Kanban sütununda en az bir seçenek kimliği olmalıdır."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Kanban görünümünde en az bir sütun olmalıdır."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Kanban görünümü izin verilen en fazla sütun sayısını aşıyor."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Kanban görünümü geçerli bir özellik alanı kimliğine başvurmalıdır."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Kanban görünümünün özellikler (props) yapısı geçersiz."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Kanban görünümü için group_by yapılandırması içeren özellikler (props) gereklidir."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "Görünüm başlığı zorunludur ve 256 karakterden kısa olmalıdır."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Görünüm türü geçersiz."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Görünüm güncellenme zamanı geçersiz."
-  },
-  {
     "id": "plugin.api.update_post.mm_blocks_actions.app_error",
     "translation": "Uygulama eki ileti güncellemesindeki mm_blocks_actions geçersiz."
   },
@@ -14146,10 +13886,6 @@
     "translation": "Kullanıcının mention_keys bildirim özelliği geçersiz: {{.MaxCount}} anahtar ya da {{.MaxLength}} bayt sınırı aşılıyor."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "@{{.BotUsername}} bot hesabının \"{{.Description}}\" kişisel erişim kodunun süresi {{.Days}} gün ya da daha kısa bir süre içinde dolacak. Kod çalışmaz duruma gelmeden önce yeniden üretmek için **Bütünleştirmeler > Bot hesapları** bölümünü açın."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "@{{.BotUsername}} bot hesabının \"{{.Description}}\" kişisel erişim kodunun süresi 24 saat içinde dolacak. Kod çalışmaz duruma gelmeden önce yeniden üretmek için **Bütünleştirmeler > Bot hesapları** bölümünü açın."
   },
@@ -14207,7 +13943,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "{{.Index}} konumundaki özellik alanı seçeneği reddedildi: {{.Reason}}."
+    "translation": "{{.Index}} konumundaki seçenek geçersiz: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -14343,7 +14079,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "İleti dışa aktarma görevi GlobalRelaySettings.CustomSMTPPort değeri geçerli bir bağlantı noktası numarası olmalıdır."
+    "translation": "İleti dışa aktarma ayarlarındaki GlobalRelaySettings.CustomSMTPPort değeri geçerli bir bağlantı noktası numarası olmalıdır."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.sender_address.app_error",
@@ -14495,47 +14231,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Verilerin toplanma zamanı bilinmiyor."
+    "translation": "Bu verilerin toplanma zamanı bilinmediğinden yaş ve süre değerleri ölçülemiyor. Bir destek paketini inceliyorsanız yeni bir destek paketi oluşturun. Çalışan bir sunucuda hataları görmek için sunucu günlüklerine bakın."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Yapılandırma bölümü kullanılamıyor."
+    "translation": "Bu sunucu bu denetim için yapılandırmasını bildirmedi. Daha eski bir sürümden alınmış bir destek paketi bu bilgiyi içermeyebilir. Çalışan bir sunucuda o zamana ait sunucu günlüklerine bakın."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Sunucu tanılama bilgileri kullanılamıyor."
+    "translation": "Bu sunucu bu denetimin gerektirdiği tanılama bilgilerini bildirmedi. Daha eski bir sürümden alınmış bir destek paketi bu bilgileri içermeyebilir. Çalışan bir sunucuda o zamana ait sunucu günlüklerine bakın."
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Görev geçmişi kullanılamıyor."
+    "translation": "Bu sunucu bu denetim için arka plan görevi geçmişini bildirmedi. Daha eski bir sürümden alınmış bir destek paketi bu bilgiyi içermeyebilir. Çalışan bir sunucuda o zamana ait sunucu günlüklerine bakın."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "Lisans ayrıntıları kullanılamıyor."
+    "translation": "Bu sunucu bu denetim için lisans ayrıntılarını bildirmedi. Daha eski bir sürümden alınmış bir destek paketi bu bilgileri içermeyebilir. Çalışan bir sunucuda o zamana ait sunucu günlüklerine bakın."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Uygulama eki listesi kullanılamıyor."
+    "translation": "Bu sunucu bu denetim için uygulama eki listesini bildirmedi. Daha eski bir sürümden alınmış bir destek paketi bu bilgiyi içermeyebilir. Çalışan bir sunucuda o zamana ait sunucu günlüklerine bakın."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "Denetim beklenmedik bir şekilde başarısız oldu ve tamamlanamadı."
+    "translation": "Denetim beklenmedik bir şekilde başarısız oldu ve tamamlanamadı. Bu bir hatadır: O zamana ait sunucu günlükleriyle birlikte Mattermost ekibine bildirin."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Kullanım istatistikleri kullanılamıyor."
+    "translation": "Bu sunucu bu denetim için kullanım istatistiklerini bildirmedi. Daha eski bir sürümden alınmış bir destek paketi bu bilgileri içermeyebilir. Çalışan bir sunucuda o zamana ait sunucu günlüklerine bakın."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer ayarı ({{.url}}) http:// kullandığından anında bildirimler şifrelenmeden gönderiliyor."
+    "translation": "`PushNotificationServer` ayarı (`{{.url}}`) `http://` kullandığından anında bildirimler şifrelenmeden gönderiliyor."
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer ayarının ({{.url}}) şeması geçersiz. Mobil kullanıcılar bildirim almayacak."
+    "translation": "`PushNotificationServer` ayarının (`{{.url}}`) şeması geçersiz. Mobil kullanıcılar bildirim almayacak."
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "PushNotificationServer değerinin başına https:// ekleyin ve uygulama düğümünden erişilebildiğini doğrulayın."
+    "translation": "`PushNotificationServer` değerinin başına `https://` ekleyin ve uygulama düğümünden erişilebildiğini doğrulayın."
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14547,7 +14283,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "PushNotificationServer ayarını https://push.mattermost.com ya da kendi barındırdığınız bir anında bildirim vekil sunucusu olarak ayarlayın."
+    "translation": "`PushNotificationServer` ayarını `https://push.mattermost.com` ya da kendi barındırdığınız bir anında bildirim vekil sunucusu olarak ayarlayın."
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14555,11 +14291,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com, Mattermost test anında bildirim vekil sunucusudur. Hizmet düzeyi anlaşması (SLA) yoktur, aktarım kapasitesi sınırlıdır ve üretim ortamında kullanılmak üzere tasarlanmamıştır. Küçük ölçekli testlerin ötesinde mobil anında bildirim teslimi güvenilir olmayacaktır."
+    "translation": "`push-test.mattermost.com`, Mattermost test anında bildirim vekil sunucusudur. Hizmet düzeyi anlaşması (SLA) yoktur, aktarım kapasitesi sınırlıdır ve üretim ortamında kullanılmak üzere tasarlanmamıştır. Küçük ölçekli testlerin ötesinde mobil anında bildirim teslimi güvenilir olmayacaktır."
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "PushNotificationServer ayarını üretim ortamına yönelik bir anında bildirim vekil sunucusuna yönlendirin: Mobil uygulamaların kendi derlemelerinize hizmet veren, kendi barındırdığınız bir Mattermost Push Proxy."
+    "translation": "`PushNotificationServer` ayarını üretim ortamına yönelik bir anında bildirim vekil sunucusuna yönlendirin: Mobil uygulamaların kendi derlediğiniz sürümlerine hizmet veren, kendi barındırdığınız bir Mattermost Push Proxy."
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14567,11 +14303,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "SiteURL; internet kancası adresleri, OAuth geri çağırmaları, mobil anında bildirim içerikleri ve e-posta bağlantıları için gereklidir. Bu ayar boş olduğu sürece bütünleştirmeler çalışmaz."
+    "translation": "`SiteURL`; internet kancası adresleri, OAuth geri çağırmaları, mobil anında bildirim içerikleri ve e-posta bağlantıları için gereklidir. Bu ayar boş olduğu sürece bütünleştirmeler çalışmaz."
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "SiteURL ayarını sunucunun herkese açık HTTPS adresi olarak ayarlayın."
+    "translation": "`SiteURL` ayarını sunucunun herkese açık HTTPS adresi olarak ayarlayın."
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14579,11 +14315,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "Site adresi: {{.url}}. Oturum çerezleri ve kimlik doğrulama kodları ağ üzerinde şifrelenmeden aktarılıyor."
+    "translation": "Site adresi: `{{.url}}`. Oturum çerezleri ve kimlik doğrulama kodları ağ üzerinde şifrelenmeden aktarılıyor."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Mattermost'u HTTPS üzerinden sunun ve Site adresi ayarını https:// adresiyle güncelleyin."
+    "translation": "Mattermost'u HTTPS üzerinden sunun ve Site adresi ayarını `https://` adresiyle güncelleyin."
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14699,7 +14435,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "İleti öznitelikleri için bir Enterprise lisansı gereklidir."
+    "translation": "İleti öznitelikleri için Enterprise Advanced lisansı gereklidir."
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15289,7 +15025,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "Kuruluşunuzun denetim gereksinimleri varsa (finansal hizmetler, sağlık, savunma, düzenlemeye tabi kamu sektörü), Sistem panosu > Uyumluluk > Denetim günlüğü bölümünden denetim günlüğünü açın ya da ExperimentalAuditSettings.AdvancedLoggingJSON ayarına denetim düzeyleri için bir hedef ekleyin ve günlük döndürmeyi yapılandırın. Aksi durumda bu bulgu yok sayılabilir."
+    "translation": "Kuruluşunuzun denetim gereksinimleri varsa (finansal hizmetler, sağlık, savunma, düzenlemeye tabi kamu sektörü), Sistem panosu > Uyumluluk > Denetim günlüğü bölümünden denetim günlüğünü açın ya da `ExperimentalAuditSettings.AdvancedLoggingJSON` ayarına denetim düzeyleri için bir hedef ekleyin ve günlük döndürmeyi yapılandırın. Aksi durumda bu bulgu yok sayılabilir."
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15297,11 +15033,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress, 1024 altındaki {{.port}} bağlantı noktasını kullanıyor. Linux üzerinde root olarak çalışmayan bir Mattermost sunucusu bu bağlantı noktasını yalnızca çalıştırılabilir dosyasına verilmiş CAP_NET_BIND_SERVICE dosya yeteneği ile kullanabilir. Bir paket yükseltmesi çalıştırılabilir dosyayı değiştirip bu yeteneği temizler. Bu nedenle sunucu sonraki yükseltmeden sonra \"bind: permission denied\" hatasıyla başlatılamayabilir. Yapılandırma, yeteneğin nasıl verildiğini gösteremediğinden yeteneği systemd birimi üzerinden verdikten sonra da bu uyarı görüntülenmeyi sürdürür."
+    "translation": "`ServiceSettings.ListenAddress`, 1024 altındaki `{{.port}}` bağlantı noktasını kullanıyor. Linux üzerinde root olarak çalışmayan bir Mattermost sunucusu bu bağlantı noktasını yalnızca çalıştırılabilir dosyasına verilmiş `CAP_NET_BIND_SERVICE` dosya yeteneği ile kullanabilir. Bir paket yükseltmesi çalıştırılabilir dosyayı değiştirip bu yeteneği temizler. Bu nedenle sunucu sonraki yükseltmeden sonra \"bind: permission denied\" hatasıyla başlatılamayabilir. Yapılandırma, yeteneğin nasıl verildiğini gösteremediğinden yeteneği systemd birimi üzerinden verdikten sonra da bu uyarı görüntülenmeyi sürdürür."
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "Yeteneğin yükseltmelerden sonra korunması için Mattermost systemd birimine AmbientCapabilities=CAP_NET_BIND_SERVICE ekleyin ya da her yükseltmeden sonra setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost komutunu yeniden yürütün. Bunun yerine Mattermost önüne bir ters vekil sunucu koyup Mattermost uygulamasını 8065 gibi yüksek bir bağlantı noktasına bağlayabilirsiniz."
+    "translation": "Yeteneğin yükseltmelerden sonra korunması için Mattermost systemd birimine `AmbientCapabilities=CAP_NET_BIND_SERVICE` ekleyin ya da her yükseltmeden sonra `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` komutunu yeniden yürütün. Bunun yerine Mattermost önüne bir ters vekil sunucu koyup Mattermost uygulamasını `8065` gibi yüksek bir bağlantı noktasına bağlayabilirsiniz."
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15309,11 +15045,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "Lider düğüm {{.address}} adresini duyuruyor. Diğer düğümler bu adresten lider düğüme erişemediğinden Gossip tek düğümlü bir küme oluşturur ve bölünmüş beyin (split brain) durumları gizlenir."
+    "translation": "Lider düğüm `{{.address}}` adresini duyuruyor. Diğer düğümler bu adresten lider düğüme erişemediğinden Gossip tek düğümlü bir küme oluşturur ve bölünmüş beyin (split brain) durumları gizlenir."
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "ClusterSettings.AdvertiseAddress değerini düğümün erişilebilir IP adresi ya da DNS adı olarak ayarlayın ya da ağ arayüzü adresinin kullanılması için boş bırakın. Bu denetim lider düğümün yapılandırmasını okuduğundan ayarı her düğümde gözden geçirin."
+    "translation": "`ClusterSettings.AdvertiseAddress` değerini düğümün erişilebilir IP adresi ya da DNS adı olarak ayarlayın ya da ağ arayüzü adresinin kullanılması için boş bırakın. Bu denetim lider düğümün yapılandırmasını okuduğundan ayarı her düğümde gözden geçirin."
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15325,7 +15061,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "ClusterSettings.ReadOnlyConfig değerini true olarak ayarlayın ve yapılandırmayı her düğümde yapılandırma dosyası ya da ortam değişkenleri ile yönetin ya da yapılandırmayı veri tabanına taşıyın."
+    "translation": "`ClusterSettings.ReadOnlyConfig` değerini `true` olarak ayarlayın ve yapılandırmayı her düğümde yapılandırma dosyası ya da ortam değişkenleri ile yönetin ya da yapılandırmayı veri tabanına taşıyın."
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15333,7 +15069,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption değeri false olduğundan küme düğümleri arasındaki trafik şifrelenmiyor."
+    "translation": "`ClusterSettings.EnableGossipEncryption` değeri false olduğundan küme düğümleri arasındaki trafik şifrelenmiyor."
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15349,7 +15085,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "CacheSettings.RedisAddress yapılandırılmışken CacheSettings.CacheType değerini redis olarak ayarlamayı değerlendirin. Redis için küme (Cluster) özelliğini içeren bir lisans gereklidir."
+    "translation": "`CacheSettings.RedisAddress` yapılandırılmışken `CacheSettings.CacheType` değerini `redis` olarak ayarlamayı değerlendirin. Redis için küme (Cluster) özelliğini içeren bir lisans gereklidir."
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15361,7 +15097,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "Bir yük dengeleyicinin arkasında, paylaşılan bir veri tabanı ve paylaşılan dosya depolama ile en az iki uygulama düğümü çalıştırın, ardından her düğümde aynı ClusterName değeriyle ClusterSettings.Enable ayarını açın."
+    "translation": "Bir yük dengeleyicinin arkasında, paylaşılan bir veri tabanı ve paylaşılan dosya depolama ile en az iki uygulama düğümü çalıştırın, ardından her düğümde aynı `ClusterName` değeriyle `ClusterSettings.Enable` ayarını açın."
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15373,7 +15109,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "Bir yük dengeleyicinin arkasında, paylaşılan bir veri tabanı ve paylaşılan dosya depolama ile en az iki uygulama düğümü çalıştırın, ardından her düğümde aynı ClusterName değeriyle ClusterSettings.Enable ayarını açın."
+    "translation": "Bir yük dengeleyicinin arkasında, paylaşılan bir veri tabanı ve paylaşılan dosya depolama ile en az iki uygulama düğümü çalıştırın, ardından her düğümde aynı `ClusterName` değeriyle `ClusterSettings.Enable` ayarını açın."
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15385,7 +15121,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Gossip bağlantısını (ClusterSettings.GossipPort), güvenlik duvarı kurallarını ve tüm uygulama düğümlerinin aynı ClusterName değerini kullandığını denetleyin. ClusterName boş olduğunda da düğüm tek başına kalır: Bu durumda sunucu, yüksek erişilebilirliğin kapatıldığını günlüğe kaydeder."
+    "translation": "Gossip bağlantısını (`ClusterSettings.GossipPort`), güvenlik duvarı kurallarını ve tüm uygulama düğümlerinin aynı `ClusterName` değerini kullandığını denetleyin."
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15401,7 +15137,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "Bu düğüm {{.version}} sürümünü çalıştırıyor ancak düğümlerin çoğu {{.majority}} sürümünü çalıştırıyor."
+    "translation": "Bu düğüm `{{.version}}` sürümünü çalıştırıyor ancak düğümlerin çoğu `{{.majority}}` sürümünü çalıştırıyor."
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15413,11 +15149,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory boş olduğundan uyumluluk raporları sunucunun çalışma klasörü altındaki bir uyumluluk klasörüne yazılıyor. Sunucu yükseltildiğinde ya da kapsayıcısı yeniden oluşturulduğunda bu raporlar kaybolur."
+    "translation": "`ComplianceSettings.Directory` boş olduğundan uyumluluk raporları sunucunun çalışma klasörü altındaki bir uyumluluk klasörüne yazılıyor. Sunucu yükseltildiğinde ya da kapsayıcısı yeniden oluşturulduğunda bu raporlar kaybolur."
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Sistem panosu > Uyumluluk > Uyumluluk izleme bölümündeki Uyumluluk raporu klasörü ayarını (ComplianceSettings.Directory) kalıcı ve yazılabilir bir yol olarak ayarlayın."
+    "translation": "Sistem panosu > Uyumluluk > Uyumluluk izleme bölümündeki Uyumluluk raporu klasörü ayarını (`ComplianceSettings.Directory`) kalıcı ve yazılabilir bir yol olarak ayarlayın."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15425,11 +15161,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "Her düğüm birincil veri tabanına en fazla MaxOpenConns bağlantıdan oluşan bir havuz tutar. {{.nodes}} düğüm ve MaxOpenConns={{.max_open}} ile bir veri tabanı yük devretmesi, yeni birincil olan veri tabanına aynı anda en fazla {{.burst}} bağlantı girişimi yapılmasına yol açabilir ve DataSource sunucusu bir bağlantı havuzlayıcısına benzemiyor. Bu sayı veri tabanının max_connections değerini aşarsa veri tabanı bağlantıları reddeder ('sorry, too many clients already') ve kurtarma daha uzun sürer."
+    "translation": "Her düğüm birincil veri tabanına en fazla `MaxOpenConns` bağlantıdan oluşan bir havuz tutar. {{.nodes}} düğüm ve `MaxOpenConns={{.max_open}}` ile bir veri tabanı yük devretmesi, yeni birincil olan veri tabanına aynı anda en fazla {{.burst}} bağlantı girişimi yapılmasına yol açabilir ve `DataSource` sunucusu bir bağlantı havuzlayıcısına benzemiyor. Bu sayı veri tabanının `max_connections` değerini aşarsa veri tabanı bağlantıları reddeder ('sorry, too many clients already') ve kurtarma daha uzun sürer."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "Her katmanı bu ani yüke göre boyutlandırın. En kalıcı çözüm, yalnızca max_connections değerini yükseltmek yerine düğüm başına SqlSettings.MaxOpenConns değerini düşürmek ve/veya yeniden bağlanma patlamalarını karşılamak için veri tabanının önüne PgBouncer (transaction kipi) koymaktır: Her bağlantı veri tabanı belleği harcar, bu nedenle yüksek bir üst sınır belleğin tükenmesi riskini doğurur. max_connections yükseltilirse çoğaltma, izleme ve yönetici oturumları için ani yükün üzerinde pay bırakın. Yük devretme sırasında düğümlerin başlatılmasını zamana yaymak da ani yükü üst sınırın altında tutar."
+    "translation": "Her katmanı bu ani yüke göre boyutlandırın. En kalıcı çözüm, yalnızca `max_connections` değerini yükseltmek yerine düğüm başına `SqlSettings.MaxOpenConns` değerini düşürmek ve/veya yeniden bağlanma patlamalarını karşılamak için veri tabanının önüne PgBouncer (transaction kipi) koymaktır: Her bağlantı veri tabanı belleği harcar, bu nedenle yüksek bir üst sınır belleğin tükenmesi riskini doğurur. `max_connections` yükseltilirse çoğaltma, izleme ve yönetici oturumları için ani yükün üzerinde pay bırakın. Yük devretme sırasında düğümlerin başlatılmasını zamana yaymak da ani yükü üst sınırın altında tutar."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15437,11 +15173,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns ({{.max_idle}}) değeri MaxOpenConns ({{.max_open}}) değerinden yüksek. Go database/sql katmanı boştaki bağlantı havuzunu sessizce MaxOpenConns ile sınırlar, bu nedenle fazladan boşta kapasitenin bir etkisi olmaz. Bozuk bir şey yok ancak değer yanıltıcıdır ve genellikle havuzun, boştaki bağlantı sayısının açık bağlantı sayısını hiçbir zaman aşamayacağı bilinmeden ayarlandığını gösterir."
+    "translation": "`SqlSettings.MaxIdleConns` ({{.max_idle}}) değeri `MaxOpenConns` ({{.max_open}}) değerinden yüksek. Go `database/sql` katmanı boştaki bağlantı havuzunu sessizce `MaxOpenConns` ile sınırlar, bu nedenle fazladan boşta kapasitenin bir etkisi olmaz. Bozuk bir şey yok ancak değer yanıltıcıdır ve genellikle havuzun, boştaki bağlantı sayısının açık bağlantı sayısını hiçbir zaman aşamayacağı bilinmeden ayarlandığını gösterir."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "MaxIdleConns değerini MaxOpenConns değerine eşit ya da daha düşük olarak ayarlayın (yaygın bir öneri MaxOpenConns değerinin %25-50 kadarıdır)."
+    "translation": "`MaxIdleConns` değerini `MaxOpenConns` değerine eşit ya da daha düşük olarak ayarlayın (yaygın bir öneri `MaxOpenConns` değerinin %25-50 kadarıdır)."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15449,11 +15185,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "{{.users}} kullanıcı ve MaxOpenConns={{.max_open}} ile ani yük altında uygulama tarafında istekler kuyruğa girebilir. Geçerli varsayılan değer 100 (MaxIdleConns 50, 2:1 oranı)."
+    "translation": "{{.users}} kullanıcı ve `MaxOpenConns={{.max_open}}` ile ani yük altında uygulama tarafında istekler kuyruğa girebilir. Geçerli varsayılan değer 100 (`MaxIdleConns` 50, 2:1 oranı)."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Uygulama tarafında istek kuyruğu gözlemlenirse SqlSettings.MaxOpenConns değerini izlenen gereksinime göre yükseltin (100/50 varsayılanları başlangıç noktasıdır). Gerçek veri tabanı üst sınırı MaxOpenConns x düğüm sayısı x veri kaynağı sayısı olduğundan, yükseltmeden önce veri tabanının max_connections değerinin bu toplamı karşıladığını doğrulayın."
+    "translation": "Uygulama tarafında istek kuyruğu gözlemlenirse `SqlSettings.MaxOpenConns` değerini izlenen gereksinime göre yükseltin (100/50 varsayılanları başlangıç noktasıdır). Gerçek veri tabanı üst sınırı `MaxOpenConns` x düğüm sayısı x veri kaynağı sayısı olduğundan, yükseltmeden önce veri tabanının `max_connections` değerinin bu toplamı karşıladığını doğrulayın."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15461,11 +15197,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas boş. {{.users}} kullanıcı ile tüm okumalar birincil veri tabanına gidiyor. Daha büyük kurulumlar için okuma kopyaları önerilir."
+    "translation": "`SqlSettings.DataSourceReplicas` boş. {{.users}} kullanıcı ile tüm okumalar birincil veri tabanına gidiyor. Daha büyük kurulumlar için okuma kopyaları önerilir."
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "Bir okuma kopyası hazırlayıp SqlSettings.DataSourceReplicas ayarına eklemeyi değerlendirin."
+    "translation": "Bir okuma kopyası hazırlayıp `SqlSettings.DataSourceReplicas` ayarına eklemeyi değerlendirin."
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15473,15 +15209,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "{{.posts}} ileti ve veri tabanı araması ile birincil veri tabanı ve kopyalar tam metin taramalarını üstleniyor. Bu ölçekte bu durum işlemci yüküne ve arama zaman aşımlarına yol açar."
+    "translation": "Yaklaşık {{.posts}} ileti ve veri tabanı araması ile birincil veri tabanı ve kopyalar tam metin taramalarını üstleniyor. Bu ölçekte bu durum işlemci yüküne ve arama zaman aşımlarına yol açar."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "{{.posts}} ileti ve veri tabanı araması ile birincil veri tabanı ve kopyalar tam metin taramalarını üstleniyor. Bu ölçekte bu durum işlemci yüküne ve arama zaman aşımlarına yol açar. Lisansınız, arama yükünü veri tabanından tamamen alan Elasticsearch özelliğini içeriyor."
+    "translation": "Yaklaşık {{.posts}} ileti ve veri tabanı araması ile birincil veri tabanı ve kopyalar tam metin taramalarını üstleniyor. Bu ölçekte bu durum işlemci yüküne ve arama zaman aşımlarına yol açar. Lisansınız, arama yükünü veri tabanından tamamen alan Elasticsearch özelliğini içeriyor."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "SqlSettings.DataSourceSearchReplicas ayarını yapılandırın."
+    "translation": "`SqlSettings.DataSourceSearchReplicas` ayarını yapılandırın."
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15489,11 +15225,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "{{.max_open}} birincil veri tabanı bağlantısından {{.in_use}} tanesi kullanımda (%{{.percent}}). Bu, MaxOpenConns değerinin %90 kadarı ya da üzeri. Yeni sorgular kuyruğa girer ve HTTP gecikmesi artar."
+    "translation": "{{.max_open}} birincil veri tabanı bağlantısından {{.in_use}} tanesi kullanımda (%{{.percent}}). Bu, `MaxOpenConns` değerinin %90 kadarı ya da üzeri. Yeni sorgular kuyruğa girer ve HTTP gecikmesi artar."
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "SqlSettings.MaxOpenConns ve veri tabanının max_connections değerini yükseltin. Uzun süren sorguları da araştırın."
+    "translation": "`SqlSettings.MaxOpenConns` ve veri tabanının `max_connections` değerini yükseltin. Uzun süren sorguları da araştırın."
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15501,7 +15237,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}}, desteklenen en düşük sürüm olan {{.minimum}} sürümünün altında. Mattermost bu sürümde yine de başlar ancak desteklenmeyen sürümler beklenmedik davranışlara yol açabilir. PostgreSQL {{.minimum}} ya da üzeri bir sürüme yükseltin."
+    "translation": "PostgreSQL `{{.version}}`, desteklenen en düşük sürüm olan `{{.minimum}}` sürümünün altında. Mattermost bu sürümde yine de başlar ancak desteklenmeyen sürümler beklenmedik davranışlara yol açabilir. PostgreSQL `{{.minimum}}` ya da üzeri bir sürüme yükseltin."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15513,23 +15249,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQL şu anda Posts tablosunda vacuum işlemi yürütüyor. Başka bir vacuum gerekip gerekmediğini değerlendirmeden önce bu vacuum işleminin bitmesini bekleyin."
+    "translation": "PostgreSQL şu anda `Posts` tablosunda vacuum işlemi yürütüyor. Başka bir vacuum gerekip gerekmediğini değerlendirmeden önce bu vacuum işleminin bitmesini bekleyin."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "Posts tablosu en son {{.last_vacuum}} zamanında vacuum işleminden geçmesine karşın tabloda tahmini {{.dead_tuples}} dead tuple var (tahmini {{.estimated_rows}} satırın %{{.dead_percent}} kadarı). Vacuum yürütülüyor ancak temizliği engelleyen bir şey olduğundan büyük olasılıkla bunları kaldıramıyor. Uzun süren ya da idle-in-transaction durumundaki bir oturum, etkin olmayan bir replication slot ya da terk edilmiş bir prepared transaction buna örnektir. Tablo ve dizin şişmesi sorgu başarımını düşürebilir ve disk kullanımını artırabilir."
+    "translation": "`Posts` tablosu en son {{.last_vacuum}} zamanında vacuum işleminden geçmesine karşın tabloda tahmini {{.dead_tuples}} dead tuple var (tahmini {{.estimated_rows}} satırın %{{.dead_percent}} kadarı). Vacuum yürütülüyor ancak temizliği engelleyen bir şey olduğundan büyük olasılıkla bunları kaldıramıyor. Uzun süren ya da idle-in-transaction durumundaki bir oturum, etkin olmayan bir replication slot ya da terk edilmiş bir prepared transaction buna örnektir. Tablo ve dizin şişmesi sorgu başarımını düşürebilir ve disk kullanımını artırabilir."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "Posts tablosunda tahmini {{.dead_tuples}} dead tuple var (tahmini {{.estimated_rows}} satırın %{{.dead_percent}} kadarı) ve PostgreSQL, istatistikleri en son sıfırlandığından beri tablonun vacuum işleminden geçtiğine ilişkin bir kayıt tutmuyor. Autovacuum bu tabloya yetişemiyor gibi görünüyor. Tablo ve dizin şişmesi sorgu başarımını düşürebilir ve disk kullanımını artırabilir."
+    "translation": "`Posts` tablosunda tahmini {{.dead_tuples}} dead tuple var (tahmini {{.estimated_rows}} satırın %{{.dead_percent}} kadarı) ve PostgreSQL, istatistikleri en son sıfırlandığından beri tablonun vacuum işleminden geçtiğine ilişkin bir kayıt tutmuyor. Autovacuum bu tabloya yetişemiyor gibi görünüyor. Tablo ve dizin şişmesi sorgu başarımını düşürebilir ve disk kullanımını artırabilir."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "Posts tablosunda tahmini {{.dead_tuples}} dead tuple var (tahmini {{.estimated_rows}} satırın %{{.dead_percent}} kadarı) ve tablonun en son vacuum işlemi {{.age_days}} gün önce, {{.last_vacuum}} zamanında yapıldı. Autovacuum bu tabloya yetişemiyor gibi görünüyor. Tablo ve dizin şişmesi sorgu başarımını düşürebilir ve disk kullanımını artırabilir."
+    "translation": "`Posts` tablosunda tahmini {{.dead_tuples}} dead tuple var (tahmini {{.estimated_rows}} satırın %{{.dead_percent}} kadarı) ve tablonun en son vacuum işlemi {{.age_days}} gün önce, {{.last_vacuum}} zamanında yapıldı. Autovacuum bu tabloya yetişemiyor gibi görünüyor. Tablo ve dizin şişmesi sorgu başarımını düşürebilir ve disk kullanımını artırabilir."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "pg_stat_progress_vacuum, Posts üzerinde yürütülen bir vacuum gösteriyorsa bitmesini bekleyin, çünkü el ile bir VACUUM başlatmak onu iptal eder. Posts yakın zamanda vacuum işleminden geçtiyse temizliği engelleyen şeyi bulup sonlandırın ya da kaldırın: pg_stat_activity içindeki uzun süren ya da idle-in-transaction durumundaki oturumlar, pg_replication_slots içindeki etkin olmayan replication slot kayıtları ve pg_prepared_xacts içindeki eski prepared transaction kayıtları. Ardından sonraki vacuum, dead tuple kayıtlarını kaldırabilir. Posts yakın zamanda vacuum işleminden geçmediyse autovacuum özelliğinin genel olarak ve Posts için açık olduğunu doğrulayın ve PostgreSQL günlüklerinde iptal edilmiş autovacuum görevleri olup olmadığını denetleyin. autovacuum yetişemiyorsa Posts için autovacuum_vacuum_scale_factor değerini düşürün, kapasitenin izin verdiği ölçüde autovacuum_vacuum_cost_limit ve autovacuum_work_mem değerlerini yükseltin, ardından trafiğin düşük olduğu bir zamanda Posts üzerinde hedefli bir VACUUM (ANALYZE) zamanlayın. Özel kilidini ve gerektirdiği ek disk alanını planlamadıysanız VACUUM FULL kullanmaktan kaçının. Kullanılabiliyorsa pg_repack daha az kilit gerektiren bir seçenektir."
+    "translation": "`pg_stat_progress_vacuum`, `Posts` üzerinde yürütülen bir vacuum gösteriyorsa bitmesini bekleyin, çünkü el ile bir `VACUUM` başlatmak onu iptal eder. `Posts` yakın zamanda vacuum işleminden geçtiyse temizliği engelleyen şeyi bulup sonlandırın ya da kaldırın: `pg_stat_activity` içindeki uzun süren ya da idle-in-transaction durumundaki oturumlar, `pg_replication_slots` içindeki etkin olmayan replication slot kayıtları ve `pg_prepared_xacts` içindeki eski prepared transaction kayıtları. Ardından sonraki vacuum, dead tuple kayıtlarını kaldırabilir. `Posts` yakın zamanda vacuum işleminden geçmediyse `autovacuum` özelliğinin genel olarak ve `Posts` için açık olduğunu doğrulayın ve PostgreSQL günlüklerinde iptal edilmiş autovacuum görevleri olup olmadığını denetleyin. autovacuum yetişemiyorsa `Posts` için `autovacuum_vacuum_scale_factor` değerini düşürün, kapasitenin izin verdiği ölçüde `autovacuum_vacuum_cost_limit` ve `autovacuum_work_mem` değerlerini yükseltin, ardından trafiğin düşük olduğu bir zamanda `Posts` üzerinde hedefli bir `VACUUM (ANALYZE)` zamanlayın. Özel kilidini ve gerektirdiği ek disk alanını planlamadıysanız `VACUUM FULL` kullanmaktan kaçının. Kullanılabiliyorsa `pg_repack` daha az kilit gerektiren bir seçenektir."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15537,11 +15273,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout değeri {{.timeout}} saniye olarak ayarlanmış. Uzun zaman aşımları, denetimden çıkmış sorguların kilitleri tüm süre boyunca tutmasına izin vererek autovacuum, şema geçişleri ve aynı satırı bekleyen yazma işlemlerini engeller. Bu durum okuma kopyası olmayan yoğun veri tabanlarında riski artırır."
+    "translation": "`QueryTimeout` değeri {{.timeout}} saniye olarak ayarlanmış. Uzun zaman aşımları, denetimden çıkmış sorguların kilitleri tüm süre boyunca tutmasına izin vererek autovacuum, şema geçişleri ve aynı satırı bekleyen yazma işlemlerini engeller. Bu durum okuma kopyası olmayan yoğun veri tabanlarında riski artırır."
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "SqlSettings.QueryTimeout değerini 30 olarak düşürün. Genel üst sınırı yükseltmek yerine belirli yavaş sorguları ayrıca araştırın."
+    "translation": "`SqlSettings.QueryTimeout` değerini `30` olarak düşürün. Genel üst sınırı yükseltmek yerine belirli yavaş sorguları ayrıca araştırın."
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15549,7 +15285,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "DataSourceReplicas ayarlanmış ancak erişilebilen bir kopya yok, bu nedenle okumalar birincil veri tabanına yönlendiriliyor."
+    "translation": "`DataSourceReplicas` ayarlanmış ancak erişilebilen bir kopya yok, bu nedenle okumalar birincil veri tabanına yönlendiriliyor."
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15565,7 +15301,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "Etkin olarak hata ayıklamıyorsanız SqlSettings.Trace değerini false olarak ayarlayın."
+    "translation": "Etkin olarak hata ayıklamıyorsanız `SqlSettings.Trace` değerini `false` olarak ayarlayın."
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15573,11 +15309,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "ServiceSettings.EnableDeveloper değeri true olduğundan kullanıcılara ve istemcilere ayrıntılı hata bilgileri gösteriliyor. Bu ayar yalnızca geliştirme için tasarlanmıştır."
+    "translation": "`ServiceSettings.EnableDeveloper` değeri true olduğundan kullanıcılara ve istemcilere ayrıntılı hata bilgileri gösteriliyor. Bu ayar yalnızca geliştirme için tasarlanmıştır."
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "ServiceSettings.EnableDeveloper değerini false olarak ayarlayın."
+    "translation": "`ServiceSettings.EnableDeveloper` değerini `false` olarak ayarlayın."
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15585,7 +15321,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "Sunucu {{.os}} üzerinde çalışıyor. Mattermost üretim ortamı için Linux destekler. Diğer işletim sistemleri yalnızca geliştirme için uygundur."
+    "translation": "Sunucu `{{.os}}` üzerinde çalışıyor. Mattermost üretim ortamı için Linux destekler. Diğer işletim sistemleri yalnızca geliştirme için uygundur."
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15601,7 +15337,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "LiveIndexingBatchSize değerini 10 ile 20 arasına yükseltin ve gözlemlenen ileti hızına göre bu aralıkta ayarlayın."
+    "translation": "`LiveIndexingBatchSize` değerini 10 ile 20 arasına yükseltin ve gözlemlenen ileti hızına göre bu aralıkta ayarlayın."
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15609,11 +15345,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize değeri {{.size}}. Büyük _bulk istekleri arama kümesinin http.max_content_length sınırını aşabilir ve 413 hatalarıyla başarısız olarak yeniden denemelere ve dizine ekleme gecikmesine yol açabilir."
+    "translation": "`LiveIndexingBatchSize` değeri `{{.size}}`. Büyük `_bulk` istekleri arama kümesinin `http.max_content_length` sınırını aşabilir ve 413 hatalarıyla başarısız olarak yeniden denemelere ve dizine ekleme gecikmesine yol açabilir."
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "LiveIndexingBatchSize değerini 10 ile 20 arasına düşürün ya da çok büyük toplu işlemler bilerek kullanılıyorsa arama kümesindeki http.max_content_length değerini yükseltin."
+    "translation": "`LiveIndexingBatchSize` değerini 10 ile 20 arasına düşürün ya da çok büyük toplu işlemler bilerek kullanılıyorsa arama kümesindeki `http.max_content_length` değerini yükseltin."
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15621,11 +15357,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL, her uygulama düğümünün kendisi olarak çözümlediği {{.host}} adresini gösteriyor. Yerel bir arama motoru olmayan düğümler dizine ekleme ya da arama yapamaz."
+    "translation": "`ConnectionURL`, her uygulama düğümünün kendisi olarak çözümlediği `{{.host}}` adresini gösteriyor. Yerel bir arama motoru olmayan düğümler dizine ekleme ya da arama yapamaz."
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "ConnectionURL değerini tüm uygulama düğümlerinin erişebileceği bir sunucu adı ya da hizmet DNS adı olarak ayarlayın."
+    "translation": "`ConnectionURL` değerini tüm uygulama düğümlerinin erişebileceği bir sunucu adı ya da hizmet DNS adı olarak ayarlayın."
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15633,7 +15369,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "Arama kümesi analysis-icu uygulama ekini bildirmiyor. İleti dizini şablonu ICU sözcük ayırıcısını ve normalleştiricisini kullandığından bu uygulama eki olmadan iletilerin dizine eklenmesi başarısız olabilir."
+    "translation": "Arama kümesi `analysis-icu` uygulama ekini bildirmiyor. İleti dizini şablonu ICU sözcük ayırıcısını ve normalleştiricisini kullandığından bu uygulama eki olmadan iletilerin dizine eklenmesi başarısız olabilir."
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15641,7 +15377,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "analysis-icu uygulama ekini tüm arama düğümlerine kurun (elasticsearch-plugin install analysis-icu ya da opensearch-plugin install analysis-icu), ardından düğümleri yeniden başlatın. Bu uygulama eki yalnızca çok dilli arama için değil, iletilerin dizine eklenmesi için de gereklidir."
+    "translation": "`analysis-icu` uygulama ekini tüm arama düğümlerine kurun (`elasticsearch-plugin install analysis-icu` ya da `opensearch-plugin install analysis-icu`), ardından düğümleri yeniden başlatın. Bu uygulama eki yalnızca çok dilli arama için değil, iletilerin dizine eklenmesi için de gereklidir."
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15649,19 +15385,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "Arama motoru bağlantı sınaması başarısız oldu: {{.error}}"
+    "translation": "Arama motoru bağlantı sınaması başarısız oldu: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "Arama motoru bağlantı sınaması başarısız oldu ve veri tabanı araması kapalı olduğundan arama sonuç döndürmüyor: {{.error}}"
+    "translation": "Arama motoru bağlantı sınaması başarısız oldu ve veri tabanı araması kapalı olduğundan arama sonuç döndürmüyor: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "Diğer düğümler arama motoruna erişebilirken şu düğümlerde bağlantı sınaması başarısız oldu: {{.nodes}}. Bu nedenle bu düğümlerde arama ve dizine ekleme başarısız olabilir. Bu düğümlerdeki ağ, güvenlik duvarı, vekil sunucu ve DNS ayarlarını denetleyin. Hata: {{.error}}"
+    "translation": "Diğer düğümler arama motoruna erişebilirken şu düğümlerde bağlantı sınaması başarısız oldu: {{.nodes}}. Bu nedenle bu düğümlerde arama ve dizine ekleme başarısız olabilir. Bu düğümlerdeki ağ, güvenlik duvarı, vekil sunucu ve DNS ayarlarını denetleyin. Hata: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "ElasticsearchSettings.ConnectionURL erişilebilirliğini, TLS ayarlarını ve kimlik bilgilerini doğrulayın. Arama kümesinin sağlığını denetleyin (GET /_cluster/health)."
+    "translation": "`ElasticsearchSettings.ConnectionURL` erişilebilirliğini, TLS ayarlarını ve kimlik bilgilerini doğrulayın. Arama kümesinin sağlığını denetleyin (`GET /_cluster/health`)."
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15669,11 +15405,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "Bir https bağlantısında SkipTLSVerification değeri true olduğundan sunucu arama motorunun sertifikasını doğrulamıyor. Bu durum güvenilir bir iç ağda kabul edilebilir ancak diğer ortamlarda ortadaki adam saldırılarına karşı korumayı ortadan kaldırır."
+    "translation": "Bir https bağlantısında `SkipTLSVerification` değeri `true` olduğundan sunucu arama motorunun sertifikasını doğrulamıyor. Bu durum güvenilir bir iç ağda kabul edilebilir ancak diğer ortamlarda ortadaki adam saldırılarına karşı korumayı ortadan kaldırır."
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "Arama uç noktasına güvenilir olmayan bir yol üzerinden erişiliyorsa sertifikanın doğrulanabilmesi için sertifika yetkilisini (CA) kurun ve SkipTLSVerification değerini false olarak ayarlayın. Güvenilir bir iç ağda ise ayarın bilerek yapıldığını doğrulayın."
+    "translation": "Arama uç noktasına güvenilir olmayan bir yol üzerinden erişiliyorsa sertifikanın doğrulanabilmesi için sertifika yetkilisini (CA) kurun ve `SkipTLSVerification` değerini `false` olarak ayarlayın. Güvenilir bir iç ağda ise ayarın bilerek yapıldığını doğrulayın."
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15681,11 +15417,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}}, desteklenen ana sürümlerden ({{.min}} - {{.max}}) daha yeni. Mattermost uygulamasını bu sürümü destekleyen bir sürüme yükseltin ya da arama kümesini desteklenen bir sürüme geri döndürün."
+    "translation": "{{.backend}} `{{.version}}`, desteklenen ana sürümlerden ({{.min}} - {{.max}}) daha yeni. Mattermost uygulamasını bu sürümü destekleyen bir sürüme yükseltin ya da arama kümesini desteklenen bir sürüme geri döndürün."
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}}, desteklenen ana sürümlerden ({{.min}} - {{.max}}) daha eski. Arama kümesini desteklenen bir sürüme yükseltin."
+    "translation": "{{.backend}} `{{.version}}`, desteklenen ana sürümlerden ({{.min}} - {{.max}}) daha eski. Arama kümesini desteklenen bir sürüme yükseltin."
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15705,11 +15441,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout değeri {{.value}} saniye. Bu değer, dışa aktarmanın Global Relay SMTP sunucusuna bağlanmak için ne kadar bekleyeceğini sınırlar ve 30 saniyenin altında yavaş bir bağlantı teslimin başarısız olmasına yol açar."
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` değeri {{.value}} saniye. Bu değer, dışa aktarmanın Global Relay SMTP sunucusuna bağlanmak için ne kadar bekleyeceğini sınırlar ve 30 saniyenin altında yavaş bir bağlantı teslimin başarısız olmasına yol açar."
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout değerini en az 30 saniyeye yükseltin. Varsayılan değer 1800."
+    "translation": "`MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` değerini en az 30 saniyeye yükseltin. Varsayılan değer `1800`."
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15717,11 +15453,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "FileSettings.Directory klasörünü içeren birimde toplam {{.total_gib}} GiB alanın {{.available_gib}} GiB kadarı (%{{.percent}}) kullanılabilir durumda. Birim dolduğunda dosya yüklemeleri ve diğer dosya işlemleri başarısız olabilir."
+    "translation": "`FileSettings.Directory` klasörünü içeren birimde toplam {{.total_gib}} GiB alanın {{.available_gib}} GiB kadarı (%{{.percent}}) kullanılabilir durumda. Birim dolduğunda dosya yüklemeleri ve diğer dosya işlemleri başarısız olabilir."
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "Birimi hemen genişletin ya da birimin dosya sisteminden ilgisiz verileri kaldırın. FileSettings.Directory içinde Mattermost tarafından yönetilen dosyaları el ile silmeyin. En az %10 ya da 10 GiB alanı kullanılabilir durumda tutun ve kullanılabilir alanın hiçbir zaman 1 GiB altına düşmesine izin vermeyin."
+    "translation": "Birimi hemen genişletin ya da birimin dosya sisteminden ilgisiz verileri kaldırın. `FileSettings.Directory` içinde Mattermost tarafından yönetilen dosyaları el ile silmeyin. En az %10 ya da 10 GiB alanı kullanılabilir durumda tutun ve kullanılabilir alanın hiçbir zaman 1 GiB altına düşmesine izin vermeyin."
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15729,11 +15465,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "FileSettings.Directory klasörünü içeren birimde toplam {{.total_gib}} GiB alanın {{.available_gib}} GiB kadarı (%{{.percent}}) kullanılabilir durumda."
+    "translation": "`FileSettings.Directory` klasörünü içeren birimde toplam {{.total_gib}} GiB alanın {{.available_gib}} GiB kadarı (%{{.percent}}) kullanılabilir durumda."
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "Birimi genişletin ya da birimin dosya sisteminden ilgisiz verileri kaldırın. FileSettings.Directory içinde Mattermost tarafından yönetilen dosyaları el ile silmeyin. En az %10 ya da 10 GiB alanı kullanılabilir durumda tutun ve kullanılabilir alanın hiçbir zaman 1 GiB altına düşmesine izin vermeyin."
+    "translation": "Birimi genişletin ya da birimin dosya sisteminden ilgisiz verileri kaldırın. `FileSettings.Directory` içinde Mattermost tarafından yönetilen dosyaları el ile silmeyin. En az %10 ya da 10 GiB alanı kullanılabilir durumda tutun ve kullanılabilir alanın hiçbir zaman 1 GiB altına düşmesine izin vermeyin."
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15741,11 +15477,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "ClusterSettings.Enable açıkken FileSettings.DriverName değeri local ve FileSettings.Directory değeri {{.directory}}. Bir kümede bu klasör, her düğüme aynı şekilde bağlanmış paylaşılan bir bağlama noktası (NFS, EFS, GlusterFS, CephFS) olmalıdır. Aksi durumda bir düğüme yüklenen dosyalar diğer düğümlerde görünmez. Yapılandırma klasörün paylaşılıp paylaşılmadığını gösteremez ve bir düğüm kendi yerel diskine yazarken de dosya depolama bağlantı sınamasını geçebilir."
+    "translation": "`ClusterSettings.Enable` açıkken `FileSettings.DriverName` değeri `local` ve `FileSettings.Directory` değeri `{{.directory}}`. Bir kümede bu klasör, her düğüme aynı şekilde bağlanmış paylaşılan bir bağlama noktası (NFS, EFS, GlusterFS, CephFS) olmalıdır. Aksi durumda bir düğüme yüklenen dosyalar diğer düğümlerde görünmez. Yapılandırma klasörün paylaşılıp paylaşılmadığını gösteremez ve bir düğüm kendi yerel diskine yazarken de dosya depolama bağlantı sınamasını geçebilir."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "Her uygulama düğümünde FileSettings.Directory yolu ile findmnt komutunu yürütün. Göreli bir yol, genellikle /opt/mattermost olan Mattermost çalışma klasörüne göre çözümlenir. Her düğüm aynı uzak kaynağı göstermeli ve Mattermost kullanıcısı bu konumda okuma ve yazma yapabilmelidir. Klasör paylaşılan bir bağlama noktası değilse paylaşılan bir bağlama noktasına taşıyın ya da FileSettings.DriverName değerini amazons3 olarak değiştirin."
+    "translation": "Her uygulama düğümünde `FileSettings.Directory` yolu ile `findmnt` komutunu yürütün. Göreli bir yol, genellikle `/opt/mattermost` olan Mattermost çalışma klasörüne göre çözümlenir. Her düğüm aynı uzak kaynağı göstermeli ve Mattermost kullanıcısı bu konumda okuma ve yazma yapabilmelidir. Klasör paylaşılan bir bağlama noktası değilse paylaşılan bir bağlama noktasına taşıyın ya da `FileSettings.DriverName` değerini `amazons3` olarak değiştirin."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15753,11 +15489,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket boş olduğundan dosya yüklemeleri başarısız oluyor."
+    "translation": "`FileSettings.AmazonS3Bucket` boş olduğundan dosya yüklemeleri başarısız oluyor."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "FileSettings.AmazonS3Bucket değerini bölge ve uç nokta ile birlikte ayarlayın."
+    "translation": "`FileSettings.AmazonS3Bucket` değerini bölge ve uç nokta ile birlikte ayarlayın."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15765,11 +15501,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL değeri false olduğundan dosyalar sunucu ile S3 uç noktası arasında şifrelenmeden aktarılıyor."
+    "translation": "`FileSettings.AmazonS3SSL` değeri `false` olduğundan dosyalar sunucu ile S3 uç noktası arasında şifrelenmeden aktarılıyor."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "Uç nokta yalnızca düz HTTP desteklemiyorsa FileSettings.AmazonS3SSL değerini true olarak ayarlayın."
+    "translation": "Uç nokta yalnızca düz HTTP desteklemiyorsa `FileSettings.AmazonS3SSL` değerini `true` olarak ayarlayın."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15777,15 +15513,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "Sunucu dosya depolama alanına bağlanamadı: {{.error}}. Dosya yüklemeleri ve indirmeleri başarısız olabilir."
+    "translation": "Sunucu dosya depolama alanına bağlanamadı: `{{.error}}`. Dosya yüklemeleri ve indirmeleri başarısız olabilir."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "Diğer düğümler dosya depolama alanına erişebilirken şu düğümlerde bağlantı sınaması başarısız oldu: {{.nodes}}. Bu nedenle bu düğümler üzerinden yapılan dosya yüklemeleri ve indirmeleri başarısız olabilir. Bu düğümlerdeki ağ, güvenlik duvarı, vekil sunucu ve DNS ayarlarını denetleyin. Yerel depolama için paylaşılan klasörün bu düğümlere bağlanmış olduğunu da denetleyin. Hata: {{.error}}"
+    "translation": "Diğer düğümler dosya depolama alanına erişebilirken şu düğümlerde bağlantı sınaması başarısız oldu: {{.nodes}}. Bu nedenle bu düğümler üzerinden yapılan dosya yüklemeleri ve indirmeleri başarısız olabilir. Bu düğümlerdeki ağ, güvenlik duvarı, vekil sunucu ve DNS ayarlarını denetleyin. Yerel depolama için paylaşılan klasörün bu düğümlere bağlanmış olduğunu da denetleyin. Hata: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "Dosya depolama ayarlarını denetleyin, ardından Sistem panosu > Ortam > Dosya depolama alanı bölümündeki Bağlantıyı sına seçeneğini kullanın. Yerel depolama için FileSettings.Directory klasörünün var olduğunu ve Mattermost kullanıcısının bu klasöre yazabildiğini denetleyin. Amazon S3 için depolama klasörünü (bucket), uç noktayı ve kimlik bilgilerini denetleyin."
+    "translation": "Dosya depolama ayarlarını denetleyin, ardından Sistem panosu > Ortam > Dosya depolama alanı bölümündeki Bağlantıyı sına seçeneğini kullanın. Yerel depolama için `FileSettings.Directory` klasörünün var olduğunu ve Mattermost kullanıcısının bu klasöre yazabildiğini denetleyin. Amazon S3 için depolama klasörünü (bucket), uç noktayı ve kimlik bilgilerini denetleyin."
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15793,11 +15529,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "Tamamlanan son {{.job_type}} yürütmesi ({{.job_id}}) bir hata ile sonlandı: {{.error}}"
+    "translation": "Tamamlanan son `{{.job_type}}` yürütmesi (`{{.job_id}}`) bir hata ile sonlandı: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "Tamamlanan son {{.job_type}} yürütmesi ({{.job_id}}) bir hata iletisi kaydetmeden hata ile sonlandı."
+    "translation": "Tamamlanan son `{{.job_type}}` yürütmesi (`{{.job_id}}`) bir hata iletisi kaydetmeden hata ile sonlandı."
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15809,15 +15545,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "{{.job_type}} görevi ({{.job_id}}) yürütülüyor olarak görünüyor ancak {{.hours}} saattir herhangi bir etkinlik kaydetmedi. Bu durum genellikle çalışan işlemin yürütme sırasında sonlandığı ya da zamanlayıcının takıldığı anlamına gelir."
+    "translation": "`{{.job_type}}` görevi (`{{.job_id}}`) yürütülüyor olarak görünüyor ancak {{.hours}} saattir herhangi bir etkinlik kaydetmedi. Bu durum genellikle çalışan işlemin yürütme sırasında sonlandığı ya da zamanlayıcının takıldığı anlamına gelir."
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "{{.job_type}} görevi ({{.job_id}}) yürütülüyor olarak görünüyor ancak {{.days}} gündür herhangi bir etkinlik kaydetmedi. Bu durum genellikle çalışan işlemin yürütme sırasında sonlandığı ya da zamanlayıcının takıldığı anlamına gelir."
+    "translation": "`{{.job_type}}` görevi (`{{.job_id}}`) yürütülüyor olarak görünüyor ancak {{.days}} gündür herhangi bir etkinlik kaydetmedi. Bu durum genellikle çalışan işlemin yürütme sırasında sonlandığı ya da zamanlayıcının takıldığı anlamına gelir."
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "Takılan görevi sistem panosundaki sayfasından, mmctl job cancel komutuyla ya da API üzerinden iptal edin. Görevin son etkinliği sırasındaki sunucu günlüklerini denetleyin, ardından görevi yeniden yürütün."
+    "translation": "Takılan görevi sistem panosundaki sayfasından, `mmctl job cancel` komutuyla ya da API üzerinden iptal edin. Görevin son etkinliği sırasındaki sunucu günlüklerini denetleyin, ardından görevi yeniden yürütün."
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15825,11 +15561,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "{{.job_type}} görevi ({{.job_id}}) bir saatten uzun süredir hiçbir ilerleme bildirmedi ve herhangi bir etkinlik kaydetmedi. Bu durum genellikle çalışan işlemin ilk toplu işlemden önce sonlandığı, kilitlendiği ya da veri tabanı bağlantısını kaybettiği anlamına gelir."
+    "translation": "`{{.job_type}}` görevi (`{{.job_id}}`) bir saatten uzun süredir hiçbir ilerleme bildirmedi ve herhangi bir etkinlik kaydetmedi. Bu durum genellikle çalışan işlemin ilk toplu işlemden önce sonlandığı, kilitlendiği ya da veri tabanı bağlantısını kaybettiği anlamına gelir."
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "Görevi sistem panosundaki sayfasından, mmctl job cancel komutuyla ya da API üzerinden iptal edin. Görevin başlangıç zamanından itibaren sunucu günlüklerinde panic ya da bağlantı hataları olup olmadığını denetleyin, ardından görevi yeniden yürütün. Sorun yinelenirse görev takılıyken ölçümler sunucusundaki /debug/pprof/goroutine adresinden bir goroutine profili alın."
+    "translation": "Görevi sistem panosundaki sayfasından, `mmctl job cancel` komutuyla ya da API üzerinden iptal edin. Görevin başlangıç zamanından itibaren sunucu günlüklerinde panic ya da bağlantı hataları olup olmadığını denetleyin, ardından görevi yeniden yürütün. Sorun yinelenirse görev takılıyken ölçümler sunucusundaki `/debug/pprof/goroutine` adresinden bir goroutine profili alın."
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15837,11 +15573,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute değeri {{.attribute}}. Mattermost her hesabı dizindeki kaydına bu öznitelik ile bağlar. Bu nedenle bir kullanıcının e-posta adresi değiştiğinde (evlilik, marka değişikliği, bölüm değişikliği) bağlantı kopar ve kullanıcı var olan hesabına erişemez."
+    "translation": "`IdAttribute` değeri `{{.attribute}}`. Mattermost her hesabı dizindeki kaydına bu öznitelik ile bağlar. Bu nedenle bir kullanıcının e-posta adresi değiştiğinde (evlilik, marka değişikliği, bölüm değişikliği) bağlantı kopar ve kullanıcı var olan hesabına erişemez."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "IdAttribute değerini objectGUID (AD) ya da entryUUID (OpenLDAP) gibi değişmeyen bir öznitelik olarak değiştirin, ardından var olan hesapları mmctl ldap idmigrate komutuyla aktarın."
+    "translation": "`IdAttribute` değerini `objectGUID` (AD) ya da `entryUUID` (OpenLDAP) gibi değişmeyen bir öznitelik olarak değiştirin, ardından var olan hesapları `mmctl ldap idmigrate` komutuyla aktarın."
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15849,11 +15585,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "636 numaralı bağlantı noktası geleneksel olarak örtük TLS (LDAPS) bekler ancak ConnectionSecurity değeri None ya da STARTTLS. Bu birleşim genellikle hatalı bir yapılandırmadır ancak TLS sonlandıran bir vekil sunucunun arkasında geçerli olabilir. LDAP ile oturum açma ve eşitlemenin başarılı olduğunu doğrulayın."
+    "translation": "636 numaralı bağlantı noktası geleneksel olarak örtük TLS (LDAPS) bekler ancak `ConnectionSecurity` değeri `None` ya da `STARTTLS`. Bu birleşim genellikle hatalı bir yapılandırmadır ancak TLS sonlandıran bir vekil sunucunun arkasında geçerli olabilir. LDAP ile oturum açma ve eşitlemenin başarılı olduğunu doğrulayın."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "LDAP ile oturum açma ya da eşitleme başarısız oluyorsa 636 numaralı bağlantı noktası için ConnectionSecurity değerini TLS olarak ayarlayın. Bunlar çalışıyorsa bir değişiklik yapmanız gerekmez."
+    "translation": "LDAP ile oturum açma ya da eşitleme başarısız oluyorsa 636 numaralı bağlantı noktası için `ConnectionSecurity` değerini `TLS` olarak ayarlayın. Bunlar çalışıyorsa bir değişiklik yapmanız gerekmez."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15865,7 +15601,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "LDAP ile oturum açma ya da eşitleme başarısız oluyorsa TLS için 636 numaralı bağlantı noktasını kullanın ya da 389 numaralı bağlantı noktası için ConnectionSecurity değerini STARTTLS olarak değiştirin. Bunlar çalışıyorsa bir değişiklik yapmanız gerekmez."
+    "translation": "LDAP ile oturum açma ya da eşitleme başarısız oluyorsa TLS için 636 numaralı bağlantı noktasını kullanın ya da 389 numaralı bağlantı noktası için `ConnectionSecurity` değerini `STARTTLS` olarak değiştirin. Bunlar çalışıyorsa bir değişiklik yapmanız gerekmez."
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15881,7 +15617,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Hata ayrıntılarını inceleyin, ardından LdapServer, LdapPort, ConnectionSecurity ayarlarını ve bağlama kimlik bilgilerini doğrulayın ve Mattermost sunucularının LDAP sunucusuna erişebildiğinden emin olun. Yeniden denetlemek için AD/LDAP sayfasındaki Bağlantıyı sına seçeneğini kullanın."
+    "translation": "Hata ayrıntılarını inceleyin, ardından `LdapServer`, `LdapPort`, `ConnectionSecurity` ayarlarını ve bağlama kimlik bilgilerini doğrulayın ve Mattermost sunucularının LDAP sunucusuna erişebildiğinden emin olun. Yeniden denetlemek için AD/LDAP sayfasındaki Bağlantıyı sına seçeneğini kullanın."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15889,11 +15625,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout değeri {{.timeout}} saniye. Kısa zaman aşımları, yavaş dizinlerde gereksiz LDAP oturum açma ve eşitleme hatalarına yol açar."
+    "translation": "`QueryTimeout` değeri {{.timeout}} saniye. Kısa zaman aşımları, yavaş dizinlerde gereksiz LDAP oturum açma ve eşitleme hatalarına yol açar."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "LdapSettings.QueryTimeout değerini 60 saniyeye (varsayılan değer) yükseltin."
+    "translation": "`LdapSettings.QueryTimeout` değerini 60 saniyeye (varsayılan değer) yükseltin."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15917,7 +15653,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "LDAP sunucusunun sertifika yetkilisi (CA) zincirini Mattermost sunucularına kurun ve SkipCertificateVerification değerini false olarak ayarlayın."
+    "translation": "LDAP sunucusunun sertifika yetkilisi (CA) zincirini Mattermost sunucularına kurun ve `SkipCertificateVerification` değerini `false` olarak ayarlayın."
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15925,7 +15661,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes değeri {{.interval_minutes}}. Son LDAP eşitleme yürütmeleri ortalama {{.avg_run_seconds}} saniye sürdü. Bu, aralığın %{{.duty_pct}} kadarı. Kısa bir aralıkta uzun süren yürütmeler veri tabanı yükünü yüksek tutar ve kopya gecikmesini artırabilir."
+    "translation": "`SyncIntervalMinutes` değeri `{{.interval_minutes}}`. Son LDAP eşitleme yürütmeleri ortalama {{.avg_run_seconds}} saniye sürdü. Bu, aralığın %{{.duty_pct}} kadarı. Kısa bir aralıkta uzun süren yürütmeler veri tabanı yükünü yüksek tutar ve kopya gecikmesini artırabilir."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15933,7 +15669,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "Dizin taramasının kapsamını daraltmak için LdapSettings.UserFilter ve BaseDN değerlerini daraltın ya da SyncIntervalMinutes değerini uzatın. Eşitleme yürütmelerinin aralığın %25 kadarından kısa sürmesini hedefleyin."
+    "translation": "Dizin taramasının kapsamını daraltmak için `LdapSettings.UserFilter` ve `BaseDN` değerlerini daraltın ya da `SyncIntervalMinutes` değerini uzatın. Eşitleme yürütmelerinin aralığın %25 kadarından kısa sürmesini hedefleyin."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15941,11 +15677,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "LDAP eşitlemesi dizinde BaseDN konumundan başlayarak arama yapar. Bu nedenle BaseDN boş olduğunda eşitleme güncellemesi gereken kullanıcıları bulamaz."
+    "translation": "LDAP eşitlemesi dizinde `BaseDN` konumundan başlayarak arama yapar. Bu nedenle bu ayar boş olduğunda eşitleme güncellemesi gereken kullanıcıları bulamaz."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "LdapSettings.BaseDN değerini eşitlemek istediğiniz dizin kökü olarak ayarlayın."
+    "translation": "`LdapSettings.BaseDN` değerini eşitlemek istediğiniz dizin kökü olarak ayarlayın."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -15985,11 +15721,11 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel değeri {{.level}}. Hata ayıklama düzeyindeki dosya günlüğü, günlük dosyalarının hızla büyümesine yol açar ve fazladan ayrıntılar istek içeriklerini de kapsayabilir. Bu durum sorun giderme sırasında sorun olmaz ancak kalıcı bir üretim ayarı olarak uygun değildir."
+    "translation": "`LogSettings.FileLevel` değeri `{{.level}}`. Hata ayıklama düzeyindeki dosya günlüğü, günlük dosyalarının hızla büyümesine yol açar ve fazladan ayrıntılar istek içeriklerini de kapsayabilir. Bu durum sorun giderme sırasında sorun olmaz ancak kalıcı bir üretim ayarı olarak uygun değildir."
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "Etkin olarak sorun gidermiyorsanız günlük hacmini azaltmak için LogSettings.FileLevel değerini INFO olarak ayarlayın."
+    "translation": "Etkin olarak sorun gidermiyorsanız günlük hacmini azaltmak için `LogSettings.FileLevel` değerini `INFO` olarak ayarlayın."
   },
   {
     "id": "health.rule.log_debug_prod.title",
@@ -15997,11 +15733,11 @@
   },
   {
     "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile değeri false olduğundan sunucu bir günlük dosyası yazmıyor. Bu durumda dış bir toplayıcı stdout ya da journald çıktısını yakalasa bile Destek Paketleri sunucu günlüklerini içermez ve Mattermost Destek ekibi ile sorun gidermek daha uzun sürer."
+    "translation": "`LogSettings.EnableFile` değeri `false` olduğundan sunucu bir günlük dosyası yazmıyor. Bu durumda dış bir toplayıcı `stdout` ya da `journald` çıktısını yakalasa bile Destek Paketleri sunucu günlüklerini içermez ve Mattermost Destek ekibi ile sorun gidermek daha uzun sürer."
   },
   {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "LogSettings.EnableFile değerini true olarak ayarlayın. Bu ayar konsol günlüğü ile birlikte çalışır. Böylece var olan bir günlük toplayıcı çalışmayı sürdürür."
+    "translation": "`LogSettings.EnableFile` değerini `true` olarak ayarlayın. Bu ayar konsol günlüğü ile birlikte çalışır. Böylece var olan bir günlük toplayıcı çalışmayı sürdürür."
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -16009,11 +15745,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging değeri true olduğundan başarısız gelen internet kancası istekleri, ileti metnini içerebilen yükleri ile birlikte günlüğe kaydediliyor."
+    "translation": "`LogSettings.EnableWebhookDebugging` değeri `true` olduğundan başarısız gelen internet kancası istekleri, ileti metnini içerebilen yükleri ile birlikte günlüğe kaydediliyor."
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "Bir internet kancası sorununu gidermiyorsanız LogSettings.EnableWebhookDebugging değerini false olarak ayarlayın."
+    "translation": "Bir internet kancası sorununu gidermiyorsanız `LogSettings.EnableWebhookDebugging` değerini `false` olarak ayarlayın."
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16021,11 +15757,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel değeri {{.limit}} olduğundan @channel, @all ve @here binlerce üyesi olan kanallarda da çalışıyor. Böyle bir kanalda tüm kanalı kapsayan tek bir anma aynı anda binlerce bildirim gönderilmesine ve gecikme sıçramalarına yol açar."
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` değeri {{.limit}} olduğundan `@channel`, `@all` ve `@here` binlerce üyesi olan kanallarda da çalışıyor. Böyle bir kanalda tüm kanalı kapsayan tek bir anma aynı anda binlerce bildirim gönderilmesine ve gecikme sıçramalarına yol açar."
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "TeamSettings.MaxNotificationsPerChannel değerini 5000 ya da daha düşük bir değere indirin (varsayılan değer 1000). Bir kanalın üye sayısı bu değere ulaştığında @channel, @all ve @here kullanılamaz. Bu nedenle önce büyük kanallarda bunları kullanan takımlarla görüşün."
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` değerini 5000 ya da daha düşük bir değere indirin (varsayılan değer 1000). Bir kanalın üye sayısı bu değere ulaştığında `@channel`, `@all` ve `@here` kullanılamaz. Bu nedenle önce büyük kanallarda bunları kullanan takımlarla görüşün."
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16037,7 +15773,7 @@
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "Sistem panosundan Başarım izleme seçeneğini açın ve Uygulama ekleri > Uygulama eki yönetimi bölümünde Metrics uygulama ekinin açık olduğunu denetleyin. Uygulama eki, Prometheus gerektirmeden ölçümleri 15 gün boyunca sunucuda tutar. Prometheus kullanıyorsanız ölçüm dinleyicisine (varsayılan olarak 8067 numaralı bağlantı noktası) yönlendirin."
+    "translation": "Sistem panosundan Başarım izleme seçeneğini açın ve Uygulama ekleri > Uygulama eki yönetimi bölümünde Metrics uygulama ekinin açık olduğunu denetleyin. Uygulama eki, Prometheus gerektirmeden ölçümleri 15 gün boyunca sunucuda tutar. Prometheus kullanıyorsanız ölçüm dinleyicisine (varsayılan olarak `8067` numaralı bağlantı noktası) yönlendirin."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16085,7 +15821,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "Açık dosya sınırını yükseltin: Mattermost systemd biriminde LimitNOFILE değerini ayarlayın ya da kapsayıcının nofile ulimit değerini yükseltin, ardından sunucuyu yeniden başlatın."
+    "translation": "Açık dosya sınırını yükseltin: Mattermost systemd biriminde `LimitNOFILE` değerini ayarlayın ya da kapsayıcının `nofile` ulimit değerini yükseltin, ardından sunucuyu yeniden başlatın."
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16097,7 +15833,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "GOMEMLIMIT değerini kapsayıcı bellek sınırının yaklaşık %80-90 kadarı olarak ayarlayın ve Go yığını dışındaki bellek ile uygulama eki işlemleri için pay bırakın."
+    "translation": "`GOMEMLIMIT` değerini kapsayıcı bellek sınırının yaklaşık %80-90 kadarı olarak ayarlayın ve Go yığını dışındaki bellek ile uygulama eki işlemleri için pay bırakın."
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16105,11 +15841,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS değeri {{.go_max_procs}}. Bu değer, kapsayıcının işlemci sınırından ({{.cpu_limit}} işlemci) yüksek. Fazladan yürütülebilir iş parçacıkları işlemci kısıtlamasını artırabilir."
+    "translation": "`GOMAXPROCS` değeri {{.go_max_procs}}. Bu değer, kapsayıcının işlemci sınırından ({{.cpu_limit}} işlemci) yüksek. Fazladan yürütülebilir iş parçacıkları işlemci kısıtlamasını artırabilir."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "Go çalışma zamanının değeri kapsayıcının işlemci sınırına göre belirlemesi için GOMAXPROCS ayarını kaldırın, ardından sunucuyu yeniden başlatın."
+    "translation": "Go çalışma zamanının değeri kapsayıcının işlemci sınırına göre belirlemesi için `GOMAXPROCS` ayarını kaldırın, ardından sunucuyu yeniden başlatın."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16145,7 +15881,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "Bu düğümde Mattermost uygulamasının çalıştığını denetleyin, günlüklerini ve işlemci ile bellek kullanımını gözden geçirin ve düğümün diğer düğümlere gossip bağlantı noktası (ClusterSettings.GossipPort) üzerinden erişebildiğini doğrulayın."
+    "translation": "Bu düğümde Mattermost uygulamasının çalıştığını denetleyin, günlüklerini ve işlemci ile bellek kullanımını gözden geçirin ve düğümün diğer düğümlere gossip bağlantı noktası (`ClusterSettings.GossipPort`) üzerinden erişebildiğini doğrulayın."
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16173,11 +15909,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "E-posta doğrulaması kapalıyken herkese açık sunucu ve e-posta ile hesap açma açık. TeamSettings.RestrictCreationToDomains hesap açmayı belirli etki alanları ile sınırlıyor ancak Mattermost yalnızca adresin izin verilen bir etki alanı ile bittiğini denetler, kişinin bu adresin sahibi olduğunu denetlemez. Bu sunucuya erişebilen herkes izin verilen bir etki alanı ile hesap açabilir ve bir iş arkadaşı gibi görünebilir. Herkese açık hesap açma isteniyorsa bu bulguyu sessize alın."
+    "translation": "E-posta doğrulaması kapalıyken herkese açık sunucu ve e-posta ile hesap açma açık. `TeamSettings.RestrictCreationToDomains` hesap açmayı belirli etki alanları ile sınırlıyor ancak Mattermost yalnızca adresin izin verilen bir etki alanı ile bittiğini denetler, kişinin bu adresin sahibi olduğunu denetlemez. Bu sunucuya erişebilen herkes izin verilen bir etki alanı ile hesap açabilir ve bir iş arkadaşı gibi görünebilir. Herkese açık hesap açma isteniyorsa bu bulguyu sessize alın."
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "EmailSettings.RequireEmailVerification değerini true olarak ayarlayın. Önce SMTP ayarlarının çalıştığını doğrulayın: E-posta adresini hiç doğrulamamış var olan kullanıcılar, bir sonraki oturum açışlarında adreslerini doğrulamak zorunda kalır. Herkese açık hesap açma istemiyorsanız TeamSettings.EnableOpenServer değerini false olarak ayarlayın. Kullanıcılar takım davet bağlantıları ile katılmayı sürdürebileceğinden e-posta doğrulaması yine de önerilir. Hesap açmayı kuruluşunuz ile sınırlamak için TeamSettings.RestrictCreationToDomains ayarını e-posta doğrulaması ile birlikte kullanın. Doğrulama olmadan bu sınırlama aşılabilir."
+    "translation": "`EmailSettings.RequireEmailVerification` değerini `true` olarak ayarlayın. Önce SMTP ayarlarının çalıştığını doğrulayın: E-posta adresini hiç doğrulamamış var olan kullanıcılar, bir sonraki oturum açışlarında adreslerini doğrulamak zorunda kalır. Herkese açık hesap açma istemiyorsanız `TeamSettings.EnableOpenServer` değerini `false` olarak ayarlayın. Kullanıcılar takım davet bağlantıları ile katılmayı sürdürebileceğinden e-posta doğrulaması yine de önerilir. Hesap açmayı kuruluşunuz ile sınırlamak için `TeamSettings.RestrictCreationToDomains` ayarını e-posta doğrulaması ile birlikte kullanın. Doğrulama olmadan bu sınırlama aşılabilir."
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16185,11 +15921,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck değeri false olduğundan çöken bir uygulama eki kendiliğinden yeniden başlatılmaz."
+    "translation": "`PluginSettings.EnableHealthCheck` değeri `false` olduğundan çöken bir uygulama eki kendiliğinden yeniden başlatılmaz."
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "PluginSettings.EnableHealthCheck değerini true olarak ayarlayın."
+    "translation": "`PluginSettings.EnableHealthCheck` değerini `true` olarak ayarlayın."
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16209,11 +15945,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable değeri false olduğundan hiçbir uygulama eki çalışmıyor. Bu durum sıkı biçimde kısıtlanmış bazı kurulumlar için uygundur ancak çoğu zaman istenmeden yapılmıştır."
+    "translation": "`PluginSettings.Enable` değeri `false` olduğundan hiçbir uygulama eki çalışmıyor. Bu durum sıkı biçimde kısıtlanmış bazı kurulumlar için uygundur ancak çoğu zaman istenmeden yapılmıştır."
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "Bu durum beklenmiyorsa PluginSettings.Enable değerini true olarak ayarlayın."
+    "translation": "Bu durum beklenmiyorsa `PluginSettings.Enable` değerini `true` olarak ayarlayın."
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16221,11 +15957,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents değeri full olduğundan ileti metni ve gönderen anında bildirim yüküne ekleniyor. Bu yük anında bildirim vekil sunucusu ile Apple ve Google anında bildirim hizmetleri üzerinden aktarılır."
+    "translation": "`PushNotificationContents` değeri `full` olduğundan ileti metni ve gönderen anında bildirim yüküne ekleniyor. Bu yük anında bildirim vekil sunucusu ile Apple ve Google anında bildirim hizmetleri üzerinden aktarılır."
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "En yüksek anında bildirim gizliliği için EmailSettings.PushNotificationContents değerini id_loaded olarak ayarlayın. Yalnızca ileti kimliği gönderilir ve mobil uygulama ileti içeriğini sunucudan alır. Bu durumda bir bildirim geldiğinde mobil aygıtların sunucuya erişebilmesi gerekir. Bu nedenle yalnızca VPN ya da iç ağ üzerinden erişilebilen sunucularda bildirimler ileti içeriğini görüntüleyemez. full değeri bilerek seçildiyse bu bulguyu sessize alın."
+    "translation": "En yüksek anında bildirim gizliliği için `EmailSettings.PushNotificationContents` değerini `id_loaded` olarak ayarlayın. Yalnızca ileti kimliği gönderilir ve mobil uygulama ileti içeriğini sunucudan alır. Bu durumda bir bildirim geldiğinde mobil aygıtların sunucuya erişebilmesi gerekir. Bu nedenle yalnızca VPN ya da iç ağ üzerinden erişilebilen sunucularda bildirimler ileti içeriğini görüntüleyemez. `full` değeri bilerek seçildiyse bu bulguyu sessize alın."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16233,15 +15969,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "Anında bildirim sunucusu bağlantı sınaması başarısız oldu: {{.error}}. Mobil kullanıcılar anında bildirimleri alamayabilir."
+    "translation": "Anında bildirim sunucusu bağlantı sınaması başarısız oldu: `{{.error}}`. Mobil kullanıcılar anında bildirimleri alamayabilir."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "Diğer düğümler anında bildirim sunucusuna erişebilirken şu düğümlerde bağlantı sınaması başarısız oldu: {{.nodes}}. Bu düğümlerin gönderdiği anında bildirimler başarısız olabilir. Bu düğümlerdeki ağ, güvenlik duvarı, vekil sunucu ve DNS ayarlarını denetleyin. Hata: {{.error}}"
+    "translation": "Diğer düğümler anında bildirim sunucusuna erişebilirken şu düğümlerde bağlantı sınaması başarısız oldu: {{.nodes}}. Bu düğümlerin gönderdiği anında bildirimler başarısız olabilir. Bu düğümlerdeki ağ, güvenlik duvarı, vekil sunucu ve DNS ayarlarını denetleyin. Hata: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "PushNotificationServer ayarını, TLS sertifikalarını ve anında bildirim vekil sunucusunun sağlığını denetleyin. Tüm Mattermost uygulama düğümlerinin yapılandırılmış sunucuya HTTPS üzerinden erişebildiğini doğrulayın, ardından sunucunun /version uç noktasını denetleyin."
+    "translation": "`PushNotificationServer` ayarını, TLS sertifikalarını ve anında bildirim vekil sunucusunun sağlığını denetleyin. Tüm Mattermost uygulama düğümlerinin yapılandırılmış sunucuya HTTPS üzerinden erişebildiğini doğrulayın, ardından sunucunun `/version` uç noktasını denetleyin."
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16249,11 +15985,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com, Mattermost sınama amaçlı anında bildirim vekil sunucusudur. Hizmet düzeyi sözleşmesi (SLA) yoktur, kapasitesi sınırlıdır ve üretim ortamında kullanılmak üzere tasarlanmamıştır. Lisansınız Mattermost Hosted Push Notification Service hizmetini içeriyor: PushNotificationServer değerini https://global.push.mattermost.com olarak ayarlayın."
+    "translation": "`push-test.mattermost.com`, Mattermost sınama amaçlı anında bildirim vekil sunucusudur. Hizmet düzeyi sözleşmesi (SLA) yoktur, kapasitesi sınırlıdır ve üretim ortamında kullanılmak üzere tasarlanmamıştır. Lisansınız Mattermost Hosted Push Notification Service hizmetini içeriyor: `PushNotificationServer` değerini `https://global.push.mattermost.com` olarak ayarlayın."
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "Kayıtlı kullanıcı sayısı {{.users}} iken RateLimitSettings.Enable değeri false. Hız sınırlaması sunucuyu istek yağmurlarına ve kötü niyetli ya da hatalı çalışan istemcilere karşı korur. Bu kadar kullanıcı ile birlikte internet kancaları ve bot bütünleştirmeleri varken hatalı yapılandırılmış tek bir istemci API kapasitesini doldurabilir. Mattermost belgelerine göre yerleşik hız sınırlayıcı daha küçük kurulumlar (birkaç yüz kullanıcıya kadar) için tasarlanmıştır. Bu nedenle daha büyük ölçekte istek kısıtlaması çoğu zaman bir yük dengeleyici ya da API ağ geçidi üzerinde daha iyi yapılır."
+    "translation": "Kayıtlı kullanıcı sayısı {{.users}} iken `RateLimitSettings.Enable` değeri `false`. Hız sınırlaması sunucuyu istek yağmurlarına ve kötü niyetli ya da hatalı çalışan istemcilere karşı korur. Bu kadar kullanıcı ile birlikte internet kancaları ve bot bütünleştirmeleri varken hatalı yapılandırılmış tek bir istemci API kapasitesini doldurabilir. Mattermost belgelerine göre yerleşik hız sınırlayıcı daha küçük kurulumlar (birkaç yüz kullanıcıya kadar) için tasarlanmıştır. Bu nedenle daha büyük ölçekte istek kısıtlaması çoğu zaman bir yük dengeleyici ya da API ağ geçidi üzerinde daha iyi yapılır."
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16265,11 +16001,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize değeri {{.size}} ancak kayıtlı kullanıcı sayısı {{.users}}. Hız sınırlayıcı en fazla bu sayıda istemciyi izler. Depo dolduğunda en uzun süredir görülmeyen istemciyi çıkarır ve bu istemcinin istek kotası sıfırdan başlar. Bu nedenle küçük bir depo hız sınırlamasını zayıflatır."
+    "translation": "`RateLimitSettings.MemoryStoreSize` değeri {{.size}} ancak kayıtlı kullanıcı sayısı {{.users}}. Hız sınırlayıcı en fazla bu sayıda istemciyi izler. Depo dolduğunda en uzun süredir görülmeyen istemciyi çıkarır ve bu istemcinin istek kotası sıfırdan başlar. Bu nedenle küçük bir depo hız sınırlamasını zayıflatır."
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "RateLimitSettings.MemoryStoreSize değerini en az kayıtlı kullanıcı sayısına yükseltin."
+    "translation": "`RateLimitSettings.MemoryStoreSize` değerini en az kayıtlı kullanıcı sayısına yükseltin."
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16277,11 +16013,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds değeri {{.value}}. Verileri tutma görevi, veri tabanına canlı trafiğe hizmet verecek zaman tanımak için silme toplu işlemleri arasında bu süre kadar bekler. 100 ms altında büyük silme işlemleri veri tabanını herkes için yavaşlatabilir."
+    "translation": "`TimeBetweenBatchesMilliseconds` değeri {{.value}}. Verileri tutma görevi, veri tabanına canlı trafiğe hizmet verecek zaman tanımak için silme toplu işlemleri arasında bu süre kadar bekler. 100 ms altında büyük silme işlemleri veri tabanını herkes için yavaşlatabilir."
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "Yapılandırmada DataRetentionSettings.TimeBetweenBatchesMilliseconds değerini en az 100 (varsayılan değer) olarak yükseltin."
+    "translation": "Yapılandırmada `DataRetentionSettings.TimeBetweenBatchesMilliseconds` değerini en az `100` (varsayılan değer) olarak yükseltin."
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16293,7 +16029,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "Kimlik hizmeti sağlayıcınız (IdP) onaylama şifrelemesini destekliyorsa SamlSettings.Encrypt ayarını açın ve hizmet sağlayıcı kişisel anahtarını ve herkese açık sertifikasını yapılandırın."
+    "translation": "Kimlik hizmeti sağlayıcınız (IdP) onaylama şifrelemesini destekliyorsa `SamlSettings.Encrypt` ayarını açın ve hizmet sağlayıcı kişisel anahtarını ve herkese açık sertifikasını yapılandırın."
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16301,11 +16037,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "IdAttribute boş olduğundan ya da bir e-posta özniteliğini belirttiğinden Mattermost SAML hesaplarını e-posta adresine göre eşleştiriyor. Bir kullanıcının e-posta adresi kimlik hizmeti sağlayıcıda (IdP) değiştiğinde var olan hesabı ile bağlantısı kopar."
+    "translation": "`IdAttribute` boş olduğundan ya da bir e-posta özniteliğini belirttiğinden Mattermost SAML hesaplarını e-posta adresine göre eşleştiriyor. Bir kullanıcının e-posta adresi kimlik hizmeti sağlayıcıda (IdP) değiştiğinde var olan hesabı ile bağlantısı kopar."
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "Kimlik hizmeti sağlayıcıyı (IdP) değişmeyen bir tanımlayıcı (objectGUID ya da değiştirilemez bir kimlik gibi) gönderecek şekilde yapılandırın, ardından SamlSettings.IdAttribute değerini bu özniteliğin adı olarak ayarlayın. Var olan hesaplar yeni tanımlayıcıya kendiliğinden geçer: Her kullanıcının bir sonraki oturum açışında Mattermost hesabı e-posta adresine göre bulur ve yeni kimliği kaydeder."
+    "translation": "Kimlik hizmeti sağlayıcıyı (IdP) değişmeyen bir tanımlayıcı (`objectGUID` ya da değiştirilemez bir kimlik gibi) gönderecek şekilde yapılandırın, ardından `SamlSettings.IdAttribute` değerini bu özniteliğin adı olarak ayarlayın. Var olan hesaplar yeni tanımlayıcıya kendiliğinden geçer: Her kullanıcının bir sonraki oturum açışında Mattermost hesabı e-posta adresine göre bulur ve yeni kimliği kaydeder."
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16313,11 +16049,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute değeri {{.attribute}}. Kullanıcı adları, uid değerleri ve kullanıcı asıl adları (UPN) çoğu zaman çalışanlar arasında yeniden kullanılır. Bu durumda ikinci kişi ilk kişinin Mattermost hesabını devralır."
+    "translation": "`IdAttribute` değeri `{{.attribute}}`. Kullanıcı adları, uid değerleri ve kullanıcı asıl adları (UPN) çoğu zaman çalışanlar arasında yeniden kullanılır. Bu durumda ikinci kişi ilk kişinin Mattermost hesabını devralır."
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "objectGUID (AD) ya da değiştirilemez bir kimlik (Microsoft Entra ID) gibi hiçbir zaman yeniden atanmayan bir tanımlayıcı kullanmayı yeğleyin ve kimlik hizmeti sağlayıcının (IdP) tanımlayıcıların yeniden kullanılmasına ilişkin ilkesini gözden geçirin."
+    "translation": "`objectGUID` (AD) ya da değiştirilemez bir kimlik (Microsoft Entra ID) gibi hiçbir zaman yeniden atanmayan bir tanımlayıcı kullanmayı yeğleyin ve kimlik hizmeti sağlayıcının (IdP) tanımlayıcıların yeniden kullanılmasına ilişkin ilkesini gözden geçirin."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16333,7 +16069,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "Hata ayrıntılarını inceleyin, ardından SAML ayarlarındaki IdP sertifikasını (IdpCertificateFile) ya da IdP adresini (IdpURL) düzeltin. Sertifikanın süresi dolduysa kimlik hizmeti sağlayıcının geçerli imzalama sertifikasını yükleyin."
+    "translation": "Hata ayrıntılarını inceleyin, ardından SAML ayarlarındaki IdP sertifikasını (`IdpCertificateFile`) ya da IdP adresini (`IdpURL`) düzeltin. Sertifikanın süresi dolduysa kimlik hizmeti sağlayıcının geçerli imzalama sertifikasını yükleyin."
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16345,7 +16081,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "Uygun olduğunda kimlik hizmeti sağlayıcınız (IdP) ile eşgüdüm içinde SamlSettings.SignatureAlgorithm değerini RSAwithSHA256 olarak ayarlayın."
+    "translation": "Uygun olduğunda kimlik hizmeti sağlayıcınız (IdP) ile eşgüdüm içinde `SamlSettings.SignatureAlgorithm` değerini `RSAwithSHA256` olarak ayarlayın."
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16357,7 +16093,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "SamlSettings.Verify değerini true olarak ayarlayın ve AssertionConsumerServiceURL değerinin ayarlandığından emin olun. Doğrulama, IdP sertifikasının doğru yapılandırılmasını gerektirdiğinden bu ayarı kimlik hizmeti sağlayıcınız ile eşgüdüm içinde açın ve oturum açmayı sınayın."
+    "translation": "`SamlSettings.Verify` değerini `true` olarak ayarlayın ve `AssertionConsumerServiceURL` değerinin ayarlandığından emin olun. Doğrulama, IdP sertifikasının doğru yapılandırılmasını gerektirdiğinden bu ayarı kimlik hizmeti sağlayıcınız ile eşgüdüm içinde açın ve oturum açmayı sınayın."
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16365,7 +16101,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "Çalışma alanında {{.posts}} ileti var ve arama veri tabanı üzerinde yapılıyor. 2.500.000 iletinin üzerinde Elasticsearch önerilir, 5.000.000 iletinin üzerinde ise gereklidir."
+    "translation": "Çalışma alanında yaklaşık {{.posts}} ileti var ve arama veri tabanı üzerinde yapılıyor. 2.500.000 iletinin üzerinde Elasticsearch önerilir, 5.000.000 iletinin üzerinde ise gereklidir."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16377,11 +16113,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "Çalışma alanında {{.posts}} ileti var ve arama veri tabanı üzerinde yapılıyor. Bu ölçekte yavaş aramalar, zaman aşımları ve veri tabanı işlemci kullanımında sıçramalar beklenir."
+    "translation": "Çalışma alanında yaklaşık {{.posts}} ileti var ve arama veri tabanı üzerinde yapılıyor. Bu ölçekte yavaş aramalar, zaman aşımları ve veri tabanı işlemci kullanımında sıçramalar beklenir."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "Elasticsearch ya da OpenSearch kurun, ilk dizin oluşturma işlemini tam olarak yürütün, ardından EnableIndexing, EnableSearching ve EnableAutocomplete ayarlarını açın."
+    "translation": "Elasticsearch ya da OpenSearch kurun, ilk dizin oluşturma işlemini tam olarak yürütün, ardından `EnableIndexing`, `EnableSearching` ve `EnableAutocomplete` ayarlarını açın."
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16397,7 +16133,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "config.json dosyasında SqlSettings.DisableDatabaseSearch değerini false olarak ayarlayın (ya da MM_SQLSETTINGS_DISABLEDATABASESEARCH=false kullanın)."
+    "translation": "`config.json` dosyasında `SqlSettings.DisableDatabaseSearch` değerini `false` olarak ayarlayın (ya da `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false` kullanın)."
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16445,7 +16181,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "Güvenlik ilkeniz yasaklamıyorsa ServiceSettings.ExtendSessionLengthWithActivity ayarını açın."
+    "translation": "Güvenlik ilkeniz yasaklamıyorsa `ServiceSettings.ExtendSessionLengthWithActivity` ayarını açın."
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16457,7 +16193,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "{{.nodes}} düğümlerinde varsayılan localhost:10025 SMTP adresinde yanıt veren bir e-posta sunucusu yok. Bu nedenle bu düğümlerin gönderdiği parola sıfırlama ve bildirimler gibi e-postalar teslim edilmeyecek. Diğer düğümler bu adresteki bir e-posta sunucusuna erişebiliyor. Hata: {{.error}}"
+    "translation": "{{.nodes}} düğümlerinde varsayılan `localhost:10025` SMTP adresinde yanıt veren bir e-posta sunucusu yok. Bu nedenle bu düğümlerin gönderdiği parola sıfırlama ve bildirimler gibi e-postalar teslim edilmeyecek. Diğer düğümler bu adresteki bir e-posta sunucusuna erişebiliyor. Hata: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16469,11 +16205,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "SMTP sunucusu bağlantı sınaması başarısız oldu: {{.error}}"
+    "translation": "SMTP sunucusu bağlantı sınaması başarısız oldu: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "Diğer düğümler SMTP sunucusuna erişebilirken şu düğümlerde bağlantı sınaması başarısız oldu: {{.nodes}}. Bu düğümlerdeki ağ, güvenlik duvarı, vekil sunucu ve DNS ayarlarını denetleyin. Hata: {{.error}}"
+    "translation": "Diğer düğümler SMTP sunucusuna erişebilirken şu düğümlerde bağlantı sınaması başarısız oldu: {{.nodes}}. Bu düğümlerdeki ağ, güvenlik duvarı, vekil sunucu ve DNS ayarlarını denetleyin. Hata: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16485,11 +16221,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "ServiceSettings.EnableTesting değeri true olduğundan sınama kipi, yalnızca geliştirme için tasarlanmış sınama komutlarını ve uç noktalarını kullanıma açıyor."
+    "translation": "`ServiceSettings.EnableTesting` değeri `true` olduğundan sınama kipi, yalnızca geliştirme için tasarlanmış sınama komutlarını ve uç noktalarını kullanıma açıyor."
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "ServiceSettings.EnableTesting değerini false olarak ayarlayın, ardından sunucuyu yeniden başlatın. Bazı sınama uç noktaları yalnızca yeniden başlatıldığında kaldırılır."
+    "translation": "`ServiceSettings.EnableTesting` değerini `false` olarak ayarlayın, ardından sunucuyu yeniden başlatın. Bazı sınama uç noktaları yalnızca yeniden başlatıldığında kaldırılır."
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16497,11 +16233,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "ServiceSettings.EnableInsecureOutgoingConnections değeri true olduğundan sunucu; giden internet kancaları, bölü komutları, OAuth kodu değişimleri, bağlantı ön izlemeleri ve uygulama eki indirmeleri gibi giden HTTPS bağlantılarındaki TLS sertifikalarını doğrulamıyor. Ağ yolu üzerindeki herkes, OAuth kodları da dahil olmak üzere bu trafiği okuyabilir ya da değiştirebilir."
+    "translation": "`ServiceSettings.EnableInsecureOutgoingConnections` değeri `true` olduğundan sunucu; giden internet kancaları, bölü komutları, OAuth kodu değişimleri, bağlantı ön izlemeleri ve uygulama eki indirmeleri gibi giden HTTPS bağlantılarındaki TLS sertifikalarını doğrulamıyor. Ağ yolu üzerindeki herkes, OAuth kodları da dahil olmak üzere bu trafiği okuyabilir ya da değiştirebilir."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "Her Mattermost sunucusunda iç sertifika yetkilisinin (CA) sertifikasını sistem güven deposuna ekleyin, ardından ServiceSettings.EnableInsecureOutgoingConnections değerini false olarak ayarlayın."
+    "translation": "Her Mattermost sunucusunda iç sertifika yetkilisinin (CA) sertifikasını sistem güven deposuna ekleyin, ardından `ServiceSettings.EnableInsecureOutgoingConnections` değerini `false` olarak ayarlayın."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16517,7 +16253,7 @@
   },
   {
     "id": "health.rule.version.unknown.line",
-    "translation": "Bu sürüm, bu derlemenin sürüm tablosunda bulunmuyor. Daha yeni bir sunucudan alınmış bir Destek Paketini değerlendirmek için daha yeni bir mmctl kullanın."
+    "translation": "Bu sürüm, bu derlemenin sürüm tablosunda bulunmuyor. Daha yeni bir sunucudan alınmış bir Destek Paketini değerlendirmek için daha yeni bir `mmctl` kullanın."
   },
   {
     "id": "health.rule.version.unknown.version",
@@ -16525,7 +16261,7 @@
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "Çalışan sürüm: {{.version}}. Son sürüm: {{.latest}}. Son sürüm iki ya da daha fazla sürüm daha yeni."
+    "translation": "Çalışan sürüm: `{{.version}}`. Son sürüm: `{{.latest}}`. Son sürüm iki ya da daha fazla sürüm daha yeni."
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16537,7 +16273,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "Çalışan sürüm: {{.version}}. Son sürüm: {{.latest}}."
+    "translation": "Çalışan sürüm: `{{.version}}`. Son sürüm: `{{.latest}}`."
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16549,23 +16285,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "Çalışan sürüm: Mattermost {{.version}}. Bu sürüm serisinin desteği {{.eol_date}} tarihinde sona erdi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor."
+    "translation": "Çalışan sürüm: Mattermost `{{.version}}`. Bu sürüm serisinin desteği {{.eol_date}} tarihinde sona erdi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor."
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "Çalışan sürüm: Mattermost {{.version}}. Bu, artık desteklenmeyen eski bir sürüm serisi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor."
+    "translation": "Çalışan sürüm: Mattermost `{{.version}}`. Bu, artık desteklenmeyen eski bir sürüm serisi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor."
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "Çalışan sürüm: Mattermost {{.version}}. Bu, artık desteklenmeyen eski bir sürüm serisi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor. Desteklenen en yeni Genişletilmiş Destek Sürümü: {{.target}}."
+    "translation": "Çalışan sürüm: Mattermost `{{.version}}`. Bu, artık desteklenmeyen eski bir sürüm serisi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor. Desteklenen en yeni Genişletilmiş Destek Sürümü: `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "Çalışan sürüm: Mattermost {{.version}}. Bu sürüm serisinin desteği {{.eol_date}} tarihinde sona erdi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor. Son sürüme yükseltin."
+    "translation": "Çalışan sürüm: Mattermost `{{.version}}`. Bu sürüm serisinin desteği {{.eol_date}} tarihinde sona erdi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor. Son sürüme yükseltin."
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "Çalışan sürüm: Mattermost {{.version}}. Bu sürüm serisinin desteği {{.eol_date}} tarihinde sona erdi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor. Desteklenen en yeni Genişletilmiş Destek Sürümü: {{.target}}."
+    "translation": "Çalışan sürüm: Mattermost `{{.version}}`. Bu sürüm serisinin desteği {{.eol_date}} tarihinde sona erdi. Bu sürüm serisi için güvenlik yamaları yayınlanmıyor. Desteklenen en yeni Genişletilmiş Destek Sürümü: `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16577,7 +16313,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "Çalışan sürüm: {{.version}}, Genişletilmiş Destek Sürümü: {{.esr}}. Güvenlik yamalarını almayı sürdürmek için {{.eol_date}} tarihinden önce bir yükseltme planlayın."
+    "translation": "Çalışan sürüm: `{{.version}}`, Genişletilmiş Destek Sürümü: `{{.esr}}`. Güvenlik yamalarını almayı sürdürmek için {{.eol_date}} tarihinden önce bir yükseltme planlayın."
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16674,5 +16410,256 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Dosyayı oluşturan kullanıcı geçersiz."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "Bu seçenek kanallara uygulandığından silinemez."
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Sınama e-postası gönderilemedi: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "@{{.BotUsername}} bot hesabının \"{{.Description}}\" kişisel erişim kodunun süresi {{.Days}} gün ya da daha kısa bir süre içinde dolacak. Kod çalışmaz duruma gelmeden önce yeniden üretmek için **Bütünleştirmeler > Bot hesapları** bölümünü açın.",
+      "other": "@{{.BotUsername}} bot hesabının \"{{.Description}}\" kişisel erişim kodunun süresi {{.Days}} gün ya da daha kısa bir süre içinde dolacak. Kod çalışmaz duruma gelmeden önce yeniden üretmek için **Bütünleştirmeler > Bot hesapları** bölümünü açın."
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "\"{{.Description}}\" kişisel erişim kodunuzun süresi {{.Days}} gün ya da daha kısa bir süre içinde dolacak. Kod çalışmaz duruma gelmeden önce yeniden üretmek için **Profil > Güvenlik** bölümünü açın.",
+      "other": "\"{{.Description}}\" kişisel erişim kodunuzun süresi {{.Days}} gün ya da daha kısa bir süre içinde dolacak. Kod çalışmaz duruma gelmeden önce yeniden üretmek için **Profil > Güvenlik** bölümünü açın."
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "Bir sayfa imleci, sayfanın ardından sürdüğü seçeneği hem kimliği hem de oluşturulma zamanı ile belirtmelidir."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "{{.FieldId}} alanı silinmiş."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "Alanda {{.Count}} seçenek olacak ancak hiçbir alanda {{.Max}} seçenekten fazlası bulunamaz.",
+      "other": "Alanda {{.Count}} seçenek olacak ancak hiçbir alanda {{.Max}} seçenekten fazlası bulunamaz."
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Hangi özellik alanı seçeneklerinin kullanımda olduğu belirlenemedi."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "{{.Index}} konumundaki seçenek, listede zaten bulunan \"{{.OptionId}}\" seçeneğini belirtiyor."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "{{.Index}} konumundaki seçenek \"{{.OptionId}}\" seçeneğini belirtiyor ancak \"{{.ChildId}}\" seçeneği hâlâ bu seçeneğin altında. O seçeneği de kaldırın ya da önce taşıyın."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "{{.Index}} konumundaki seçenek \"{{.OptionId}}\" kimliğini taşıyor ancak bir seçeneğin kimliği seçenek oluşturulduğunda atanır."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "{{.Index}} konumundaki seçenek \"{{.OptionId}}\" seçeneğini belirtiyor ancak {{.FieldId}} alanı bu seçeneği {{.SourceFieldId}} alanından devralıyor. Bunun yerine seçeneği orada değiştirin."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "{{.Index}} konumundaki seçenek \"{{.OptionId}}\" seçeneğini belirtiyor ancak {{.FieldId}} alanı bu seçeneği {{.SourceFieldId}} alanından devralıyor. Bunun yerine seçeneği orada silin."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "{{.Index}} konumundaki seçeneğin adı \"{{.Name}}\" ancak {{.FieldId}} alanında bu ad zaten var."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "{{.Index}} konumundaki seçenek herhangi bir seçeneği belirtmiyor."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "{{.Index}} konumundaki öge bir seçenek değil."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "{{.Index}} konumundaki seçenek, {{.FieldId}} alanında bulunmayan \"{{.OptionId}}\" seçeneğini belirtiyor."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "{{.Index}} konumundaki \"{{.Name}}\" seçeneği \"{{.ParentName}}\" seçeneğinin altına yerleştirilmiş ancak {{.FieldId}} alanı bu seçeneği {{.SourceFieldId}} alanından devralıyor. Bir seçenek yalnızca kendi alanının seçeneklerinden birinin altına yerleştirilebilir."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "{{.Index}} konumundaki \"{{.Name}}\" seçeneği \"{{.ParentName}}\" seçeneğinin altına yerleştirilmiş ancak {{.FieldId}} alanında bu adda bir seçenek yok."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "{{.Index}} konumundaki \"{{.Name}}\" seçeneği kendi altına yerleştirilmiş."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "{{.Index}} konumundaki seçenek üst değerler içeriyor ancak {{.Type}} türündeki bir alanın seçenekleri bir hiyerarşi oluşturmaz."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "{{.Index}} konumundaki seçenek \"{{.OptionId}}\" seçeneğini \"{{.Name}}\" olarak yeniden adlandırıyor ancak {{.FieldId}} alanında bu ad zaten var."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "Seçenek listesinde \"{{.OptionId}}\" seçeneği yok ancak \"{{.ChildId}}\" seçeneği hâlâ bu seçeneğin altında. O seçeneği de listeden çıkarın ya da önce taşıyın."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "{{.SourceFieldId}} alanına bağlanan bir alan, seçenek listesini o alandan alır. Bu nedenle kendi seçenek listesi ile oluşturulamaz."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "{{.FieldId}} alanı bağlı olduğu kalıbın seçenek hiyerarşisini kullanır ve kendi seçeneklerine sahip olamaz. Bunun yerine seçenekleri {{.SourceFieldId}} alanında değiştirin."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "{{.SourceFieldId}} kalıbına bağlanan bir alan, seçenek listesini o kalıptan alır. Bu nedenle kendi seçenek listesi ile oluşturulamaz."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "{{.FieldId}} alanında zaten \"{{.Name}}\" adlı yerel bir seçenek var ve o alan bu alanın seçeneklerini de kullanıyor. Bu nedenle bu ad orada iki seçeneği belirtir."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "İstekte herhangi bir seçenek belirtilmemiş."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "{{.FieldId}} alanı, seçeneklere tek tek erişilebilmesinden önce oluşturulmuş. Bu alanın seçenek listesi alanın bir parçasıdır."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "Bir alanın seçenekleri yalnızca depodan okunmuş bir alan üzerinden değiştirilebilir."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "Bir seçenek sayfası sıfırdan büyük bir sayfa boyutu ile istenmelidir."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "İstekte {{.Count}} seçenek isteniyor ancak hiçbir sayfa {{.Max}} seçenekten büyük olamaz.",
+      "other": "İstekte {{.Count}} seçenek isteniyor ancak hiçbir sayfa {{.Max}} seçenekten büyük olamaz."
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "Sıralama türündeki bir alanın seçeneklerinin bir sırası vardır. Bu sıra, seçenekler alanın seçenek listesi olarak yazılarak ayarlanır."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "İstekte {{.Count}} seçenek belirtiliyor ancak tek bir çağrıda en fazla {{.Max}} seçenek belirtilebilir.",
+      "other": "İstekte {{.Count}} seçenek belirtiliyor ancak tek bir çağrıda en fazla {{.Max}} seçenek belirtilebilir."
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "{{.Type}} türündeki bir alanın seçenekleri olmaz."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "Kanal oluşturanlar bu özniteliği ayarlayamadığından öznitelik zorunlu yapılamaz."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Güncellenemedi: Zorunlu \"{{.DependentName}}\" kanal özniteliği bu özniteliğe bağlı ve bu maskeleme ile kanal oluşturanlar o özniteliği ayarlayamaz. Önce o özniteliği isteğe bağlı yapın."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "Sunucu bu denetimin gerektirdiği tanılama bilgilerini toplamaya çalıştı ancak başarısız oldu. Ayrıntılardaki hata, eksik bir izin ya da okunamayan bir yol gibi nedeni belirtir. O zamana ait sunucu günlüklerine bakın. Hata bu sunucudaki bir nedeni göstermiyorsa günlüklerle birlikte bildirin."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "Şu düğümler, kümenin çoğunluğundan farklı bir yapılandırma ile çalışıyor: {{.nodes}}. Farklı olan ayarlar ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Düğümler farklı derlemeler çalıştırıyor. Yapılandırma sapması, tüm düğümler aynı derlemeyi çalıştırdığında denetlenir."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "Düğümler farklı yapılandırmalar arasında bölünmüş ve hiçbiri diğerlerinden daha yaygın olmadığından hangi düğümlerin farklı olduğu belli değil. Aynı yapılandırmaya sahip düğümler birlikte gruplandı: {{.groups}}. Farklı olan ayarlar ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}`, en yaygın yapılandırmayı paylaşan {{.majority}} düğümden farklı bir yapılandırma ile çalışıyor. Farklı olan ayarlar ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Adı verilen düğümlerde listelenen ayarları `config.json` dosyasında ve `MM_*` ortam değişkeni geçersiz kılmalarında karşılaştırıp eşleştirin, ardından her düğümde yapılandırmayı yeniden yükleyin. Parolalar gibi gizli değerler karşılaştırılmaz ve `JobSettings.RunJobs` ile `ClusterSettings.AdvertiseAddress` gibi düğümlerin bilerek farklı ayarladığı ayarlar yok sayılır."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Küme düğümleri farklı yapılandırmalar ile çalışıyor"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` değeri true ancak `ClusterSettings.ClusterName` boş. Bu nedenle sunucu yüksek erişilebilirliği başlatmaz ve her düğüm kendi başına çalışır."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "`ClusterSettings.ClusterName` ayarını her uygulama düğümünde aynı değere ayarlayın, ardından düğümleri yeniden başlatın."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "Yüksek erişilebilirlik açık ancak ClusterSettings.ClusterName boş"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` değeri true ancak geçerli lisans yüksek erişilebilirliği içermiyor. Bu nedenle sunucu yüksek erişilebilirliği başlatmaz ve her düğüm kendi başına çalışır."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "`ClusterSettings.Enable` değerini `false` olarak ayarlayın (örneğin `mmctl config set ClusterSettings.Enable false` komutu ile) ve Mattermost uygulamasını tek bir uygulama düğümünde çalıştırın. Sistem panosu bu lisansla Yüksek erişilebilirlik sayfasını görüntülemez. Bunun yerine yüksek erişilebilirlik kullanmak için bu özelliği içeren bir lisansa yükseltin."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "Yüksek erişilebilirlik açık ancak lisans bu özelliği içermiyor"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` açık ancak sunucu arama kümesinde CJK analiz uygulama eklerinden (`analysis-nori`, `analysis-kuromoji`, `analysis-smartcn`) hiçbirini bulamadı. Bu nedenle ileti dizini şablonunu CJK çözümleyicileri olmadan oluşturdu. Korece, Japonca ve Çince arama, ayar kapalıyken olduğundan daha iyi çalışmaz. Sunucunun okuyamadığı bir uygulama eki listesi de aynı şekilde görünür."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "Sunucu arama kümesinin sürümünü okuyamadığından uygulama eki listesi toplanamadı."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Her arama düğümüne `analysis-nori`, `analysis-kuromoji` ya da `analysis-smartcn` uygulama eklerinden en az birini kurun ve bu düğümleri yeniden başlatın. Uygulama ekleri zaten kuruluysa Mattermost arama kullanıcısının uygulama eklerini listeleyebildiğini denetleyin (`GET _cat/plugins`). Ardından her Mattermost sunucusunu yeniden başlatın. Böylece her sunucu uygulama eki listesini yeniden yükler ve ileti dizini şablonunu CJK çözümleyicileri ile yazar. Var olan dizinlerin CJK alt alanlarını alması için ileti dizinini de yeniden oluşturun. Bunun yerine `EnableCJKAnalyzers` ayarını kapatabilirsiniz."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "CJK çözümleyicileri bir CJK analiz uygulama eki olmadan açılmış"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Mattermost sunucu işlemi root olarak çalışıyor ve başlattığı uygulama ekleri de root olarak çalışıyor. Sunucudaki ya da herhangi bir uygulama ekindeki bir güvenlik açığı, saldırganın ana makinenin tam denetimini ele geçirmesine yol açabilir."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Mattermost hizmetini, Mattermost klasörünün sahibi olan ve root olmayan ayrı bir kullanıcı ile çalıştırın. Örneğin systemd biriminde `User=mattermost` ayarını kullanın. Root yalnızca `80` ya da `443` bağlantı noktasını kullanmak için gerekiyorsa systemd birimine `AmbientCapabilities=CAP_NET_BIND_SERVICE` ekleyin, `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` komutunu yürütün ya da Mattermost önüne bir ters vekil sunucu koyup Mattermost uygulamasını `8065` gibi yüksek bir bağlantı noktasına bağlayın. Resmi Docker görüntüsü 2000 kullanıcı kimliği ile çalışır. Bu nedenle bir kapsayıcıda root kullanılıyorsa kullanıcı değiştirilmiş demektir. Rootless Docker ya da kullanıcı ad alanları (user namespaces) kullanılıyorsa kapsayıcıdaki root, ana makinede ayrıcalıkları olmayan bir kullanıcıdır ve bu bulguyu sessize alabilirsiniz."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Sunucu root olarak çalışıyor"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "Görüntülenecek ad en fazla {{.MaxLength}} karakter uzunluğunda olabilir."
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "DefaultMessageEditor ayarı markdown ya da rich_text olmalıdır."
   }
 ]

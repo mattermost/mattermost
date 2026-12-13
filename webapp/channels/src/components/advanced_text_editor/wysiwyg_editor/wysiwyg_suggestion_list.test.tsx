@@ -8,7 +8,10 @@ import type {Editor} from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import React from 'react';
 
+import {UserTypes} from 'mattermost-redux/action_types';
+
 import {renderWithContext} from 'tests/react_testing_utils';
+import Constants from 'utils/constants';
 
 import WysiwygMention from './wysiwyg_mention';
 import WysiwygSuggestionList from './wysiwyg_suggestion_list';
@@ -19,10 +22,11 @@ const OPEN_COMMAND_IN_MODAL_ITEM_ID = '_open_command_in_modal';
 const mockTerms: string[] = [];
 const mockAtMentionPretexts: string[] = [];
 const mockStaleMatchedPretext: {current: string | null} = {current: null};
+const mockAtMentionServerSearch = jest.fn();
 
 jest.mock('components/suggestion/command_provider/command_provider', () => ({
     __esModule: true,
-    default: class {
+    default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged(pretext: string, resultCallback: (results: any) => void) {
             if (!pretext.startsWith('/')) {
                 return false;
@@ -41,7 +45,7 @@ jest.mock('components/suggestion/command_provider/command_provider', () => ({
 
 jest.mock('components/suggestion/at_mention_provider', () => ({
     __esModule: true,
-    default: class {
+    default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged(pretext: string, resultCallback: (results: any) => void) {
             mockAtMentionPretexts.push(pretext);
             const trigger = pretext.lastIndexOf('@');
@@ -55,6 +59,7 @@ jest.mock('components/suggestion/at_mention_provider', () => ({
                 items: mockTerms.map((term) => ({suggestion: term})),
                 component: () => null,
             });
+            this.debounceServerRequest(() => mockAtMentionServerSearch(pretext.slice(trigger)));
             return true;
         }
     },
@@ -62,7 +67,7 @@ jest.mock('components/suggestion/at_mention_provider', () => ({
 
 jest.mock('components/suggestion/channel_mention_provider', () => ({
     __esModule: true,
-    default: class {
+    default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged(pretext: string, resultCallback: (results: any) => void) {
             const captured = (/\B(~([^~\r\n]*))$/i).exec(pretext.toLowerCase());
             if (!captured) {
@@ -82,7 +87,7 @@ jest.mock('components/suggestion/channel_mention_provider', () => ({
 
 jest.mock('components/suggestion/emoticon_provider', () => ({
     __esModule: true,
-    default: class {
+    default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged() {
             return false;
         }
@@ -157,7 +162,7 @@ const setup = (terms: string[], caretCoords?: CaretCoords | ((pos: number) => Ca
 
     const onSubmit = jest.fn();
 
-    renderWithContext(
+    const {unmount, store} = renderWithContext(
         <WysiwygSuggestionList
             editor={editor}
             channelId='channel1'
@@ -166,6 +171,8 @@ const setup = (terms: string[], caretCoords?: CaretCoords | ((pos: number) => Ca
     );
 
     return {
+        unmount,
+        store,
         onSubmit,
         inserted,
         chainCalls,
@@ -262,6 +269,87 @@ describe('WysiwygSuggestionList', () => {
         expect(inserted).toEqual([]);
         expect(chainCalls).toEqual([]);
         expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    describe('server searches', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('searches the server once typing pauses', () => {
+            const {type} = setup(['@sysadmin']);
+
+            type('@s');
+            type('@sy');
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(mockAtMentionServerSearch).toHaveBeenCalledTimes(1);
+            expect(mockAtMentionServerSearch).toHaveBeenCalledWith('@sy');
+        });
+
+        test('drops a pending server search once no provider handles the text', () => {
+            const {type} = setup(['@sysadmin']);
+
+            type('@sy');
+            type('plain text');
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(mockAtMentionServerSearch).not.toHaveBeenCalled();
+            expect(screen.queryByTestId('suggestion-list')).not.toBeInTheDocument();
+        });
+
+        test('keeps a pending server search when the providers are rebuilt', () => {
+            const {type, store} = setup(['@sysadmin']);
+
+            type('@sy');
+            act(() => {
+                store.dispatch({type: UserTypes.RECEIVED_STATUSES, data: {user1: 'online'}});
+            });
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(mockAtMentionServerSearch).toHaveBeenCalledTimes(1);
+            expect(mockAtMentionServerSearch).toHaveBeenCalledWith('@sy');
+        });
+
+        test('drops a search pending on a replaced provider once no provider handles the text', () => {
+            const {type, store} = setup(['@sysadmin']);
+
+            type('@sy');
+            act(() => {
+                store.dispatch({type: UserTypes.RECEIVED_STATUSES, data: {user1: 'online'}});
+            });
+            type('plain text');
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(mockAtMentionServerSearch).not.toHaveBeenCalled();
+        });
+
+        test('drops a search pending on a replaced provider when unmounted', () => {
+            const {type, unmount, store} = setup(['@sysadmin']);
+
+            type('@sy');
+            act(() => {
+                store.dispatch({type: UserTypes.RECEIVED_STATUSES, data: {user1: 'online'}});
+            });
+            unmount();
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(mockAtMentionServerSearch).not.toHaveBeenCalled();
+        });
+
+        test('drops a pending server search when unmounted', () => {
+            const {type, unmount} = setup(['@sysadmin']);
+
+            type('@sy');
+            unmount();
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(mockAtMentionServerSearch).not.toHaveBeenCalled();
+        });
     });
 
     describe('with a real editor', () => {

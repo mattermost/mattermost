@@ -223,7 +223,7 @@ type ServiceInterface interface {
 }
 
 // getLicenseSkuName returns the license tier descriptor (e.g. "Professional",
-// "Entry", "E20"), stripping the "Mattermost " prefix if the license server
+// "Entry", "Enterprise"), stripping the "Mattermost " prefix if the license server
 // included it. Falls back to "Mattermost" when the SKU name is absent so
 // that body text like "Your {{.SkuName}} license..." still reads naturally.
 func (es *Service) getLicenseSkuName() string {

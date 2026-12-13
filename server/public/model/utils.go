@@ -428,6 +428,13 @@ func NewRandomString(length int) string {
 	return encoding.EncodeToString(data)[:length]
 }
 
+// NewTestEmail returns a unique email address for use in tests. It never
+// contains a "+": Inbucket names a mailbox after the local part up to the
+// first "+", so "success+<id>@..." addresses would all share one mailbox.
+func NewTestEmail() string {
+	return "success_" + NewId() + "@simulator.amazonses.com"
+}
+
 // NewTestPassword generates a password that meets complexity requirements
 // (uppercase, lowercase, number, special character) with a minimum length of 14.
 // The passwords are not cryptographically random. Use only in tests.

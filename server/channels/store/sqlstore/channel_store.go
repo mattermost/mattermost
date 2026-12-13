@@ -35,7 +35,7 @@ type SqlChannelStore struct {
 
 // messageChannelTypes is the allow-list of channel types that participate in
 // regular messaging. Lookups, lists, and search use this so that any newly
-// introduced non-message channel type (e.g. boards) is excluded by default.
+// introduced non-message channel type (e.g. spaces) is excluded by default.
 var messageChannelTypes = []model.ChannelType{
 	model.ChannelTypeOpen,
 	model.ChannelTypePrivate,
@@ -676,10 +676,6 @@ func (s SqlChannelStore) Save(rctx request.CTX, channel *model.Channel, maxChann
 		return nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
 	}
 
-	if channel.IsBoard() {
-		return nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
-	}
-
 	var newChannel *model.Channel
 	transaction, err := s.GetMaster().Begin()
 	if err != nil {
@@ -775,42 +771,6 @@ func (s SqlChannelStore) SaveDirectChannel(rctx request.CTX, directChannel *mode
 	}
 
 	return newChannel, nil
-}
-
-func (s SqlChannelStore) SaveBoardChannel(rctx request.CTX, channel *model.Channel, maxChannelsPerTeam int64, view *model.View) (_ *model.Channel, _ *model.View, err error) {
-	if channel.DeleteAt != 0 {
-		return nil, nil, store.NewErrInvalidInput("Channel", "DeleteAt", channel.DeleteAt)
-	}
-	if !channel.IsBoard() {
-		return nil, nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
-	}
-	if view == nil {
-		return nil, nil, store.NewErrInvalidInput("View", "nil", "view is required for board channels")
-	}
-
-	transaction, err := s.GetMaster().Begin()
-	if err != nil {
-		return nil, nil, errors.Wrap(err, "begin_transaction")
-	}
-	defer finalizeTransactionX(transaction, &err)
-
-	newChannel, err := s.saveChannelT(transaction, channel, maxChannelsPerTeam)
-	if err != nil {
-		return newChannel, nil, err
-	}
-
-	// Do NOT call upsertPublicChannelT — boards must not appear in PublicChannels
-
-	view.ChannelId = newChannel.Id
-	if vErr := s.stores.view.(*SqlViewStore).saveViewT(transaction, view); vErr != nil {
-		return nil, nil, vErr
-	}
-
-	if err = transaction.Commit(); err != nil {
-		return nil, nil, errors.Wrap(err, "commit_transaction")
-	}
-
-	return newChannel, view, nil
 }
 
 func (s SqlChannelStore) saveChannelT(transaction *sqlxTxWrapper, channel *model.Channel, maxChannelsPerTeam int64) (*model.Channel, error) {
@@ -1029,24 +989,6 @@ func (s SqlChannelStore) Get(id string, allowFromCache bool) (*model.Channel, er
 			return nil, store.NewErrNotFound("Channel", id)
 		}
 		return nil, errors.Wrapf(err, "failed to find channel with id = %s", id)
-	}
-
-	return &ch, nil
-}
-
-func (s SqlChannelStore) GetBoardChannel(id string) (*model.Channel, error) {
-	ch := model.Channel{}
-	query := s.tableSelectQuery.Where(sq.And{
-		sq.Eq{"Id": id},
-		sq.Eq{"Type": []model.ChannelType{model.ChannelTypeOpenBoard, model.ChannelTypePrivateBoard}},
-	})
-
-	err := s.GetReplica().GetBuilder(&ch, query)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil, store.NewErrNotFound("Channel", id)
-		}
-		return nil, errors.Wrapf(err, "failed to find board channel with id = %s", id)
 	}
 
 	return &ch, nil
@@ -4936,4 +4878,114 @@ func (s SqlChannelStore) IsChannelReadOnlyScheme(schemeID string) (bool, error) 
 	}
 	permissionList := strings.Split(permissions, " ")
 	return slices.Index(permissionList, model.PermissionCreatePost.Id) == -1, nil
+}
+
+func (s SqlChannelStore) GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error) {
+	querySQL, args, ok, err := sessionScopeChannelIDsSQL(s.getSubQueryBuilder(), teamID, resources, publicOnly)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to build session scope channel ids query")
+	}
+	if !ok {
+		return []string{}, nil
+	}
+
+	ids := []string{}
+	if err := s.GetReplica().Select(&ids, querySQL, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to get channel ids in session scope")
+	}
+	return ids, nil
+}
+
+func (s SqlChannelStore) GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error) {
+	if offset < 0 || limit <= 0 || !sessionScopeHasResources(resources) {
+		return model.ChannelList{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true, "Channels")...).
+		From("Channels").
+		Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+		Where(sq.Eq{
+			"Channels.TeamId": teamID,
+			"Channels.Type":   model.ChannelTypeOpen,
+		}).
+		OrderBy("Channels.DisplayName", "Channels.Id").
+		Limit(uint64(limit)).
+		Offset(uint64(offset))
+	query = applySessionScopeChannelFilter(query, "Channels", "scope_team", teamID, resources)
+
+	channels := model.ChannelList{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find public channels in session scope with teamId=%s", teamID)
+	}
+	return channels, nil
+}
+
+func (s SqlChannelStore) SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error) {
+	if !sessionScopeHasResources(resources) {
+		return model.ChannelList{}, nil
+	}
+
+	query := s.getQueryBuilder().Select(channelSliceColumns(true, "Channels")...).
+		From("Channels").
+		Join("PublicChannels c ON (c.Id = Channels.Id)").
+		Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+		Where(sq.Eq{"c.TeamId": teamID}).
+		OrderBy("c.DisplayName").
+		Limit(100)
+	query = applySessionScopeChannelFilter(query, "Channels", "scope_team", teamID, resources)
+
+	if term != "" {
+		if searchClause := s.searchClause(term); searchClause != nil {
+			query = query.Where(searchClause)
+		}
+	}
+
+	return s.performSearch(query, term)
+}
+
+func (s SqlChannelStore) AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error) {
+	if !sessionScopeHasResources(resources) {
+		return model.ChannelListWithTeamData{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true, "c")...).
+		Columns(
+			"t.DisplayName AS TeamDisplayName",
+			"t.Name AS TeamName",
+			"t.UpdateAt AS TeamUpdateAt",
+		).
+		From("Channels c").
+		Join("Teams t ON t.Id = c.TeamId").
+		Limit(model.ChannelSearchDefaultLimit)
+	query = applySessionScopeChannelFilter(query, "c", "t", teamID, resources)
+	if teamID != "" {
+		query = query.Where(sq.Eq{"c.TeamId": teamID})
+	}
+	if opts != nil && opts.Public {
+		query = query.Where(sq.Eq{"c.Type": model.ChannelTypeOpen})
+	}
+	if opts != nil && opts.Private {
+		// Like the team picker, which is what Private is for: shared channels can't
+		// have team-scoped access control policies.
+		query = query.Where(sq.Eq{"c.Type": model.ChannelTypePrivate}).
+			Where(sq.Or{sq.Eq{"c.Shared": nil}, sq.Eq{"c.Shared": false}})
+	}
+	if opts != nil && opts.ExcludeGroupConstrained {
+		query = query.Where(sq.Or{
+			sq.NotEq{"c.GroupConstrained": true},
+			sq.Eq{"c.GroupConstrained": nil},
+		})
+	}
+	if searchClause := s.searchClause(term); searchClause != nil {
+		query = query.Where(searchClause)
+	}
+	query = orderByDisplayNameMatch(query, term)
+
+	channels := model.ChannelListWithTeamData{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find channels in session scope with term=%s", trimInput(term))
+	}
+	return channels, nil
 }

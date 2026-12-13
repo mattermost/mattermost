@@ -2508,7 +2508,7 @@ func TestGetGroupsByUserId(t *testing.T) {
 	})
 	assert.Nil(t, appErr)
 
-	user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
+	user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
 	assert.Nil(t, appErr)
 	user1.Password = "test-password-1"
 	_, appErr = th.App.UpsertGroupMember(group1.Id, user1.Id)
@@ -2579,10 +2579,10 @@ func TestGetGroupMembers(t *testing.T) {
 	})
 	assert.Nil(t, appErr)
 
-	user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
+	user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
 	assert.Nil(t, appErr)
 
-	user2, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user2", Password: "test-password-2", Username: "test-user-2", Roles: model.SystemUserRoleId})
+	user2, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user2", Password: "test-password-2", Username: "test-user-2", Roles: model.SystemUserRoleId})
 	assert.Nil(t, appErr)
 
 	_, appErr = th.App.UpsertGroupMembers(group.Id, []string{user1.Id, user2.Id})
@@ -2668,7 +2668,7 @@ func TestGetGroupStats(t *testing.T) {
 		assert.Equal(t, stats.TotalMemberCount, int64(0))
 	})
 
-	user1, err := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
+	user1, err := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
 	assert.Nil(t, err)
 	_, appErr = th.App.UpsertGroupMember(group.Id, user1.Id)
 	assert.Nil(t, appErr)
@@ -2787,7 +2787,7 @@ func TestAddMembersToGroup(t *testing.T) {
 		for i := range 3 {
 			randomId := model.NewId()
 			user, appErr := th.App.CreateUser(th.Context, &model.User{
-				Email:    th.GenerateTestEmail(),
+				Email:    model.NewTestEmail(),
 				Nickname: fmt.Sprintf("test user%d-%s", i+1, randomId),
 				Password: fmt.Sprintf("test-password-%d", i+1),
 				Username: fmt.Sprintf("test-user-%d-%s", i+1, randomId),
@@ -2912,6 +2912,22 @@ func TestAddMembersToGroup(t *testing.T) {
 		require.Contains(t, err.Error(), fmt.Sprintf(`User with username "%s" could not be found.`, nonExistentID))
 	})
 
+	t.Run("duplicate user IDs returns bad request", func(t *testing.T) {
+		group, users := setup(t)
+
+		duplicateMembers := &model.GroupModifyMembers{
+			UserIds: []string{users[0].Id, users[1].Id, users[0].Id},
+		}
+
+		_, response, err := th.SystemAdminClient.UpsertGroupMembers(context.Background(), group.Id, duplicateMembers)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, response)
+
+		count, countErr := th.App.GetGroupMemberCount(group.Id, nil)
+		require.Nil(t, countErr)
+		require.Equal(t, int64(0), count)
+	})
+
 	t.Run("ldap group rejects adding members", func(t *testing.T) {
 		_, users := setup(t)
 
@@ -2941,13 +2957,13 @@ func TestDeleteMembersFromGroup(t *testing.T) {
 	th := Setup(t)
 
 	// Create test users
-	user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
+	user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
 
-	user2, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user2", Password: "test-password-2", Username: "test-user-2", Roles: model.SystemUserRoleId})
+	user2, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user2", Password: "test-password-2", Username: "test-user-2", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
 
-	user3, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user3", Password: "test-password-3", Username: "test-user-3", Roles: model.SystemUserRoleId})
+	user3, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user3", Password: "test-password-3", Username: "test-user-3", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
 
 	// Create custom group with two members

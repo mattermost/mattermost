@@ -4,9 +4,12 @@
 import classNames from 'classnames';
 import React, {useMemo, useState} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import {ChevronDownIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
+
+import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 
 import ChannelsResourceSettings from './channels_resource_settings';
 import {summarizeChannelResource} from './summary';
@@ -41,6 +44,10 @@ type Props = {
     // after Save changes it, which refetches the saved Required state and
     // the missing-values count.
     channelFieldUpdateAt?: number;
+
+    // See ChannelsResourceSettings.
+    serverField?: boolean;
+    serverLevelName?: string;
 };
 
 /**
@@ -50,12 +57,13 @@ type Props = {
  * so this drops into a card owned by another team without either side owning
  * half a save.
  */
-const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt}: Props) => {
+const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
     const [expanded, setExpanded] = useState(true);
 
-    const summary = useMemo(() => summarizeChannelResource(value, intl), [value, intl]);
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
+    const summary = useMemo(() => summarizeChannelResource(value, intl, rulesEnabled), [value, intl, rulesEnabled]);
 
     return (
         <div
@@ -115,6 +123,8 @@ const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, chan
                         channelFieldId={channelFieldId}
                         attributeDisplayName={attributeDisplayName}
                         channelFieldUpdateAt={channelFieldUpdateAt}
+                        serverField={serverField}
+                        serverLevelName={serverLevelName}
                     />
                 </div>
             )}
