@@ -18,6 +18,9 @@
 
         In a cluster, `server_name` picks the node whose log is downloaded. Another node writes
         its matching lines to the file store, and the node handling the request sends them on.
+        Nothing is sent until that node has written all of them, which for a large log can take
+        minutes, so a reverse proxy in front of the server may need a longer read timeout. A line
+        longer than 8 MiB is left out of a filtered download.
 
         ##### Permissions
 

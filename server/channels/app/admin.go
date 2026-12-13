@@ -190,17 +190,10 @@ func (a *App) LogFileNode(rctx request.CTX, serverName string) (string, bool, er
 	return a.Srv().LogFileNode(rctx, serverName)
 }
 
-// WriteLogFile writes the log file of the node LogFileNode resolved, filtered as
-// PlatformService.WriteLogFile filters it, to w. Another node's file is streamed from the file
-// store once that node has written it there, and removed afterwards.
-func (s *Server) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, local bool, logFilter *model.LogFilter) error {
-	if local {
-		if err := s.platform.WriteLogFile(rctx, w, logFilter); err != nil {
-			return model.NewAppError("WriteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-		return nil
-	}
-
+// WriteRemoteLogFile writes the log file of another node of the cluster, filtered as
+// platform.CopyLogFile filters it, to w. It's streamed from the file store once that node has
+// written it there, and removed afterwards.
+func (s *Server) WriteRemoteLogFile(rctx request.CTX, w io.Writer, nodeName string, logFilter *model.LogFilter) error {
 	uploadID := model.NewId()
 	defer func() {
 		if err := s.FileBackend().RemoveDirectory(platform.LogUploadDir(uploadID)); err != nil {
@@ -214,7 +207,7 @@ func (s *Server) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, lo
 
 	reader, err := s.FileBackend().Reader(platform.LogUploadPath(uploadID))
 	if err != nil {
-		return model.NewAppError("WriteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return model.NewAppError("WriteRemoteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	defer reader.Close()
 
@@ -224,13 +217,13 @@ func (s *Server) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, lo
 	}
 
 	if _, err := io.Copy(w, reader); err != nil {
-		return model.NewAppError("WriteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return model.NewAppError("WriteRemoteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return nil
 }
 
-func (a *App) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, local bool, logFilter *model.LogFilter) error {
-	return a.Srv().WriteLogFile(rctx, w, nodeName, local, logFilter)
+func (a *App) WriteRemoteLogFile(rctx request.CTX, w io.Writer, nodeName string, logFilter *model.LogFilter) error {
+	return a.Srv().WriteRemoteLogFile(rctx, w, nodeName, logFilter)
 }
 
 func (a *App) GetLogs(rctx request.CTX, page, perPage int) ([]string, *model.AppError) {

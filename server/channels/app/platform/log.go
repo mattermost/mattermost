@@ -363,12 +363,15 @@ func (ps *PlatformService) GetLogFile(rctx request.CTX) (*model.FileData, error)
 }
 
 // OpenLogFile opens the Mattermost log file for reading, so that it can be streamed rather than
-// loaded into memory like GetLogFile does. The caller must close the returned file.
+// loaded into memory like GetLogFile does. Buffered entries are flushed first, so the file holds
+// them. The caller must close the returned file.
 func (ps *PlatformService) OpenLogFile(rctx request.CTX) (*os.File, error) {
 	mattermostLog, err := ps.getLogFilePath(rctx)
 	if err != nil {
 		return nil, err
 	}
+
+	ps.Log().Flush()
 
 	file, err := os.Open(mattermostLog)
 	if err != nil {

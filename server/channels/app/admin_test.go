@@ -657,7 +657,7 @@ func TestWriteLogFileFromNode(t *testing.T) {
 		filter := &model.LogFilter{ServerNames: []string{"node-2"}, LogLevels: []string{"error"}, Search: "websocket"}
 
 		var out strings.Builder
-		err := th.App.WriteLogFile(th.Context, &out, "node-2", false, filter)
+		err := th.App.WriteRemoteLogFile(th.Context, &out, "node-2", filter)
 		require.NoError(t, err)
 
 		assert.Equal(t, "log file of node-2\n", out.String())
@@ -672,7 +672,7 @@ func TestWriteLogFileFromNode(t *testing.T) {
 		t.Cleanup(func() { cluster.uploadErr = nil })
 
 		var out strings.Builder
-		err := th.App.WriteLogFile(th.Context, &out, "node-3", false, &model.LogFilter{})
+		err := th.App.WriteRemoteLogFile(th.Context, &out, "node-3", &model.LogFilter{})
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "ent.cluster.timeout.error", appErr.Id)
@@ -689,22 +689,10 @@ func TestWriteLogFileFromNode(t *testing.T) {
 		t.Cleanup(func() { cluster.fileBackend = original })
 
 		var out strings.Builder
-		err := th.App.WriteLogFile(th.Context, &out, "node-2", false, &model.LogFilter{})
+		err := th.App.WriteRemoteLogFile(th.Context, &out, "node-2", &model.LogFilter{})
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.admin.write_log_file.app_error", appErr.Id)
 		assert.Empty(t, out.String())
-	})
-
-	t.Run("reads this node's file without asking the cluster", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.LogSettings.EnableFile = false })
-		t.Cleanup(func() { th.App.UpdateConfig(func(cfg *model.Config) { *cfg.LogSettings.EnableFile = true }) })
-		uploads := len(cluster.uploads)
-
-		err := th.App.WriteLogFile(th.Context, &strings.Builder{}, "node-1", true, &model.LogFilter{})
-		var appErr *model.AppError
-		require.ErrorAs(t, err, &appErr)
-		assert.Equal(t, "app.admin.write_log_file.app_error", appErr.Id)
-		assert.Len(t, cluster.uploads, uploads)
 	})
 }

@@ -41,13 +41,15 @@ function DisabledDownloadButton({label, icon, nodesPending}: {label: React.React
     const intl = useIntl();
     const canGenerateSupportPacket = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM}));
 
-    let reason = intl.formatMessage(canGenerateSupportPacket ? messages.selectNodeSupportPacket : messages.selectNode);
+    let reason = messages.selectNode;
     if (nodesPending) {
-        reason = intl.formatMessage(messages.nodesPending);
+        reason = messages.nodesPending;
+    } else if (canGenerateSupportPacket) {
+        reason = messages.selectNodeSupportPacket;
     }
 
     return (
-        <DisabledReasonTooltip reason={reason}>
+        <DisabledReasonTooltip reason={intl.formatMessage(reason)}>
             <Button
                 emphasis='primary'
                 size='medium'

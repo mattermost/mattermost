@@ -190,9 +190,9 @@ func (f *LogFilter) FiltersEntries() bool {
 	return f != nil && (len(f.LogLevels) > 0 || f.DateFrom != "" || f.DateTo != "" || f.Search != "" || len(f.Fields) > 0)
 }
 
-// LogDownloadQuery returns the query parameters of GET /api/v4/logs/download for the filter.
+// logDownloadQuery returns the query parameters of GET /api/v4/logs/download for the filter.
 // The endpoint downloads one node's log, so at most one server name is sent.
-func (f *LogFilter) LogDownloadQuery() url.Values {
+func (f *LogFilter) logDownloadQuery() url.Values {
 	query := url.Values{}
 	if f == nil {
 		return query

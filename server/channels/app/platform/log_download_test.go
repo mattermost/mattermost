@@ -205,6 +205,17 @@ func TestWriteLogFile(t *testing.T) {
 		assert.Empty(t, out.Bytes())
 	})
 
+	t.Run("skips a line too long to hold", func(t *testing.T) {
+		before := `{"level":"error","msg":"MARKER before"}` + "\n"
+		after := `{"level":"error","msg":"MARKER after"}` + "\n"
+		long := `{"level":"error","msg":"MARKER ` + strings.Repeat("x", maxLogDownloadLineLength) + `"}` + "\n"
+		noBreak := strings.Repeat("\x00", maxLogDownloadLineLength+1)
+		ps := newLogDownloadTestService(t, []byte(before+long+after+noBreak))
+
+		got := writeLogFile(t, ps, &model.LogFilter{Search: "MARKER"})
+		assert.Equal(t, before+after, string(got))
+	})
+
 	t.Run("fails when file logging is off", func(t *testing.T) {
 		ps := newLogDownloadTestService(t, []byte("line\n"))
 		ps.UpdateConfig(func(cfg *model.Config) { *cfg.LogSettings.EnableFile = false })

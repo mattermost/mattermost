@@ -11,7 +11,6 @@ import (
 	"io"
 	"os"
 	"path"
-	"slices"
 	"time"
 
 	"github.com/pkg/errors"
@@ -24,6 +23,10 @@ import (
 
 // logDownloadBufferSize is how much of the log file a download reads, and of its output buffers, at a time.
 const logDownloadBufferSize = 64 * 1024
+
+// maxLogDownloadLineLength caps how much of one line a filtered download holds. A longer line,
+// such as a run of NUL bytes a crash left in the file, is skipped rather than read into memory.
+const maxLogDownloadLineLength = 8 * 1024 * 1024
 
 // logUploadDir is the file store directory nodes upload their log file to for another node to stream.
 const logUploadDir = "server_logs_tmp"
@@ -38,38 +41,32 @@ func LogUploadPath(uploadID string) string {
 	return path.Join(LogUploadDir(uploadID), config.LogFilename)
 }
 
-// WriteLogFile writes this node's log file to w: the whole file when logFilter filters no entries,
-// otherwise every line that matches it, byte for byte and in file order. It reads the file forward
-// through a fixed-size buffer, with no scan budget, until the end or until rctx's context is done.
-//
-// A line that isn't JSON, as written when LogSettings.FileJson is off, has no level, timestamp or
-// fields to match. It's kept only when the filter has none of those, and it contains the search
-// term, if any, ignoring case.
+// WriteLogFile writes this node's log file to w, filtered as CopyLogFile filters it.
 func (ps *PlatformService) WriteLogFile(rctx request.CTX, w io.Writer, logFilter *model.LogFilter) error {
-	logFile, err := ps.getLogFilePath(rctx)
+	file, err := ps.OpenLogFile(rctx)
 	if err != nil {
 		return err
 	}
-
-	ps.Log().Flush()
-
-	file, err := os.Open(logFile)
-	if err != nil {
-		return errors.Wrapf(err, "failed to open the log file at path %s", logFile)
-	}
 	defer file.Close()
+	return CopyLogFile(rctx, file, w, logFilter)
+}
 
+// CopyLogFile writes the log file opened with OpenLogFile to w: the whole file when logFilter
+// filters no entries, otherwise every line that matches it, byte for byte and in file order. It
+// reads the file forward through a fixed-size buffer, with no scan budget, until the end or until
+// rctx's context is done.
+//
+// A line that isn't JSON, as written when LogSettings.FileJson is off, has no level, timestamp or
+// fields to match. It's kept only when the filter has none of those, and it contains the search
+// term, if any, ignoring case. A line longer than maxLogDownloadLineLength is left out.
+func CopyLogFile(rctx request.CTX, file *os.File, w io.Writer, logFilter *model.LogFilter) error {
 	stat, err := file.Stat()
 	if err != nil {
-		return errors.Wrapf(err, "failed to read the size of the log file at path %s", logFile)
+		return errors.Wrap(err, "failed to read the size of the log file")
 	}
 
-	ctx := rctx.Context()
-	if ctx == nil {
-		ctx = context.Background()
-	}
 	// The server keeps writing to the file, so only the bytes its size was taken from are read.
-	src := &contextReader{ctx: ctx, r: io.NewSectionReader(file, 0, stat.Size())}
+	src := &contextReader{ctx: rctx.Context(), r: io.NewSectionReader(file, 0, stat.Size())}
 
 	if !logFilter.FiltersEntries() {
 		_, err = io.CopyBuffer(w, src, make([]byte, logDownloadBufferSize))
@@ -105,27 +102,32 @@ func (ps *PlatformService) UploadLogFile(rctx request.CTX, uploadID string, logF
 		return errors.Errorf("invalid log upload id %q", uploadID)
 	}
 
-	ctx := rctx.Context()
-	if ctx == nil {
-		ctx = context.Background()
-	}
-
 	pr, pw := io.Pipe()
 	go func() {
 		pw.CloseWithError(ps.WriteLogFile(rctx, pw, logFilter))
 	}()
 
-	_, err := filestore.TryWriteFileContext(ctx, ps.FileBackend(), pr, LogUploadPath(uploadID))
+	_, err := filestore.TryWriteFileContext(rctx.Context(), ps.FileBackend(), pr, LogUploadPath(uploadID))
 	// Unblocks WriteLogFile when the file store stopped reading before the end
 	pr.CloseWithError(err)
 	return err
 }
 
-// readLogLine appends the next line of r, with its line break when it has one, to buf.
+// readLogLine appends the next line of r, with its line break when it has one, to buf. A line
+// longer than maxLogDownloadLineLength is read past and returned empty.
 func readLogLine(r *bufio.Reader, buf []byte) ([]byte, error) {
+	start := len(buf)
+	tooLong := false
 	for {
 		chunk, err := r.ReadSlice('\n')
-		buf = append(buf, chunk...)
+		if !tooLong {
+			if len(buf)-start+len(chunk) > maxLogDownloadLineLength {
+				tooLong = true
+				buf = buf[:start]
+			} else {
+				buf = append(buf, chunk...)
+			}
+		}
 		if err != bufio.ErrBufferFull {
 			return buf, err
 		}
@@ -157,9 +159,6 @@ type logMatcher struct {
 
 	// A line that isn't JSON has no level, timestamp or fields to match
 	keepsPlain bool
-
-	// Each level as written in a JSON string. A line with none of them and no escape can't have one.
-	quotedLevels [][]byte
 }
 
 func newLogMatcher(logFilter *model.LogFilter) *logMatcher {
@@ -171,25 +170,12 @@ func newLogMatcher(logFilter *model.LogFilter) *logMatcher {
 	}
 	m.dateFrom, m.dateTo = logFilterDateBounds(logFilter)
 	m.keepsPlain = len(logFilter.LogLevels) == 0 && !m.hasDates && m.fields == nil
-	for _, level := range logFilter.LogLevels {
-		m.quotedLevels = append(m.quotedLevels, []byte(`"`+level+`"`))
-	}
 	return m
-}
-
-// rejectsLevelRaw reports whether the line's raw bytes show its level can't be one of the filter's.
-func (m *logMatcher) rejectsLevelRaw(line []byte) bool {
-	return len(m.quotedLevels) > 0 && bytes.IndexByte(line, '\\') < 0 &&
-		!slices.ContainsFunc(m.quotedLevels, func(level []byte) bool { return bytes.Contains(line, level) })
 }
 
 // matches reports whether line, without its line break, matches the filter.
 func (m *logMatcher) matches(line []byte) bool {
 	if m.search.rejectsRaw(line) || m.fields.rejectsRaw(line) {
-		return false
-	}
-	// Neither a JSON entry with another level nor a plain-text line, which a level filter drops, can match
-	if m.rejectsLevelRaw(line) {
 		return false
 	}
 

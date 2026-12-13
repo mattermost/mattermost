@@ -183,14 +183,14 @@ func TestLogFilterDownloadQuery(t *testing.T) {
 			Fields:      map[string][]string{"plugin_id": {"com.mattermost.calls", "a,b"}},
 		}
 
-		parsed, appErr := LogFilterFromDownloadQuery(filter.LogDownloadQuery())
+		parsed, appErr := LogFilterFromDownloadQuery(filter.logDownloadQuery())
 		require.Nil(t, appErr)
 		require.Equal(t, filter, parsed)
 	})
 
 	t.Run("an empty query is the unfiltered local log", func(t *testing.T) {
-		require.Empty(t, (&LogFilter{}).LogDownloadQuery())
-		require.Empty(t, (*LogFilter)(nil).LogDownloadQuery())
+		require.Empty(t, (&LogFilter{}).logDownloadQuery())
+		require.Empty(t, (*LogFilter)(nil).logDownloadQuery())
 
 		parsed, appErr := LogFilterFromDownloadQuery(url.Values{})
 		require.Nil(t, appErr)

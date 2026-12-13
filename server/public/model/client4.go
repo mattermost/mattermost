@@ -5634,7 +5634,7 @@ func (c *Client4) DownloadLogs(ctx context.Context) ([]byte, *Response, error) {
 // DownloadFilteredLogs downloads the log file of the node named in filter.ServerNames, or of the
 // node handling the request when it names none, keeping only the lines that match filter.
 func (c *Client4) DownloadFilteredLogs(ctx context.Context, filter *LogFilter) ([]byte, *Response, error) {
-	r, err := c.doAPIGetWithQuery(ctx, c.logsRoute().Join("download"), filter.LogDownloadQuery(), "")
+	r, err := c.doAPIGetWithQuery(ctx, c.logsRoute().Join("download"), filter.logDownloadQuery(), "")
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}

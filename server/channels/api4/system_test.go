@@ -26,6 +26,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/klauspost/compress/gzhttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -1193,6 +1194,28 @@ func TestDownloadLogsInCluster(t *testing.T) {
 			assert.NotContains(t, disposition, "..", hostname)
 		}
 	})
+}
+
+func TestDeadlineWriterStart(t *testing.T) {
+	// The compressing writer holds headers back until it sees enough of the body, so start has to
+	// get them past it for a long scan's response to show it's alive
+	rec := httptest.NewRecorder()
+	handler := gzhttp.GzipHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		dw := &deadlineWriter{ResponseWriter: w, controller: http.NewResponseController(w), filename: "mattermost.log"}
+		dw.start()
+		require.True(t, rec.Flushed, "the headers are sent before any line")
+		assert.Contains(t, rec.Result().Header.Get("Content-Disposition"), "mattermost.log")
+
+		_, err := dw.Write([]byte("line\n"))
+		require.NoError(t, err)
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/api/v4/logs/download", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	handler.ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Empty(t, rec.Header().Get("Content-Encoding"))
+	assert.Equal(t, "line\n", rec.Body.String())
 }
 
 func TestLogDownloadFilename(t *testing.T) {

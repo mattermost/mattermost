@@ -18,9 +18,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/klauspost/compress/gzhttp"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/utils"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/web"
@@ -468,41 +471,51 @@ func downloadLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 	// The file changes all the time, so a download must never come from a cache
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
-	if local && !filtered {
-		file, err := c.App.Srv().Platform().OpenLogFile(c.AppContext)
+	var file *os.File
+	if local {
+		file, err = c.App.Srv().Platform().OpenLogFile(c.AppContext)
 		if err != nil {
 			c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		defer file.Close()
 
-		stat, err := file.Stat()
-		if err != nil {
-			c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, err.Error(), http.StatusInternalServerError)
+		if !filtered {
+			stat, err := file.Stat()
+			if err != nil {
+				c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			auditRec.Success()
+
+			// The server keeps writing to the file, so only send the bytes its size was taken from.
+			web.WriteFileResponse(filename,
+				"text/plain",
+				stat.Size(),
+				time.Now(),
+				*c.App.Config().ServiceSettings.WebserverMode,
+				io.NewSectionReader(file, 0, stat.Size()),
+				true,
+				dw,
+				r)
 			return
 		}
-
-		auditRec.Success()
-
-		// The server keeps writing to the file, so only send the bytes its size was taken from.
-		web.WriteFileResponse(filename,
-			"text/plain",
-			stat.Size(),
-			time.Now(),
-			*c.App.Config().ServiceSettings.WebserverMode,
-			io.NewSectionReader(file, 0, stat.Size()),
-			true,
-			dw,
-			r)
-		return
 	}
 
 	// The size isn't known up front, so the headers go out with the first bytes, leaving an error
 	// before then to be sent as one
-	dw.beforeFirstWrite = func() {
-		web.SetFileResponseHeaders(w, filename, "text/plain", true)
+	dw.filename = filename
+	if local {
+		// A filtered scan can run long before its first match, and a reverse proxy may close a
+		// response that sends nothing for that long. The file is open, so the headers go out now,
+		// and a later error aborts the response as any error past the first bytes does.
+		dw.start()
+		err = platform.CopyLogFile(c.AppContext, file, dw, logFilter)
+	} else {
+		err = c.App.WriteRemoteLogFile(c.AppContext, dw, nodeName, logFilter)
 	}
-	if err := c.App.WriteLogFile(c.AppContext, dw, nodeName, local, logFilter); err != nil {
+	if err != nil {
 		if !dw.written {
 			c.Err = model.AsAppError(err)
 			return
@@ -512,9 +525,7 @@ func downloadLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 		// the file is incomplete
 		panic(http.ErrAbortHandler)
 	}
-	if !dw.written {
-		dw.beforeFirstWrite()
-	}
+	dw.markWritten()
 
 	auditRec.Success()
 }
@@ -524,10 +535,11 @@ func downloadLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 // reading still is.
 type deadlineWriter struct {
 	http.ResponseWriter
-	controller       *http.ResponseController
-	timeout          time.Duration
-	beforeFirstWrite func()
-	written          bool
+	controller *http.ResponseController
+	timeout    time.Duration
+	// filename, when set, is sent in the file headers that go out with the first bytes
+	filename string
+	written  bool
 }
 
 func newDeadlineWriter(c *Context, w http.ResponseWriter) *deadlineWriter {
@@ -544,13 +556,29 @@ func newDeadlineWriter(c *Context, w http.ResponseWriter) *deadlineWriter {
 	return dw
 }
 
-func (dw *deadlineWriter) Write(p []byte) (int, error) {
+// start sends the response's headers and status now, rather than with the first bytes. The
+// response isn't compressed, as the compressing writer holds the headers back until it has enough
+// of the body to decide, and it only sends them for a write, not for a flush.
+func (dw *deadlineWriter) start() {
+	dw.markWritten()
+	dw.Header().Set(gzhttp.HeaderNoCompression, "1")
+	dw.WriteHeader(http.StatusOK)
+	_, _ = dw.ResponseWriter.Write(nil)
+	// Unsupported only by writers that buffer the whole response anyway
+	_ = dw.controller.Flush()
+}
+
+func (dw *deadlineWriter) markWritten() {
 	if !dw.written {
 		dw.written = true
-		if dw.beforeFirstWrite != nil {
-			dw.beforeFirstWrite()
+		if dw.filename != "" {
+			web.SetFileResponseHeaders(dw.ResponseWriter, dw.filename, "text/plain", true)
 		}
 	}
+}
+
+func (dw *deadlineWriter) Write(p []byte) (int, error) {
+	dw.markWritten()
 	if dw.timeout > 0 {
 		// Unsupported by the writer only when the deadline was never lifted either
 		_ = dw.controller.SetWriteDeadline(time.Now().Add(dw.timeout))
