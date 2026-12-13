@@ -378,7 +378,7 @@ describe('channel header call button', () => {
         const archived = {...privateChannel, delete_at: 1};
         renderHeaderButton([callButton], archived, makeState({callButtons: [callButton]}));
 
-        // The arrow keys skip the disabled row, so the button carries the reason for screen readers too.
+        // The button carries the reason too, so it is read before the menu opens.
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toHaveAccessibleDescription('Calls are not available in archived channels.');
 
@@ -387,9 +387,33 @@ describe('channel header call button', () => {
         expect(startItem).toHaveAttribute('aria-disabled', 'true');
         expect(startItem).toHaveAccessibleDescription(/Calls are not available in archived channels\./);
 
-        // Focus skips the disabled row and the separator after it, landing on the first row that works.
-        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus());
+        // The disabled row takes focus so its reason is read, and the arrow keys move past it and back.
+        await waitFor(() => expect(startItem).toHaveFocus());
         expect(screen.getByRole('separator')).not.toHaveAttribute('tabindex', '0');
+        await userEvent.keyboard('{ArrowDown}');
+        expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus();
+        await userEvent.keyboard('{ArrowUp}');
+        expect(startItem).toHaveFocus();
+
+        // Selecting it does nothing and leaves the menu open.
+        await userEvent.keyboard('{Enter}');
+        expect(screen.getByRole('menu')).toBeInTheDocument();
+        expect(callButton.startCallAction).not.toHaveBeenCalled();
+    });
+
+    test('focuses a disabled Start call when it is the menu\'s only row', async () => {
+        const callButton = makeCallButton(false);
+        renderHeaderButton([callButton], dmChannel, makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
+
+        screen.getByRole('button', {name: 'Start call'}).focus();
+        await userEvent.keyboard('{Enter}');
+
+        const startItem = await screen.findByRole('menuitem', {name: /^Start call/});
+        await waitFor(() => expect(startItem).toHaveFocus());
+        await userEvent.keyboard('{ArrowDown}');
+        expect(startItem).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     });
 
     test('gives the button no description while Start call is available', () => {
@@ -642,20 +666,40 @@ describe.each([
         expect(button).toHaveFocus();
     });
 
-    test('shows the In call button, with no menu, during a call', async () => {
-        const callButton = makeStartMenuCallButton();
+    test('keeps the menu during a call, offering Copy call link and Call settings', async () => {
+        const callButton = makeStartMenuCallButton(true, {getCallLink: () => 'link'});
         renderButton(callButton, makeState({callButtons: [callButton], ...inCall}));
 
-        // It only shows a state, so it isn't announced as a toggle that pressing would turn off.
         const button = screen.getByRole('button', {name: 'In call'});
+        expect(button).toHaveAttribute('aria-haspopup', 'true');
         expect(button).not.toHaveAttribute('aria-pressed');
-        expect(button).not.toHaveAttribute('aria-haspopup');
         expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
 
-        await userEvent.click(button);
+        button.focus();
+        await userEvent.keyboard('{Enter}');
 
-        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+        // No phone numbers or Start call while in a call. The In call row takes focus, so it is read first.
+        expect(menuItemNames()).toEqual(['In call', 'Copy call link', 'Call settings']);
+        const inCallItem = screen.getByRole('menuitem', {name: 'In call'});
+        expect(inCallItem).toHaveAttribute('aria-disabled', 'true');
+        await waitFor(() => expect(inCallItem).toHaveFocus());
+        await userEvent.keyboard('{ArrowDown}');
+        expect(screen.getByRole('menuitem', {name: 'Copy call link'})).toHaveFocus();
+
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Call settings'}));
+        await waitFor(() => expect(callButton.callSettingsAction).toHaveBeenCalled());
         expect(callButton.startCallAction).not.toHaveBeenCalled();
+    });
+
+    test('with an older Calls plugin, focuses In call when it is the menu\'s only row', async () => {
+        const callButton = makeCallButton(false);
+        renderButton(callButton, makeState({callButtons: [callButton], ...inCall}));
+
+        screen.getByRole('button', {name: 'In call'}).focus();
+        await userEvent.keyboard('{Enter}');
+
+        expect(menuItemNames()).toEqual(['In call']);
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'In call'})).toHaveFocus());
     });
 
     test('prefers the plugin\'s own in-call state over sessions', () => {
@@ -732,17 +776,19 @@ describe.each([
         expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
     });
 
-    test('moves focus to the In call button when a call starts while the Start call button has focus', async () => {
+    test('keeps focus on the call button when a call starts', async () => {
         const callButton = makeStartMenuCallButton(false);
         const {updateStoreState} = renderButton(callButton, makeState({callButtons: [callButton]}));
-        screen.getByRole('button', {name: 'Start call'}).focus();
+        const button = screen.getByRole('button', {name: 'Start call'});
+        button.focus();
 
         updateStoreState(makeState({callButtons: [callButton], ...inCall}));
 
-        await waitFor(() => expect(screen.getByRole('button', {name: 'In call'})).toHaveFocus());
+        expect(await screen.findByRole('button', {name: 'In call'})).toBe(button);
+        expect(button).toHaveFocus();
     });
 
-    test('moves focus to the In call button when a call starts while the menu has focus', async () => {
+    test('keeps focus in the open menu when a call starts elsewhere', async () => {
         const callButton = makeStartMenuCallButton(false);
         const {updateStoreState} = renderButton(callButton, makeState({callButtons: [callButton]}));
         screen.getByRole('button', {name: 'Start call'}).focus();
@@ -751,22 +797,9 @@ describe.each([
 
         updateStoreState(makeState({callButtons: [callButton], ...inCall}));
 
-        await waitFor(() => expect(screen.getByRole('button', {name: 'In call'})).toHaveFocus());
-    });
-
-    test('leaves focus alone when a call starts while focus is elsewhere', async () => {
-        const callButton = makeStartMenuCallButton(false);
-        const {updateStoreState} = renderButton(callButton, makeState({callButtons: [callButton]}));
-        const elsewhere = document.createElement('button');
-        document.body.appendChild(elsewhere);
-        screen.getByRole('button', {name: 'Start call'}).focus();
-        elsewhere.focus();
-
-        updateStoreState(makeState({callButtons: [callButton], ...inCall}));
-
-        await screen.findByRole('button', {name: 'In call'});
-        expect(elsewhere).toHaveFocus();
-        elsewhere.remove();
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'In call'})).toHaveFocus());
+        await userEvent.keyboard('{ArrowDown}');
+        expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus();
     });
 });
 

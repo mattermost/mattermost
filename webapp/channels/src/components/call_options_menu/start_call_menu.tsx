@@ -15,7 +15,6 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import * as Menu from 'components/menu';
 import {createMenuIconButtonTrigger} from 'components/menu';
 
-import {inCallMessage} from './in_call_button';
 import type {DialablePhone} from './use_phone_call_options';
 
 import './call_options_menu.scss';
@@ -24,6 +23,12 @@ const startCallButtonMessage = defineMessage({
     id: 'start_call_menu.button',
     defaultMessage: 'Start call',
     description: 'Accessible name and tooltip of the button that opens the call menu in a channel header or profile popover.',
+});
+
+const inCallMessage = defineMessage({
+    id: 'start_call_menu.in_call',
+    defaultMessage: 'In call',
+    description: 'Label for the call button or menu item once the user has started or joined a Mattermost call, including while it still rings the other person.',
 });
 
 const joinCallButtonMessage = defineMessage({
@@ -111,12 +116,17 @@ const StartCallMenu = ({
     const showPhoneSeparator = phones.length > 0 && hasMattermostItems;
     const showSettingsSeparator = showCallSettings && (hasMattermostItems || phones.length > 0);
     const showStartRow = (showStartCall || Boolean(onStartCall)) && !inCall && !canJoin;
-    const startReason = showStartRow && !onStartCall ? startUnavailableReason : undefined;
+    const startDisabled = showStartRow && !onStartCall;
+    const startReason = startDisabled ? startUnavailableReason : undefined;
     const startReasonId = `${menuId}-startCallUnavailable`;
 
-    // MUI's arrow keys skip disabled rows, so a screen reader would never reach the reason under Start call. The
-    // button carries it too, from a hidden copy outside the menu, so it is read before the menu opens.
+    // The button carries the reason too, from a hidden copy outside the menu, so it is read before the menu opens.
     const buttonReasonId = `${buttonId}-startCallUnavailable`;
+
+    // MUI never focuses a disabled row on open. Without this, a menu whose first row is disabled (In call, or Start
+    // call with its reason) would open with nothing focused, and the arrow keys would do nothing when that row is
+    // the only one. That row takes focus itself instead, so it is read.
+    const focusFirstRow = startDisabled || inCall;
 
     // With only other plugins' rows, a heading over them would be the menu's only heading and add nothing.
     const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
@@ -150,7 +160,10 @@ const StartCallMenu = ({
                 menu={{
                     id: menuId,
                     'aria-label': label,
+                    className: 'StartCallMenu__list',
                     minWidth: '240px',
+                    disabledItemsFocusable: true,
+                    autoFocusItem: !focusFirstRow,
                 }}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
                 transformOrigin={{vertical: 'top', horizontal: 'right'}}
@@ -169,6 +182,8 @@ const StartCallMenu = ({
                 {showStartRow && (
                     <Menu.Item
                         id={`${menuId}-startCall`}
+                        autoFocus={startDisabled}
+                        disableCloseOnSelect={startDisabled}
                         aria-describedby={joinIds(mattermostDescribedBy, startReason ? startReasonId : undefined)}
                         leadingElement={<PhoneIcon size={18}/>}
                         labels={withReason(
@@ -187,6 +202,8 @@ const StartCallMenu = ({
                 {inCall && (
                     <Menu.Item
                         id={`${menuId}-inCall`}
+                        autoFocus={true}
+                        disableCloseOnSelect={true}
                         aria-describedby={mattermostDescribedBy}
                         leadingElement={<PhoneInTalkIcon size={18}/>}
                         labels={<FormattedMessage {...inCallMessage}/>}

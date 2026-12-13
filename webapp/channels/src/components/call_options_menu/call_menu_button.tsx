@@ -1,8 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import type {FocusEvent, RefObject} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 
 import type {Channel} from '@mattermost/types/channels';
 
@@ -12,7 +11,6 @@ import type {CallButtonAction} from 'types/store/plugins';
 
 import CallLinkToast from './call_link_toast';
 import {getCallPluginItems} from './call_plugin_items';
-import InCallButton from './in_call_button';
 import StartCallMenu from './start_call_menu';
 import type {CallConnecting} from './start_call_menu';
 import useIsInCall, {useCallConnecting, useJoinableCall} from './use_is_in_call';
@@ -54,7 +52,6 @@ const CallMenuButton = ({
     onStartCall,
     onSelect,
 }: Props) => {
-    const containerRef = useRef<HTMLSpanElement>(null);
     const getCallLink = callButton?.getCallLink;
     const openCallSettings = callButton?.callSettingsAction;
     const connected = useIsInCall(callButton, channel?.id, Boolean(callButton));
@@ -65,10 +62,6 @@ const CallMenuButton = ({
     const inCall = connected || connecting;
     const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && callButton?.startPhoneCallAction) && canStartCall && !inCall);
     const pluginItems = getCallPluginItems(menuId, otherCallButtons, handleStartCall);
-
-    // While connecting, the menu button stays so its spinner shows. Once connected, the In call button takes over.
-    const showInCallButton = connected && !connecting && pluginItems.length === 0;
-    const focusHandlers = useKeepFocusOnCallButton(containerRef, showInCallButton);
 
     // Whether there was a call to join just before connecting began, so the spinner says Joining or Starting call
     // however the call was entered: this menu, the call post, the channel banner, or a slash command. It stops
@@ -129,28 +122,12 @@ const CallMenuButton = ({
         openCallSettings();
     }
 
-    if (showInCallButton) {
-        return (
-            <span
-                ref={containerRef}
-                className='CallMenuButton'
-                {...focusHandlers}
-            >
-                <InCallButton id={buttonId}/>
-            </span>
-        );
-    }
-
     if (!callButton && !pluginItems.length) {
         return null;
     }
 
     return (
-        <span
-            ref={containerRef}
-            className='CallMenuButton'
-            {...focusHandlers}
-        >
+        <span className='CallMenuButton'>
             <StartCallMenu
                 menuId={menuId}
                 buttonId={buttonId}
@@ -179,39 +156,5 @@ const CallMenuButton = ({
         </span>
     );
 };
-
-/**
- * Moves focus to the new button when the Start call menu and the In call button swap while the old button, or the
- * menu it opened, had focus. Without this, focus falls back to the page when the focused button is removed.
- * React focus events bubble through portals, so focus inside the menu reaches the container too.
- */
-function useKeepFocusOnCallButton(containerRef: RefObject<HTMLElement | null>, inCall: boolean) {
-    const hadFocus = useRef(false);
-
-    const prevInCall = useRef(inCall);
-    useLayoutEffect(() => {
-        if (prevInCall.current === inCall) {
-            return;
-        }
-        prevInCall.current = inCall;
-
-        const active = document.activeElement;
-        if (hadFocus.current && (!active || active === document.body)) {
-            containerRef.current?.querySelector<HTMLElement>('button')?.focus();
-        }
-    }, [containerRef, inCall]);
-
-    return {
-        onFocus: () => {
-            hadFocus.current = true;
-        },
-        onBlur: (event: FocusEvent<HTMLElement>) => {
-            // relatedTarget is null when the focused button is removed, which is when focus needs to come back.
-            if (event.relatedTarget) {
-                hadFocus.current = false;
-            }
-        },
-    };
-}
 
 export default CallMenuButton;

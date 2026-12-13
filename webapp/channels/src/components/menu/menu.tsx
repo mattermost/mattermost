@@ -136,6 +136,13 @@ type MenuProps = {
     disableRestoreFocus?: boolean;
 
     /**
+     * When true, the arrow keys also stop on disabled items, so a screen reader can read a disabled
+     * item and what it points to with aria-describedby, such as why it is disabled. Pass
+     * disableCloseOnSelect to such an item so Enter on it doesn't close the menu.
+     */
+    disabledItemsFocusable?: boolean;
+
+    /**
      * When true, hovering the trigger opens the menu, and moving the pointer off both the trigger
      * and the menu closes it again. A menu opened this way doesn't take focus or block the page,
      * so hovering past it doesn't interrupt the user. Clicking the trigger, or opening it from the
@@ -624,6 +631,7 @@ export function Menu(props: Props) {
                                 maxWidth: props.menu.maxWidth,
                             }}
                             autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
+                            disabledItemsFocusable={props.menu.disabledItemsFocusable}
                             onKeyDown={handleMenuListKeyDown}
                         >
                             {props.children}

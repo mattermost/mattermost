@@ -59,18 +59,8 @@
     }
 }
 
-.InCallButton {
-    background: rgba(var(--online-indicator-rgb), 0.12);
-    color: var(--online-indicator);
-
-    &:hover,
-    &:focus-visible {
-        background: rgba(var(--online-indicator-rgb), 0.16);
-        color: var(--online-indicator);
-    }
-}
-
-.InCallButton__icon {
-    display: inline-flex;
-    color: var(--online-indicator);
+// MUI drops focus-visible styling from disabled items, but the keyboard reaches this menu's disabled rows so they
+// can be read. Show the menu's usual focus ring on them.
+.StartCallMenu__list .Mui-disabled:focus-visible {
+    box-shadow: 0 0 0 2px var(--sidebar-text-active-border) inset;
 }
