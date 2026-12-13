@@ -481,9 +481,9 @@ func downloadLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 		defer file.Close()
 
 		if !filtered {
-			stat, err := file.Stat()
-			if err != nil {
-				c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, err.Error(), http.StatusInternalServerError)
+			stat, statErr := file.Stat()
+			if statErr != nil {
+				c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, statErr.Error(), http.StatusInternalServerError)
 				return
 			}
 
