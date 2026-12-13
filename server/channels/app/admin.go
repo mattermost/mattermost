@@ -180,7 +180,7 @@ func (a *App) QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.Lo
 // LogFileNode resolves the node whose log file a download for serverName returns. An empty
 // serverName, "default" and this node's name all mean this node, as in QueryLogs; in a cluster, any
 // other name is left for the cluster to find. The name is empty when the server isn't clustered.
-func (s *Server) LogFileNode(rctx request.CTX, serverName string) (name string, local bool, appErr *model.AppError) {
+func (s *Server) LogFileNode(rctx request.CTX, serverName string) (name string, local bool, err error) {
 	localName, clustered := s.localLogNode(rctx)
 	if serverName == "" || serverName == "default" || serverName == localName {
 		if !clustered {
@@ -194,14 +194,14 @@ func (s *Server) LogFileNode(rctx request.CTX, serverName string) (name string, 
 	return serverName, false, nil
 }
 
-func (a *App) LogFileNode(rctx request.CTX, serverName string) (string, bool, *model.AppError) {
+func (a *App) LogFileNode(rctx request.CTX, serverName string) (string, bool, error) {
 	return a.Srv().LogFileNode(rctx, serverName)
 }
 
 // WriteLogFile writes the log file of the node LogFileNode resolved, filtered as
 // PlatformService.WriteLogFile filters it, to w. Another node's file is streamed from the file
 // store once that node has written it there, and removed afterwards.
-func (s *Server) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, local bool, logFilter *model.LogFilter) *model.AppError {
+func (s *Server) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, local bool, logFilter *model.LogFilter) error {
 	if local {
 		if err := s.platform.WriteLogFile(rctx, w, logFilter); err != nil {
 			return model.NewAppError("WriteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -237,7 +237,7 @@ func (s *Server) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, lo
 	return nil
 }
 
-func (a *App) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, local bool, logFilter *model.LogFilter) *model.AppError {
+func (a *App) WriteLogFile(rctx request.CTX, w io.Writer, nodeName string, local bool, logFilter *model.LogFilter) error {
 	return a.Srv().WriteLogFile(rctx, w, nodeName, local, logFilter)
 }
 

@@ -456,9 +456,9 @@ func downloadLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddMeta("server_name", serverName)
 	auditRec.AddMeta("filter", logFilter)
 
-	nodeName, local, appErr := c.App.LogFileNode(c.AppContext, serverName)
-	if appErr != nil {
-		c.Err = appErr
+	nodeName, local, err := c.App.LogFileNode(c.AppContext, serverName)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -502,12 +502,12 @@ func downloadLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 	dw.beforeFirstWrite = func() {
 		web.SetFileResponseHeaders(w, filename, "text/plain", true)
 	}
-	if appErr := c.App.WriteLogFile(c.AppContext, dw, nodeName, local, logFilter); appErr != nil {
+	if err := c.App.WriteLogFile(c.AppContext, dw, nodeName, local, logFilter); err != nil {
 		if !dw.written {
-			c.Err = appErr
+			c.Err = model.AsAppError(err)
 			return
 		}
-		c.Logger.Warn("Failed to send the log file", mlog.String("node", nodeName), mlog.Err(appErr))
+		c.Logger.Warn("Failed to send the log file", mlog.String("node", nodeName), mlog.Err(err))
 		// The status went out with the first bytes, so aborting is the only way to tell the client
 		// the file is incomplete
 		panic(http.ErrAbortHandler)
