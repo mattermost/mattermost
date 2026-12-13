@@ -70,6 +70,36 @@ func createTestPolicyHierarchy(
 	return parentPolicy, mockACS
 }
 
+func saveTeamScopedParent(t *testing.T, th *TestHelper, teamID string) *model.AccessControlPolicy {
+	t.Helper()
+	parent, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+		ID:       model.NewId(),
+		Type:     model.AccessControlPolicyTypeParent,
+		Version:  model.AccessControlPolicyVersionV0_3,
+		Revision: 1,
+		Name:     "Test Team Policy " + model.NewId(),
+		Rules:    []model.AccessControlPolicyRule{{Expression: "true", Actions: []string{model.AccessControlPolicyActionMembership}}},
+		Scope:    model.AccessControlPolicyScopeTeam,
+		ScopeID:  teamID,
+	})
+	require.NoError(t, err)
+	return parent
+}
+
+func saveTeamChildPolicy(t *testing.T, th *TestHelper, parent *model.AccessControlPolicy, teamID string) {
+	t.Helper()
+	child := &model.AccessControlPolicy{
+		ID:       teamID,
+		Type:     model.AccessControlPolicyTypeTeam,
+		Version:  model.AccessControlPolicyVersionV0_3,
+		Revision: 1,
+	}
+	require.Nil(t, child.Inherit(parent))
+	_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, child)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, teamID) })
+}
+
 func TestValidateTeamScopePolicyChannelAssignment(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
@@ -699,6 +729,40 @@ func TestValidateTeamAdminPolicyOwnership(t *testing.T) {
 		}
 	})
 
+	t.Run("parent assigned to another team's team resource is not owned or listed", func(t *testing.T) {
+		teamB := th.CreateTeam(t)
+		ownTeamParent := saveTeamScopedParent(t, th, th.BasicTeam.Id)
+		saveTeamChildPolicy(t, th, ownTeamParent, th.BasicTeam.Id)
+		otherTeamParent := saveTeamScopedParent(t, th, th.BasicTeam.Id)
+		saveTeamChildPolicy(t, th, otherTeamParent, teamB.Id)
+
+		owned, appErr := th.App.ValidateTeamAdminPolicyOwnership(th.Context, th.BasicTeam.Id, ownTeamParent.ID)
+		require.Nil(t, appErr)
+		require.True(t, owned)
+
+		owned, appErr = th.App.ValidateTeamAdminPolicyOwnership(th.Context, th.BasicTeam.Id, otherTeamParent.ID)
+		require.Nil(t, appErr)
+		require.False(t, owned)
+
+		originalACS := th.App.Srv().ch.AccessControl
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+		mockACS.On("NormalizePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).
+			Return((*model.AccessControlPolicy)(nil), model.NewAppError("test", "test.normalize_skip", nil, "", 500)).Maybe()
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("string"), mock.Anything).
+			Return([]*model.User{th.BasicUser}, int64(1), nil).Maybe()
+
+		policies, _, appErr := th.App.SearchTeamAccessPolicies(th.Context, th.BasicTeam.Id, th.BasicUser.Id, model.AccessControlPolicySearch{TeamID: th.BasicTeam.Id})
+		require.Nil(t, appErr)
+		listed := make(map[string]bool, len(policies))
+		for _, p := range policies {
+			listed[p.ID] = true
+		}
+		require.True(t, listed[ownTeamParent.ID])
+		require.False(t, listed[otherTeamParent.ID])
+	})
+
 	t.Run("policy with no channels and no scope fails", func(t *testing.T) {
 		noChannelPolicy, _ := createTestPolicyHierarchy(t, th, []*model.Channel{})
 
@@ -785,6 +849,30 @@ func TestReconcilePolicyTeamScope(t *testing.T) {
 		scope, scopeID := getScope(t, policy.ID)
 		assert.Empty(t, scope)
 		assert.Empty(t, scopeID)
+	})
+
+	t.Run("team resource assigned to another team clears scope", func(t *testing.T) {
+		teamB := th.CreateTeam(t)
+		policy := saveTeamScopedParent(t, th, th.BasicTeam.Id)
+		saveTeamChildPolicy(t, th, policy, teamB.Id)
+
+		require.Nil(t, th.App.ReconcilePolicyTeamScope(th.Context, policy.ID))
+
+		scope, scopeID := getScope(t, policy.ID)
+		assert.Empty(t, scope)
+		assert.Empty(t, scopeID)
+	})
+
+	t.Run("team resource assigned to the scope's own team keeps scope", func(t *testing.T) {
+		ownTeam := th.CreateTeam(t)
+		policy := saveTeamScopedParent(t, th, ownTeam.Id)
+		saveTeamChildPolicy(t, th, policy, ownTeam.Id)
+
+		require.Nil(t, th.App.ReconcilePolicyTeamScope(th.Context, policy.ID))
+
+		scope, scopeID := getScope(t, policy.ID)
+		assert.Equal(t, model.AccessControlPolicyScopeTeam, scope)
+		assert.Equal(t, ownTeam.Id, scopeID)
 	})
 
 	t.Run("no channels preserves existing scope", func(t *testing.T) {
