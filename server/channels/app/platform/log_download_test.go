@@ -172,6 +172,15 @@ func TestWriteLogFile(t *testing.T) {
 		assert.Len(t, lines, 4, "the logs query keeps the same entries")
 	})
 
+	t.Run("matches a level written with escapes", func(t *testing.T) {
+		content := []byte(`{"timestamp":"2026-12-01 10:00:00.000 Z","level":"\u0065rror","msg":"escaped"}` + "\n" +
+			`{"timestamp":"2026-12-01 10:00:01.000 Z","level":"info","msg":"mentions \"error\" in a value"}` + "\n" +
+			`{"timestamp":"2026-12-01 10:00:02.000 Z","level":"info","msg":"other"}` + "\n")
+		ps := newLogDownloadTestService(t, content)
+
+		assert.Equal(t, strings.SplitAfter(string(content), "\n")[0], string(writeLogFile(t, ps, &model.LogFilter{LogLevels: []string{"error"}})))
+	})
+
 	t.Run("keeps plain-text lines only for a search they contain", func(t *testing.T) {
 		content := []byte(`{"timestamp":"2026-12-01 10:00:00.000 Z","level":"error","msg":"websocket closed","plugin_id":"jira"}` + "\n" +
 			"2026-12-01T10:00:01.000Z error Websocket closed in plain text\n" +

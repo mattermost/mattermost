@@ -8,7 +8,7 @@ import {LogLevelEnum, LogNodeKey} from '@mattermost/types/admin';
 
 import {logEntryTime} from 'mattermost-redux/utils/log_utils';
 
-import type {LogObjectWithAdditionalInfo} from './types';
+import type {LogObjectWithAdditionalInfo, TimeRange} from './types';
 
 // The level filter offers these four groups, most severe first
 export const LEVEL_GROUPS = ['error', 'warn', 'info', 'debug'] as const;
@@ -86,6 +86,14 @@ export function formatLogValue(value: unknown): string {
 
 export function presetStartMs(minutes: number): number {
     return Date.now() - (minutes * 60 * 1000);
+}
+
+// A time range's bounds in epoch milliseconds. A preset has no end, so the server ends it at its own clock
+export function timeRangeBounds(timeRange: TimeRange): {start: number | null; end: number | null} {
+    if (typeof timeRange === 'number') {
+        return {start: presetStartMs(timeRange), end: null};
+    }
+    return timeRange ? {start: timeRange.from, end: timeRange.to} : {start: null, end: null};
 }
 
 // The newest entry's time per node. A failed-node entry carries the time of the request,

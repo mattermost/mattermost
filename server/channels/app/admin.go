@@ -43,16 +43,8 @@ func (s *Server) GetLogs(rctx request.CTX, page, perPage int) ([]string, *model.
 	var lines []string
 
 	cluster := s.platform.Cluster()
-	license := s.License()
-	clustered := license != nil && *license.Features.Cluster && cluster != nil && *s.platform.Config().ClusterSettings.Enable
-
+	localName, clustered := s.localLogNode(rctx)
 	if clustered {
-		localName := "default"
-		if info := cluster.GetMyClusterInfo(); info != nil {
-			localName = info.Hostname
-		} else {
-			rctx.Logger().Error("Could not get cluster info")
-		}
 		lines = appendNodeSeparator(lines, localName)
 	}
 

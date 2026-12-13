@@ -3,8 +3,10 @@
 
 import {LogLevelEnum, LogNodeKey} from '@mattermost/types/admin';
 
+import {fakeNow} from 'tests/helpers/date';
+
 import type {LogObjectWithAdditionalInfo} from './types';
-import {LEVEL_GROUPS, enabledServerLevels, formatLogValue, groupLevels, logDownloadUrl, levelGroup, logRowTimeFormat, logRowTimeLength, logsNeedDate, newestLogTimes, nextDayStart} from './utils';
+import {LEVEL_GROUPS, enabledServerLevels, formatLogValue, groupLevels, logDownloadUrl, timeRangeBounds, levelGroup, logRowTimeFormat, logRowTimeLength, logsNeedDate, newestLogTimes, nextDayStart} from './utils';
 
 describe('components/admin_console/server_logs/utils', () => {
     test.each([
@@ -112,6 +114,22 @@ describe('components/admin_console/server_logs/utils', () => {
 
         test('should send the server levels of the enabled groups', () => {
             expect(enabledServerLevels(new Set(['error', 'debug']))).toEqual([...groupLevels('error'), ...groupLevels('debug')]);
+        });
+    });
+
+    describe('timeRangeBounds', () => {
+        test('should leave all time unbounded', () => {
+            expect(timeRangeBounds(null)).toEqual({start: null, end: null});
+        });
+
+        test('should start a preset that many minutes ago, with no end', () => {
+            fakeNow('2026-10-20T12:00:00Z');
+            expect(timeRangeBounds(60)).toEqual({start: Date.parse('2026-10-20T11:00:00Z'), end: null});
+            jest.useRealTimers();
+        });
+
+        test('should keep both ends of a custom range', () => {
+            expect(timeRangeBounds({from: 1000, to: 2000})).toEqual({start: 1000, end: 2000});
         });
     });
 

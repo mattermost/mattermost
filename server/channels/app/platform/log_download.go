@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path"
+	"slices"
 	"time"
 
 	"github.com/pkg/errors"
@@ -145,29 +146,41 @@ func (c *contextReader) Read(p []byte) (int, error) {
 }
 
 // logMatcher reports whether a log line matches a LogFilter, as GetLogsSkipSend matches entries,
-// with the date bounds parsed once for every line of a download.
+// with what can be worked out from the filter done once for every line of a download.
 type logMatcher struct {
 	filter   *model.LogFilter
 	search   *logSearch
 	fields   *logFields
+	hasDates bool
 	dateFrom time.Time
 	dateTo   time.Time
+
+	// A line that isn't JSON has no level, timestamp or fields to match
+	keepsPlain bool
+
+	// Each level as written in a JSON string. A line with none of them and no escape can't have one.
+	quotedLevels [][]byte
 }
 
 func newLogMatcher(logFilter *model.LogFilter) *logMatcher {
 	m := &logMatcher{
-		filter: logFilter,
-		search: newLogSearch(logFilter),
-		fields: newLogFields(logFilter),
-		dateTo: time.Now(),
+		filter:   logFilter,
+		search:   newLogSearch(logFilter),
+		fields:   newLogFields(logFilter),
+		hasDates: logFilter.DateFrom != "" || logFilter.DateTo != "",
 	}
-	if dateFrom, err := time.Parse(model.LogFilterDateLayout, logFilter.DateFrom); err == nil {
-		m.dateFrom = dateFrom
-	}
-	if dateTo, err := time.Parse(model.LogFilterDateLayout, logFilter.DateTo); err == nil {
-		m.dateTo = dateTo
+	m.dateFrom, m.dateTo = logFilterDateBounds(logFilter)
+	m.keepsPlain = len(logFilter.LogLevels) == 0 && !m.hasDates && m.fields == nil
+	for _, level := range logFilter.LogLevels {
+		m.quotedLevels = append(m.quotedLevels, []byte(`"`+level+`"`))
 	}
 	return m
+}
+
+// rejectsLevelRaw reports whether the line's raw bytes show its level can't be one of the filter's.
+func (m *logMatcher) rejectsLevelRaw(line []byte) bool {
+	return len(m.quotedLevels) > 0 && bytes.IndexByte(line, '\\') < 0 &&
+		!slices.ContainsFunc(m.quotedLevels, func(level []byte) bool { return bytes.Contains(line, level) })
 }
 
 // matches reports whether line, without its line break, matches the filter.
@@ -175,11 +188,14 @@ func (m *logMatcher) matches(line []byte) bool {
 	if m.search.rejectsRaw(line) || m.fields.rejectsRaw(line) {
 		return false
 	}
+	// Neither a JSON entry with another level nor a plain-text line, which a level filter drops, can match
+	if m.rejectsLevelRaw(line) {
+		return false
+	}
 
 	var entry *model.LogEntry
 	if json.Unmarshal(line, &entry) != nil || entry == nil {
-		return len(m.filter.LogLevels) == 0 && m.filter.DateFrom == "" && m.filter.DateTo == "" && m.fields == nil &&
-			(m.search == nil || containsFold(line, m.search.term))
+		return m.keepsPlain && (m.search == nil || containsFold(line, m.search.term))
 	}
 
 	if isLogFilteredByLevel(m.filter, entry) || m.isFilteredByDate(entry) {
@@ -188,10 +204,10 @@ func (m *logMatcher) matches(line []byte) bool {
 	return !isLogFilteredByContent(m.search, m.fields, line)
 }
 
-// isFilteredByDate reports whether the entry was logged outside the filter's dates, which include
-// their bounds. An entry whose timestamp doesn't parse is kept, as isLogFilteredByDate keeps it.
+// isFilteredByDate reports whether the entry was logged outside the filter's dates. An entry whose
+// timestamp doesn't parse is kept, as isLogFilteredByDate keeps it.
 func (m *logMatcher) isFilteredByDate(entry *model.LogEntry) bool {
-	if m.filter.DateFrom == "" && m.filter.DateTo == "" {
+	if !m.hasDates {
 		return false
 	}
 	timestamp, ok := logEntryTimestamp(entry)

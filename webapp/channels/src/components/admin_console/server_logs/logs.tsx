@@ -24,7 +24,7 @@ import type {CustomTimeRange, LogDownload, LogObjectWithAdditionalInfo, PluginOp
 import {parseUrlFilters, withUrlFilters} from './url_filters';
 import useAccumulated from './use_accumulated';
 import useLogPolling from './use_log_polling';
-import {PLUGIN_ID_FIELD, enabledServerLevels, logDownloadUrl, presetStartMs} from './utils';
+import {PLUGIN_ID_FIELD, enabledServerLevels, logDownloadUrl, timeRangeBounds} from './utils';
 
 import './logs.scss';
 
@@ -247,15 +247,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
             signal = reloadAbortRef.current.signal;
         }
 
-        // A preset has no end, so the server ends the range at its own clock rather than the browser's
-        let rangeStart: number | null = null;
-        let rangeEnd: number | null = null;
-        if (typeof timeRange === 'number') {
-            rangeStart = presetStartMs(timeRange);
-        } else if (timeRange) {
-            rangeStart = timeRange.from;
-            rangeEnd = timeRange.to;
-        }
+        const {start: rangeStart, end: rangeEnd} = timeRangeBounds(timeRange);
         setTimeRangeStart(rangeStart);
 
         const fetchLogs = async () => {
@@ -324,36 +316,39 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
 
     // Until the first response, there's no telling a single server from a cluster
     const nodesPending = !isPlainLogs && loading && nodes.length === 0;
-    const downloadUrl = nodesPending || (isCluster && !selectedNode) ? null : logDownloadUrl(Client4.getUrl(), {node: selectedNode});
+    const canDownload = !nodesPending && !(isCluster && !selectedNode);
 
     // The server applies the view's filters to the whole log file, so the download has every
     // matching entry, not only those loaded here
     const filteredDownload = useMemo<LogDownload>(() => {
-        let dateFrom = '';
-        let dateTo = '';
-        if (typeof timeRange === 'number') {
-            dateFrom = formatFilterDate(new Date(timeRangeStart ?? presetStartMs(timeRange)));
-        } else if (timeRange) {
-            dateFrom = formatFilterDate(new Date(timeRange.from));
-            dateTo = formatFilterDate(new Date(timeRange.to));
-        }
+        const {start, end} = timeRangeBounds(timeRange);
+
+        // A preset's start moves on with every fetch, so the download covers what's shown
+        const from = typeof timeRange === 'number' ? timeRangeStart ?? start : start;
+        const dateFrom = from === null ? '' : formatFilterDate(new Date(from));
+        const dateTo = end === null ? '' : formatFilterDate(new Date(end));
         const logLevels = enabledServerLevels(enabledLevels);
         return {
-            url: downloadUrl === null ? null : logDownloadUrl(Client4.getUrl(), {
+            url: canDownload ? logDownloadUrl(Client4.getUrl(), {
                 node: selectedNode,
                 logLevels,
                 dateFrom,
                 dateTo,
                 search,
                 fields: selectedPlugins.length ? {[PLUGIN_ID_FIELD]: selectedPlugins} : undefined,
-            }),
+            }) : null,
             filtered: logLevels.length > 0 || timeRange !== null || search !== '' || selectedPlugins.length > 0,
             node: downloadNode,
             nodesPending,
         };
-    }, [downloadUrl, downloadNode, nodesPending, selectedNode, enabledLevels, timeRange, timeRangeStart, search, selectedPlugins]);
+    }, [canDownload, downloadNode, nodesPending, selectedNode, enabledLevels, timeRange, timeRangeStart, search, selectedPlugins]);
 
-    const fileDownload = useMemo<LogDownload>(() => ({url: downloadUrl, filtered: false, node: downloadNode, nodesPending}), [downloadUrl, downloadNode, nodesPending]);
+    const fileDownload = useMemo<LogDownload>(() => ({
+        url: canDownload ? logDownloadUrl(Client4.getUrl(), {node: selectedNode}) : null,
+        filtered: false,
+        node: downloadNode,
+        nodesPending,
+    }), [canDownload, selectedNode, downloadNode, nodesPending]);
 
     const onLogFormatChange = useCallback((plain: boolean) => {
         setIsPlainLogs(plain);

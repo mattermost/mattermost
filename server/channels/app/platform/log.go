@@ -537,6 +537,19 @@ func isLogFilteredByDate(rctx request.CTX, logFilter *model.LogFilter, entry *mo
 		return false
 	}
 
+	dateFrom, dateTo := logFilterDateBounds(logFilter)
+	timestamp, ok := logEntryTimestamp(entry)
+	if !ok {
+		rctx.Logger().Debug("Cannot parse timestamp, skipping")
+		return false
+	}
+
+	return timestamp.Before(dateFrom) || timestamp.After(dateTo)
+}
+
+// logFilterDateBounds returns the filter's dates, both included. A date that isn't set leaves the
+// range open from the zero time, or up to now.
+func logFilterDateBounds(logFilter *model.LogFilter) (time.Time, time.Time) {
 	// Keep parsing aligned with LogFilter.IsValid via the shared layout constant.
 	dateFrom, err := time.Parse(model.LogFilterDateLayout, logFilter.DateFrom)
 	if err != nil {
@@ -546,21 +559,7 @@ func isLogFilteredByDate(rctx request.CTX, logFilter *model.LogFilter, entry *mo
 	if err != nil {
 		dateTo = time.Now()
 	}
-
-	timestamp, ok := logEntryTimestamp(entry)
-	if !ok {
-		rctx.Logger().Debug("Cannot parse timestamp, skipping")
-		return false
-	}
-
-	if timestamp.Equal(dateFrom) || timestamp.Equal(dateTo) {
-		return false
-	}
-	if timestamp.After(dateFrom) && timestamp.Before(dateTo) {
-		return false
-	}
-
-	return true
+	return dateFrom, dateTo
 }
 
 // logSearch is a LogFilter's search term, lowercased once for every line a query scans.

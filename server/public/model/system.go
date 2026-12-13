@@ -213,9 +213,9 @@ func (f *LogFilter) LogDownloadQuery() url.Values {
 		query.Set("search", f.Search)
 	}
 	if len(f.Fields) > 0 {
-		if fields, err := json.Marshal(f.Fields); err == nil {
-			query.Set("fields", string(fields))
-		}
+		// A map of string slices always marshals
+		fields, _ := json.Marshal(f.Fields)
+		query.Set("fields", string(fields))
 	}
 	return query
 }
