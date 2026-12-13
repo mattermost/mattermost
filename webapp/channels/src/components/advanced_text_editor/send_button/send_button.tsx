@@ -27,12 +27,13 @@ type SendButtonProps = {
     disabled: boolean;
     channelId: string;
     repeatDisabledReason?: RepeatDisabledReason;
+    agentMode?: boolean;
     schedulingBlockedReason?: string;
 };
 
-const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, schedulingBlockedReason}: SendButtonProps) => {
+const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, schedulingBlockedReason, agentMode = false}: SendButtonProps) => {
     const {formatMessage} = useIntl();
-    const isScheduledPostEnabled = useSelector(isScheduledPostsEnabled);
+    const isScheduledPostEnabled = useSelector(isScheduledPostsEnabled) && !agentMode;
 
     const sendMessage = useCallback((e: React.FormEvent, schedulingInfo?: SchedulingInfo) => {
         e?.stopPropagation();
@@ -61,7 +62,13 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, sc
     }, [sendOnCtrlEnter]);
 
     return (
-        <div className={classNames('splitSendButton', {disabled, scheduledPost: isScheduledPostEnabled})}>
+        <div
+            className={classNames('splitSendButton', {
+                disabled,
+                scheduledPost: isScheduledPostEnabled,
+                'splitSendButton--agent': agentMode,
+            })}
+        >
             <WithTooltip
                 title={formatMessage({id: 'create_post_button.option.send_now', defaultMessage: 'Send Now'})}
                 shortcut={sendNowKeyboardShortcutDescriptor}
@@ -81,6 +88,7 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, sc
                     <SendIcon
                         size={18}
                         color='currentColor'
+                        className={agentMode ? 'SendMessageButton__icon' : undefined}
                     />
                 </button>
             </WithTooltip>

@@ -354,7 +354,7 @@ func TestHealthDashboardAccess(t *testing.T) {
 
 	t.Run("license below Professional", func(t *testing.T) {
 		th := setupHealthDashboard(t, true)
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+		th.App.Srv().SetLicense(model.NewTestLicense())
 		checkHealthDashboardNotImplemented(t, th)
 	})
 
@@ -529,8 +529,8 @@ func TestGetHealthFindingsRendering(t *testing.T) {
 		rendered := list.Findings[0]
 		assert.Equal(t, finding.Fingerprint, rendered.Fingerprint)
 		assert.Equal(t, "Site URL uses HTTP, not HTTPS", rendered.Title)
-		assert.Equal(t, "Serve Mattermost over HTTPS and update Site URL to the https:// address.", rendered.Remediation)
-		assert.Equal(t, "Site URL is http://example.com. Session cookies and auth tokens travel over the network unencrypted.", rendered.Message)
+		assert.Equal(t, "Serve Mattermost over HTTPS and update Site URL to the `https://` address.", rendered.Remediation)
+		assert.Equal(t, "Site URL is `http://example.com`. Session cookies and auth tokens travel over the network unencrypted.", rendered.Message)
 		assert.Equal(t, finding.MessageID, rendered.MessageID)
 		assert.Equal(t, "https://mattermost.com/pl/configure-site-url", rendered.DocsURL)
 		assert.Equal(t, "/admin_console/environment/web_server", rendered.ConsolePath)

@@ -526,5 +526,39 @@
   "parent rule": {
     "target": "överordnad regel",
     "note": "Follows överordnad policy for parent policy. Definite den överordnade regeln, plural överordnade regler."
+  },
+  "app node": {
+    "target": "applikationsnod",
+    "note": "Common gender: en applikationsnod, applikationsnoden, plural applikationsnoder; Mattermost-applikationsnod. Applikation means the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "meddelandealternativ",
+    "note": "Compound like Samtalsalternativ (call options). Not Meddelandeåtgärder, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "supportpaket",
+    "note": "Definite supportpaketet."
+  },
+  "revoke": {
+    "target": "återkalla",
+    "note": "Button 'Återkalla'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

@@ -172,7 +172,7 @@ const ProfilePopover = ({
             />
             <div className='user-profile-popover-content'>
                 <ProfilePopoverAvatar
-                    hideStatus={hideStatus}
+                    hideStatus={hideStatus || user.is_bot}
                     urlSrc={urlSrc}
                     username={user.username}
                     status={status}

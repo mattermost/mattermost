@@ -35,10 +35,9 @@ import type {GlobalState} from 'types/store';
 import './bookmark_create_modal.scss';
 
 import CreateModalNameInput from './create_modal_name_input';
-import {useCanUploadFiles} from './utils';
+import {MAX_BOOKMARK_TITLE_LENGTH, truncateBookmarkTitle, useCanUploadFiles} from './utils';
 
 const MAX_LINK_LENGTH = 1024;
-const MAX_TITLE_LENGTH = 64;
 
 type Props = {
     channelId: string;
@@ -319,7 +318,7 @@ function ChannelBookmarkCreateModal({
                 image_url: icon,
                 link_url: validLink,
                 emoji,
-                display_name: displayNameValue,
+                display_name: truncateBookmarkTitle(displayNameValue),
                 type: 'link',
             });
 
@@ -334,7 +333,7 @@ function ChannelBookmarkCreateModal({
         } else if (fileInfo) {
             const {data: success} = await onConfirm({
                 file_id: fileInfo.id,
-                display_name: displayNameValue,
+                display_name: truncateBookmarkTitle(displayNameValue),
                 type: 'file',
                 emoji,
             });
@@ -468,14 +467,14 @@ function ChannelBookmarkCreateModal({
                         />
                     </FieldLabel>
                     <CreateModalNameInput
-                        maxLength={MAX_TITLE_LENGTH}
+                        maxLength={MAX_BOOKMARK_TITLE_LENGTH}
                         type={type}
                         imageUrl={icon}
                         fileInfo={pendingFile || fileInfo}
                         emoji={emoji}
                         setEmoji={setEmoji}
-                        displayName={displayName?.substring(0, MAX_TITLE_LENGTH)}
-                        placeholder={displayNameValue?.substring(0, MAX_TITLE_LENGTH)}
+                        displayName={displayName && truncateBookmarkTitle(displayName)}
+                        placeholder={truncateBookmarkTitle(displayNameValue)}
                         setDisplayName={setDisplayName}
                         onAddCustomEmojiClick={onHide}
                         showEmojiPicker={showEmojiPicker}

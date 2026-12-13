@@ -525,5 +525,39 @@
   "parent rule": {
     "target": "bovenliggende regel",
     "note": "Bovenliggend follows the catalog (bovenliggende waarde, bovenliggend beleid). Plural: bovenliggende regels."
+  },
+  "app node": {
+    "target": "app-knooppunt",
+    "note": "Follows knooppunt for node (Alle knooppunten, the health rules). Plural: app-knooppunten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "berichtopties",
+    "note": "Compound like berichtacties. Not berichtacties itself, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Support Packet",
+    "note": "Kept in English, as throughout the catalog: het Support Packet. Not 'ondersteuningspakket' or 'supportpakket'."
+  },
+  "revoke": {
+    "target": "intrekken",
+    "note": "Button 'Intrekken'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

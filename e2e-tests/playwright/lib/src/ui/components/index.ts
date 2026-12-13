@@ -36,6 +36,7 @@ import ChannelMenu from './channels/channel_menu';
 import DraftPost from './channels/draft_post';
 import EditChannelHeaderModal from './channels/edit_channel_header_modal';
 import EmojiGifPicker from './channels/emoji_gif_picker';
+import ForwardMessageModal from './channels/forward_message_modal';
 import FindChannelsModal from './channels/find_channels_modal';
 import NewChannelModal from './channels/new_channel_modal';
 import FlagPostConfirmationDialog from './channels/flag_post_confirmation_dialog';
@@ -132,6 +133,7 @@ const components = {
     DraftPost,
     EditChannelHeaderModal,
     EmojiGifPicker,
+    ForwardMessageModal,
     FindChannelsModal,
     FlagPostConfirmationDialog,
     NewChannelModal,
@@ -231,6 +233,7 @@ export {
     ChannelMenu,
     EditChannelHeaderModal,
     EmojiGifPicker,
+    ForwardMessageModal,
     FindChannelsModal,
     FlagPostConfirmationDialog,
     NewChannelModal,

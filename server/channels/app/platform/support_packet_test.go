@@ -466,7 +466,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			cluster.On("GetClusterInfos").Return([]*model.ClusterInfo{{Id: "a"}, {Id: "b"}, {Id: "c"}}, nil)
 			th.Service.clusterIFace = cluster
 
-			fileData, err := supportPacketDiagnosticsFile(getDiagnostics(t), nil)
+			fileData, err := supportPacketDiagnosticsFile(getDiagnostics(t), nil, time.Local)
 			require.NoError(t, err)
 			if strings.Contains(string(fileData.Body), "is_leader: true") {
 				leaders++
@@ -485,7 +485,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		d := getDiagnostics(t)
 		assert.True(t, d.License.IsCloud)
 
-		fileData, err := supportPacketDiagnosticsFile(d, nil)
+		fileData, err := supportPacketDiagnosticsFile(d, nil, time.Local)
 		require.NoError(t, err)
 		assert.Contains(t, string(fileData.Body), "is_cloud: true")
 	})
@@ -514,16 +514,16 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		})
 
 		d := getDiagnostics(t)
-		assert.Equal(t, enforcedLicense.ExpiresAt, d.License.ExpiresAt)
+		assert.Equal(t, enforcedLicense.ExpiresAt, d.License.ExpiresAt.UnixMilli())
 		assert.True(t, d.License.IsSeatCountEnforced)
 		assert.Equal(t, new(5), d.License.ExtraUsers)
 		require.NotNil(t, d.License.Features)
 		assert.Equal(t, new(true), d.License.Features.LDAP)
 
-		fileData, err := supportPacketDiagnosticsFile(d, nil)
+		fileData, err := supportPacketDiagnosticsFile(d, nil, time.Local)
 		require.NoError(t, err)
 		body := string(fileData.Body)
-		assert.Contains(t, body, "expires_at: "+strconv.FormatInt(enforcedLicense.ExpiresAt, 10)+"\n")
+		assert.Contains(t, body, "expires_at: "+time.UnixMilli(enforcedLicense.ExpiresAt).Format(time.RFC3339Nano)+"\n")
 		assert.Contains(t, body, "is_seat_count_enforced: true\n")
 		assert.Contains(t, body, "extra_users: 5\n")
 		assert.Contains(t, body, "    ldap: true\n")
@@ -551,7 +551,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			d := getDiagnostics(t)
 			assert.Equal(t, new(true), d.Config.AuditLoggingConfigured)
 
-			fileData, err := supportPacketDiagnosticsFile(d, nil)
+			fileData, err := supportPacketDiagnosticsFile(d, nil, time.Local)
 			require.NoError(t, err)
 			assert.Contains(t, string(fileData.Body), "  audit_logging_configured: true #")
 		})
@@ -2135,7 +2135,7 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 	diagnostics.License.SkuShortName = "enterprise"
 	diagnostics.License.IsTrial = true
 	diagnostics.License.IsNonProduction = true
-	diagnostics.License.ExpiresAt = time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC).UnixMilli()
+	diagnostics.License.ExpiresAt = model.SupportPacketTime{Time: time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)}
 	diagnostics.License.Features = &model.Features{IDLoadedPushNotifications: new(true), LDAP: new(false)}
 	diagnostics.Server.OS = "linux"
 	diagnostics.Server.Architecture = "amd64"
@@ -2246,7 +2246,7 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 			name:     "diagnostics",
 			filename: "diagnostics.yaml",
 			marshal: func() (*model.FileData, error) {
-				return supportPacketDiagnosticsFile(diagnostics, nil)
+				return supportPacketDiagnosticsFile(diagnostics, nil, time.UTC)
 			},
 		},
 		{
@@ -2278,6 +2278,34 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 			require.Equal(t, string(expected), string(fileData.Body))
 		})
 	}
+}
+
+// Every time in diagnostics.yaml is written in the given zone, so a new time field can't be
+// left in UTC by accident.
+func TestSupportPacketDiagnosticsFileWritesTimesInZone(t *testing.T) {
+	t.Parallel()
+
+	zone := time.FixedZone("UTC+5", 5*60*60)
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	vacuumedAt := at.Add(time.Hour)
+
+	d := &model.SupportPacketDiagnostics{}
+	d.License.ExpiresAt = model.SupportPacketTime{Time: at}
+	d.Server.StartedAt = at
+	d.Database.PostsLastVacuum = &vacuumedAt
+	d.TLS.Certificate = &model.SupportPacketCertificate{CommonName: "chat.example.com", NotAfter: at}
+
+	fileData, err := supportPacketDiagnosticsFile(d, nil, zone)
+	require.NoError(t, err)
+
+	body := string(fileData.Body)
+	assert.Contains(t, body, "  expires_at: 2026-01-02T08:04:05+05:00\n")
+	assert.Contains(t, body, "  started_at: 2026-01-02T08:04:05+05:00")
+	assert.Contains(t, body, "  posts_last_vacuum: 2026-01-02T09:04:05+05:00")
+	assert.Contains(t, body, "    not_after: 2026-01-02T08:04:05+05:00\n")
+	assert.NotContains(t, body, "host_started_at")
+	assert.NotContains(t, body, "Z\n")
+	assert.NotContains(t, body, "Z #")
 }
 
 func TestSupportPacketYAMLFileAndJSONFile(t *testing.T) {

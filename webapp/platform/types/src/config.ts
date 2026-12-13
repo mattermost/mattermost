@@ -137,6 +137,8 @@ export type ClientConfig = {
     FeatureFlagChannelAttributes: string;
     FeatureFlagChannelAttributesRequired: string;
     FeatureFlagPropertyFieldRank: string;
+    FeatureFlagPropertyFieldPermissionsV3: string;
+    FeatureFlagPropertyFieldBounds: string;
     FeatureFlagPropertyFieldGraph: string;
     FeatureFlagOpenIdAttributeSync: string;
     FeatureFlagManagedChannelCategories: string;
@@ -225,12 +227,6 @@ export type ClientConfig = {
     PersistentNotificationIntervalMinutes: string;
     AllowPersistentNotificationsForGuests: string;
     DelayChannelAutocomplete: 'true' | 'false';
-    WranglerPermittedWranglerRoles: string;
-    WranglerAllowedEmailDomain: string;
-    WranglerMoveThreadMaxCount: string;
-    WranglerMoveThreadFromPrivateChannelEnable: string;
-    WranglerMoveThreadFromDirectMessageChannelEnable: string;
-    WranglerMoveThreadFromGroupMessageChannelEnable: string;
     ServiceEnvironment: string;
     UniqueEmojiReactionLimitPerPost: string;
     UsersStatusAndProfileFetchingPollIntervalMilliseconds: string;
@@ -543,16 +539,6 @@ export type PasswordSettings = {
     EnableForgotLink: boolean;
 };
 
-export type WranglerSettings = {
-    PermittedWranglerRoles: string[];
-    AllowedEmailDomain: string[];
-    MoveThreadMaxCount: number;
-    MoveThreadToAnotherTeamEnable: boolean;
-    MoveThreadFromPrivateChannelEnable: boolean;
-    MoveThreadFromDirectMessageChannelEnable: boolean;
-    MoveThreadFromGroupMessageChannelEnable: boolean;
-};
-
 export type ConnectedWorkspacesSettings = {
     EnableSharedChannels: boolean;
     EnableRemoteClusterService: boolean;
@@ -814,6 +800,7 @@ export type SamlSettings = {
     EnableSyncWithLdapIncludeAuth: boolean;
     IgnoreGuestsLdapSync: boolean;
     Verify: boolean;
+    VerifyAudience: boolean;
     Encrypt: boolean;
     SignRequest: boolean;
     IdpURL: string;
@@ -1168,7 +1155,6 @@ export type AdminConfig = {
     FeatureFlags: FeatureFlags;
     ImportSettings: ImportSettings;
     ExportSettings: ExportSettings;
-    WranglerSettings: WranglerSettings;
     ConnectedWorkspacesSettings: ConnectedWorkspacesSettings;
     AccessControlSettings: AccessControlSettings;
     ContentFlaggingSettings: ContentFlaggingSettings;

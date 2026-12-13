@@ -525,5 +525,39 @@
   "parent rule": {
     "target": "regola sul campo padre",
     "note": "No precedent; built from 'regola', 'campo' (field) and the catalog's 'padre'. Feminine; plural 'regole sul campo padre'. Not 'regola padre', which reads as a rule that is itself a parent and mirrors 'politica padre' (parent policy)."
+  },
+  "app node": {
+    "target": "nodo applicativo",
+    "note": "Masculine; plural \"nodi applicativi\". Five of the eight server it.json strings that name an app node say \"nodo applicativo\"; the other three say \"nodo dell'applicazione\", which can read as the mobile or desktop app. Follow the majority."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "opzioni del messaggio",
+    "note": "Feminine plural; as a label \"Opzioni del messaggio\". No precedent; built like \"priorità del messaggio\" (message priority) with the catalog's \"opzioni\". \"Messaggio\", not \"pubblicazione\": the menu acts on the message being written, not a posted one. Keep distinct from \"Azioni messaggio\" (message actions)."
+  },
+  "Support Packet": {
+    "target": "Support Packet",
+    "note": "Kept in English, as throughout the catalog: il Support Packet."
+  },
+  "revoke": {
+    "target": "revocare",
+    "note": "Button 'Revoca'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }
