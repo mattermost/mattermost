@@ -1371,6 +1371,41 @@ describe('components/admin_console/server_logs/Logs download', () => {
         expect(await downloadQuery('Download log file')).toEqual({});
     });
 
+    test('should be disabled while the request for all nodes is pending after a node was shown', async () => {
+        let respond!: () => void;
+        const getLogs = jest.fn().mockResolvedValueOnce({}).mockReturnValueOnce(new Promise((resolve) => {
+            respond = () => resolve({});
+        }));
+        const history = createMemoryHistory({initialEntries: [`${PAGE}?node=node-b`]});
+        renderWithContext(
+            <Logs
+                logs={[]}
+                logNodes={['node-b']}
+                truncatedLogNodes={[]}
+                plainLogs={[]}
+                isPlainLogs={false}
+                plugins={{}}
+                actions={{getLogs, getNewLogs: jest.fn().mockResolvedValue({}), getPlainLogs: jest.fn().mockResolvedValue({})}}
+            />,
+            {},
+            {history},
+        );
+        expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-b'});
+
+        localStorage.clear();
+        act(() => history.push(PAGE));
+        await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(2));
+
+        expect(screen.getByRole('button', {name: 'Download log file'})).toBeDisabled();
+        expect(screen.queryByRole('link', {name: /^Download/})).not.toBeInTheDocument();
+
+        await act(async () => {
+            respond();
+        });
+
+        expect(await downloadQuery('Download log file')).toEqual({});
+    });
+
     test('should stay disabled when the nodes could not be loaded', async () => {
         const getLogs = jest.fn().mockResolvedValue({error: {message: 'failed'}});
         renderWithContext(

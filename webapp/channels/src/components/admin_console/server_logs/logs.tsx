@@ -126,6 +126,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     const [urlFilters] = useState(() => parseUrlFilters(history.location.search, PRESET_MINUTES));
     const [isPlainLogs, setIsPlainLogs] = useState(() => getInitialFormat(configIsPlainLogs, Object.keys(urlFilters).length > 0));
     const [loading, setLoading] = useState(true);
+    const [allNodesLoaded, setAllNodesLoaded] = useState(false);
     const [search, setSearch] = useState(urlFilters.search ?? '');
     const [initialPrefs] = useState(loadPrefs);
     const [enabledLevels, setEnabledLevels] = useState(() => urlFilters.enabledLevels ?? new Set(initialPrefs.enabledLevels));
@@ -279,6 +280,9 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
             const result = await (silent ? actions.getNewLogs(query) : actions.getLogs(query, signal));
             if (!result?.error) {
                 lastFetchStartRef.current = startedAt;
+                if (!selectedNode) {
+                    setAllNodesLoaded(true);
+                }
             }
         };
 
@@ -314,8 +318,8 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     const isCluster = nodes.length >= 2;
     const downloadNode = isCluster ? selectedNode : undefined;
 
-    // Until a response lists the nodes, there's no telling a single server from a cluster
-    const nodesPending = !isPlainLogs && nodes.length === 0;
+    // Until a response for all nodes lists them, there's no telling a single server from a cluster
+    const nodesPending = !isPlainLogs && !selectedNode && !allNodesLoaded;
     const canDownload = !nodesPending && !(isCluster && !selectedNode);
 
     // The server applies the view's filters to the whole log file, so the download has every
