@@ -12,7 +12,7 @@ import {act, renderWithContext, fireEvent, screen, waitFor, within} from 'tests/
 import {TestHelper} from 'utils/test_helper';
 
 import LogList, {loadPrefs} from './log_list';
-import type {LogObjectWithAdditionalInfo, PluginOption} from './types';
+import type {LogDownload, LogObjectWithAdditionalInfo, PluginOption} from './types';
 
 const PREFS_KEY = 'mm_admin_logs_prefs';
 
@@ -57,7 +57,7 @@ const baseProps = {
     onSearchChange: jest.fn(),
     search: '',
     onReload: jest.fn(),
-    downloadUrl: '',
+    download: {url: '/api/v4/logs/download', filtered: false} as LogDownload,
     liveTailEnabled: false,
     onToggleLiveTail: jest.fn(),
     pollInterval: 5000,

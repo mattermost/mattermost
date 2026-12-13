@@ -4,17 +4,19 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
-import {DownloadOutlineIcon, RefreshIcon} from '@mattermost/compass-icons/components';
+import {RefreshIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import useCopyText from 'components/common/hooks/useCopyText';
-import ExternalLink from 'components/external_link';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import * as SyntaxHighlighting from 'utils/syntax_highlighting';
 import * as TextFormatting from 'utils/text_formatting';
+
+import DownloadLogButton from './download_log_button';
+import type {LogDownload} from './types';
 
 import './plain_log_list.scss';
 
@@ -27,7 +29,7 @@ type Props = {
     previousPage: () => void;
     goToPage: (page: number) => void;
     onReload: () => void;
-    downloadUrl: string;
+    download: LogDownload;
 
     // Rendered alongside the other filters so both viewers share one filter row
     logFormatMenu?: React.ReactNode;
@@ -201,7 +203,7 @@ function getCopyLabel(copied: boolean, failed: boolean): React.ReactNode {
 }
 
 export default function PlainLogList({
-    loading, logs: rawLogs, page, perPage, nextPage, previousPage, goToPage, onReload, downloadUrl,
+    loading, logs: rawLogs, page, perPage, nextPage, previousPage, goToPage, onReload, download,
     logFormatMenu,
 }: Props) {
     // A shared constant so the fallback doesn't invalidate the memos below
@@ -329,22 +331,10 @@ export default function PlainLogList({
                         defaultMessage='Reload'
                     />
                 </Button>
-                <Button
-                    asChild={true}
-                    emphasis='primary'
-                    size='medium'
-                    leadingIcon={<Icon glyph={<DownloadOutlineIcon/>}/>}
-                >
-                    <ExternalLink
-                        location='download_plain_logs'
-                        href={downloadUrl}
-                    >
-                        <FormattedMessage
-                            id='admin.logs.DownloadLogs'
-                            defaultMessage='Download'
-                        />
-                    </ExternalLink>
-                </Button>
+                <DownloadLogButton
+                    {...download}
+                    location='download_plain_logs'
+                />
             </div>
 
             <div

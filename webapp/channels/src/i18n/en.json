@@ -9891,9 +9891,37 @@
     "defaultMessage": "Timestamp",
     "description": "Field label in an expanded log entry on the System Console Server Logs page; the date and time of the entry follows."
   },
-  "admin.logs.DownloadLogs": {
-    "defaultMessage": "Download",
-    "description": "Button label on the System Console Server Logs page, in both the structured and the plain text log viewer; downloads the log file."
+  "admin.logs.download.file": {
+    "defaultMessage": "Download log file",
+    "description": "Label of the Download button on the System Console Server Logs page when no filter is applied; downloads the selected server's complete log file."
+  },
+  "admin.logs.download.fileTooltip": {
+    "defaultMessage": "The complete log file, as it is on the server",
+    "description": "Tooltip of the 'Download log file' button on the System Console Server Logs page, on a single server. Says the download is the whole log file, unfiltered."
+  },
+  "admin.logs.download.fileTooltipNode": {
+    "defaultMessage": "The complete log file of {node}, as it is on the server",
+    "description": "Tooltip of the 'Download log file' button on the System Console Server Logs page in a cluster. {node} is the name of the selected node (a server in the cluster)."
+  },
+  "admin.logs.download.filtered": {
+    "defaultMessage": "Download filtered log",
+    "description": "Label of the Download button on the System Console Server Logs page when filters (levels, search, plugin or time range) are applied; downloads only the matching entries."
+  },
+  "admin.logs.download.filteredTooltip": {
+    "defaultMessage": "Every entry in the log file that matches the filters, not only the ones shown",
+    "description": "Tooltip of the 'Download filtered log' button on the System Console Server Logs page, on a single server. The download has every matching entry of the log file, including entries the viewer didn't load."
+  },
+  "admin.logs.download.filteredTooltipNode": {
+    "defaultMessage": "Every entry in the log file of {node} that matches the filters, not only the ones shown",
+    "description": "Tooltip of the 'Download filtered log' button on the System Console Server Logs page in a cluster. {node} is the name of the selected node (a server in the cluster)."
+  },
+  "admin.logs.download.selectNode": {
+    "defaultMessage": "Select a node to download its log.",
+    "description": "Tooltip of the disabled Download button on the System Console Server Logs page when all nodes of a cluster are shown. A node is a server in the cluster; only one node's log can be downloaded."
+  },
+  "admin.logs.download.selectNodeSupportPacket": {
+    "defaultMessage": "Select a node to download its log. The Support Packet includes the logs of every node.",
+    "description": "Tooltip of the disabled Download button on the System Console Server Logs page when all nodes of a cluster are shown, for admins who can generate a Support Packet. The Support Packet is a diagnostics bundle that includes every node's logs."
   },
   "admin.logs.duration": {
     "defaultMessage": "Duration",
@@ -10159,13 +10187,13 @@
     "defaultMessage": "Searched back to {time}.",
     "description": "Line in the notice on the System Console Server Logs page shown when a server stopped searching its log file at its time or size limit, so older matching entries may be missing. {time} is the time of the oldest entry it read, e.g. \"2:02 PM\"."
   },
-  "admin.logs.scanLimited.description": {
-    "defaultMessage": "Older entries weren't searched. Download the log file to search all of it.",
-    "description": "Last line of the notice on the System Console Server Logs page shown when a server stopped searching its log file at its time or size limit, so older matching entries may be missing. \"Download\" refers to the page's Download button, which saves the full log file."
+  "admin.logs.scanLimited.descriptionDownload": {
+    "defaultMessage": "Older entries weren't searched. The download searches the whole log file.",
+    "description": "Last line of the notice on the System Console Server Logs page shown when a server stopped searching its log file at its time or size limit. 'The download' refers to the page's Download button, which applies the filters to the whole log file."
   },
-  "admin.logs.scanLimited.descriptionNodes": {
-    "defaultMessage": "Older entries weren't searched.",
-    "description": "Last line of the notice on the System Console Server Logs page shown when a server stopped searching its log file at its time or size limit, so older matching entries may be missing. Used when logs from several nodes are listed. A node is a server in the cluster."
+  "admin.logs.scanLimited.descriptionSelectNode": {
+    "defaultMessage": "Older entries weren't searched. Select a node to download every matching entry in its log file.",
+    "description": "Last line of the notice on the System Console Server Logs page shown when a server stopped searching its log file at its time or size limit, while all nodes of a cluster are shown. A node is a server in the cluster."
   },
   "admin.logs.scanLimited.nodeBackTo": {
     "defaultMessage": "Searched {node} back to {time}.",
@@ -10250,6 +10278,22 @@
   "admin.logs.title": {
     "defaultMessage": "Server Logs",
     "description": "Page title of the Server Logs page in the System Console."
+  },
+  "admin.logs.truncated.descriptionDownload": {
+    "defaultMessage": "The download includes all of them.",
+    "description": "Description of the notice on the System Console Server Logs page shown when the viewer only loaded the newest entries. 'All of them' means every entry in the log file that matches the filters, which the Download button includes."
+  },
+  "admin.logs.truncated.descriptionSelectNode": {
+    "defaultMessage": "Each node shows only its newest entries. Select a node to download all of them.",
+    "description": "Description of the notice on the System Console Server Logs page shown when the viewer only loaded the newest entries of each node, while all nodes of a cluster are shown. A node is a server in the cluster."
+  },
+  "admin.logs.truncated.title": {
+    "defaultMessage": "Showing the newest {count, number} entries",
+    "description": "Title of the notice on the System Console Server Logs page shown when the viewer only loaded the newest entries of the log, with no filter applied. {count} is the number of entries loaded per server."
+  },
+  "admin.logs.truncated.titleMatching": {
+    "defaultMessage": "Showing the newest {count, number} matching entries",
+    "description": "Title of the notice on the System Console Server Logs page shown when the viewer only loaded the newest entries matching the filters. {count} is the number of entries loaded per server."
   },
   "admin.logs.viewInAdmin": {
     "defaultMessage": "View in admin console",

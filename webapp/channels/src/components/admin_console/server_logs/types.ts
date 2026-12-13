@@ -24,3 +24,11 @@ export type PluginOption = {
     id: string;
     name: string;
 };
+
+// What the Download button downloads. Only one node's log can be downloaded, so there's no URL
+// while every node of a cluster is shown. The node is named only in a cluster
+export type LogDownload = {
+    url: string | null;
+    filtered: boolean;
+    node?: string;
+};

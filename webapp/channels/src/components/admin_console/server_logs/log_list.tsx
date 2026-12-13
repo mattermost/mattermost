@@ -8,19 +8,19 @@ import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
-import {ArrowDownIcon, ArrowUpIcon, DownloadOutlineIcon, RefreshIcon} from '@mattermost/compass-icons/components';
+import {ArrowDownIcon, ArrowUpIcon, RefreshIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import {LogNodeKey} from '@mattermost/types/admin';
 
+import {General} from 'mattermost-redux/constants';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {logEntryKey, logEntryTime, parseLogTimestamp} from 'mattermost-redux/utils/log_utils';
 
 import {isUseMilitaryTime} from 'selectors/preferences';
 
-import ExternalLink from 'components/external_link';
 import * as Menu from 'components/menu';
 import Input from 'components/widgets/inputs/input/input';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
@@ -28,9 +28,10 @@ import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 import {useLatest} from 'hooks/useLatest';
 
 import CustomRangeModal from './custom_range_modal';
+import DownloadLogButton from './download_log_button';
 import KeyboardHints from './keyboard_hints';
 import LogRow from './log_row';
-import type {CustomTimeRange, LogObjectWithAdditionalInfo, PluginOption, ScanLimitedLogNode, TimeRange} from './types';
+import type {CustomTimeRange, LogDownload, LogObjectWithAdditionalInfo, PluginOption, ScanLimitedLogNode, TimeRange} from './types';
 import {FIELD_MAX_VALUES, LEVEL_GROUPS, SEARCH_MAX_LENGTH, levelGroup, logRowTimeFormat, logRowTimeLength, logsNeedDate, newestLogTimes, nextDayStart} from './utils';
 
 import './log_list.scss';
@@ -65,7 +66,7 @@ type Props = {
     onSelectedPluginsChange: (pluginIds: string[]) => void;
 
     onReload: () => void;
-    downloadUrl: string;
+    download: LogDownload;
 
     liveTailEnabled: boolean;
     onToggleLiveTail: () => void;
@@ -236,7 +237,7 @@ export default function LogList({
     enabledLevels, onEnabledLevelsChange: setEnabledLevels,
     nodes, selectedNode, onSelectedNodeChange,
     plugins, selectedPlugins, onSelectedPluginsChange,
-    onReload, downloadUrl,
+    onReload, download,
     liveTailEnabled, onToggleLiveTail, pollInterval, onPollIntervalChange,
     pollIntervals, pollIntervalLabels,
     timePresets, timeRange, timeRangeStart, onTimePreset, onCustomRange, onClearTimeRange,
@@ -402,6 +403,7 @@ export default function LogList({
     const matchCount = search ? processedLogs.length : null;
     const truncated = truncatedNodes.some((node) => !selectedNode || node === selectedNode);
     const scanLimited = scanLimitedNodes.filter(({node}) => !selectedNode || node === selectedNode);
+    const canDownload = download.url !== null;
 
     const totalPages = Math.max(1, Math.ceil(processedLogs.length / pageSize));
     const startIndex = page * pageSize;
@@ -983,22 +985,10 @@ export default function LogList({
                     defaultMessage='Reload'
                 />
             </Button>
-            <Button
-                asChild={true}
-                emphasis='primary'
-                size='medium'
-                leadingIcon={<Icon glyph={<DownloadOutlineIcon/>}/>}
-            >
-                <ExternalLink
-                    location='download_logs'
-                    href={downloadUrl}
-                >
-                    <FormattedMessage
-                        id='admin.logs.DownloadLogs'
-                        defaultMessage='Download'
-                    />
-                </ExternalLink>
-            </Button>
+            <DownloadLogButton
+                {...download}
+                location='download_logs'
+            />
         </div>
     );
 
@@ -1052,22 +1042,53 @@ export default function LogList({
                                 </p>
                             ))}
                             <p className='LogViewer__notice-line'>
-                                {showNodes ? (
-                                    <FormattedMessage
-                                        id='admin.logs.scanLimited.descriptionNodes'
-                                        defaultMessage="Older entries weren't searched."
-                                    />
-                                ) : (
+                                {canDownload ? (
 
                                     // The scan always starts from the newest entry, so a narrower range wouldn't reach further
                                     <FormattedMessage
-                                        id='admin.logs.scanLimited.description'
-                                        defaultMessage="Older entries weren't searched. Download the log file to search all of it."
+                                        id='admin.logs.scanLimited.descriptionDownload'
+                                        defaultMessage="Older entries weren't searched. The download searches the whole log file."
+                                    />
+                                ) : (
+                                    <FormattedMessage
+                                        id='admin.logs.scanLimited.descriptionSelectNode'
+                                        defaultMessage="Older entries weren't searched. Select a node to download every matching entry in its log file."
                                     />
                                 )}
                             </p>
                         </>
                     }
+                />
+            )}
+
+            {truncated && scanLimited.length === 0 && (
+                <SectionNotice
+                    className='LogViewer__notice'
+                    type='info'
+                    title={download.filtered ? (
+                        <FormattedMessage
+                            id='admin.logs.truncated.titleMatching'
+                            defaultMessage='Showing the newest {count, number} matching entries'
+                            values={{count: General.LOGS_PAGE_SIZE_DEFAULT}}
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='admin.logs.truncated.title'
+                            defaultMessage='Showing the newest {count, number} entries'
+                            values={{count: General.LOGS_PAGE_SIZE_DEFAULT}}
+                        />
+                    )}
+                    description={canDownload ? (
+                        <FormattedMessage
+                            id='admin.logs.truncated.descriptionDownload'
+                            defaultMessage='The download includes all of them.'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='admin.logs.truncated.descriptionSelectNode'
+                            defaultMessage='Each node shows only its newest entries. Select a node to download all of them.'
+                        />
+                    )}
                 />
             )}
 

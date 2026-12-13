@@ -3,6 +3,7 @@
 
 import moment from 'moment-timezone';
 
+import type {LogFilter} from '@mattermost/types/admin';
 import {LogLevelEnum, LogNodeKey} from '@mattermost/types/admin';
 
 import {logEntryTime} from 'mattermost-redux/utils/log_utils';
@@ -37,6 +38,40 @@ const LEVEL_TO_GROUP = new Map<string, LevelGroup>(
 // The server levels a group stands for, as sent with the query
 export function groupLevels(group: LevelGroup): readonly LogLevelEnum[] {
     return GROUP_LEVELS[group];
+}
+
+// The server levels of the enabled groups, or none to keep every level
+export function enabledServerLevels(enabledLevels: Set<string>): LogLevelEnum[] {
+    if (LEVEL_GROUPS.every((group) => enabledLevels.has(group))) {
+        return [];
+    }
+    return LEVEL_GROUPS.filter((group) => enabledLevels.has(group)).flatMap(groupLevels);
+}
+
+// The URL of GET /api/v4/logs/download for a node's log, filtered on the server across the whole
+// file. Without a node, the server sends the log of the node that handles the request
+export function logDownloadUrl(base: string, filter: Partial<Omit<LogFilter, 'serverNames'>> & {node?: string}): string {
+    const query = new URLSearchParams();
+    if (filter.node) {
+        query.set('server_name', filter.node);
+    }
+    if (filter.logLevels?.length) {
+        query.set('log_levels', filter.logLevels.join(','));
+    }
+    if (filter.dateFrom) {
+        query.set('date_from', filter.dateFrom);
+    }
+    if (filter.dateTo) {
+        query.set('date_to', filter.dateTo);
+    }
+    if (filter.search) {
+        query.set('search', filter.search);
+    }
+    if (filter.fields && Object.keys(filter.fields).length > 0) {
+        query.set('fields', JSON.stringify(filter.fields));
+    }
+    const queryString = query.toString();
+    return queryString ? `${base}/api/v4/logs/download?${queryString}` : `${base}/api/v4/logs/download`;
 }
 
 // Undefined for a level outside every group, such as a custom level

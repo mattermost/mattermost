@@ -20,11 +20,11 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import LogFormatMenu from './log_format_menu';
 import LogList, {loadPrefs} from './log_list';
 import PlainLogList from './plain_log_list';
-import type {CustomTimeRange, LogObjectWithAdditionalInfo, PluginOption, ScanLimitedLogNode, TimeRange} from './types';
+import type {CustomTimeRange, LogDownload, LogObjectWithAdditionalInfo, PluginOption, ScanLimitedLogNode, TimeRange} from './types';
 import {parseUrlFilters, withUrlFilters} from './url_filters';
 import useAccumulated from './use_accumulated';
 import useLogPolling from './use_log_polling';
-import {LEVEL_GROUPS, PLUGIN_ID_FIELD, groupLevels, presetStartMs} from './utils';
+import {PLUGIN_ID_FIELD, enabledServerLevels, logDownloadUrl, presetStartMs} from './utils';
 
 import './logs.scss';
 
@@ -267,8 +267,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
                 await actions.getPlainLogs(plainPage, PLAIN_LOGS_PER_PAGE);
                 return;
             }
-            const allLevels = LEVEL_GROUPS.every((group) => enabledLevels.has(group));
-            const logLevels = allLevels ? [] : LEVEL_GROUPS.filter((group) => enabledLevels.has(group)).flatMap(groupLevels);
+            const logLevels = enabledServerLevels(enabledLevels);
 
             // A full reload covers the whole range, a poll only what's been logged since the last fetch
             if (!silent) {
@@ -318,6 +317,40 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
         intervalMs: pollInterval,
     });
 
+    // Each node of a cluster has its own log file, so one has to be picked to download.
+    // On a single server, every entry comes from the node that handles the download
+    const isCluster = nodes.length >= 2;
+    const downloadNode = isCluster ? selectedNode : undefined;
+    const downloadUrl = isCluster && !selectedNode ? null : logDownloadUrl(Client4.getUrl(), {node: selectedNode});
+
+    // The server applies the view's filters to the whole log file, so the download has every
+    // matching entry, not only those loaded here
+    const filteredDownload = useMemo<LogDownload>(() => {
+        let dateFrom = '';
+        let dateTo = '';
+        if (typeof timeRange === 'number') {
+            dateFrom = formatFilterDate(new Date(timeRangeStart ?? presetStartMs(timeRange)));
+        } else if (timeRange) {
+            dateFrom = formatFilterDate(new Date(timeRange.from));
+            dateTo = formatFilterDate(new Date(timeRange.to));
+        }
+        const logLevels = enabledServerLevels(enabledLevels);
+        return {
+            url: downloadUrl === null ? null : logDownloadUrl(Client4.getUrl(), {
+                node: selectedNode,
+                logLevels,
+                dateFrom,
+                dateTo,
+                search,
+                fields: selectedPlugins.length ? {[PLUGIN_ID_FIELD]: selectedPlugins} : undefined,
+            }),
+            filtered: logLevels.length > 0 || timeRange !== null || search !== '' || selectedPlugins.length > 0,
+            node: downloadNode,
+        };
+    }, [downloadUrl, downloadNode, selectedNode, enabledLevels, timeRange, timeRangeStart, search, selectedPlugins]);
+
+    const fileDownload = useMemo<LogDownload>(() => ({url: downloadUrl, filtered: false, node: downloadNode}), [downloadUrl, downloadNode]);
+
     const onLogFormatChange = useCallback((plain: boolean) => {
         setIsPlainLogs(plain);
         try {
@@ -355,7 +388,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
             page={plainPage}
             perPage={PLAIN_LOGS_PER_PAGE}
             onReload={handleReload}
-            downloadUrl={Client4.getUrl() + '/api/v4/logs/download'}
+            download={fileDownload}
             logFormatMenu={logFormatMenu}
         />
     ) : (
@@ -376,7 +409,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
             selectedPlugins={selectedPlugins}
             onSelectedPluginsChange={changeSelectedPlugins}
             onReload={handleReload}
-            downloadUrl={Client4.getUrl() + '/api/v4/logs/download'}
+            download={filteredDownload}
             liveTailEnabled={liveTailEnabled}
             onToggleLiveTail={() => setLiveTailEnabled(!liveTailEnabled)}
             pollInterval={pollInterval}

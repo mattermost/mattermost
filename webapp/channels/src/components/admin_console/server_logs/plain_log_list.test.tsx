@@ -24,7 +24,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
         previousPage: jest.fn(),
         goToPage: jest.fn(),
         onReload: jest.fn(),
-        downloadUrl: '/api/v4/logs/download',
+        download: {url: '/api/v4/logs/download', filtered: false},
     };
 
     beforeEach(() => {
