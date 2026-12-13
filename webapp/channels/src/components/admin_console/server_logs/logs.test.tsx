@@ -1342,6 +1342,35 @@ describe('components/admin_console/server_logs/Logs download', () => {
         expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-b'});
     });
 
+    test('should be disabled until the first response shows which nodes there are', async () => {
+        let respond!: () => void;
+        const getLogs = jest.fn().mockReturnValue(new Promise((resolve) => {
+            respond = () => resolve({});
+        }));
+        const render = (logNodes: string[]) => (
+            <Logs
+                logs={[]}
+                logNodes={logNodes}
+                truncatedLogNodes={[]}
+                plainLogs={[]}
+                isPlainLogs={false}
+                plugins={{}}
+                actions={{getLogs, getNewLogs: jest.fn().mockResolvedValue({}), getPlainLogs: jest.fn().mockResolvedValue({})}}
+            />
+        );
+        const {rerender} = renderWithContext(render([]), {}, {history: createMemoryHistory({initialEntries: [PAGE]})});
+
+        expect(await screen.findByRole('button', {name: 'Download log file'})).toBeDisabled();
+        expect(screen.queryByRole('link', {name: /^Download/})).not.toBeInTheDocument();
+
+        await act(async () => {
+            respond();
+        });
+        rerender(render(['default']));
+
+        expect(await downloadQuery('Download log file')).toEqual({});
+    });
+
     test('should be disabled in the plain viewer while every node of a cluster is shown', async () => {
         renderLogs(PAGE, {isPlainLogs: true});
 

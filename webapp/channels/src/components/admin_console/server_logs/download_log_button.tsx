@@ -29,6 +29,7 @@ const messages = defineMessages({
     filteredTooltipNode: {id: 'admin.logs.download.filteredTooltipNode', defaultMessage: 'Every entry in the log file of {node} that matches the filters, not only the ones shown'},
     selectNode: {id: 'admin.logs.download.selectNode', defaultMessage: 'Select a node to download its log.'},
     selectNodeSupportPacket: {id: 'admin.logs.download.selectNodeSupportPacket', defaultMessage: 'Select a node to download its log. The Support Packet includes the logs of every node.'},
+    nodesPending: {id: 'admin.logs.download.nodesPending', defaultMessage: 'The download is available once the nodes of this server are known.'},
 });
 
 type Props = LogDownload & {
@@ -36,12 +37,17 @@ type Props = LogDownload & {
 };
 
 // Only admins who can manage the system can generate a Support Packet, so only they are pointed to it
-function DisabledDownloadButton({label, icon}: {label: React.ReactNode; icon: React.ReactNode}) {
+function DisabledDownloadButton({label, icon, nodesPending}: {label: React.ReactNode; icon: React.ReactNode; nodesPending: boolean}) {
     const intl = useIntl();
     const canGenerateSupportPacket = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM}));
 
+    let reason = intl.formatMessage(canGenerateSupportPacket ? messages.selectNodeSupportPacket : messages.selectNode);
+    if (nodesPending) {
+        reason = intl.formatMessage(messages.nodesPending);
+    }
+
     return (
-        <DisabledReasonTooltip reason={intl.formatMessage(canGenerateSupportPacket ? messages.selectNodeSupportPacket : messages.selectNode)}>
+        <DisabledReasonTooltip reason={reason}>
             <Button
                 emphasis='primary'
                 size='medium'
@@ -55,7 +61,7 @@ function DisabledDownloadButton({label, icon}: {label: React.ReactNode; icon: Re
 }
 
 // Names the download it gives, so an admin who forgot a filter doesn't send a partial log thinking it's complete
-export default function DownloadLogButton({url, filtered, node, location}: Props) {
+export default function DownloadLogButton({url, filtered, node, nodesPending = false, location}: Props) {
     const intl = useIntl();
 
     const label = <FormattedMessage {...(filtered ? messages.filtered : messages.file)}/>;
@@ -66,6 +72,7 @@ export default function DownloadLogButton({url, filtered, node, location}: Props
             <DisabledDownloadButton
                 label={label}
                 icon={icon}
+                nodesPending={nodesPending}
             />
         );
     }

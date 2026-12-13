@@ -9915,6 +9915,10 @@
     "defaultMessage": "Every entry in the log file of {node} that matches the filters, not only the ones shown",
     "description": "Tooltip of the 'Download filtered log' button on the System Console Server Logs page in a cluster. {node} is the name of the selected node (a server in the cluster)."
   },
+  "admin.logs.download.nodesPending": {
+    "defaultMessage": "The download is available once the nodes of this server are known.",
+    "description": "Tooltip of the disabled Download button on the System Console Server Logs page while the first logs response hasn't arrived, so it isn't known whether the server is a cluster. A node is a server in the cluster."
+  },
   "admin.logs.download.selectNode": {
     "defaultMessage": "Select a node to download its log.",
     "description": "Tooltip of the disabled Download button on the System Console Server Logs page when all nodes of a cluster are shown. A node is a server in the cluster; only one node's log can be downloaded."

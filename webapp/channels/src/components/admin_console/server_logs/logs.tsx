@@ -321,7 +321,10 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     // On a single server, every entry comes from the node that handles the download
     const isCluster = nodes.length >= 2;
     const downloadNode = isCluster ? selectedNode : undefined;
-    const downloadUrl = isCluster && !selectedNode ? null : logDownloadUrl(Client4.getUrl(), {node: selectedNode});
+
+    // Until the first response, there's no telling a single server from a cluster
+    const nodesPending = !isPlainLogs && loading && nodes.length === 0;
+    const downloadUrl = nodesPending || (isCluster && !selectedNode) ? null : logDownloadUrl(Client4.getUrl(), {node: selectedNode});
 
     // The server applies the view's filters to the whole log file, so the download has every
     // matching entry, not only those loaded here
@@ -346,10 +349,11 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
             }),
             filtered: logLevels.length > 0 || timeRange !== null || search !== '' || selectedPlugins.length > 0,
             node: downloadNode,
+            nodesPending,
         };
-    }, [downloadUrl, downloadNode, selectedNode, enabledLevels, timeRange, timeRangeStart, search, selectedPlugins]);
+    }, [downloadUrl, downloadNode, nodesPending, selectedNode, enabledLevels, timeRange, timeRangeStart, search, selectedPlugins]);
 
-    const fileDownload = useMemo<LogDownload>(() => ({url: downloadUrl, filtered: false, node: downloadNode}), [downloadUrl, downloadNode]);
+    const fileDownload = useMemo<LogDownload>(() => ({url: downloadUrl, filtered: false, node: downloadNode, nodesPending}), [downloadUrl, downloadNode, nodesPending]);
 
     const onLogFormatChange = useCallback((plain: boolean) => {
         setIsPlainLogs(plain);
