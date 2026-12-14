@@ -452,6 +452,7 @@
         "EnableSyncWithLdapIncludeAuth": null,
         "IgnoreGuestsLdapSync": null,
         "Verify": null,
+        "VerifyAudience": null,
         "Encrypt": null,
         "SignRequest": null,
         "IdpURL": null,
