@@ -273,7 +273,8 @@
     "note": "Consistent majority ('Função de Membro', 'Funções de Administrador'); avoid 'papel'."
   },
   "permission": {
-    "target": "permissão"
+    "target": "permissão",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "esquema",

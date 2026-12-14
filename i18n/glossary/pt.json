@@ -299,7 +299,7 @@
   },
   "permission": {
     "target": "permissão",
-    "note": "Feminine; plural permissões."
+    "note": "Feminine; plural permissões. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "esquema",

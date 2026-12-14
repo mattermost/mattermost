@@ -301,7 +301,7 @@
   },
   "permission": {
     "target": "oprávnění",
-    "note": "Neuter; same form in plural."
+    "note": "Neuter; same form in plural. An operating system or browser permission (camera, microphone, screen sharing, notifications) is also 'oprávnění', as the desktop app permission dialogs say."
   },
   "scheme": {
     "target": "schéma",

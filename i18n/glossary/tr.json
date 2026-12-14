@@ -278,7 +278,8 @@
     "target": "rol"
   },
   "permission": {
-    "target": "izin"
+    "target": "izin",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "şema",
