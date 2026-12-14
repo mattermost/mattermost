@@ -137,6 +137,11 @@ func createAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	if policy.Type == model.AccessControlPolicyTypeSystemSetting && !c.App.Config().FeatureFlags.SystemSettingPolicies {
+		c.Err = model.NewAppError("createAccessControlPolicy", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
+		return
+	}
+
 	// Channel-scope policies are always available, but a channel policy
 	// that carries a permission-rule action (upload_file_attachment,
 	// download_file_attachment, channel_read_access, create_burn_on_read_post)
@@ -201,7 +206,7 @@ func createAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 			policy.Scope = model.AccessControlPolicyScopeTeam
 			policy.ScopeID = teamID
 		}
-	case model.AccessControlPolicyTypePermission:
+	case model.AccessControlPolicyTypePermission, model.AccessControlPolicyTypeSystemSetting:
 		if !hasManageSystem {
 			c.SetPermissionError(model.PermissionManageSystem)
 			return
@@ -342,6 +347,11 @@ func getAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Request) 
 	policy, appErr := c.App.GetAccessControlPolicy(c.AppContext, policyID)
 	if appErr != nil {
 		c.Err = appErr
+		return
+	}
+
+	if policy != nil && policy.Type == model.AccessControlPolicyTypeSystemSetting && !c.App.Config().FeatureFlags.SystemSettingPolicies {
+		c.Err = model.NewAppError("getAccessControlPolicy", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 		return
 	}
 
@@ -896,6 +906,10 @@ func searchAccessControlPolicies(c *Context, w http.ResponseWriter, r *http.Requ
 	} else {
 		if props.Type == model.AccessControlPolicyTypePermission && !permissionPoliciesEnabled {
 			c.Err = model.NewAppError("searchAccessControlPolicies", "api.access_control_policy.permission_policies.feature_disabled", nil, "", http.StatusNotImplemented)
+			return
+		}
+		if props.Type == model.AccessControlPolicyTypeSystemSetting && !c.App.Config().FeatureFlags.SystemSettingPolicies {
+			c.Err = model.NewAppError("searchAccessControlPolicies", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 			return
 		}
 

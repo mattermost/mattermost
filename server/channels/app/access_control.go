@@ -149,11 +149,19 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	}
 
 	policy.Version = model.AccessControlPolicyVersionV0_3
-	for i, rule := range policy.Rules {
-		for j, action := range rule.Actions {
-			if action == "*" {
-				policy.Rules[i].Actions[j] = model.AccessControlPolicyActionMembership
+	if policy.Type != model.AccessControlPolicyTypeSystemSetting {
+		for i, rule := range policy.Rules {
+			for j, action := range rule.Actions {
+				if action == "*" {
+					policy.Rules[i].Actions[j] = model.AccessControlPolicyActionMembership
+				}
 			}
+		}
+	}
+
+	if policy.Type == model.AccessControlPolicyTypeSystemSetting {
+		if appErr := policy.IsValid(); appErr != nil {
+			return nil, appErr
 		}
 	}
 
@@ -167,6 +175,56 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	policy, appErr = a.enforceAccessControlPolicyWriteGuards(rctx, policy, callerID, true)
 	if appErr != nil {
 		return nil, appErr
+	}
+
+	if policy.Type == model.AccessControlPolicyTypeSystemSetting {
+		if appErr = policy.IsValid(); appErr != nil {
+			return nil, appErr
+		}
+
+		requestedSet := make(map[string]struct{}, len(policy.Rules))
+		for _, rule := range policy.Rules {
+			if expressionReferencesResourceRoot(rule.Expression) {
+				return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.save_policy.system_setting_resource_attributes", nil, "system_setting policies cannot reference resource.*", http.StatusBadRequest)
+			}
+			for _, action := range rule.Actions {
+				requestedSet[action] = struct{}{}
+			}
+		}
+
+		// Read the primary so two back-to-back saves observe each other before replicas catch up.
+		masterCtx := store.RequestContextWithMaster(rctx)
+		var cursor model.AccessControlPolicyCursor
+		for {
+			existingPolicies, err := a.Srv().Store().AccessControlPolicy().GetByType(masterCtx, model.AccessControlPolicyTypeSystemSetting, cursor, systemSettingPolicySearchPageSize)
+			if err != nil {
+				return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			}
+
+			for _, existing := range existingPolicies {
+				if existing.ID == policy.ID {
+					continue
+				}
+				for _, r := range existing.Rules {
+					for _, action := range r.Actions {
+						if _, conflict := requestedSet[action]; conflict {
+							return nil, model.NewAppError(
+								"CreateOrUpdateAccessControlPolicy",
+								"app.pap.save_policy.system_setting_key_exists.app_error",
+								map[string]any{"Key": action, "PolicyName": existing.Name},
+								"",
+								http.StatusBadRequest,
+							)
+						}
+					}
+				}
+			}
+
+			if len(existingPolicies) < systemSettingPolicySearchPageSize {
+				break
+			}
+			cursor = model.AccessControlPolicyCursor{ID: existingPolicies[len(existingPolicies)-1].ID}
+		}
 	}
 
 	if appErr = a.reconcileServerOwnedPolicyFields(rctx, policy); appErr != nil {
@@ -361,12 +419,17 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 	// Name) is pinned by its membership Action so it round-trips
 	// through reorders too.
 	storedByName := make(map[string]*model.AccessControlPolicyRule, len(existingPolicy.Rules))
+	storedSystemSettingByAction := make(map[string]int, len(existingPolicy.Rules))
 	var storedMembership *model.AccessControlPolicyRule
 	for i := range existingPolicy.Rules {
 		r := &existingPolicy.Rules[i]
 		switch {
 		case r.Name != "":
 			storedByName[r.Name] = r
+		case existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting && len(r.Actions) > 0:
+			for _, action := range r.Actions {
+				storedSystemSettingByAction[action] = i
+			}
 		case r.IsMembershipRule():
 			if storedMembership == nil {
 				storedMembership = r
@@ -375,6 +438,7 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 	}
 
 	pairedNames := make(map[string]bool, len(existingPolicy.Rules))
+	pairedSystemSettingRules := make(map[int]bool, len(existingPolicy.Rules))
 	membershipPaired := false
 	mergedHidden := false
 
@@ -386,6 +450,14 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 			stored = storedByName[rule.Name]
 			if stored != nil {
 				pairedNames[rule.Name] = true
+			}
+		case policy.Type == model.AccessControlPolicyTypeSystemSetting && len(rule.Actions) > 0:
+			for _, action := range rule.Actions {
+				if idx, ok := storedSystemSettingByAction[action]; ok && !pairedSystemSettingRules[idx] {
+					stored = &existingPolicy.Rules[idx]
+					pairedSystemSettingRules[idx] = true
+					break
+				}
 			}
 		case rule.IsMembershipRule():
 			if !membershipPaired {
@@ -420,8 +492,11 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		// silently swap the gate's action type or role audience while
 		// reusing the hidden CEL.
 		if mergedExpr != submittedExpr {
-			rule.Actions = stored.Actions
+			rule.Actions = slices.Clone(stored.Actions)
 			rule.Role = stored.Role
+			if policy.Type == model.AccessControlPolicyTypeSystemSetting {
+				rule.SetValues(stored.Values())
+			}
 			mergedHidden = true
 		}
 	}
@@ -437,6 +512,10 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		switch {
 		case stored.Name != "":
 			if pairedNames[stored.Name] {
+				continue
+			}
+		case existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting && len(stored.Actions) > 0:
+			if pairedSystemSettingRules[i] {
 				continue
 			}
 		case stored.IsMembershipRule():
@@ -459,6 +538,10 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		if hasMasked {
 			return false, saveForbiddenError(rctx, "MergeStoredPolicyExpressions", "masked_rule_deleted: cannot remove a rule that contains attribute values you do not hold")
 		}
+	}
+
+	if mergedHidden && policy.Type == model.AccessControlPolicyTypeSystemSetting && existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting {
+		policy.Roles = slices.Clone(existingPolicy.Roles)
 	}
 
 	return mergedHidden, nil
@@ -681,6 +764,10 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 	policy, appErr := acs.GetPolicy(rctx, id)
 	if appErr != nil {
 		return appErr
+	}
+
+	if policy != nil && policy.Type == model.AccessControlPolicyTypeSystemSetting && !a.Config().FeatureFlags.SystemSettingPolicies {
+		return model.NewAppError("DeleteAccessControlPolicy", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 	}
 
 	// ABAC is gated at route registration; only check masking here.
@@ -2003,13 +2090,39 @@ func (a *App) SearchAccessControlPolicies(rctx request.CTX, opts model.AccessCon
 		return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.search_access_control_policies.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
 	}
 
+	if opts.Type == model.AccessControlPolicyTypeSystemSetting {
+		if !a.Config().FeatureFlags.SystemSettingPolicies {
+			return nil, 0, model.NewAppError("SearchAccessControlPolicies", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
+		}
+		if !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+			return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.init.app_error", nil, "enterprise advanced license required", http.StatusNotImplemented)
+		}
+		if a.Config().AccessControlSettings.EnableAttributeBasedAccessControl == nil || !*a.Config().AccessControlSettings.EnableAttributeBasedAccessControl {
+			return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.is_ready.app_error", nil, "access control is disabled", http.StatusNotAcceptable)
+		}
+	} else if opts.Type == "" && !a.systemSettingPoliciesEvaluated() {
+		opts.ExcludeTypes = append(slices.Clone(opts.ExcludeTypes), model.AccessControlPolicyTypeSystemSetting)
+	}
+
 	policies, total, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, opts)
 	if err != nil {
 		return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.search_access_control_policies.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
 
+	if opts.Type == "" && !a.systemSettingPoliciesEvaluated() {
+		filtered := policies[:0]
+		for _, policy := range policies {
+			if policy.Type == model.AccessControlPolicyTypeSystemSetting {
+				total--
+				continue
+			}
+			filtered = append(filtered, policy)
+		}
+		policies = filtered
+	}
+
 	for i, policy := range policies {
-		if policy.Type != model.AccessControlPolicyTypeParent {
+		if policy.Type != model.AccessControlPolicyTypeParent && policy.Type != model.AccessControlPolicyTypeSystemSetting {
 			continue
 		}
 
