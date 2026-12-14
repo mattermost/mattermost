@@ -350,11 +350,6 @@ func getAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if policy != nil && policy.Type == model.AccessControlPolicyTypeSystemSetting && !c.App.Config().FeatureFlags.SystemSettingPolicies {
-		c.Err = model.NewAppError("getAccessControlPolicy", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
-		return
-	}
-
 	// Stamp assigned-resource counts (channel_count, team_count, child_ids) so the
 	// policy editor can disable deletion while any channel or team is still linked,
 	// mirroring the policy list. GetAccessControlPolicy does not compute these.
@@ -887,6 +882,7 @@ func searchAccessControlPolicies(c *Context, w http.ResponseWriter, r *http.Requ
 	}
 
 	permissionPoliciesEnabled := c.App.Config().FeatureFlags.PermissionPolicies
+	systemSettingPoliciesEnabled := c.App.Config().FeatureFlags.SystemSettingPolicies
 	var policies []*model.AccessControlPolicy
 	var total int64
 	var appErr *model.AppError
@@ -908,7 +904,7 @@ func searchAccessControlPolicies(c *Context, w http.ResponseWriter, r *http.Requ
 			c.Err = model.NewAppError("searchAccessControlPolicies", "api.access_control_policy.permission_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 			return
 		}
-		if props.Type == model.AccessControlPolicyTypeSystemSetting && !c.App.Config().FeatureFlags.SystemSettingPolicies {
+		if props.Type == model.AccessControlPolicyTypeSystemSetting && !systemSettingPoliciesEnabled {
 			c.Err = model.NewAppError("searchAccessControlPolicies", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 			return
 		}
@@ -926,12 +922,16 @@ func searchAccessControlPolicies(c *Context, w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if !permissionPoliciesEnabled && props.Type == "" {
+	if (!permissionPoliciesEnabled || !systemSettingPoliciesEnabled) && props.Type == "" {
 		filtered := make([]*model.AccessControlPolicy, 0, len(policies))
 		for _, p := range policies {
-			if p.Type != model.AccessControlPolicyTypePermission {
-				filtered = append(filtered, p)
+			if !permissionPoliciesEnabled && p.Type == model.AccessControlPolicyTypePermission {
+				continue
 			}
+			if !systemSettingPoliciesEnabled && p.Type == model.AccessControlPolicyTypeSystemSetting {
+				continue
+			}
+			filtered = append(filtered, p)
 		}
 		total -= int64(len(policies) - len(filtered))
 		policies = filtered

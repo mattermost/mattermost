@@ -121,7 +121,7 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		return mockACS
 	}
 
-	t.Run("feature flag, license, and ABAC gating across create, get, delete, and search", func(t *testing.T) {
+	t.Run("feature flag gating across create, search, get, and delete", func(t *testing.T) {
 		_ = setupMocks(t)
 
 		seedPolicy := &model.AccessControlPolicy{
@@ -155,18 +155,14 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, parentPolicy.ID)
 		})
 
-		assertOmittedFromUnfilteredSearch := func(t *testing.T) {
-			t.Helper()
-			unfiltered, searchResp, searchErr := th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{
-				Term:  "Seeded",
-				Limit: 10,
-			})
-			require.NoError(t, searchErr)
-			CheckOKStatus(t, searchResp)
-			require.EqualValues(t, 1, unfiltered.Total)
-			require.Len(t, unfiltered.Policies, 1)
-			assert.Equal(t, parentPolicy.ID, unfiltered.Policies[0].ID)
-		}
+		unfilteredEnabled, resp, err := th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{
+			Term:  "Seeded",
+			Limit: 10,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, unfilteredEnabled.Total)
+		require.Len(t, unfilteredEnabled.Policies, 2)
 
 		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
 			cfg.FeatureFlags.SystemSettingPolicies = false
@@ -186,50 +182,33 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		CheckNotImplementedStatus(t, resp)
 		CheckErrorID(t, err, "api.access_control_policy.system_setting_policies.feature_disabled")
 
-		_, resp, err = th.SystemAdminClient.GetAccessControlPolicy(context.Background(), seeded.ID)
+		_, resp, err = th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{
+			Type:  model.AccessControlPolicyTypeSystemSetting,
+			Limit: 10,
+		})
 		require.Error(t, err)
 		CheckNotImplementedStatus(t, resp)
 		CheckErrorID(t, err, "api.access_control_policy.system_setting_policies.feature_disabled")
+
+		unfilteredDisabled, resp, err := th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{
+			Term:  "Seeded",
+			Limit: 10,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 1, unfilteredDisabled.Total)
+		require.Len(t, unfilteredDisabled.Policies, 1)
+		assert.Equal(t, parentPolicy.ID, unfilteredDisabled.Policies[0].ID)
+
+		// Matching PermissionPolicies, sysadmins can still inspect or delete an existing policy by ID during flag rollback.
+		got, resp, err := th.SystemAdminClient.GetAccessControlPolicy(context.Background(), seeded.ID)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, seeded.ID, got.ID)
 
 		resp, err = th.SystemAdminClient.DeleteAccessControlPolicy(context.Background(), seeded.ID)
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
-		CheckErrorID(t, err, "api.access_control_policy.system_setting_policies.feature_disabled")
-
-		_, resp, err = th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Limit: 10,
-		})
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
-		CheckErrorID(t, err, "api.access_control_policy.system_setting_policies.feature_disabled")
-		assertOmittedFromUnfilteredSearch(t)
-
-		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
-			cfg.FeatureFlags.SystemSettingPolicies = true
-			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(false)
-		})
-
-		_, resp, err = th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Limit: 10,
-		})
-		require.Error(t, err)
-		assert.Equal(t, http.StatusNotAcceptable, resp.StatusCode)
-		assertOmittedFromUnfilteredSearch(t)
-
-		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
-			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
-		})
-		require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise)))
-
-		_, resp, err = th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Limit: 10,
-		})
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
-		assertOmittedFromUnfilteredSearch(t)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
 	})
 
 	t.Run("search and get normalize attribute IDs and mask non-held values", func(t *testing.T) {
@@ -389,8 +368,8 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		assert.Zero(t, teamScoped.Total)
 	})
 
-	t.Run("CRUD and global setting uniqueness over HTTP", func(t *testing.T) {
-		_ = setupMocks(t)
+	t.Run("CRUD and PAP rejection pass-through over HTTP", func(t *testing.T) {
+		mockACS := setupMocks(t)
 
 		created, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), &model.AccessControlPolicy{
 			Name:  "Mobile Biometrics Override",
@@ -418,6 +397,26 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		assert.Equal(t, created.ID, found.Policies[0].ID)
 		assert.Equal(t, map[string]any{settingKeyBiometrics: true}, found.Policies[0].Rules[0].Values())
 
+		created.Rules[0].SetValues(map[string]any{settingKeyBiometrics: false})
+		updated, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), created)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, map[string]any{settingKeyBiometrics: false}, updated.Rules[0].Values())
+
+		resp, err = th.SystemAdminClient.DeleteAccessControlPolicy(context.Background(), created.ID)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		*mockACS = *newMockAccessControlService()
+		mockACS.On("SavePolicy", mock.Anything, mock.AnythingOfType("*model.AccessControlPolicy")).
+			Return(nil, model.NewAppError(
+				"SavePolicy",
+				"app.pap.save_policy.system_setting_key_exists.app_error",
+				map[string]any{"Key": settingKeyBiometrics, "PolicyName": created.Name},
+				"",
+				http.StatusBadRequest,
+			)).Once()
+
 		_, resp, err = th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), &model.AccessControlPolicy{
 			Name:  "Duplicate Biometrics Override",
 			Type:  model.AccessControlPolicyTypeSystemSetting,
@@ -429,15 +428,9 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 		CheckErrorID(t, err, "app.pap.save_policy.system_setting_key_exists.app_error")
-
-		created.Rules[0].SetValues(map[string]any{settingKeyBiometrics: false})
-		updated, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), created)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		assert.Equal(t, map[string]any{settingKeyBiometrics: false}, updated.Rules[0].Values())
-
-		resp, err = th.SystemAdminClient.DeleteAccessControlPolicy(context.Background(), created.ID)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "A policy ("+created.Name+") already configures "+settingKeyBiometrics+".", appErr.Message)
+		mockACS.AssertExpectations(t)
 	})
 }

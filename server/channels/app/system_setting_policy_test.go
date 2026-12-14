@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
@@ -286,57 +285,6 @@ func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 		require.NotNil(t, appErr)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 		assert.Equal(t, "model.access_policy.is_valid.system_setting_key.app_error", appErr.Id)
-	})
-
-	t.Run("enforces global uniqueness per ClientConfig key", func(t *testing.T) {
-		first := &model.AccessControlPolicy{
-			Name:  "First Mobile Policy",
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule(
-					`user.attributes.dept == "finance"`,
-					map[string]any{
-						testSettingKeyBiometrics:    true,
-						testSettingKeyScreenCapture: true,
-					},
-					testSettingKeyBiometrics,
-					testSettingKeyScreenCapture,
-				),
-			},
-		}
-
-		savedFirst, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, first)
-		require.Nil(t, appErr)
-		t.Cleanup(func() {
-			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, savedFirst.ID)
-		})
-
-		savedFirst.Rules[0].SetValues(map[string]any{
-			testSettingKeyBiometrics:    false,
-			testSettingKeyScreenCapture: true,
-		})
-		updatedFirst, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, savedFirst)
-		require.Nil(t, appErr)
-		assert.Equal(t, map[string]any{
-			testSettingKeyBiometrics:    false,
-			testSettingKeyScreenCapture: true,
-		}, updatedFirst.Rules[0].Values())
-
-		duplicate := &model.AccessControlPolicy{
-			Name:  "Admin Screen Capture Policy",
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemAdminRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule("true", map[string]any{testSettingKeyScreenCapture: false}, testSettingKeyScreenCapture),
-			},
-		}
-		_, appErr = th.App.CreateOrUpdateAccessControlPolicy(adminCtx, duplicate)
-		require.NotNil(t, appErr)
-		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
-		assert.Equal(t, "app.pap.save_policy.system_setting_key_exists.app_error", appErr.Id)
-		appErr.Translate(i18n.T)
-		assert.Equal(t, "A policy ("+savedFirst.Name+") already configures "+testSettingKeyScreenCapture+".", appErr.Message)
 	})
 }
 

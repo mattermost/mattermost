@@ -169,53 +169,6 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		return nil, appErr
 	}
 
-	if policy.Type == model.AccessControlPolicyTypeSystemSetting {
-		requestedSet := make(map[string]struct{}, len(policy.Rules))
-		for _, rule := range policy.Rules {
-			for _, action := range rule.Actions {
-				requestedSet[action] = struct{}{}
-			}
-		}
-
-		if len(requestedSet) > 0 {
-			search := model.AccessControlPolicySearch{
-				Type:    model.AccessControlPolicyTypeSystemSetting,
-				Actions: slices.Collect(maps.Keys(requestedSet)),
-				Limit:   100,
-			}
-			for {
-				existingPolicies, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, search)
-				if err != nil {
-					return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-				}
-				if len(existingPolicies) == 0 {
-					break
-				}
-
-				for _, existing := range existingPolicies {
-					if existing.ID == policy.ID {
-						continue
-					}
-					for _, r := range existing.Rules {
-						for _, action := range r.Actions {
-							if _, conflict := requestedSet[action]; conflict {
-								return nil, model.NewAppError(
-									"CreateOrUpdateAccessControlPolicy",
-									"app.pap.save_policy.system_setting_key_exists.app_error",
-									map[string]any{"Key": action, "PolicyName": existing.Name},
-									"",
-									http.StatusBadRequest,
-								)
-							}
-						}
-					}
-				}
-
-				search.Cursor = model.AccessControlPolicyCursor{ID: existingPolicies[len(existingPolicies)-1].ID}
-			}
-		}
-	}
-
 	if appErr = a.reconcileServerOwnedPolicyFields(rctx, policy); appErr != nil {
 		return nil, appErr
 	}
@@ -753,10 +706,6 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 	policy, appErr := acs.GetPolicy(rctx, id)
 	if appErr != nil {
 		return appErr
-	}
-
-	if policy != nil && policy.Type == model.AccessControlPolicyTypeSystemSetting && !a.Config().FeatureFlags.SystemSettingPolicies {
-		return model.NewAppError("DeleteAccessControlPolicy", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 	}
 
 	// ABAC is gated at route registration; only check masking here.
@@ -2079,32 +2028,9 @@ func (a *App) SearchAccessControlPolicies(rctx request.CTX, opts model.AccessCon
 		return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.search_access_control_policies.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
 	}
 
-	if opts.Type == model.AccessControlPolicyTypeSystemSetting {
-		if !a.Config().FeatureFlags.SystemSettingPolicies {
-			return nil, 0, model.NewAppError("SearchAccessControlPolicies", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
-		}
-		if !model.MinimumEnterpriseAdvancedLicense(a.License()) {
-			return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.init.app_error", nil, "enterprise advanced license required", http.StatusNotImplemented)
-		}
-		if a.Config().AccessControlSettings.EnableAttributeBasedAccessControl == nil || !*a.Config().AccessControlSettings.EnableAttributeBasedAccessControl {
-			return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.is_ready.app_error", nil, "access control is disabled", http.StatusNotAcceptable)
-		}
-	}
-
 	policies, total, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, opts)
 	if err != nil {
 		return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.search_access_control_policies.app_error", nil, err.Error(), http.StatusInternalServerError)
-	}
-
-	if opts.Type == "" && !a.systemSettingPoliciesEvaluated() {
-		filtered := make([]*model.AccessControlPolicy, 0, len(policies))
-		for _, policy := range policies {
-			if policy.Type != model.AccessControlPolicyTypeSystemSetting {
-				filtered = append(filtered, policy)
-			}
-		}
-		total -= int64(len(policies) - len(filtered))
-		policies = filtered
 	}
 
 	for i, policy := range policies {
