@@ -337,9 +337,6 @@ func recipientDomain(address string) string {
 }
 
 func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) error {
-	mlog.Info("sending mail", mlog.String("to_domain", recipientDomain(mail.smtpTo)))
-	mlog.Debug("sending mail recipient", mlog.String("to", mail.smtpTo))
-
 	htmlMessage := mail.htmlBody
 	text, err := html2text.FromString(htmlMessage)
 	if err != nil {
@@ -382,6 +379,9 @@ func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) e
 	if msgID == "" {
 		msgID = generateMessageID(config.Hostname)
 	}
+	// The recipient's address is not logged. The Message-ID ties this line to the SMTP server's own log, which has it.
+	mlog.Info("sending mail", mlog.String("to_domain", recipientDomain(mail.smtpTo)), mlog.String("message_id", msgID))
+
 	// Must be SetGenHeader, not SetGenHeaderPreformatted: only genHeader suppresses go-mail's
 	// auto-generated Message-ID, otherwise we emit two and strict servers reject with a 554.
 	m.SetGenHeader(gomail.HeaderMessageID, msgID)

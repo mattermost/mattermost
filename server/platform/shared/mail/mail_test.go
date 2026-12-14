@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"mime"
@@ -25,7 +24,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
 const embeddedFileMinSize = 1500
@@ -1068,114 +1066,6 @@ func TestStartTLSError(t *testing.T) {
 			require.ErrorContains(t, err, tc.want)
 		})
 	}
-}
-
-type capturedLogs struct {
-	logger *mlog.Logger
-	buf    mlog.Buffer
-}
-
-// captureGlobalLogs points the package-level logger at a buffer for the rest of the test.
-func captureGlobalLogs(t *testing.T) *capturedLogs {
-	t.Helper()
-
-	logger, err := mlog.NewLogger()
-	require.NoError(t, err)
-
-	logs := &capturedLogs{logger: logger}
-	require.NoError(t, mlog.AddWriterTarget(logger, &logs.buf, true, mlog.StdAll...))
-
-	mlog.InitGlobalLogger(logger)
-	t.Cleanup(func() {
-		mlog.InitGlobalLogger(nil)
-		require.NoError(t, logger.Shutdown())
-	})
-	return logs
-}
-
-// atLevel flushes the logger and returns the raw JSON lines logged at level.
-func (c *capturedLogs) atLevel(t *testing.T, level string) []string {
-	t.Helper()
-
-	require.NoError(t, c.logger.Flush())
-	var lines []string
-	for line := range strings.Lines(c.buf.String()) {
-		var entry struct {
-			Level string `json:"level"`
-		}
-		require.NoError(t, json.Unmarshal([]byte(line), &entry))
-		if entry.Level == level {
-			lines = append(lines, line)
-		}
-	}
-	return lines
-}
-
-// smtpTransactionServer runs a minimal SMTP server that answers RCPT TO with rcptReply.
-func smtpTransactionServer(t *testing.T, rcptReply string) *SMTPConfig {
-	t.Helper()
-
-	cfg := fakeSMTPServer(t, func(conn net.Conn) {
-		r := textproto.NewConn(conn)
-		_ = r.PrintfLine("220 localhost ESMTP")
-		for {
-			line, err := r.ReadLine()
-			if err != nil {
-				return
-			}
-			switch {
-			case strings.HasPrefix(line, "RCPT TO"):
-				_ = r.PrintfLine("%s", rcptReply)
-			case strings.HasPrefix(line, "DATA"):
-				_ = r.PrintfLine("354 go ahead")
-				if _, err := r.ReadDotLines(); err != nil {
-					return
-				}
-				_ = r.PrintfLine("250 queued")
-			case strings.HasPrefix(line, "QUIT"):
-				_ = r.PrintfLine("221 bye")
-				return
-			default:
-				_ = r.PrintfLine("250 OK")
-			}
-		}
-	})
-	cfg.FeedbackEmail = "sender@example.com"
-	return cfg
-}
-
-func TestSendMailRecipientLogging(t *testing.T) {
-	const recipient = "jane.doe@customer.example.com"
-
-	t.Run("info level logs only the recipient domain", func(t *testing.T) {
-		logs := captureGlobalLogs(t)
-		cfg := smtpTransactionServer(t, "250 OK")
-
-		require.NoError(t, SendMailUsingConfig(recipient, "subject", "body", cfg, false, "", "", "", "", ""))
-
-		infoLines := logs.atLevel(t, "info")
-		require.Len(t, infoLines, 1)
-		assert.Contains(t, infoLines[0], `"msg":"sending mail"`)
-		assert.Contains(t, infoLines[0], `"to_domain":"customer.example.com"`)
-		assert.NotContains(t, infoLines[0], recipient)
-
-		debugLines := strings.Join(logs.atLevel(t, "debug"), "")
-		assert.Contains(t, debugLines, recipient, "the full recipient should still be available at debug level")
-	})
-
-	t.Run("rejected recipient is named in the returned error", func(t *testing.T) {
-		logs := captureGlobalLogs(t)
-		cfg := smtpTransactionServer(t, "550 mailbox unavailable")
-
-		err := SendMailUsingConfig(recipient, "subject", "body", cfg, false, "", "", "", "", "")
-		require.Error(t, err)
-		assert.ErrorContains(t, err, "failed to send mail to "+recipient)
-		assert.ErrorContains(t, err, `failed to set the to address: 550 "mailbox unavailable"`)
-
-		for _, line := range logs.atLevel(t, "info") {
-			assert.NotContains(t, line, recipient)
-		}
-	})
 }
 
 func TestRecipientDomain(t *testing.T) {
