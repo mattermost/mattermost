@@ -126,7 +126,19 @@ if (baselineMoved) {
 }
 
 // Outside a translation run: no change to a non-English catalog or the baseline.
-const isLocaleCatalog = (file) => Object.values(SURFACES).some(({dir}) => {
+// The catalogs are where the base's config or the branch's says, so a branch
+// cannot drop a surface from the config to edit its catalogs.
+const catalogDirs = new Set(Object.values(SURFACES).map(({dir}) => dir));
+try {
+    for (const s of Object.values(JSON.parse(then.read(CONFIG) ?? '{}').surfaces || {})) {
+        if (typeof s?.dir === 'string') {
+            catalogDirs.add(s.dir.replace(/\/+$/, ''));
+        }
+    }
+} catch {
+    // A base config that does not parse names no catalogs.
+}
+const isLocaleCatalog = (file) => [...catalogDirs].some((dir) => {
     const name = file.slice(dir.length + 1);
     return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && !NOT_CATALOGS.has(name);
 });

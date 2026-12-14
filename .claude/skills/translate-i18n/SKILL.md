@@ -449,6 +449,22 @@ Until the projects work alike, each needs its own setup first:
   repository: a term that belongs in the core goes in the pull request, for a
   pull request here.
 - **Finalize** runs the project's `checks` instead of this repository's.
+- **Every git command is the project's.** The commands in step 2, for a term
+  found wrong after finalizing, and in "Refreshing a run" act on this
+  repository as written. Run them in `$P` instead, with the catalog directories
+  of the project's `i18n/config.json` in place of this repository's:
+
+  ```bash
+  git -C "$P" reset HEAD~1
+  git -C "$P" restore <each surface's dir> i18n/baseline.json
+  ```
+
+  ```bash
+  git -C "$P" fetch origin "$TARGET"
+  git -C "$P" switch <the run's branch>
+  OLD=$(git -C "$P" merge-base HEAD "origin/$TARGET")
+  git -C "$P" merge --no-edit "origin/$TARGET"
+  ```
 - **The pull request** is the project's, against `$TARGET`, and its CI runs
   `check_changes.mjs` and `check_glossary.mjs` through
   `.github/workflows/i18n-project-check.yml` here. Run them first, with
