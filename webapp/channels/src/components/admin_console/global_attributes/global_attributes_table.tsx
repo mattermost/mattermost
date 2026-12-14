@@ -506,6 +506,14 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const reorderEpoch = useRef(0);
     const reorderInFlight = useRef(0);
 
+    // A save that settles after unmount must not write the shared store or refetch.
+    useEffect(() => {
+        const epoch = reorderEpoch;
+        return () => {
+            epoch.current += 1;
+        };
+    }, []);
+
     useEffect(() => {
         setOrderOverride(null);
     }, [searchQuery, source, resourceType]);
@@ -565,6 +573,9 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 // resolve time, so no guard is needed here.
                 setDirectListingRef.current(response.rows);
             } catch {
+                if (reorderEpoch.current !== epoch) {
+                    return;
+                }
                 reorderEpoch.current += 1;
                 setOrderOverride(null);
                 setReorderError(formatMessage(messages.reorderError));

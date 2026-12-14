@@ -1283,17 +1283,22 @@ func TestReorderGlobalAttributes(t *testing.T) {
 		_, err := reorder(t, th, rctx, ids, "")
 		require.NoError(t, err)
 
-		messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPropertyFieldUpdated, model.WebsocketEventCPAFieldUpdated})
+		const endOfBatch model.WebsocketEventType = "test_end_of_batch"
+		messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPropertyFieldUpdated, model.WebsocketEventCPAFieldUpdated, endOfBatch})
 		defer closeWS()
 
 		rotated := append(slices.Clone(ids[1:]), ids[0])
 		_, err = reorder(t, th, rctx, rotated, "")
 		require.NoError(t, err)
+		// A connection receives events in publish order, so every event the
+		// reorder sent arrives before this one.
+		th.App.Publish(model.NewWebSocketEvent(endOfBatch, "", "", th.BasicUser2.Id, nil, ""))
 
 		updated := map[string]bool{}
 		cpa := map[string]bool{}
 		deadline := time.After(5 * time.Second)
-		for len(updated) < len(ids) || len(cpa) < 1 {
+	collect:
+		for {
 			select {
 			case event := <-messages:
 				switch event.EventType() {
@@ -1306,17 +1311,16 @@ func TestReorderGlobalAttributes(t *testing.T) {
 					require.True(t, ok)
 					cpa[field["id"].(string)] = true
 					assert.Equal(t, false, event.GetData()["delete_values"])
+				case endOfBatch:
+					break collect
 				}
 			case <-deadline:
-				require.Failf(t, "events missing", "property_field_updated for %d of %d rows, CPA events %v", len(updated), len(ids), cpa)
+				require.Failf(t, "end of batch missing", "property_field_updated for %d of %d rows, CPA events %v", len(updated), len(ids), cpa)
 			}
 		}
-		assert.True(t, updated[userRow.ID])
-		assert.True(t, updated[channelRow.ID])
-		assert.True(t, updated[withheld.ID])
-		assert.True(t, cpa[userRow.ID])
-		assert.False(t, cpa[channelRow.ID], "a channel row has no CPA event")
-		assert.False(t, cpa[withheld.ID], "a row whose options are withheld has no CPA event")
+		require.ElementsMatch(t, []string{userRow.ID, channelRow.ID, withheld.ID}, ids)
+		assert.Equal(t, map[string]bool{userRow.ID: true, channelRow.ID: true, withheld.ID: true}, updated)
+		assert.Equal(t, map[string]bool{userRow.ID: true}, cpa, "only the user row whose options everyone may read gets a CPA event")
 	})
 }
 

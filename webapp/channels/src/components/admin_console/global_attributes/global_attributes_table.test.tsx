@@ -242,7 +242,7 @@ describe('GlobalAttributesTable', () => {
         expect(names).toEqual(['zeta_field', 'alpha_field']);
     });
 
-    it('saves a keyboard reorder of the unfiltered listing', async () => {
+    it('saves a keyboard reorder of the unfiltered listing and shows the listing the save returns', async () => {
         const initial = [
             makeField({id: 'f1', name: 'first'}),
             makeField({id: 'f2', name: 'second'}),
@@ -251,8 +251,15 @@ describe('GlobalAttributesTable', () => {
             makeField({id: 'f2', name: 'second'}),
             makeField({id: 'f1', name: 'first'}),
         ];
+
+        // Only the PUT response carries the new display name, so seeing it
+        // proves the table applied that response rather than its optimistic order.
+        const saved = [
+            makeField({id: 'f2', name: 'second', attrs: {display_name: 'Second (saved)'}}),
+            makeField({id: 'f1', name: 'first'}),
+        ];
         searchGlobalAttributes.mockResolvedValueOnce(makeListing(initial)).mockResolvedValue(makeListing(reordered));
-        const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue(makeListing(reordered));
+        const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue(makeListing(saved));
 
         const state = getBaseState();
         state.websocket = {connectionId: 'conn1'} as DeepPartial<GlobalState>['websocket'];
@@ -268,7 +275,55 @@ describe('GlobalAttributesTable', () => {
         });
         await waitFor(() => {
             const names = screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent);
-            expect(names).toEqual(['second', 'first']);
+            expect(names).toEqual(['Second (saved)', 'first']);
+        });
+    });
+
+    describe('a reorder save that settles after the table unmounts', () => {
+        const listing = [
+            makeField({id: 'f1', name: 'first'}),
+            makeField({id: 'f2', name: 'second'}),
+        ];
+
+        async function startSaveAndUnmount() {
+            let settle: {resolve: (value: GlobalAttributeListing) => void; reject: (reason: unknown) => void} = {resolve: () => {}, reject: () => {}};
+            searchGlobalAttributes.mockResolvedValue(makeListing(listing));
+            const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockReturnValue(new Promise((resolve, reject) => {
+                settle = {resolve, reject};
+            }));
+
+            const {store, unmount} = renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            await screen.findByText('first');
+            screen.getAllByRole('button', {name: /reorder row/i})[0].focus();
+            await userEvent.keyboard('{ArrowDown}');
+            await waitFor(() => expect(reorder).toHaveBeenCalled());
+
+            unmount();
+            return {store, settle};
+        }
+
+        it('does not write its response into the store', async () => {
+            const {store, settle} = await startSaveAndUnmount();
+
+            await act(async () => {
+                settle.resolve(makeListing([
+                    makeField({id: 'f2', name: 'second', attrs: {display_name: 'Second (saved)'}}),
+                    makeField({id: 'f1', name: 'first'}),
+                ]));
+            });
+
+            expect(store.getState().entities.properties.fields.byId.f2?.attrs?.display_name).toBeUndefined();
+        });
+
+        it('does not refetch the listing when it fails', async () => {
+            const {settle} = await startSaveAndUnmount();
+            expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
+
+            await act(async () => {
+                settle.reject(makeClientError(409));
+            });
+
+            expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -321,10 +376,16 @@ describe('GlobalAttributesTable', () => {
             makeRow(makeField({id: 'plug', name: 'plugin_attr'}), {source_kind: 'plugin'}),
             makeField({id: 'managed', name: 'managed_attr'}),
         ]);
-        const {container} = renderWithContext(<GlobalAttributesTable/>, getReachableState());
+        renderWithContext(<GlobalAttributesTable/>, getReachableState());
         await screen.findByText('managed_attr');
-        expect(screen.getAllByRole('button', {name: /reorder row/i})).toHaveLength(1);
-        expect(container.querySelectorAll('.dragHandle--disabled')).toHaveLength(2);
+
+        const [classificationRow, pluginRow, managedRow] = screen.getAllByTestId('listTableBodyRow');
+        expect(classificationRow.querySelector('.dragHandle--disabled')).toBeInTheDocument();
+        expect(within(classificationRow).queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+        expect(pluginRow.querySelector('.dragHandle--disabled')).toBeInTheDocument();
+        expect(within(pluginRow).queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+        expect(within(managedRow).getByRole('button', {name: /reorder row/i})).toBeInTheDocument();
+        expect(managedRow.querySelector('.dragHandle--disabled')).not.toBeInTheDocument();
     });
 
     describe('Non-template fields', () => {

@@ -558,7 +558,7 @@ func TestReorderGlobalAttributes(t *testing.T) {
 }
 
 func TestReorderGlobalAttributesEvents(t *testing.T) {
-	th := SetupConfig(t, func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldPermissionsV3 = true }).InitBasic(t)
+	th := SetupConfig(t, func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldPermissionsV3 = true })
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
 
@@ -681,7 +681,7 @@ func TestReorderGlobalAttributesEvents(t *testing.T) {
 }
 
 func TestPatchSortOrderStillNeedsFieldWrite(t *testing.T) {
-	th := SetupConfig(t, func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldPermissionsV3 = true }).InitBasic(t)
+	th := SetupConfig(t, func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldPermissionsV3 = true })
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
 

@@ -75,7 +75,9 @@ func (a *App) SearchGlobalAttributeListing(rctx request.CTX, search model.Global
 // update through the same path as any field edit, so hooks, conflict checks,
 // cache invalidation and events all apply. Rows the caller cannot see, because
 // of the licence or a feature flag, follow the visible ones. connectionID is
-// the requesting connection, which does not receive the update events.
+// the requesting connection, which does not receive property_field_updated.
+// The custom profile attribute events still reach it: only they refresh its
+// copy of the user attributes.
 func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string, connectionID string) (*model.GlobalAttributeListing, error) {
 	if !model.MinimumEnterpriseLicense(a.License()) {
 		return nil, mapPropertyServiceError("ReorderGlobalAttributes", properties.ErrLicenseRequired)
@@ -85,15 +87,8 @@ func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string, connecti
 	// replica lag.
 	masterRctx := store.RequestContextWithMaster(rctx)
 
-	current, appErr := a.SearchGlobalAttributeListing(masterRctx, model.GlobalAttributeListingSearch{})
-	if appErr != nil {
-		return nil, appErr
-	}
 	if hasDuplicateID(order) {
 		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.invalid_order.app_error", nil, "", http.StatusBadRequest)
-	}
-	if !listingOrderMatches(current, order) {
-		return nil, reorderListingChangedError()
 	}
 
 	group, err := a.Srv().propertyService.Group(model.AccessControlPropertyGroupName)
@@ -101,9 +96,20 @@ func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string, connecti
 		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_group.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	// Read the universe before the visible listing: a row created between the
+	// two reads then fails the membership check below instead of being taken
+	// for a hidden row and saved after the submitted ones.
 	universe, err := a.Srv().Store().PropertyField().SearchGlobalAttributeListing(masterRctx, properties.ListingUniverseOpts(group.ID))
 	if err != nil {
 		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	current, appErr := a.SearchGlobalAttributeListing(masterRctx, model.GlobalAttributeListingSearch{})
+	if appErr != nil {
+		return nil, appErr
+	}
+	if !listingOrderMatches(current, order) {
+		return nil, reorderListingChangedError()
 	}
 
 	changed, expectedUpdateAts, ok := listingSortOrderChanges(universe, order)
