@@ -42,6 +42,10 @@
 //     the rules for new work
 //   - each baseline entry it moves, it moves to the base, and only once every
 //     worklist key for that surface and locale has a translation
+//
+// A translations/* branch off a base with no i18n/baseline.json is a project's
+// first run. One that adds or changes a translation adds the baseline, every
+// entry at the base.
 import './lib/select_project.mjs';
 
 import {parseArgs} from 'util';
@@ -110,9 +114,11 @@ for (const surface of Object.keys(SURFACES)) {
     }
 }
 
-// A base with no baseline is before the pipeline existed: nothing to hold a run
-// to. Outside a translation run, moving it is an error of its own, above.
-const baselineMoved = translationRun && then.read(BASELINE) !== null && head.read(BASELINE) !== then.read(BASELINE);
+// A base with no baseline is before the project's first run: there is no plan
+// to hold the run to, but the run writes the first baseline, at its base.
+// Outside a translation run, moving it is an error of its own, below.
+const firstRun = translationRun && then.read(BASELINE) === null;
+const baselineMoved = translationRun && !firstRun && head.read(BASELINE) !== then.read(BASELINE);
 
 // What a run was given to do: the plan from the base, as the run made it.
 let plan = null;
@@ -189,6 +195,34 @@ for (const surface of Object.keys(SURFACES)) {
 
 if (baselineMoved) {
     checkRun();
+}
+if (firstRun) {
+    checkFirstBaseline();
+}
+
+/**
+ * A project's first run: finalize.mjs writes i18n/baseline.json, every entry at
+ * the run's base. Without it the next plan cannot tell which translations'
+ * English changed. An entry anywhere else names English the catalogs were not
+ * translated against, as when a run's commits are rebased or cherry-picked
+ * onto a new base.
+ */
+function checkFirstBaseline() {
+    if (head.read(BASELINE) === null) {
+        const translated = Object.values(changes).flatMap((byLocale) => Object.values(byLocale)).some((c) => c.added.length || c.changed.length);
+        if (translated) {
+            errors.push(`translation run: ${BASELINE}: missing. A project's first run writes it, and finalize.mjs did; commit it with the catalogs. If it was lost moving the run's commits to a new base, run the translate-i18n skill again on this branch rather than write one by hand`);
+        }
+        return;
+    }
+    const now = readBaseline(head);
+    for (const surface of Object.keys(SURFACES)) {
+        for (const [locale, to] of Object.entries(now[surface])) {
+            if (to !== base) {
+                errors.push(`translation run: ${BASELINE}: ${surface}/${locale} is ${to}, but a project's first baseline is at the run's base, ${base}. A run moved to a new base by rebase or cherry-pick needs a second run there; the translate-i18n skill's "Refreshing a run" says how`);
+            }
+        }
+    }
 }
 
 /**

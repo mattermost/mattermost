@@ -331,7 +331,9 @@ and fails the run if it does anything else: any change to the English, to a key
 outside its worklist, to an existing glossary term, or to a file other than the
 catalogs, `en.json` descriptions, the glossary and the baseline. It also fails a
 baseline entry moved anywhere but the base, or moved with worklist keys still
-untranslated.
+untranslated. On a project's first run, it fails a branch that translates
+without adding `i18n/baseline.json`, or adds one with an entry anywhere but
+the base.
 
 Open the pull request against `$TARGET`, with `report.md` as its body, adding:
 
@@ -369,6 +371,12 @@ The target moving on is not a problem in itself: the pull request stays valid
 until it merges or conflicts. When the branch does need the target's changes,
 to resolve a conflict or because the review needs them, merge the target into
 it, then translate what the target added since the run planned.
+
+Never rebase a run, or cherry-pick its commits onto another branch: merge, as
+below. Either one gives the branch a new base, which the baseline does not
+name, and a conflict in `i18n/baseline.json` along the way is easily resolved
+by dropping it. On a project's first run that loses the baseline entirely, and
+the next plan then cannot tell which translations' English changed.
 
 A merge alone fails `check_changes.mjs`. The run moved every baseline to the
 commit it planned against, and the merge gives the branch a newer base. A
@@ -477,7 +485,10 @@ Until the projects work alike, each needs its own setup first:
 
 A project's first run is large: every string no locale has, and every existing
 translation that breaks a message, offered for repair. It also writes each ICU
-catalog in code-point order, which may reorder one written otherwise.
+catalog in code-point order, which may reorder one written otherwise. Finalize
+writes the project's first `i18n/baseline.json`, which `git status` shows as a
+new file: commit it with the catalogs. Later runs only advance its entries;
+none creates the file again if this one is lost.
 
 ## Running unattended
 

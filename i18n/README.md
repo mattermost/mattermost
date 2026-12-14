@@ -146,7 +146,9 @@ normal month is one slice per language; a large backlog is a dozen or so.
   again from where it branched and fails it if it does anything else: changes
   the English, touches a key outside its plan, edits an existing glossary term,
   or changes any file but the catalogs, the empty descriptions, new glossary
-  terms and the baseline. A new term's translation must follow how the
+  terms and the baseline. On a project with no `baseline.json` yet, a
+  `translations/*` pull request that translates is its first run, and fails
+  unless it adds the baseline with every entry at its base. A new term's translation must follow how the
   catalogs already render it, or its note must name the strings it departs
   from and say why: an error in a translation run, a warning anywhere else.
 - **Finalizing is all or nothing.** It refuses a plan the repository has moved
