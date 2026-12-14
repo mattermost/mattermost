@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/lib/pq"
 	sq "github.com/mattermost/squirrel"
@@ -503,15 +504,15 @@ func (s *SqlPropertyValueStore) GetReferencedOptionIDs(groupID string, fieldIDs 
 // model.IsEmptyPropertyValue treats as empty (null, "" and []) is excluded.
 const nonEmptyValueSQL = `(%[1]s.Value IS NOT NULL AND jsonb_typeof(%[1]s.Value) <> 'null' AND %[1]s.Value NOT IN ('""'::jsonb, '[]'::jsonb))`
 
-func (s *SqlPropertyValueStore) CountValuesOutsideOptions(groupID, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
+// outsideOptions is true for a value that names an option outside optionIDs:
+// a string value whose text is not listed, an array with an element that is
+// not listed (a null element is not listed either), or anything else that is
+// not empty, such as a number or an object.
+func outsideOptions(optionIDs []string) sq.Sqlizer {
 	// A nil slice would reach the database as NULL, and ANY/ALL over NULL
 	// matches nothing.
 	allowed := pq.Array(append([]string{}, optionIDs...))
-
-	// A string value is outside the set when its text is not listed; an array
-	// when one element is not (a null element is not listed either); anything
-	// else that is not empty, such as a number or an object, names no option.
-	outside := sq.Expr(`CASE jsonb_typeof(pv.Value)
+	return sq.Expr(`CASE jsonb_typeof(pv.Value)
 		WHEN 'string' THEN NOT ((pv.Value #>> '{}') = ANY(?::text[]))
 		WHEN 'array' THEN EXISTS (
 			SELECT 1 FROM jsonb_array_elements_text(pv.Value) AS elem
@@ -519,14 +520,84 @@ func (s *SqlPropertyValueStore) CountValuesOutsideOptions(groupID, fieldID strin
 		)
 		ELSE TRUE
 	END`, allowed, allowed)
+}
 
-	return s.countValues(groupID, fieldID, outside, scope, examples, "property_value_count_values_outside_options")
+// propertyValueColumns are tableSelectQuery's columns, read from the alias pv.
+var propertyValueColumns = []string{"pv.ID", "pv.TargetID", "pv.TargetType", "pv.GroupID", "pv.FieldID", "pv.Value", "pv.CreateAt", "pv.UpdateAt", "pv.DeleteAt", "COALESCE(pv.CreatedBy, '') AS CreatedBy", "COALESCE(pv.UpdatedBy, '') AS UpdatedBy"}
+
+func (s *SqlPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error) {
+	if offset < 0 || limit < 0 {
+		return nil, nil, store.NewErrInvalidInput("PropertyValue", "offset or limit", fmt.Sprintf("%d, %d", offset, limit))
+	}
+	counts := map[string]int64{}
+	if len(queries) == 0 {
+		return counts, []*model.PropertyValue{}, nil
+	}
+
+	subs := make([]any, len(queries))
+	for i, q := range queries {
+		sub, err := s.matchingValues(s.getSubQueryBuilder(), propertyValueColumns, q.GroupID, q.FieldID, outsideOptions(q.OptionIDs), q.Scope)
+		if err != nil {
+			return nil, nil, err
+		}
+		subs[i] = sub
+	}
+	union := "WITH breaches AS (" + strings.TrimSuffix(strings.Repeat("? UNION ALL ", len(subs)), " UNION ALL ") + ")"
+
+	// Read from master: the caller decides whether to refuse a change based on
+	// this, so a lagging replica must not hide a value that was just written.
+	var rows []struct {
+		TargetType string
+		Count      int64
+	}
+	countQuery := s.getQueryBuilder().Select("TargetType", "COUNT(*) AS Count").From("breaches").GroupBy("TargetType").Prefix(union, subs...)
+	if err := s.GetMaster().SelectBuilder(&rows, countQuery); err != nil {
+		return nil, nil, errors.Wrap(err, "property_value_list_values_outside_options_count")
+	}
+	var listed int64
+	for _, r := range rows {
+		counts[r.TargetType] = r.Count
+		if targetType == "" || r.TargetType == targetType {
+			listed += r.Count
+		}
+	}
+
+	values := []*model.PropertyValue{}
+	if listed == 0 || limit == 0 {
+		return counts, values, nil
+	}
+
+	rankIDs := make([]string, 0, len(ranks))
+	rankValues := make([]int64, 0, len(ranks))
+	for id, rank := range ranks {
+		rankIDs = append(rankIDs, id)
+		rankValues = append(rankValues, int64(rank))
+	}
+	page := s.getQueryBuilder().
+		Select("b.ID", "b.TargetID", "b.TargetType", "b.GroupID", "b.FieldID", "b.Value", "b.CreateAt", "b.UpdateAt", "b.DeleteAt", "b.CreatedBy", "b.UpdatedBy").
+		Prefix(union, subs...).
+		From("breaches b").
+		LeftJoin("unnest(?::text[], ?::bigint[]) AS r(OptionID, Rank) ON jsonb_typeof(b.Value) = 'string' AND r.OptionID = b.Value #>> '{}'", pq.Array(rankIDs), pq.Array(rankValues)).
+		OrderBy("r.Rank DESC NULLS LAST", "b.TargetID", "b.FieldID").
+		Offset(uint64(offset)).
+		Limit(uint64(limit))
+	if targetType != "" {
+		page = page.Where(sq.Eq{"b.TargetType": targetType})
+	}
+	if err := s.GetMaster().SelectBuilder(&values, page); err != nil {
+		return nil, nil, errors.Wrap(err, "property_value_list_values_outside_options_select")
+	}
+
+	return counts, values, nil
 }
 
 func (s *SqlPropertyValueStore) CountValuesHoldingOptions(groupID, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
 	// Counting no option would read as "nothing holds it".
 	if len(optionIDs) == 0 {
 		return 0, nil, store.NewErrInvalidInput("PropertyValue", "optionIDs", optionIDs)
+	}
+	if examples < 0 {
+		return 0, nil, store.NewErrInvalidInput("PropertyValue", "examples", examples)
 	}
 
 	// A string value holds an option when its text is listed; an array when
@@ -541,59 +612,16 @@ func (s *SqlPropertyValueStore) CountValuesHoldingOptions(groupID, fieldID strin
 		ELSE FALSE
 	END`, listed, listed)
 
-	return s.countValues(groupID, fieldID, holding, scope, examples, "property_value_count_values_holding_options")
-}
-
-// countValues counts the live, non-empty values of a field that satisfy match
-// (an expression over pv.Value) and returns up to examples of their target
-// IDs, lowest first. errPrefix names the caller in a wrapped SQL error.
-func (s *SqlPropertyValueStore) countValues(groupID, fieldID string, match sq.Sqlizer, scope *store.PostValueScope, examples int, errPrefix string) (int64, []string, error) {
-	if fieldID == "" {
-		return 0, nil, store.NewErrInvalidInput("PropertyValue", "fieldID", fieldID)
-	}
-	if examples < 0 {
-		return 0, nil, store.NewErrInvalidInput("PropertyValue", "examples", examples)
-	}
-	if scope != nil && scope.ChannelValue != "" && scope.ChannelFieldID == "" {
-		return 0, nil, store.NewErrInvalidInput("PropertyValue", "scope", "channel value without a channel field")
-	}
-
-	build := func(columns string) sq.SelectBuilder {
-		builder := s.getQueryBuilder().
-			Select(columns).
-			From("PropertyValues pv").
-			Where(sq.Eq{"pv.FieldID": fieldID, "pv.DeleteAt": 0}).
-			Where(fmt.Sprintf(nonEmptyValueSQL, "pv")).
-			Where(match)
-
-		if groupID != "" {
-			builder = builder.Where(sq.Eq{"pv.GroupID": groupID})
-		}
-
-		if scope != nil {
-			builder = builder.
-				InnerJoin("Posts p ON p.Id = pv.TargetID AND p.DeleteAt = 0")
-			if scope.ChannelID != "" {
-				builder = builder.Where(sq.Eq{"p.ChannelId": scope.ChannelID})
-			}
-			if scope.ChannelFieldID != "" {
-				holds := "SELECT 1 FROM PropertyValues cv WHERE cv.GroupID = pv.GroupID AND cv.TargetID = p.ChannelId AND cv.FieldID = ? AND cv.DeleteAt = 0 AND "
-				if scope.ChannelValue != "" {
-					builder = builder.Where("EXISTS ("+holds+"cv.Value = to_jsonb(?::text))", scope.ChannelFieldID, scope.ChannelValue)
-				} else {
-					builder = builder.Where("NOT EXISTS ("+holds+fmt.Sprintf(nonEmptyValueSQL, "cv")+")", scope.ChannelFieldID)
-				}
-			}
-		}
-
-		return builder
+	countQuery, err := s.matchingValues(s.getQueryBuilder(), []string{"COUNT(*)"}, groupID, fieldID, holding, scope)
+	if err != nil {
+		return 0, nil, err
 	}
 
 	// Read from master: the caller decides whether to refuse a change based on
 	// this, so a lagging replica must not hide a value that was just written.
 	var count int64
-	if err := s.GetMaster().GetBuilder(&count, build("COUNT(*)")); err != nil {
-		return 0, nil, errors.Wrap(err, errPrefix+"_count")
+	if err = s.GetMaster().GetBuilder(&count, countQuery); err != nil {
+		return 0, nil, errors.Wrap(err, "property_value_count_values_holding_options_count")
 	}
 
 	targets := []string{}
@@ -601,11 +629,55 @@ func (s *SqlPropertyValueStore) countValues(groupID, fieldID string, match sq.Sq
 		return count, targets, nil
 	}
 
-	if err := s.GetMaster().SelectBuilder(&targets, build("pv.TargetID").OrderBy("pv.TargetID").Limit(uint64(examples))); err != nil {
-		return 0, nil, errors.Wrap(err, errPrefix+"_examples")
+	examplesQuery, err := s.matchingValues(s.getQueryBuilder(), []string{"pv.TargetID"}, groupID, fieldID, holding, scope)
+	if err != nil {
+		return 0, nil, err
+	}
+	if err = s.GetMaster().SelectBuilder(&targets, examplesQuery.OrderBy("pv.TargetID").Limit(uint64(examples))); err != nil {
+		return 0, nil, errors.Wrap(err, "property_value_count_values_holding_options_examples")
 	}
 
 	return count, targets, nil
+}
+
+// matchingValues selects columns of the live, non-empty values of a field
+// that satisfy match (an expression over pv.Value), narrowed by scope.
+func (s *SqlPropertyValueStore) matchingValues(builder sq.StatementBuilderType, columns []string, groupID, fieldID string, match sq.Sqlizer, scope *store.PostValueScope) (sq.SelectBuilder, error) {
+	if fieldID == "" {
+		return sq.SelectBuilder{}, store.NewErrInvalidInput("PropertyValue", "fieldID", fieldID)
+	}
+	if scope != nil && scope.ChannelValue != "" && scope.ChannelFieldID == "" {
+		return sq.SelectBuilder{}, store.NewErrInvalidInput("PropertyValue", "scope", "channel value without a channel field")
+	}
+
+	query := builder.
+		Select(columns...).
+		From("PropertyValues pv").
+		Where(sq.Eq{"pv.FieldID": fieldID, "pv.DeleteAt": 0}).
+		Where(fmt.Sprintf(nonEmptyValueSQL, "pv")).
+		Where(match)
+
+	if groupID != "" {
+		query = query.Where(sq.Eq{"pv.GroupID": groupID})
+	}
+
+	if scope != nil {
+		query = query.
+			InnerJoin("Posts p ON p.Id = pv.TargetID AND p.DeleteAt = 0")
+		if scope.ChannelID != "" {
+			query = query.Where(sq.Eq{"p.ChannelId": scope.ChannelID})
+		}
+		if scope.ChannelFieldID != "" {
+			holds := "SELECT 1 FROM PropertyValues cv WHERE cv.GroupID = pv.GroupID AND cv.TargetID = p.ChannelId AND cv.FieldID = ? AND cv.DeleteAt = 0 AND "
+			if scope.ChannelValue != "" {
+				query = query.Where("EXISTS ("+holds+"cv.Value = to_jsonb(?::text))", scope.ChannelFieldID, scope.ChannelValue)
+			} else {
+				query = query.Where("NOT EXISTS ("+holds+fmt.Sprintf(nonEmptyValueSQL, "cv")+")", scope.ChannelFieldID)
+			}
+		}
+	}
+
+	return query, nil
 }
 
 func (s *SqlPropertyValueStore) SelectOptionIDsInUse(groupID string, fieldIDs, optionIDs []string) ([]string, error) {
