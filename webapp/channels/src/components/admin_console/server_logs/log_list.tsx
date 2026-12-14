@@ -15,7 +15,6 @@ import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import {LogNodeKey} from '@mattermost/types/admin';
 
-import {General} from 'mattermost-redux/constants';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {logEntryKey, logEntryTime, parseLogTimestamp} from 'mattermost-redux/utils/log_utils';
 
@@ -1058,37 +1057,6 @@ export default function LogList({
                             </p>
                         </>
                     }
-                />
-            )}
-
-            {truncated && scanLimited.length === 0 && (
-                <SectionNotice
-                    className='LogViewer__notice'
-                    type='info'
-                    title={download.filtered ? (
-                        <FormattedMessage
-                            id='admin.logs.truncated.titleMatching'
-                            defaultMessage='Showing the newest {count, number} matching entries'
-                            values={{count: General.LOGS_PAGE_SIZE_DEFAULT}}
-                        />
-                    ) : (
-                        <FormattedMessage
-                            id='admin.logs.truncated.title'
-                            defaultMessage='Showing the newest {count, number} entries'
-                            values={{count: General.LOGS_PAGE_SIZE_DEFAULT}}
-                        />
-                    )}
-                    description={canDownload ? (
-                        <FormattedMessage
-                            id='admin.logs.truncated.descriptionDownload'
-                            defaultMessage='The download includes all of them.'
-                        />
-                    ) : (
-                        <FormattedMessage
-                            id='admin.logs.truncated.descriptionSelectNode'
-                            defaultMessage='Each node shows only its newest entries. Select a node to download all of them.'
-                        />
-                    )}
                 />
             )}
 

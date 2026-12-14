@@ -24,7 +24,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
         previousPage: jest.fn(),
         goToPage: jest.fn(),
         onReload: jest.fn(),
-        download: {url: '/api/v4/logs/download', filtered: false},
+        downloadUrl: '/api/v4/logs/download',
     };
 
     beforeEach(() => {
@@ -377,6 +377,8 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
     test('should render download link', () => {
         renderWithContext(<PlainLogList {...defaultProps}/>);
 
-        expect(screen.getByRole('link', {name: 'Download log file'})).toHaveAttribute('href', '/api/v4/logs/download');
+        const downloadLink = screen.getByText('Download');
+        expect(downloadLink).toBeInTheDocument();
+        expect(downloadLink.closest('a')).toHaveAttribute('href', '/api/v4/logs/download');
     });
 });

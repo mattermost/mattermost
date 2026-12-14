@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"runtime"
 	"strings"
@@ -36,10 +37,20 @@ func newLogDownloadTestService(t testing.TB, content []byte) *PlatformService {
 	return ps
 }
 
+// copyOpenLogFile copies the node's log file, as UploadLogFile does, to w.
+func copyOpenLogFile(ps *PlatformService, rctx request.CTX, w io.Writer, logFilter *model.LogFilter) error {
+	file, err := ps.OpenLogFile(rctx)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	return CopyLogFile(rctx, file, w, logFilter)
+}
+
 func writeLogFile(t *testing.T, ps *PlatformService, logFilter *model.LogFilter) []byte {
 	t.Helper()
 	var out bytes.Buffer
-	require.NoError(t, ps.WriteLogFile(request.TestContext(t), &out, logFilter))
+	require.NoError(t, copyOpenLogFile(ps, request.TestContext(t), &out, logFilter))
 	return out.Bytes()
 }
 
@@ -54,7 +65,7 @@ func keepLines(content []byte, keep func(line string) bool) []byte {
 	return kept.Bytes()
 }
 
-func TestWriteLogFile(t *testing.T) {
+func TestCopyLogFile(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	t.Run("writes the whole file as it is without a filter", func(t *testing.T) {
@@ -200,7 +211,7 @@ func TestWriteLogFile(t *testing.T) {
 		cancel()
 
 		var out bytes.Buffer
-		err := ps.WriteLogFile(request.TestContext(t).WithContext(ctx), &out, &model.LogFilter{LogLevels: []string{"info"}})
+		err := copyOpenLogFile(ps, request.TestContext(t).WithContext(ctx), &out, &model.LogFilter{LogLevels: []string{"info"}})
 		require.ErrorIs(t, err, ctx.Err())
 		assert.Empty(t, out.Bytes())
 	})
@@ -220,13 +231,13 @@ func TestWriteLogFile(t *testing.T) {
 		ps := newLogDownloadTestService(t, []byte("line\n"))
 		ps.UpdateConfig(func(cfg *model.Config) { *cfg.LogSettings.EnableFile = false })
 
-		err := ps.WriteLogFile(request.TestContext(t), &bytes.Buffer{}, nil)
+		err := copyOpenLogFile(ps, request.TestContext(t), &bytes.Buffer{}, nil)
 		require.ErrorContains(t, err, "LogSettings.EnableFile")
 	})
 }
 
-// TestWriteLogFileMemory isn't parallel, so no other test allocates while it measures the heap.
-func TestWriteLogFileMemory(t *testing.T) {
+// TestCopyLogFileMemory isn't parallel, so no other test allocates while it measures the heap.
+func TestCopyLogFileMemory(t *testing.T) {
 	const fileSize = 48 << 20
 
 	var content bytes.Buffer
@@ -247,7 +258,7 @@ func TestWriteLogFileMemory(t *testing.T) {
 			runtime.ReadMemStats(&stats)
 			w := &liveHeapWriter{base: stats.HeapAlloc}
 
-			require.NoError(t, ps.WriteLogFile(request.TestContext(t), w, filter))
+			require.NoError(t, copyOpenLogFile(ps, request.TestContext(t), w, filter))
 
 			assert.Equal(t, int64(size), w.written)
 			assert.Greater(t, w.writes, 100, "written as it's read, not in one piece")

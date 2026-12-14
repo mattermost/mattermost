@@ -15,7 +15,6 @@ import (
 	"reflect"
 	"runtime"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/klauspost/compress/gzhttp"
@@ -585,39 +584,18 @@ func (dw *deadlineWriter) Write(p []byte) (int, error) {
 	return dw.ResponseWriter.Write(p)
 }
 
-// logDownloadFilenameNodeMaxLength caps the length of the node's name in a log download's name.
-const logDownloadFilenameNodeMaxLength = 64
-
 // logDownloadFilename names a log download after what it holds and when it was made. The node's
-// name, empty on a single server, comes from that node's config, so only ASCII letters, digits,
-// '-' and single dots are kept of it.
+// name is empty on a single server. setHeaders escapes it for the header, and browsers drop any
+// path from the saved name.
 func logDownloadFilename(nodeName string, filtered bool, now time.Time) string {
 	name := "mattermost"
 	if filtered {
 		name += "_filtered"
 	}
-	if node := sanitizeLogFilenamePart(nodeName); node != "" {
-		name += "_" + node
+	if nodeName != "" {
+		name += "_" + nodeName
 	}
 	return name + "_" + now.UTC().Format("20060102T150405Z") + ".log"
-}
-
-func sanitizeLogFilenamePart(s string) string {
-	part := []byte(s)
-	for i, c := range part {
-		if !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '.') {
-			part[i] = '_'
-		}
-	}
-	safe := string(part)
-	for strings.Contains(safe, "..") {
-		safe = strings.ReplaceAll(safe, "..", "_")
-	}
-	safe = strings.Trim(safe, "._")
-	if len(safe) > logDownloadFilenameNodeMaxLength {
-		safe = strings.TrimRight(safe[:logDownloadFilenameNodeMaxLength], "._")
-	}
-	return safe
 }
 
 func postLog(c *Context, w http.ResponseWriter, r *http.Request) {

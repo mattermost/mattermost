@@ -1426,17 +1426,4 @@ describe('components/admin_console/server_logs/Logs download', () => {
         expect(await screen.findByRole('button', {name: 'Download log file'})).toBeDisabled();
         expect(screen.queryByRole('link', {name: /^Download/})).not.toBeInTheDocument();
     });
-
-    test('should be disabled in the plain viewer while every node of a cluster is shown', async () => {
-        renderLogs(PAGE, {isPlainLogs: true});
-
-        expect(await screen.findByRole('button', {name: 'Download log file'})).toBeDisabled();
-    });
-
-    test("should download the plain viewer's node without the structured viewer's filters", async () => {
-        localStorage.setItem('mm_admin_logs_prefs', JSON.stringify({node: 'node-b', enabledLevels: ['error']}));
-        renderLogs(PAGE, {isPlainLogs: true});
-
-        expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-b'});
-    });
 });

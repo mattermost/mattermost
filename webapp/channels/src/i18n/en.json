@@ -9927,6 +9927,10 @@
     "defaultMessage": "Select a node to download its log. The Support Packet includes the logs of every node.",
     "description": "Tooltip of the disabled Download button on the System Console Server Logs page when all nodes of a cluster are shown, for admins who can generate a Support Packet. The Support Packet is a diagnostics bundle that includes every node's logs."
   },
+  "admin.logs.DownloadLogs": {
+    "defaultMessage": "Download",
+    "description": "Button label on the System Console Server Logs page, in the plain text log viewer; downloads the log file."
+  },
   "admin.logs.duration": {
     "defaultMessage": "Duration",
     "description": "Label of the time range filter on the System Console Server Logs page; limits entries to a recent period."
@@ -10282,22 +10286,6 @@
   "admin.logs.title": {
     "defaultMessage": "Server Logs",
     "description": "Page title of the Server Logs page in the System Console."
-  },
-  "admin.logs.truncated.descriptionDownload": {
-    "defaultMessage": "The download includes all of them.",
-    "description": "Description of the notice on the System Console Server Logs page shown when the viewer only loaded the newest entries. 'All of them' means every entry in the log file that matches the filters, which the Download button includes."
-  },
-  "admin.logs.truncated.descriptionSelectNode": {
-    "defaultMessage": "Each node shows only its newest entries. Select a node to download all of them.",
-    "description": "Description of the notice on the System Console Server Logs page shown when the viewer only loaded the newest entries of each node, while all nodes of a cluster are shown. A node is a server in the cluster."
-  },
-  "admin.logs.truncated.title": {
-    "defaultMessage": "Showing the newest {count, number} entries",
-    "description": "Title of the notice on the System Console Server Logs page shown when the viewer only loaded the newest entries of the log, with no filter applied. {count} is the number of entries loaded per server."
-  },
-  "admin.logs.truncated.titleMatching": {
-    "defaultMessage": "Showing the newest {count, number} matching entries",
-    "description": "Title of the notice on the System Console Server Logs page shown when the viewer only loaded the newest entries matching the filters. {count} is the number of entries loaded per server."
   },
   "admin.logs.viewInAdmin": {
     "defaultMessage": "View in admin console",

@@ -326,31 +326,22 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     const downloadNode = isCluster ? selectedNode : undefined;
 
     // Until a response for all nodes lists them, there's no telling a single server from a cluster
-    const nodesPending = !isPlainLogs && !selectedNode && !allNodesLoaded;
+    const nodesPending = !selectedNode && !allNodesLoaded;
     const canDownload = !nodesPending && !(isCluster && !selectedNode);
 
     // The server applies the view's filters to the whole log file, so the download has every
-    // matching entry, not only those loaded here. The plain viewer has no filters.
-    let download: LogDownload;
-    if (isPlainLogs) {
-        download = {
-            url: canDownload ? logDownloadUrl(Client4.getUrl(), {node: selectedNode}) : null,
-            filtered: false,
-            node: downloadNode,
-        };
-    } else {
-        const {start, end} = timeRangeBounds(timeRange);
+    // matching entry, not only those loaded here
+    const {start, end} = timeRangeBounds(timeRange);
 
-        // A preset's start moves on with every fetch, so the download covers what's shown
-        const from = typeof timeRange === 'number' ? timeRangeStart ?? start : start;
-        const filter = viewLogFilter(enabledLevels, from, end, search, selectedPlugins);
-        download = {
-            url: canDownload ? logDownloadUrl(Client4.getUrl(), {node: selectedNode, ...filter}) : null,
-            filtered: filter.logLevels.length > 0 || timeRange !== null || search !== '' || selectedPlugins.length > 0,
-            node: downloadNode,
-            nodesPending,
-        };
-    }
+    // A preset's start moves on with every fetch, so the download covers what's shown
+    const from = typeof timeRange === 'number' ? timeRangeStart ?? start : start;
+    const filter = viewLogFilter(enabledLevels, from, end, search, selectedPlugins);
+    const download: LogDownload = {
+        url: canDownload ? logDownloadUrl(Client4.getUrl(), {node: selectedNode, ...filter}) : null,
+        filtered: filter.logLevels.length > 0 || timeRange !== null || search !== '' || selectedPlugins.length > 0,
+        node: downloadNode,
+        nodesPending,
+    };
 
     const onLogFormatChange = useCallback((plain: boolean) => {
         setIsPlainLogs(plain);
@@ -389,7 +380,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
             page={plainPage}
             perPage={PLAIN_LOGS_PER_PAGE}
             onReload={handleReload}
-            download={download}
+            downloadUrl={Client4.getUrl() + '/api/v4/logs/download'}
             logFormatMenu={logFormatMenu}
         />
     ) : (

@@ -40,16 +40,6 @@ func LogUploadPath(uploadID string) string {
 	return path.Join(LogUploadDir(uploadID), config.LogFilename)
 }
 
-// WriteLogFile writes this node's log file to w, filtered as CopyLogFile filters it.
-func (ps *PlatformService) WriteLogFile(rctx request.CTX, w io.Writer, logFilter *model.LogFilter) error {
-	file, err := ps.OpenLogFile(rctx)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-	return CopyLogFile(rctx, file, w, logFilter)
-}
-
 // CopyLogFile writes the log file opened with OpenLogFile to w: the whole file when logFilter
 // filters no entries, otherwise every line that matches it, byte for byte and in file order. It
 // reads the file forward through a fixed-size buffer, with no scan budget, until the end or until
@@ -93,7 +83,7 @@ func CopyLogFile(rctx request.CTX, file *os.File, w io.Writer, logFilter *model.
 	return writer.Flush()
 }
 
-// UploadLogFile writes this node's log file, filtered as WriteLogFile filters it, to
+// UploadLogFile writes this node's log file, filtered as CopyLogFile filters it, to
 // LogUploadPath(uploadID) in the file store, for the node that asked for it to stream from there.
 // The file streams through a pipe, so memory doesn't grow with its size.
 func (ps *PlatformService) UploadLogFile(rctx request.CTX, uploadID string, logFilter *model.LogFilter) error {
@@ -101,13 +91,19 @@ func (ps *PlatformService) UploadLogFile(rctx request.CTX, uploadID string, logF
 		return errors.Errorf("invalid log upload id %q", uploadID)
 	}
 
+	file, err := ps.OpenLogFile(rctx)
+	if err != nil {
+		return err
+	}
+
 	pr, pw := io.Pipe()
 	go func() {
-		pw.CloseWithError(ps.WriteLogFile(rctx, pw, logFilter))
+		defer file.Close()
+		pw.CloseWithError(CopyLogFile(rctx, file, pw, logFilter))
 	}()
 
-	_, err := filestore.TryWriteFileContext(rctx.Context(), ps.FileBackend(), pr, LogUploadPath(uploadID))
-	// Unblocks WriteLogFile when the file store stopped reading before the end
+	_, err = filestore.TryWriteFileContext(rctx.Context(), ps.FileBackend(), pr, LogUploadPath(uploadID))
+	// Unblocks CopyLogFile when the file store stopped reading before the end
 	pr.CloseWithError(err)
 	return err
 }
