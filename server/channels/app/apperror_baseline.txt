@@ -63,7 +63,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckMembershipEx
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckPasswordAndAllCriteria
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckPluginAccessControlExpression
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckRolesExist
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckUserAllAuthenticationCriteria
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CleanUpAfterPostDeletion
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CleanupReportChunks
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).ClearChannelManagedCategory
