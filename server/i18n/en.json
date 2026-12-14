@@ -4285,6 +4285,21 @@
     "description": "Internal error when updating the channel sidebar (e.g. favorites categories) after a preference change fails."
   },
   {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "You can't list the posts this change would affect, because you can't see all of their values.",
+    "description": "API error (403) when someone asks which posts would be out of bounds after a change to a channel's attribute value, but they can't read every value of the post attribute in that channel (its read permission or masking hides some), so not even the number of affected posts is shown."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Listing values out of bounds isn't available on this server.",
+    "description": "API error (501) when the endpoint that lists stored attribute values a proposed change would leave out of bounds is called while the PropertyFieldBounds feature flag is off."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "The request must name exactly one proposed change: a field's new rules, or a new value.",
+    "description": "API error (400) when a request to list the stored attribute values a proposed change would leave out of bounds names both a field change and a value change, neither, or an invalid ID."
+  },
+  {
     "id": "api.property.channel_attributes.license.app_error",
     "translation": "Channel attributes require an Enterprise Advanced license.",
     "description": "API error when managing channel attribute fields (custom fields defined for channels by admins) on a server without the required license. 'Enterprise Advanced' is a Mattermost license tier name; keep it in English."
@@ -11930,6 +11945,11 @@
     "id": "app.property_sync.referenced_options.app_error",
     "translation": "Unable to determine which options of the synced attribute are in use.",
     "description": "Server error when the attribute sync cannot determine which options of a synced attribute users still hold, so unused options cannot be removed; admin/log audience."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Unable to list the values this change would leave out of bounds.",
+    "description": "Server error when listing the stored attribute values that a proposed change to a field's rules or a container's value would leave out of bounds fails; admin/log audience."
   },
   {
     "id": "app.property_value.bounds_check_failed.app_error",
