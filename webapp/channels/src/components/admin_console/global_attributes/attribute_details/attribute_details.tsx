@@ -2751,11 +2751,11 @@ const errorMessages = defineMessages({
         defaultMessage: "Channel creators can't set this attribute, so it can't be required.",
     },
     value_rules_refused: {
-        id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',
+        id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused_lower_first',
         defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Lower the channels or posts above the limit first.',
     },
     system_value_refused: {
-        id: 'admin.global_attributes.attribute_details.save_error.system_value_refused',
+        id: 'admin.global_attributes.attribute_details.save_error.system_value_refused_lower_first',
         defaultMessage: 'The System value couldn\'t be saved. Lower the channels or posts above it first.',
     },
     required_channels_missing_values: {
