@@ -12,6 +12,7 @@ import (
 	"net/mail"
 	"net/smtp"
 	"net/textproto"
+	"regexp"
 	"slices"
 	"time"
 
@@ -397,7 +398,12 @@ func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) e
 	}
 
 	if err = c.Rcpt(mail.smtpTo); err != nil {
-		return errors.Wrap(err, "failed to set the to address")
+		// SMTP servers often quote the rejected address in their reply; keep the reason, not the address.
+		reply := err.Error()
+		if mail.smtpTo != "" {
+			reply = regexp.MustCompile("(?i)"+regexp.QuoteMeta(mail.smtpTo)).ReplaceAllString(reply, "recipient")
+		}
+		return errors.Errorf("failed to set the to address: %s", reply)
 	}
 
 	w, err := c.Data()
