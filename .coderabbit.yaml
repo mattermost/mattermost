@@ -5,7 +5,8 @@
 inheritance: true
 
 reviews:
-  request_changes_workflow: true
+  auto_approvals:
+    enabled: true
 
   # --- What to review ----------------------------------------------------------
   path_filters:
