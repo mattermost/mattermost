@@ -13,6 +13,7 @@ import (
 	"net/smtp"
 	"net/textproto"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jaytaylor/html2text"
@@ -294,7 +295,10 @@ func sendMailUsingConfigAdvanced(mail mailData, config *SMTPConfig) error {
 	defer c.Quit()
 	defer c.Close()
 
-	return sendMail(c, mail, time.Now(), config)
+	if err := sendMail(c, mail, time.Now(), config); err != nil {
+		return errors.Wrapf(err, "failed to send mail to %s", mail.smtpTo)
+	}
+	return nil
 }
 
 const SendGridXSMTPAPIHeader = "X-SMTPAPI"
@@ -320,8 +324,21 @@ func validateSingleAddress(value string) error {
 	return nil
 }
 
+// recipientDomain returns the domain part of an address, so it can be logged without the full address.
+func recipientDomain(address string) string {
+	if parsed, err := mail.ParseAddress(address); err == nil {
+		address = parsed.Address
+	}
+	at := strings.LastIndex(address, "@")
+	if at == -1 {
+		return ""
+	}
+	return address[at+1:]
+}
+
 func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) error {
-	mlog.Info("sending mail", mlog.String("to", mail.smtpTo))
+	mlog.Info("sending mail", mlog.String("to_domain", recipientDomain(mail.smtpTo)))
+	mlog.Debug("sending mail recipient", mlog.String("to", mail.smtpTo))
 
 	htmlMessage := mail.htmlBody
 	text, err := html2text.FromString(htmlMessage)
