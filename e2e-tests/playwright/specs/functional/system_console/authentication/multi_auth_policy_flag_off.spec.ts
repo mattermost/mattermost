@@ -3,6 +3,9 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
+// REMOVE BEFORE MERGE: MultiAuthPolicy is temporarily forced on by 6a5f2dcd36 for SpinWick testing.
+test.skip(true, 'REMOVE BEFORE MERGE: MultiAuthPolicy is temporarily forced on for SpinWick testing');
+
 test('MultiAuthPolicy flag off returns 404 on new authentication and session policy routes', async ({pw}) => {
     await pw.ensureFeatureFlag('MultiAuthPolicy', false);
     const {adminClient} = await pw.getAdminClient();
