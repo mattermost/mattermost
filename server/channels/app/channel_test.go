@@ -4482,3 +4482,132 @@ func TestPatchChannelDefaultCategoryReapplyIsIdempotent(t *testing.T) {
 		}
 	}
 }
+
+func createHiddenChannel(t *testing.T, th *TestHelper) *model.Channel {
+	t.Helper()
+	channel, appErr := th.App.CreateChannel(th.Context, &model.Channel{
+		DisplayName:           "Hidden Page Channel",
+		Name:                  "hidden-page-" + model.NewId(),
+		Type:                  model.ChannelTypeOpen,
+		TeamId:                th.BasicTeam.Id,
+		HiddenFromChannelList: true,
+	}, false)
+	require.Nil(t, appErr)
+	return channel
+}
+
+func TestHiddenChannelSkipsMembershipMessages(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	hidden := createHiddenChannel(t, th)
+
+	require.NoError(t, th.App.postJoinChannelMessage(th.Context, th.BasicUser, hidden))
+	require.NoError(t, th.App.postLeaveChannelMessage(th.Context, th.BasicUser, hidden))
+	require.NoError(t, th.App.PostAddToChannelMessage(th.Context, th.BasicUser, th.BasicUser2, hidden, ""))
+	require.NoError(t, th.App.postRemoveFromChannelMessage(th.Context, th.BasicUser.Id, th.BasicUser2, hidden))
+
+	posts, appErr := th.App.GetPostsPage(th.Context, model.GetPostsOptions{ChannelId: hidden.Id, PerPage: 60})
+	require.Nil(t, appErr)
+	require.Empty(t, posts.Posts, "hidden channels must not get membership system posts")
+}
+
+func TestHiddenChannelCanBeMarkedViewed(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	hidden := createHiddenChannel(t, th)
+	th.AddUserToChannel(t, th.BasicUser, hidden)
+	th.AddUserToChannel(t, th.BasicUser2, hidden)
+
+	th.CreateMessagePost(t, hidden, "@"+th.BasicUser2.Username+" hello")
+
+	unread, appErr := th.App.GetChannelUnread(th.Context, hidden.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+	require.Equal(t, int64(1), unread.MsgCount)
+	require.Equal(t, int64(1), unread.MentionCount)
+
+	_, appErr = th.App.MarkChannelsAsViewed(th.Context, []string{hidden.Id}, th.BasicUser2.Id, "", false, false)
+	require.Nil(t, appErr)
+
+	unread, appErr = th.App.GetChannelUnread(th.Context, hidden.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+	require.Equal(t, int64(0), unread.MsgCount)
+	require.Equal(t, int64(0), unread.MentionCount)
+}
+
+func TestLeaveLastChannelGuestStillInHiddenChannel(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	guest := th.CreateGuest(t)
+	th.LinkUserToTeam(t, guest, th.BasicTeam)
+	th.AddUserToChannel(t, guest, th.BasicChannel)
+	hidden := createHiddenChannel(t, th)
+	th.AddUserToChannel(t, guest, hidden)
+
+	appErr := th.App.LeaveChannel(th.Context, th.BasicChannel.Id, guest.Id)
+	require.Nil(t, appErr)
+
+	member, appErr := th.App.GetTeamMember(th.Context, th.BasicTeam.Id, guest.Id)
+	require.Nil(t, appErr)
+	assert.Zero(t, member.DeleteAt, "guest still in a hidden channel should keep the team membership")
+	_, appErr = th.App.GetChannelMember(th.Context, hidden.Id, guest.Id)
+	assert.Nil(t, appErr, "guest should keep the hidden channel membership")
+}
+
+func TestUpdateChannelPreservesHiddenFromChannelList(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	t.Run("cannot unhide a hidden channel", func(t *testing.T) {
+		hidden := createHiddenChannel(t, th)
+		update := hidden.DeepCopy()
+		update.HiddenFromChannelList = false
+		update.Header = "new header"
+
+		updated, appErr := th.App.UpdateChannel(th.Context, update)
+		require.Nil(t, appErr)
+		require.True(t, updated.HiddenFromChannelList)
+
+		stored, appErr := th.App.GetChannel(th.Context, hidden.Id)
+		require.Nil(t, appErr)
+		require.True(t, stored.HiddenFromChannelList)
+		require.Equal(t, "new header", stored.Header)
+	})
+
+	t.Run("cannot hide an existing channel", func(t *testing.T) {
+		update := th.BasicChannel.DeepCopy()
+		update.HiddenFromChannelList = true
+
+		updated, appErr := th.App.UpdateChannel(th.Context, update)
+		require.Nil(t, appErr)
+		require.False(t, updated.HiddenFromChannelList)
+
+		stored, appErr := th.App.GetChannel(th.Context, th.BasicChannel.Id)
+		require.Nil(t, appErr)
+		require.False(t, stored.HiddenFromChannelList)
+	})
+}
+
+func TestPatchChannelDoesNotAddHiddenChannelToSidebar(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.TeamSettings.EnableChannelCategorySorting = true
+	})
+
+	hidden := createHiddenChannel(t, th)
+	th.AddUserToChannel(t, th.BasicUser, hidden)
+
+	patch := &model.ChannelPatch{DefaultCategoryName: model.NewPointer("Hidden Pages")}
+	hidden, appErr := th.App.PatchChannel(th.Context, hidden, patch, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	_, appErr = th.App.PatchChannel(th.Context, hidden, &model.ChannelPatch{Header: model.NewPointer("updated header")}, th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	categories, appErr := th.App.GetSidebarCategoriesForTeamForUser(th.Context, th.BasicUser.Id, th.BasicTeam.Id)
+	require.Nil(t, appErr)
+	for _, category := range categories.Categories {
+		assert.NotEqual(t, "Hidden Pages", category.DisplayName, "patching a hidden channel must not create its default category")
+		assert.NotContains(t, category.Channels, hidden.Id, "patching a hidden channel must not add it to the sidebar")
+	}
+}
