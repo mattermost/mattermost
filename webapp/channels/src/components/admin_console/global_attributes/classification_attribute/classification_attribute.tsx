@@ -272,13 +272,14 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     }, [rulesEnabled, template]);
 
     // Read back whenever the stored post field changes: when the listing finds
-    // it, and after a Save writes it.
+    // it, and after a Save writes it. Rules edited and not saved yet stay: a
+    // listing that answers after the admin edited a pending row must not drop
+    // the edit, and Save then patches the stored field with it.
     useEffect(() => {
-        if (postField) {
+        if (postField && !postRulesDirty) {
             setPostRules(parseValueRules(postField));
-            setPostRulesDirty(false);
         }
-    }, [postField]);
+    }, [postField, postRulesDirty]);
 
     const levels = useMemo(() => {
         const options = (template?.attrs?.options ?? []) as PropertyFieldOption[];
@@ -346,8 +347,14 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             setChannelResource(null);
             setChannelDirty(false);
 
-            // Posts added and not saved yet, or their edited rules, still need Save.
-            if (!postPending && !postRulesDirty) {
+            // A post limit compares with the channel's value, so it goes with
+            // Channels, and the cleared limit still needs Save. Otherwise, posts
+            // added and not saved yet, or their edited rules, still need Save.
+            if (postRules.limit !== 'none') {
+                setPostRules({...postRules, limit: 'none'});
+                setPostRulesDirty(true);
+                markDirty();
+            } else if (!postPending && !postRulesDirty) {
                 markClean();
             }
         } catch (error) {
@@ -360,7 +367,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [channelField, handleChannelResourceChange, markClean, postPending, postRulesDirty, promptRemove]);
+    }, [channelField, handleChannelResourceChange, markClean, markDirty, postPending, postRules, postRulesDirty, promptRemove]);
 
     // Dropping an unsaved Posts row undoes the only change unless Channels was
     // edited too, so the page goes back to clean.
@@ -398,6 +405,12 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             setPostPending(false);
             setPostRules(DEFAULT_VALUE_RULES);
             setPostRulesDirty(false);
+
+            // The removed field's edited rules were the only change unless
+            // Channels was edited too.
+            if (!channelDirty) {
+                markClean();
+            }
         } catch (error) {
             if (isMountedRef.current) {
                 setSaveFailed(true);
@@ -408,7 +421,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [handlePostResourceChange, postField, promptPostRemove]);
+    }, [channelDirty, handlePostResourceChange, markClean, postField, promptPostRemove]);
 
     const handlePostRulesChange = useCallback((next: ValueRules) => {
         setPostRules(next);
@@ -471,6 +484,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 }
                 setPostField(created);
                 setPostPending(false);
+                setPostRulesDirty(false);
             } else if (postField && postRulesDirty && rulesEnabled) {
                 const patched = await patchLinkedAttributeField(
                     POST_OBJECT_TYPE,
@@ -483,6 +497,8 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                     return;
                 }
                 setPostField(patched);
+                setPostPending(false);
+                setPostRulesDirty(false);
             }
 
             if (!isMountedRef.current) {

@@ -1356,5 +1356,81 @@ describe('ClassificationAttribute posts', () => {
             await waitFor(() => expect(createSpy).toHaveBeenCalledWith('access_control', 'post', expect.objectContaining({bounds: []})));
             expect(createSpy).toHaveBeenCalledTimes(1);
         });
+
+        it('keeps rules edited on a pending row when the post field listing answers late', async () => {
+            let answerPostListing: (fields: PropertyField[]) => void = () => {};
+            const latePostListing = new Promise<PropertyField[]>((resolve) => {
+                answerPostListing = resolve;
+            });
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                switch (objectType) {
+                case 'template':
+                    return [TEMPLATE];
+                case 'channel':
+                    return [channelField()];
+                case 'post':
+                    return latePostListing;
+                default:
+                    return [];
+                }
+            });
+            const createSpy = jest.spyOn(Client4, 'createPropertyField');
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({...postField(), bounds: POST_LIMIT} as PropertyField);
+
+            renderPosts({valueRules: true});
+            await addFromMenu('post');
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
+
+            await act(async () => {
+                answerPostListing([postField()]);
+            });
+
+            expect(screen.getByTestId('postValueLimitButton')).toHaveTextContent('Can\'t be higher than its channel');
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', 'post_field_id_12345678901', expect.objectContaining({
+                bounds: POST_LIMIT,
+            })));
+            expect(createSpy).not.toHaveBeenCalled();
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+        });
+
+        it('drops the post limit with a saved Channels resource, and leaves it for Save', async () => {
+            mockScopes({channel: channelField(), post: {...postField(), bounds: POST_LIMIT} as PropertyField});
+            jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(postField());
+
+            renderPosts({valueRules: true});
+            await userEvent.click(await screen.findByTestId('channelsResourceRowRemove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+            await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
+
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(true);
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', 'post_field_id_12345678901', expect.objectContaining({bounds: []})));
+            expect(patchSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('leaves the page clean after removing a saved post field whose rules were edited', async () => {
+            mockScopes({channel: channelField(), post: postField()});
+            jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderPosts({valueRules: true});
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+            await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument());
+
+            expect(screen.getByTestId('saveSetting')).toBeDisabled();
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(false);
+        });
     });
 });
