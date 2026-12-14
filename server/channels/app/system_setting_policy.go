@@ -8,18 +8,22 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
+func (a *App) systemSettingPoliciesEvaluated() bool {
+	cfg := a.Config()
+	return a.Srv().Channels().AccessControl != nil &&
+		cfg.FeatureFlags != nil &&
+		cfg.FeatureFlags.SystemSettingPolicies &&
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl != nil &&
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl &&
+		model.MinimumEnterpriseAdvancedLicense(a.License())
+}
+
 // EvaluateClientConfigOverrides returns the ClientConfig overrides for the session attached to rctx.
 func (a *App) EvaluateClientConfigOverrides(rctx request.CTX) (map[string]string, error) {
-	acs := a.Srv().Channels().AccessControl
-	cfg := a.Config()
-	if acs == nil ||
-		cfg.FeatureFlags == nil ||
-		!cfg.FeatureFlags.SystemSettingPolicies ||
-		cfg.AccessControlSettings.EnableAttributeBasedAccessControl == nil ||
-		!*cfg.AccessControlSettings.EnableAttributeBasedAccessControl ||
-		!model.MinimumEnterpriseAdvancedLicense(a.License()) {
+	if !a.systemSettingPoliciesEvaluated() {
 		return map[string]string{}, nil
 	}
+	acs := a.Srv().Channels().AccessControl
 
 	session := rctx.Session()
 	if session == nil || session.UserId == "" {
