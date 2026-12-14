@@ -186,6 +186,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-calls-that-fol
  - Added the ``--attribute`` flag to ``mmctl channel create``, ``mmctl channel modify``, and ``mmctl channel unarchive``, and added the ``mmctl channel attributes fields``, ``mmctl channel attributes list``, and ``mmctl channel attributes set`` commands for [channel attribute values](https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes#from-mmctl). Also allowed the property field search, property field options, and property values API endpoints to be used through ``mmctl`` local mode.
 
 #### Performance
+ - Benchmarking test results showed one significant difference: between 15.80% and 20.81% increase in the number of supported users for the new release, well outside the [-5%, +5%] prediction interval. View the full raw data and methodology in our [Performance Reports repository](https://github.com/mattermost/performance-reports/tree/main/performance-comparisons/v12.2).
  - Improved the performance of loading and filtering server logs in the System Console, and streamed log downloads instead of loading the whole log file into memory.
  - Improved Server Logs performance in the System Console when filtering by a date range in the past.
  - Improved link metadata caching for posts that include permalink previews.
