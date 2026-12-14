@@ -14,6 +14,7 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import ChannelsResourceRow, {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './channels';
 import type {ChannelResourceConfig} from './channels';
+import type {ChannelsAboveLevel} from './channels/channels_above_level';
 
 import {resourceTypeLabels} from '../attribute_details/attribute_applies_to_constants';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
@@ -71,6 +72,7 @@ type Props = {
     serverLevelName?: string;
     classification?: boolean;
     warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 /**
@@ -96,6 +98,7 @@ const AppliesToCard = ({
     serverLevelName,
     classification,
     warnWithoutLimit,
+    limitBreaches,
 }: Props) => {
     return (
         <AdminPanel
@@ -155,6 +158,7 @@ const AppliesToCard = ({
                         serverLevelName={serverLevelName}
                         classification={classification}
                         warnWithoutLimit={warnWithoutLimit}
+                        limitBreaches={limitBreaches}
                     />
                 </div>
             )}
