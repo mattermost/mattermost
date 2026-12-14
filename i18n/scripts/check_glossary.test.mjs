@@ -9,7 +9,7 @@ import path from 'node:path';
 import {after, afterEach, before, beforeEach, describe, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-import {makeRepo, seed} from './lib/fixture.mjs';
+import {makeRepo, seed, writeConfig} from './lib/fixture.mjs';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'check_glossary.mjs');
 const json = (body) => JSON.stringify(body, null, 2) + '\n';
@@ -24,6 +24,7 @@ describe('check_glossary.mjs', () => {
 
     beforeEach(() => {
         root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-glossary-'));
+        writeConfig(root);
         for (const locale of ['en', 'de', 'ru']) {
             write(`webapp/channels/src/i18n/${locale}.json`, json({}));
         }
