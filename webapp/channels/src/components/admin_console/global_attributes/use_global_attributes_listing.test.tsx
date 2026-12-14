@@ -398,6 +398,29 @@ describe('useGlobalAttributesListing', () => {
             expect(getPropertyFieldById(result.current.store.getState(), 'a')).toBeUndefined();
         });
 
+        it('does not write a listing handed to it after unmount into the store', async () => {
+            const {result, unmount} = setup();
+            await advance(0);
+            unmount();
+
+            act(() => result.current.listing.setDirectListing([makeRow('a')]));
+
+            expect(getPropertyFieldById(result.current.store.getState(), 'a')).toBeUndefined();
+        });
+
+        it('does not refetch after unmount', async () => {
+            const {result, unmount} = setup();
+            await advance(0);
+            unmount();
+            searchGlobalAttributes.mockClear();
+
+            await act(async () => {
+                await result.current.listing.refetch();
+            });
+
+            expect(searchGlobalAttributes).not.toHaveBeenCalled();
+        });
+
         it('keeps the previous rows visible while the next request is in flight', async () => {
             searchGlobalAttributes.mockResolvedValueOnce(listing(['a']));
 

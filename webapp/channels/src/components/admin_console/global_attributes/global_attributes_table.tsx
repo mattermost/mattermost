@@ -506,7 +506,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const reorderEpoch = useRef(0);
     const reorderInFlight = useRef(0);
 
-    // A save that settles after unmount must not write the shared store or refetch.
+    // After unmount, queued saves never start and the response to one in flight is ignored.
     useEffect(() => {
         const epoch = reorderEpoch;
         return () => {

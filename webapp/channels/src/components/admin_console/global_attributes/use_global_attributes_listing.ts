@@ -43,7 +43,8 @@ export type GlobalAttributesListingResult = {
     hasUnfilteredListing: boolean;
     refetch: () => Promise<void>;
 
-    // Apply a listing from a PUT response without a round-trip read.
+    // Apply a listing from a PUT response without a round-trip read. Does
+    // nothing after unmount.
     setDirectListing: (incomingRows: GlobalAttributeListingRow[]) => void;
 };
 
@@ -79,7 +80,16 @@ export default function useGlobalAttributesListing({
     const [applied, setApplied] = useState<GlobalAttributesListingOptions | null>(null);
     const latestRequestId = useRef(0);
 
+    // Aborted when the query changes and on unmount. Nothing that settles after
+    // that, a response, a refetch or a saved listing, may write the shared
+    // property field store.
+    const querySignal = useRef<AbortSignal | null>(null);
+
     const fetchListing = useCallback(async () => {
+        const signal = querySignal.current;
+        if (signal?.aborted) {
+            return;
+        }
         const search: GlobalAttributeListingSearch = {
             term: debouncedTerm || undefined,
             source,
@@ -90,7 +100,7 @@ export default function useGlobalAttributesListing({
 
         try {
             const response = await Client4.searchGlobalAttributes(search);
-            if (requestId !== latestRequestId.current) {
+            if (signal?.aborted || requestId !== latestRequestId.current) {
                 return;
             }
 
@@ -102,7 +112,7 @@ export default function useGlobalAttributesListing({
             setError(false);
             setLoading(false);
         } catch (err) {
-            if (requestId !== latestRequestId.current) {
+            if (signal?.aborted || requestId !== latestRequestId.current) {
                 return;
             }
             console.error('useGlobalAttributesListing: ', err); // eslint-disable-line no-console
@@ -112,15 +122,10 @@ export default function useGlobalAttributesListing({
     }, [debouncedTerm, source, resourceType, dispatch]);
 
     useEffect(() => {
+        const controller = new AbortController();
+        querySignal.current = controller.signal;
         fetchListing();
-
-        // Any response still in flight is stale once the request changes, and
-        // after unmount.
-        return () => {
-            // The counter is meant to be read as it is when cleanup runs.
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-            latestRequestId.current++;
-        };
+        return () => controller.abort();
     }, [fetchListing]);
 
     const scheduleRefetch = useDebounce(fetchListing, LISTING_DEBOUNCE_MS);
@@ -149,6 +154,9 @@ export default function useGlobalAttributesListing({
     // If the query is currently filtered the PUT body is the full listing and
     // would replace the filtered view, so trigger a refetch instead.
     const setDirectListing = useCallback((incomingRows: GlobalAttributeListingRow[]) => {
+        if (querySignal.current?.aborted) {
+            return;
+        }
         if (debouncedTerm || source || resourceType) {
             scheduleRefetch();
             return;

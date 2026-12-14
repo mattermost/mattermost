@@ -285,7 +285,7 @@ describe('GlobalAttributesTable', () => {
             makeField({id: 'f2', name: 'second'}),
         ];
 
-        async function startSaveAndUnmount() {
+        async function startSave() {
             let settle: {resolve: (value: GlobalAttributeListing) => void; reject: (reason: unknown) => void} = {resolve: () => {}, reject: () => {}};
             searchGlobalAttributes.mockResolvedValue(makeListing(listing));
             const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockReturnValue(new Promise((resolve, reject) => {
@@ -298,12 +298,12 @@ describe('GlobalAttributesTable', () => {
             await userEvent.keyboard('{ArrowDown}');
             await waitFor(() => expect(reorder).toHaveBeenCalled());
 
-            unmount();
-            return {store, settle};
+            return {store, unmount, reorder, settle};
         }
 
         it('does not write its response into the store', async () => {
-            const {store, settle} = await startSaveAndUnmount();
+            const {store, unmount, settle} = await startSave();
+            unmount();
 
             await act(async () => {
                 settle.resolve(makeListing([
@@ -316,7 +316,8 @@ describe('GlobalAttributesTable', () => {
         });
 
         it('does not refetch the listing when it fails', async () => {
-            const {settle} = await startSaveAndUnmount();
+            const {unmount, settle} = await startSave();
+            unmount();
             expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
 
             await act(async () => {
@@ -324,6 +325,20 @@ describe('GlobalAttributesTable', () => {
             });
 
             expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not start the save queued behind it', async () => {
+            const {unmount, reorder, settle} = await startSave();
+            within(screen.getAllByTestId('listTableBodyRow')[1]).getByRole('button', {name: /reorder row/i}).focus();
+            await userEvent.keyboard('{ArrowUp}');
+            expect(screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent)).toEqual(['first', 'second']);
+            unmount();
+
+            await act(async () => {
+                settle.resolve(makeListing(listing));
+            });
+
+            expect(reorder).toHaveBeenCalledTimes(1);
         });
     });
 
