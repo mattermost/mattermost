@@ -1691,6 +1691,7 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 		})
 
 		t.Run("auto-includes tombstones", func(t *testing.T) {
+			time.Sleep(10 * time.Millisecond)
 			require.NoError(t, ss.PropertyValue().Delete("", value3.ID))
 
 			results, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
@@ -1700,10 +1701,10 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 			})
 			require.NoError(t, err)
 			// value3 must remain visible after soft-delete — the client
-			// needs the tombstone to apply locally. Delete only sets
-			// DeleteAt, so its UpdateAt is unchanged and still
-			// precedes value2. `>=` adds value1 at the boundary.
-			require.Equal(t, []string{value1.ID, value3.ID, value2.ID}, idsOf(results))
+			// needs the tombstone to apply locally. Delete moves
+			// UpdateAt with DeleteAt, so value3 now follows value2.
+			// `>=` adds value1 at the boundary.
+			require.Equal(t, []string{value1.ID, value2.ID, value3.ID}, idsOf(results))
 			for _, r := range results {
 				if r.ID == value3.ID {
 					require.NotZero(t, r.DeleteAt, "value3 should be returned with DeleteAt set")
@@ -1713,7 +1714,7 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 
 		t.Run("paginates with cursor UpdateAt", func(t *testing.T) {
 			// `>=` semantics: first page is value1 (the boundary row),
-			// cursored to value3, then value2.
+			// cursored to value2, then the value3 tombstone.
 			first, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
 				GroupID:       groupID,
 				SinceUpdateAt: value1.UpdateAt,
@@ -1732,7 +1733,7 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 				PerPage: 1,
 			})
 			require.NoError(t, err)
-			require.Equal(t, []string{value3.ID}, idsOf(second))
+			require.Equal(t, []string{value2.ID}, idsOf(second))
 
 			third, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
 				GroupID:       groupID,
@@ -1744,7 +1745,7 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 				PerPage: 1,
 			})
 			require.NoError(t, err)
-			require.Equal(t, []string{value2.ID}, idsOf(third))
+			require.Equal(t, []string{value3.ID}, idsOf(third))
 		})
 
 		t.Run("directory mode rejects cursor_update_at", func(t *testing.T) {
