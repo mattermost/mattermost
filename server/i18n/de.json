@@ -1747,10 +1747,6 @@
     "translation": "[{{ .SiteName }}] Deine Anmeldemethode wurde aktualisiert"
   },
   {
-    "id": "api.templates.user_access_token_body.info",
-    "translation": "Ein persönliches Zugangs-Token wurde zu deinem Konto auf {{ .SiteURL }} hinzugefügt. Dies kann zum Zugriff auf {{.SiteName}} mit deinem Konto verwendet werden."
-  },
-  {
     "id": "api.templates.user_access_token_body.title",
     "translation": "Persönliches Zugriffs-Token zu deinem Konto hinzugefügt"
   },
@@ -5541,10 +5537,6 @@
   {
     "id": "app.user_access_token.update_token_disable.app_error",
     "translation": "Konnte das Zugriffs-Token nicht deaktivieren."
-  },
-  {
-    "id": "app.user_access_token.search.app_error",
-    "translation": "Beim Suchen von Benutzerzugangstoken wurde ein Fehler festgestellt."
   },
   {
     "id": "app.user_access_token.save.app_error",
@@ -15770,10 +15762,6 @@
   {
     "id": "health.rule.metrics_off.message",
     "translation": "Mattermost zeichnet keine Leistungsmetriken auf, etwa Datenbankverbindungen, Anfragelatenz und Serverlast. Ohne sie gibt es keinen Verlauf, auf den du zurückblicken kannst, wenn Benutzer Langsamkeit melden, und nichts, was du mit dem Mattermost Support teilen kannst."
-  },
-  {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Aktiviere Performance Monitoring in der Systemkonsole und prüfe, ob das Metrics-Plugin unter Plugins > Plugin-Verwaltung aktiviert ist. Das Plugin speichert 15 Tage Metriken auf dem Server, ganz ohne Prometheus. Wenn du Prometheus betreibst, richte es auf den Metrics-Listener aus (standardmäßig Port `8067`)."
   },
   {
     "id": "health.rule.metrics_off.title",

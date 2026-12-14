@@ -220,12 +220,21 @@ function sourceFor(english) {
     return analyzed.get(english);
 }
 
+// A path through the UI only works if each step reads as the label the product
+// shows. A label inflected for the sentence counts; where none appears, either
+// the path or the label is wrong.
+function pathFindings(item, value, labels) {
+    return (labels?.missing(item.english, value) || []).map(({step, labels: found}) => finding('ui-path', 'soft',
+        `the path step "${step}" uses none of this locale's labels for it: ${Object.entries(found).map(([k, v]) => `"${v}" (${k})`).join(', ')}. Use the label as the product shows it; if the label is what is wrong, say so in a catalog note`));
+}
+
 /**
  * Check one translation of item, {english, description}, where english is the
  * en.json message, against the locale's glossary and style from readGlossary
- * and readStyle. Returns findings of {rule, severity, message}.
+ * and readStyle, and the webapp labels from lib/ui_paths.mjs that the paths it
+ * names should use. Returns findings of {rule, severity, message}.
  */
-export function checkTranslation({item, value, locale, surface, glossary, style = null}) {
+export function checkTranslation({item, value, locale, surface, glossary, style = null, labels = null}) {
     const isPluralMap = surface === 'server' && value && typeof value === 'object' && !Array.isArray(value) &&
         Object.values(value).every((form) => typeof form === 'string');
     if (typeof value !== 'string' && !isPluralMap) {
@@ -254,6 +263,7 @@ export function checkTranslation({item, value, locale, surface, glossary, style 
         out.push(...checkServer(item, value, locale));
     }
     out.push(...softChecks(item, value, locale, surface, glossary, style));
+    out.push(...pathFindings(item, value, labels));
     return out;
 }
 

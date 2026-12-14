@@ -558,5 +558,27 @@
   "message options": {
     "target": "možnosti zprávy",
     "note": "Možnosti follows the catalog (Možnosti, možnosti formátování). Feminine plural; inflect only možnosti, e.g. instrumental možnostmi zprávy. Not akce pro zprávy, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "balíček podpory"
+  },
+  "revoke": {
+    "target": "odvolat",
+    "note": "Not 'zrušit', which is the Cancel button (Zrušit)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

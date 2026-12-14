@@ -126,9 +126,10 @@ normal month is one slice per language; a large backlog is a dozen or so.
 - **Every translation is checked before it lands.** Errors, such as a broken
   or missing variable, a plural missing a form, an empty value, damaged
   characters, or a sentence left in English, never land. Softer findings that
-  are usually mistakes but sometimes right, such as a product name left out or
-  the wrong form of address, land only with a written reason, which goes in
-  the pull request. [`AGENTS.md`](./AGENTS.md#the-rules) lists them all.
+  are usually mistakes but sometimes right, such as a product name left out,
+  the wrong form of address, or a path like "Settings > Display" that names a
+  step differently from the label the product shows, land only with a written
+  reason, which goes in the pull request. [`AGENTS.md`](./AGENTS.md#the-rules) lists them all.
 - **Only a `translations/*` branch changes a non-English catalog.** CI tells
   `scripts/check_changes.mjs` and `make i18n-verify-all` which kind of pull
   request it is, in `I18N_TRANSLATION_RUN`: `true` for a `translations/*`
@@ -145,7 +146,9 @@ normal month is one slice per language; a large backlog is a dozen or so.
   again from where it branched and fails it if it does anything else: changes
   the English, touches a key outside its plan, edits an existing glossary term,
   or changes any file but the catalogs, the empty descriptions, new glossary
-  terms and the baseline.
+  terms and the baseline. A new term's translation must follow how the
+  catalogs already render it, or its note must name the strings it departs
+  from and say why: an error in a translation run, a warning anywhere else.
 - **Finalizing is all or nothing.** It refuses a plan the repository has moved
   away from, applies nothing if any answer has an error, runs both catalog
   checkers on the result, and restores every file if either fails.
@@ -162,21 +165,22 @@ judged without reading every translation. Its description is the run's report:
   run
 - any language left for the next run
 
-The translators' notes follow in comments, grouped by kind: defects in the
-English, in the descriptions and in the glossary, once per string with the
-languages that raised them; then wrong translations found elsewhere in the
-catalogs, and choices to check, per language. The first three are for pull
-requests of their own; a run fixes none of them.
+The follow-ups follow in comments, grouped by kind, once per string with the
+languages that raised them: defects in the English, in the descriptions and in
+the glossary, and wrong translations found elsewhere in the catalogs. Each is
+for a pull request of its own, for the reviewer to file; a run fixes none of
+them. The translators' accounts of their own choices stay in the run's work
+directory. The run reads them for what several languages noticed, such as a
+product name with no glossary term, and raises that as a follow-up instead.
 
 The changes to `en.json` in a run are only descriptions that were empty. A
 translation run never changes the English; a defect it finds is reported, for
 a pull request of its own.
 
-A run's pull request cannot take a merge from its target branch, since every
-baseline it moves names the commit it planned against. When it needs the
-target's changes, it is rebuilt from the target instead; the skill's
-"Refreshing a run" says how, and only what the target added is translated
-again.
+When a run's pull request needs its target branch's changes, the target is
+merged into it, and a second run on the merged branch translates only what the
+target added since. A merge alone fails CI, since every baseline the run moved
+names the commit it planned against. The skill's "Refreshing a run" says how.
 
 ## Where things live
 

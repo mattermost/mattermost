@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import throttle from 'lodash/throttle';
-import React, {forwardRef, memo, useCallback, useMemo} from 'react';
+import React, {forwardRef, memo, useCallback, useEffect, useMemo, useRef} from 'react';
 import {useSelector} from 'react-redux';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import {FixedSizeList} from 'react-window';
@@ -81,20 +81,49 @@ const EmojiPickerCurrentResults = forwardRef<InfiniteLoader, Props>(({categoryOr
         return index < categoryOrEmojisRows.length;
     };
 
+    // Overlapping calls read the same customEmojiPage and each increment it, which refetches that page and skips the next
+    const isLoadingMore = useRef(false);
+    const missedLoadMore = useRef(false);
+
     const handleLoadMoreItems = async () => {
         if (customEmojisEnabled === false) {
             return;
         }
 
-        const {data} = await getCustomEmojis(customEmojiPage, CUSTOM_EMOJIS_PER_PAGE);
-
-        // If data came back empty, or data is less than the perPage, then we know there are no more pages
-        if (!data || data.length < CUSTOM_EMOJIS_PER_PAGE) {
+        if (isLoadingMore.current) {
+            missedLoadMore.current = true;
             return;
         }
 
-        incrementEmojiPickerPage();
+        isLoadingMore.current = true;
+
+        try {
+            const {data} = await getCustomEmojis(customEmojiPage, CUSTOM_EMOJIS_PER_PAGE);
+
+            // If data came back empty, or data is less than the perPage, then we know there are no more pages
+            if (!data || data.length < CUSTOM_EMOJIS_PER_PAGE) {
+                return;
+            }
+
+            incrementEmojiPickerPage();
+        } finally {
+            isLoadingMore.current = false;
+        }
     };
+
+    // InfiniteLoader records a range as requested even when the call above returns early, so it will not ask for that
+    // range again on its own. Retry once the next page is in props, rather than from the call that was skipped.
+    const loadMoreItemsRef = useRef(handleLoadMoreItems);
+    loadMoreItemsRef.current = handleLoadMoreItems;
+
+    useEffect(() => {
+        if (!missedLoadMore.current || isLoadingMore.current) {
+            return;
+        }
+
+        missedLoadMore.current = false;
+        loadMoreItemsRef.current();
+    }, [customEmojiPage]);
 
     const context = useMemo(() => ({
         cursorRowIndex,
