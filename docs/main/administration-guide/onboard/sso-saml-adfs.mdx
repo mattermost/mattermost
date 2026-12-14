@@ -53,7 +53,7 @@ However, if you would like to set up encryption for your SAML connection, select
 
     > ![image](/images/adfs_8_configure_url.png)
 
-8.  On the **Configure Identifiers** screen, enter the **Relying party trust identifier** (also known as the **Identity Provider Issuer URL**) of the form `https://<your-idp-url>/adfs/services/trust`, then click **Add**.
+8.  On the **Configure Identifiers** screen, enter the **Relying party trust identifier**: the **Service Provider Identifier** configured in Mattermost, typically `https://<your-mattermost-url>`, then click **Add**. ADFS sends this value as the audience of the SAML assertion.
 
     > ![image](/images/adfs_9_configure_identifiers.png)
 
@@ -161,11 +161,13 @@ This populates the **SAML SSO URL** and the **Identity Provider Issuer URL** fie
 Alternatively you can enter the following fields manually:  
 - **SAML SSO URL**: **SAML 2.0/W-Federation URL** ADFS Endpoint you copied earlier.
 
-- **Identity Provider Issuer URL**: `Relying party trust identifier` from ADFS you specified earlier.
+- **Identity Provider Issuer URL**: the **Federation Service Identifier** of your ADFS server, shown in **AD FS \> Edit Federation Service Properties**, typically `http://<your-idp-url>/adfs/services/trust`.
 
 - **Identity Provider Public Certificate**: `X.509 Public Certificate` you downloaded earlier.
 
   ![image](/images/adfs_22_mattermost_basics.png)
+
+Whichever option you choose, set **Service Provider Identifier** to the same value as the ADFS **Relying party trust identifier**, typically `https://<your-mattermost-url>`.
 
 2.  Configure Mattermost to verify the signature. The **Service Provider Login URL** is the SAML 2.0 SSO service URL you specified in ADFS earlier.
 

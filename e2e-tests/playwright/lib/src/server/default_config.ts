@@ -562,6 +562,7 @@ const defaultServerConfig: AdminConfig = {
         EnableSyncWithLdapIncludeAuth: false,
         IgnoreGuestsLdapSync: false,
         Verify: true,
+        VerifyAudience: true,
         Encrypt: true,
         SignRequest: false,
         IdpURL: '',
