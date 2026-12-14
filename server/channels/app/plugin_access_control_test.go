@@ -1270,6 +1270,7 @@ func TestPluginAccessControlPolicyReadStoreError(t *testing.T) {
 
 func TestPluginAccessControlCELProxies(t *testing.T) {
 	th := setupPluginAccessControlFlagOff(t)
+	enablePluginAccessControl(t, th)
 	actingUserID := th.BasicUser.Id
 	resourceType := testAgentResourceType
 	expression := `user.attributes.dept == "eng"`
@@ -1573,6 +1574,7 @@ func TestPluginAccessControlAudit(t *testing.T) {
 	})
 
 	t.Run("save: success audits as success with operation", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().ch.AccessControl = mockACS
 
@@ -1590,6 +1592,7 @@ func TestPluginAccessControlAudit(t *testing.T) {
 	})
 
 	t.Run("save: self-exclusion audits as fail", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().ch.AccessControl = mockACS
 

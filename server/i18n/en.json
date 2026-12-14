@@ -6953,6 +6953,11 @@
     "description": "API error (400) returned when a plugin saves an access control policy whose ID is already used by a stored policy of another type. The stored type appears in the untranslated error detail."
   },
   {
+    "id": "app.access_control.plugin.unavailable.app_error",
+    "translation": "Plugin access control policies are not available on this server.",
+    "description": "API error (501) returned to a plugin when it saves, checks, previews or tests a plugin access policy while plugin access control is unavailable on the server (no Enterprise Edition access control service, or the PluginAccessControlAllTiers feature flag is off and the server lacks Enterprise Advanced with ABAC)."
+  },
+  {
     "id": "app.access_control_decision.subject_mismatch.app_error",
     "translation": "Subject does not match the authenticated session user.",
     "description": "Access control error when a render-time decision names a subject other than the user the session is authenticated as."

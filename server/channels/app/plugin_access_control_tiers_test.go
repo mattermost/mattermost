@@ -377,3 +377,187 @@ func TestPluginAccessControlFlagOffUnlicensed(t *testing.T) {
 		mockACS.AssertExpectations(t)
 	})
 }
+
+// pluginAccessControlGatedOps are the operations that proxy straight to the
+// enterprise service and so must be gated on pluginAccessControlAvailable.
+func pluginAccessControlGatedOps(th *TestHelper) []struct {
+	name string
+	// expect registers the one service call the operation must make.
+	expect func(m *mocks.AccessControlServiceInterface)
+	call   func() *model.AppError
+} {
+	actingUserID := th.SystemAdminUser.Id
+	expression := `user.id == "` + th.BasicUser.Id + `"`
+	policy := validPluginPolicy(model.NewId())
+	policy.Rules[0].Expression = expression
+
+	return []struct {
+		name   string
+		expect func(m *mocks.AccessControlServiceInterface)
+		call   func() *model.AppError
+	}{
+		{
+			name: "save",
+			expect: func(m *mocks.AccessControlServiceInterface) {
+				m.On("SavePolicy", mock.Anything, mock.Anything).Return(policy, nil).Once()
+			},
+			call: func() *model.AppError {
+				_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, policy)
+				return appErr
+			},
+		},
+		{
+			name: "check expression",
+			expect: func(m *mocks.AccessControlServiceInterface) {
+				m.On("CheckExpression", mock.Anything, expression).Return([]model.CELExpressionError{}, nil).Once()
+			},
+			call: func() *model.AppError {
+				_, appErr := th.App.CheckPluginAccessControlExpression(th.Context, testAgentsPluginID, actingUserID, testAgentResourceType, expression)
+				return appErr
+			},
+		},
+		{
+			name: "check expression for search",
+			expect: func(m *mocks.AccessControlServiceInterface) {
+				m.On("CheckMembershipExpression", mock.Anything, expression).Return([]model.CELExpressionError{}, nil).Once()
+			},
+			call: func() *model.AppError {
+				_, err := th.App.CheckPluginAccessControlExpressionForSearch(th.Context, testAgentsPluginID, actingUserID, testAgentResourceType, expression)
+				return model.AsAppError(err)
+			},
+		},
+		{
+			name: "query users",
+			expect: func(m *mocks.AccessControlServiceInterface) {
+				m.On("QueryUsersForExpression", mock.Anything, expression, mock.Anything).Return([]*model.User{th.BasicUser}, int64(1), nil).Once()
+			},
+			call: func() *model.AppError {
+				_, appErr := th.App.QueryUsersForPluginAccessControlExpression(th.Context, testAgentsPluginID, actingUserID, testAgentResourceType, expression, "", "", 10)
+				return appErr
+			},
+		},
+		{
+			name: "visual AST",
+			expect: func(m *mocks.AccessControlServiceInterface) {
+				m.On("ExpressionToVisualAST", mock.Anything, expression).Return(&model.VisualExpression{}, nil).Once()
+			},
+			call: func() *model.AppError {
+				_, appErr := th.App.GetPluginAccessControlVisualAST(th.Context, testAgentsPluginID, actingUserID, testAgentResourceType, expression)
+				return appErr
+			},
+		},
+	}
+}
+
+// TestPluginAccessControlGatesServiceProxies pins that the operations calling
+// the enterprise service directly answer 501 when plugin access control is
+// unavailable, without reaching the service, and call through otherwise.
+func TestPluginAccessControlGatesServiceProxies(t *testing.T) {
+	flagOn, flagOff := setupPluginAccessControlTierHelpers(t)
+	for _, th := range []*TestHelper{flagOn, flagOff} {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.AttributeValueMasking = false
+		})
+	}
+
+	tests := []struct {
+		name            string
+		tier            pluginAccessControlTierCase
+		wantUnavailable bool
+	}{
+		{name: "flag off, unlicensed", tier: pluginAccessControlTierCase{flag: false}, wantUnavailable: true},
+		{name: "flag off, Professional with ABAC on", tier: pluginAccessControlTierCase{flag: false, sku: model.LicenseShortSkuProfessional, abacEnabled: true}, wantUnavailable: true},
+		{name: "flag off, EA with ABAC off", tier: pluginAccessControlTierCase{flag: false, sku: model.LicenseShortSkuEnterpriseAdvanced}, wantUnavailable: true},
+		{name: "flag off, nil service", tier: pluginAccessControlTierCase{flag: false, sku: model.LicenseShortSkuEnterpriseAdvanced, abacEnabled: true, nilService: true}, wantUnavailable: true},
+		{name: "flag on, nil service", tier: pluginAccessControlTierCase{flag: true, nilService: true}, wantUnavailable: true},
+		{name: "flag on, unlicensed", tier: pluginAccessControlTierCase{flag: true}},
+		{name: "flag off, EA with ABAC", tier: pluginAccessControlTierCase{flag: false, sku: model.LicenseShortSkuEnterpriseAdvanced, abacEnabled: true}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			th := flagOff
+			if tc.tier.flag {
+				th = flagOn
+			}
+			for _, op := range pluginAccessControlGatedOps(th) {
+				t.Run(op.name, func(t *testing.T) {
+					mockACS := applyPluginAccessControlTierCase(t, th, tc.tier)
+					if mockACS != nil && !tc.wantUnavailable {
+						op.expect(mockACS)
+					}
+
+					appErr := op.call()
+					if tc.wantUnavailable {
+						require.NotNil(t, appErr)
+						assert.Equal(t, "app.access_control.plugin.unavailable.app_error", appErr.Id)
+						assert.Equal(t, http.StatusNotImplemented, appErr.StatusCode)
+						if mockACS != nil {
+							assert.Empty(t, mockACS.Calls)
+						}
+						return
+					}
+					require.Nil(t, appErr)
+					mockACS.AssertExpectations(t)
+				})
+			}
+		})
+	}
+
+	t.Run("a refused save is still audited as a failure", func(t *testing.T) {
+		applyPluginAccessControlTierCase(t, flagOff, pluginAccessControlTierCase{flag: false})
+		capture := startPluginAuditCapture(t, flagOff)
+
+		p := validPluginPolicy(model.NewId())
+		_, appErr := flagOff.App.SavePluginAccessControlPolicy(flagOff.Context, testAgentsPluginID, flagOff.SystemAdminUser.Id, p)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.access_control.plugin.unavailable.app_error", appErr.Id)
+
+		records := capture.recordsFor(model.AuditEventSavePluginAccessControlPolicy)
+		require.Len(t, records, 1)
+		assert.Equal(t, model.AuditStatusFail, records[0][model.AuditKeyStatus])
+	})
+
+	t.Run("an invalid acting user is rejected before availability", func(t *testing.T) {
+		mockACS := applyPluginAccessControlTierCase(t, flagOff, pluginAccessControlTierCase{flag: false})
+
+		_, appErr := flagOff.App.QueryUsersForPluginAccessControlExpression(flagOff.Context, testAgentsPluginID, model.NewId(), testAgentResourceType, "true", "", "", 10)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.access_control.plugin.invalid_acting_user.app_error", appErr.Id)
+		assert.Empty(t, mockACS.Calls)
+	})
+}
+
+// TestQueryUsersForPluginAccessControlExpressionTypedError pins that a typed
+// enterprise error, such as conditions_unavailable, reaches the plugin with its
+// own status instead of being wrapped as a 500.
+func TestQueryUsersForPluginAccessControlExpressionTypedError(t *testing.T) {
+	flagOn, _ := setupPluginAccessControlTierHelpers(t)
+	th := flagOn
+	mockACS := applyPluginAccessControlTierCase(t, th, pluginAccessControlTierCase{flag: true})
+	api := th.SetupPluginAPIWithPluginContext(t)
+
+	const expression = `user.attributes.dept == "eng"`
+	conditionsUnavailable := func() *model.AppError {
+		return model.NewAppError("QueryUsersForExpression", "app.access_control.plugin.conditions_unavailable.app_error", nil, "", http.StatusForbidden)
+	}
+	mockACS.On("QueryUsersForExpression", mock.Anything, expression, mock.Anything).
+		Return(([]*model.User)(nil), int64(0), conditionsUnavailable()).Twice()
+
+	t.Run("app layer", func(t *testing.T) {
+		resp, appErr := th.App.QueryUsersForPluginAccessControlExpression(th.Context, testAgentsPluginID, th.BasicUser.Id, testAgentResourceType, expression, "", "", 10)
+		require.Nil(t, resp)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.access_control.plugin.conditions_unavailable.app_error", appErr.Id)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+	})
+
+	t.Run("plugin API", func(t *testing.T) {
+		resp, appErr := api.QueryUsersForAccessControlExpression(th.BasicUser.Id, api.manifest.Id+":agent", expression, "", "", 10)
+		require.Nil(t, resp)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.access_control.plugin.conditions_unavailable.app_error", appErr.Id)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+	})
+
+	mockACS.AssertExpectations(t)
+}

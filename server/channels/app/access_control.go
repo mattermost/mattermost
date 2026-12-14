@@ -683,7 +683,7 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 		return appErr
 	}
 
-	// ABAC is gated at route registration; only check masking here.
+	// The enterprise service enforces the license; only check masking here.
 	if a.Config().FeatureFlags.AttributeValueMasking {
 		session := rctx.Session()
 		if session != nil {

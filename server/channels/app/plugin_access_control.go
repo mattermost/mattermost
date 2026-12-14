@@ -59,6 +59,17 @@ func (a *App) pluginAccessControlConditionsAvailable() bool {
 		*a.Config().AccessControlSettings.EnableAttributeBasedAccessControl
 }
 
+// requirePluginAccessControlAvailable is the gate for plugin policy operations
+// that call the enterprise service directly. Without it an unlicensed server
+// would surface the service's readiness errors, or run an unrestricted
+// expression, with the flag off.
+func (a *App) requirePluginAccessControlAvailable(where string) error {
+	if !a.pluginAccessControlAvailable() {
+		return model.NewAppError(where, "app.access_control.plugin.unavailable.app_error", nil, "", http.StatusNotImplemented)
+	}
+	return nil
+}
+
 // GetPluginAccessControlCapabilities reports which plugin policy capabilities
 // this server offers. It does not call the enterprise service.
 func (a *App) GetPluginAccessControlCapabilities() *model.PluginAccessControlCapabilities {
@@ -368,10 +379,10 @@ func (a *App) SavePluginAccessControlPolicy(rctx request.CTX, pluginID, actingUs
 		model.AddEventParameterAuditableToAuditRec(auditRec, "policy", policy)
 	}
 
-	acs := a.Srv().ch.AccessControl
-	if acs == nil {
-		return nil, model.NewAppError("SavePluginAccessControlPolicy", "app.pap.create_access_control_policy.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
+	if err := a.requirePluginAccessControlAvailable("SavePluginAccessControlPolicy"); err != nil {
+		return nil, model.AsAppError(err)
 	}
+	acs := a.Srv().ch.AccessControl
 
 	if policy == nil || policy.ID == "" {
 		return nil, model.NewAppError("SavePluginAccessControlPolicy", "app.access_control.plugin.invalid_id.app_error", nil, "policy ID is required", http.StatusBadRequest)
@@ -604,6 +615,9 @@ func (a *App) CheckPluginAccessControlExpression(rctx request.CTX, pluginID, act
 	if err := a.validatePluginActingUser(rctx, "CheckPluginAccessControlExpression", actingUserID); err != nil {
 		return nil, model.AsAppError(err)
 	}
+	if err := a.requirePluginAccessControlAvailable("CheckPluginAccessControlExpression"); err != nil {
+		return nil, model.AsAppError(err)
+	}
 
 	return a.CheckExpression(rctx.WithSession(&model.Session{UserId: actingUserID}), expression)
 }
@@ -617,6 +631,9 @@ func (a *App) CheckPluginAccessControlExpressionForSearch(rctx request.CTX, plug
 		return nil, err
 	}
 	if err := a.validatePluginActingUser(rctx, "CheckPluginAccessControlExpressionForSearch", actingUserID); err != nil {
+		return nil, err
+	}
+	if err := a.requirePluginAccessControlAvailable("CheckPluginAccessControlExpressionForSearch"); err != nil {
 		return nil, err
 	}
 
@@ -637,6 +654,9 @@ func (a *App) QueryUsersForPluginAccessControlExpression(rctx request.CTX, plugi
 	if err := a.validatePluginActingUser(rctx, "QueryUsersForPluginAccessControlExpression", actingUserID); err != nil {
 		return nil, model.AsAppError(err)
 	}
+	if err := a.requirePluginAccessControlAvailable("QueryUsersForPluginAccessControlExpression"); err != nil {
+		return nil, model.AsAppError(err)
+	}
 
 	if limit <= 0 {
 		limit = pluginAccessControlQueryLimitDefault
@@ -645,7 +665,9 @@ func (a *App) QueryUsersForPluginAccessControlExpression(rctx request.CTX, plugi
 		limit = pluginAccessControlQueryLimitMax
 	}
 
-	users, total, appErr := a.TestExpression(rctx.WithSession(&model.Session{UserId: actingUserID}), expression, model.SubjectSearchOptions{
+	// Not TestExpression: it wraps every failure as a 500, which would hide the
+	// service's typed errors (such as conditions_unavailable) from the plugin.
+	users, total, appErr := a.Srv().ch.AccessControl.QueryUsersForExpression(rctx.WithSession(&model.Session{UserId: actingUserID}), expression, model.SubjectSearchOptions{
 		Term:   term,
 		Limit:  limit,
 		Cursor: model.SubjectCursor{TargetID: cursorID},
@@ -702,6 +724,9 @@ func (a *App) GetPluginAccessControlVisualAST(rctx request.CTX, pluginID, acting
 		return nil, model.AsAppError(err)
 	}
 	if err := a.validatePluginActingUser(rctx, "GetPluginAccessControlVisualAST", actingUserID); err != nil {
+		return nil, model.AsAppError(err)
+	}
+	if err := a.requirePluginAccessControlAvailable("GetPluginAccessControlVisualAST"); err != nil {
 		return nil, model.AsAppError(err)
 	}
 
