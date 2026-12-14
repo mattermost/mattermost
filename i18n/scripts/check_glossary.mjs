@@ -4,7 +4,7 @@
 // Check i18n/glossary/ and i18n/style.json. The translation rules read both, so
 // a malformed entry would quietly change what a translation is held to.
 //
-//   node i18n/scripts/check_glossary.mjs
+//   node i18n/scripts/check_glossary.mjs [--upstream <ref> | --base <rev>]
 //
 // Run from the repository root. Exits 1 on any problem:
 //
@@ -21,8 +21,28 @@
 //   - style.json entries are for locales with catalogs, and hold address
 //     (formal or informal), use and avoid, and optionally matchCase and
 //     skipSentenceStart; no word is in both use and avoid
+//
+// Given --upstream or --base, also each term added since the base, where HEAD
+// leaves --upstream: in each locale whose catalogs at the base translate
+// strings that use the term, at least one of those translations uses the
+// target, or the term's note names one of their keys and says why it departs
+// (lib/glossary.mjs, departures). In a translation run a departure is a
+// problem; anywhere else, a warning.
+import {parseArgs} from 'util';
+
 import {GLOSSARY_DIR, localesOf, STYLE, SURFACES} from './lib/catalogs.mjs';
-import {workingTree} from './lib/repo.mjs';
+import {departures, describeDeparture} from './lib/glossary.mjs';
+import {commitTree, mergeBase, revParse, workingTree} from './lib/repo.mjs';
+import {isTranslationRun} from './lib/translation_run.mjs';
+
+const usage = 'usage: node i18n/scripts/check_glossary.mjs [--upstream <ref> | --base <rev>]';
+let options;
+try {
+    options = parseArgs({options: {upstream: {type: 'string'}, base: {type: 'string'}}});
+} catch (e) {
+    console.error(`${e.message}\n${usage}`);
+    process.exit(2);
+}
 
 const EN_FIELDS = new Set(['definition', 'partOfSpeech', 'doNotTranslate', 'aliases', 'commonWord']);
 const EN_REQUIRED = ['definition', 'partOfSpeech', 'doNotTranslate'];
@@ -30,8 +50,10 @@ const PARTS_OF_SPEECH = new Set(['noun', 'verb', 'adjective', 'noun/verb']);
 const LOCALE_FIELDS = new Set(['target', 'note']);
 const STYLE_FIELDS = new Set(['address', 'use', 'avoid', 'matchCase', 'skipSentenceStart']);
 
-const tree = workingTree(process.cwd());
+const root = process.cwd();
+const tree = workingTree(root);
 const problems = [];
+const warnings = [];
 const problem = (file, message) => problems.push(`${file}: ${message}`);
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const isTextList = (v) => Array.isArray(v) && v.length > 0 && v.every(isText);
@@ -200,6 +222,28 @@ for (const [locale, entry] of Object.entries(style)) {
     }
 }
 
+const {upstream, base: baseRev} = options.values;
+if (upstream || baseRev) {
+    let translationRun;
+    try {
+        translationRun = isTranslationRun(root);
+    } catch (e) {
+        console.error(e.message);
+        process.exit(2);
+    }
+    const base = baseRev ? revParse(root, baseRev) : mergeBase(root, 'HEAD', upstream);
+    if (!base) {
+        console.error(baseRev ? `cannot resolve --base ${baseRev}` : `cannot find where HEAD leaves ${upstream}; fetch it, with history`);
+        process.exit(2);
+    }
+    if (!problems.length) {
+        (translationRun ? problems : warnings).push(...departures(commitTree(root, base), tree).map(describeDeparture));
+    }
+}
+
+if (warnings.length) {
+    console.warn(warnings.map((w) => `warning: ${w}`).join('\n'));
+}
 if (problems.length) {
     console.error(problems.join('\n'));
     console.error(`\n${problems.length} problem(s)`);

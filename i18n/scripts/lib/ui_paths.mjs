@@ -12,6 +12,7 @@
 // path or the label is wrong. Server strings name webapp screens too, so labels
 // always come from the webapp's catalogs.
 import {catalogPath, flatten, isBlank, parseCatalog, readSource} from './catalogs.mjs';
+import {mentions, normal, stem} from './words.mjs';
 
 // " > " is how the English writes a path; "→", "->" and "›" turn up too.
 const SEPARATOR = /\s+(?:>|→|->|›)\s+/u;
@@ -27,7 +28,6 @@ const MAX_WORDS = 6;
 // share its English.
 const LIMIT = 5;
 
-const normal = (text) => text.toLowerCase().replace(/[’‘ʼ]/gu, "'").replace(/\s+/g, ' ').trim();
 const labelText = (text) => normal(text.trim().replace(/(?:\.\.\.|…|:|：)$/u, ''));
 
 const indexes = new WeakMap();
@@ -133,24 +133,6 @@ export function pathSteps(english, index) {
     return [...out].map(([step, keys]) => ({step, keys}));
 }
 
-const wordsOf = (text) => normal(text).match(/[\p{L}\p{M}\p{N}']+/gu) || [];
-
-// A label inflected for the sentence around it is still the label: Russian
-// "Системной консоли" is "Системная консоль". Each of its words need only share
-// most of its stem with a word of the text, in the same order. A language
-// written without spaces is matched as written.
-const stem = (word) => word.slice(0, Math.max(Math.min(word.length, 3), Math.ceil(word.length * 0.6)));
-const startsAt = (words, stems, i) => stems.every((s, j) => words[i + j]?.startsWith(s));
-function contains(value, label) {
-    const text = normal(flatten(value));
-    if (text.includes(labelText(label))) {
-        return true;
-    }
-    const words = wordsOf(text);
-    const stems = wordsOf(labelText(label)).map(stem);
-    return stems.length > 0 && words.some((_, i) => startsAt(words, stems, i));
-}
-
 // A translated path's steps sit against its separators, so the text either
 // side of each is read from the separator only: the start of the text after
 // one, the end of the text before. One short word may come between, an article
@@ -228,7 +210,7 @@ export class Labels {
      */
     missing(english, value) {
         const around = sides(value);
-        const uses = around.length ? (label) => around.some((side) => borders(side, label)) : (label) => contains(value, label);
+        const uses = around.length ? (label) => around.some((side) => borders(side, label)) : (label) => mentions(value, labelText(label));
         return this.of(english).filter(({found}) => !found.some(([label]) => uses(label)));
     }
 }

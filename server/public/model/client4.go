@@ -6079,7 +6079,11 @@ func (c *Client4) GetDrafts(ctx context.Context, userId, teamId string) ([]*Draf
 }
 
 func (c *Client4) DeleteDraft(ctx context.Context, userId, channelId, rootId string) (*Draft, *Response, error) {
-	r, err := c.doAPIDelete(ctx, c.userRoute(userId).Join(c.channelRoute(channelId), "drafts"))
+	route := c.userRoute(userId).Join(c.channelRoute(channelId), "drafts")
+	if rootId != "" {
+		route = route.Join(rootId)
+	}
+	r, err := c.doAPIDelete(ctx, route)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -8254,6 +8258,17 @@ func (c *Client4) PatchPropertyField(ctx context.Context, groupName, objectType,
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[*PropertyField](r)
+}
+
+// GetPropertyFieldValueCount returns how many live, non-empty values the field
+// holds across every target.
+func (c *Client4) GetPropertyFieldValueCount(ctx context.Context, groupName, objectType, fieldID string) (*PropertyFieldValueCount, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.propertyFieldRoute(groupName, objectType, fieldID).Join("values", "count"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PropertyFieldValueCount](r)
 }
 
 func (c *Client4) DeletePropertyField(ctx context.Context, groupName, objectType, fieldID string) (*Response, error) {

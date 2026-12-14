@@ -504,6 +504,28 @@ func (s *SqlPropertyValueStore) GetReferencedOptionIDs(groupID string, fieldIDs 
 // model.IsEmptyPropertyValue treats as empty (null, "" and []) is excluded.
 const nonEmptyValueSQL = `(%[1]s.Value IS NOT NULL AND jsonb_typeof(%[1]s.Value) <> 'null' AND %[1]s.Value NOT IN ('""'::jsonb, '[]'::jsonb))`
 
+// CountForField counts live non-empty values of one field on master.
+func (s *SqlPropertyValueStore) CountForField(groupID, fieldID string) (int64, error) {
+	if fieldID == "" {
+		return 0, store.NewErrInvalidInput("PropertyValue", "fieldID", fieldID)
+	}
+
+	builder := s.getQueryBuilder().
+		Select("COUNT(*)").
+		From("PropertyValues pv").
+		Where(sq.Eq{"pv.FieldID": fieldID, "pv.DeleteAt": 0}).
+		Where(fmt.Sprintf(nonEmptyValueSQL, "pv"))
+	if groupID != "" {
+		builder = builder.Where(sq.Eq{"pv.GroupID": groupID})
+	}
+
+	var count int64
+	if err := s.GetMaster().GetBuilder(&count, builder); err != nil {
+		return 0, errors.Wrap(err, "property_value_count_for_field")
+	}
+	return count, nil
+}
+
 // outsideOptions is true for a value that names an option outside optionIDs:
 // a string value whose text is not listed, an array with an element that is
 // not listed (a null element is not listed either), or anything else that is

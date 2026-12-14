@@ -363,6 +363,36 @@ describe('a translation run', () => {
         }
     });
 
+    test('planning again drops the answers whose glossary terms changed', () => {
+        const replan = () => repo.run('plan_translations.mjs', workdir, '--base', base);
+        const answers = path.join(workdir, 'translations', 'ru', 'all.json');
+        const add = (rel, entry) => repo.write(rel, json({...JSON.parse(repo.read(rel)), 'save changes': entry}));
+        const glossary = (target) => {
+            repo.git('checkout', '-q', '--', 'i18n/glossary');
+            add('i18n/glossary/en.json', {definition: 'The button that stores a form.', partOfSpeech: 'verb', doNotTranslate: false});
+            add('i18n/glossary/ru.json', {target});
+        };
+        glossary('Сохранить изменения');
+        try {
+            assert.equal(replan().status, 0);
+            payload('ru', ruPayload);
+            glossary('Применить изменения');
+            const r = replan();
+            assert.equal(r.status, 0, r.stderr);
+            assert.match(r.stdout, /kept 5 answer\(s\) from the last plan, and dropped 1 whose worklist item changed/);
+            const kept = JSON.parse(fs.readFileSync(answers, 'utf8'));
+            assert.equal(kept.webapp['app.new'], undefined);
+            assert.equal(kept.webapp['app.reword'], ruPayload.webapp['app.reword']);
+            const todo = JSON.parse(fs.readFileSync(path.join(workdir, 'remaining', 'ru', '01.json'), 'utf8'));
+            assert.deepEqual(Object.keys(todo.webapp), ['app.new']);
+            assert.equal(todo.webapp['app.new'].terms[0].target, 'Применить изменения');
+        } finally {
+            repo.git('checkout', '-q', '--', 'i18n/glossary');
+            assert.equal(replan().status, 0);
+            payload('ru', ruPayload);
+        }
+    });
+
     test('planning again survives a malformed answer file, and keeps the rest', () => {
         const replan = () => repo.run('plan_translations.mjs', workdir, '--base', base);
         payload('ru', {...ruPayload, notes: null});
@@ -415,6 +445,7 @@ describe('a translation run', () => {
             notes: {
                 'webapp:app.new': {kind: 'english', text: 'The English does not say what is saved'},
                 'webapp:app.reword': {kind: 'catalog', text: 'app.old says the opposite'},
+                'server:api.retry': {kind: 'choice', text: 'Kept it short, as the other errors are'},
             }});
         const r = repo.run('finalize.mjs', workdir, '--no-verify');
         assert.equal(r.status, 0, r.stderr);
@@ -450,8 +481,12 @@ describe('a translation run', () => {
         const report = fs.readFileSync(path.join(workdir, 'report.md'), 'utf8');
         assert.match(report, /\| ru \| 2 \| 1 \| 1 \| 2 \| 0 \| 0 \| 1 \| 3 \|/);
         assert.match(report, /- de: 3 webapp, 1 server/);
-        assert.match(report, /notes\.md: 1 english, 1 catalog string\(s\)/);
+        assert.match(report, /in the comments below: 1 english, 1 catalog string\(s\)/);
         const notes = fs.readFileSync(path.join(workdir, 'notes.md'), 'utf8');
+        assert.match(notes, /^### Follow-ups\n/);
+        assert.doesNotMatch(notes, /api\.retry/);
+        const choices = fs.readFileSync(path.join(workdir, 'choices.md'), 'utf8');
+        assert.match(choices, /- `server:api\.retry` \(ru\): Kept it short, as the other errors are/);
         assert.match(notes, /#### Defects in the English\n\n- `webapp:app\.new` \(ru\): The English does not say what is saved/);
         assert.match(notes, /#### Wrong translations elsewhere in the catalogs, outside this run\n\n- `webapp:app\.reword` \(ru\): app\.old says the opposite/);
     });
@@ -483,6 +518,7 @@ describe('a translation run', () => {
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.existsSync(path.join(workdir, 'report.md')), false);
         assert.equal(fs.existsSync(path.join(workdir, 'notes.md')), false);
+        assert.equal(fs.existsSync(path.join(workdir, 'choices.md')), false);
         assert.equal(fs.existsSync(path.join(workdir, 'pruned.json')), false);
     });
 });
