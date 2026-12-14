@@ -30,7 +30,7 @@ export function coreTree(tree) {
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const wordPattern = (text, flags) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(text)}(?![\\p{L}\\p{N}])`, `u${flags}`);
+export const wordPattern = (text, flags) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(text)}(?![\\p{L}\\p{N}])`, `u${flags}`);
 
 // An array or a number would read as an empty glossary or style, and turn their
 // rules off rather than fail.
@@ -66,7 +66,20 @@ function readTerms(tree, locale) {
         // "mattermost.com". Everything else is ordinary vocabulary, which English
         // capitalizes at the start of a sentence and in title case.
         patterns: [term, ...(entry.aliases || [])].map((form) => ({form, re: wordPattern(form, entry.doNotTranslate ? '' : 'i')})),
+
+        // Phrases in which a form is ordinary English rather than the term:
+        // "the following" is not following a thread.
+        excludes: (entry.excludes || []).map((phrase) => wordPattern(phrase, entry.doNotTranslate ? '' : 'i')),
     }));
+}
+
+const spansOfPattern = (re, text) => [...text.matchAll(new RegExp(re.source, `${re.flags}g`))].map((m) => [m.index, m.index + m[0].length]);
+const within = ([start, end], [outerStart, outerEnd]) => outerStart <= start && end <= outerEnd;
+
+/** Where a term's forms occur in text, as [start, end) spans, less any inside one of its excludes. */
+export function spansOf(entry, text) {
+    const excluded = (entry.excludes || []).flatMap((re) => spansOfPattern(re, text));
+    return entry.patterns.flatMap(({re}) => spansOfPattern(re, text)).filter((span) => !excluded.some((outer) => within(span, outer)));
 }
 
 /** The core glossary's terms, then the project's own, with locale's targets. */
@@ -83,9 +96,14 @@ export function readGlossary(tree, locale) {
  */
 export function termsIn(glossary, english) {
     const text = flatten(english);
+    const found = glossary.map((entry) => ({entry, spans: spansOf(entry, text)})).filter(({spans}) => spans.length);
+
+    // A form inside another term's longer match is that term's word, as
+    // "notification" is in "notification area", and its hint would mislead.
+    const longer = (span, other) => other.spans.some((outer) => within(span, outer) && outer[1] - outer[0] > span[1] - span[0]);
     const out = [];
-    for (const entry of glossary) {
-        if (entry.patterns.some(({re}) => re.test(text))) {
+    for (const {entry, spans} of found) {
+        if (!spans.every((span) => found.some((other) => other.entry !== entry && longer(span, other)))) {
             out.push({
                 term: entry.term,
                 ...(entry.definition ? {definition: entry.definition} : {}),
@@ -174,7 +192,7 @@ export function departures(then, now) {
         for (const [key, {english}] of readSource(then, surface)) {
             const text = flatten(english);
             for (const e of added) {
-                if (e.patterns.some(({re}) => re.test(text))) {
+                if (spansOf(e, text).length) {
                     uses.get(e.term).push({surface, key, english});
                 }
             }

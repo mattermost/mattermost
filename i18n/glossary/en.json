@@ -334,6 +334,9 @@
     "aliases": [
       "reactions",
       "react"
+    ],
+    "excludes": [
+      "React/Redux"
     ]
   },
   "status": {
@@ -494,6 +497,25 @@
     "aliases": [
       "Leave",
       "left"
+    ],
+    "excludes": [
+      "leave blank",
+      "left blank",
+      "leave empty",
+      "left empty",
+      "leave it blank",
+      "leave it empty",
+      "leave this empty",
+      "leave this field",
+      "left sidebar",
+      "left navigation",
+      "left hand side",
+      "left pane",
+      "left of",
+      "to the left",
+      "left untranslated",
+      "leave the app running",
+      "leave {appName} running"
     ]
   },
   "archive": {
@@ -535,6 +557,10 @@
       "Follow",
       "following",
       "followed"
+    ],
+    "excludes": [
+      "the following",
+      "followed by"
     ]
   },
   "unfollow": {

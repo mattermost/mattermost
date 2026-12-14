@@ -207,10 +207,13 @@ Each item has a `kind`:
 
 The hints are drawn from the locale's own catalog. `terms` lists the glossary
 entries the English uses, with the term's definition and this locale's target
-and note. A term is matched by its words alone, so check the definition: where
-the string means something else, such as an operating-system thread rather
-than a message thread, use the word the sense needs, and say so in a
-`glossary` note. `siblings` gives
+and note. A term is matched by its words, less the phrases its entry
+`excludes`, so check the definition. Where the word is only ordinary English,
+as "follow" is in "the following steps" or "leave" in "leave the field
+empty", ignore the hint and write no note. Where the string uses another
+product or technical sense of the word, such as an operating-system thread
+rather than a message thread, use the word the sense needs, and say so in a
+`glossary` note, since the glossary may need that sense too. `siblings` gives
 translations of the nearest keys under the same prefix. Use them to match what
 the product already says.
 
@@ -255,7 +258,8 @@ an item out. Each note has a `kind`, which the report groups by:
 - `description`: a description that is wrong or misleading, such as one naming
   a variable the string does not have
 - `glossary`: a glossary term whose target is wrong for this context, such as
-  a message "thread" in a string about operating-system threads
+  a message "thread" in a string about operating-system threads. Not a hint
+  for a word that is only ordinary English there: that needs no note
 - `catalog`: a wrong translation in this locale's catalog, outside the item or
   fixed in passing while repairing it
 - `choice`: a decision you could not settle and want checked, such as two
