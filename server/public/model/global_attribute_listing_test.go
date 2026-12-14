@@ -173,7 +173,13 @@ func TestGlobalAttributeListingOrderIsValid(t *testing.T) {
 	assert.Error(t, (*GlobalAttributeListingOrder)(nil).IsValid())
 	assert.Error(t, (&GlobalAttributeListingOrder{Order: []string{first, "not-an-id"}}).IsValid())
 	assert.Error(t, (&GlobalAttributeListingOrder{Order: []string{first, second, first}}).IsValid())
-	assert.Error(t, (&GlobalAttributeListingOrder{Order: make([]string, AccessControlGroupFieldLimit+1)}).IsValid())
+
+	overLimit := make([]string, AccessControlGroupFieldLimit+1)
+	for i := range overLimit {
+		overLimit[i] = NewId()
+	}
+	assert.NoError(t, (&GlobalAttributeListingOrder{Order: overLimit[:AccessControlGroupFieldLimit]}).IsValid())
+	assert.Error(t, (&GlobalAttributeListingOrder{Order: overLimit}).IsValid())
 }
 
 func TestIsGlobalAttributeListingRow(t *testing.T) {
