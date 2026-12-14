@@ -275,7 +275,8 @@
     "target": "szerepkör"
   },
   "permission": {
-    "target": "jogosultság"
+    "target": "jogosultság",
+    "note": "For an operating system or browser permission (camera, microphone, screen sharing, notifications), use 'engedély', as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "séma",

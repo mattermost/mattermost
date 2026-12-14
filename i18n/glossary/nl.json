@@ -285,7 +285,7 @@
   },
   "permission": {
     "target": "recht",
-    "note": "Plural 'rechten'. Avoid 'machtigingen'/'permissies'/'toestemmingen', which appear inconsistently in older strings."
+    "note": "Plural 'rechten'. Avoid 'machtigingen'/'permissies'/'toestemmingen', which appear inconsistently in older strings. For an operating system or browser permission (camera, microphone, screen sharing, notifications), use 'toestemming', as the desktop app permission dialogs do; the advice above is for role capabilities."
   },
   "scheme": {
     "target": "schema",

@@ -286,7 +286,7 @@
   },
   "permission": {
     "target": "дозвіл",
-    "note": "Masculine. Plural 'дозволи'."
+    "note": "Masculine. Plural 'дозволи'. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "схема",

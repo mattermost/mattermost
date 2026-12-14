@@ -285,7 +285,7 @@
   },
   "permission": {
     "target": "разрешение",
-    "note": "Plural 'разрешения'. Permission scheme: 'схема разрешений'."
+    "note": "Plural 'разрешения'. Permission scheme: 'схема разрешений'. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "схема"

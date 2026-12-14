@@ -647,7 +647,7 @@
     ]
   },
   "permission": {
-    "definition": "An individual capability (e.g. create channels) that roles grant or deny.",
+    "definition": "An individual capability (e.g. create channels) that roles grant or deny. Not a permission the operating system or browser grants the app, such as camera, microphone, screen sharing or notifications access, as in the desktop app permission dialogs; that sense takes the word the locale note gives.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [

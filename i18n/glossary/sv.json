@@ -284,7 +284,7 @@
   },
   "permission": {
     "target": "behörighet",
-    "note": "en behörighet, behörigheter."
+    "note": "en behörighet, behörigheter. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schema",

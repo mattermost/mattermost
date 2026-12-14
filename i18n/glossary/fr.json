@@ -283,7 +283,7 @@
   },
   "permission": {
     "target": "permission",
-    "note": "Feminine. Not 'droit' or 'autorisation' for role capabilities."
+    "note": "Feminine. Not 'droit' or 'autorisation' for role capabilities. For an operating system or browser permission (camera, microphone, screen sharing, notifications), use 'autorisation', as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schéma de permissions",
