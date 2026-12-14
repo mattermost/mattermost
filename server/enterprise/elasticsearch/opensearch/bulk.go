@@ -183,13 +183,14 @@ func (r *Bulk) _flush() error {
 		Body: bytes.NewReader(r.buf.Bytes()),
 	})
 	if err != nil {
+		// Only 400 and 413 are caused by the payload itself: resending it fails
+		// the same way and grows the buffer with every new op, so drop it.
+		// Any other failure may clear, so keep the buffer for the next flush.
 		status := bulkResponseStatus(resp)
-		if common.IsTransientStatus(status) {
+		if status != http.StatusBadRequest && status != http.StatusRequestEntityTooLarge {
 			return err
 		}
 
-		// Resending a permanently rejected request fails the same way and
-		// grows the buffer with every new op, so drop it.
 		r.logRejectedRequest(status, err)
 		r.buf = &bytes.Buffer{}
 		r.pendingRequests = 0
@@ -215,7 +216,7 @@ func (r *Bulk) logRejectedRequest(status int, err error) {
 	r.logger.Error("Search backend rejected a bulk request. Its documents were not indexed.", fields...)
 }
 
-// bulkResponseStatus returns 0 when no response was received.
+// bulkResponseStatus returns the response status if non-nil, 0 otherwise
 func bulkResponseStatus(resp *opensearchapi.BulkResp) int {
 	if resp == nil || resp.Inspect().Response == nil {
 		return 0

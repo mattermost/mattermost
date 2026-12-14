@@ -526,6 +526,21 @@ func TestFlushFailureHandling(t *testing.T) {
 			body:   `{"error":{"type":"es_rejected_execution_exception","reason":"busy"},"status":429}`,
 		},
 		{
+			name:   "unauthorized is kept for retry",
+			status: http.StatusUnauthorized,
+			body:   `{"error":{"type":"security_exception","reason":"missing authentication credentials"},"status":401}`,
+		},
+		{
+			name:   "forbidden is kept for retry",
+			status: http.StatusForbidden,
+			body:   `{"error":{"type":"security_exception","reason":"no permissions for [indices:data/write/bulk]"},"status":403}`,
+		},
+		{
+			name:   "request timeout is kept for retry",
+			status: http.StatusRequestTimeout,
+			body:   `{"message":"request timed out"}`,
+		},
+		{
 			name:   "server error is kept for retry",
 			status: http.StatusServiceUnavailable,
 			body:   `{"error":{"type":"unavailable","reason":"try later"},"status":503}`,
