@@ -4940,6 +4940,16 @@ const AdminDefinition: AdminDefinitionType = {
                             ),
                         },
                         {
+                            type: 'bool',
+                            key: 'SamlSettings.VerifyAudience',
+                            label: defineMessage({id: 'admin.saml.verifyAudienceTitle', defaultMessage: 'Verify Audience:'}),
+                            help_text: defineMessage({id: 'admin.saml.verifyAudienceDescription', defaultMessage: 'When true, Mattermost only accepts SAML assertions whose Audience matches the Service Provider Identifier, the Site URL, or the Service Provider Login URL. Set the Audience (or Audience URI / Entity ID) in your Identity Provider to the Service Provider Identifier. When false, mismatched assertions are accepted and a warning is logged; use this only temporarily while updating your Identity Provider configuration.'}),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SAML)),
+                                it.stateIsFalse('SamlSettings.Enable'),
+                            ),
+                        },
+                        {
                             type: 'text',
                             key: 'SamlSettings.AssertionConsumerServiceURL',
                             label: defineMessage({id: 'admin.saml.assertionConsumerServiceURLTitle', defaultMessage: 'Service Provider Login URL:'}),
