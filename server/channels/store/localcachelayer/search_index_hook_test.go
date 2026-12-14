@@ -14,6 +14,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
@@ -75,6 +76,7 @@ type sessionRecorder struct {
 	set     []string
 	removed []string
 	purged  int
+	users   []string
 }
 
 func (r *sessionRecorder) ObserveSessionAttributes(sessionID string, _ map[string]any, _ int64) {
@@ -92,10 +94,32 @@ func (r *sessionRecorder) ObserveAllSessionAttributesRemoved() {
 	defer r.mut.Unlock()
 	r.purged++
 }
-func (r *sessionRecorder) ObserveUserSessionsChanged(string)         {}
-func (r *sessionRecorder) ObserveAllUserSessionsChanged()            {}
-func (r *sessionRecorder) ObserveAttributesChanged(string, []string) {}
-func (r *sessionRecorder) ObserveAttributeSchemaChanged()            {}
+func (r *sessionRecorder) ObserveUserSessionsChanged(string) {}
+func (r *sessionRecorder) ObserveAllUserSessionsChanged()    {}
+func (r *sessionRecorder) ObserveAttributeSchemaChanged()    {}
+func (r *sessionRecorder) ObserveAttributesChanged(objectType string, targetIDs []string) {
+	r.mut.Lock()
+	defer r.mut.Unlock()
+	if objectType == model.PropertyFieldObjectTypeUser {
+		r.users = append(r.users, targetIDs...)
+	}
+}
+
+// A new user, or a change to a user's natives, reaches the index through the profile cache
+// invalidation, here and on peers, so a search sees them before the next pull.
+func TestUserProfileInvalidationReachesSearchIndex(t *testing.T) {
+	cachedStore, err := NewLocalCacheLayer(getMockStore(t), nil, nil, getMockCacheProvider(), mlog.CreateConsoleTestLogger(t))
+	require.NoError(t, err)
+
+	recorder := &sessionRecorder{}
+	cachedStore.SetSearchIndexObserver(recorder)
+
+	cachedStore.User().InvalidateProfileCacheForUser("u1")
+	cachedStore.user.handleClusterInvalidateScheme(&model.ClusterMessage{Data: []byte("u2")})
+	cachedStore.user.handleClusterInvalidateScheme(&model.ClusterMessage{Data: clearCacheMessageData})
+
+	require.Equal(t, []string{"u1", "u2"}, recorder.users)
+}
 
 func TestSessionAttributeHooks(t *testing.T) {
 	cachedStore, err := NewLocalCacheLayer(getMockStore(t), nil, nil, getMockCacheProvider(), mlog.CreateConsoleTestLogger(t))
