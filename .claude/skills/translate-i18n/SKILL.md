@@ -456,7 +456,12 @@ Until the projects work alike, each needs its own setup first:
 
   ```bash
   git -C "$P" reset HEAD~1
-  git -C "$P" restore <each surface's dir> i18n/baseline.json
+  git -C "$P" restore <each surface's dir>
+  if git -C "$P" ls-files --error-unmatch i18n/baseline.json >/dev/null 2>&1; then
+      git -C "$P" restore i18n/baseline.json
+  else
+      rm -f "$P/i18n/baseline.json"   # the run wrote the project's first one
+  fi
   ```
 
   ```bash
