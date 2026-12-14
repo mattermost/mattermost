@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Prints the tag identifying the mattermost-build-server image, e.g.
-# "go1.27.5-node24.11.1". The image bakes in both toolchains, so the tag names
-# both. CI resolves this once and propagates it as BUILD_SERVER_TAG.
+# Prints the tag identifying the mattermost-build-server images, e.g.
+# "go1.27.5-node24.11.1-fips0718ac97". The images bake in both toolchains, so the
+# tag names both, plus the production FIPS runtime image the FIPS image is built
+# on. CI resolves this once and propagates it as BUILD_SERVER_TAG.
 #
 # The tag comes from the Dockerfiles, since those are what actually determine
 # the image, and they are checked against .go-version and .nvmrc so the pins
@@ -54,7 +55,19 @@ for dockerfile in "${DOCKERFILES[@]}"; do
     node_version="${version}"
 done
 
-tag="go${go_version}-node${node_version}"
+# The FIPS build image must be built on the production FIPS runtime image.
+stage_image() {
+    awk -v stage="$2" '$1 == "FROM" && tolower($NF) == stage { print $2; exit }' "$1"
+}
+production_image=$(stage_image server/build/Dockerfile.fips base)
+[[ "${production_image}" == *@sha256:* ]] || fail "server/build/Dockerfile.fips: base image is not pinned by digest"
+buildenv_production_image=$(stage_image server/build/Dockerfile.buildenv-fips production)
+[[ "${buildenv_production_image}" == "${production_image}" ]] ||
+    fail "server/build/Dockerfile.buildenv-fips: production image is ${buildenv_production_image:-missing}, but Dockerfile.fips uses ${production_image}"
+
+# The suffix makes a new production image digest produce a new tag, and so a rebuild.
+production_digest="${production_image##*@sha256:}"
+tag="go${go_version}-node${node_version}-fips${production_digest:0:8}"
 
 # CI interpolates this tag into shell commands and workflow files, so refuse
 # anything that isn't a well-formed Docker tag.
