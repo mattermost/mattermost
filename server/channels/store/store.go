@@ -1414,8 +1414,8 @@ type PropertyValueStore interface {
 	// that points at the template's options.
 	GetReferencedOptionIDs(groupID string, fieldIDs []string) ([]string, error)
 	// CountForField counts live, non-empty PropertyValue rows for one field
-	// across every target. Empty is the same set CountValuesOutsideOptions
-	// uses (null, "" and []). The read is from master: callers warn before a
+	// across every target. Empty is the same set ListValuesOutsideOptions
+	// skips (null, "" and []). The read is from master: callers warn before a
 	// destructive delete, so a lagging replica must not hide a value just written.
 	CountForField(groupID, fieldID string) (int64, error)
 	// ListValuesOutsideOptions returns how many values the queries match
