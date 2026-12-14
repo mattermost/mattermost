@@ -1947,6 +1947,13 @@ type API interface {
 	// "<callingPluginID>:<type>". Version is forced to v0.5 and Active to
 	// true. policy.ID must be the resource's stable 26-char ID.
 	//
+	// A plugin whose policy grants authority, so a user able to set a tested
+	// attribute on themselves could grant themselves, should set
+	// model.AccessControlPolicyPropRequireAdminControlledAttributes in
+	// policy.Props. The save is then refused if any rule tests an attribute
+	// users can write, and a rule whose field later becomes user-writable
+	// evaluates to false. Servers before 12.3 ignore the prop.
+	//
 	// @tag AccessControl
 	// Minimum server version: 11.10
 	SaveAccessControlPolicy(actingUserID string, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError)

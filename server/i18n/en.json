@@ -10613,6 +10613,11 @@
     "description": "API error (400) shown to a system admin saving a team-scoped access policy whose expression references channel attributes, directly or via an imported parent policy. Explains that such rules apply only to channels."
   },
   {
+    "id": "app.pap.save_policy.user_controlled_attributes",
+    "translation": "This policy can only use attributes that users cannot change themselves. Remove or replace: {{.Attributes}}.",
+    "description": "API error (400) shown to a system admin saving a policy that grants authority, such as a plugin's builder policy, when a rule tests an attribute users can set on themselves (a user-editable custom attribute, an email without a verified-email requirement, or a session value). {{.Attributes}} lists the offending attributes."
+  },
+  {
     "id": "app.pap.search_access_control_policies.app_error",
     "translation": "Could not search access control policies.",
     "description": "API error when searching attribute-based access control policies fails; admin-facing."
