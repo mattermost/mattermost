@@ -170,18 +170,18 @@ func (a *App) deduplicateCreatePost(rctx request.CTX, post *model.Post) (foundPo
 
 // sanitizePostMessage removes the characters model.SanitizeMessageText removes before mentions,
 // hashtags and plugin hooks read the message, and reports whether the message contained nothing
-// else apart from whitespace. A post synced from a remote cluster is cleaned but never reported:
-// a remote on an older version still sends such posts, and rejecting them only makes sync retry
-// a post that has no content.
+// else apart from whitespace.
 func sanitizePostMessage(post *model.Post) bool {
 	sanitized := model.SanitizeMessageText(post.Message)
 	onlyRemovedCharacters := sanitized != post.Message && strings.TrimSpace(sanitized) == ""
 	post.Message = sanitized
-	return onlyRemovedCharacters && !post.IsRemote()
+	return onlyRemovedCharacters
 }
 
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
-	if sanitizePostMessage(post) && len(post.FileIds) == 0 && len(post.Attachments()) == 0 {
+	// A remote on an older version still sends such posts, and rejecting them only makes
+	// shared channel sync retry a post that has no content.
+	if sanitizePostMessage(post) && !post.IsRemote() && len(post.FileIds) == 0 && len(post.Attachments()) == 0 {
 		return nil, false, model.NewAppError("CreatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -1015,7 +1015,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 
 	receivedUpdatedPost.SanitizeProps()
 	receivedMessage := receivedUpdatedPost.Message
-	onlyRemovedCharacters := sanitizePostMessage(receivedUpdatedPost)
+	onlyRemovedCharacters := sanitizePostMessage(receivedUpdatedPost) && !receivedUpdatedPost.IsRemote()
 
 	// Read the row we are about to mutate from master. The post may have been written
 	// milliseconds ago, so a replica that has not caught up yet would report it missing
