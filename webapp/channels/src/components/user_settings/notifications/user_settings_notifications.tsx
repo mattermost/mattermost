@@ -266,7 +266,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
         data.first_name = this.state.firstNameKey ? 'true' : 'false';
         data.channel = this.state.channelKey ? 'true' : 'false';
         data.channel_mention_auto_follow_threads = this.state.channelMentionAutoFollow ? 'true' : 'false';
-        if (this.props.autoFollowThreadsOnReactionAllowed) {
+        if (this.props.isCollapsedThreadsEnabled) {
             data.auto_follow_threads_on_reaction = this.state.autoFollowOnReaction ? 'true' : 'false';
         }
 
@@ -1251,7 +1251,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                     />
                     <div className='divider-light'/>
                     {channelMentionAutoFollowSection}
-                    {this.props.autoFollowThreadsOnReactionAllowed && (
+                    {this.props.isCollapsedThreadsEnabled && (
                         <>
                             <div className='divider-light'/>
                             {this.createAutoFollowOnReactionSection()}

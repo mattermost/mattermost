@@ -173,12 +173,11 @@ func TestFollowThreadOnReaction(t *testing.T) {
 
 	reactor := th.BasicUser2
 
-	setFeature := func(t *testing.T, allowed bool, crt string) {
+	setCollapsedThreads := func(t *testing.T, crt string) {
 		t.Helper()
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.ThreadAutoFollow = true
 			*cfg.ServiceSettings.CollapsedThreads = crt
-			*cfg.ServiceSettings.ThreadAutoFollowOnReaction = allowed
 		})
 	}
 
@@ -221,10 +220,10 @@ func TestFollowThreadOnReaction(t *testing.T) {
 	}
 
 	t.Cleanup(func() {
-		setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+		setCollapsedThreads(t, model.CollapsedThreadsAlwaysOn)
 	})
 
-	setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+	setCollapsedThreads(t, model.CollapsedThreadsAlwaysOn)
 	setNotifyProp(t, "true")
 
 	t.Run("follows the thread of a root post", func(t *testing.T) {
@@ -275,19 +274,9 @@ func TestFollowThreadOnReaction(t *testing.T) {
 		requireNoMembership(t, root.Id)
 	})
 
-	t.Run("does nothing when the admin has turned the feature off", func(t *testing.T) {
-		setFeature(t, false, model.CollapsedThreadsAlwaysOn)
-		defer setFeature(t, true, model.CollapsedThreadsAlwaysOn)
-		root := th.CreatePost(t, th.BasicChannel)
-
-		follow(root, th.BasicChannel)
-
-		requireNoMembership(t, root.Id)
-	})
-
 	t.Run("does nothing when collapsed reply threads are disabled", func(t *testing.T) {
-		setFeature(t, true, model.CollapsedThreadsDisabled)
-		defer setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+		setCollapsedThreads(t, model.CollapsedThreadsDisabled)
+		defer setCollapsedThreads(t, model.CollapsedThreadsAlwaysOn)
 		root := th.CreatePost(t, th.BasicChannel)
 
 		follow(root, th.BasicChannel)
@@ -296,8 +285,8 @@ func TestFollowThreadOnReaction(t *testing.T) {
 	})
 
 	t.Run("does nothing when the user has collapsed reply threads off", func(t *testing.T) {
-		setFeature(t, true, model.CollapsedThreadsDefaultOn)
-		defer setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+		setCollapsedThreads(t, model.CollapsedThreadsDefaultOn)
+		defer setCollapsedThreads(t, model.CollapsedThreadsAlwaysOn)
 		setPreference(t, model.PreferenceNameCollapsedThreadsEnabled, "off")
 		defer setPreference(t, model.PreferenceNameCollapsedThreadsEnabled, "on")
 		root := th.CreatePost(t, th.BasicChannel)

@@ -105,7 +105,6 @@
         "DebugSplit": false,
         "ThreadAutoFollow": true,
         "CollapsedThreads": "disabled",
-        "ThreadAutoFollowOnReaction": true,
         "ManagedResourcePaths": "",
         "EnableCustomGroups": true,
         "AllowSyncedDrafts": true,

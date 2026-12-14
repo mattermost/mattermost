@@ -3675,17 +3675,6 @@ const AdminDefinition: AdminDefinitionType = {
                                     ],
                                     isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.EXPERIMENTAL.FEATURES)),
                                 },
-                                {
-                                    type: 'bool',
-                                    key: 'ServiceSettings.ThreadAutoFollowOnReaction',
-                                    label: defineMessage({id: 'admin.posts.threadAutoFollowOnReaction.title', defaultMessage: 'Allow Following Threads on Reaction'}),
-                                    help_text: defineMessage({id: 'admin.posts.threadAutoFollowOnReaction.desc', defaultMessage: 'When true, users can choose in Settings > Notifications to follow a thread when they react to one of its messages. It is off for each user until they turn it on. Requires Threaded Discussions.'}),
-                                    help_text_markdown: false,
-                                    isDisabled: it.any(
-                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.POSTS)),
-                                        it.stateEquals('ServiceSettings.CollapsedThreads', 'disabled'),
-                                    ),
-                                },
                             ],
                         },
                         {

@@ -29,7 +29,6 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         intl: {} as IntlShape,
         isEnterpriseOrSKUStarterFree: false,
         isEnterpriseReady: true,
-        autoFollowThreadsOnReactionAllowed: true,
     };
 
     test('should show reply notifications section when CRT off', () => {
@@ -40,14 +39,14 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         expect(screen.getByText('Reply notifications')).toBeInTheDocument();
     });
 
-    test('should show the auto-follow on reaction section, off by default, when allowed', () => {
+    test('should show the auto-follow on reaction section, off by default, when CRT on', () => {
         renderWithContext(<UserSettingsNotifications {...defaultProps}/>);
 
         expect(screen.getByText('Auto-follow threads you react to')).toBeInTheDocument();
     });
 
-    test('should hide the auto-follow on reaction section when not allowed', () => {
-        const props = {...defaultProps, autoFollowThreadsOnReactionAllowed: false};
+    test('should hide the auto-follow on reaction section when CRT off', () => {
+        const props = {...defaultProps, isCollapsedThreadsEnabled: false};
 
         renderWithContext(<UserSettingsNotifications {...props}/>);
 
@@ -67,9 +66,9 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         expect(updateMe).toHaveBeenCalledWith({notify_props: expect.objectContaining({auto_follow_threads_on_reaction: 'true'})});
     });
 
-    test('should not write the auto-follow on reaction notify prop when not allowed', async () => {
+    test('should not write the auto-follow on reaction notify prop when CRT off', async () => {
         const updateMe = jest.fn(() => Promise.resolve({}));
-        const props = {...defaultProps, updateMe, autoFollowThreadsOnReactionAllowed: false, activeSection: UserSettingsNotificationSections.CHANNEL_MENTION_AUTO_FOLLOW};
+        const props = {...defaultProps, updateMe, isCollapsedThreadsEnabled: false, activeSection: UserSettingsNotificationSections.CHANNEL_MENTION_AUTO_FOLLOW};
 
         renderWithContext(<UserSettingsNotifications {...props}/>);
 

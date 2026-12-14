@@ -525,7 +525,6 @@ type ServiceSettings struct {
 	DebugSplit                                        *bool   `access:"experimental_feature_flags,write_restrictable"` // telemetry: none
 	ThreadAutoFollow                                  *bool   `access:"experimental_features"`
 	CollapsedThreads                                  *string `access:"experimental_features"`
-	ThreadAutoFollowOnReaction                        *bool   `access:"site_posts"`
 	ManagedResourcePaths                              *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	EnableCustomGroups                                *bool   `access:"site_users_and_teams"`
 	AllowSyncedDrafts                                 *bool   `access:"site_posts"`
@@ -1043,10 +1042,6 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.CollapsedThreads == nil {
 		s.CollapsedThreads = new(CollapsedThreadsAlwaysOn)
-	}
-
-	if s.ThreadAutoFollowOnReaction == nil {
-		s.ThreadAutoFollowOnReaction = new(true)
 	}
 
 	if s.ManagedResourcePaths == nil {

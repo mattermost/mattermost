@@ -28,7 +28,6 @@ export type ClientConfig = {
     BuildNumber: string;
     IsFipsEnabled: string;
     CollapsedThreads: CollapsedThreads;
-    ThreadAutoFollowOnReaction: string;
     CustomBrandText: string;
     CustomDescriptionText: string;
     CustomTermsOfServiceId: string;
@@ -423,7 +422,6 @@ export type ServiceSettings = {
     LocalModeSocketLocation: string;
     CollapsedThreads: CollapsedThreads;
     ThreadAutoFollow: boolean;
-    ThreadAutoFollowOnReaction: boolean;
     PostPriority: boolean;
     EnableAPIChannelDeletion: boolean;
     EnableAWSMetering: boolean;

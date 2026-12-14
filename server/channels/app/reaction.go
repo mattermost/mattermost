@@ -120,14 +120,9 @@ func (a *App) SaveReactionForPost(rctx request.CTX, reaction *model.Reaction) (*
 }
 
 // followThreadOnReaction makes a user who reacted to a post follow that post's thread, when the
-// admin allows it, the user has collapsed reply threads on, and the user turned the option on.
-// A user who already has a membership in the thread keeps it as it is, so a thread the user
-// unfollowed stays unfollowed.
+// user turned the option on and has collapsed reply threads on. A user who already has a
+// membership in the thread keeps it as it is, so a thread the user unfollowed stays unfollowed.
 func (a *App) followThreadOnReaction(rctx request.CTX, userID string, post *model.Post, channel *model.Channel) {
-	if !*a.Config().ServiceSettings.ThreadAutoFollowOnReaction {
-		return
-	}
-
 	user, appErr := a.GetUser(rctx, userID)
 	if appErr != nil {
 		rctx.Logger().Warn("Failed to get the user to follow the thread on reaction", mlog.String("user_id", userID), mlog.Err(appErr))
