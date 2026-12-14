@@ -295,10 +295,7 @@ func sendMailUsingConfigAdvanced(mail mailData, config *SMTPConfig) error {
 	defer c.Quit()
 	defer c.Close()
 
-	if err := sendMail(c, mail, time.Now(), config); err != nil {
-		return errors.Wrapf(err, "failed to send mail to %s", mail.smtpTo)
-	}
-	return nil
+	return sendMail(c, mail, time.Now(), config)
 }
 
 const SendGridXSMTPAPIHeader = "X-SMTPAPI"
