@@ -35,7 +35,7 @@ See the encryption options documentation for details on what [encryption methods
 > 1.  Select the **Configuration** tab, then enter the following values:
 >
 > > - **RelayState**: leave blank
-> > - **Audience**: leave blank
+> > - **Audience**: The **Service Provider Identifier** configured in Mattermost, typically `https://&lt;your-mattermost-url&gt;`.
 > > - **Recipient**: `https://&lt;your-mattermost-url&gt;/login/sso/saml` where `https://&lt;your-mattermost-url&gt;` should typically match the [Mattermost Site URL](/administration-guide/configure/environment-configuration-settings#site-url).
 > > - **ACS (Consumer) URL Validator**: `https:\/\/&lt;your-mattermost-url&gt;\/login\/sso\/saml`
 > > - **ACS (Consumer) URL**: `https://&lt;your-mattermost-url&gt;/login/sso/saml`
@@ -136,6 +136,7 @@ See the encryption options documentation for details on what [encryption methods
 
 > 1.  Enter the **OneLogin Issuer URL** into the **Identity Provider Metadata URL** field.
 > 2.  Select **Get SAML Metadata from IdP** to download the metadata.
+> 3.  Set **Service Provider Identifier** to the same value as the OneLogin **Audience**, typically `https://&lt;your-mattermost-url&gt;`. The metadata download doesn't set this field.
 
 2.  Configure Mattermost to verify the signature.
 
