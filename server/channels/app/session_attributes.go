@@ -285,7 +285,8 @@ func (a *App) refreshSessionAttributes(rctx request.CTX, r *http.Request) *platf
 	}
 
 	cached, timestamps, err := a.Srv().Store().SessionAttribute().Get(rctx.Session().Id)
-	if err != nil && !errors.Is(err, cache.ErrKeyNotFound) {
+	cacheLoaded := err == nil || errors.Is(err, cache.ErrKeyNotFound)
+	if !cacheLoaded {
 		rctx.Logger().Warn("Failed to load cached session attributes", mlog.Err(err))
 		if *a.Config().AccessControlSettings.EnforceDeviceIDConsistency {
 			return nil
@@ -357,6 +358,11 @@ func (a *App) refreshSessionAttributes(rctx request.CTX, r *http.Request) *platf
 			rctx.Logger().Warn("Failed to refresh session attributes", mlog.Err(err))
 		} else {
 			a.broadcastSessionAttributes(rctx, rctx.Session().Id, attrsToMerge, refreshAt)
+			if cacheLoaded {
+				if changed := changedSessionAttributes(cached, attrsToMerge); len(changed) > 0 {
+					a.pushClientConfigOverridesForSessionAttributes(WithRequestSessionAttributes(rctx, inputs), rctx.Session().UserId, rctx.Session().Id, changed)
+				}
+			}
 			if len(resultState) > 0 {
 				action := SessionAttributeAuditActionObserved
 				if len(priorState) > 0 {
@@ -394,6 +400,22 @@ func (a *App) refreshSessionAttributes(rctx request.CTX, r *http.Request) *platf
 	}
 
 	return inputs
+}
+
+// Values are compared the way the session attribute store does when deciding
+// whether a refresh changed anything. tls_device_id is cached only for
+// EnforceDeviceIDConsistency and is evaluated per request rather than from the store.
+func changedSessionAttributes(prev, merged map[string]any) []string {
+	var changed []string
+	for name, value := range merged {
+		if name == model.SessionAttributesPropertyFieldTLSDDeviceID {
+			continue
+		}
+		if prevValue, ok := prev[name]; !ok || prevValue != value {
+			changed = append(changed, name)
+		}
+	}
+	return changed
 }
 
 func (a *App) broadcastSessionAttributes(rctx request.CTX, sessionID string, attrs map[string]any, refreshAt int64) {

@@ -6,6 +6,7 @@ package api4
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"reflect"
 	"strconv"
@@ -294,6 +295,12 @@ func getClientConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 		config = c.App.Srv().Platform().LimitedClientConfigWithComputed()
 	} else {
 		config = c.App.Srv().Platform().ClientConfigWithComputed()
+		overrides, err := c.App.EvaluateClientConfigOverrides(c.AppContext)
+		if err != nil {
+			c.Logger.Warn("Failed to evaluate client config overrides; serving the base config", mlog.Err(err))
+		} else {
+			maps.Copy(config, overrides)
+		}
 	}
 
 	if err := json.NewEncoder(w).Encode(config); err != nil {
