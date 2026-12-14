@@ -493,5 +493,54 @@
   "parent rule": {
     "target": "regla superior",
     "note": "Follows política superior for parent policy and regla for rule. It is a rule on the lower-level field that compares against the upper-level one, not a rule owned by the parent. Feminine; plural reglas superiores."
+  },
+  "app node": {
+    "target": "nodo de la aplicación",
+    "note": "Masculine; plural \"nodos de la aplicación\". Six of the eight server es.json strings that name an app node say \"nodo de la aplicación\"; the other two (cluster_not_enabled remediation) say \"nodo de aplicación\". Follow the majority."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "opciones del mensaje",
+    "note": "Feminine plural; as a label \"Opciones del mensaje\". No precedent; built like \"prioridad del mensaje\" (message priority) with the catalog's \"opciones\". Keep distinct from \"Acciones de mensajes\" (message actions) on a posted message."
+  },
+  "Support Packet": {
+    "target": "Paquete de Soporte",
+    "note": "Capitalized as in the catalog."
+  },
+  "revoke": {
+    "target": "revocar"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sesión con alcance limitado",
+    "note": "Feminine; plural \"sesiones con alcance limitado\". No translated string uses the term yet. \"sesión\" as for a login session in api.context.invalid_session.error, app.session.remove.app_error and api.push_notifications.session.expired; \"con alcance\" for scoped as in app.import.import_channel.scheme_wrong_scope.error, app.import.import_team.scheme_wrong_scope.error and app.pap.simulate.missing_channel_id (\"con alcance de canal\"), with the \"alcance\" of session scope. Keep distinct from an ordinary session."
+  },
+  "session scope": {
+    "target": "alcance de la sesión",
+    "note": "Masculine. No translated string uses the term yet. \"alcance\" as in model.authorize.is_valid.scope.app_error (an authorization scope), app.import.validate_scheme_import_data.null_scope.error, app.import.validate_scheme_import_data.unknown_scheme.error, admin.access_control.simulate_access.subtitle and admin.access_control.simulate_access.no_candidates; \"sesión\" as in api.context.invalid_session.error. Departs from \"ámbito\" in model.access_policy.is_valid.scope_id.app_error, model.access_policy.is_valid.scope_id_without_scope.app_error, api.property_field.create.target_id_required.app_error, app.import.bulk_import.destination_channel_requires_channel_scope.error, admin.access_control.simulate_access.details.multi_policy_explainer_mixed and admin.openid.additionalScopesTitle: the catalogs are split, and \"alcance\" is both the majority and their word for an authorization scope, which is what a session scope is."
+  },
+  "server classification level": {
+    "target": "nivel de clasificación del servidor",
+    "note": "Masculine. \"nivel de clasificación\" as in admin.classification_markings.global_banner.level.title, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.levels.title and channel_modal.classification.level_label; \"servidor\" as in admin.environment.webServer. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from \"Global classification level\" and say \"nivel de clasificación global\" or \"banner global\": do not follow their \"global\"."
+  },
+  "server level": {
+    "target": "nivel del servidor",
+    "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"nivel\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Nivel de clasificación\"); \"servidor\" as in admin.environment.webServer. Not \"nivel global\"."
   }
 }

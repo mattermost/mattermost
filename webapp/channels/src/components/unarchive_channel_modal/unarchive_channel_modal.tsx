@@ -4,6 +4,7 @@
 import React, {useCallback, useMemo, useState} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {GenericModal} from '@mattermost/components';
 import type {Channel, ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
 
@@ -142,15 +143,18 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
             errorText={errorText}
             compassDesign={true}
         >
-            <div className='alert alert-danger'>
-                <FormattedMessage
-                    {...messages.question[channelKind]}
-                    values={{
-                        display_name: channel.display_name,
-                        b: (chunks: React.ReactNode) => <b>{chunks}</b>,
-                    }}
-                />
-            </div>
+            <SectionNotice
+                type='danger'
+                title={
+                    <FormattedMessage
+                        {...messages.question[channelKind]}
+                        values={{
+                            display_name: channel.display_name,
+                            b: (chunks: React.ReactNode) => <b>{chunks}</b>,
+                        }}
+                    />
+                }
+            />
             {asking && (
                 <div
                     className='UnarchiveChannelModal__attributes'

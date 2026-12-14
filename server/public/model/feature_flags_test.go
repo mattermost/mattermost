@@ -126,6 +126,14 @@ func TestFeatureFlagsSetDefaults_TeamMembershipAccessControl(t *testing.T) {
 	require.Equal(t, "true", flags.ToMap()["TeamMembershipAccessControl"])
 }
 
+func TestFeatureFlagsSetDefaults_ChannelPermissionActions(t *testing.T) {
+	var flags FeatureFlags
+	flags.SetDefaults()
+
+	require.True(t, flags.ChannelPermissionActions, "ChannelPermissionActions should default to true")
+	require.Equal(t, "true", flags.ToMap()["ChannelPermissionActions"])
+}
+
 // TestFeatureFlagsPermissionPoliciesDependencies pins down the
 // "sub-flag is gated by the umbrella PermissionPolicies flag"
 // contract for both ChannelPermissionPolicies and PolicySimulation.

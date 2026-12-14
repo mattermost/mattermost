@@ -7,6 +7,7 @@ import {defineMessage, FormattedDate, FormattedMessage, FormattedTime} from 'rea
 import {Link} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {Bot as BotType} from '@mattermost/types/bots';
 import type {ServerError} from '@mattermost/types/errors';
 import type {Team} from '@mattermost/types/teams';
@@ -28,7 +29,7 @@ import {
 } from 'components/common/token_expiry_picker/token_expiry';
 import TokenExpiryPicker from 'components/common/token_expiry_picker/token_expiry_picker';
 import ConfirmModal from 'components/confirm_modal';
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 import Markdown from 'components/markdown';
 import SaveButton from 'components/save_button';
 import WarningIcon from 'components/widgets/icons/fa_warning_icon';
@@ -344,9 +345,9 @@ export default class Bot extends React.PureComponent<Props, State> {
         }
 
         return (
-            <div className='row pt-2'>
+            <div className='row pt-3 token-expiry-row'>
                 <label
-                    className='col-sm-auto control-label pr-3'
+                    className='col-sm-auto control-label pr-3 token-expiry-row__label'
                     htmlFor={`${idPrefix}Expiry`}
                 >
                     <FormattedMessage
@@ -689,7 +690,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                                 >
                                     {this.state.error || expiryError}
                                 </label>
-                                <div className='mt-2'>
+                                <div className='mt-2 setting-list-item__buttons'>
                                     <SaveButton
                                         emphasis='primary'
                                         size='small'
@@ -722,52 +723,62 @@ export default class Bot extends React.PureComponent<Props, State> {
             tokenList.push(
                 <div
                     key={'created'}
-                    className='bot-list__item alert alert-warning'
+                    className='bot-list__notice'
+                    role='alert'
                 >
-                    <div className='mb-2'>
-                        <WarningIcon additionalClassName='mr-2'/>
-                        <FormattedMessage
-                            id='user.settings.tokens.copy'
-                            defaultMessage="Please copy the access token below. You won't be able to see it again!"
-                        />
-                    </div>
-                    <div className='whitespace--nowrap overflow--ellipsis'>
-                        <FormattedMessage
-                            id='user.settings.tokens.name'
-                            defaultMessage='Token Description: '
-                        />
-                        {this.state.token.description}
-                    </div>
-                    <div className='whitespace--nowrap overflow--ellipsis'>
-                        <FormattedMessage
-                            id='user.settings.tokens.id'
-                            defaultMessage='Token ID: '
-                        />
-                        {this.state.token.id}
-                    </div>
-                    <strong className='word-break--all'>
-                        <FormattedMessage
-                            id='user.settings.tokens.token'
-                            defaultMessage='Access Token: '
-                        />
-                        {this.state.token.token}
-                    </strong>
-                    <CopyText
-                        label={copyTokenMessage}
-                        value={this.state.token.token}
-                    />
-                    <div className='mt-2'>
-                        <Button
-                            emphasis='primary'
-                            size='small'
-                            onClick={this.closeCreateToken}
-                        >
+                    <SectionNotice
+                        type='warning'
+                        title={
                             <FormattedMessage
-                                id='bot.create_token.close'
-                                defaultMessage='Close'
+                                id='user.settings.tokens.copy'
+                                defaultMessage="Please copy the access token below. You won't be able to see it again!"
                             />
-                        </Button>
-                    </div>
+                        }
+                        description={
+                            <>
+                                <div className='whitespace--nowrap overflow--ellipsis'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.name'
+                                        defaultMessage='Token Description: '
+                                    />
+                                    {this.state.token.description}
+                                </div>
+                                <div className='whitespace--nowrap overflow--ellipsis'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.id'
+                                        defaultMessage='Token ID: '
+                                    />
+                                    {this.state.token.id}
+                                </div>
+                                <strong className='word-break--all'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.token'
+                                        defaultMessage='Access Token: '
+                                    />
+                                    {this.state.token.token}
+                                </strong>
+                                <CopyButton
+                                    label={copyTokenMessage}
+                                    content={this.state.token.token}
+                                    className='ml-2'
+                                    iconButtonProps={{size: 'x-small'}}
+                                    testId='copyText'
+                                />
+                                <div className='mt-2'>
+                                    <Button
+                                        emphasis='primary'
+                                        size='small'
+                                        onClick={this.closeCreateToken}
+                                    >
+                                        <FormattedMessage
+                                            id='bot.create_token.close'
+                                            defaultMessage='Close'
+                                        />
+                                    </Button>
+                                </div>
+                            </>
+                        }
+                    />
                 </div>,
             );
         }
@@ -886,12 +897,22 @@ export default class Bot extends React.PureComponent<Props, State> {
                     }
                     message={regenerateToken ? (
                         <div>
-                            <div className='alert alert-danger'>
-                                <FormattedMessage
-                                    id='user.settings.tokens.confirmRegenerate.description'
-                                    defaultMessage='The current secret for this token will stop working immediately. Any integrations using it will need to be updated with the new secret. You cannot undo this action.'
-                                />
-                            </div>
+                            <SectionNotice
+                                className='integration-delete-notice'
+                                type='danger'
+                                title={
+                                    <FormattedMessage
+                                        id='user.settings.tokens.confirmRegenerate.title'
+                                        defaultMessage='The current secret for this token will stop working immediately.'
+                                    />
+                                }
+                                description={
+                                    <FormattedMessage
+                                        id='user.settings.tokens.confirmRegenerate.details'
+                                        defaultMessage='Any integrations using this token will need to be updated with the new secret. You cannot undo this action.'
+                                    />
+                                }
+                            />
                             {this.renderExpiryPicker('regenerateBotToken', this.state.regenerateExpiryPreset, this.state.regenerateCustomExpiryDate, this.handleRegenerateExpiryPresetChange, this.handleRegenerateCustomExpiryChange)}
                             {regenerateExpiryError && (
                                 <div className='has-error mt-2'>

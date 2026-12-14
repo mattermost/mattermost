@@ -3,15 +3,18 @@
 
 import React from 'react';
 import {defineMessages, FormattedMessage} from 'react-intl';
+import {Link} from 'react-router-dom';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
+import {CLASSIFICATIONS_MARKINGS_ADMIN_URL} from 'components/admin_console/classification_markings/utils';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import ChannelsResourceRow, {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './channels';
 import type {ChannelResourceConfig} from './channels';
+import type {ChannelsAboveLevel} from './channels/channels_above_level';
 
 import {resourceTypeLabels} from '../attribute_details/attribute_applies_to_constants';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
@@ -32,6 +35,10 @@ type Props = {
     // attribute a policy author picks has no visible home here.
     readOnlyResources?: Array<{type: ResourceObjectType; name: string}>;
 
+    // Set when a system field is linked to the attribute: the server's level,
+    // shown read-only because Classification Markings owns it.
+    systemResource?: {levelName?: string};
+
     // Removal is only a form action while the resource is unsaved. A host editing an
     // attribute that already exists has a field to delete, and values that go with
     // it, so it takes the removal over.
@@ -41,6 +48,10 @@ type Props = {
     ordered?: boolean;
 
     disabled?: boolean;
+
+    // Disables only "Add resource", e.g. while what it starts the row with is
+    // still being looked up.
+    addDisabled?: boolean;
 
     // The persisted linked channel field's ID (undefined in create mode) and
     // the attribute's display name, forwarded to the Required toggle's
@@ -52,6 +63,16 @@ type Props = {
     // after Save changes it, which refetches the saved Required state and
     // the missing-values count.
     channelFieldUpdateAt?: number;
+
+    // What "Add resource" starts the Channels row with.
+    newChannelResource?: ChannelResourceConfig;
+
+    // See ChannelsResourceSettings.
+    serverField?: boolean;
+    serverLevelName?: string;
+    classification?: boolean;
+    warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 /**
@@ -60,7 +81,25 @@ type Props = {
  * Global Attributes owns the real "Applies to" card, which does not exist yet.
  * Delete this file when it lands; ChannelsResourceRow is the part that survives.
  */
-const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResourceRemove, readOnlyResources = [], ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt}: Props) => {
+const AppliesToCard = ({
+    channelResource,
+    onChannelResourceChange,
+    onChannelResourceRemove,
+    readOnlyResources = [],
+    systemResource,
+    ordered,
+    disabled,
+    addDisabled,
+    channelFieldId,
+    attributeDisplayName,
+    channelFieldUpdateAt,
+    newChannelResource = DEFAULT_CHANNEL_RESOURCE_CONFIG,
+    serverField,
+    serverLevelName,
+    classification,
+    warnWithoutLimit,
+    limitBreaches,
+}: Props) => {
     return (
         <AdminPanel
             id='applies_to'
@@ -68,11 +107,28 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
             title={messages.title}
             subtitle={messages.subtitle}
         >
-            {readOnlyResources.length > 0 && (
+            {(readOnlyResources.length > 0 || systemResource) && (
                 <ul
                     className='AppliesToCard__readOnlyResources'
                     data-testid='appliesToReadOnlyResources'
                 >
+                    {systemResource && (
+                        <li data-testid='appliesToSystemResource'>
+                            <ResourceTypeIcon type='system'/>
+                            <FormattedMessage
+                                {...(systemResource.levelName ? messages.systemResource : messages.systemResourceNoLevel)}
+                                values={{
+                                    resource: <FormattedMessage {...resourceTypeLabels.system}/>,
+                                    level: systemResource.levelName,
+                                    link: (
+                                        <Link to={CLASSIFICATIONS_MARKINGS_ADMIN_URL}>
+                                            <FormattedMessage {...messages.markingsPageName}/>
+                                        </Link>
+                                    ),
+                                }}
+                            />
+                        </li>
+                    )}
                     {readOnlyResources.map((resource) => (
                         <li key={resource.type}>
                             <ResourceTypeIcon type={resource.type}/>
@@ -98,10 +154,15 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                         channelFieldId={channelFieldId}
                         attributeDisplayName={attributeDisplayName}
                         channelFieldUpdateAt={channelFieldUpdateAt}
+                        serverField={serverField}
+                        serverLevelName={serverLevelName}
+                        classification={classification}
+                        warnWithoutLimit={warnWithoutLimit}
+                        limitBreaches={limitBreaches}
                     />
                 </div>
             )}
-            {!channelResource && readOnlyResources.length === 0 && (
+            {!channelResource && readOnlyResources.length === 0 && !systemResource && (
                 <p
                     className='AppliesToCard__empty'
                     data-testid='appliesToEmpty'
@@ -115,8 +176,8 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                         type='button'
                         emphasis='tertiary'
                         className='AppliesToCard__addResource'
-                        onClick={() => onChannelResourceChange({...DEFAULT_CHANNEL_RESOURCE_CONFIG})}
-                        disabled={disabled}
+                        onClick={() => onChannelResourceChange({...newChannelResource})}
+                        disabled={disabled || addDisabled}
                         data-testid='appliesToAddResource'
                         leadingIcon={<Icon glyph={<PlusIcon/>}/>}
                     >
@@ -137,6 +198,15 @@ const messages = defineMessages({
         id: 'admin.global_attributes.applies_to.read_only_resource',
         defaultMessage: 'Applied to {resource} as {name}',
     },
+    systemResource: {
+        id: 'admin.global_attributes.applies_to.system_resource',
+        defaultMessage: 'Applied to {resource}, set to {level} on {link}',
+    },
+    systemResourceNoLevel: {
+        id: 'admin.global_attributes.applies_to.system_resource_no_level',
+        defaultMessage: 'Applied to {resource}, with no level set on {link}',
+    },
+    markingsPageName: {id: 'admin.global_attributes.classification.markings_page_name', defaultMessage: 'Classification Markings'},
 });
 
 export default AppliesToCard;

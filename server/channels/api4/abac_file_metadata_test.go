@@ -168,13 +168,11 @@ func TestGetScheduledPostsWithholdsThumbnailWhenPolicyDenies(t *testing.T) {
 	info := uploadTestImage(t, th, th.BasicChannel.Id, "scheduled-attachment.png")
 
 	created, _, err := th.Client.CreateScheduledPost(context.Background(), &model.ScheduledPost{
-		Draft: model.Draft{
-			CreateAt:  model.GetMillis(),
-			UserId:    th.BasicUser.Id,
-			ChannelId: th.BasicChannel.Id,
-			Message:   "scheduled post with a gated attachment",
-			FileIds:   model.StringArray{info.Id},
-		},
+		CreateAt:    model.GetMillis(),
+		UserId:      th.BasicUser.Id,
+		ChannelId:   th.BasicChannel.Id,
+		Message:     "scheduled post with a gated attachment",
+		FileIds:     model.StringArray{info.Id},
 		ScheduledAt: model.GetMillis() + 100000,
 	})
 	require.NoError(t, err)
@@ -272,13 +270,11 @@ func TestFileMetadataServedWhenPolicyAllows(t *testing.T) {
 
 	scheduledFile := uploadTestImage(t, th, th.BasicChannel.Id, "scheduled-allowed.png")
 	_, _, err = th.Client.CreateScheduledPost(context.Background(), &model.ScheduledPost{
-		Draft: model.Draft{
-			CreateAt:  model.GetMillis(),
-			UserId:    th.BasicUser.Id,
-			ChannelId: th.BasicChannel.Id,
-			Message:   "scheduled post with an allowed attachment",
-			FileIds:   model.StringArray{scheduledFile.Id},
-		},
+		CreateAt:    model.GetMillis(),
+		UserId:      th.BasicUser.Id,
+		ChannelId:   th.BasicChannel.Id,
+		Message:     "scheduled post with an allowed attachment",
+		FileIds:     model.StringArray{scheduledFile.Id},
 		ScheduledAt: model.GetMillis() + 100000,
 	})
 	require.NoError(t, err)

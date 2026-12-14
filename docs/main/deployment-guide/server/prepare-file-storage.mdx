@@ -12,11 +12,17 @@ For guidance on how much storage to provision, see [backing storage benchmarks](
 
 ## S3-compatible object storage (Recommended)
 
-For production environments, we recommend using S3-compatible object storage such as:
+For production environments, we recommend using S3-compatible object storage.
+
+### Supported S3-compatible services
+
+Mattermost is tested with the following services:
 
 - Amazon S3
+- MinIO
 - Digital Ocean Spaces
-- Other S3-compatible services
+
+Other services that offer an S3-compatible API, such as Google Cloud Storage, may work, but Mattermost doesn't test them and supports them on a best-effort basis only. These services don't always behave like Amazon S3, and problems caused by those differences might not be fixed. If you plan to use one, test it before you go to production: upload and download files, upload a file larger than 5 MB with mmctl or a bulk import, and run a compliance or bulk export if you use them.
 
 When using S3 storage, you'll need:
 

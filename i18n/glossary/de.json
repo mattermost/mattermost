@@ -380,8 +380,8 @@
     "note": "Webapp majority keeps English 'Magic Link' (10 vs 4); server strings use 'magischer Link'. Keep Magic Link for consistency with the user-facing webapp."
   },
   "personal access token": {
-    "target": "Persönlicher Zugangs-Token",
-    "note": "Webapp majority uses 'Zugriffs-Token'. Token is masculine ('den Token')."
+    "target": "persönlicher Zugriffs-Token",
+    "note": "Masculine: der persönliche Zugriffs-Token, plural die persönlichen Zugriffs-Token; follow der where a string says das. The permission names' 'user access token' is the same credential: Zugriffs-Token. Not 'Zugangs-Token', which the catalog uses for OAuth access tokens."
   },
   "announcement banner": {
     "target": "Ankündigungs-Banner",
@@ -523,5 +523,55 @@
   "parent rule": {
     "target": "übergeordnete Regel",
     "note": "Feminine: die übergeordnete Regel, Plural übergeordnete Regeln. Follows the catalog's übergeordnete Richtlinie (parent policy) and übergeordneter Wert, with Regel for rule."
+  },
+  "app node": {
+    "target": "App-Knoten",
+    "note": "Masculine: der App-Knoten, Plural App-Knoten. The catalog is inconsistent about node: older cluster strings keep Node/Nodes, newer ones (Alle Knoten, the health rules) use Knoten; follow Knoten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "Nachrichtenoptionen",
+    "note": "Compound like Anrufoptionen (call options). Not Nachrichten-Aktionen, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Support-Paket",
+    "note": "Neuter: das Support-Paket. Hyphenated."
+  },
+  "revoke": {
+    "target": "zurückziehen",
+    "note": "Button 'Zurückziehen', 'Zugriffs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "beschränkte Sitzung",
+    "note": "Feminine: die beschränkte Sitzung, Plural beschränkte Sitzungen. Session = Sitzung as in `activity_log.activeSessions` and `activity_log.sessionsDescription`; scoped = beschränkt as in the scoped-export errors `app.import.bulk_import.destination_channel_requires_channel_scope.error` (auf Kanäle beschränkten Export) and `app.import.bulk_import.destination_channel_requires_single_team_scope.error`. The scoped-session strings themselves (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`) have no translations yet."
+  },
+  "session scope": {
+    "target": "Geltungsbereich der Sitzung",
+    "note": "Masculine: der Geltungsbereich der Sitzung. Scope = Geltungsbereich as in `model.access_policy.is_valid.scope.app_error`, `app.team.access_policies.reconcile_scope.app_error` and `api.property_field.get.scope_required.app_error`; session = Sitzung as in `activity_log.activeSessions`. Not the permission-scheme Bereich of `app.import.validate_scheme_import_data.null_scope.error`, nor the OAuth loanword of `model.authorize.is_valid.scope.app_error`. `api.context.scoped_session_out_of_scope.app_error` has no translation yet."
+  },
+  "server classification level": {
+    "target": "Server-Klassifizierungsstufe",
+    "note": "Feminine: die Server-Klassifizierungsstufe. Classification level = Klassifizierungsstufe as in `admin.classification_markings.levels.title`, `channel_settings.classification.level_label` and `channel_modal.classification.level_label`; hyphenated after Server like `about.serverVersion` (Server-Version) and `admin.elasticsearch.connectionUrlTitle`. The translations of `admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title` and `admin.classification_markings.global_banner.section_description` predate the rename from 'Global classification level' (globale Klassifizierungsstufe); keep their Klassifizierungsstufe, not their 'global' wording."
+  },
+  "server level": {
+    "target": "Serverstufe",
+    "note": "Feminine: die Serverstufe. Short form of Server-Klassifizierungsstufe: level = Stufe as in `admin.classification_markings.global_banner.level.missing_error`, short Server compound written solid like `admin.logs.title` (Serverprotokoll). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
   }
 }

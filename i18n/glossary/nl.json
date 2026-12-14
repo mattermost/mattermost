@@ -525,5 +525,55 @@
   "parent rule": {
     "target": "bovenliggende regel",
     "note": "Bovenliggend follows the catalog (bovenliggende waarde, bovenliggend beleid). Plural: bovenliggende regels."
+  },
+  "app node": {
+    "target": "app-knooppunt",
+    "note": "Follows knooppunt for node (Alle knooppunten, the health rules). Plural: app-knooppunten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "berichtopties",
+    "note": "Compound like berichtacties. Not berichtacties itself, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Support Packet",
+    "note": "Kept in English, as throughout the catalog: het Support Packet. Not 'ondersteuningspakket' or 'supportpakket'."
+  },
+  "revoke": {
+    "target": "intrekken",
+    "note": "Button 'Intrekken'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "beperkte sessie",
+    "note": "Plural: beperkte sessies. Sessie as in `activity_log.activeSessions` and `activity_log.sessionsDescription`; scoped = beperkt as in the scoped-export errors `app.import.bulk_import.destination_channel_requires_channel_scope.error` (een export die tot kanalen is beperkt) and `app.import.bulk_import.destination_channel_requires_single_team_scope.error`. The scoped-session strings themselves (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`) have no translations yet."
+  },
+  "session scope": {
+    "target": "sessiebereik",
+    "note": "Het sessiebereik; in running text also 'het bereik van de sessie'. Scope = bereik as in `model.access_policy.is_valid.scope.app_error` (bereikwaarde), `app.team.access_policies.reconcile_scope.app_error` (teambereik) and `app.export.export_version.scope_marshal.error` (team- en kanaalbereik); compounded with sessie like `admin.access_control.simulate_access.details.session_attributes` (Sessieattributen). Not the English 'scope' kept in the permission-scheme and scope-ID strings (`app.import.validate_scheme_import_data.null_scope.error`, `model.access_policy.is_valid.scope_id.app_error`). `api.context.scoped_session_out_of_scope.app_error` has no translation yet."
+  },
+  "server classification level": {
+    "target": "serverclassificatieniveau",
+    "note": "Het serverclassificatieniveau, plural serverclassificatieniveaus. Classificatieniveau as in `admin.classification_markings.levels.title`, `channel_settings.classification.level_label` and `channel_modal.classification.level_label`; server compounded solid like `about.serverVersion` (Serverversie) and `add_oauth_app.homepage.help` (serverconfiguratie). The translations of `admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title` and `admin.classification_markings.global_banner.section_description` predate the rename from 'Global classification level' (globaal classificatieniveau); keep their classificatieniveau, not their 'globaal' wording."
+  },
+  "server level": {
+    "target": "serverniveau",
+    "note": "Het serverniveau. Short form of serverclassificatieniveau: level = niveau as in `admin.classification_markings.global_banner.level.missing_error`, server compounded solid like `about.serverVersion` (Serverversie). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
   }
 }

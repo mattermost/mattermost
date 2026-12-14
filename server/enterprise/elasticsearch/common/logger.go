@@ -35,6 +35,9 @@ func (l *Logger) LogRoundTrip(req *http.Request, res *http.Response, err error, 
 	switch {
 	case err != nil:
 		level = 2
+	case res != nil && res.StatusCode == http.StatusTooManyRequests:
+		// The cluster is shedding load, and the request is retried.
+		level = 1
 	case res != nil && res.StatusCode > 0 && res.StatusCode < 500:
 		level = 0
 	case res != nil && res.StatusCode > 499:

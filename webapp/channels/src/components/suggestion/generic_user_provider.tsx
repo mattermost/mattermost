@@ -84,7 +84,7 @@ export default class GenericUserProvider extends Provider {
         const normalizedPretext = pretext.toLowerCase();
         this.startNewRequest(normalizedPretext);
 
-        this.autocompleteUsers(normalizedPretext).then((data) => {
+        this.debounceServerRequest(() => this.autocompleteUsers(normalizedPretext).then((data) => {
             if (this.shouldCancelDispatch(normalizedPretext)) {
                 return;
             }
@@ -100,7 +100,7 @@ export default class GenericUserProvider extends Provider {
                 items: users,
                 component: GenericUserSuggestion,
             });
-        });
+        }));
 
         return true;
     }

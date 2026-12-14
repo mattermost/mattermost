@@ -5,8 +5,6 @@
 
 import * as util from 'node:util';
 
-import nodeFetch from 'node-fetch';
-
 import '@testing-library/jest-dom';
 
 import './performance_mock';
@@ -21,10 +19,6 @@ module.exports = async () => {
 };
 
 global.window = Object.create(window);
-
-// The current version of jsdom that's used by jest-environment-jsdom 29 doesn't support fetch, so we have to
-// use node-fetch despite some mismatched parameters.
-globalThis.fetch = nodeFetch as unknown as typeof fetch;
 
 // p-queue only calls node:events.setMaxListeners when it can reach Node's process, which jsdom exposes but
 // browsers don't. Node rejects its eventemitter3-based queue, so hide the lookup like a browser would.
@@ -69,6 +63,15 @@ function isDependencyWarning(params: string[]) {
         paramsHasComponent('Tabs')
     );
 }
+
+const unpatchedFetch = globalThis.fetch;
+afterAll(() => {
+    // nock patches Node's http and net modules, which every suite in a Jest worker shares, so undo that before the
+    // worker moves on to the next suite. It replaces fetch when it loads, which tells us whether this suite used it.
+    if (globalThis.fetch !== unpatchedFetch) {
+        require('nock').default.restore();
+    }
+});
 
 let warnSpy: jest.SpyInstance<void, Parameters<typeof console.warn>>;
 let errorSpy: jest.SpyInstance<void, Parameters<typeof console.error>>;

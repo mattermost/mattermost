@@ -45,11 +45,6 @@ func localCreateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 	channel := &req.Channel
 
-	if channel.IsBoard() {
-		c.SetInvalidParamWithDetails("type", "cannot create board channels via /channels endpoint")
-		return
-	}
-
 	if channel.IsSpace() {
 		c.SetInvalidParamWithDetails("type", "cannot create space channels via /channels endpoint")
 		return

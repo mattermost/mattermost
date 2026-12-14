@@ -5,6 +5,7 @@ package model
 
 import (
 	"maps"
+	"strings"
 
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 )
@@ -100,7 +101,7 @@ func (f *HealthFinding) Render(t i18n.TranslateFunc, text RuleText) *HealthFindi
 
 	args := make(map[string]any, len(f.Details))
 	for key, value := range f.Details {
-		args[key] = value
+		args[key] = findingValueReplacer.Replace(value)
 	}
 
 	rendered := *f
@@ -120,6 +121,10 @@ func (f *HealthFinding) Render(t i18n.TranslateFunc, text RuleText) *HealthFindi
 
 	return &rendered
 }
+
+// findingValueReplacer keeps an interpolated value from opening, closing or breaking a code span,
+// which finding text marks with a pair of backticks on one line.
+var findingValueReplacer = strings.NewReplacer("`", "'", "\r\n", " ", "\n", " ", "\r", " ")
 
 func translateFindingText(t i18n.TranslateFunc, id string, args map[string]any) string {
 	if id == "" {

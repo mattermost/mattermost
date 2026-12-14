@@ -398,10 +398,10 @@ func TestNoticeValidation(t *testing.T) {
 		{
 			name: "notice with correct sku",
 			args: args{
-				sku: "e20",
+				sku: model.LicenseShortSkuEnterprise,
 				notice: &model.ProductNotice{
 					Conditions: model.Conditions{
-						Sku: new(model.NoticeSKUE20),
+						Sku: new(model.NoticeSKU(model.LicenseShortSkuEnterprise)),
 					},
 				},
 			},
@@ -411,10 +411,10 @@ func TestNoticeValidation(t *testing.T) {
 		{
 			name: "notice with incorrect sku",
 			args: args{
-				sku: "e20",
+				sku: model.LicenseShortSkuEnterprise,
 				notice: &model.ProductNotice{
 					Conditions: model.Conditions{
-						Sku: new(model.NoticeSKUE10),
+						Sku: new(model.NoticeSKU(model.LicenseShortSkuProfessional)),
 					},
 				},
 			},
