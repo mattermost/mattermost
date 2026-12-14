@@ -184,9 +184,6 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 
 		requestedSet := make(map[string]struct{}, len(policy.Rules))
 		for _, rule := range policy.Rules {
-			if expressionReferencesResourceRoot(rule.Expression) {
-				return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.save_policy.system_setting_resource_attributes", nil, "system_setting policies cannot reference resource.*", http.StatusBadRequest)
-			}
 			for _, action := range rule.Actions {
 				requestedSet[action] = struct{}{}
 			}

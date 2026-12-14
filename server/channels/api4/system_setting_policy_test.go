@@ -386,7 +386,7 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		assert.Zero(t, teamScoped.Total)
 	})
 
-	t.Run("CRUD, global setting uniqueness, and resource selector rejection over HTTP", func(t *testing.T) {
+	t.Run("CRUD and global setting uniqueness over HTTP", func(t *testing.T) {
 		_ = setupMocks(t)
 
 		created, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), &model.AccessControlPolicy{
@@ -426,19 +426,6 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 		CheckErrorID(t, err, "app.pap.save_policy.system_setting_key_exists.app_error")
-
-		_, resp, err = th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), &model.AccessControlPolicy{
-			ID:    created.ID,
-			Name:  created.Name,
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSettingRule(`resource.attributes.region == "us"`, map[string]any{settingKeyBiometrics: true}, settingKeyBiometrics),
-			},
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "app.pap.save_policy.system_setting_resource_attributes")
 
 		created.Rules[0].SetValues(map[string]any{settingKeyBiometrics: false})
 		updated, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), created)

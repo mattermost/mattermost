@@ -212,29 +212,6 @@ func newSystemSettingRule(expr string, values map[string]any, actions ...string)
 	return r
 }
 
-func TestExpressionReferencesResourceRoot(t *testing.T) {
-	cases := []struct {
-		name string
-		expr string
-		want bool
-	}{
-		{name: "direct resource attributes", expr: `resource.attributes.region == "us"`, want: true},
-		{name: "whitespace around dot", expr: `user.attributes.dept == "eng" && resource . attributes.region == "us"`, want: true},
-		{name: "string literal double quotes", expr: `user.attributes.dept == "resource.attributes.region"`, want: false},
-		{name: "string literal single quotes", expr: `user.attributes.dept == 'resource.attributes.region'`, want: false},
-		{name: "escaped quote inside literal", expr: `user.attributes.dept == "foo\"resource.attributes"`, want: false},
-		{name: "field named resource under user", expr: `user.attributes.resource.name == "x"`, want: false},
-		{name: "identifier prefix resource_type", expr: `user.session.resource_type == "mobile"`, want: false},
-		{name: "normal user and session expression", expr: `user.attributes.dept == "finance" && user.session.vpn_active == "true"`, want: false},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, expressionReferencesResourceRoot(tc.expr))
-		})
-	}
-}
-
 func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 	registerTestSystemSettingDefs(t)
 
@@ -310,7 +287,7 @@ func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 		assert.Contains(t, appErr.Message, "*")
 	})
 
-	t.Run("enforces global uniqueness per ClientConfig key and rejects resource selectors", func(t *testing.T) {
+	t.Run("enforces global uniqueness per ClientConfig key", func(t *testing.T) {
 		first := &model.AccessControlPolicy{
 			Name:  "First Mobile Policy",
 			Type:  model.AccessControlPolicyTypeSystemSetting,
@@ -359,28 +336,6 @@ func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 		assert.Equal(t, "app.pap.save_policy.system_setting_key_exists.app_error", appErr.Id)
 		appErr.Translate(i18n.T)
 		assert.Equal(t, "A policy ("+savedFirst.Name+") already configures "+testSettingKeyScreenCapture+".", appErr.Message)
-
-		withResource := &model.AccessControlPolicy{
-			ID:    savedFirst.ID,
-			Name:  savedFirst.Name,
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule(
-					`resource.attributes.classification == "secret"`,
-					map[string]any{
-						testSettingKeyBiometrics:    false,
-						testSettingKeyScreenCapture: true,
-					},
-					testSettingKeyBiometrics,
-					testSettingKeyScreenCapture,
-				),
-			},
-		}
-		_, appErr = th.App.CreateOrUpdateAccessControlPolicy(adminCtx, withResource)
-		require.NotNil(t, appErr)
-		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
-		assert.Equal(t, "app.pap.save_policy.system_setting_resource_attributes", appErr.Id)
 	})
 }
 
