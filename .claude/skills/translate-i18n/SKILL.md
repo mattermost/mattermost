@@ -487,7 +487,8 @@ A project's first run is large: every string no locale has, and every existing
 translation that breaks a message, offered for repair. It also writes each ICU
 catalog in code-point order, which may reorder one written otherwise. Finalize
 writes the project's first `i18n/baseline.json`, which `git status` shows as a
-new file: commit it with the catalogs. No later run writes it for you.
+new file: commit it with the catalogs. Later runs only advance its entries;
+none creates the file again if this one is lost.
 
 ## Running unattended
 
