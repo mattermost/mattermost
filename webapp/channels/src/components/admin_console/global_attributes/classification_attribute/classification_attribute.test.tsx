@@ -80,6 +80,29 @@ function mockLoad(existingChannelField?: PropertyField, linkedUserFields: Proper
     });
 }
 
+const SYSTEM_FIELD = {
+    ...TEMPLATE,
+    id: 'system_field_id_1234567890',
+    object_type: 'system',
+    linked_field_id: TEMPLATE.id,
+    attrs: {},
+} as unknown as PropertyField;
+
+function mockLoadWithServer(systemField: PropertyField | undefined, levelId?: string) {
+    jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue(
+        levelId && systemField ? [{field_id: systemField.id, value: levelId}] as never : [],
+    );
+    return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+        if (objectType === 'template') {
+            return [TEMPLATE];
+        }
+        if (objectType === 'system') {
+            return systemField ? [systemField] : [];
+        }
+        return [];
+    });
+}
+
 // Channels needs an Enterprise Advanced licence as well as its flag, or
 // useAllowedResourceTypes leaves the channel scope out of the linked-field
 // lookup altogether -- which would make every "no channel row" assertion below
@@ -511,29 +534,6 @@ describe('ClassificationAttribute', () => {
     });
 
     describe('with value rules enabled', () => {
-        const SYSTEM_FIELD = {
-            ...TEMPLATE,
-            id: 'system_field_id_1234567890',
-            object_type: 'system',
-            linked_field_id: TEMPLATE.id,
-            attrs: {},
-        } as unknown as PropertyField;
-
-        function mockLoadWithServer(systemField: PropertyField | undefined, levelId?: string) {
-            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue(
-                levelId && systemField ? [{field_id: systemField.id, value: levelId}] as never : [],
-            );
-            return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
-                if (objectType === 'template') {
-                    return [TEMPLATE];
-                }
-                if (objectType === 'system') {
-                    return systemField ? [systemField] : [];
-                }
-                return [];
-            });
-        }
-
         function renderWithRules(license = 'advanced') {
             return renderWithContext(
                 <>
@@ -569,7 +569,7 @@ describe('ClassificationAttribute', () => {
             await clickAdd();
 
             expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
-            expect(screen.getByText(/A channel can't be set above the server level/)).toBeInTheDocument();
+            expect(screen.getByText(/A channel can't be set above the server level, SECRET\./)).toBeInTheDocument();
 
             await userEvent.click(screen.getByTestId('saveSetting'));
 
@@ -590,6 +590,45 @@ describe('ClassificationAttribute', () => {
             await userEvent.click(screen.getByRole('menuitemradio', {name: 'No limit'}));
 
             expect(screen.getByText(/higher than SECRET, the highest level/)).toBeInTheDocument();
+        });
+
+        it('shows the System row read-only, with the level and a link to Classification Markings', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+
+            renderWithRules();
+
+            const row = await screen.findByTestId('appliesToSystemResource');
+            await waitFor(() => expect(row).toHaveTextContent('Applied to System, set to SECRET on Classification Markings'));
+            expect(within(row).getByRole('link', {name: 'Classification Markings'})).toHaveAttribute('href', '/admin_console/site_config/classification_markings');
+            expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+        });
+
+        it('says when the server has no level', async () => {
+            mockLoadWithServer(SYSTEM_FIELD);
+
+            renderWithRules();
+
+            expect(await screen.findByTestId('appliesToSystemResource')).toHaveTextContent('Applied to System, with no level set on Classification Markings');
+        });
+
+        it('finds the server field by its link, even under a name Classification Markings would not adopt', async () => {
+            mockLoadWithServer({...SYSTEM_FIELD, name: 'renamed'} as PropertyField, 'lvl1');
+
+            renderWithRules();
+
+            expect(await screen.findByTestId('appliesToSystemResource')).toHaveTextContent('set to UNCLASSIFIED');
+            await clickAdd();
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+        });
+
+        it('ignores a system field named classification that is linked elsewhere', async () => {
+            mockLoadWithServer({...SYSTEM_FIELD, linked_field_id: 'another_template_id_12345'} as PropertyField, 'lvl2');
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('appliesToSystemResource')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
         });
 
         it('starts with no limit, and offers none, when the server has no level field', async () => {
@@ -640,13 +679,14 @@ describe('ClassificationAttribute', () => {
     });
 
     it('doesn\'t wait for a server-field lookup with value rules off', async () => {
-        mockLoad();
+        mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
         const getSystemPropertyValues = jest.spyOn(Client4, 'getSystemPropertyValues');
 
         render();
 
         expect(await screen.findByTestId('appliesToAddResource')).toBeEnabled();
         expect(getSystemPropertyValues).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('appliesToSystemResource')).not.toBeInTheDocument();
     });
 
     it("shows the server's message and turns Required back off when channel creators can't set the attribute", async () => {
