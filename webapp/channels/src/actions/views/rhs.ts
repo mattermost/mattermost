@@ -20,7 +20,7 @@ import {
 import {getCurrentChannelId, getCurrentChannelNameForSearchShortcut, getChannel as getChannelSelector} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getMyGroupMentionKeys} from 'mattermost-redux/selectors/entities/groups';
-import {getLatestInteractablePostId, getPost, getPostIdsInChannel} from 'mattermost-redux/selectors/entities/posts';
+import {getLatestInteractablePostId, getPost, getPostIdsInChannel, isPostIdSending} from 'mattermost-redux/selectors/entities/posts';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUser, getCurrentUserMentionKeys} from 'mattermost-redux/selectors/entities/users';
@@ -29,6 +29,7 @@ import {
     getSearchType,
     getSearchTerms,
     getRhsState,
+    getIsRhsOpen,
     getPluggableId,
     getExplicitSearchTeam,
     getMentionFilters,
@@ -140,38 +141,60 @@ export function selectPostFromRightHandSideSearchByPostId(postId: string): Actio
 const PENDING_POST_TIMEOUT = 5000;
 const PENDING_POST_POLL_INTERVAL = 100;
 
-function isPostPending(post: Post | undefined) {
-    return Boolean(post && post.id === post.pending_post_id && !post.failed);
+// A post that is being retried keeps failed set until the server replies, so whether it is
+// being sent comes from pendingPostIds rather than from the post itself
+function isPostSending(state: GlobalState, postId: string) {
+    const post = getPost(state, postId);
+    return Boolean(post && post.id === post.pending_post_id && isPostIdSending(state, postId));
 }
 
-async function waitForPendingPostToBeConfirmed(getState: () => GlobalState, pendingPostId: string) {
+async function waitForPendingPostToBeConfirmed(getState: () => GlobalState, channelId: string, pendingPostId: string) {
     for (let elapsed = 0; elapsed < PENDING_POST_TIMEOUT; elapsed += PENDING_POST_POLL_INTERVAL) {
         // eslint-disable-next-line no-await-in-loop
         await new Promise((resolve) => setTimeout(resolve, PENDING_POST_POLL_INTERVAL));
 
-        // A confirmed post replaces its pending copy in the store
-        const pendingPost = getPost(getState(), pendingPostId);
-        if (!pendingPost) {
-            return true;
+        const state = getState();
+        if (getPost(state, pendingPostId)) {
+            if (!isPostIdSending(state, pendingPostId)) {
+                // The send failed
+                return false;
+            }
+            continue;
         }
-        if (pendingPost.failed) {
-            return false;
-        }
+
+        // The pending copy is gone: either the confirmed post replaced it, or the post was cancelled
+        return Boolean(getPostIdsInChannel(state, channelId)?.some((postId) => getPost(state, postId)?.pending_post_id === pendingPostId));
     }
 
     return false;
 }
 
+function getRhsSnapshot(state: GlobalState) {
+    return {
+        channelId: getCurrentChannelId(state),
+        selectedPostId: getSelectedPostId(state),
+        rhsState: getRhsState(state),
+        isRhsOpen: getIsRhsOpen(state),
+    };
+}
+
+function isSameRhsSnapshot(a: ReturnType<typeof getRhsSnapshot>, b: ReturnType<typeof getRhsSnapshot>) {
+    return a.channelId === b.channelId &&
+        a.selectedPostId === b.selectedPostId &&
+        a.rhsState === b.rhsState &&
+        a.isRhsOpen === b.isRhsOpen;
+}
+
 export function replyToLatestPostInChannel(channelId: string): ActionFuncAsync<boolean> {
     return async (dispatch, getState) => {
         const newestPostId = getPostIdsInChannel(getState(), channelId)?.[0];
-        if (newestPostId && isPostPending(getPost(getState(), newestPostId))) {
-            const startingChannelId = getCurrentChannelId(getState());
-            const startingSelectedPostId = getSelectedPostId(getState());
+        if (newestPostId && isPostSending(getState(), newestPostId)) {
+            const startingSnapshot = getRhsSnapshot(getState());
 
-            const confirmed = await waitForPendingPostToBeConfirmed(getState, newestPostId);
+            const confirmed = await waitForPendingPostToBeConfirmed(getState, channelId, newestPostId);
 
-            const userNavigatedAway = getCurrentChannelId(getState()) !== startingChannelId || getSelectedPostId(getState()) !== startingSelectedPostId;
+            // Don't replace whatever the user opened or switched to while waiting
+            const userNavigatedAway = !isSameRhsSnapshot(startingSnapshot, getRhsSnapshot(getState()));
             if (!confirmed || userNavigatedAway) {
                 return {data: false};
             }

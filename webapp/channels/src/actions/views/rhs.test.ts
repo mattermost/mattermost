@@ -314,6 +314,50 @@ describe('rhs view actions', () => {
             expect(getSelectedPostId(realStore.getState())).toBe('');
         });
 
+        test('keeps another RHS view the user opened while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ActionTypes.UPDATE_RHS_STATE, state: RHSStates.FLAG});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+            expect(realStore.getState().views.rhs.rhsState).toBe(RHSStates.FLAG);
+        });
+
+        test('waits for a retried root that still carries the failed flag', async () => {
+            const realStore = setupStore();
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+
+            // Retry re-sends the failed post with the same pending id and failed still set
+            realStore.dispatch({type: PostTypes.RECEIVED_NEW_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(confirmedRoot.id);
+        });
+
+        test('opens nothing when the pending newest root is cancelled while waiting', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: PostTypes.POST_REMOVED, data: pendingRoot});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
         test('opens nothing when the pending newest root is not confirmed before the timeout', async () => {
             const realStore = setupStore();
 
