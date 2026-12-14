@@ -13,7 +13,6 @@ import (
 	"net/smtp"
 	"net/textproto"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jaytaylor/html2text"
@@ -321,18 +320,6 @@ func validateSingleAddress(value string) error {
 	return nil
 }
 
-// recipientDomain returns the domain part of an address, so it can be logged without the full address.
-func recipientDomain(address string) string {
-	if parsed, err := mail.ParseAddress(address); err == nil {
-		address = parsed.Address
-	}
-	at := strings.LastIndex(address, "@")
-	if at == -1 {
-		return ""
-	}
-	return address[at+1:]
-}
-
 func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) error {
 	htmlMessage := mail.htmlBody
 	text, err := html2text.FromString(htmlMessage)
@@ -376,8 +363,8 @@ func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) e
 	if msgID == "" {
 		msgID = generateMessageID(config.Hostname)
 	}
-	// The recipient's address is not logged. The Message-ID ties this line to the SMTP server's own log, which has it.
-	mlog.Info("sending mail", mlog.String("to_domain", recipientDomain(mail.smtpTo)), mlog.String("message_id", msgID))
+	// Nothing about the recipient is logged. The Message-ID ties this line to the SMTP server's own log, which has it.
+	mlog.Info("sending mail", mlog.String("message_id", msgID))
 
 	// Must be SetGenHeader, not SetGenHeaderPreformatted: only genHeader suppresses go-mail's
 	// auto-generated Message-ID, otherwise we emit two and strict servers reject with a 554.

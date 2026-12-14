@@ -1067,15 +1067,3 @@ func TestStartTLSError(t *testing.T) {
 		})
 	}
 }
-
-func TestRecipientDomain(t *testing.T) {
-	for address, want := range map[string]string{
-		"jane@example.com":              "example.com",
-		`"Jane Doe" <jane@example.com>`: "example.com",
-		`"a@b" <jane@example.com>`:      "example.com",
-		"not-an-address":                "",
-		"":                              "",
-	} {
-		assert.Equal(t, want, recipientDomain(address), "address %q", address)
-	}
-}
