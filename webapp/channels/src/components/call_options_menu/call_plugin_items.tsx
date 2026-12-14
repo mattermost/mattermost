@@ -41,7 +41,23 @@ export function getCallPluginItems(menuId: string, buttons: CallButtonAction[], 
                 )) : undefined}
                 labels={text ? <span>{text}</span> : <>{custom}</>}
                 onClick={() => onSelect(button)}
+                onKeyDown={text || button.startCallAction ? undefined : activateCustomControl}
             />
         );
     });
+}
+
+// A plugin that registered only `button`, with no start action, starts its call from that control's own click
+// handler. The menu row holds keyboard focus, so Enter or Space clicks the control while it is still mounted; the
+// click then bubbles to the row, which closes the menu.
+function activateCustomControl(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key !== 'Enter' && event.key !== ' ') {
+        return;
+    }
+    event.preventDefault();
+    const labels = event.currentTarget.querySelector('.label-elements');
+    const control = labels?.querySelector<HTMLElement>('button, a[href], [role="button"]') ?? labels?.firstElementChild;
+    if (control instanceof HTMLElement) {
+        control.click();
+    }
 }

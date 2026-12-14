@@ -312,6 +312,24 @@ describe('channel header call button', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
     });
 
+    test.each(['{Enter}', ' '])('runs a button-only plugin\'s own handler when its row is activated with %j', async (key) => {
+        const onClick = jest.fn();
+        const callButton = makeCallButton(false, {
+            pluginId: 'provider.old',
+            button: <button onClick={onClick}>{'Old meeting'}</button>,
+            dropdownButton: undefined,
+            startCallAction: undefined,
+        });
+        renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], callsInstalled: false}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        screen.getByRole('menuitem', {name: 'Old meeting'}).focus();
+        await userEvent.keyboard(key);
+
+        expect(onClick).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    });
+
     test('outside a DM, uses the new menu for an older plugin', async () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton], openChannel);
