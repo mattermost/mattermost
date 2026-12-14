@@ -1609,6 +1609,7 @@ type ChannelSearchOpts struct {
 	Term                               string
 	NotAssociatedToGroup               string
 	IncludeDeleted                     bool
+	IncludeHidden                      bool
 	Deleted                            bool
 	ExcludeChannelNames                []string
 	TeamIds                            []string

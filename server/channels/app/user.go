@@ -1253,6 +1253,7 @@ func (a *App) invalidateUserChannelMembersCaches(rctx request.CTX, userID string
 	for _, team := range teamsForUser {
 		channelsForUser, err := a.GetChannelsForTeamForUser(rctx, team.Id, userID, &model.ChannelSearchOpts{
 			IncludeDeleted: false,
+			IncludeHidden:  true,
 			LastDeleteAt:   0,
 		})
 		if err != nil {
