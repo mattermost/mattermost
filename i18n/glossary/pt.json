@@ -187,7 +187,8 @@
     "note": "Kept as 'Offline' in the existing server catalog. 'desligado' is used only for a disconnected server."
   },
   "out of office": {
-    "target": "Fora do escritório"
+    "target": "Fora do escritório",
+    "note": "Not 'Ausente do escritório': 'Ausente' is the Away status."
   },
   "guest": {
     "target": "convidado",
@@ -556,5 +557,43 @@
   "message options": {
     "target": "opções da mensagem",
     "note": "Opções follows the catalog (Opções, opções de formatação). Feminine plural: as opções da mensagem. Not ações da mensagem, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Pacote de Suporte",
+    "note": "Capitalized as in the catalog. Not left in English."
+  },
+  "revoke": {
+    "target": "revogar"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sessão com âmbito",
+    "note": "The catalogs translate no scoped-session string yet; built from its parts. Session is sessão, as in activity_log.sessionsDescription and api.context.session_expired.app_error. Scoped is com âmbito, as in app.import.bulk_import.imported_users_choice_required.error (uma exportação com âmbito) and app.pap.simulate.missing_channel_id (uma política com âmbito de canal). Feminine: a sessão com âmbito, plural sessões com âmbito. Distinct from an ordinary sessão."
+  },
+  "session scope": {
+    "target": "âmbito da sessão",
+    "note": "The catalogs translate no session-scope string yet; built from its parts. Scope is âmbito, as in app.import.validate_scheme_import_data.null_scope.error (O âmbito do esquema), model.access_policy.is_valid.scope.app_error and model.authorize.is_valid.scope.app_error; session is sessão, as in activity_log.sessionsDescription. Masculine: o âmbito da sessão."
+  },
+  "server classification level": {
+    "target": "nível de classificação do servidor",
+    "note": "Classification level is nível de classificação, as in channel_modal.classification.level_label, channel_settings.classification.level_label and admin.classification_markings.levels.title; server is servidor. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and say nível de classificação global; follow their nível de classificação, not their global. Masculine: o nível de classificação do servidor."
+  },
+  "server level": {
+    "target": "nível do servidor",
+    "note": "The catalogs translate no server-level string yet; built from its parts. Level is nível, as in admin.classification_markings.levels.title and channel_settings.classification.level_label; server is servidor. A noun naming the server's own value (acima do nível do servidor), not the locative ao nível do sistema of system_policy_indicator.summary.single. Masculine: o nível do servidor."
   }
 }

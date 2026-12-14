@@ -56,6 +56,7 @@ func (api *API) InitProperties() {
 		api.BaseRoutes.PropertyFields.Handle("", api.APISessionRequired(createPropertyField)).Methods(http.MethodPost)
 		api.BaseRoutes.PropertyField.Handle("", api.APISessionRequired(patchPropertyField)).Methods(http.MethodPatch)
 		api.BaseRoutes.PropertyField.Handle("", api.APISessionRequired(deletePropertyField)).Methods(http.MethodDelete)
+		api.BaseRoutes.PropertyField.Handle("/values/count", api.APISessionRequired(getPropertyFieldValueCount)).Methods(http.MethodGet)
 
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(getPropertyFieldOptions)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertyFieldOptions.Handle("/in_use", api.APISessionRequired(getPropertyFieldOptionsInUse)).Methods(http.MethodPost)
@@ -65,6 +66,9 @@ func (api *API) InitProperties() {
 
 		api.BaseRoutes.PropertyValues.Handle("", api.APISessionRequired(patchPropertyValues)).Methods(http.MethodPatch)
 		api.BaseRoutes.PropertySystemValues.Handle("", api.APISessionRequired(patchSystemPropertyValues)).Methods(http.MethodPatch)
+
+		// POST only because a proposed set of rules doesn't fit in a query string; it writes nothing.
+		api.BaseRoutes.Properties.Handle("/groups/{group_name:[a-z][a-z0-9_]*}/bounds/breaches", api.APISessionRequired(getPropertyBoundsBreaches)).Methods(http.MethodPost)
 	}
 
 	// Required-channel-attribute compliance: reporting and remediation for the
@@ -869,6 +873,20 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Patch deletes nil-valued attr keys, so past this point a null
+	// change_policy or editable is indistinguishable from leaving it out, and
+	// the hook re-derives both from the stored lock. A client that reads a
+	// missing key as unlocked sends null to unlock, so refuse it rather than
+	// return 200 with the lock intact.
+	if group.Name == model.AccessControlPropertyGroupName && patch.Attrs != nil {
+		for _, key := range []string{model.PropertyFieldAttrChangePolicy, model.PropertyFieldAttrEditable} {
+			if value, ok := (*patch.Attrs)[key]; ok && value == nil {
+				c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.change_policy_null.app_error", nil, "", http.StatusBadRequest)
+				return
+			}
+		}
+	}
+
 	existingField.Permissions = patchedPermissions
 	existingField.Bounds = patchedBounds
 	existingField.Mutability = patchedMutability
@@ -966,6 +984,71 @@ func deletePropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventObjectType("property_field")
 
 	ReturnStatusOK(w)
+}
+
+// getPropertyFieldValueCount returns how many live, non-empty values a field
+// holds across every target. Authz matches delete: a population count is
+// destructive-adjacent and must not be readable by someone who cannot delete.
+func getPropertyFieldValueCount(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequireGroupName().RequireObjectType().RequireFieldId()
+	if c.Err != nil {
+		return
+	}
+
+	// Templates never store values. Refuse before license-for-template or a
+	// field load so the route does not pretend a template can be counted.
+	if c.Params.ObjectType == model.PropertyFieldObjectTypeTemplate {
+		c.Err = model.NewAppError("getPropertyFieldValueCount", "api.property_value.template_no_values.app_error", nil, "template fields cannot have values", http.StatusBadRequest)
+		return
+	}
+
+	group := getPropertyAPIGroup(c, "getPropertyFieldValueCount")
+	if c.Err != nil {
+		return
+	}
+
+	if !requireResourceAttributeLicense(c, group, "getPropertyFieldValueCount", c.Params.ObjectType) {
+		return
+	}
+
+	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
+
+	field, appErr := c.App.GetPropertyField(rctx, group.ID, c.Params.FieldId)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	if field.DeleteAt != 0 {
+		c.Err = model.NewAppError("getPropertyFieldValueCount", "app.property_field.not_found.app_error", nil, "", http.StatusNotFound)
+		return
+	}
+
+	if field.ObjectType != c.Params.ObjectType {
+		c.Err = model.NewAppError("getPropertyFieldValueCount", "api.property_field.object_type_mismatch.app_error", nil, "", http.StatusNotFound)
+		return
+	}
+
+	if !requireFieldTargetChannelManagementAccess(c, field) {
+		return
+	}
+
+	decideOn, _ := c.App.OrphanedPropertyFieldForDelete(field)
+	basis := c.App.SessionPropertyFieldEditBasis(rctx, *c.AppContext.Session(), decideOn)
+	if !basis.Allowed {
+		c.Err = model.NewAppError("getPropertyFieldValueCount", "api.property_field.delete.no_permission.app_error", nil, "", http.StatusForbidden)
+		return
+	}
+
+	count, countErr := c.App.CountPropertyValuesForField(group.ID, field.ID)
+	if countErr != nil {
+		c.Err = model.AsAppError(countErr)
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(model.PropertyFieldValueCount{Count: count}); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
 }
 
 func getPropertyValues(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -1230,6 +1313,147 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 	if err := json.NewEncoder(w).Encode(upserted); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// getPropertyBoundsBreaches lists, a page at a time, the stored values that one proposed change
+// would leave out of bounds: a field's new rules or mutability, or a container's new value. The
+// caller needs the permission the matching write needs. Listed values are masked as value reads
+// are; total_count counts them all, the ones the caller may not read included, and
+// target_type_counts counts them by target type. An optional target_type pages through one type.
+// The list applies this endpoint's own permission checks, not refusals a group's save hook adds,
+// such as access_control's rule that only a system admin writes DM/GM channel values.
+func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequireGroupName()
+	if c.Err != nil {
+		return
+	}
+
+	// Audited before any check: the list can name private channels.
+	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyBoundsBreaches, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
+
+	if !c.App.Config().FeatureFlags.PropertyFieldBounds {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.disabled.app_error", nil, "", http.StatusNotImplemented)
+		return
+	}
+
+	group := getPropertyAPIGroup(c, "getPropertyBoundsBreaches")
+	if c.Err != nil {
+		return
+	}
+	if !servesV3(c, group) {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property_field.bounds_not_supported.app_error", nil, "", http.StatusBadRequest)
+		return
+	}
+
+	var req *model.PropertyBoundsBreachesRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req == nil || (req.Field == nil) == (req.Value == nil) {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+		return
+	}
+	targetType := r.URL.Query().Get("target_type")
+	switch targetType {
+	case "", model.PropertyValueTargetTypeChannel, model.PropertyValueTargetTypePost, model.PropertyValueTargetTypeUser, model.PropertyValueTargetTypeSystem:
+	default:
+		c.SetInvalidURLParam("target_type")
+		return
+	}
+
+	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
+	session := *c.AppContext.Session()
+
+	if req.Field != nil {
+		model.AddEventParameterToAuditRec(auditRec, "field_id", req.Field.ID)
+		field := getLiveBoundsField(c, rctx, group.ID, req.Field.ID)
+		if field == nil ||
+			!requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", field.ObjectType) ||
+			!requireResourceAttributeLicenseForTemplate(c, rctx, group, field, "getPropertyBoundsBreaches") ||
+			!requireFieldTargetChannelManagementAccess(c, field) {
+			return
+		}
+		if !c.App.SessionHasPermissionToEditPropertyField(rctx, session, field) {
+			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property_field.update.no_field_permission.app_error", nil, "", http.StatusForbidden)
+			return
+		}
+	} else {
+		value := req.Value
+		model.AddEventParameterToAuditRec(auditRec, "field_id", value.FieldID)
+		model.AddEventParameterToAuditRec(auditRec, "object_type", value.TargetType)
+		model.AddEventParameterToAuditRec(auditRec, "target_id", value.TargetID)
+		if value.TargetType == model.PropertyFieldObjectTypeSystem && value.TargetID != model.PropertyValueSystemTargetID {
+			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+			return
+		}
+		// A system body lists channel, post and user values, a channel body its posts, a user
+		// body nothing. Gating every value body as a channel one also refuses a system body over
+		// user fields alone; without Enterprise Advanced those rules aren't enforced, so no
+		// refusal goes unexplained.
+		if !requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", model.PropertyFieldObjectTypeChannel) {
+			return
+		}
+		field := getLiveBoundsField(c, rctx, group.ID, value.FieldID)
+		if field == nil {
+			return
+		}
+		if field.ObjectType != value.TargetType {
+			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property_field.object_type_mismatch.app_error", nil, "", http.StatusNotFound)
+			return
+		}
+		if _, ok := hasTargetAccess(c, group.Name, value.TargetType, value.TargetID, true); !ok {
+			return
+		}
+		if !c.App.SessionHasPermissionToSetPropertyFieldValues(rctx, session, field, value.TargetID) {
+			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property_value.patch.no_values_permission.app_error", nil, "", http.StatusForbidden)
+			return
+		}
+		// Writing a channel's value doesn't let the writer read its posts' values, and the
+		// refusal of that write names no count, so neither may this list.
+		if value.TargetType == model.PropertyFieldObjectTypeChannel {
+			reads, err := c.App.SessionReadsContainedPostValues(rctx, session, field, value.TargetID)
+			if err != nil {
+				c.Err = model.AsAppError(err)
+				return
+			}
+			if !reads {
+				c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.contained_values_hidden.app_error", nil, "", http.StatusForbidden)
+				return
+			}
+		}
+	}
+
+	breaches, err := c.App.GetPropertyBoundsBreaches(rctx, group.ID, req, targetType, c.Params.Page, c.Params.PerPage)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	auditRec.Success()
+	model.AddEventParameterToAuditRec(auditRec, "total_count", breaches.TotalCount)
+
+	if err := json.NewEncoder(w).Encode(breaches); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+// getLiveBoundsField returns the live v2 or v3 field fieldID of group groupID, or sets c.Err and
+// returns nil.
+func getLiveBoundsField(c *Context, rctx request.CTX, groupID, fieldID string) *model.PropertyField {
+	if !model.IsValidId(fieldID) {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+		return nil
+	}
+	field, appErr := c.App.GetPropertyField(rctx, groupID, fieldID)
+	if appErr != nil {
+		c.Err = appErr
+		return nil
+	}
+	// The store returns soft-deleted fields too.
+	if field.DeleteAt != 0 || field.IsPSAv1() {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "app.property_field.not_found.app_error", nil, "", http.StatusNotFound)
+		return nil
+	}
+	return field
 }
 
 // requireFieldTargetChannelManagementAccess gates a channel-scoped field definition and its

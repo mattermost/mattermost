@@ -4,6 +4,8 @@
 package searchlayer
 
 import (
+	"slices"
+
 	"github.com/pkg/errors"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -306,7 +308,9 @@ func (c *SearchChannelStore) searchAutocompleteChannels(engine searchengine.Sear
 		}
 	}
 
-	return channelList, nil
+	// The engines already exclude hidden channels; this also covers documents
+	// indexed without the flag, such as by an older node during an upgrade.
+	return slices.DeleteFunc(channelList, func(ch *model.Channel) bool { return ch.HiddenFromChannelList }), nil
 }
 
 func (c *SearchChannelStore) searchAutocompleteChannelsAllTeams(engine searchengine.SearchEngineInterface, userID, term string, includeDeleted, isGuest bool) (model.ChannelListWithTeamData, error) {
@@ -324,7 +328,7 @@ func (c *SearchChannelStore) searchAutocompleteChannelsAllTeams(engine searcheng
 		}
 	}
 
-	return channelList, nil
+	return slices.DeleteFunc(channelList, func(ch *model.ChannelWithTeamData) bool { return ch.HiddenFromChannelList }), nil
 }
 
 func (c *SearchChannelStore) PermanentDeleteMembersByUser(rctx request.CTX, userId string) error {

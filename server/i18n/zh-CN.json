@@ -8690,44 +8690,12 @@
     "translation": "无法定位到文件开始位置。"
   },
   {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "一条消息已被移动：{{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "一条消息已被移动到私信/群组消息\n"
-  },
-  {
     "id": "api.command_share.channel_not_shared.error",
     "translation": "无法邀请远端，因为频道 {{.ChannelID}} 未共享。"
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "话题移动已禁用"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "您没有移动此话题的权限。"
-  },
-  {
     "id": "api.roles.get_multiple_by_name_too_many.request_error",
     "translation": "无法通过名称获取过多的角色。每次只能请求 {{.MaxNames}} 个角色。"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "一个包含 {{.NumMessages}} 条消息的话题已被移动至私信/群组消息\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "无法移动话题"
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "此话题移动自其他频道"
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "移动话题设置中的域名无效"
   },
   {
     "id": "model.reporting_base_options.is_valid.bad_date_range",
@@ -8736,10 +8704,6 @@
   {
     "id": "model.user_report_options.is_valid.invalid_sort_column",
     "translation": "提供的排序列无效。"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "一个包含 {{.NumMessages}} 条消息的话题已被移动：{{.Link}}\n"
   },
   {
     "id": "model.config.is_valid.outgoing_integrations_request_timeout.app_error",
@@ -9355,7 +9319,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "上传的插件大小超出限制。可以在系统控制台的文件存储 > 最大文件大小中更改此限制"
+    "translation": "上传的插件过大。插件上传的大小上限为 1 GB；如果“最大文件大小”设置得更高，则以该值为上限。"
   },
   {
     "id": "model.thread.is_valid.user_id.app_error",
@@ -10554,14 +10518,6 @@
     "translation": "机器人账号无法使用 Microsoft 认证登录。"
   },
   {
-    "id": "api.user.login_by_intune.not_available.app_error",
-    "translation": "微软 Intune 认证不可用。"
-  },
-  {
-    "id": "api.user.login_by_intune.not_configured.app_error",
-    "translation": "微软 Intune 认证未配置。"
-  },
-  {
     "id": "api.user.oauth_to_email.magic_link.app_error",
     "translation": "登录链接是此账号唯一可用的登录方式。"
   },
@@ -10668,10 +10624,6 @@
   {
     "id": "ent.intune.login.extract_auth_data.app_error",
     "translation": "认证失败。请重试或联系您的系统管理员。"
-  },
-  {
-    "id": "ent.intune.login.not_configured.app_error",
-    "translation": "微软 Intune 认证未配置。"
   },
   {
     "id": "ent.intune.validate_token.invalid_tenant_id.app_error",
@@ -13534,10 +13486,6 @@
     "translation": "AppsEnabled 功能标志已不再受支持，必须将其禁用。"
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "MoveThreadsEnabled 功能标志已不再受支持，必须将其禁用。"
-  },
-  {
     "id": "model.config.is_valid.lock_profile_fields.app_error",
     "translation": "锁定个人资料字段设置无效。必须为 'none'、'name_and_username' 或 'all'。"
   },
@@ -13863,11 +13811,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "SSO 用户导入数据缺少必填字段（用户名或邮箱）。"
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "此服务器未配置 {{.Service}} 认证提供者：{{.Detail}}"
+    "translation": "SSO 用户导入数据缺少必填字段（“username”、“email”、auth_service 或 auth_data）。"
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13948,18 +13892,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "此属性的选项超过 {{.Max}} 个，因此未加载其选项列表，也无法替换。请改为逐个编辑其选项。"
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "此属性只能降低，不能提高。"
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "此属性设置后无法更改。"
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "此属性只能提高，不能降低。"
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14754,10 +14686,6 @@
     "translation": "此字段是其掩码模板的持有值来源，因此其值写入级别不能为“{{.ValueWrite}}”。否则，受该模板筛选的人员可以编辑自己的持有值，从而扩大其可见范围。"
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "尚不支持“创建时设置”可变性。"
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "从 OpenID Connect 同步的属性不能同时从 AD/LDAP 或 SAML 同步。"
   },
@@ -14799,7 +14727,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "此值只能在创建对象时设置。"
+    "translation": "{{.FieldName}} 只能在创建消息时设置。"
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15171,7 +15099,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "如果观察到应用端请求排队，请根据监控到的需求提高 `SqlSettings.MaxOpenConns`（以默认值 100/50 为基准）。数据库实际的连接上限为 `MaxOpenConns` x 节点数 x 数据源数，因此在提高之前，请确认数据库的 `max_connections` 能够覆盖该总数。"
+    "translation": "如果观察到应用端请求排队，请根据监控到的需求提高 `SqlSettings.MaxOpenConns`（以默认值 100/50 为基准）。数据库实际的连接上限为 `MaxOpenConns` × 节点数 × 数据源数，因此在提高之前，请确认数据库的 `max_connections` 能够覆盖该总数。"
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16035,7 +15963,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "优先使用永远不会被重新分配的标识符，例如 `objectGUID`（AD）或不可变 ID（Microsoft Entra ID），并检查 IdP 关于标识符重复使用的策略。"
+    "translation": "优先使用永远不会被重新分配的标识符，例如 `objectGUID`（AD）或不可变 ID（Microsoft Entra ID），并检查 IdP 关于标识符重复使用的策略。更改 `IdAttribute` 会导致现有 SAML 用户无法登录：他们的账号仍以旧 ID 作为标识，且登录不会回退到邮箱。在切换之前，请使用 `mmctl user edit authdata` 更新每位用户的认证数据，将其设为新 ID，或设为小写的邮箱地址（用户下次登录时会将其替换为新 ID）。"
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16307,7 +16235,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "权限策略上的频道访问操作只能应用于系统用户、系统访客或系统管理员角色。"
+    "translation": "权限策略上的频道访问操作只能应用于系统用户、系统访客、系统管理员或机器人账号角色。"
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16415,7 +16343,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "游标必须同时通过标识符和创建时间指明分页从哪个选项之后继续。"
+    "translation": "分页游标必须同时提供选项的 ID 及其创建时间。"
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16521,7 +16449,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "请求选项分页时，分页大小必须为正数。"
+    "translation": "分页大小必须大于零。"
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16633,10 +16561,272 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "显示名称不得超过 {{.MaxLength}} 个字符。"
+    "translation": {
+      "other": "显示名称不得超过 {{.MaxLength}} 个字符。"
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "DefaultMessageEditor 设置必须为 markdown 或 rich_text。"
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "无法为频道设置方案，因为提供的方案不是频道方案。"
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "请先为频道关联至少一个组，然后再启用 group_constrained。"
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "此请求超出了该会话的范围。"
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "无法计算被标记消息报告文件的校验和。"
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "插件包过大。从 URL 安装的插件大小上限为 1 GB；如果“最大文件大小”设置得更高，则以该值为上限。"
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "您无法列出此更改会影响的消息，因为您无法查看它们的所有值。"
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "此服务器不支持列出超出取值限制的值。"
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "请求必须且只能指定一项拟议的更改：字段的新规则，或新值。"
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy 和 “editable” 不能用 null 清除。要解锁该字段，请改为发送 change_policy \"any\"，或将 “mutability” 设为 \"mutable\"。"
+  },
+  {
+    "id": "api.user.login_by_intune.not_available.app_error",
+    "translation": "Microsoft Intune 认证不可用。"
+  },
+  {
+    "id": "api.user.login_by_intune.not_configured.app_error",
+    "translation": "尚未配置 Microsoft Intune 认证。"
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} 下载了被隔离消息的暴露范围报告。\n\n文件：`{{.FileName}}`\n\nSHA-256：`{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} 为被隔离消息生成了报告。\n\n文件：`{{.FileName}}`\n\nSHA-256：`{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} 已被 @{{.AssignedByUsername}} 指派为审核员"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "被隔离消息已被 @{{.Username}} 移除"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "被隔离消息已被 @{{.Username}} 保留"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "附带评论：\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "导出数据中包含 {{.Provider}} 用户，但此服务器未启用 {{.Provider}} 登录。"
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "导出数据中包含 AD/LDAP 用户，但此服务器未设置 AD/LDAP 的“ID 属性”，因此无法将这些用户与其目录账号匹配。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "用户的 {{.Field}} 无效：该值必须是 JSON 格式的主题对象。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "用户的 sync_theme_with_os 设置无效：该值必须为 \"true\" 或 \"false\"。"
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "无法根据已存储的值检查此规则。"
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "只有拥有 Enterprise Advanced 许可证，才能为字段添加取值限制或锁定性的可变性。"
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "已有 {{.Count}} 个已存储的值违反此规则，例如 {{.Examples}} 上的值。请先更改这些值。"
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy 与同一请求中的可变性或取值限制不一致。请仅发送可变性和取值限制。"
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "此字段的规则无法用 change_policy 表示。请改为设置可变性和取值限制。"
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "有 {{.Count}} 个值引用了已删除的选项，例如 {{.Examples}} 上的值。请先修正或清除这些值，然后再锁定该字段。"
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "{{.FieldNames}} 的某些值被用作其他值的检查依据，且包含正要删除的选项。请先更改这些值，或移除与之比较的父规则，然后再删除这些选项。"
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "{{.FieldNames}} 的值无法更改，且包含正要删除的选项。请先将 {{.FieldNames}} 设为可变，然后再删除这些选项。"
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "{{.FieldNames}} 的值只能提高或只能降低，且包含正要删除的选项。请先移除 {{.FieldNames}} 上的“只能提高”或“只能降低”规则，然后再删除这些选项。"
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "更改这些等级会使 {{.Count}} 个已存储的值超出取值限制，例如 {{.Examples}} 上的值。请先更改这些值。"
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "无法列出此更改会导致超出取值限制的值。"
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "此更改后，其下的 {{.Count}} 个值将超出取值限制，例如 {{.Examples}} 上的值。请先更改这些值。"
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "此更改后，此频道中的消息将超出取值限制。请先更改这些值。"
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "无法统计此属性已存储的值的数量。"
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} 无法更改。"
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} 只能在创建频道时设置。"
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "“允许的主题”必须至少包含 “denim”、“sapphire”、“quartz”、“indigo” 或 “onyx” 中的一个。留空则允许所有主题。"
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "限定范围的会话只能通过 CreateScopedSession 创建。"
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "限定范围的会话中的频道必须存在，且不能是私信或群组消息。"
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "限定范围的会话的过期时间必须晚于当前时间，且在创建后 24 小时之内。"
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "创建限定范围的会话需要指定范围。"
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "限定范围的会话中的团队必须存在。"
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "只能为已激活的本地用户创建限定范围的会话。"
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "无法撤销 {{.Count}} 个限定范围的会话。"
+  },
+  {
+    "id": "ent.intune.login.not_configured.app_error",
+    "translation": "尚未配置 Microsoft Intune 认证。"
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "我们收到的身份提供者响应并非为此 Mattermost 实例签发。请联系您的系统管理员。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "此服务器运行在 MySQL 上。Mattermost v11 及更高版本仅支持 PostgreSQL，因此在将数据迁移到 PostgreSQL 之前，此服务器无法升级到 v11 或更高版本。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "请在升级前将数据库迁移到 PostgreSQL。迁移需要计划内停机，因此请尽快安排：此服务器的版本已不再接收安全修复。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "数据库运行在 MySQL 上，而 Mattermost 已不再支持 MySQL"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM 通过 SAML 登录，而 AD/LDAP 同步会用 LDAP ID 属性覆盖 SAML 绑定数据，该属性为 `{{.attribute}}`，而不是 `msDS-aadObjectId`。因此每次同步都会将用户的 SAML ID 替换为一个 LDAP 值，该值与 Intune 用于登录用户的 Microsoft Entra ID 对象 ID 不同，导致移动端的 Intune 登录找不到匹配的账号。"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "请将 AD/LDAP ID 属性设置为 `msDS-aadObjectId`，即 Microsoft Entra ID Domain Services 中存储 Entra ID 对象 ID 的属性。请勿使用 `objectGUID`：它存储的是不同的值，无法匹配。或者，关闭“使用 AD/LDAP 覆盖 SAML 绑定数据”，让同步保留 SAML ID。"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP ID 属性与 Intune MAM 使用的 Entra ID 对象 ID 不匹配"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` 为 `{{.attribute}}`，看起来不是 Microsoft Entra ID 对象标识符声明。Intune MAM 根据用户 Microsoft 令牌中的对象 ID 登录用户，因此当 SAML 账号以其他值作为标识时，移动端的 Intune 登录将找不到匹配的账号。"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "请将 `IdAttribute` 设置为携带 Microsoft Entra ID 对象 ID 的 SAML 声明 `http://schemas.microsoft.com/identity/claims/objectidentifier`。请勿使用 `objectGUID`：它存储的是不同的值，无法匹配。如果所配置的声明已以其他名称携带对象 ID，请忽略此检查结果。更改 `IdAttribute` 会导致现有 SAML 用户无法登录：他们的账号仍以旧 ID 作为标识，且登录不会回退到邮箱。在切换之前，请使用 `mmctl user edit authdata` 更新每位用户的认证数据，将其设为用户的对象 ID，或设为小写的邮箱地址（用户下次登录时会将其替换为对象 ID）。"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute 可能与 Intune MAM 使用的 Entra ID 对象 ID 不匹配"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM 已设置为通过 SAML 登录，但 `IdAttribute` 为空，因此服务器会保持 Intune MAM 关闭。移动应用仍会提供 Intune 登录，但每次尝试都会被拒绝。"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "请将 `IdAttribute` 设置为携带 Microsoft Entra ID 对象 ID 的 SAML 声明 `http://schemas.microsoft.com/identity/claims/objectidentifier`。请勿使用 `objectGUID`：它存储的是不同的值，无法匹配。"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "由于 SAML IdAttribute 为空，Intune MAM 已关闭"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "会话范围中的频道 ID 必须有效，且最多 {{.Max}} 个。"
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "会话范围必须指明创建它的插件。"
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "会话范围中所代表用户的 ID 无效。"
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "会话范围中的权限必须是非空的读取权限列表。"
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "会话范围中的团队 ID 必须有效，且最多 {{.Max}} 个。"
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "无法更新消息，因为未提供消息。"
   }
 ]

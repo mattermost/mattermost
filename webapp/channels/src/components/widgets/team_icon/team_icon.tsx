@@ -3,11 +3,11 @@
 
 import classNames from 'classnames';
 import React from 'react';
-import {injectIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import type {Team} from '@mattermost/types/teams';
 
+import {injectIntl} from 'utils/inject_intl';
 import {imageURLForTeam} from 'utils/utils';
 
 import './team_icon.scss';

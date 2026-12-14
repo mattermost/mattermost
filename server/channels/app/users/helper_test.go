@@ -120,7 +120,7 @@ func (th *TestHelper) CreateUserOrGuest(tb testing.TB, guest bool) *model.User {
 	id := model.NewId()
 
 	user := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),

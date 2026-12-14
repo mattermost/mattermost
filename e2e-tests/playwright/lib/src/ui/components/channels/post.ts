@@ -54,6 +54,8 @@ export default class ChannelsPost {
     readonly fileAttachmentList;
     readonly redactedFilesPlaceholder;
 
+    readonly embeddedImage;
+
     readonly postPreview;
     readonly priorityLabel;
 
@@ -84,6 +86,10 @@ export default class ChannelsPost {
 
         this.fileAttachmentList = container.getByTestId('fileAttachmentList');
         this.redactedFilesPlaceholder = container.getByTestId('redactedFilesPlaceholder');
+
+        // An image embedded from a posted link, once loaded. Its loading placeholder is role="presentation"
+        // and is unmounted when the image loads, so it must not match: an element handle to it measures 0x0.
+        this.embeddedImage = container.getByRole('img', {name: 'file thumbnail', exact: true});
 
         // The embedded permalink preview carries no test id, so the class name is the
         // only handle available.
@@ -120,7 +126,7 @@ export default class ChannelsPost {
             }
 
             id = await this.container.getAttribute('id');
-            postId = (id ?? '').substring('post_'.length);
+            postId = (id ?? '').replace(/^(?:rhsPost_|post_)/, '');
 
             if (postId && !SUFFIXED_POST_ID_RE.test(postId)) {
                 return postId;

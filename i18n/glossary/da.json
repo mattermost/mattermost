@@ -187,8 +187,8 @@
     "target": "Offline"
   },
   "out of office": {
-    "target": "Ikke på kontoret",
-    "note": "Established status label."
+    "target": "Uden for kontoret",
+    "note": "Status label, as in the account menu. Not 'Ikke på kontoret'."
   },
   "guest": {
     "target": "gæst",
@@ -242,7 +242,7 @@
   },
   "mute": {
     "target": "slå lydløs",
-    "note": "Button 'Slå kanal til lydløs'; muted = 'lydløs'; unmute = 'Slå lydløs fra'. Same verb for microphone in Calls."
+    "note": "Button 'Slå kanal til lydløs'; muted = 'lydløs'; unmute = 'Slå lydløs fra'. Same verb for microphone in Calls. For a Site health finding follow the dashboard's Mute button: 'Dæmp' / 'dæmpe', muted = 'dæmpet', unmute = 'Ophæv dæmpning'. Not 'slå lydløs'."
   },
   "follow": {
     "target": "følge",
@@ -554,5 +554,44 @@
   "message options": {
     "target": "beskedmuligheder",
     "note": "Compound like Opkaldsmuligheder (call options). Not -indstillinger, which the catalog uses for settings (Kontoindstillinger), and not Beskedhandlinger, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "supportpakke",
+    "note": "Common gender: supportpakken. Not 'Support Pakke'."
+  },
+  "revoke": {
+    "target": "tilbagekalde",
+    "note": "Button 'Tilbagekald'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "afgrænset session",
+    "note": "Common gender: den afgrænsede session, plural afgrænsede sessioner. Session as in `activity_log.activeSessions` and `activity_log.sessionsDescription`; scoped = afgrænset as in the scoped-export errors `app.import.bulk_import.destination_channel_requires_channel_scope.error` (en eksport afgrænset til kanaler) and `app.import.bulk_import.destination_channel_requires_single_team_scope.error`. The scoped-session strings themselves (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`) have no translations yet."
+  },
+  "session scope": {
+    "target": "sessionsomfang",
+    "note": "Neuter: sessionsomfanget. Scope = omfang as in `app.team.access_policies.reconcile_scope.app_error` (team-omfang), `app.export.export_version.scope_marshal.error` (kanalomfanget), `api.property_field.get.scope_required.app_error` (omfangsparameter) and `model.authorize.is_valid.scope.app_error`; compounded with sessions- like `admin.access_control.simulate_access.details.session_attributes` (Sessionsattributter). Not the loanword 'scope' kept in `model.access_policy.is_valid.scope.app_error` and `model.access_policy.is_valid.scope_id.app_error`. `api.context.scoped_session_out_of_scope.app_error` has no translation yet."
+  },
+  "server classification level": {
+    "target": "serverklassifikationsniveau",
+    "note": "Neuter: serverklassifikationsniveauet, plural serverklassifikationsniveauer. Klassifikationsniveau as in `admin.classification_markings.levels.title`, `channel_settings.classification.level_label` and `channel_modal.classification.level_label`; server compounded solid like `add_oauth_app.homepage.help` (serverkonfiguration) and `admin.cluster.noteDescription` (servergenstart). The translations of `admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title` and `admin.classification_markings.global_banner.section_description` predate the rename from 'Global classification level' (globalt klassifikationsniveau); keep their klassifikationsniveau, not their 'global' wording."
+  },
+  "server level": {
+    "target": "serverniveau",
+    "note": "Neuter: serverniveauet. Short form of serverklassifikationsniveau: level = niveau as in `admin.classification_markings.global_banner.level.missing_error`, server compounded solid like `add_oauth_app.homepage.help` (serverkonfiguration). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
   }
 }

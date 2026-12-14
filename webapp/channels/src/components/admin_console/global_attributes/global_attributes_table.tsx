@@ -54,6 +54,7 @@ import type {AttributeTypeId} from './attribute_type';
 import {ATTRIBUTE_TYPE_DESCRIPTOR, ATTRIBUTE_TYPE_FALLBACK_LABEL, getAttributeTypeDescriptor, getTypeLabelForField} from './attribute_type';
 import {CLASSIFICATION_ATTRIBUTE_ROUTE} from './classification_attribute';
 import {GLOBAL_ATTRIBUTES_OBJECT_TYPE, attributeDetailsCreateFromRoute, attributeDetailsRoute} from './constants';
+import type {GlobalAttributeDeleteValueImpact} from './global_attribute_delete_modal';
 import {useGlobalAttributeFieldDelete} from './global_attribute_delete_modal';
 import type {NameConflict} from './name_conflict';
 import {nameConflictText} from './name_conflict';
@@ -294,6 +295,16 @@ function AttributeCell({row}: ClassificationAwareCellProps) {
     );
 }
 
+function deleteValueImpact(objectType: string, fieldId: string, appliesTo: string[]): GlobalAttributeDeleteValueImpact {
+    if (objectType === GLOBAL_ATTRIBUTES_OBJECT_TYPE) {
+        return appliesTo.length > 0 ? {kind: 'linked'} : {kind: 'definition'};
+    }
+    if (objectType === 'user' || objectType === 'channel' || objectType === 'post') {
+        return {kind: 'stored', objectType, fieldId};
+    }
+    return {kind: 'definition'};
+}
+
 type ActionsCellProps = ClassificationAwareCellProps & {
     isMobileView: boolean;
     pluginInventoryLoaded: boolean;
@@ -439,6 +450,7 @@ function ActionsCell({row, isMobileView, pluginInventoryLoaded, disabled, onDele
                     handleConfirmed,
                     orphanInfo,
                     onDeleteModalExited,
+                    deleteValueImpact(field.object_type, field.id, row.applies_to),
                 )}
                 labels={(
                     <>
