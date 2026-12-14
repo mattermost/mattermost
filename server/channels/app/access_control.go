@@ -36,16 +36,21 @@ func (a *App) attributeBasedAccessControlEnabled() bool {
 	return attributeBasedAccessControlEnabled(a.Config())
 }
 
-// clearABACRenderCachesOnFlip drops both render-ETag epoch caches when ABAC is toggled: they are
-// only invalidated while ABAC is active, so a change made while it was off would leave a stale
-// epoch for the switch back on to serve.
-func (ch *Channels) clearABACRenderCachesOnFlip(prevCfg, cfg *model.Config) {
-	if attributeBasedAccessControlEnabled(prevCfg) == attributeBasedAccessControlEnabled(cfg) {
-		return
-	}
+func userAttributesCacheInvalidationEnabled(cfg *model.Config) bool {
+	return attributeBasedAccessControlEnabled(cfg) || systemSettingPoliciesEnabled(cfg)
+}
 
-	ch.srv.Store().AccessControlPolicy().ClearEtagCache()
-	ch.srv.Store().Attributes().ClearUserPropertyValuesEpochCache()
+// clearABACRenderCachesOnFlip drops render-ETag epoch caches and the cached user-attributes
+// subject entries when their respective ABAC gates toggle, since writes while a gate is off skip
+// per-key invalidation.
+func (ch *Channels) clearABACRenderCachesOnFlip(prevCfg, cfg *model.Config) {
+	if attributeBasedAccessControlEnabled(prevCfg) != attributeBasedAccessControlEnabled(cfg) {
+		ch.srv.Store().AccessControlPolicy().ClearEtagCache()
+		ch.srv.Store().Attributes().ClearUserPropertyValuesEpochCache()
+	}
+	if userAttributesCacheInvalidationEnabled(prevCfg) != userAttributesCacheInvalidationEnabled(cfg) {
+		ch.srv.Store().Attributes().ClearUserAttributesCache()
+	}
 }
 
 // ResourceAttributesInPoliciesEnabled reports whether access rules may compare a
@@ -127,7 +132,8 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		return nil, model.NewAppError("CreateAccessControlPolicy", "app.pap.create_access_control_policy.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
 	}
 
-	if policy.ID == "" {
+	isNewPolicy := policy.ID == ""
+	if isNewPolicy {
 		policy.ID = model.NewId()
 	}
 
@@ -184,6 +190,17 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		previous, _ = a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
 	}
 
+	var storedSystemSetting *model.AccessControlPolicy
+	var storedSystemSettingKnown, publishSystemSetting bool
+	if policy.Type == model.AccessControlPolicyTypeSystemSetting && a.systemSettingPoliciesEvaluated() {
+		if isNewPolicy {
+			storedSystemSettingKnown = true
+		} else {
+			storedSystemSetting, storedSystemSettingKnown = a.systemSettingPolicyBeforeSave(rctx, acs, policy.ID)
+		}
+		publishSystemSetting = true
+	}
+
 	policy, appErr = acs.SavePolicy(rctx, policy)
 	if appErr != nil {
 		return nil, appErr
@@ -199,6 +216,11 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		a.publishTeamPolicyEnforcedForTeamPoliciesWithImport(rctx, policy.ID)
 	case model.AccessControlPolicyTypePermission:
 		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(previous, policy))
+	case model.AccessControlPolicyTypeSystemSetting:
+		a.invalidateSystemSettingPolicyCache()
+		if publishSystemSetting {
+			a.publishSystemSettingPolicyChange(newSystemSettingPolicyChange(storedSystemSetting, storedSystemSettingKnown, policy))
+		}
 	}
 
 	return policy, nil
@@ -744,6 +766,11 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 		affectedTeamIDs = a.teamPolicyIDsWithImport(rctx, id)
 	}
 
+	var systemSettingChange *systemSettingPolicyChange
+	if policy != nil && policy.Type == model.AccessControlPolicyTypeSystemSetting && a.systemSettingPoliciesEvaluated() {
+		systemSettingChange = newSystemSettingPolicyChange(policy, true, nil)
+	}
+
 	if appErr := acs.DeletePolicy(rctx, id); appErr != nil {
 		return appErr
 	}
@@ -764,6 +791,9 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 		a.publishTeamPolicyEnforcedUpdatesForTeams(rctx, affectedTeamIDs)
 	case policy.Type == model.AccessControlPolicyTypePermission:
 		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(policy))
+	case policy.Type == model.AccessControlPolicyTypeSystemSetting:
+		a.invalidateSystemSettingPolicyCache()
+		a.publishSystemSettingPolicyChange(systemSettingChange)
 	}
 
 	return nil
