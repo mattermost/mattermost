@@ -5,6 +5,8 @@
 inheritance: true
 
 reviews:
+  request_changes_workflow: true
+
   # --- What to review ----------------------------------------------------------
   path_filters:
     - "!server/**/mocks/**"
