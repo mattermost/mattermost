@@ -117,6 +117,7 @@ func TestRegistered(t *testing.T) {
 		{"DB_QUERY_TIMEOUT_HIGH", healthcheck.SeverityWarning, healthcheck.VolatilityStable, "SqlSettings.QueryTimeout", false},
 		{"DB_HA_FAILOVER_STORM_RISK", healthcheck.SeverityWarning, healthcheck.VolatilityTopology, "SqlSettings.MaxOpenConns", false},
 		{"DB_POSTGRES_UNSUPPORTED", healthcheck.SeverityWarning, healthcheck.VolatilityStable, "Database.Version", false},
+		{"DB_MYSQL_UNSUPPORTED", healthcheck.SeverityCritical, healthcheck.VolatilityStable, "Database.Type", false},
 		{"DB_POOL_SATURATED", healthcheck.SeverityCritical, healthcheck.VolatilityThreshold, "SqlSettings.MaxOpenConns", true},
 		{"DB_POSTS_DEAD_TUPLES", healthcheck.SeverityWarning, healthcheck.VolatilityThreshold, "Database.PostsDeadTuples", false},
 		{"DB_REPLICA_UNUSED", healthcheck.SeverityWarning, healthcheck.VolatilityProbe, "SqlSettings.DataSourceReplicas", false},

@@ -10,7 +10,7 @@ import (
 )
 
 type AppIface interface {
-	DeleteAllExpiredPluginKeys() *model.AppError
+	DeleteAllExpiredPluginKeys() error
 }
 
 type Worker struct {
@@ -86,7 +86,7 @@ func (worker *Worker) DoJob(job *model.Job) {
 
 	if err := worker.app.DeleteAllExpiredPluginKeys(); err != nil {
 		logger.Error("Worker: Failed to delete expired keys", mlog.Err(err))
-		worker.setJobError(logger, job, err)
+		worker.setJobError(logger, job, model.AsAppError(err))
 		return
 	}
 

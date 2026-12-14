@@ -451,6 +451,29 @@ describe('components/FileUpload', () => {
             expect(baseProps.onUploadError).toHaveBeenCalledWith('File uploads are restricted in this channel');
         });
 
+        test('blocks handleChange when disabledByPolicy is true', () => {
+            const ref = React.createRef<FileUploadClass>();
+            renderWithContext(
+                <FileUpload
+                    {...baseProps}
+                    disabledByPolicy={true}
+                    ref={ref}
+                />,
+            );
+
+            const instance = ref.current!;
+            const spy = jest.spyOn(instance, 'checkPluginHooksAndUploadFiles');
+            instance.handleChange({
+                target: {
+                    files: [new File(['test'], 'blocked.txt')],
+                    value: 'blocked.txt',
+                },
+            } as unknown as ChangeEvent<HTMLInputElement>);
+
+            expect(spy).not.toHaveBeenCalled();
+            expect(baseProps.onUploadError).toHaveBeenCalledWith('File uploads are restricted in this channel');
+        });
+
         test('blocks the paste path, not only the button', () => {
             const event = new Event('paste');
             event.preventDefault = jest.fn();

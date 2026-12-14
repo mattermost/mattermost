@@ -1844,22 +1844,6 @@
     "translation": "A jelszó minimális hosszának olyan egész számnak kell lennie, amely nagyobb vagy egyenlő, mint {{.MinLength}} és kisebb vagy egyenlő, mint {{.MaxLength}}."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.SmtpUsername -t be kell állítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.SmtpPassword -öt be kell állítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
-    "translation": "Üzenet exportálási munka GlobalRelaySettings.EmailAddress-t érvényes e-mail címre kell beállítani."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Üzenetexportálás GlobalRelaySettings.CustomerType értékét 'A9' vagy 'A10' lehet."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
     "translation": "Üzenet exportálási munka ExportFormat beállítása 'globalrelay', de a GlobalRelaySettings hiányzik."
   },
@@ -15767,10 +15751,6 @@
   {
     "id": "health.rule.metrics_off.message",
     "translation": "A Mattermost nem rögzít teljesítménymetrikákat, például az adatbázis-kapcsolatokat, a kérések késleltetését és a szerver terhelését. Ezek nélkül nincs visszatekinthető előzmény, amikor a felhasználók lassúságot jeleznek, és nincs mit megosztani a Mattermost támogatási csapatával."
-  },
-  {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Kapcsolja be a Teljesítmény monitorozás (Performance Monitoring) beállítást a Rendszerkonzolon, és ellenőrizze, hogy a Metrics bővítmény engedélyezve van-e a Bővítmények > Bővítmény kezelés oldalon. A bővítmény 15 napnyi metrikát tárol a szerveren, Prometheus nélkül. Ha Prometheust futtat, irányítsa a metrikafigyelőre (alapértelmezés szerint ez a `8067` port)."
   },
   {
     "id": "health.rule.metrics_off.title",

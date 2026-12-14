@@ -7787,10 +7787,6 @@
     "translation": "Nepavyksta išsiųsti pranešimo administratoriui."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm_final",
-    "translation": "Roboto paskyros @{{.BotUsername}} asmeninis prieigos raktas „{{.Description}}“ nustos galioti per 24 valandas. Atverkite **Integracijos > Robotų paskyros** ir sugeneruokite jį iš naujo, kol jis dar veikia."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.dm_final",
     "translation": "Jūsų asmeninis prieigos raktas „{{.Description}}“ nustos galioti per 24 valandas. Atverkite **Profilis > Saugumas** ir sugeneruokite jį iš naujo, kol jis dar veikia."
   },
@@ -15797,10 +15793,6 @@
   {
     "id": "health.rule.metrics_off.message",
     "translation": "Mattermost neregistruoja našumo metrikų, pvz., duomenų bazės jungčių, užklausų delsos ir serverio apkrovos. Be jų nėra istorijos, į kurią būtų galima atsigręžti, kai naudotojai praneša apie lėtą veikimą, ir nėra ką pateikti Mattermost Support."
-  },
-  {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Sistemos konsolėje įjunkite Veiklos stebėjimą (Performance Monitoring) ir patikrinkite, ar Metrics papildinys įjungtas skiltyje Papildiniai > Papildinių valdymas. Papildinys serveryje saugo 15 dienų metrikas, Prometheus nereikia. Jei naudojate Prometheus, nukreipkite jį į metrikų klausytuvą (numatytasis prievadas – `8067`)."
   },
   {
     "id": "health.rule.metrics_off.title",

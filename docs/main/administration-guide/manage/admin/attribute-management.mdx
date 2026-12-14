@@ -176,7 +176,7 @@ Select an attribute's row, or select **More actions** \> **Edit attribute**, mak
 
 <Warning>
 
-Removing a resource from **Applies to** permanently deletes every value stored for the attribute on that resource. Mattermost asks you to confirm with **Remove and save**. This action can't be undone.
+Removing a resource from **Applies to** permanently deletes every value stored for the attribute on that resource. Mattermost asks you to confirm with **Remove and save**, and the dialog shows how many stored values were found for each resource you are removing. **Remove and save** stays disabled until those counts finish loading. The count is a snapshot from when the dialog opened; confirming still deletes any values present at that moment. If a count can't be loaded, the dialog still warns that every value on that resource will be deleted. This action can't be undone.
 
 </Warning>
 
@@ -201,7 +201,9 @@ From Mattermost v12.3, you can duplicate an existing attribute template to use i
 1.  In the attribute's row, select **More actions** \> **Delete attribute**.
 2.  Select **Delete** to confirm.
 
-Deleting an attribute permanently removes its definition and can't be undone. You can't delete an attribute while it still applies to a resource. [Edit the attribute](#edit-an-attribute), remove every resource from **Applies to**, save, then delete it.
+Deleting an attribute permanently removes its definition and can't be undone. For an attribute that applies only to one resource type (not a template with **Applies to** resources still linked), the confirmation dialog shows how many stored values were found, and **Delete** stays disabled until that count finishes loading. The count is a snapshot from when the dialog opened; confirming still deletes any values present at that moment. If the count can't be loaded, the dialog still warns that every stored value for the attribute will be permanently deleted.
+
+You can't delete an attribute while it still applies to a resource. [Edit the attribute](#edit-an-attribute), remove every resource from **Applies to**, save, then delete it. While those resources remain, the confirmation explains that delete is blocked until you remove them.
 
 ## Attribute access modes
 

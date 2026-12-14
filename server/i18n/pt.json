@@ -1826,10 +1826,6 @@
     "translation": "O Serviço de Ligações Seguras não está ativado."
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "O URL do Site não está definido. Por favor, defina-o em Consola do Sistema > Ambiente > Servidor Web."
-  },
-  {
     "id": "api.command_remote.status.help",
     "translation": "Mostra o estado de todas as ligações seguras"
   },
@@ -15727,10 +15723,6 @@
   {
     "id": "health.rule.log_debug_prod.title",
     "translation": "Registo em ficheiro ao nível debug ou trace"
-  },
-  {
-    "id": "health.rule.log_file_off.message",
-    "translation": "`LogSettings.EnableFile` é `false`, pelo que o servidor não escreve nenhum ficheiro de registo. Os Support Packets deixam então de conter registos do servidor, mesmo que um coletor externo capture `stdout` ou `journald`, e a resolução de problemas com o Suporte do Mattermost demora mais tempo."
   },
   {
     "id": "health.rule.log_file_off.remediation",

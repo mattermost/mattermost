@@ -21,9 +21,10 @@
 // The worklists carry the glossary as it stands, so run this after the glossary
 // pass over find_new_strings.mjs's strings.json.
 //
-// Planning again, after the repository moved, keeps every answer in
-// <workdir>/translations/ whose worklist item is unchanged, and drops the rest,
-// so only what changed goes back to a translator.
+// Planning again, after the repository or the glossary moved, keeps every
+// answer in <workdir>/translations/ whose worklist item, glossary terms
+// included, is unchanged, and drops the rest, so only what changed goes back to
+// a translator.
 //
 // Exits 1, changing nothing in the workdir, when a worklist key has no
 // description. find_empty_descriptions.mjs and fill_empty_descriptions.mjs, run
@@ -38,6 +39,7 @@ import {computePlan, counts} from './lib/plan.mjs';
 import {commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
 import {isRightToLeft, serverPluralCategories} from './lib/rules.mjs';
 import {writeRemaining, writeSlices} from './lib/slices.mjs';
+import {Labels} from './lib/ui_paths.mjs';
 import {answerFiles, digest, paths, PLAN_VERSION, readJSON, writeJSON} from './lib/workdir.mjs';
 
 const usage = 'usage: node i18n/scripts/plan_translations.mjs <workdir> [--upstream <ref> | --base <rev>]';
@@ -89,6 +91,20 @@ try {
     process.exit(2);
 }
 
+// The glossary terms an item uses are part of it, so planning again after a
+// term changes drops the answers that used the old target.
+for (const {locales} of Object.values(plan.surfaces)) {
+    for (const [locale, {items}] of Object.entries(locales)) {
+        const glossary = readGlossary(tree, locale);
+        for (const item of Object.values(items || {})) {
+            const terms = termsIn(glossary, item.english);
+            if (terms.length) {
+                item.terms = terms;
+            }
+        }
+    }
+}
+
 // A baseline commit the base does not descend from would compare en.json
 // against a history the catalogs never had.
 for (const [surface, {locales}] of Object.entries(plan.surfaces)) {
@@ -131,6 +147,7 @@ fs.rmSync(p.worklists, {recursive: true, force: true});
 fs.rmSync(p.remaining, {recursive: true, force: true});
 fs.rmSync(p.report, {force: true});
 fs.rmSync(p.notes, {force: true});
+fs.rmSync(p.choices, {force: true});
 fs.rmSync(p.pruned, {force: true});
 writeJSON(p.plan, {version: PLAN_VERSION, root, upstream: baseArg ? null : upstream, ...plan, digest: digest(tree)});
 
@@ -219,10 +236,12 @@ function isObject(value) {
 // can match what the product already says without searching for it:
 //   terms     glossary entries the English uses, with this locale's target
 //   siblings  translations of the nearest keys under the same prefix
+//   labels    for each step of a path through the UI the English names,
+//             "Settings > Display", the webapp labels it should read as
 function hintsFor(surface, locale, items) {
     const en = readSource(tree, surface);
     const {map} = parseCatalog(tree.read(catalogPath(surface, locale)), surface);
-    const glossary = readGlossary(tree, locale);
+    const labels = new Labels(tree, locale);
 
     const done = [...map].filter(([k, v]) => en.has(k) && !items[k] && !isBlank(v));
     const byPrefix = new Map();
@@ -248,11 +267,11 @@ function hintsFor(surface, locale, items) {
                 }
             }
         }
-        const terms = termsIn(glossary, item.english);
+        const steps = labels.of(item.english);
         out[k] = {
             ...item,
-            ...(terms.length ? {terms} : {}),
             ...(Object.keys(siblings).length ? {siblings} : {}),
+            ...(steps.length ? {labels: Object.fromEntries(steps.map(({step, labels: l}) => [step, l]))} : {}),
         };
     }
     return out;
