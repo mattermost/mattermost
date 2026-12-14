@@ -1,7 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import classNames from 'classnames';
+import React, {useState} from 'react';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 
 import CellphoneIcon from '@mattermost/compass-icons/components/cellphone';
@@ -11,6 +12,7 @@ import LinkVariantIcon from '@mattermost/compass-icons/components/link-variant';
 import PhoneIcon from '@mattermost/compass-icons/components/phone';
 import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 import {Icon} from '@mattermost/compass-ui/components/icon';
+import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {Spinner} from '@mattermost/compass-ui/components/spinner';
 
 import * as Menu from 'components/menu';
@@ -24,7 +26,13 @@ import './call_options_menu.scss';
 const startCallButtonMessage = defineMessage({
     id: 'start_call_menu.button',
     defaultMessage: 'Start call',
-    description: 'Accessible name and tooltip of the button that opens the call menu in a channel header or profile popover.',
+    description: 'Label of the channel header button that starts a Mattermost call, and the accessible name and tooltip of the profile popover button that opens the call menu.',
+});
+
+const callOptionsMessage = defineMessage({
+    id: 'start_call_menu.call_options',
+    defaultMessage: 'Call options',
+    description: 'Accessible name and tooltip of the chevron button, beside Start call in the channel header, that opens the menu of ways to call.',
 });
 
 const inCallMessage = defineMessage({
@@ -56,6 +64,10 @@ export type CallConnecting = 'start' | 'join';
 type Props = {
     menuId: string;
     buttonId: string;
+
+    // Splits the button in two: the left half starts or joins the call, and a chevron beside it opens the menu.
+    // Without it, one button opens the menu.
+    split?: boolean;
     disabled?: boolean;
     phones: DialablePhone[];
     pluginItems: React.ReactElement[];
@@ -80,6 +92,7 @@ type Props = {
 const StartCallMenu = ({
     menuId,
     buttonId,
+    split = false,
     disabled,
     phones,
     pluginItems,
@@ -135,198 +148,277 @@ const StartCallMenu = ({
     const showPluginSeparator = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
     const otherCallsHeadingId = `${menuId}-otherCallsHeading`;
 
-    return (
-        <>
-            <Menu.Container
-                menuButton={{
-                    id: buttonId,
-                    as: StartCallMenuButton,
-                    'aria-label': label,
-                    'aria-describedby': startReason ? buttonReasonId : undefined,
-                    disabled,
+    const callOptionsLabel = formatMessage(callOptionsMessage);
+    const stateClass = getButtonClass(inCall, connecting);
+    const [splitGroup, setSplitGroup] = useState<HTMLSpanElement | null>(null);
 
-                    // Shows a spinner and ignores clicks while connecting, without disabling the button: a disabled
-                    // button drops keyboard focus, and it has focus here right after Start or Join call is chosen.
-                    loading: Boolean(connecting),
-                    class: getButtonClass(inCall, connecting),
-                    children: (
-                        <>
-                            <Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>
-                            <Icon
-                                className='StartCallMenu__chevron'
-                                glyph={<ChevronDownIcon/>}
-                            />
-                        </>
-                    ),
-                }}
-                menuButtonTooltip={{text: label}}
-                menu={{
-                    id: menuId,
-                    'aria-label': label,
-                    className: 'StartCallMenu__list',
-                    minWidth: '240px',
-                    disabledItemsFocusable: true,
-                    autoFocusItem: !focusFirstRow,
-                }}
-                anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
-                transformOrigin={{vertical: 'top', horizontal: 'right'}}
-            >
-                {showMattermostHeading && (
-                    <Menu.Title role='presentation'>
-                        <span id={mattermostHeadingId}>
-                            <FormattedMessage
-                                id='start_call_menu.mattermost_call'
-                                defaultMessage='Mattermost call'
-                                description='Heading of the Start call menu group with ways to call someone within Mattermost.'
-                            />
-                        </span>
-                    </Menu.Title>
-                )}
-                {showStartRow && (
-                    <Menu.Item
-                        id={`${menuId}-startCall`}
-                        autoFocus={startDisabled}
-                        disableCloseOnSelect={startDisabled}
-                        aria-describedby={joinIds(mattermostDescribedBy, startReason ? startReasonId : undefined)}
-                        leadingElement={<PhoneIcon size={18}/>}
-                        labels={withReason(
-                            <FormattedMessage
-                                id='start_call_menu.start_call'
-                                defaultMessage='Start call'
-                                description='Start call menu item that starts a Mattermost call in the channel or direct message.'
-                            />,
-                            startReason,
-                            startReasonId,
-                        )}
-                        disabled={!onStartCall}
-                        onClick={onStartCall}
-                    />
-                )}
-                {inCall && (
-                    <Menu.Item
-                        id={`${menuId}-inCall`}
-                        autoFocus={true}
-                        disableCloseOnSelect={true}
-                        aria-describedby={mattermostDescribedBy}
-                        leadingElement={<PhoneInTalkIcon size={18}/>}
-                        labels={<FormattedMessage {...inCallMessage}/>}
-                        disabled={true}
-                    />
-                )}
-                {canJoin && (
-                    <Menu.Item
-                        id={`${menuId}-joinCall`}
-                        aria-describedby={mattermostDescribedBy}
-                        leadingElement={<PhoneInTalkIcon size={18}/>}
-                        labels={
-                            <FormattedMessage
-                                id='start_call_menu.join_call'
-                                defaultMessage='Join call'
-                                description='Call button and menu item when a call is already going in the channel and this user has not joined it.'
-                            />
-                        }
-                        disabled={!onJoinCall}
-                        onClick={onJoinCall}
-                    />
-                )}
-                {showCopyCallLink && (
-                    <Menu.Item
-                        id={`${menuId}-copyCallLink`}
-                        aria-describedby={mattermostDescribedBy}
-                        leadingElement={<LinkVariantIcon size={18}/>}
-                        labels={
-                            <FormattedMessage
-                                id='start_call_menu.copy_call_link'
-                                defaultMessage='Copy call link'
-                                description='Start call menu item, in a channel, direct message, group message, or profile popover, that copies a link to join a call there without starting the call.'
-                            />
-                        }
-                        onClick={onCopyCallLink}
-                    />
-                )}
-                {showPhoneSeparator && <Menu.Separator/>}
-                {showPhoneHeading && (
-                    <Menu.Title role='presentation'>
-                        <span id={phoneHeadingId}>
-                            <FormattedMessage
-                                id='start_call_menu.phone_call'
-                                defaultMessage='Phone call'
-                                description='Heading of the Start call menu group listing the phone numbers the other person can be called on.'
-                            />
-                        </span>
-                    </Menu.Title>
-                )}
-                {phones.map((phone) => (
-                    <Menu.Item
-                        key={phone.fieldId}
-                        id={`${menuId}-phone-${phone.fieldId}`}
-                        aria-describedby={phoneDescribedBy}
-                        leadingElement={<CellphoneIcon size={18}/>}
-                        labels={
-                            <>
-                                <span>
-                                    <FormattedMessage
-                                        id='call_options.phone'
-                                        defaultMessage='Call {label}'
-                                        description='Call options menu item that phones the user on one of their numbers; {label} is the name of the profile attribute holding the number, such as "Mobile" or "Work phone".'
-                                        values={{label: phone.label}}
-                                    />
-                                </span>
-                                <span>{phone.number}</span>
-                            </>
-                        }
-                        onClick={() => onPhoneCall(phone)}
-                    />
-                ))}
-                {showSettingsSeparator && <Menu.Separator/>}
-                {showCallSettings && (
-                    <Menu.Item
-                        id={`${menuId}-callSettings`}
-                        aria-describedby={mattermostDescribedBy}
-                        leadingElement={<CogOutlineIcon size={18}/>}
-                        labels={
-                            <FormattedMessage
-                                id='start_call_menu.call_settings'
-                                defaultMessage='Call settings'
-                                description='Menu item that opens the Calls tab of the user settings.'
-                            />
-                        }
-                        onClick={onOpenCallSettings}
-                    />
-                )}
-                {showPluginSeparator && <Menu.Separator/>}
-                {showPluginHeading && (
-                    <Menu.Title role='presentation'>
-                        <span id={otherCallsHeadingId}>
-                            <FormattedMessage
-                                id='start_call_menu.other_calls'
-                                defaultMessage='Other calls'
-                                description='Heading of the Start call menu group listing calls from other plugins, such as Zoom or Google Meet.'
-                            />
-                        </span>
-                    </Menu.Title>
-                )}
-                {pluginItems.map((item) => {
-                    if (!showPluginHeading) {
-                        return item;
-                    }
+    // In a split button the left half takes the call state, so the chevron only names the menu. A reason Start
+    // call is unavailable belongs to the left half, the button it explains.
+    const menuButton = split ? {
+        id: buttonId,
+        as: CallOptionsButton,
+        'aria-label': callOptionsLabel,
+        disabled,
+        loading: Boolean(connecting),
+        class: classNames('StartCallMenu__options', stateClass),
+        children: (
+            <Icon
+                className='StartCallMenu__chevron'
+                glyph={<ChevronDownIcon/>}
+            />
+        ),
+    } : {
+        id: buttonId,
+        as: StartCallMenuButton,
+        'aria-label': label,
+        'aria-describedby': startReason ? buttonReasonId : undefined,
+        disabled,
 
-                    // Plugin rows are built as menu items. Name the heading so a screen reader ties each row to "Other calls".
-                    return React.cloneElement(
-                        item as React.ReactElement<{'aria-describedby'?: string}>,
-                        {'aria-describedby': otherCallsHeadingId},
-                    );
-                })}
-            </Menu.Container>
-            {startReason && (
-                <span
-                    id={buttonReasonId}
-                    className='sr-only'
-                >
-                    {startReason}
-                </span>
+        // Shows a spinner and ignores clicks while connecting, without disabling the button: a disabled
+        // button drops keyboard focus, and it has focus here right after Start or Join call is chosen.
+        loading: Boolean(connecting),
+        class: stateClass,
+        children: (
+            <>
+                <Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>
+                <Icon
+                    className='StartCallMenu__chevron'
+                    glyph={<ChevronDownIcon/>}
+                />
+            </>
+        ),
+    };
+
+    const menu = (
+        <Menu.Container
+            menuButton={menuButton}
+            menuButtonTooltip={{text: split ? callOptionsLabel : label}}
+
+            // Opens under the whole split button, where it opens without one, not under the chevron alone.
+            anchorEl={split ? splitGroup : undefined}
+            menu={{
+                id: menuId,
+                'aria-label': split ? callOptionsLabel : label,
+                className: 'StartCallMenu__list',
+                minWidth: '240px',
+                disabledItemsFocusable: true,
+                autoFocusItem: !focusFirstRow,
+            }}
+            anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
+            transformOrigin={{vertical: 'top', horizontal: 'right'}}
+        >
+            {showMattermostHeading && (
+                <Menu.Title role='presentation'>
+                    <span id={mattermostHeadingId}>
+                        <FormattedMessage
+                            id='start_call_menu.mattermost_call'
+                            defaultMessage='Mattermost call'
+                            description='Heading of the Start call menu group with ways to call someone within Mattermost.'
+                        />
+                    </span>
+                </Menu.Title>
             )}
-        </>
+            {showStartRow && (
+                <Menu.Item
+                    id={`${menuId}-startCall`}
+                    autoFocus={startDisabled}
+                    disableCloseOnSelect={startDisabled}
+                    aria-describedby={joinIds(mattermostDescribedBy, startReason ? startReasonId : undefined)}
+                    leadingElement={<PhoneIcon size={18}/>}
+                    labels={withReason(
+                        <FormattedMessage
+                            id='start_call_menu.start_call'
+                            defaultMessage='Start call'
+                            description='Start call menu item that starts a Mattermost call in the channel or direct message.'
+                        />,
+                        startReason,
+                        startReasonId,
+                    )}
+                    disabled={!onStartCall}
+                    onClick={onStartCall}
+                />
+            )}
+            {inCall && (
+                <Menu.Item
+                    id={`${menuId}-inCall`}
+                    autoFocus={true}
+                    disableCloseOnSelect={true}
+                    aria-describedby={mattermostDescribedBy}
+                    leadingElement={<PhoneInTalkIcon size={18}/>}
+                    labels={<FormattedMessage {...inCallMessage}/>}
+                    disabled={true}
+                />
+            )}
+            {canJoin && (
+                <Menu.Item
+                    id={`${menuId}-joinCall`}
+                    aria-describedby={mattermostDescribedBy}
+                    leadingElement={<PhoneInTalkIcon size={18}/>}
+                    labels={
+                        <FormattedMessage
+                            id='start_call_menu.join_call'
+                            defaultMessage='Join call'
+                            description='Call button and menu item when a call is already going in the channel and this user has not joined it.'
+                        />
+                    }
+                    disabled={!onJoinCall}
+                    onClick={onJoinCall}
+                />
+            )}
+            {showCopyCallLink && (
+                <Menu.Item
+                    id={`${menuId}-copyCallLink`}
+                    aria-describedby={mattermostDescribedBy}
+                    leadingElement={<LinkVariantIcon size={18}/>}
+                    labels={
+                        <FormattedMessage
+                            id='start_call_menu.copy_call_link'
+                            defaultMessage='Copy call link'
+                            description='Start call menu item, in a channel, direct message, group message, or profile popover, that copies a link to join a call there without starting the call.'
+                        />
+                    }
+                    onClick={onCopyCallLink}
+                />
+            )}
+            {showPhoneSeparator && <Menu.Separator/>}
+            {showPhoneHeading && (
+                <Menu.Title role='presentation'>
+                    <span id={phoneHeadingId}>
+                        <FormattedMessage
+                            id='start_call_menu.phone_call'
+                            defaultMessage='Phone call'
+                            description='Heading of the Start call menu group listing the phone numbers the other person can be called on.'
+                        />
+                    </span>
+                </Menu.Title>
+            )}
+            {phones.map((phone) => (
+                <Menu.Item
+                    key={phone.fieldId}
+                    id={`${menuId}-phone-${phone.fieldId}`}
+                    aria-describedby={phoneDescribedBy}
+                    leadingElement={<CellphoneIcon size={18}/>}
+                    labels={
+                        <>
+                            <span>
+                                <FormattedMessage
+                                    id='call_options.phone'
+                                    defaultMessage='Call {label}'
+                                    description='Call options menu item that phones the user on one of their numbers; {label} is the name of the profile attribute holding the number, such as "Mobile" or "Work phone".'
+                                    values={{label: phone.label}}
+                                />
+                            </span>
+                            <span>{phone.number}</span>
+                        </>
+                    }
+                    onClick={() => onPhoneCall(phone)}
+                />
+            ))}
+            {showSettingsSeparator && <Menu.Separator/>}
+            {showCallSettings && (
+                <Menu.Item
+                    id={`${menuId}-callSettings`}
+                    aria-describedby={mattermostDescribedBy}
+                    leadingElement={<CogOutlineIcon size={18}/>}
+                    labels={
+                        <FormattedMessage
+                            id='start_call_menu.call_settings'
+                            defaultMessage='Call settings'
+                            description='Menu item that opens the Calls tab of the user settings.'
+                        />
+                    }
+                    onClick={onOpenCallSettings}
+                />
+            )}
+            {showPluginSeparator && <Menu.Separator/>}
+            {showPluginHeading && (
+                <Menu.Title role='presentation'>
+                    <span id={otherCallsHeadingId}>
+                        <FormattedMessage
+                            id='start_call_menu.other_calls'
+                            defaultMessage='Other calls'
+                            description='Heading of the Start call menu group listing calls from other plugins, such as Zoom or Google Meet.'
+                        />
+                    </span>
+                </Menu.Title>
+            )}
+            {pluginItems.map((item) => {
+                if (!showPluginHeading) {
+                    return item;
+                }
+
+                // Plugin rows are built as menu items. Name the heading so a screen reader ties each row to "Other calls".
+                return React.cloneElement(
+                    item as React.ReactElement<{'aria-describedby'?: string}>,
+                    {'aria-describedby': otherCallsHeadingId},
+                );
+            })}
+        </Menu.Container>
+    );
+
+    const reason = startReason && (
+        <span
+            id={buttonReasonId}
+            className='sr-only'
+        >
+            {startReason}
+        </span>
+    );
+
+    if (!split) {
+        return (
+            <>
+                {menu}
+                {reason}
+            </>
+        );
+    }
+
+    // In call, connecting, or Start call unavailable: the left half stays focusable, so it is still read, but does
+    // nothing. It is the same element in every state, so it keeps focus as the call starts.
+    const primaryAction = connecting || inCall ? undefined : onJoinCall ?? onStartCall;
+
+    // Smaller than IconButton's own icon size, to sit beside the 12px label. The spinner matches it, so the label
+    // doesn't shift when the call starts connecting.
+    let primaryIcon = (
+        <Icon
+            size='16'
+            glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}
+        />
+    );
+    if (connecting) {
+        primaryIcon = <Spinner size='16'/>;
+    }
+
+    return (
+        <span
+            ref={setSplitGroup}
+            role='group'
+            className='StartCallMenu__split'
+        >
+            <IconButton
+                id={`${buttonId}-primary`}
+                size='small'
+                className={classNames('StartCallMenu__button', 'StartCallMenu__primary', stateClass, {
+                    'StartCallMenu__primary--unavailable': !primaryAction && !inCall && !connecting,
+                })}
+                disabled={disabled}
+
+                // IconButton hides its icon slot, label included, from screen readers, so name it with that label.
+                aria-label={label}
+                aria-disabled={(!disabled && !primaryAction) || undefined}
+                aria-describedby={startReason ? buttonReasonId : undefined}
+                onClick={primaryAction}
+                icon={
+                    <span className='StartCallMenu__primaryContent'>
+                        {primaryIcon}
+                        <span className='StartCallMenu__label'>{label}</span>
+                    </span>
+                }
+            />
+            {menu}
+            {reason}
+        </span>
     );
 };
 
@@ -367,6 +459,18 @@ function StartCallMenuButton({loading, onClick, children, ...props}: MenuButtonC
         >
             {loading ? <Spinner size='16'/> : children}
         </IconButtonTrigger>
+    );
+}
+
+// The split button's chevron. While the call connects the left half shows the spinner, so this only stops opening
+// the menu, marked aria-disabled rather than disabled so it keeps focus.
+function CallOptionsButton({loading, onClick, ...props}: MenuButtonComponentProps) {
+    return (
+        <IconButtonTrigger
+            {...props}
+            aria-disabled={loading || undefined}
+            onClick={loading ? undefined : onClick}
+        />
     );
 }
 

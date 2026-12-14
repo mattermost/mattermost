@@ -22,6 +22,10 @@ const CALL_LINK_TOAST_DURATION = 3000;
 type Props = {
     menuId: string;
     buttonId: string;
+
+    // Shows Start call beside a chevron that opens the menu, in the channel header. Without Mattermost Calls there is
+    // no call to start, so the button falls back to one that only opens the menu.
+    split?: boolean;
     callButton?: CallButtonAction;
     canStartCall?: boolean;
     otherCallButtons: CallButtonAction[];
@@ -41,6 +45,7 @@ type Props = {
 const CallMenuButton = ({
     menuId,
     buttonId,
+    split = false,
     callButton,
     canStartCall = true,
     otherCallButtons,
@@ -136,6 +141,7 @@ const CallMenuButton = ({
             <StartCallMenu
                 menuId={menuId}
                 buttonId={buttonId}
+                split={split && Boolean(callButton)}
                 disabled={disabled}
                 phones={phones}
                 pluginItems={pluginItems}

@@ -60,6 +60,55 @@
     }
 }
 
+// The channel header's split button: Start call and the chevron sit flush, with no divider, so at rest they read as
+// one button. Each half still highlights on its own on hover, with its inner corners square so the two highlights
+// meet as halves of that button.
+.StartCallMenu__split {
+    display: inline-flex;
+    align-items: center;
+}
+
+.CallMenuButton .StartCallMenu__split .StartCallMenu__button.StartCallMenu__primary {
+    border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+    padding-inline: 8px 4px;
+}
+
+.CallMenuButton .StartCallMenu__split .StartCallMenu__button.StartCallMenu__options {
+    border-bottom-left-radius: 0;
+    border-top-left-radius: 0;
+    padding-inline: 4px 8px;
+
+    .StartCallMenu__chevron {
+        margin-left: 0;
+    }
+}
+
+.StartCallMenu__primaryContent {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.StartCallMenu__label {
+    font-family: "Open Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+// Start call can't be used here, as in an archived channel. It stays focusable so its reason is read, but looks
+// disabled and shows no hover highlight.
+.CallMenuButton button.StartCallMenu__primary--unavailable {
+    cursor: not-allowed;
+    opacity: 0.5;
+
+    &:is(:hover, :focus, :active) {
+        background-color: transparent;
+    }
+}
+
 // MUI drops focus-visible styling from disabled items, but the keyboard reaches this menu's disabled rows so they
 // can be read. Show the menu's usual focus ring on them.
 .StartCallMenu__list .Mui-disabled:focus-visible {

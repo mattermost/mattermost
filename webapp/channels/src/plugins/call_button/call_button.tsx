@@ -70,6 +70,7 @@ export default function CallButton({pluginCallComponents, currentChannel, channe
                 key={currentChannel?.id}
                 menuId='startCallMenu'
                 buttonId='startCallMenuButton'
+                split={true}
                 callButton={callsOffered ? primary : undefined}
                 canStartCall={Boolean(primary?.startCallAction && !startUnavailableReason)}
                 otherCallButtons={others}
