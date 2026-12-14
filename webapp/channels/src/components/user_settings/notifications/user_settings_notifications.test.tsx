@@ -4,8 +4,8 @@
 import React from 'react';
 import {type IntlShape} from 'react-intl';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
-import {NotificationLevels} from 'utils/constants';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {NotificationLevels, UserSettingsNotificationSections} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
 import UserSettingsNotifications, {areDesktopAndMobileSettingsDifferent} from './user_settings_notifications';
@@ -29,6 +29,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         intl: {} as IntlShape,
         isEnterpriseOrSKUStarterFree: false,
         isEnterpriseReady: true,
+        autoFollowThreadsOnReactionAllowed: true,
     };
 
     test('should show reply notifications section when CRT off', () => {
@@ -37,6 +38,44 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         renderWithContext(<UserSettingsNotifications {...props}/>);
 
         expect(screen.getByText('Reply notifications')).toBeInTheDocument();
+    });
+
+    test('should show the auto-follow on reaction section, off by default, when allowed', () => {
+        renderWithContext(<UserSettingsNotifications {...defaultProps}/>);
+
+        expect(screen.getByText('Auto-follow threads you react to')).toBeInTheDocument();
+    });
+
+    test('should hide the auto-follow on reaction section when not allowed', () => {
+        const props = {...defaultProps, autoFollowThreadsOnReactionAllowed: false};
+
+        renderWithContext(<UserSettingsNotifications {...props}/>);
+
+        expect(screen.queryByText('Auto-follow threads you react to')).not.toBeInTheDocument();
+    });
+
+    test('should save auto-follow on reaction as a notify prop', async () => {
+        const updateMe = jest.fn(() => Promise.resolve({}));
+        const props = {...defaultProps, updateMe, activeSection: UserSettingsNotificationSections.AUTO_FOLLOW_ON_REACTION};
+
+        renderWithContext(<UserSettingsNotifications {...props}/>);
+
+        expect(screen.getByRole('radio', {name: 'Off'})).toBeChecked();
+        await userEvent.click(screen.getByRole('radio', {name: 'On'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(updateMe).toHaveBeenCalledWith({notify_props: expect.objectContaining({auto_follow_threads_on_reaction: 'true'})});
+    });
+
+    test('should not write the auto-follow on reaction notify prop when not allowed', async () => {
+        const updateMe = jest.fn(() => Promise.resolve({}));
+        const props = {...defaultProps, updateMe, autoFollowThreadsOnReactionAllowed: false, activeSection: UserSettingsNotificationSections.CHANNEL_MENTION_AUTO_FOLLOW};
+
+        renderWithContext(<UserSettingsNotifications {...props}/>);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(updateMe).toHaveBeenCalledWith({notify_props: expect.not.objectContaining({auto_follow_threads_on_reaction: expect.anything()})});
     });
 });
 

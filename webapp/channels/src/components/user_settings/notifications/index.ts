@@ -31,7 +31,7 @@ export type OwnProps = {
     userPreferences?: PreferencesType;
 };
 
-const mapStateToProps = (state: GlobalState, props: OwnProps) => {
+export const mapStateToProps = (state: GlobalState, props: OwnProps) => {
     // server config, related to server configuration, not the user
     const config = getConfig(state);
 
@@ -42,10 +42,13 @@ const mapStateToProps = (state: GlobalState, props: OwnProps) => {
 
     const isEnterpriseReady = config.BuildEnterpriseReady === 'true';
 
+    const collapsedThreadsEnabled = props.adminMode && props.userPreferences ? isCollapsedThreadsEnabledForUser(state, props.userPreferences) : isCollapsedThreadsEnabled(state);
+
     return {
         sendPushNotifications,
         enableAutoResponder,
-        isCollapsedThreadsEnabled: props.adminMode && props.userPreferences ? isCollapsedThreadsEnabledForUser(state, props.userPreferences) : isCollapsedThreadsEnabled(state),
+        isCollapsedThreadsEnabled: collapsedThreadsEnabled,
+        autoFollowThreadsOnReactionAllowed: collapsedThreadsEnabled && config.ThreadAutoFollowOnReaction === 'true',
         isCallsRingingEnabled: isCallsEnabled(state, '0.17.0') && isCallsRingingEnabledOnServer(state),
         isEnterpriseOrSKUStarterFree: isEnterpriseOrSKUStarterFree(license, isEnterpriseReady),
         isEnterpriseReady,

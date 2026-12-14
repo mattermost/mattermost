@@ -49,6 +49,7 @@ const (
 	PushThreadsNotifyProp               = "push_threads"
 	EmailThreadsNotifyProp              = "email_threads"
 	ChannelMentionAutoFollowThreadsProp = "channel_mention_auto_follow_threads"
+	AutoFollowThreadsOnReactionProp     = "auto_follow_threads_on_reaction"
 
 	DefaultLocale        = "en"
 	UserAuthServiceEmail = "email"

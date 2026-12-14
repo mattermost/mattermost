@@ -13515,6 +13515,14 @@
     "defaultMessage": "Threads",
     "description": "Section heading on the System Console Posts settings page grouping threaded-discussion settings; 'Threads' refers to message threads (noun)."
   },
+  "admin.posts.threadAutoFollowOnReaction.desc": {
+    "defaultMessage": "When true, users can choose in Settings > Notifications to follow a thread when they react to one of its messages. It is off for each user until they turn it on. Requires Threaded Discussions.",
+    "description": "Help text under the \"Allow Following Threads on Reaction\" setting in System Console > Site Configuration > Posts. \"Settings > Notifications\" names the user settings tab and must match its translated name; \"Threaded Discussions\" is the name of the setting just above."
+  },
+  "admin.posts.threadAutoFollowOnReaction.title": {
+    "defaultMessage": "Allow Following Threads on Reaction",
+    "description": "Label of an on/off setting in System Console > Site Configuration > Posts, in the Threads section. When on, users may turn on following a message thread automatically when they add an emoji reaction to a message in it."
+  },
   "admin.posts.timeBetweenUserTypingUpdatesMilliseconds.desc": {
     "defaultMessage": "The number of milliseconds to wait between emitting user typing websocket events.",
     "description": "Help text under the \"User Typing Timeout\" numeric field in System Console > Site Configuration > Posts, describing the throttle between typing WebSocket events."
@@ -35150,6 +35158,14 @@
   "user.settings.modal.title": {
     "defaultMessage": "Profile",
     "description": "Title of the Profile settings modal; noun referring to the user's profile."
+  },
+  "user.settings.notifications.autoFollowOnReaction.description": {
+    "defaultMessage": "When enabled, adding a reaction to a message follows its thread, unless you have unfollowed that thread.",
+    "description": "Help text for the \"Auto-follow threads you react to\" setting in Settings > Notifications. \"Reaction\" means an emoji reaction; \"follows\" and \"unfollowed\" refer to following a message thread."
+  },
+  "user.settings.notifications.autoFollowOnReaction.title": {
+    "defaultMessage": "Auto-follow threads you react to",
+    "description": "Title of an on/off setting in Settings > Notifications, next to \"Auto-follow threads on channel-wide mentions\". When on, adding an emoji reaction to a message makes the user follow that message's thread, so its replies show in the Threads view."
   },
   "user.settings.notifications.autoResponder": {
     "defaultMessage": "Automatic direct message replies",

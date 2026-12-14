@@ -117,6 +117,7 @@
         "DebugSplit": null,
         "ThreadAutoFollow": null,
         "CollapsedThreads": null,
+        "ThreadAutoFollowOnReaction": null,
         "ManagedResourcePaths": null,
         "EnableCustomGroups": null,
         "AllowSyncedDrafts": null,

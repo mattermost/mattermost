@@ -6,11 +6,13 @@ package app
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
@@ -162,6 +164,166 @@ func TestSaveReactionForPost(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.TeamSettings.RestrictDirectMessage = model.DirectMessageAny
 		})
+	})
+}
+
+func TestFollowThreadOnReaction(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	reactor := th.BasicUser2
+
+	setFeature := func(t *testing.T, allowed bool, crt string) {
+		t.Helper()
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.ThreadAutoFollow = true
+			*cfg.ServiceSettings.CollapsedThreads = crt
+			*cfg.ServiceSettings.ThreadAutoFollowOnReaction = allowed
+		})
+	}
+
+	setNotifyProp := func(t *testing.T, value string) {
+		t.Helper()
+		user, appErr := th.App.GetUser(th.Context, reactor.Id)
+		require.Nil(t, appErr)
+		user.NotifyProps[model.AutoFollowThreadsOnReactionProp] = value
+		_, appErr = th.App.UpdateUser(th.Context, user, false)
+		require.Nil(t, appErr)
+	}
+
+	setPreference := func(t *testing.T, name, value string) {
+		t.Helper()
+		appErr := th.App.UpdatePreferences(th.Context, reactor.Id, model.Preferences{{
+			UserId:   reactor.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     name,
+			Value:    value,
+		}})
+		require.Nil(t, appErr)
+	}
+
+	requireNoMembership := func(t *testing.T, threadID string) {
+		t.Helper()
+		_, err := th.App.Srv().Store().Thread().GetMembershipForUser(reactor.Id, threadID)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+	}
+
+	requireFollowing := func(t *testing.T, threadID string, following bool) {
+		t.Helper()
+		membership, err := th.App.Srv().Store().Thread().GetMembershipForUser(reactor.Id, threadID)
+		require.NoError(t, err)
+		require.Equal(t, following, membership.Following)
+	}
+
+	follow := func(post *model.Post, channel *model.Channel) {
+		th.App.followThreadOnReaction(th.Context, reactor.Id, post, channel)
+	}
+
+	t.Cleanup(func() {
+		setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+	})
+
+	setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+	setNotifyProp(t, "true")
+
+	t.Run("follows the thread of a root post", func(t *testing.T) {
+		root := th.CreatePost(t, th.BasicChannel)
+
+		follow(root, th.BasicChannel)
+
+		requireFollowing(t, root.Id, true)
+	})
+
+	t.Run("follows the root thread when reacting to a reply", func(t *testing.T) {
+		root := th.CreatePost(t, th.BasicChannel)
+		reply := th.CreatePostReply(t, root)
+
+		follow(reply, th.BasicChannel)
+
+		requireFollowing(t, root.Id, true)
+		requireNoMembership(t, reply.Id)
+	})
+
+	t.Run("follows a thread in a direct message channel", func(t *testing.T) {
+		dm := th.CreateDmChannel(t, reactor)
+		root := th.CreatePost(t, dm)
+
+		follow(root, dm)
+
+		requireFollowing(t, root.Id, true)
+	})
+
+	t.Run("leaves a thread the user unfollowed unfollowed", func(t *testing.T) {
+		root := th.CreatePost(t, th.BasicChannel)
+		reply := th.CreatePostReply(t, root)
+		appErr := th.App.UpdateThreadFollowForUser(reactor.Id, th.BasicTeam.Id, root.Id, false)
+		require.Nil(t, appErr)
+
+		follow(reply, th.BasicChannel)
+
+		requireFollowing(t, root.Id, false)
+	})
+
+	t.Run("does nothing when the user has not turned the option on", func(t *testing.T) {
+		setNotifyProp(t, "false")
+		defer setNotifyProp(t, "true")
+		root := th.CreatePost(t, th.BasicChannel)
+
+		follow(root, th.BasicChannel)
+
+		requireNoMembership(t, root.Id)
+	})
+
+	t.Run("does nothing when the admin has turned the feature off", func(t *testing.T) {
+		setFeature(t, false, model.CollapsedThreadsAlwaysOn)
+		defer setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+		root := th.CreatePost(t, th.BasicChannel)
+
+		follow(root, th.BasicChannel)
+
+		requireNoMembership(t, root.Id)
+	})
+
+	t.Run("does nothing when collapsed reply threads are disabled", func(t *testing.T) {
+		setFeature(t, true, model.CollapsedThreadsDisabled)
+		defer setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+		root := th.CreatePost(t, th.BasicChannel)
+
+		follow(root, th.BasicChannel)
+
+		requireNoMembership(t, root.Id)
+	})
+
+	t.Run("does nothing when the user has collapsed reply threads off", func(t *testing.T) {
+		setFeature(t, true, model.CollapsedThreadsDefaultOn)
+		defer setFeature(t, true, model.CollapsedThreadsAlwaysOn)
+		setPreference(t, model.PreferenceNameCollapsedThreadsEnabled, "off")
+		defer setPreference(t, model.PreferenceNameCollapsedThreadsEnabled, "on")
+		root := th.CreatePost(t, th.BasicChannel)
+
+		follow(root, th.BasicChannel)
+
+		requireNoMembership(t, root.Id)
+	})
+
+	t.Run("saving a reaction follows the thread", func(t *testing.T) {
+		root := th.CreatePost(t, th.BasicChannel)
+		reply := th.CreatePostReply(t, root)
+
+		reaction, appErr := th.App.SaveReactionForPost(th.Context, &model.Reaction{
+			UserId:    reactor.Id,
+			PostId:    reply.Id,
+			EmojiName: "smile",
+		})
+		require.Nil(t, appErr)
+		require.NotNil(t, reaction)
+
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			membership, err := th.App.Srv().Store().Thread().GetMembershipForUser(reactor.Id, root.Id)
+			require.NoError(c, err)
+			assert.True(c, membership.Following)
+		}, 5*time.Second, 50*time.Millisecond)
 	})
 }
 

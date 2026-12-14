@@ -70,6 +70,7 @@ type State = {
     firstNameKey: boolean;
     channelKey: boolean;
     channelMentionAutoFollow: boolean;
+    autoFollowOnReaction: boolean;
     autoResponderActive: boolean;
     autoResponderMessage: UserNotifyProps['auto_responder_message'];
     notifyCommentsLevel: UserNotifyProps['comments'];
@@ -153,6 +154,7 @@ function getDefaultStateFromProps(props: Props): State {
     let firstNameKey = false;
     let channelKey = false;
     let channelMentionAutoFollow = true;
+    let autoFollowOnReaction = false;
     let isCustomKeysWithNotificationInputChecked = false;
     const customKeysWithNotification: MultiInputValue[] = [];
     const customKeysWithHighlight: MultiInputValue[] = [];
@@ -190,6 +192,7 @@ function getDefaultStateFromProps(props: Props): State {
         firstNameKey = props.user.notify_props?.first_name === 'true';
         channelKey = props.user.notify_props?.channel === 'true';
         channelMentionAutoFollow = props.user.notify_props?.channel_mention_auto_follow_threads !== 'false';
+        autoFollowOnReaction = props.user.notify_props?.auto_follow_threads_on_reaction === 'true';
     }
 
     return {
@@ -213,6 +216,7 @@ function getDefaultStateFromProps(props: Props): State {
         firstNameKey,
         channelKey,
         channelMentionAutoFollow,
+        autoFollowOnReaction,
         autoResponderActive,
         autoResponderMessage,
         notifyCommentsLevel: comments,
@@ -262,6 +266,9 @@ class NotificationsTab extends React.PureComponent<Props, State> {
         data.first_name = this.state.firstNameKey ? 'true' : 'false';
         data.channel = this.state.channelKey ? 'true' : 'false';
         data.channel_mention_auto_follow_threads = this.state.channelMentionAutoFollow ? 'true' : 'false';
+        if (this.props.autoFollowThreadsOnReactionAllowed) {
+            data.auto_follow_threads_on_reaction = this.state.autoFollowOnReaction ? 'true' : 'false';
+        }
 
         if (this.state.desktopAndMobileSettingsDifferent) {
             data.push = this.state.pushActivity;
@@ -371,6 +378,10 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
     handleChangeForChannelMentionAutoFollowRadio = (value: boolean) => {
         this.setState({channelMentionAutoFollow: value});
+    };
+
+    handleChangeForAutoFollowOnReactionRadio = (value: boolean) => {
+        this.setState({autoFollowOnReaction: value});
     };
 
     handleChangeForCustomKeysWithNotificationCheckbox = (event: ChangeEvent<HTMLInputElement>) => {
@@ -578,6 +589,81 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                 active={isSectionExpanded}
                 describe={describe}
                 section={UserSettingsNotificationSections.CHANNEL_MENTION_AUTO_FOLLOW}
+                updateSection={this.handleUpdateSection}
+                max={max}
+                areAllSectionsInactive={this.props.activeSection === ''}
+            />
+        );
+    };
+
+    createAutoFollowOnReactionSection = () => {
+        const isSectionExpanded = this.props.activeSection === UserSettingsNotificationSections.AUTO_FOLLOW_ON_REACTION;
+        const title = this.props.intl.formatMessage({id: 'user.settings.notifications.autoFollowOnReaction.title', defaultMessage: 'Auto-follow threads you react to'});
+        const on = (
+            <FormattedMessage
+                id='user.settings.notifications.channelMentionAutoFollow.on'
+                defaultMessage='On'
+            />
+        );
+        const off = (
+            <FormattedMessage
+                id='user.settings.notifications.channelMentionAutoFollow.off'
+                defaultMessage='Off'
+            />
+        );
+
+        let max = null;
+        if (isSectionExpanded) {
+            max = (
+                <SettingItemMax
+                    title={title}
+                    inputs={
+                        <fieldset>
+                            <legend className='form-legend hidden-label'>
+                                {title}
+                            </legend>
+                            <div className='settings-radio-group'>
+                                <Radio
+                                    id='autoFollowOnReactionOn'
+                                    name='autoFollowOnReaction'
+                                    checked={this.state.autoFollowOnReaction}
+                                    onChange={() => this.handleChangeForAutoFollowOnReactionRadio(true)}
+                                >
+                                    {on}
+                                </Radio>
+                                <Radio
+                                    id='autoFollowOnReactionOff'
+                                    name='autoFollowOnReaction'
+                                    checked={!this.state.autoFollowOnReaction}
+                                    onChange={() => this.handleChangeForAutoFollowOnReactionRadio(false)}
+                                >
+                                    {off}
+                                </Radio>
+                            </div>
+                        </fieldset>
+                    }
+                    extraInfo={
+                        <span>
+                            <FormattedMessage
+                                id='user.settings.notifications.autoFollowOnReaction.description'
+                                defaultMessage='When enabled, adding a reaction to a message follows its thread, unless you have unfollowed that thread.'
+                            />
+                        </span>
+                    }
+                    submit={this.handleSubmit}
+                    saving={this.state.isSaving}
+                    serverError={this.state.serverError}
+                    updateSection={this.handleUpdateSection}
+                />
+            );
+        }
+
+        return (
+            <SettingItem
+                title={title}
+                active={isSectionExpanded}
+                describe={this.state.autoFollowOnReaction ? on : off}
+                section={UserSettingsNotificationSections.AUTO_FOLLOW_ON_REACTION}
                 updateSection={this.handleUpdateSection}
                 max={max}
                 areAllSectionsInactive={this.props.activeSection === ''}
@@ -1165,6 +1251,12 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                     />
                     <div className='divider-light'/>
                     {channelMentionAutoFollowSection}
+                    {this.props.autoFollowThreadsOnReactionAllowed && (
+                        <>
+                            <div className='divider-light'/>
+                            {this.createAutoFollowOnReactionSection()}
+                        </>
+                    )}
                     <div className='divider-light'/>
                     {keywordsWithNotificationSection}
                     {(!this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady) && (

@@ -2522,14 +2522,18 @@ function handleThreadUpdated(msg: WebSocketMessages.ThreadUpdated): ThunkActionF
     };
 }
 
-function handleThreadFollowChanged(msg: WebSocketMessages.ThreadFollowedChanged): ThunkActionFunc<void> {
+export function handleThreadFollowChanged(msg: WebSocketMessages.ThreadFollowedChanged): ThunkActionFunc<void> {
     return async (doDispatch, doGetState) => {
         const state = doGetState();
+
+        // Threads in DMs and GMs have no team, so the server sends a blank one. Use the current
+        // team then, as the follow button does, since the threads API needs a team.
+        const teamId = msg.broadcast.team_id || getCurrentTeamId(state);
         const thread = getThread(state, msg.data.thread_id);
         if (!thread && msg.data.state && msg.data.reply_count) {
-            await doDispatch(fetchThread(getCurrentUserId(state), msg.broadcast.team_id, msg.data.thread_id, true));
+            await doDispatch(fetchThread(getCurrentUserId(state), teamId, msg.data.thread_id, true));
         }
-        handleFollowChanged(doDispatch, msg.data.thread_id, msg.broadcast.team_id, msg.data.state);
+        handleFollowChanged(doDispatch, msg.data.thread_id, teamId, msg.data.state);
     };
 }
 
