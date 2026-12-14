@@ -3156,12 +3156,12 @@
     "description": "Validation error when saving classification levels and one of them has an empty name."
   },
   "admin.classification_markings.error.global_banner_level_missing": {
-    "defaultMessage": "The global classification banner is configured with a level that no longer exists. Select a level that exists in the current classification levels.",
-    "description": "Validation error when the global classification banner references a level that has been deleted; asks the admin to pick an existing level."
+    "defaultMessage": "The server classification level no longer exists. Select a level that exists in the current classification levels.",
+    "description": "Validation error when the server classification level (the server's own classification, which the global banner also shows) is a level that has been deleted; asks the admin to pick an existing level."
   },
   "admin.classification_markings.error.global_banner_no_level": {
-    "defaultMessage": "A global classification level must be selected when the global banner is enabled.",
-    "description": "Validation error when the admin enables the global classification banner without choosing a classification level for it."
+    "defaultMessage": "A server classification level must be selected when the global banner is enabled.",
+    "description": "Validation error when the admin enables the global classification banner without choosing the server classification level, which the banner shows."
   },
   "admin.classification_markings.error.level_in_use": {
     "defaultMessage": "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses.",
@@ -3172,8 +3172,8 @@
     "description": "Validation error when the admin enables classification markings but the levels list is empty."
   },
   "admin.classification_markings.global_banner.enable.description": {
-    "defaultMessage": "Displays a global banner for the system-wide classification.",
-    "description": "Help text under the 'Global Classification Banner' toggle; the banner shows the system-wide classification to all users."
+    "defaultMessage": "Displays the server classification level in a banner on every page.",
+    "description": "Help text under the 'Global Classification Banner' toggle; the banner shows the server classification level to all users."
   },
   "admin.classification_markings.global_banner.enable.false": {
     "defaultMessage": "False",
@@ -3188,16 +3188,20 @@
     "description": "Label of the 'true' radio option for the global classification banner toggle; means the banner is on."
   },
   "admin.classification_markings.global_banner.level.description": {
-    "defaultMessage": "Select a classification level to display on the global banner. The banner text and color are determined by the chosen level.",
-    "description": "Help text under the dropdown where the admin picks which classification level the global banner displays."
+    "defaultMessage": "The classification of this server. When Channels has a limit set, channels can't be marked above this level. The global banner, when on, shows this level's name and color.",
+    "description": "Help text under the 'Server classification level' dropdown: the level is the server's own classification, caps channel classifications when the Channels limit is set, and is what the global banner shows."
   },
   "admin.classification_markings.global_banner.level.missing_error": {
     "defaultMessage": "The previously selected level no longer exists. Select a level from the current classification levels.",
     "description": "Inline error under the global banner level dropdown when the previously selected level was deleted."
   },
+  "admin.classification_markings.global_banner.level.none": {
+    "defaultMessage": "None",
+    "description": "Option in the 'Server classification level' dropdown that clears the level; offered only while the global banner is off."
+  },
   "admin.classification_markings.global_banner.level.title": {
-    "defaultMessage": "Global classification level",
-    "description": "Label of the dropdown setting selecting which classification level appears on the global banner."
+    "defaultMessage": "Server classification level",
+    "description": "Label of the dropdown setting the server's own classification level, which the global banner shows and the Channels limit compares with."
   },
   "admin.classification_markings.global_banner.placement.title": {
     "defaultMessage": "Banner visibility",
@@ -3212,7 +3216,7 @@
     "description": "Dropdown option for the global classification banner placement setting in the System Console: show the banner at both top and bottom of the screen."
   },
   "admin.classification_markings.global_banner.section_description": {
-    "defaultMessage": "Configure the global classification banner",
+    "defaultMessage": "Set the server classification level and configure the global classification banner.",
     "description": "Subtitle under the 'Global Classification Indicators' section heading on the Classification Markings admin page."
   },
   "admin.classification_markings.global_banner.section_title": {
@@ -5835,6 +5839,14 @@
     "defaultMessage": "Resources this attribute applies to, and how it behaves on each.",
     "description": "Subtitle under the 'Applies to' card heading on the Classification attribute page in the System Console. 'Resources' means object types such as channels."
   },
+  "admin.global_attributes.applies_to.system_resource": {
+    "defaultMessage": "Applied to {resource}, set to {level} on {link}",
+    "description": "Read-only line in the 'Applies to' card on the Classification attribute page in System Console. {resource} is the resource name 'System', {level} is the name of the server-wide classification level (e.g. \"Secret\"), and {link} is a link to the Classification Markings page, where that level is set."
+  },
+  "admin.global_attributes.applies_to.system_resource_no_level": {
+    "defaultMessage": "Applied to {resource}, with no level set on {link}",
+    "description": "Read-only line in the 'Applies to' card on the Classification attribute page in System Console, when no server-wide classification level is set. {resource} is the resource name 'System', and {link} is a link to the Classification Markings page, where the level is set."
+  },
   "admin.global_attributes.applies_to.title": {
     "defaultMessage": "Applies to",
     "description": "Heading of the card on the Classification attribute page in the System Console that lists which resource types (such as channels) the attribute applies to."
@@ -5860,8 +5872,12 @@
     "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; the value can be set once, after which nobody can change it."
   },
   "admin.global_attributes.applies_to.value_rules.hint.channel_limit": {
-    "defaultMessage": "A channel can't be set above the server level. The server level is set on Classification Markings.",
-    "description": "Hint under the \"Limit\" menu on a channel attribute's Channels row in System Console > Attributes; \"server level\" is the server-wide classification level, and \"Classification Markings\" is the name of another System Console page."
+    "defaultMessage": "A channel can't be set above the server level, {level}. The server level is set on Classification Markings.",
+    "description": "Hint under the \"Limit\" menu on a channel attribute's Channels row in System Console > Attributes; \"server level\" is the server-wide classification level, {level} is that level's name, e.g. \"Secret\", and \"Classification Markings\" is the name of another System Console page."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.channel_limit_system": {
+    "defaultMessage": "A channel can't be set above the server level, {level}. The server level is set in the System row.",
+    "description": "Hint under the \"Limit\" menu on an attribute's Channels row in System Console > Attributes, for any attribute other than classification. {level} is the name of the attribute's server-wide value, e.g. \"Secret\"; the \"System row\" is the row on the same page where that value is set."
   },
   "admin.global_attributes.applies_to.value_rules.hint.lower_only": {
     "defaultMessage": "Once set, it can't be raised or cleared.",
@@ -5908,7 +5924,7 @@
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off. {level} is the name of the server-wide classification level, e.g. \"Secret\"."
   },
   "admin.global_attributes.applies_to.value_rules.limit_removed.message_no_level": {
-    "defaultMessage": "Without this limit, a channel can be marked higher than the server level, the highest level set for this server.",
+    "defaultMessage": "Without this limit, a channel can be marked higher than the server level.",
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off, when no server-wide classification level is set."
   },
   "admin.global_attributes.applies_to.value_rules.limit_removed.title": {
@@ -5939,9 +5955,17 @@
     "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the global classification level on {link}.",
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set. {link} is a link to the Classification Markings page in System Console."
   },
+  "admin.global_attributes.applies_to.value_rules.no_server_level.message_system": {
+    "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the server level in the System row.",
+    "description": "Warning body on an attribute's Channels row in System Console > Attributes, for any attribute other than classification, when the limit is on but the attribute has no server-wide value. The \"System row\" is the row on the same page where that value is set."
+  },
   "admin.global_attributes.applies_to.value_rules.no_server_level.title": {
     "defaultMessage": "This server has no classification level",
     "description": "Warning title on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set."
+  },
+  "admin.global_attributes.applies_to.value_rules.no_server_level.title_system": {
+    "defaultMessage": "This server has no level set",
+    "description": "Warning title on an attribute's Channels row in System Console > Attributes, for any attribute other than classification, when the limit is on but the attribute has no server-wide value."
   },
   "admin.global_attributes.applies_to.value_rules.set_outside": {
     "defaultMessage": "Set outside System Console",
@@ -6055,6 +6079,10 @@
     "defaultMessage": "Posts",
     "description": "Name of the 'post' resource type on the attribute detail page — used as a menu item in the add-resource picker and as the label of the corresponding row. Plural noun ('post' as in a chat message)."
   },
+  "admin.global_attributes.attribute_details.applies_to.resource_type.system": {
+    "defaultMessage": "System",
+    "description": "Name of the 'system' resource type on the attribute detail page: the server itself, which holds one server-wide value of the attribute. Used as a menu item in the add-resource picker and as the label of the corresponding row."
+  },
   "admin.global_attributes.attribute_details.applies_to.resource_type.user": {
     "defaultMessage": "Users",
     "description": "Name of the 'user' resource type on the attribute detail page — used as a menu item in the add-resource picker and as the label of the corresponding row. Plural noun."
@@ -6062,6 +6090,18 @@
   "admin.global_attributes.attribute_details.applies_to.subtitle": {
     "defaultMessage": "Resources this attribute applies to, and who can set the value on each.",
     "description": "Subtitle under the 'Applies to' card heading on the attribute detail page, describing what the card contains. 'Resources' means users, channels and posts."
+  },
+  "admin.global_attributes.attribute_details.applies_to.system.license_hint": {
+    "defaultMessage": "Needs an Enterprise Advanced license",
+    "description": "Reason shown under the disabled 'System' item in the add-resource menu on the attribute detail page in System Console, when the server's license is below Enterprise Advanced."
+  },
+  "admin.global_attributes.attribute_details.applies_to.system.value_deferred": {
+    "defaultMessage": "The value can be set once this attribute is saved.",
+    "description": "Note in the 'System' row of a new attribute in System Console, for an attribute whose values are options: the server-wide value can only be picked after the attribute and its options are saved."
+  },
+  "admin.global_attributes.attribute_details.applies_to.system.value_label": {
+    "defaultMessage": "Value",
+    "description": "Label of the control in the 'System' row on the attribute detail page in System Console, where the admin sets the attribute's single server-wide value."
   },
   "admin.global_attributes.attribute_details.applies_to.title": {
     "defaultMessage": "Applies to",
@@ -6618,6 +6658,10 @@
   "admin.global_attributes.attribute_details.save_error.reserved_word": {
     "defaultMessage": "This name is a reserved word and cannot be used. Please choose a different name.",
     "description": "Red error banner on the New attribute page (System Console > System Attributes > Attribute Management) when the chosen unique name matches a word reserved by the system."
+  },
+  "admin.global_attributes.attribute_details.save_error.system_value_refused": {
+    "defaultMessage": "The System value couldn't be saved. Please check it and try again.",
+    "description": "Error banner on the attribute detail page in System Console when the server rejects the server-wide value set in the 'System' row and gives no message of its own."
   },
   "admin.global_attributes.attribute_details.save_error.type_change_with_dependents": {
     "defaultMessage": "This attribute's type can't be changed while it applies to a resource. Remove those resources first, then try again.",

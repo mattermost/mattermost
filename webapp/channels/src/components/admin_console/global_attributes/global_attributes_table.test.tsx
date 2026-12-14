@@ -294,6 +294,15 @@ describe('GlobalAttributesTable', () => {
         expect(screen.queryByTestId('loadingSpinner')).not.toBeInTheDocument();
     });
 
+    it('renders a System chip for a template with a linked system field', async () => {
+        mockListing([makeRow(makeField({id: 'template-1', name: 'department'}), {applies_to: ['system', 'user']})]);
+
+        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+
+        const chips = within(await screen.findByTestId('global-attribute-applies-to')).getAllByRole('listitem');
+        expect(chips.map((chip) => chip.textContent)).toEqual(['System', 'Users']);
+    });
+
     it('renders an ordinary row\'s name without a classification subtitle', async () => {
         mockListing([makeField()]);
 

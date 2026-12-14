@@ -3,11 +3,13 @@
 
 import React from 'react';
 import {defineMessages, FormattedMessage} from 'react-intl';
+import {Link} from 'react-router-dom';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
+import {CLASSIFICATIONS_MARKINGS_ADMIN_URL} from 'components/admin_console/classification_markings/utils';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import ChannelsResourceRow, {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './channels';
@@ -31,6 +33,10 @@ type Props = {
     // as `clearance` -- and it is what a CEL rule spells, so without this the
     // attribute a policy author picks has no visible home here.
     readOnlyResources?: Array<{type: ResourceObjectType; name: string}>;
+
+    // Set when a system field is linked to the attribute: the server's level,
+    // shown read-only because Classification Markings owns it.
+    systemResource?: {levelName?: string};
 
     // Removal is only a form action while the resource is unsaved. A host editing an
     // attribute that already exists has a field to delete, and values that go with
@@ -63,6 +69,8 @@ type Props = {
     // See ChannelsResourceSettings.
     serverField?: boolean;
     serverLevelName?: string;
+    classification?: boolean;
+    warnWithoutLimit?: boolean;
 };
 
 /**
@@ -76,6 +84,7 @@ const AppliesToCard = ({
     onChannelResourceChange,
     onChannelResourceRemove,
     readOnlyResources = [],
+    systemResource,
     ordered,
     disabled,
     addDisabled,
@@ -85,6 +94,8 @@ const AppliesToCard = ({
     newChannelResource = DEFAULT_CHANNEL_RESOURCE_CONFIG,
     serverField,
     serverLevelName,
+    classification,
+    warnWithoutLimit,
 }: Props) => {
     return (
         <AdminPanel
@@ -93,11 +104,28 @@ const AppliesToCard = ({
             title={messages.title}
             subtitle={messages.subtitle}
         >
-            {readOnlyResources.length > 0 && (
+            {(readOnlyResources.length > 0 || systemResource) && (
                 <ul
                     className='AppliesToCard__readOnlyResources'
                     data-testid='appliesToReadOnlyResources'
                 >
+                    {systemResource && (
+                        <li data-testid='appliesToSystemResource'>
+                            <ResourceTypeIcon type='system'/>
+                            <FormattedMessage
+                                {...(systemResource.levelName ? messages.systemResource : messages.systemResourceNoLevel)}
+                                values={{
+                                    resource: <FormattedMessage {...resourceTypeLabels.system}/>,
+                                    level: systemResource.levelName,
+                                    link: (
+                                        <Link to={CLASSIFICATIONS_MARKINGS_ADMIN_URL}>
+                                            <FormattedMessage {...messages.markingsPageName}/>
+                                        </Link>
+                                    ),
+                                }}
+                            />
+                        </li>
+                    )}
                     {readOnlyResources.map((resource) => (
                         <li key={resource.type}>
                             <ResourceTypeIcon type={resource.type}/>
@@ -125,10 +153,12 @@ const AppliesToCard = ({
                         channelFieldUpdateAt={channelFieldUpdateAt}
                         serverField={serverField}
                         serverLevelName={serverLevelName}
+                        classification={classification}
+                        warnWithoutLimit={warnWithoutLimit}
                     />
                 </div>
             )}
-            {!channelResource && readOnlyResources.length === 0 && (
+            {!channelResource && readOnlyResources.length === 0 && !systemResource && (
                 <p
                     className='AppliesToCard__empty'
                     data-testid='appliesToEmpty'
@@ -164,6 +194,15 @@ const messages = defineMessages({
         id: 'admin.global_attributes.applies_to.read_only_resource',
         defaultMessage: 'Applied to {resource} as {name}',
     },
+    systemResource: {
+        id: 'admin.global_attributes.applies_to.system_resource',
+        defaultMessage: 'Applied to {resource}, set to {level} on {link}',
+    },
+    systemResourceNoLevel: {
+        id: 'admin.global_attributes.applies_to.system_resource_no_level',
+        defaultMessage: 'Applied to {resource}, with no level set on {link}',
+    },
+    markingsPageName: {id: 'admin.global_attributes.classification.markings_page_name', defaultMessage: 'Classification Markings'},
 });
 
 export default AppliesToCard;
