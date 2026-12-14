@@ -197,9 +197,17 @@ describe('property_field_updated value rules', () => {
         expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID}, {replaceScope: false});
     });
 
-    test('with permissions v3 on, an uncached field or a user-object field is not refetched for its rules', () => {
+    test('with permissions v3 on, an uncached channel field is refetched for its rules', () => {
         const v3 = {FeatureFlagPropertyFieldPermissionsV3: 'true'};
-        dispatchEvent(storedField(), {config: v3});
+        dispatchEvent(storedField({target_type: 'system', target_id: ''}), {config: v3});
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'system', targetId: ''}, {replaceScope: false});
+    });
+
+    test('with permissions v3 on, a user-object field is not refetched for its rules', () => {
+        const v3 = {FeatureFlagPropertyFieldPermissionsV3: 'true'};
         dispatchEvent(storedField({object_type: 'user', target_type: 'system', target_id: ''}), {cachedField: storedField({object_type: 'user', target_type: 'system', target_id: ''}), config: v3});
 
         jest.runAllTimers();

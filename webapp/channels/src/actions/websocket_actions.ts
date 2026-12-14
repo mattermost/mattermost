@@ -1645,9 +1645,10 @@ export function handlePropertyFieldCreatedOrUpdated(
             field = {...field, bounds: cached.bounds, mutability: cached.mutability};
         }
 
-        // A rule added to a field cached without one shows up in no broadcast,
-        // so while v3 rules can exist every channel field event rereads its scope.
-        const rulesMayHaveChanged = cached !== undefined && field.object_type === 'channel' && getConfig(state).FeatureFlagPropertyFieldPermissionsV3 === 'true';
+        // Broadcasts never carry rules, so while v3 rules can exist every channel
+        // field event rereads its scope, including a field this client never
+        // cached, such as one just created with rules.
+        const rulesMayHaveChanged = field.object_type === 'channel' && getConfig(state).FeatureFlagPropertyFieldPermissionsV3 === 'true';
 
         if (optionsOmitted || rulesOmitted || rulesMayHaveChanged) {
             const groupName = getPropertyGroupById(state, field.group_id)?.name;
