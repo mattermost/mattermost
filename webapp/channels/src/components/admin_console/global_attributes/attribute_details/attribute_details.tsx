@@ -2752,11 +2752,11 @@ const errorMessages = defineMessages({
     },
     value_rules_refused: {
         id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',
-        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.',
+        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Lower the channels or posts above the limit first.',
     },
     system_value_refused: {
         id: 'admin.global_attributes.attribute_details.save_error.system_value_refused',
-        defaultMessage: 'The System value couldn\'t be saved. Please check it and try again.',
+        defaultMessage: 'The System value couldn\'t be saved. Lower the channels or posts above it first.',
     },
     required_channels_missing_values: {
         id: 'admin.global_attributes.attribute_details.save_error.required_channels_missing_values',

@@ -3184,7 +3184,7 @@
     "description": "Validation error when the admin enables classification markings but the levels list is empty."
   },
   "admin.classification_markings.error.server_level_refused": {
-    "defaultMessage": "The server level couldn't be saved. Please check it and try again.",
+    "defaultMessage": "The server level couldn't be saved. Lower the channels or posts above it first.",
     "description": "Short save error on Classification Markings when the server refuses the server classification level and a notice beside the level lists the channels above it."
   },
   "admin.classification_markings.global_banner.enable.description": {
@@ -6768,15 +6768,15 @@
     "description": "Red error banner on the New attribute page (System Console > System Attributes > Attribute Management) when the chosen unique name matches a word reserved by the system."
   },
   "admin.global_attributes.attribute_details.save_error.system_value_refused": {
-    "defaultMessage": "The System value couldn't be saved. Please check it and try again.",
-    "description": "Error banner on the attribute detail page in System Console when the server rejects the server-wide value set in the 'System' row and gives no message of its own."
+    "defaultMessage": "The System value couldn't be saved. Lower the channels or posts above it first.",
+    "description": "Error banner on the attribute detail page in System Console when the server rejects the server-wide value set in the 'System' row; it shows beside the notice listing the channels or posts above that level."
   },
   "admin.global_attributes.attribute_details.save_error.type_change_with_dependents": {
     "defaultMessage": "This attribute's type can't be changed while it applies to a resource. Remove those resources first, then try again.",
     "description": "Error in the attribute details page in System Console > System Attributes > Attribute Management when the attribute's type cannot change because it still applies to resources."
   },
   "admin.global_attributes.attribute_details.save_error.value_rules_refused": {
-    "defaultMessage": "The Limit or Changing the value setting couldn't be saved. Please check the settings and try again.",
+    "defaultMessage": "The Limit or Changing the value setting couldn't be saved. Lower the channels or posts above the limit first.",
     "description": "Error shown on the attribute details page in System Console > Attributes when the server refuses the \"Limit\" or \"Changing the value\" settings."
   },
   "admin.global_attributes.attribute_details.subtitle": {

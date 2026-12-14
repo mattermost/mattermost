@@ -690,7 +690,7 @@ const messages = defineMessages({
     },
     valueRulesRefused: {
         id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',
-        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.',
+        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Lower the channels or posts above the limit first.',
     },
     save: {id: 'admin.global_attributes.classification.save', defaultMessage: 'Save'},
     cancel: {id: 'admin.global_attributes.classification.cancel', defaultMessage: 'Cancel'},

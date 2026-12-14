@@ -615,7 +615,7 @@ describe('ClassificationAttribute', () => {
             expect(getBreaches).toHaveBeenCalledWith('access_control', {field: {id: 'channel_field_id_1234567890', bounds: [{operator: 'at_or_below', reference: 'parent'}], mutability: 'mutable'}}, 'channel', 0, 1);
 
             // The notice replaces the server's message, which says the same with raw IDs; a short line by Save says it failed.
-            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.');
+            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved. Lower the channels or posts above the limit first.');
             expect(screen.getByTestId('classificationAttributeSaveError')).not.toHaveTextContent(refusal);
 
             await userEvent.click(screen.getByRole('button', {name: 'Review channels'}));

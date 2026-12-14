@@ -3130,7 +3130,7 @@ describe('Server level guards', () => {
 
         // The notice replaces the server's message, which says the same with raw IDs; a short line by Save says it failed.
         expect(screen.queryByText(/2 values inside would be out of bounds/)).not.toBeInTheDocument();
-        expect(screen.getByText('The server level couldn\'t be saved. Please check it and try again.')).toBeInTheDocument();
+        expect(screen.getByText('The server level couldn\'t be saved. Lower the channels or posts above it first.')).toBeInTheDocument();
 
         // It describes the level that was refused, not one picked since.
         await pickLevel(user, 'CONFIDENTIAL');
