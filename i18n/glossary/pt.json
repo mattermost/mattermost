@@ -187,7 +187,8 @@
     "note": "Kept as 'Offline' in the existing server catalog. 'desligado' is used only for a disconnected server."
   },
   "out of office": {
-    "target": "Fora do escritório"
+    "target": "Fora do escritório",
+    "note": "Not 'Ausente do escritório': 'Ausente' is the Away status."
   },
   "guest": {
     "target": "convidado",
@@ -545,5 +546,38 @@
   "parent rule": {
     "target": "regra pai",
     "note": "Pai follows the catalog for parent values (valores pai). Feminine: a regra pai, plural regras pai. Not regra principal, which reads as main rule."
+  },
+  "app node": {
+    "target": "nó da aplicação",
+    "note": "Follows the catalog (health check: nós da aplicação). Masculine: o nó da aplicação, plural os nós da aplicação. Aplicação is the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "opções da mensagem",
+    "note": "Opções follows the catalog (Opções, opções de formatação). Feminine plural: as opções da mensagem. Not ações da mensagem, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Pacote de Suporte",
+    "note": "Capitalized as in the catalog. Not left in English."
+  },
+  "revoke": {
+    "target": "revogar"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

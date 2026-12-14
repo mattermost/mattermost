@@ -470,7 +470,6 @@ func (s *MmctlE2ETestSuite) TestChannelAttributeValuesFlagOff() {
 	s.SetupTestHelperWithConfig(func(cfg *model.Config) {
 		cfg.FeatureFlags.ChannelAttributes = false
 		cfg.FeatureFlags.ChannelAttributesRequired = false
-		cfg.FeatureFlags.IntegratedBoards = false
 		cfg.FeatureFlags.ManagedChannelCategories = false
 		cfg.FeatureFlags.ClassificationMarkings = false
 		cfg.FeatureFlags.SessionAttributes = false

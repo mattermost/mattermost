@@ -899,6 +899,42 @@ func TestImportUserDefaultMessageEditor(t *testing.T) {
 	}
 }
 
+func TestImportUserSystemThemePreference(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	for _, tt := range []struct {
+		name string
+		flag *string
+	}{
+		{"older export without flag", nil},
+		{"explicit manual theme", new("false")},
+		{"explicit system theme", new("true")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			data := imports.UserImportData{
+				Username:        new(model.NewUsername()),
+				Email:           new(model.NewId() + "@example.com"),
+				SyncThemeWithOS: tt.flag,
+			}
+			require.Nil(t, th.App.importUser(th.Context, &data, false, false, model.ImportedUsersUnset, &imports.ImportReport{}))
+			user, appErr := th.App.GetUserByUsername(*data.Username)
+			require.Nil(t, appErr)
+			if tt.flag != nil {
+				// Re-importing an older record must not reset an existing user's choice.
+				data.SyncThemeWithOS = nil
+				require.Nil(t, th.App.importUser(th.Context, &data, false, false, model.ImportedUsersUnset, &imports.ImportReport{}))
+				checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, *tt.flag)
+				return
+			}
+			prefs, err := th.App.Srv().Store().Preference().GetCategory(user.Id, model.PreferenceCategoryDisplaySettings)
+			require.NoError(t, err)
+			for _, pref := range prefs {
+				require.NotEqual(t, model.PreferenceNameSyncThemeWithOS, pref.Name)
+			}
+		})
+	}
+}
+
 func TestImportImportUser(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -1483,7 +1519,6 @@ func TestImportImportUser(t *testing.T) {
 			ColorizeUsernames:        new("true"),
 			ChannelDisplayMode:       new("centered"),
 			TutorialStep:             new("3"),
-			UseMarkdownPreview:       new("true"),
 			UseFormatting:            new("true"),
 			ShowUnreadSection:        new("true"),
 			EmailInterval:            new("immediately"),
@@ -1509,7 +1544,6 @@ func TestImportImportUser(t *testing.T) {
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameColorizeUsernames, *data.ColorizeUsernames)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameChannelDisplayMode, *data.ChannelDisplayMode)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryTutorialSteps, user.Id, *data.TutorialStep)
-		checkPreference(t, th.App, user.Id, model.PreferenceCategoryAdvancedSettings, "feature_enabled_markdown_preview", *data.UseMarkdownPreview)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryAdvancedSettings, "formatting", *data.UseFormatting)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategorySidebarSettings, "show_unread_section", *data.ShowUnreadSection)
 		checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameNameFormat, "full_name")

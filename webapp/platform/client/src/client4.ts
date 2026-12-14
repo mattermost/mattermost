@@ -1243,14 +1243,6 @@ export default class Client4 {
         );
     };
 
-    moveThread = (postId: string, channelId: string) => {
-        const url = this.getPostRoute(postId) + '/move';
-        return this.doFetch<StatusOK>(
-            url,
-            {method: 'post', body: JSON.stringify({channel_id: channelId})},
-        );
-    };
-
     switchEmailToOAuth = (service: string, email: string, password: string, mfaCode = '') => {
         return this.doFetch<AuthChangeResponse>(
             `${this.getUsersRoute()}/login/switch`,
@@ -2366,9 +2358,11 @@ export default class Client4 {
         );
     };
 
+    // The system target holds at most one value per field, so as above, one
+    // page of 200 holds every value the group can have.
     getSystemPropertyValues = <T>(groupName: string) => {
         return this.doFetch<Array<PropertyValue<T>>>(
-            `${this.getBaseRoute()}/properties/groups/${groupName}/system/values`,
+            `${this.getBaseRoute()}/properties/groups/${groupName}/system/values${buildQueryString({per_page: 200})}`,
             {method: 'get'},
         );
     };
@@ -2639,6 +2633,14 @@ export default class Client4 {
         return this.doFetch<PropertyField>(
             `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}`,
             {method: 'PATCH', body: JSON.stringify(patch)},
+        );
+    };
+
+    // Live, non-empty values stored for the field across every target.
+    getPropertyFieldValueCount = async (groupName: string, objectType: string, fieldId: string) => {
+        return this.doFetch<{count: number}>(
+            `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}/values/count`,
+            {method: 'GET'},
         );
     };
 
@@ -5591,8 +5593,10 @@ export default class Client4 {
         return `${this.getContentFlaggingRoute()}/post/${postId}/report`;
     };
 
-    generateFlaggedPostReport = (postId: string, comment: string, action?: 'keep' | 'remove', signal?: AbortSignal): Promise<Blob> => {
-        return this.doFetch<Blob>(
+    // The filename comes from the server's Content-Disposition header so it matches the name
+    // the server posts to reviewers alongside the report's checksum.
+    generateFlaggedPostReport = async (postId: string, comment: string, action?: 'keep' | 'remove', signal?: AbortSignal): Promise<{blob: Blob; filename: string}> => {
+        const {data, headers} = await this.doFetchWithResponse<Blob>(
             this.getFlaggedPostReportUrl(postId),
             {
                 method: 'post',
@@ -5600,6 +5604,14 @@ export default class Client4 {
                 signal,
             },
         );
+
+        return {
+            blob: data,
+            filename: extractFilenameFromContentDisposition(
+                headers.get('Content-Disposition'),
+                `flagged-post-${postId}-${Date.now()}.zip`,
+            ),
+        };
     };
 
     getPostExposureReportUrl = (postId: string) => {

@@ -188,10 +188,6 @@ func (a *App) CreateChannelWithUserAndPropertyValues(rctx request.CTX, channel *
 		return nil, model.NewAppError("CreateChannelWithUser", "api.channel.create_channel.direct_channel.app_error", nil, "", http.StatusBadRequest)
 	}
 
-	if channel.IsBoard() {
-		return nil, model.NewAppError("CreateChannelWithUser", "app.channel.create_channel.board_type.app_error", nil, "use CreateBoardChannel instead", http.StatusBadRequest)
-	}
-
 	if channel.IsSpace() {
 		return nil, model.NewAppError("CreateChannelWithUser", "app.channel.create_channel.space_type.app_error", nil, "use CreateChannel instead", http.StatusBadRequest)
 	}
@@ -266,10 +262,6 @@ func (a *App) RenameChannel(rctx request.CTX, channel *model.Channel, newChannel
 }
 
 func (a *App) CreateChannel(rctx request.CTX, channel *model.Channel, addMember bool, propertyValues ...*model.PropertyValue) (*model.Channel, *model.AppError) {
-	if channel.IsBoard() {
-		return nil, model.NewAppError("CreateChannel", "app.channel.create_channel.board_type.app_error", nil, "use CreateBoardChannel instead", http.StatusBadRequest)
-	}
-
 	if channel.IsSpace() && !a.Config().FeatureFlags.EnableDocs {
 		return nil, model.NewAppError("CreateChannel", "app.channel.create_channel.spaces_not_enabled.app_error", nil, "", http.StatusForbidden)
 	}
@@ -1128,7 +1120,9 @@ func (a *App) RestoreChannel(rctx request.CTX, channel *model.Channel, userID st
 		if len(resolution.Missing) > 0 {
 			return nil, model.NewAppError("RestoreChannel", "api.channel.create_channel.missing_required_attributes.app_error", nil, "", http.StatusBadRequest)
 		}
-		if err := a.writeChannelAttributeValues(rctx, channel, userID, resolution.ValuesToWrite); err != nil {
+		// Restoring may only fill in a required value the channel lacks.
+		fillCtx := properties.WithWriteMarker(rctx, properties.WriteMarker{Kind: properties.WriteFillMissing, ObjectID: channel.Id})
+		if err := a.writeChannelAttributeValues(fillCtx, channel, userID, resolution.ValuesToWrite); err != nil {
 			return nil, model.AsAppError(err)
 		}
 		skipped = resolution.Skipped
@@ -2439,20 +2433,6 @@ func (a *App) GetChannel(rctx request.CTX, channelID string) (*model.Channel, *m
 			mlog.String("channel_id", channelID),
 			mlog.Err(appErr),
 		)
-	}
-	return channel, nil
-}
-
-func (a *App) GetBoardChannel(rctx request.CTX, channelID string) (*model.Channel, *model.AppError) {
-	channel, err := a.Srv().Store().Channel().GetBoardChannel(channelID)
-	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
-			return nil, model.NewAppError("GetBoardChannel", "app.channel.get.existing.app_error", map[string]any{"channel_id": channelID}, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetBoardChannel", "app.channel.get.find.app_error", map[string]any{"channel_id": channelID}, "", http.StatusInternalServerError).Wrap(err)
-		}
 	}
 	return channel, nil
 }
@@ -4645,11 +4625,16 @@ func (a *App) ConvertGroupMessageToChannel(rctx request.CTX, convertedByUserId s
 		return nil, appErr
 	}
 
+	// Conversion is the channel's creation as far as its attribute values go. A
+	// sysadmin or plugin may already have given the group message a value; the
+	// marker sets only values that aren't there yet.
+	createCtx := properties.WithWriteMarker(RequestContextWithMaster(rctx), properties.WriteMarker{Kind: properties.WriteCreate, ObjectID: originalChannel.Id})
+
 	// The write has to follow the type change, so a value the write would refuse
 	// is refused now, while nothing has been published yet. The checks read what
 	// the group message already holds, which conversion rewrites, from the
 	// primary like the write.
-	if err = a.validateChannelAttributeValues(RequestContextWithMaster(rctx), originalChannel, convertedByUserId, resolution.ValuesToWrite); err != nil {
+	if err = a.validateChannelAttributeValues(createCtx, originalChannel, convertedByUserId, resolution.ValuesToWrite); err != nil {
 		return nil, model.AsAppError(err)
 	}
 
@@ -4676,7 +4661,7 @@ func (a *App) ConvertGroupMessageToChannel(rctx request.CTX, convertedByUserId s
 	// The value write is refused on a group message, so it follows the type change.
 	// On the primary: the direct-channel check in the write must not see a replica
 	// that hasn't caught up with the type change.
-	appErr = model.AsAppError(a.writeChannelAttributeValues(RequestContextWithMaster(rctx), updatedChannel, convertedByUserId, resolution.ValuesToWrite))
+	appErr = model.AsAppError(a.writeChannelAttributeValues(createCtx, updatedChannel, convertedByUserId, resolution.ValuesToWrite))
 	if appErr != nil {
 		a.revertConvertedGroupMessage(rctx, originalChannel, updatedChannel, &channelRoleRestore{userID: convertedByUserId, wasAdmin: converterWasAdmin}, appErr)
 		return nil, appErr

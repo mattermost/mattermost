@@ -14,10 +14,10 @@ import theme from '@/fixtures/theme.json';
 
 describe('Status dropdown menu', () => {
     const statusTestCases = [
-        {text: 'Online', className: 'userAccountMenu_onlineMenuItem_icon'},
-        {text: 'Away', className: 'userAccountMenu_awayMenuItem_icon'},
-        {text: 'Do not disturb', className: 'userAccountMenu_dndMenuItem_icon'},
-        {text: 'Offline', className: 'userAccountMenu_offlineMenuItem_icon'},
+        {text: 'Online', className: 'userAccountMenu_onlineMenuItem_icon', badgeClassName: 'userAccountMenu_statusBadge--online'},
+        {text: 'Away', className: 'userAccountMenu_awayMenuItem_icon', badgeClassName: 'userAccountMenu_statusBadge--away'},
+        {text: 'Do not disturb', className: 'userAccountMenu_dndMenuItem_icon', badgeClassName: 'userAccountMenu_statusBadge--do-not-disturb'},
+        {text: 'Offline', className: 'userAccountMenu_offlineMenuItem_icon', badgeClassName: 'userAccountMenu_statusBadge--offline'},
     ];
 
     before(() => {
@@ -41,7 +41,7 @@ describe('Status dropdown menu', () => {
         statusTestCases.forEach((tc) => {
             cy.uiGetStatusMenu().within(() => {
                 cy.findByText(tc.text).should('be.visible');
-                cy.get('svg').filter(`.${tc.className}`).should('have.length', 1);
+                cy.get(`.${tc.className}`).should('have.length', 1);
             });
         });
     });
@@ -52,8 +52,12 @@ describe('Status dropdown menu', () => {
     });
 
     it('MM-T2927_3 Icons are visible in dark mode', () => {
-        // #Change to dark mode
+        // # Use the manual dark palette regardless of OS appearance
+        cy.getCookie('MMUSERID').then(({value: userId}) => {
+            cy.apiSaveUserPreference([{user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'}]);
+        });
         cy.apiSaveThemePreference(JSON.stringify(theme.dark));
+        cy.get(':root').should('have.css', '--center-channel-bg', theme.dark.centerChannelBg);
 
         // * Verify that all statuses get set correctly
         stepThroughStatuses(statusTestCases);
@@ -108,7 +112,7 @@ function stepThroughStatuses(statusTestCases = []) {
 
         // # Verify correct status icon is shown on user's profile picture
         cy.uiGetSetStatusButton().within(() => {
-            cy.get('svg').filter(`.${tc.className}`).should('have.length', 1);
+            cy.get(`.${tc.badgeClassName}`).should('have.length', 1);
         });
     });
 }

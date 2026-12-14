@@ -5,6 +5,7 @@ package api4
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -92,7 +93,7 @@ func getDrafts(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	drafts, err := c.App.GetDraftsForUser(c.AppContext, c.AppContext.Session().UserId, c.Params.TeamId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -131,12 +132,13 @@ func deleteDraft(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	draft, err := c.App.GetDraft(userID, channelID, rootID)
 	if err != nil {
+		var appErr *model.AppError
 		switch {
-		case err.StatusCode == http.StatusNotFound:
+		case errors.As(err, &appErr) && appErr.StatusCode == http.StatusNotFound:
 			// If the draft doesn't exist in the server, we don't need to delete.
 			ReturnStatusOK(w)
 		default:
-			c.Err = err
+			c.SetError(err)
 		}
 		return
 	}
@@ -147,7 +149,7 @@ func deleteDraft(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.DeleteDraft(c.AppContext, draft, connectionID); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 

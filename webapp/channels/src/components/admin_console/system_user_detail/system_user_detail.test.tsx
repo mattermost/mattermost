@@ -1345,7 +1345,7 @@ describe('SystemUserDetail', () => {
                 // A wrapping <label> forwards clicks to a <button> but does not
                 // contribute to its accessible name, so without the explicit
                 // ariaLabel every graph trigger on the page announces as
-                // "Select values...". Every other test addresses the trigger by
+                // "Select values…". Every other test addresses the trigger by
                 // test id, which would not notice the prop being dropped.
                 mockPageAll.mockResolvedValue(REGIME_1);
                 renderDetail(buildGraphField({options_omitted: true}), ['opt-1']);

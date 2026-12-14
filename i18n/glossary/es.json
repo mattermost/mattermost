@@ -493,5 +493,38 @@
   "parent rule": {
     "target": "regla superior",
     "note": "Follows política superior for parent policy and regla for rule. It is a rule on the lower-level field that compares against the upper-level one, not a rule owned by the parent. Feminine; plural reglas superiores."
+  },
+  "app node": {
+    "target": "nodo de la aplicación",
+    "note": "Masculine; plural \"nodos de la aplicación\". Six of the eight server es.json strings that name an app node say \"nodo de la aplicación\"; the other two (cluster_not_enabled remediation) say \"nodo de aplicación\". Follow the majority."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "opciones del mensaje",
+    "note": "Feminine plural; as a label \"Opciones del mensaje\". No precedent; built like \"prioridad del mensaje\" (message priority) with the catalog's \"opciones\". Keep distinct from \"Acciones de mensajes\" (message actions) on a posted message."
+  },
+  "Support Packet": {
+    "target": "Paquete de Soporte",
+    "note": "Capitalized as in the catalog."
+  },
+  "revoke": {
+    "target": "revocar"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

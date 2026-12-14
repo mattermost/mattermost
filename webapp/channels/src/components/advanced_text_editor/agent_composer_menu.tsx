@@ -80,7 +80,7 @@ const attachLabel = (
     <FormattedMessage
         id='textbox.agent_menu.attach'
         defaultMessage='Attach files'
-        description='Menu item in the agent composer that opens the file picker. Noun phrase.'
+        description='Menu item in the agent composer that opens the file picker. A verb phrase: the action the menu item performs.'
     />
 );
 
@@ -238,6 +238,7 @@ const AgentComposerMenu = ({
                 id: menuId,
                 'aria-label': label,
                 onToggle: handleToggle,
+                compass: true,
             }}
             anchorOrigin={{vertical: 'top', horizontal: 'left'}}
             transformOrigin={{vertical: 'bottom', horizontal: 'left'}}

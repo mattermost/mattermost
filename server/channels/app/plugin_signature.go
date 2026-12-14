@@ -23,11 +23,11 @@ import (
 )
 
 // GetPublicKey will return the actual public key saved in the `name` file.
-func (a *App) GetPublicKey(name string) ([]byte, *model.AppError) {
+func (a *App) GetPublicKey(name string) ([]byte, error) {
 	return a.Srv().getPublicKey(name)
 }
 
-func (s *Server) getPublicKey(name string) ([]byte, *model.AppError) {
+func (s *Server) getPublicKey(name string) ([]byte, error) {
 	data, err := s.platform.GetConfigFile(name)
 	if err != nil {
 		return nil, model.NewAppError("GetPublicKey", "app.plugin.get_public_key.get_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -43,7 +43,7 @@ func (a *App) IsPluginPublicKeyFile(name string) bool {
 }
 
 // AddPublicKey will add plugin public key to the config. It never overwrites an existing file.
-func (a *App) AddPublicKey(name string, key io.Reader) *model.AppError {
+func (a *App) AddPublicKey(name string, key io.Reader) error {
 	if isSamlFile(&a.Config().SamlSettings, name) {
 		return model.NewAppError("AddPublicKey", "app.plugin.modify_saml.app_error", nil, "", http.StatusInternalServerError)
 	}
@@ -79,7 +79,7 @@ func (a *App) AddPublicKey(name string, key io.Reader) *model.AppError {
 }
 
 // DeletePublicKey will delete plugin public key from the config.
-func (a *App) DeletePublicKey(name string) *model.AppError {
+func (a *App) DeletePublicKey(name string) error {
 	if isSamlFile(&a.Config().SamlSettings, name) {
 		return model.NewAppError("AddPublicKey", "app.plugin.modify_saml.app_error", nil, "", http.StatusInternalServerError)
 	}
@@ -117,8 +117,8 @@ func (ch *Channels) verifyPlugin(logger *mlog.Logger, plugin, signature io.ReadS
 	// If that fails, try any of the admin-configured public keys.
 	publicKeys := ch.srv.Config().PluginSettings.SignaturePublicKeyFiles
 	for _, pk := range publicKeys {
-		pkBytes, appErr := ch.srv.getPublicKey(pk)
-		if appErr != nil {
+		pkBytes, err := ch.srv.getPublicKey(pk)
+		if err != nil {
 			logger.Warn("Unable to read configured signature public key file", mlog.String("public_key_path", pk))
 			continue
 		}

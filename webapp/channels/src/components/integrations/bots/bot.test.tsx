@@ -488,4 +488,58 @@ describe('components/integrations/bots/Bot', () => {
         expect(writeText).toHaveBeenCalledWith('new-secret');
         expect(await screen.findByRole('button', {name: 'Copied'})).toBeInTheDocument();
     });
+
+    describe('section notices', () => {
+        const renderBot = (overrides: Partial<React.ComponentProps<typeof Bot>> = {}) => {
+            const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: 'owner1'});
+            const owner = UtilsTestHelper.getUserMock({id: bot.owner_id, username: 'owner1'});
+            const user = UtilsTestHelper.getUserMock({id: bot.user_id});
+
+            renderWithContext(
+                <Bot
+                    bot={bot}
+                    owner={owner}
+                    user={user}
+                    accessTokens={{}}
+                    team={team}
+                    actions={actions}
+                    fromApp={false}
+                    maxLifetimeDays={0}
+                    {...overrides}
+                />,
+            );
+            return {bot};
+        };
+
+        it('shows the one-time token warning with the token details until it is closed', async () => {
+            const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: '1', description: 'deploy token', token: 'new-secret'})});
+            renderBot({actions: {...actions, createUserAccessToken}});
+
+            fireEvent.click(screen.getByText('Create New Token'));
+            fireEvent.change(screen.getByLabelText('Token Description:'), {target: {value: 'deploy token'}});
+            fireEvent.click(screen.getByText('Save'));
+
+            expect(await screen.findByText("Please copy the access token below. You won't be able to see it again!")).toBeVisible();
+            expect(screen.getByText(/Token Description:\s*deploy token/)).toBeVisible();
+            expect(screen.getByText(/Token ID:\s*t1/)).toBeVisible();
+            expect(screen.getByText(/new-secret/)).toBeVisible();
+
+            fireEvent.click(screen.getByText('Close'));
+
+            expect(screen.queryByText("Please copy the access token below. You won't be able to see it again!")).not.toBeInTheDocument();
+        });
+
+        it('warns that regenerating a bot token invalidates the current secret', () => {
+            const accessTokens = {
+                t1: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: '1', is_active: true, description: 'old token'}),
+            };
+            renderBot({accessTokens});
+
+            fireEvent.click(screen.getByText('Regenerate'));
+
+            expect(screen.getByText('Regenerate Token?')).toBeVisible();
+            expect(screen.getByText(/The current secret for this token will stop working immediately/)).toBeVisible();
+            expect(screen.getByText(/Are you sure you want to regenerate the/)).toBeVisible();
+        });
+    });
 });
