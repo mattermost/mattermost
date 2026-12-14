@@ -13,6 +13,7 @@ import type {AttributeControlValue} from 'components/admin_console/team_channel_
 
 import type {ExternalSource} from './external_source';
 
+import type {ChannelsAboveLevel} from '../applies_to/channels/channels_above_level';
 import type {ChannelResourceConfig} from '../applies_to/channels/types';
 import type {ValueRules} from '../applies_to/value_rules';
 
@@ -97,6 +98,7 @@ export type AttributeAppliesToChannelItemProps = AttributeAppliesToItemProps & {
     serverField?: boolean;
     serverLevelName?: string;
     warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 // System edits the server's own value, written on Save with the rest of the page.
@@ -111,6 +113,10 @@ export type AttributeAppliesToSystemItemProps = AttributeAppliesToItemProps & {
     // A drafted option has no ID to store until the attribute is saved, so an
     // option value waits for that.
     valueDeferred?: boolean;
+
+    // What a refused write of the value would leave above it. Shown while the
+    // draft is still the refused value.
+    breaches?: ChannelsAboveLevel | null;
 };
 
 // Posts carries the bounds and mutability its linked field is saved with, plus
