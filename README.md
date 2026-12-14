@@ -1,51 +1,17 @@
 # [![Mattermost logo](https://user-images.githubusercontent.com/7205829/137170381-fe86eef0-bccc-4fdd-8e92-b258884ebdd7.png)](https://mattermost.com)
 
-[Mattermost](https://mattermost.com) is an open-core, self-hosted collaboration platform that offers chat, workflow automation, voice calling, screen sharing, and AI integration. This repo is the primary source for core development on the Mattermost platform; it's written in Go and uses React, runs as a single Linux binary, and relies on PostgreSQL. A new compiled version is released under the MIT license every month on the 16th.
-
-[Deploy Mattermost on-premises](https://mattermost.com/deploy/?utm_source=github-mattermost-server-readme), or [try it for free in the cloud](https://mattermost.com/sign-up/?utm_source=github-mattermost-server-readme).
+[Mattermost](https://mattermost.com) is an open-core, self-hosted collaboration platform for chat, workflow automation, voice calling, screen sharing, and AI integration. This repo is the primary source for core development on the platform. It's written in Go and React, runs as a single Linux binary, and relies on PostgreSQL. A new compiled version is released under the MIT license every month on the 16th.
 
 <img width="1006" alt="mattermost user interface" src="https://user-images.githubusercontent.com/7205829/136107976-7a894c9e-290a-490d-8501-e5fdbfc3785a.png">
 
-Learn more about the following use cases with Mattermost:
+## Documentation
 
-- [DevSecOps](https://mattermost.com/solutions/use-cases/devops/?utm_source=github-mattermost-server-readme)
-- [Incident Resolution](https://mattermost.com/solutions/use-cases/incident-resolution/?utm_source=github-mattermost-server-readme)
-- [IT Service Desk](https://mattermost.com/solutions/use-cases/it-service-desk/?utm_source=github-mattermost-server-readme)
+Everything you need to deploy, configure, and use Mattermost is at **[docs.mattermost.com](https://docs.mattermost.com/)**.
 
-Other useful resources:
-
-- [Download and Install Mattermost](https://docs.mattermost.com/guides/deployment.html) - Install, setup, and configure your own Mattermost instance.
-- [Product documentation](https://docs.mattermost.com/) - Learn how to run a Mattermost instance and take advantage of all the features.
-- [Developer documentation](https://developers.mattermost.com/) - Contribute code to Mattermost or build an integration via APIs, webhooks, slash commands, Apps, and plugins.
-
-Table of Contents
-=================
-
-- [Install Mattermost](#install-mattermost)
-- [Native mobile and desktop apps](#native-mobile-and-desktop-apps)
-- [Get security bulletins](#get-security-bulletins)
-- [Get involved](#get-involved)
-- [Learn more](#learn-more)
-- [License](#license)
-- [Get the latest news](#get-the-latest-news)
-- [Contributing](#contributing)
-
-## Install Mattermost
-
-- [Download and Install Mattermost Self-Hosted](https://docs.mattermost.com/guides/deployment.html) - Deploy a Mattermost Self-hosted instance in minutes via Docker, Ubuntu, or tar.
-- [Get started in the cloud](https://mattermost.com/sign-up/?utm_source=github-mattermost-server-readme) to try Mattermost today.
-- [Developer machine setup](https://developers.mattermost.com/contribute/server/developer-setup) - Follow this guide if you want to write code for Mattermost.
-
-
-Other install guides:
-
-- [Deploy Mattermost on Docker](https://docs.mattermost.com/install/install-docker.html)
-- [Mattermost Omnibus](https://docs.mattermost.com/install/installing-mattermost-omnibus.html)
-- [Install Mattermost from Tar](https://docs.mattermost.com/install/install-tar.html)
-- [Ubuntu 20.04 LTS](https://docs.mattermost.com/install/installing-ubuntu-20.04-LTS.html)
-- [Kubernetes](https://docs.mattermost.com/install/install-kubernetes.html)
-- [Helm](https://docs.mattermost.com/install/install-kubernetes.html#installing-the-operators-via-helm)
-- [More server install guides](https://docs.mattermost.com/guides/deployment.html)
+- [Deploy Mattermost on-premises](https://docs.mattermost.com/guides/deployment.html) - Install and configure your own instance.
+- [Try it in the cloud](https://mattermost.com/sign-up/?utm_source=github-mattermost-server-readme) - Free to start.
+- [Product documentation](https://docs.mattermost.com/) - Run an instance and use all the features.
+- [Developer documentation](https://developers.mattermost.com/) - Contribute code or build integrations with APIs, webhooks, slash commands, and plugins. Start with the [developer machine setup](https://developers.mattermost.com/contribute/server/developer-setup).
 
 ## Native mobile and desktop apps
 
@@ -55,41 +21,25 @@ In addition to the web interface, you can also download Mattermost clients for [
 
 ## Get security bulletins
 
-Receive notifications of critical security updates. The sophistication of online attackers is perpetually increasing. If you're deploying Mattermost it's highly recommended you subscribe to the Mattermost Security Bulletin mailing list for updates on critical security releases.
-
-[Subscribe here](https://mattermost.com/security-updates/#sign-up)
+[Subscribe to the Mattermost Security Bulletin](https://mattermost.com/security-updates/#sign-up) to get notified of critical security updates.
 
 ## Get involved
 
 - [Contribute to Mattermost](https://handbook.mattermost.com/contributors/contributors/ways-to-contribute)
-- [Find "Help Wanted" projects](https://github.com/mattermost/mattermost-server/issues?page=1&q=is%3Aissue+is%3Aopen+%22Help+Wanted%22&utf8=%E2%9C%93)
-- [Join Developer Discussion on a Mattermost server for contributors](https://community.mattermost.com/signup_user_complete/?id=f1924a8db44ff3bb41c96424cdc20676)
-- [Get Help With Mattermost](https://docs.mattermost.com/guides/get-help.html)
+- [Find "Help Wanted" projects](https://github.com/mattermost/mattermost/issues?q=is%3Aissue+is%3Aopen+%22Help+Wanted%22)
+- [Join the Mattermost Contributors server](https://community.mattermost.com/signup_user_complete/?id=codoy5s743rq5mk18i7u5ksz7e)
+- [Get help with Mattermost](https://docs.mattermost.com/guides/get-help.html)
 
-## Learn more
+## Stay up to date
 
-- [API options - webhooks, slash commands, drivers, and web service](https://api.mattermost.com/)
-- [See who's using Mattermost](https://mattermost.com/customers/)
-- [Browse over 700 Mattermost integrations](https://mattermost.com/marketplace/)
+Follow the [Mattermost blog](https://mattermost.com/blog/), [X](https://twitter.com/mattermost), [LinkedIn](https://www.linkedin.com/company/mattermost/), and [YouTube](https://www.youtube.com/@MattermostHQ), or subscribe to the [newsletter](https://mattermost.us11.list-manage.com/subscribe?u=6cdba22349ae374e188e7ab8e&id=2add1c8034).
 
 ## License
 
 See the [LICENSE file](LICENSE.txt) for license rights and limitations.
-
-## Get the latest news
-
-- **X** - Follow [Mattermost on X, formerly Twitter](https://twitter.com/mattermost).
-- **Blog** - Get the latest updates from the [Mattermost blog](https://mattermost.com/blog/).
-- **Facebook** - Follow [Mattermost on Facebook](https://www.facebook.com/MattermostHQ).
-- **LinkedIn** - Follow [Mattermost on LinkedIn](https://www.linkedin.com/company/mattermost/).
-- **Email** - Subscribe to our [newsletter](https://mattermost.us11.list-manage.com/subscribe?u=6cdba22349ae374e188e7ab8e&id=2add1c8034) (1 or 2 per month).
-- **Mattermost** - Join the ~contributors channel on [the Mattermost Community Server](https://community.mattermost.com).
-- **IRC** - Join the #matterbridge channel on [Freenode](https://freenode.net/) (thanks to [matterircd](https://github.com/42wim/matterircd)).
-- **YouTube** -  Subscribe to [Mattermost](https://www.youtube.com/@MattermostHQ).
 
 ## Contributing
 
 [![Small Image](https://img.shields.io/badge/Contribute%20with-Gitpod-908a85?logo=gitpod)](https://gitpod.io/#https://github.com/mattermost/mattermost)
 
 Please see [CONTRIBUTING.md](./CONTRIBUTING.md).
-[Join the Mattermost Contributors server](https://community.mattermost.com/signup_user_complete/?id=codoy5s743rq5mk18i7u5ksz7e) to join community discussions about contributions, development, and more.
