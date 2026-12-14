@@ -28,6 +28,7 @@ import {requireGlobalAttributesEnabled} from './global_attributes_helpers';
 import {
     NATO_FIRST_LEVEL,
     appliesToAddResource,
+    appliesToAddResourceItem,
     appliesToPostRow,
     applyPostsResource,
     askToRemovePostsResource,
@@ -90,12 +91,14 @@ test.describe(
             await enableClassificationMarkings(page, adminClient);
             await gotoClassificationAttributePage(page);
 
-            // * Channels is applied, Posts is not, and Add offers Posts in one click
+            // * Channels is applied, Posts is not
             await expect(systemConsolePage.globalAttributes.appliesToChannels.row).toBeVisible();
             await expect(appliesToPostRow(page)).toHaveCount(0);
 
-            // * Add stages Posts directly, with no menu to choose from
+            // * Add resource opens a menu that offers only Posts, and picking it stages Posts
             await appliesToAddResource(page).click();
+            await expect(appliesToAddResourceItem(page, 'channel')).toHaveCount(0);
+            await appliesToAddResourceItem(page, 'post').click();
             await expect(appliesToPostRow(page)).toBeVisible();
 
             // * No post field is linked to the template

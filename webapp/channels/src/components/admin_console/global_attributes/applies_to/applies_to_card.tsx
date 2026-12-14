@@ -6,8 +6,6 @@ import React from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
-import {Button} from '@mattermost/compass-ui/components/button';
-import {Icon} from '@mattermost/compass-ui/components/icon';
 import {buttonClassNames} from '@mattermost/shared/components/button';
 
 import * as Menu from 'components/menu';
@@ -58,7 +56,7 @@ type Props = {
     channelFieldUpdateAt?: number;
 
     // Types the host lets this card add. Defaults to Channels only, so a host
-    // that passes nothing keeps the single Channels button.
+    // that passes nothing is offered Channels alone.
     addableTypes?: AddableType[];
 
     // Whether the attribute applies to posts. Posts has no settings, so this is
@@ -151,50 +149,36 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
             )}
             {freeTypes.length > 0 && (
                 <div className='AppliesToCard__footer'>
-                    {freeTypes.length === 1 ? (
-                        <Button
-                            type='button'
-                            emphasis='tertiary'
-                            className='AppliesToCard__addResource'
-                            onClick={() => addResourceOfType(freeTypes[0])}
-                            disabled={disabled}
-                            data-testid='appliesToAddResource'
-                            leadingIcon={<Icon glyph={<PlusIcon/>}/>}
-                        >
-                            <FormattedMessage {...messages.addResource}/>
-                        </Button>
-                    ) : (
-                        <Menu.Container
-                            menuButton={{
-                                id: ADD_RESOURCE_TRIGGER_ID,
-                                class: classNames(buttonClassNames({emphasis: 'tertiary'}), 'AppliesToCard__addResource', 'AppliesToCard__addResourceMenu'),
-                                disabled,
-                                'aria-label': formatMessage(messages.addResource),
-                                children: (
-                                    <>
-                                        <PlusIcon size={16}/>
-                                        <FormattedMessage {...messages.addResource}/>
-                                    </>
-                                ),
-                                dataTestId: 'appliesToAddResource',
-                            }}
-                            menu={{
-                                id: `${ADD_RESOURCE_TRIGGER_ID}-menu`,
-                                'aria-label': formatMessage(messages.addResource),
-                            }}
-                        >
-                            {freeTypes.map((type) => (
-                                <Menu.Item
-                                    id={`${ADD_RESOURCE_TRIGGER_ID}-${type}`}
-                                    key={type}
-                                    data-testid={`appliesToAddResource-${type}`}
-                                    leadingElement={<ResourceTypeIcon type={type}/>}
-                                    onClick={() => addResourceOfType(type)}
-                                    labels={<span><FormattedMessage {...resourceTypeLabels[type]}/></span>}
-                                />
-                            ))}
-                        </Menu.Container>
-                    )}
+                    <Menu.Container
+                        menuButton={{
+                            id: ADD_RESOURCE_TRIGGER_ID,
+                            class: classNames(buttonClassNames({emphasis: 'tertiary'}), 'AppliesToCard__addResource'),
+                            disabled,
+                            'aria-label': formatMessage(messages.addResource),
+                            children: (
+                                <>
+                                    <PlusIcon size={16}/>
+                                    <FormattedMessage {...messages.addResource}/>
+                                </>
+                            ),
+                            dataTestId: 'appliesToAddResource',
+                        }}
+                        menu={{
+                            id: `${ADD_RESOURCE_TRIGGER_ID}-menu`,
+                            'aria-label': formatMessage(messages.addResource),
+                        }}
+                    >
+                        {freeTypes.map((type) => (
+                            <Menu.Item
+                                id={`${ADD_RESOURCE_TRIGGER_ID}-${type}`}
+                                key={type}
+                                data-testid={`appliesToAddResource-${type}`}
+                                leadingElement={<ResourceTypeIcon type={type}/>}
+                                onClick={() => addResourceOfType(type)}
+                                labels={<span><FormattedMessage {...resourceTypeLabels[type]}/></span>}
+                            />
+                        ))}
+                    </Menu.Container>
                 </div>
             )}
         </AdminPanel>

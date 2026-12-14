@@ -43,8 +43,9 @@ describe('AppliesToCard', () => {
         );
 
         await userEvent.click(screen.getByTestId('appliesToAddResource'));
+        await userEvent.click(screen.getByTestId('appliesToAddResource-channel'));
 
-        expect(onChannelResourceChange).toHaveBeenCalledWith(DEFAULT_CHANNEL_RESOURCE_CONFIG);
+        await waitFor(() => expect(onChannelResourceChange).toHaveBeenCalledWith(DEFAULT_CHANNEL_RESOURCE_CONFIG));
     });
 
     it('renders the row and hides Add resource once channels are covered', () => {
@@ -228,7 +229,7 @@ describe('AppliesToCard posts', () => {
         await waitFor(() => expect(onChannelResourceChange).toHaveBeenCalledWith(DEFAULT_CHANNEL_RESOURCE_CONFIG));
     });
 
-    it('adds Posts in one click, with no menu, when Channels is already applied', async () => {
+    it('offers only Posts in the menu when Channels is already applied', async () => {
         const onPostResourceChange = jest.fn();
         renderWithContext(
             <AppliesToCard
@@ -240,12 +241,14 @@ describe('AppliesToCard posts', () => {
         );
 
         await userEvent.click(screen.getByTestId('appliesToAddResource'));
+        expect(onPostResourceChange).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('appliesToAddResource-channel')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByTestId('appliesToAddResource-post'));
 
-        expect(onPostResourceChange).toHaveBeenCalledWith(true);
-        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+        await waitFor(() => expect(onPostResourceChange).toHaveBeenCalledWith(true));
     });
 
-    it('adds Channels in one click with the default config when Posts is already applied', async () => {
+    it('offers only Channels in the menu, adding the default config, when Posts is already applied', async () => {
         const onChannelResourceChange = jest.fn();
         renderWithContext(
             <AppliesToCard
@@ -258,9 +261,11 @@ describe('AppliesToCard posts', () => {
         );
 
         await userEvent.click(screen.getByTestId('appliesToAddResource'));
+        expect(onChannelResourceChange).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('appliesToAddResource-post')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByTestId('appliesToAddResource-channel'));
 
-        expect(onChannelResourceChange).toHaveBeenCalledWith(DEFAULT_CHANNEL_RESOURCE_CONFIG);
-        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+        await waitFor(() => expect(onChannelResourceChange).toHaveBeenCalledWith(DEFAULT_CHANNEL_RESOURCE_CONFIG));
     });
 
     it('hides Add resource when both types are applied', () => {

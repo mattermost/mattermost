@@ -152,13 +152,16 @@ export function appliesToPostRow(page: Page) {
     return page.getByTestId('attributeAppliesToRow-post');
 }
 
+export function appliesToAddResourceItem(page: Page, type: 'channel' | 'post') {
+    return page.getByTestId(`appliesToAddResource-${type}`);
+}
+
 /**
- * Stages Posts on the Classification attribute page. Channels is applied already
- * when classification was just turned on, so Posts is the only type left and
- * Add resource adds it in one click.
+ * Stages Posts on the Classification attribute page through the Add resource menu.
  */
 export async function stagePostsResource(page: Page) {
     await appliesToAddResource(page).click();
+    await appliesToAddResourceItem(page, 'post').click();
     await expect(appliesToPostRow(page)).toBeVisible();
 }
 

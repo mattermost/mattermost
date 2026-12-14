@@ -3119,6 +3119,10 @@
     "defaultMessage": "This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.",
     "description": "Body of the confirmation modal shown before turning Classification Markings off. Saving deletes the Classification attribute and every classification value set on channels and posts."
   },
+  "admin.classification_markings.disable_confirm.message_with_clearance": {
+    "defaultMessage": "This deletes the Classification attribute, every classification set on channels and posts, and every user's clearance. It cannot be undone from Mattermost.",
+    "description": "Body of the confirmation modal shown before turning Classification Markings off, when the linked Classification clearance user attribute exists. Saving deletes the Classification attribute, every classification value set on channels and posts, and every user's clearance value."
+  },
   "admin.classification_markings.disable_confirm.title": {
     "defaultMessage": "Turn off Classification Markings?",
     "description": "Title of the confirmation modal shown in System Console > Classification Markings when saving with Classification Markings turned off; phrased as a question."
@@ -3278,6 +3282,10 @@
   "admin.classification_markings.posts_hint": {
     "defaultMessage": "To let users classify individual posts, apply the Classification attribute to Posts in <link>Attribute Management</link>.",
     "description": "Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown only when post attributes are available. <link>…</link> wraps the words that link to the Classification attribute page in System Console > Attribute Management. \"Classification\" is the attribute's name and \"Posts\" is the resource it can be applied to."
+  },
+  "admin.classification_markings.posts_hint_not_saved": {
+    "defaultMessage": "Once Classification Markings is saved on, you can apply the Classification attribute to Posts in Attribute Management to let users classify individual posts.",
+    "description": "Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown when post attributes are available but Classification Markings has not been saved on yet, so there is no Classification attribute to apply. \"Classification\" is the attribute's name and \"Posts\" is the resource it can be applied to."
   },
   "admin.classification_markings.preset_switch.confirm": {
     "defaultMessage": "Change preset",

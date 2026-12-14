@@ -97,6 +97,14 @@ function render() {
     );
 }
 
+// Add resource always opens a menu, and its item acts once the menu closes, so
+// wait for the added row before going on.
+async function addFromMenu(type: 'channel' | 'post') {
+    await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+    await userEvent.click(await screen.findByTestId(`appliesToAddResource-${type}`));
+    await screen.findByTestId(type === 'channel' ? 'channelsResourceRow' : 'attributeAppliesToRow-post');
+}
+
 describe('ClassificationAttribute', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -402,7 +410,7 @@ describe('ClassificationAttribute', () => {
 
         render();
 
-        await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+        await addFromMenu('channel');
         await userEvent.click(screen.getByTestId('channelsResourceLocation-display_label_header'));
         await userEvent.click(screen.getByTestId('saveSetting'));
 
@@ -633,8 +641,8 @@ describe('ClassificationAttribute posts', () => {
             expect(await screen.findByTestId('channelsResourceRow')).toBeInTheDocument();
             expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument();
 
-            // Posts is the only free type, so Add is a single click.
-            await userEvent.click(screen.getByTestId('appliesToAddResource'));
+            // Posts is the only free type, so the menu offers it alone.
+            await addFromMenu('post');
             expect(await screen.findByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
         });
     });
@@ -647,7 +655,7 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await addFromMenu('post');
 
             expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
             expect(createSpy).not.toHaveBeenCalled();
@@ -683,7 +691,7 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await addFromMenu('post');
             expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(true);
 
             await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
@@ -707,7 +715,7 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await addFromMenu('post');
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent('Post field limit reached');
@@ -727,14 +735,13 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            // Channels and Posts are both free, so Add opens a menu.
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
-            await userEvent.click(await screen.findByTestId('appliesToAddResource-channel'));
+            // Channels and Posts are both free, so the menu offers both.
+            await addFromMenu('channel');
             await screen.findByTestId('channelsResourceRow');
             await waitFor(() => expect(screen.queryByTestId('appliesToAddResource-post')).not.toBeInTheDocument());
 
-            // Posts is the only free type left, so Add is a plain button again.
-            await userEvent.click(screen.getByTestId('appliesToAddResource'));
+            // Posts is the only free type left.
+            await addFromMenu('post');
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
@@ -750,13 +757,12 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
-            await userEvent.click(await screen.findByTestId('appliesToAddResource-channel'));
+            await addFromMenu('channel');
             await screen.findByTestId('channelsResourceRow');
             await waitFor(() => expect(screen.queryByTestId('appliesToAddResource-post')).not.toBeInTheDocument());
 
-            // Posts is the only free type left, so Add is a plain button again.
-            await userEvent.click(screen.getByTestId('appliesToAddResource'));
+            // Posts is the only free type left.
+            await addFromMenu('post');
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
@@ -782,7 +788,7 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await addFromMenu('post');
             await userEvent.click(screen.getByTestId('saveSetting'));
             await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
 
@@ -800,7 +806,7 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await addFromMenu('post');
             expect(screen.getByTestId('saveSetting')).toBeEnabled();
 
             await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
@@ -815,7 +821,7 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await addFromMenu('post');
             await userEvent.click(screen.getByTestId('channelsResourceRequired-button'));
 
             await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
@@ -828,7 +834,7 @@ describe('ClassificationAttribute posts', () => {
 
     describe('saving with a saved channel field', () => {
         async function addPosts() {
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await addFromMenu('post');
         }
 
         it('creates the post field without patching an unedited channel field', async () => {
@@ -903,7 +909,7 @@ describe('ClassificationAttribute posts', () => {
             const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
 
             renderPosts();
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await addFromMenu('post');
             expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
 
             await userEvent.click(screen.getByTestId('channelsResourceRowRemove'));
@@ -1007,13 +1013,13 @@ describe('ClassificationAttribute posts', () => {
             expect(screen.queryByTestId('appliesToReadOnlyResources')).not.toBeInTheDocument();
             expect(getPropertyFields).not.toHaveBeenCalledWith('access_control', 'post', expect.anything());
 
-            // One free type, so Add is a plain button that adds Channels.
-            await userEvent.click(screen.getByTestId('appliesToAddResource'));
+            // Channels is the only type offered.
+            await addFromMenu('channel');
             expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
             expect(screen.queryByTestId('appliesToAddResource-post')).not.toBeInTheDocument();
         });
 
-        it('renders as it does without any post field, and Add stays one click for Channels', async () => {
+        it('renders as it does without any post field, and Add offers only Channels', async () => {
             mockScopes({channel: channelField({actions: ['display_label_header']})});
             jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
 
@@ -1027,9 +1033,9 @@ describe('ClassificationAttribute posts', () => {
             await userEvent.click(screen.getByTestId('channelsResourceRowRemove'));
             await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
 
-            // With Channels gone the single free type is Channels again: one click.
+            // With Channels gone, the menu offers Channels again.
             await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
-            await userEvent.click(screen.getByTestId('appliesToAddResource'));
+            await addFromMenu('channel');
             expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
         });
     });

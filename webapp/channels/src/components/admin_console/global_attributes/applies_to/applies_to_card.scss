@@ -16,14 +16,11 @@
     margin-top: 12px;
 }
 
-// Align the leading icon; compass-ui Button owns display/padding.
+// The menu trigger is a plain button styled as a tertiary one, so it lays out
+// its own icon and label.
 .AppliesToCard__addResource {
-    align-self: flex-start;
-}
-
-// The menu trigger is a plain button rather than a compass-ui Button.
-.AppliesToCard__addResourceMenu {
     align-items: center;
+    align-self: flex-start;
     gap: 6px;
 }
 

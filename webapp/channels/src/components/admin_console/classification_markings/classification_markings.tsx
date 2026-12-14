@@ -96,6 +96,11 @@ const msg = defineMessages({
         defaultMessage: 'To let users classify individual posts, apply the Classification attribute to Posts in <link>Attribute Management</link>.',
         description: 'Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown only when post attributes are available. <link>…</link> wraps the words that link to the Classification attribute page in System Console > Attribute Management. "Classification" is the attribute\'s name and "Posts" is the resource it can be applied to.',
     },
+    postsHintNotSaved: {
+        id: 'admin.classification_markings.posts_hint_not_saved',
+        defaultMessage: 'Once Classification Markings is saved on, you can apply the Classification attribute to Posts in Attribute Management to let users classify individual posts.',
+        description: 'Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown when post attributes are available but Classification Markings has not been saved on yet, so there is no Classification attribute to apply. "Classification" is the attribute\'s name and "Posts" is the resource it can be applied to.',
+    },
     levelsTitle: {id: 'admin.classification_markings.levels.title', defaultMessage: 'Classification levels'},
     levelsDescription: {id: 'admin.classification_markings.levels.description', defaultMessage: 'Text and colors for different classification levels that will be used in the system'},
     levelsAdd: {id: 'admin.classification_markings.levels.add', defaultMessage: 'Add level'},
@@ -184,6 +189,7 @@ export default function ClassificationMarkings({disabled}: Props) {
 
     const [confirmPresetSwitch, setConfirmPresetSwitch] = useState<string | null>(null);
     const [confirmDisable, setConfirmDisable] = useState(false);
+    const [disableDeletesClearance, setDisableDeletesClearance] = useState(false);
 
     const hasChanges = useMemo(() => {
         if (enabled !== initialEnabled) {
@@ -737,15 +743,24 @@ export default function ClassificationMarkings({disabled}: Props) {
         }
 
         // Turning classification off deletes the Classification attribute with every
-        // value set on channels and posts, so ask first, as removing Channels or
-        // Posts on the attribute page does.
+        // value set on channels and posts, and every user's clearance, so ask first,
+        // as removing Channels or Posts on the attribute page does.
         if (initialEnabled && !enabled && existingField) {
+            // The save deletes clearance fields whatever ABAC says, but the page
+            // only looks them up while ABAC is on, so look again to word the prompt.
+            let deletesClearance = initialClearanceEnabled;
+            try {
+                deletesClearance = (await fetchUserLinkedFields(existingField.id)).fields.length > 0;
+            } catch {
+                // Keep what the page loaded with.
+            }
+            setDisableDeletesClearance(deletesClearance);
             setConfirmDisable(true);
             return;
         }
 
         await save();
-    }, [validate, initialEnabled, enabled, existingField, save]);
+    }, [validate, initialEnabled, enabled, existingField, initialClearanceEnabled, save]);
 
     const handleConfirmDisable = useCallback(() => {
         setConfirmDisable(false);
@@ -839,10 +854,14 @@ export default function ClassificationMarkings({disabled}: Props) {
                                 <FormattedMessage {...msg.enableDescription}/>
                                 {postAttributesEnabled && (
                                     <div data-testid='classificationPostsHint'>
-                                        <FormattedMessage
-                                            {...msg.postsHint}
-                                            values={{link: attributeManagementLink}}
-                                        />
+                                        {initialEnabled ? (
+                                            <FormattedMessage
+                                                {...msg.postsHint}
+                                                values={{link: attributeManagementLink}}
+                                            />
+                                        ) : (
+                                            <FormattedMessage {...msg.postsHintNotSaved}/>
+                                        )}
                                     </div>
                                 )}
                             </>
@@ -985,7 +1004,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             <ConfirmModal
                 show={confirmDisable}
                 title={formatMessage({id: 'admin.classification_markings.disable_confirm.title', defaultMessage: 'Turn off Classification Markings?', description: 'Title of the confirmation modal shown in System Console > Classification Markings when saving with Classification Markings turned off; phrased as a question.'})}
-                message={formatMessage({id: 'admin.classification_markings.disable_confirm.message', defaultMessage: 'This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.', description: 'Body of the confirmation modal shown before turning Classification Markings off. Saving deletes the Classification attribute and every classification value set on channels and posts.'})}
+                message={disableDeletesClearance ? formatMessage({id: 'admin.classification_markings.disable_confirm.message_with_clearance', defaultMessage: 'This deletes the Classification attribute, every classification set on channels and posts, and every user\'s clearance. It cannot be undone from Mattermost.', description: 'Body of the confirmation modal shown before turning Classification Markings off, when the linked Classification clearance user attribute exists. Saving deletes the Classification attribute, every classification value set on channels and posts, and every user\'s clearance value.'}) : formatMessage({id: 'admin.classification_markings.disable_confirm.message', defaultMessage: 'This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.', description: 'Body of the confirmation modal shown before turning Classification Markings off. Saving deletes the Classification attribute and every classification value set on channels and posts.'})}
                 confirmButtonText={formatMessage({id: 'admin.classification_markings.disable_confirm.confirm', defaultMessage: 'Turn off and delete values', description: 'Destructive confirm button of the modal shown before turning Classification Markings off; it turns the feature off and deletes the classification values on posts and channels.'})}
                 destructive={true}
                 onConfirm={handleConfirmDisable}

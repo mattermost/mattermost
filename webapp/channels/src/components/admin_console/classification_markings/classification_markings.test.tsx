@@ -1916,6 +1916,10 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+
+            // The page skips the clearance lookup with ABAC off; the prompt still names it.
+            expect(await screen.findByText('This deletes the Classification attribute, every classification set on channels and posts, and every user\'s clearance. It cannot be undone from Mattermost.')).toBeInTheDocument();
+            expect(deletedIds).toEqual([]);
             await confirmDisable(user);
 
             await waitFor(() => {
@@ -2844,6 +2848,15 @@ describe('ClassificationMarkings posts', () => {
         expect(deleted).toEqual([]);
     });
 
+    test('should name only channels and posts in the prompt when there is no clearance field', async () => {
+        setupEnabled([]);
+
+        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+
+        expect(await screen.findByText('This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.')).toBeInTheDocument();
+        expect(screen.queryByText(/clearance/)).not.toBeInTheDocument();
+    });
+
     test('should delete a post field before the channel field and the template when disabling', async () => {
         const deleted = setupEnabled([makePostLinkedField()]);
 
@@ -2993,6 +3006,20 @@ describe('ClassificationMarkings posts', () => {
         await screen.findByText('True');
 
         expect(screen.getByTestId('classificationPostsHint')).toBeInTheDocument();
+    });
+
+    test('should drop the link from the help line until classification is saved on', async () => {
+        mockFieldsByObjectType({});
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('True');
+
+        const hint = screen.getByTestId('classificationPostsHint');
+        expect(hint).toHaveTextContent('Once Classification Markings is saved on, you can apply the Classification attribute to Posts in Attribute Management to let users classify individual posts.');
+        expect(within(hint).queryByRole('link')).not.toBeInTheDocument();
+
+        // Turning it on without saving leaves nothing to apply yet.
+        await userEvent.click(screen.getByTestId('classificationEnabledtrue'));
+        expect(within(screen.getByTestId('classificationPostsHint')).queryByRole('link')).not.toBeInTheDocument();
     });
 
     test('should hide the help line when post attributes are off', async () => {
