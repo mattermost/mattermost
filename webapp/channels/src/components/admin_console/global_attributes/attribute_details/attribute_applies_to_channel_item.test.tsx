@@ -102,7 +102,7 @@ describe('AttributeAppliesToChannelItem', () => {
     });
 
     it('states the configuration in the row summary', async () => {
-        renderComponent({config: {required: true, changePolicy: 'never', displayLocations: ['display_label_header']}});
+        renderComponent({config: {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true, changePolicy: 'never', displayLocations: ['display_label_header']}});
 
         expect(screen.getByTestId('attributeAppliesToRow-channel-summary')).
             toHaveTextContent('Required · Display: Header · Locked once set');

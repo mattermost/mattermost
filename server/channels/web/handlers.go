@@ -310,7 +310,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		session, err := c.App.GetCloudSession(token)
 		if err != nil {
 			c.Logger.Warn("Invalid CWS token", mlog.String("error", strings.ReplaceAll(err.Error(), token, tokenDigest(token))))
-			c.Err = err
+			c.SetError(err)
 		} else {
 			c.AppContext = c.AppContext.WithSession(session)
 		}

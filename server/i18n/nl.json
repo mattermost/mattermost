@@ -1643,10 +1643,6 @@
     "translation": "[{{ .SiteName }}] Verifieer je nieuw e-mailadres"
   },
   {
-    "id": "api.templates.email_footer",
-    "translation": "Om je notificatie instellingen te wijzigen moet je inloggen op je team site en ga naar Instellingen > Notificaties."
-  },
-  {
     "id": "api.templates.email_info1",
     "translation": "Bij vragen, mail ons: "
   },
@@ -8678,10 +8674,6 @@
     "translation": "Paginaformaat is ongeldig of te groot."
   },
   {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Draadje kan niet worden verwijderd"
-  },
-  {
     "id": "app.report.get_user_report.store_error",
     "translation": "Fout bij het ophalen van gebruikersrapport."
   },
@@ -8700,38 +8692,6 @@
   {
     "id": "api.emoji.upload.seek.app_error",
     "translation": "Het begin van het bestand kan niet worden gezocht."
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Draadjes verplaatsen is uitgeschakeld"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Je hebt geen rechten om dit draadje te verplaatsen."
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Dit draadje was verplaatst vanuit een ander kanaal"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Een draadje met {{.NumMessages}} berichten is verplaatst: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Een bericht werd verplaatst: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Een draadje met {{.NumMessages}} berichten werd verplaatst naar een Direct/Groepsbericht\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Een bericht is verplaatst naar een Direct/Groepsbericht\n"
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Ongeldig domein voor de instellingen van het verplaatsen van draadjes"
   },
   {
     "id": "api.command_share.channel_not_shared.error",
@@ -9091,7 +9051,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
-    "translation": "Ongeldige kanaal id."
+    "translation": "Ongeldige kanaal-ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.create_at.app_error",
@@ -9115,15 +9075,15 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.original_id.app_error",
-    "translation": "Ongeldige orgineel id."
+    "translation": "Ongeldige oorspronkelijke ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.owner_id.app_error",
-    "translation": "Ongeldig eigenaars-id."
+    "translation": "Ongeldige eigenaar-ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.parent_id.app_error",
-    "translation": "Ongeldig ouder-id."
+    "translation": "Ongeldige bovenliggende ID."
   },
   {
     "id": "api.config.update.elasticsearch.autocomplete_cannot_be_enabled_error",
@@ -9143,11 +9103,11 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.file_id.missing_or_invalid.app_error",
-    "translation": "Bestandsid ontbreekt of is ongeldig."
+    "translation": "Bestands-ID ontbreekt of is ongeldig."
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Ongeldig Id."
+    "translation": "Ongeldige ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
@@ -9391,7 +9351,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "De grootte van de geüploade plugin overschrijdt de limiet. Deze limiet kan worden gewijzigd in de Systeemconsole via Bestandsopslag > Maximale bestandsgrootte"
+    "translation": "De geüploade plugin is te groot. Uploads van plugins zijn beperkt tot 1 GB, of tot de Maximale bestandsgrootte als die hoger is ingesteld."
   },
   {
     "id": "api.upload.create.upload_channel_not_shared_with_remote.app_error",
@@ -13339,7 +13299,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Doel-id is niet toegestaan voor link- of bestandsbladwijzers."
+    "translation": "Doel-ID is niet toegestaan voor link- of bestandsbladwijzers."
   },
   {
     "id": "model.channel_join_request.is_valid.channel_id.app_error",
@@ -13484,10 +13444,6 @@
   {
     "id": "model.config.is_valid.feature_flags.apps_enabled.app_error",
     "translation": "De functievlag AppsEnabled wordt niet langer ondersteund en moet worden uitgeschakeld."
-  },
-  {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "De functievlag MoveThreadsEnabled wordt niet langer ondersteund en moet worden uitgeschakeld."
   },
   {
     "id": "model.config.is_valid.lock_profile_fields.app_error",
@@ -13863,11 +13819,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "In de importgegevens van de SSO-gebruiker ontbreken verplichte velden (gebruikersnaam of e-mailadres)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "De authenticatieprovider {{.Service}} is niet geconfigureerd op deze server: {{.Detail}}"
+    "translation": "In de importgegevens van de SSO-gebruiker ontbreken verplichte velden (username, email, auth_service of auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13948,18 +13900,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Deze eigenschap heeft meer dan {{.Max}} opties, dus de optielijst is niet geladen en kan niet worden vervangen. Bewerk de opties in plaats daarvan afzonderlijk."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Dit attribuut kan alleen worden verlaagd, nooit verhoogd."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Dit attribuut kan niet worden gewijzigd nadat het is ingesteld."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Dit attribuut kan alleen worden verhoogd, nooit verlaagd."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14756,10 +14696,6 @@
     "translation": "Dit veld is de bron van de eigen waarden voor zijn gemaskeerde sjabloon, dus het schrijfniveau voor waarden mag niet '{{.ValueWrite}}' zijn. Anders zouden de personen die het sjabloon filtert hun eigen waarden kunnen bewerken en zo kunnen uitbreiden wat ze kunnen zien."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "De wijzigbaarheid 'instellen bij aanmaken' wordt nog niet ondersteund."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Een attribuut dat vanuit OpenID Connect wordt gesynchroniseerd, kan niet ook vanuit AD/LDAP of SAML worden gesynchroniseerd."
   },
@@ -14801,7 +14737,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Deze waarde kan alleen worden ingesteld wanneer het object wordt aangemaakt."
+    "translation": "{{.FieldName}} kan alleen worden ingesteld wanneer het bericht wordt gemaakt."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15169,7 +15105,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Als je ziet dat verzoeken aan de appkant in een wachtrij komen, verhoog `SqlSettings.MaxOpenConns` dan op basis van de gemeten behoefte (de standaardwaarden 100/50 zijn het uitgangspunt). Het werkelijke databaseplafond is `MaxOpenConns` x knooppunten x gegevensbronnen, dus controleer of `max_connections` van de database dat totaal dekt voordat je de waarde verhoogt."
+    "translation": "Als je ziet dat verzoeken aan de appkant in een wachtrij komen, verhoog `SqlSettings.MaxOpenConns` dan op basis van de gemeten behoefte (de standaardwaarden 100/50 zijn het uitgangspunt). Het werkelijke databaseplafond is `MaxOpenConns` × knooppunten × gegevensbronnen, dus controleer of `max_connections` van de database dat totaal dekt voordat je de waarde verhoogt."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16029,7 +15965,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Gebruik bij voorkeur een identificatie die nooit opnieuw wordt toegewezen, zoals `objectGUID` (AD) of een onveranderlijke ID (Microsoft Entra ID), en controleer het beleid van de IdP voor hergebruik van identificaties."
+    "translation": "Gebruik bij voorkeur een identificatie die nooit opnieuw wordt toegewezen, zoals `objectGUID` (AD) of een onveranderlijke ID (Microsoft Entra ID), en controleer het beleid van de IdP voor hergebruik van identificaties. Als je `IdAttribute` wijzigt, worden bestaande SAML-gebruikers buitengesloten: hun accounts blijven aan de oude ID gekoppeld, en aanmelden valt niet terug op het e-mailadres. Werk voordat je overschakelt de authenticatiegegevens van elke gebruiker bij met `mmctl user edit authdata`, naar hun nieuwe ID of naar hun e-mailadres in kleine letters, dat bij hun volgende aanmelding door de nieuwe ID wordt vervangen."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16301,7 +16237,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanaaltoegangsacties in een rechtenbeleid kunnen alleen gelden voor de rol Systeemgebruiker, Systeemgast of Systeembeheerder."
+    "translation": "Kanaaltoegangsacties in een rechtenbeleid kunnen alleen gelden voor de rol Systeemgebruiker, Systeemgast, Systeembeheerder of Bot-accounts."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16411,7 +16347,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Een cursor geeft de optie aan waarna een pagina verdergaat, met zowel de ID als het aanmaaktijdstip van die optie."
+    "translation": "Een paginacursor moet zowel de ID als het aanmaaktijdstip van de optie bevatten."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16502,7 +16438,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "Veld {{.FieldId}} heeft al een lokale optie met de naam \"{{.Name}}\" en gebruikt ook de opties van dit veld, waardoor de naam daar naar twee opties zou verwijzen."
+    "translation": "Veld {{.FieldId}} heeft al een lokale optie met de naam \"{{.Name}}\", en dat veld gebruikt ook de opties van dit veld, waardoor de naam daar naar twee opties zou verwijzen."
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16518,7 +16454,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Een pagina met opties moet worden opgevraagd met een positieve paginagrootte."
+    "translation": "De paginagrootte moet groter zijn dan nul."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16624,7 +16560,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Laat de Mattermost-service draaien als een aparte gebruiker die geen root is en eigenaar is van de Mattermost-map, bijvoorbeeld met `User=mattermost` in de systemd-unit. Als root alleen nodig was om poort `80` of `443` te binden, voeg dan `AmbientCapabilities=CAP_NET_BIND_SERVICE` toe aan de systemd-unit of voer `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` uit, of plaats een reverse proxy vóór Mattermost en bind Mattermost aan een hoge poort zoals `8065`. Het officiële Docker-image draait als gebruikers-ID 2000, dus root in een container betekent dat de gebruiker is overschreven. Met rootless Docker of user namespaces is root in de container een gebruiker zonder rechten op de host, en kun je deze bevinding dempen."
+    "translation": "Laat de Mattermost-service draaien als een aparte gebruiker die geen root is en eigenaar is van de Mattermost-map, bijvoorbeeld met `User=mattermost` in de systemd-unit. Als root alleen nodig was om poort `80` of `443` te binden, voeg dan `AmbientCapabilities=CAP_NET_BIND_SERVICE` toe aan de systemd-unit of voer `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` uit, of plaats een reverse proxy vóór Mattermost en laat Mattermost op een hoge poort draaien, zoals `8065`. Het officiële Docker-image draait als gebruikers-ID 2000, dus root in een container betekent dat de gebruiker is overschreven. Met rootless Docker of user namespaces is root in de container een gebruiker zonder rechten op de host, en kun je deze bevinding dempen."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16632,10 +16568,289 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "De weergavenaam mag maximaal {{.MaxLength}} tekens lang zijn."
+    "translation": {
+      "one": "De weergavenaam mag maximaal {{.MaxLength}} teken lang zijn.",
+      "other": "De weergavenaam mag maximaal {{.MaxLength}} tekens lang zijn."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "De instelling DefaultMessageEditor moet markdown of rich_text zijn."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Kan het schema niet instellen voor het kanaal, omdat het opgegeven schema geen kanaalschema is."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Koppel ten minste één groep aan het kanaal voordat je group_constrained inschakelt."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Dit verzoek valt buiten het bereik van de sessie."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Kan de controlesom van het rapportbestand van het gemarkeerde bericht niet berekenen."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "De plugin-bundel is te groot. Plugins die vanaf een URL worden geïnstalleerd, zijn beperkt tot 1 GB, of tot de Maximale bestandsgrootte als die hoger is ingesteld."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "@channel-meldingen zijn uitgeschakeld in kanalen met meer dan {{.Users}} gebruikers. Neem contact op met je systeembeheerder voor meer informatie."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Je kunt de berichten waarop deze wijziging van invloed is niet opvragen, omdat je niet al hun waarden kunt zien."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Het opvragen van waarden buiten de grenzen is niet beschikbaar op deze server."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Het verzoek moet precies één voorgestelde wijziging noemen: nieuwe regels voor een veld, of een nieuwe waarde."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy en editable kunnen niet met null worden gewist. Stuur in plaats daarvan change_policy \"any\" of stel mutability in op \"mutable\" om het veld te ontgrendelen."
+  },
+  {
+    "id": "api.templates.email_footer",
+    "translation": "Om je meldingsvoorkeuren te wijzigen, meld je je aan op je teamsite en ga je naar Instellingen > Meldingen."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} heeft een blootstellingsrapport gedownload voor het bericht in quarantaine.\n\nBestand: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} heeft een rapport gegenereerd voor het bericht in quarantaine.\n\nBestand: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} is door @{{.AssignedByUsername}} toegewezen als beoordelaar"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Het bericht in quarantaine is verwijderd door @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Het bericht in quarantaine is behouden door @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Met opmerking:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "De export bevat {{.Provider}}-gebruikers, maar aanmelden via {{.Provider}} is niet ingeschakeld op deze server."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "De export bevat AD/LDAP-gebruikers, maar de instelling ID Attribuut voor AD/LDAP is niet ingesteld op deze server, dus ze kunnen niet aan hun directory-accounts worden gekoppeld."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Ongeldige {{.Field}} voor gebruiker: de waarde moet een thema-object in JSON zijn."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Ongeldige instelling sync_theme_with_os voor gebruiker: de waarde moet \"true\" of \"false\" zijn."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "De regel kan niet worden gecontroleerd aan de hand van de al opgeslagen waarden."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Grenzen en een vergrendelende wijzigbaarheid kunnen alleen met een Enterprise Advanced-licentie aan een veld worden toegevoegd."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Aantal opgeslagen waarden dat deze regel al overtreedt: {{.Count}} (bijvoorbeeld bij {{.Examples}}). Wijzig die waarden eerst."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy is in strijd met de wijzigbaarheid of grenzen in hetzelfde verzoek. Stuur alleen de wijzigbaarheid en grenzen (mutability en bounds)."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "De regels van dit veld kunnen niet met change_policy worden uitgedrukt. Stel in plaats daarvan de wijzigbaarheid en grenzen (mutability en bounds) in."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Aantal waarden dat naar een verwijderde optie verwijst: {{.Count}} (bijvoorbeeld bij {{.Examples}}). Herstel of wis ze voordat je het veld vergrendelt."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Waarden van {{.FieldNames}} waaraan andere waarden worden getoetst, bevatten de opties die worden verwijderd. Wijzig die waarden, of verwijder de bovenliggende regel die ermee vergelijkt, voordat je deze opties verwijdert."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Waarden van {{.FieldNames}} kunnen niet worden gewijzigd en bevatten de opties die worden verwijderd. Maak {{.FieldNames}} wijzigbaar voordat je deze opties verwijdert."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Waarden van {{.FieldNames}} kunnen alleen worden verhoogd of verlaagd en bevatten de opties die worden verwijderd. Verwijder de regel voor alleen verhogen of alleen verlagen van {{.FieldNames}} voordat je deze opties verwijdert."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Door deze rangorde te wijzigen, zouden opgeslagen waarden buiten de grenzen vallen (aantal: {{.Count}}, bijvoorbeeld bij {{.Examples}}). Wijzig die waarden eerst."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Kan de waarden die door deze wijziging buiten de grenzen zouden vallen niet opvragen."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Na deze wijziging zouden onderliggende waarden buiten de grenzen vallen (aantal: {{.Count}}, bijvoorbeeld bij {{.Examples}}). Wijzig die waarden eerst."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Berichten in dit kanaal zouden na deze wijziging buiten de grenzen vallen. Wijzig die waarden eerst."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Kan het aantal opgeslagen waarden voor dit attribuut niet tellen."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} kan niet worden gewijzigd."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} kan alleen worden ingesteld wanneer een kanaal wordt aangemaakt."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Toegestane thema’s moet ten minste één van denim, sapphire, quartz, indigo of onyx bevatten. Laat het veld leeg om alle thema’s toe te staan."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Beperkte sessies kunnen alleen worden aangemaakt met CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanalen van een beperkte sessie moeten bestaan en mogen geen privé- of groepsberichten zijn."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Beperkte sessies moeten in de toekomst verlopen, en binnen 24 uur nadat ze zijn aangemaakt."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Er is een bereik vereist om een beperkte sessie aan te maken."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Teams van een beperkte sessie moeten bestaan."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Beperkte sessies kunnen alleen worden aangemaakt voor actieve lokale gebruikers."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Aantal beperkte sessies dat niet kon worden ingetrokken: {{.Count}}."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "We hebben een antwoord van de Identity Provider ontvangen dat niet voor deze Mattermost-instantie is uitgegeven. Neem contact op met je systeembeheerder."
+  },
+  {
+    "id": "health.rule.audit_log_off.remediation",
+    "translation": "Als je organisatie auditvereisten heeft (financiële dienstverlening, gezondheidszorg, defensie, gereguleerde publieke sector), schakel auditlogging dan in via Systeemconsole > Naleving > Auditlogging, of voeg een doel voor de auditniveaus toe aan `ExperimentalAuditSettings.AdvancedLoggingJSON`, en configureer rotatie. Anders kun je dit negeren."
+  },
+  {
+    "id": "health.rule.compliance_no_dir.remediation",
+    "translation": "Stel de Nalevingsrapport Map in Systeemconsole > Naleving > Nalevingsmonitoring (`ComplianceSettings.Directory`) in op een permanent, beschrijfbaar pad."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Deze server draait op MySQL. Mattermost v11 en later draaien alleen op PostgreSQL, dus deze server kan pas naar v11 of later worden geüpgraded als de gegevens naar PostgreSQL zijn gemigreerd."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migreer de database naar PostgreSQL voordat je upgradet. De migratie vereist geplande downtime, dus plan deze binnenkort in: de versie van deze server ontvangt geen beveiligingsupdates meer."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Database draait op MySQL, dat Mattermost niet meer ondersteunt"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM meldt aan via SAML, en AD/LDAP-synchronisatie overschrijft SAML-bindgegevens met het LDAP ID-attribuut, dat `{{.attribute}}` is in plaats van `msDS-aadObjectId`. Elke synchronisatie vervangt dan de SAML-ID van een gebruiker door een LDAP-waarde die afwijkt van de object-ID van Microsoft Entra ID waarmee Intune gebruikers aanmeldt, waardoor aanmelden via Intune op mobiel geen overeenkomend account vindt."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Stel het AD/LDAP ID-attribuut in op `msDS-aadObjectId`, het attribuut van Microsoft Entra ID Domain Services dat de object-ID van Entra ID opslaat. Gebruik geen `objectGUID`: dat bevat een andere waarde en komt niet overeen. Je kunt ook de instelling SAML-bindgegevens overschrijven met AD/LDAP-gegevens uitschakelen, zodat de synchronisatie de SAML-ID behoudt."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP ID-attribuut komt niet overeen met de object-ID van Entra ID die Intune MAM gebruikt"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` is `{{.attribute}}`, wat niet lijkt op de claim voor de object-ID van Microsoft Entra ID. Intune MAM meldt gebruikers aan met de object-ID in hun Microsoft-token, dus als SAML-accounts aan een andere waarde zijn gekoppeld, vindt aanmelden via Intune op mobiel geen overeenkomend account."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Stel `IdAttribute` in op de SAML-claim die de object-ID van Microsoft Entra ID bevat, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Gebruik geen `objectGUID`: dat bevat een andere waarde en komt niet overeen. Als de geconfigureerde claim de object-ID al onder een andere naam bevat, negeer deze bevinding dan. Als je `IdAttribute` wijzigt, worden bestaande SAML-gebruikers buitengesloten: hun accounts blijven aan de oude ID gekoppeld, en aanmelden valt niet terug op het e-mailadres. Werk voordat je overschakelt de authenticatiegegevens van elke gebruiker bij met `mmctl user edit authdata`, naar hun object-ID of naar hun e-mailadres in kleine letters, dat bij hun volgende aanmelding door de object-ID wordt vervangen."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute komt mogelijk niet overeen met de object-ID van Entra ID die Intune MAM gebruikt"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM is ingesteld om aan te melden via SAML, maar `IdAttribute` is leeg, dus de server houdt Intune MAM uitgeschakeld. De mobiele app biedt nog steeds aanmelden via Intune aan, en elke poging wordt geweigerd."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Stel `IdAttribute` in op de SAML-claim die de object-ID van Microsoft Entra ID bevat, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Gebruik geen `objectGUID`: dat bevat een andere waarde en komt niet overeen."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM is uitgeschakeld omdat SAML IdAttribute leeg is"
+  },
+  {
+    "id": "health.rule.log_file_off.message",
+    "translation": "`LogSettings.EnableFile` is `false`, dus de server schrijft geen logbestand. Support Packets bevatten dan geen serverlogs, ook niet als een externe collector `stdout` of `journald` vastlegt, en probleemoplossing met Mattermost Support duurt langer."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
+    "translation": "ExportFormat van de berichtexporttaak is ingesteld op 'globalrelay', maar GlobalRelaySettings ontbreekt."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "GlobalRelaySettings.CustomerType voor berichtexport moet zijn ingesteld op 'A9', 'A10' of 'CUSTOM'."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Kanaal-ID's in het sessiebereik moeten geldig zijn, met een maximum van {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Het sessiebereik moet de plugin noemen die het heeft aangemaakt."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "De gebruikers-ID in het sessiebereik namens wie de sessie optreedt, is ongeldig."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "De rechten in het sessiebereik moeten een niet-lege lijst met leesrechten zijn."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Team-ID's in het sessiebereik moeten geldig zijn, met een maximum van {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Kan het bericht niet bijwerken, omdat er geen bericht is opgegeven."
   }
 ]

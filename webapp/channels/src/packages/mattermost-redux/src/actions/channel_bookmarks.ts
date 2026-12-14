@@ -5,7 +5,7 @@ import type {ChannelBookmark, ChannelBookmarkCreate, ChannelBookmarkPatch} from 
 
 import {ChannelBookmarkTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
-import {getChannelBookmark} from 'mattermost-redux/selectors/entities/channel_bookmarks';
+import {getChannelBookmark, getChannelBookmarks} from 'mattermost-redux/selectors/entities/channel_bookmarks';
 import type {ActionFuncAsync, DispatchFunc} from 'mattermost-redux/types/actions';
 
 import {logError} from './errors';
@@ -105,13 +105,22 @@ export function reorderBookmark(channelId: string, id: string, newOrder: number,
 
 export function fetchChannelBookmarks(channelId: string): ActionFuncAsync<ChannelBookmark[]> {
     return async (dispatch, getState) => {
+        const syncedAt = getState().entities.channelBookmarks.syncedAt[channelId];
+        const cachedBookmarks = getChannelBookmarks(getState(), channelId);
         let bookmarks;
         try {
-            bookmarks = await Client4.getChannelBookmarks(channelId);
+            bookmarks = await Client4.getChannelBookmarks(channelId, syncedAt ? syncedAt + 1 : undefined);
+
+            // Without a sync point the response is the full list, so cached bookmarks it leaves out are removed,
+            // unless they were added or changed while the request was in flight.
+            const currentBookmarks = getChannelBookmarks(getState(), channelId);
+            const receivedIds = new Set(bookmarks.map((bookmark) => bookmark.id));
+            const removedIds = syncedAt ? [] : Object.keys(currentBookmarks).
+                filter((id) => !receivedIds.has(id) && currentBookmarks[id] === cachedBookmarks[id]);
 
             dispatch({
-                type: ChannelBookmarkTypes.RECEIVED_BOOKMARKS,
-                data: {channelId, bookmarks},
+                type: ChannelBookmarkTypes.RECEIVED_BOOKMARKS_SINCE,
+                data: {channelId, bookmarks, removedIds},
             });
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
