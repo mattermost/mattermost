@@ -45,31 +45,48 @@ func setupHiddenChannelSearchLayer(t *testing.T) (*searchlayer.SearchStore, *sto
 	return searchlayer.NewSearchLayer(baseStore, broker, cfg), channelStore, es
 }
 
-func TestChannelIndexingSkipsHiddenFromChannelList(t *testing.T) {
-	setup := setupHiddenChannelSearchLayer
+func TestChannelIndexingIncludesHiddenFromChannelList(t *testing.T) {
+	layer, channelStore, es := setupHiddenChannelSearchLayer(t)
+	channel := &model.Channel{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen, HiddenFromChannelList: true}
+	channelStore.On("Save", mock.Anything, channel, int64(0)).Return(channel, nil)
+	channelStore.On("GetTeamMembersForChannel", mock.Anything, channel.Id).Return([]string{}, nil)
+	es.On("IndexChannel", mock.Anything, channel, mock.Anything, mock.Anything).Return(nil)
 
-	t.Run("does not index a hidden channel on save", func(t *testing.T) {
-		layer, channelStore, es := setup(t)
-		channel := &model.Channel{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen, HiddenFromChannelList: true}
-		channelStore.On("Save", mock.Anything, channel, int64(0)).Return(channel, nil)
+	_, err := layer.Channel().Save(request.TestContext(t), channel, 0)
+	require.NoError(t, err)
 
-		_, err := layer.Channel().Save(request.TestContext(t), channel, 0)
+	es.AssertCalled(t, "IndexChannel", mock.Anything, channel, mock.Anything, mock.Anything)
+}
+
+func TestEngineAutocompleteDropsHiddenChannels(t *testing.T) {
+	teamID := model.NewId()
+	userID := model.NewId()
+	visible := &model.Channel{Id: model.NewId(), TeamId: teamID, Type: model.ChannelTypeOpen}
+	hidden := &model.Channel{Id: model.NewId(), TeamId: teamID, Type: model.ChannelTypeOpen, HiddenFromChannelList: true}
+	ids := []string{visible.Id, hidden.Id}
+
+	t.Run("in team", func(t *testing.T) {
+		layer, channelStore, es := setupHiddenChannelSearchLayer(t)
+		es.On("IsAutocompletionEnabled").Return(true)
+		es.On("SearchChannels", teamID, userID, "term", false, false).Return(ids, nil)
+		channelStore.On("GetChannelsByIds", ids, false).Return([]*model.Channel{visible, hidden}, nil)
+
+		channels, err := layer.Channel().AutocompleteInTeam(request.TestContext(t), teamID, userID, "term", false, false)
 		require.NoError(t, err)
-
-		es.AssertNotCalled(t, "IndexChannel", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+		require.Len(t, channels, 1)
+		require.Equal(t, visible.Id, channels[0].Id)
 	})
 
-	t.Run("indexes a visible channel on save", func(t *testing.T) {
-		layer, channelStore, es := setup(t)
-		channel := &model.Channel{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}
-		channelStore.On("Save", mock.Anything, channel, int64(0)).Return(channel, nil)
-		channelStore.On("GetTeamMembersForChannel", mock.Anything, channel.Id).Return([]string{}, nil)
-		es.On("IndexChannel", mock.Anything, channel, mock.Anything, mock.Anything).Return(nil)
+	t.Run("all teams", func(t *testing.T) {
+		layer, channelStore, es := setupHiddenChannelSearchLayer(t)
+		es.On("IsAutocompletionEnabled").Return(true)
+		es.On("SearchChannels", "", userID, "term", false, false).Return(ids, nil)
+		channelStore.On("GetChannelsWithTeamDataByIds", ids, false).Return([]*model.ChannelWithTeamData{{Channel: *visible}, {Channel: *hidden}}, nil)
 
-		_, err := layer.Channel().Save(request.TestContext(t), channel, 0)
+		channels, err := layer.Channel().Autocomplete(request.TestContext(t), userID, "term", false, false)
 		require.NoError(t, err)
-
-		es.AssertCalled(t, "IndexChannel", mock.Anything, channel, mock.Anything, mock.Anything)
+		require.Len(t, channels, 1)
+		require.Equal(t, visible.Id, channels[0].Id)
 	})
 }
 

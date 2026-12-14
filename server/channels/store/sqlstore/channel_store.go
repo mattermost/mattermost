@@ -4724,7 +4724,6 @@ func (s SqlChannelStore) GetChannelsBatchForIndexing(startTime int64, startChann
 		From("Channels").
 		Where("(CreateAt, Id) > (?, ?)", startTime, startChannelID).
 		Where(sq.Eq{"Type": messageChannelTypes}).
-		Where(sq.Eq{"HiddenFromChannelList": false}).
 		OrderBy("CreateAt ASC", "Id ASC").
 		Limit(uint64(limit))
 

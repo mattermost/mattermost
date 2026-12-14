@@ -10852,7 +10852,7 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 		require.Contains(t, mentions, hidden.Id)
 	})
 
-	t.Run("GetChannelsBatchForIndexing excludes hidden", func(t *testing.T) {
+	t.Run("GetChannelsBatchForIndexing includes hidden", func(t *testing.T) {
 		channels, gErr := ss.Channel().GetChannelsBatchForIndexing(visible.CreateAt-1, "", 1000)
 		require.NoError(t, gErr)
 		ids := make([]string, len(channels))
@@ -10860,7 +10860,7 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 			ids[i] = ch.Id
 		}
 		require.Contains(t, ids, visible.Id)
-		require.NotContains(t, ids, hidden.Id, "hidden channels must never be indexed for channel search")
+		require.Contains(t, ids, hidden.Id, "hidden channels are indexed and filtered at query time")
 	})
 
 	t.Run("Autocomplete excludes hidden", func(t *testing.T) {
