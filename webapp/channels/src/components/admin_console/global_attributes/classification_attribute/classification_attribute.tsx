@@ -124,6 +124,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     // touches Channels does not rewrite the post field.
     const [postRules, setPostRules] = useState<ValueRules>(DEFAULT_VALUE_RULES);
     const [postRulesDirty, setPostRulesDirty] = useState(false);
+    const [postListingSettled, setPostListingSettled] = useState(false);
 
     // The template's other linked fields. Classification Markings applies the
     // template to Users under a different name (`clearance`), and Attribute
@@ -238,6 +239,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             } catch (error) {
                 console.error('ClassificationAttribute-load-linked-resources: ', error); // eslint-disable-line no-console
             }
+            if (!cancelled) {
+                setPostListingSettled(true);
+            }
         })();
 
         return () => {
@@ -306,6 +310,11 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     // Until the lookup settles, Add would start the row uncapped and the result
     // would only reach rows added later.
     const serverFieldPending = rulesEnabled && licensed && serverField === undefined;
+
+    // Until the listing answers, a Posts row added now would start from the
+    // default rules, and a post field the listing then finds would be saved
+    // with them over its own.
+    const postFieldPending = canEditPosts && !postListingSettled;
 
     const markDirty = useCallback(() => {
         setDirty(true);
@@ -750,7 +759,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                 onChannelResourceChange={handleChannelResourceChange}
                                 onChannelResourceRemove={handleChannelResourceRemove}
                                 disabled={saving || disabled}
-                                addDisabled={serverFieldPending}
+                                addDisabled={serverFieldPending || postFieldPending}
                                 channelFieldId={channelField?.id}
                                 attributeDisplayName={displayName}
                                 channelFieldUpdateAt={channelField?.update_at}

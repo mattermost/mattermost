@@ -1074,7 +1074,7 @@ describe('ClassificationAttribute posts', () => {
             await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
             expect(createSpy.mock.calls.map((call) => call[1])).toEqual(['channel', 'post']);
         });
-        it('keeps a just-saved post field when the linked-field listing answers late with nothing', async () => {
+        it('keeps Add resource disabled until the linked-field listing answers', async () => {
             let answerPostListing: (fields: PropertyField[]) => void = () => {};
             jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
                 switch (objectType) {
@@ -1094,14 +1094,18 @@ describe('ClassificationAttribute posts', () => {
 
             renderPosts();
 
-            await addFromMenu('post');
-            await userEvent.click(screen.getByTestId('saveSetting'));
-            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+            // A Posts row added before the listing answers would not know about a
+            // stored post field.
+            expect(await screen.findByTestId('appliesToAddResource')).toBeDisabled();
 
-            // The listing started before the save, so it answers with no post field.
             await act(async () => {
                 answerPostListing([]);
             });
+            await waitFor(() => expect(screen.getByTestId('appliesToAddResource')).toBeEnabled());
+
+            await addFromMenu('post');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
 
             expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
             expect(screen.queryByTestId('appliesToAddResource')).not.toBeInTheDocument();
@@ -1173,6 +1177,26 @@ describe('ClassificationAttribute posts', () => {
 
             await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
             expect(patchSpy).not.toHaveBeenCalled();
+        });
+
+        it('does not patch the channel field again when retrying a failed post create after both changed', async () => {
+            mockScopes({channel: channelField({required: true})});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(channelField());
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').
+                mockRejectedValueOnce(new Error('post nope')).
+                mockResolvedValueOnce(postField());
+
+            renderPosts();
+            await userEvent.click(await screen.findByTestId('channelsResourceRequired-button'));
+            await addPosts();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
+            expect(patchSpy).toHaveBeenCalledTimes(1);
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
+            expect(patchSpy).toHaveBeenCalledTimes(1);
         });
 
         it('patches the channel field once and creates the post field when both changed', async () => {
@@ -1480,7 +1504,7 @@ describe('ClassificationAttribute posts', () => {
             expect(createSpy).toHaveBeenCalledTimes(1);
         });
 
-        it('keeps rules edited on a pending row when the post field listing answers late', async () => {
+        it('edits a late-listed post field from its stored rules, keeping what was not changed', async () => {
             let answerPostListing: (fields: PropertyField[]) => void = () => {};
             const latePostListing = new Promise<PropertyField[]>((resolve) => {
                 answerPostListing = resolve;
@@ -1498,23 +1522,24 @@ describe('ClassificationAttribute posts', () => {
                 }
             });
             const createSpy = jest.spyOn(Client4, 'createPropertyField');
-            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({...postField(), bounds: POST_LIMIT} as PropertyField);
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({...postField(), bounds: POST_LIMIT, mutability: 'write_once'} as PropertyField);
 
             renderPosts({valueRules: true});
-            await addFromMenu('post');
-            await openPostsRow();
-            await pickPostLimit('Can\'t be higher than its channel');
+
+            // No Posts row can start from the default rules before the stored field is known.
+            expect(await screen.findByTestId('appliesToAddResource')).toBeDisabled();
 
             await act(async () => {
-                answerPostListing([postField()]);
+                answerPostListing([{...postField(), mutability: 'write_once'} as PropertyField]);
             });
 
-            expect(screen.getByTestId('postValueLimitButton')).toHaveTextContent('Can\'t be higher than its channel');
-
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', 'post_field_id_12345678901', expect.objectContaining({
                 bounds: POST_LIMIT,
+                mutability: 'write_once',
             })));
             expect(createSpy).not.toHaveBeenCalled();
             await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
