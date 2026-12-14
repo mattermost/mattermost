@@ -26,16 +26,18 @@
 // until finalize has finished, and changes nothing: the run is complete.
 //
 // Writes <workdir>/report.md, a summary for the pull request,
-// <workdir>/notes.md, the translators' notes by kind, and <workdir>/pruned.json,
-// the translations pruning removed. The notes of a large run outgrow a pull
-// request description, so they are kept apart, to post as comments.
+// <workdir>/notes.md, the translators' notes that are follow-up work, by kind,
+// <workdir>/choices.md, their choice notes, and <workdir>/pruned.json, the
+// translations pruning removed. The notes of a large run outgrow a pull
+// request description, so they are kept apart, to post as comments. The
+// choice notes are for the orchestrator to read, not for the pull request.
 import {execFileSync} from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import {parseArgs} from 'util';
 
 import {BASELINE, catalogPath, parseCatalog, readBaseline, same, serializeBaseline, serializeCatalog} from './lib/catalogs.mjs';
-import {formatNotes} from './lib/notes.mjs';
+import {formatChoices, formatFollowUps} from './lib/notes.mjs';
 import {commitTree, workingTree} from './lib/repo.mjs';
 import {mergePayloads, unanswered, validatePayload} from './lib/validate.mjs';
 import {answerFiles, digest, paths, PLAN_VERSION, readJSON, writeJSON} from './lib/workdir.mjs';
@@ -245,22 +247,28 @@ try {
 } catch (e) {
     abort(e.stack || String(e));
 }
-console.log(`\n${originals.size} files changed. Report: ${p.report}. Notes: ${p.notes}`);
+console.log(`\n${originals.size} files changed. Report: ${p.report}. Notes: ${p.notes}. Choice notes: ${p.choices}`);
 
 // pruned.json, the report and notes.md, written before anything is kept, so
 // that a run whose report could not be written is restored with the rest.
 function writeOutputs() {
     writeJSON(p.pruned, pruned);
-    const notes = formatNotes(Object.fromEntries(Object.entries(results).map(([locale, r]) => [locale, r.notes])));
+    const byLocale = Object.fromEntries(Object.entries(results).map(([locale, r]) => [locale, r.notes]));
+    const notes = formatFollowUps(byLocale);
+    const choices = formatChoices(byLocale);
     const report = formatReport(notes.counts);
     fs.writeFileSync(p.report, report);
     fs.writeFileSync(p.notes, notes.text);
+    fs.writeFileSync(p.choices, choices.text);
     console.log(report);
+    if (choices.several.length) {
+        console.log(`${choices.several.length} string(s) drew a choice note from several locales; read them at the top of ${p.choices} before the pull request.`);
+    }
 }
 
 // The report: what a reviewer, who reads few of these languages, can check.
 // It stays short whatever the size of the run: counts per locale, the locales
-// left for the next run, and how many notes of each kind notes.md holds.
+// left for the next run, and how many follow-ups of each kind notes.md holds.
 function formatReport(noteCounts) {
     const acknowledgedBy = Object.fromEntries(Object.entries(results).map(([locale, r]) => [locale, r.acknowledged.length]));
     const lines = [`Translation run against ${plan.base}.`, ''];
@@ -280,7 +288,7 @@ function formatReport(noteCounts) {
 
     const counts = Object.entries(noteCounts).map(([kind, n]) => `${n} ${kind}`);
     if (counts.length) {
-        lines.push('', `The translators' notes, by kind, are in notes.md: ${counts.join(', ')} string(s).`);
+        lines.push('', `The follow-ups the translators raised, by kind, are in the comments below: ${counts.join(', ')} string(s).`);
     }
     return lines.join('\n') + '\n';
 }

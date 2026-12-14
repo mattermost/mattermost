@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import type {AppContext, AppField, AppForm, AppFormValues, FormResponseData, AppLookupResponse} from '@mattermost/types/apps';
@@ -10,6 +9,7 @@ import type {AppContext, AppField, AppForm, AppFormValues, FormResponseData, App
 import {AppCallResponseTypes} from 'mattermost-redux/constants/apps';
 
 import {createCallRequest, makeCallErrorResponse} from 'utils/apps';
+import {injectIntl} from 'utils/inject_intl';
 
 import type {DoAppSubmit, DoAppFetchForm, DoAppLookup, DoAppCallResult, PostEphemeralCallResponseForContext} from 'types/apps';
 

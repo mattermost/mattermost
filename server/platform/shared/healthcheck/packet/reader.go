@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// Package packet builds a healthcheck.Snapshot from a Support Packet zip. It depends only on
+// Package packet builds a healthcheck.Snapshot from a Support Packet. It depends only on
 // public/model and the healthcheck package, so mmctl can evaluate a packet with no server.
 package packet
 
@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"maps"
 	"os"
 	"path"
 	"slices"
@@ -32,7 +31,7 @@ type Packet struct {
 	Warnings []string
 }
 
-// ReadFile reads the Support Packet zip at path.
+// ReadFile reads the Support Packet at path: the zip, or a directory it was unzipped to.
 func ReadFile(path string) (*Packet, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -43,6 +42,15 @@ func ReadFile(path string) (*Packet, error) {
 	info, err := f.Stat()
 	if err != nil {
 		return nil, err
+	}
+	if info.IsDir() {
+		// A packet is untrusted input: os.Root keeps symlinks from reaching files outside it.
+		root, err := os.OpenRoot(path)
+		if err != nil {
+			return nil, err
+		}
+		defer root.Close()
+		return readFS(root.FS())
 	}
 
 	return Read(f, info.Size())
@@ -56,24 +64,56 @@ func Read(r io.ReaderAt, size int64) (*Packet, error) {
 		return nil, fmt.Errorf("failed to open the Support Packet: %w", err)
 	}
 
-	return readPacket(&budgetedZip{zr: zr, remaining: maxTotalSize})
+	return readFS(zr)
 }
 
-func readPacket(z *budgetedZip) (*Packet, error) {
-	names := make([]string, 0, len(z.zr.File))
-	for _, file := range z.zr.File {
-		names = append(names, file.Name)
+func readFS(fsys fs.FS) (*Packet, error) {
+	fsys, err := unwrap(fsys)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open the Support Packet: %w", err)
 	}
 
-	root, byNode := splitNodeFiles(names)
-	if len(byNode) == 0 && !slices.Contains(root, model.SupportPacketDiagnosticsFileName) {
-		return nil, fmt.Errorf("not a Support Packet: no %s found", model.SupportPacketDiagnosticsFileName)
-	}
-	if len(byNode) > maxNodes {
-		return nil, fmt.Errorf("the Support Packet has %d nodes, more than the %d this reader accepts", len(byNode), maxNodes)
+	return readPacket(&budgetedFS{fsys: fsys, remaining: maxTotalSize})
+}
+
+// unwrap returns the packet inside a single top-level directory. Re-zipping an unzipped
+// packet, as Finder's Compress does, adds one around the files, and on macOS a __MACOSX
+// directory beside it. A real packet always has several entries at its root.
+func unwrap(fsys fs.FS) (fs.FS, error) {
+	entries, err := fs.ReadDir(fsys, ".")
+	if err != nil {
+		return nil, err
 	}
 
-	nodes, warnings := readNodes(z, root, byNode)
+	entries = slices.DeleteFunc(entries, func(entry fs.DirEntry) bool {
+		return entry.Name() == "__MACOSX" || strings.HasPrefix(entry.Name(), ".")
+	})
+	if len(entries) != 1 || !entries[0].IsDir() {
+		return fsys, nil
+	}
+
+	return fs.Sub(fsys, entries[0].Name())
+}
+
+func readPacket(z *budgetedFS) (*Packet, error) {
+	dirs, err := nodeDirs(z.fsys)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list the Support Packet's files: %w", err)
+	}
+	if len(dirs) == 0 {
+		standalone, statErr := isFile(z.fsys, model.SupportPacketDiagnosticsFileName)
+		if statErr != nil {
+			return nil, fmt.Errorf("failed to list the Support Packet's files: %w", statErr)
+		}
+		if !standalone {
+			return nil, fmt.Errorf("not a Support Packet: no %s found", model.SupportPacketDiagnosticsFileName)
+		}
+	}
+	if len(dirs) > maxNodes {
+		return nil, fmt.Errorf("the Support Packet has %d nodes, more than the %d this reader accepts", len(dirs), maxNodes)
+	}
+
+	nodes, warnings := readNodes(z, dirs)
 	snapshot := healthcheck.NewCollectedSnapshot(nodes, nil)
 	snapshot.Sections = map[model.WorkspaceSection]error{}
 
@@ -89,7 +129,7 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 	}
 
 	configFile := model.SupportPacketConfigFileName
-	if len(byNode) > 0 {
+	if len(dirs) > 0 {
 		configFile = path.Join(configNode.Hostname, configFile)
 	}
 	snapshot.Config = readSection[model.SupportPacketConfig](z, snapshot.Sections, model.SectionConfig, configFile, json.Unmarshal)
@@ -114,6 +154,11 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 			snapshot.CollectedAt = time.UnixMilli(metadata.GeneratedAt).UTC()
 		}
 	}
+	// Each node's diagnostics also record the server version, so a packet without metadata
+	// still has one.
+	if diag, ok := configNode.Diag(); ok && snapshot.Version.Current == "" {
+		snapshot.Version.Current = diag.Server.Version
+	}
 
 	generationErrors, found, err := z.readRaw(model.SupportPacketErrorFile)
 	switch {
@@ -126,39 +171,51 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 	return &Packet{Snapshot: snapshot, Warnings: warnings}, nil
 }
 
-// splitNodeFiles separates root members from per-node ones. Every node writes its own
+// nodeDirs returns the packet's node directories, sorted. Every node writes its own
 // diagnostics.yaml and sanitized_config.json under its hostname; requiring both keeps plugin
-// directories, which may hold a diagnostics.yaml of their own, out of the node list.
-// byNode holds each node's file names relative to its directory.
-func splitNodeFiles(names []string) (root []string, byNode map[string][]string) {
-	dirs := map[string][]string{}
-	for _, name := range names {
-		dir, file, found := strings.Cut(name, "/")
-		if !found {
-			root = append(root, name)
-			continue
-		}
-		dirs[dir] = append(dirs[dir], file)
+// directories, which may hold a diagnostics.yaml of their own, out of the list.
+func nodeDirs(fsys fs.FS) ([]string, error) {
+	entries, err := fs.ReadDir(fsys, ".")
+	if err != nil {
+		return nil, err
 	}
 
-	byNode = map[string][]string{}
-	for dir, files := range dirs {
-		if slices.Contains(files, model.SupportPacketDiagnosticsFileName) && slices.Contains(files, model.SupportPacketConfigFileName) {
-			byNode[dir] = files
+	var dirs []string
+	for _, entry := range entries {
+		if !entry.IsDir() {
 			continue
 		}
-		for _, file := range files {
-			root = append(root, path.Join(dir, file))
+		hasDiagnostics, err := isFile(fsys, path.Join(entry.Name(), model.SupportPacketDiagnosticsFileName))
+		if err != nil {
+			return nil, err
+		}
+		hasConfig, err := isFile(fsys, path.Join(entry.Name(), model.SupportPacketConfigFileName))
+		if err != nil {
+			return nil, err
+		}
+		if hasDiagnostics && hasConfig {
+			dirs = append(dirs, entry.Name())
 		}
 	}
-
-	return root, byNode
+	return dirs, nil
 }
 
-// readNodes returns one node per node directory, or a single node from the root files of a
-// standalone packet. A node whose diagnostics.yaml does not parse keeps nil Diagnostics and
-// adds a warning; the other nodes are still read.
-func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*healthcheck.NodeSnapshot, []string) {
+// isFile reports whether name is a regular file. A missing file is not an error.
+func isFile(fsys fs.FS, name string) (bool, error) {
+	info, err := fs.Stat(fsys, name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return info.Mode().IsRegular(), nil
+}
+
+// readNodes returns one node per node directory, or, with no node directories, a single node
+// from the root files of a standalone packet. A node whose diagnostics.yaml does not parse
+// keeps nil Diagnostics and adds a warning; the other nodes are still read.
+func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []string) {
 	var (
 		nodes      []*healthcheck.NodeSnapshot
 		warnings   []string
@@ -192,11 +249,10 @@ func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*he
 		return node
 	}
 
-	if len(byNode) == 0 && slices.Contains(root, model.SupportPacketDiagnosticsFileName) {
+	if len(dirs) == 0 {
 		nodes = append(nodes, read("", ""))
 	}
-
-	for _, hostname := range slices.Sorted(maps.Keys(byNode)) {
+	for _, hostname := range dirs {
 		nodes = append(nodes, read(hostname, hostname))
 	}
 
@@ -209,7 +265,7 @@ func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*he
 
 // readSection decodes a workspace section file. A present file records its section, with the
 // parse error if it has one; an absent file records nothing, so its accessors report ok=false.
-func readSection[T any](z *budgetedZip, sections map[model.WorkspaceSection]error, section model.WorkspaceSection, name string, unmarshal func([]byte, any) error) *T {
+func readSection[T any](z *budgetedFS, sections map[model.WorkspaceSection]error, section model.WorkspaceSection, name string, unmarshal func([]byte, any) error) *T {
 	var v T
 	found, err := z.readMember(name, &v, unmarshal)
 	if !found {
@@ -231,13 +287,13 @@ const (
 	maxNodes      = 100
 )
 
-// budgetedZip tracks how many bytes may still be read across all members.
-type budgetedZip struct {
-	zr        *zip.Reader
+// budgetedFS tracks how many bytes may still be read across all files.
+type budgetedFS struct {
+	fsys      fs.FS
 	remaining int64
 }
 
-func (z *budgetedZip) readMember(name string, v any, unmarshal func([]byte, any) error) (found bool, err error) {
+func (z *budgetedFS) readMember(name string, v any, unmarshal func([]byte, any) error) (found bool, err error) {
 	data, found, err := z.readRaw(name)
 	if !found || err != nil {
 		return found, err
@@ -249,8 +305,8 @@ func (z *budgetedZip) readMember(name string, v any, unmarshal func([]byte, any)
 	return true, nil
 }
 
-func (z *budgetedZip) readRaw(name string) (data []byte, found bool, err error) {
-	f, err := z.zr.Open(name)
+func (z *budgetedFS) readRaw(name string) (data []byte, found bool, err error) {
+	f, err := z.fsys.Open(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, false, nil
 	}
