@@ -41,7 +41,9 @@ export function getCallPluginItems(menuId: string, buttons: CallButtonAction[], 
                 )) : undefined}
                 labels={text ? <span>{text}</span> : <>{custom}</>}
                 onClick={() => onSelect(button)}
-                onKeyDown={text || button.startCallAction ? undefined : clickPluginButtonOnEnterOrSpace}
+
+                // Spread rather than pass undefined: an undefined onKeyDown would replace Menu.Item's own key handler.
+                {...(text || button.startCallAction ? {} : {onKeyDown: clickPluginButtonOnEnterOrSpace})}
             />
         );
     });

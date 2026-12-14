@@ -312,6 +312,25 @@ describe('channel header call button', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
     });
 
+    test.each([
+        ['a text row', {dropdownText: 'Zoom meeting'}, 'Zoom meeting'],
+        ['a button-only row with a start action', {button: <span>{'Old meeting'}</span>, dropdownButton: undefined}, 'Old meeting'],
+    ])('starts a third-party call from %s with the keyboard', async (_label, overrides, rowName) => {
+        for (const key of ['{Enter}', ' ']) {
+            const callButton = makeCallButton(false, {pluginId: 'provider.zoom', ...overrides});
+            const {unmount} = renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], callsInstalled: false}));
+
+            // eslint-disable-next-line no-await-in-loop
+            await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+            screen.getByRole('menuitem', {name: rowName}).focus();
+            // eslint-disable-next-line no-await-in-loop
+            await userEvent.keyboard(key);
+            // eslint-disable-next-line no-await-in-loop
+            await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledTimes(1));
+            unmount();
+        }
+    });
+
     test.each(['{Enter}', ' '])('runs a button-only plugin\'s own handler when its row is activated with %j', async (key) => {
         const onClick = jest.fn();
         const callButton = makeCallButton(false, {
