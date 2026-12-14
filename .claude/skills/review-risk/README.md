@@ -9,19 +9,33 @@ needs a human approval.
 ## How it works
 
 The assessor is the `review-risk` app on Corellia, Mattermost's agent control
-plane. On every push to a non-draft PR it:
+plane. Depending on the deployment it assesses every push to an open, non-draft
+PR, or only PRs given the `AI/review risk` label. For each head commit it:
 
-1. loads this policy from the PR's **base** commit, so a PR cannot relax the
-   rules it is judged by;
+1. loads this policy from the head of the **default branch** (`master`), never
+   from the PR, so a PR cannot relax the rules it is judged by, and PRs on
+   older bases or release branches use the current policy;
 2. maps the changed files to areas with `areas.yaml`;
 3. starts a Cursor agent that follows `SKILL.md`, rates each area against its
    rubric and submits findings anchored on changed lines;
-4. validates the submission, then applies floors, escalators and the maximum
-   from `POLICY.md` in code. Any failure rates the PR High.
+4. validates the submission, then applies rule tiers, floors and escalators in
+   code. Any failure rates the PR High;
+5. when a challenger is configured, starts a second agent on another model that
+   upholds or dismisses each Medium and High finding. A dismissed finding no
+   longer counts, so its area is re-rated from the upheld findings; floors and
+   escalators still apply. The challenger does not run after a failure, on a
+   change to this policy, or at the 25-finding cap. If it fails, the first
+   rating stands.
 
-When posting is on, the result is one summary comment per PR, edited in place on
-each push, plus inline comments on the lines that need a reviewer. Fork PRs are
-rated High without an assessment for now.
+When posting is on, each head gets one post: new Medium and High findings go
+in one review whose body is the summary, and otherwise the live summary is
+edited in place. A tier change notifies the PR; other edits are silent.
+Dismissed findings are listed, folded, in the summary with the challenger's
+reason instead of inline. A short tier header is kept at the top of the PR
+description (see `POLICY.md`). When result labels are on, the PR gets
+`AI/risk: Low`, `AI/risk: Medium` or `AI/risk: High`, and the other tier labels
+and the `AI/review risk` trigger label are removed. Fork PRs are rated High
+without an assessment for now.
 
 You can run the same procedure before opening a PR: ask an agent to follow
 `.claude/skills/review-risk/SKILL.md`, or use `/review-risk` in a tool that
@@ -33,24 +47,34 @@ loads skills from `.claude/skills/`.
 | --- | --- |
 | `SKILL.md` | The procedure the assessor follows |
 | `POLICY.md` | Tier meanings, how area ratings combine, the general rubric for unmapped files, and the assessment fields |
-| `areas.yaml` | The area index: id, name, owners, rubric, floor and path globs, plus the `ignore` list of generated files |
+| `areas.yaml` | The area index: id, name, owners, rubric, floor and path globs, plus the `ignore` list of generated files and the optional `pr_description_header` switch |
 | `areas/<id>.md` | One rubric per area, owned by the team that knows it |
 | `README.md` | This file, for people. The assessor does not read it |
 
 Any change in this folder rates the PR High and needs a review from the
-review-risk maintainers in `CODEOWNERS`.
+review-risk maintainers in `CODEOWNERS`. A change takes effect for assessments
+that start after it merges to `master`.
+
+## What this policy controls
+
+The files here set which areas exist and their path globs, the `ignore` list,
+each area's floor, the rule ids and tiers in each rubric, `default_rubric` and
+`pr_description_header`. The rest of `POLICY.md` (the escalators, doubt, fail
+closed, the 25-finding cap and the field limits) describes rules Corellia
+enforces in code; editing them here does not change how PRs are rated.
 
 ## `areas.yaml`
 
 ```yaml
 version: 1
 default_rubric: POLICY.md   # rubric for files no area matches (area `general`)
+pr_description_header: true # optional, default true; false turns off the PR description header
 ignore:                     # generated files; same set as .coderabbit.yaml path_filters
   - "**/*_generated.go"
 areas:
   - id: db-migrations              # lowercase kebab-case; `general` is reserved
     name: Database migrations      # shown to reviewers
-    owners: ["@mattermost/<team>"] # named on High PRs
+    owners: ["@mattermost/<team>"] # who maintains the rubric; not posted on PRs
     rubric: areas/db-migrations.md # relative to this folder
     floor: medium                  # lowest tier this area can get: low, medium or high
     paths:
@@ -59,10 +83,13 @@ areas:
 
 - Paths are repository-relative. `*` matches within one path segment, `**`
   matches any number of segments, and both match names that start with a dot.
-  Every glob must match at least one file.
+  Negated globs (`!…`) are not allowed. Every glob must match at least one file.
 - A file can match several areas; each one is assessed.
-- Unknown keys make the whole file invalid, and an invalid policy rates every PR
-  High until it is fixed. Check it before merging (see below).
+- Unknown keys make the whole file invalid, and an invalid policy on `master`
+  rates every PR High until it is fixed there. Check it before merging (see
+  below). Corellia also rejects more than 100 areas, more than 200 globs in a
+  list, a glob over 200 characters, more than 20 owners on an area, and a
+  policy over 32 KB once parsed.
 - Keep `ignore` in sync with `path_filters` in `.coderabbit.yaml`, leaving out
   any filter that matches no file.
 

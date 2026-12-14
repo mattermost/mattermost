@@ -14,9 +14,6 @@ Reference: `i18n/README.md` for the translation pipeline,
 
 ## Medium
 
-- `tests-weakened`: deletes or skips tests, adds a focused test (`.only`) that
-  stops others from running, or loosens assertions, in a PR that also changes
-  the production code those tests cover.
 - `i18n-placeholder-changed`: changes or removes a placeholder such as `{count}`,
   or the plural or select structure, of an existing message in `en.json`, which
   can break every locale's rendering.
@@ -31,6 +28,8 @@ Reference: `i18n/README.md` for the translation pipeline,
 - `docs-content`: documentation text, images and examples.
 - `tests-added-or-updated`: tests added, or updated to match a production
   change, without weakening what they check.
+- `tests-weakened`: deletes or skips tests, adds a focused test (`.only`) that
+  stops others from running, or loosens assertions.
 - `translations`: new or edited translation strings that keep their
   placeholders, including catalog updates from the translation pipeline.
 

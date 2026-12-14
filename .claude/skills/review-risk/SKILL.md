@@ -14,15 +14,16 @@ The policy is four kinds of files: this procedure, `POLICY.md` (tiers, how they
 combine, the general rubric, the assessment fields), `areas.yaml` (which paths
 belong to which area) and `areas/*.md` (one rubric per area).
 
-## 1. Load the policy from the base commit
+## 1. Load the policy from the default branch
 
-A PR must never be judged by rules it changes itself.
+A PR must never be judged by rules it changes itself, and a PR based on an
+older commit or a release branch is still judged by the current policy.
 
 - **In a Corellia assessment**, read the policy only through the
   `get_risk_policy` tool. Never read `.claude/skills/review-risk/` from your
   checkout, which holds the PR's version of it.
-- **Running locally** without that tool, read every policy file from the base
-  branch, for example `git show origin/master:.claude/skills/review-risk/POLICY.md`,
+- **Running locally** without that tool, read every policy file from the
+  default branch, for example `git show origin/master:.claude/skills/review-risk/POLICY.md`,
   not from your working tree.
 
 ## 2. Know the areas to assess
@@ -53,7 +54,8 @@ For each area, read its rubric (`areas/<id>.md`, or the general rubric in
 - Find every change that matches a rule. Each match is a finding citing the
   rule by its id, with the rule's tier.
 - Rate the area at the tier of its highest finding, or Low when only Low rules
-  apply. Every Medium or High area needs at least one finding.
+  apply. Every Medium or High area needs at least one finding, but never invent
+  one to match an area's floor: rate the area Low and the floor applies.
 - A change that matches no rule but that you believe needs a reviewer belongs
   to the closest rule. If none is close, say so in the area's `why` and rate
   the area by its rubric's intent.
