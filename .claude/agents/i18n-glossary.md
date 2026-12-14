@@ -16,7 +16,10 @@ Read `i18n/AGENTS.md`, section "Glossary candidates", and follow it. A term is
 a product vocabulary decision: propose only what names a product concept, and
 choose a target from how the locale's catalogs, the project's and the
 monorepo's, already render the term or its parts. A term the core glossary
-already has is never added to a project's.
+already has is never added to a project's. Show your evidence: each target's
+note names the catalog keys whose rendering it follows, or says the catalogs
+have none. A target that departs from the catalogs names the keys it departs
+from and says why; the orchestrator's check rejects one that does not.
 
 Change only the files the message names. Other agents run beside you, so keep
 any scratch file, such as a search script, in the directory the message names

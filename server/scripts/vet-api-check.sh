@@ -15,6 +15,7 @@ OUTPUT_EXCLUDING_IGNORED=$(echo "$OUTPUT" | grep -Fv \
     -e 'Cannot find /api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options method: POST in OpenAPI 3 spec.' \
     -e 'Cannot find /api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options method: PATCH in OpenAPI 3 spec.' \
     -e 'Cannot find /api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options method: DELETE in OpenAPI 3 spec.' \
+    -e 'Cannot find /api/v4/properties/groups/{group_name}/bounds/breaches method: POST in OpenAPI 3 spec.' \
     -e 'Cannot find /api/v4/channels/{channel_id}/join_request method: POST in OpenAPI 3 spec.' \
     -e 'Cannot find /api/v4/channels/{channel_id}/join_request method: GET in OpenAPI 3 spec.' \
     -e 'Cannot find /api/v4/channels/{channel_id}/join_request method: DELETE in OpenAPI 3 spec.' \

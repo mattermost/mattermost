@@ -13,7 +13,10 @@
 // base, so uncommitted changes count.
 //
 // Every branch: each key it adds to either en.json has a description, which
-// every translator of it reads.
+// every translator of it reads. Each glossary term it adds follows how the
+// catalogs at the base render it, or its note says why not, as
+// check_glossary.mjs --upstream checks: an error in a translation run, and a
+// warning anywhere else.
 //
 // Only a translations/* branch changes a non-English catalog or
 // i18n/baseline.json (lib/translation_run.mjs says how that is decided). Any
@@ -44,7 +47,7 @@ import './lib/select_project.mjs';
 import {parseArgs} from 'util';
 
 import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, NOT_CATALOGS, parseCatalog, PROJECT, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
-import {readGlossary, readStyle} from './lib/glossary.mjs';
+import {departures, describeDeparture, readGlossary, readStyle} from './lib/glossary.mjs';
 import {computePlan} from './lib/plan.mjs';
 import {changedFiles, commitTree, commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
 import {checkTranslation} from './lib/rules.mjs';
@@ -316,6 +319,15 @@ function checkRun() {
         }
     }
 }
+
+// A glossary that does not parse is check_glossary.mjs's to report.
+let departed = [];
+try {
+    departed = departures(then, head).map(describeDeparture);
+} catch {
+    departed = [];
+}
+(translationRun ? errors : warnings).push(...departed);
 
 for (const w of warnings) {
     console.log(`warning: ${w}`);
