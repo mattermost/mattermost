@@ -207,7 +207,7 @@ func (s *Server) WriteRemoteLogFile(rctx request.CTX, w io.Writer, nodeName stri
 		}
 	}()
 
-	if appErr := s.platform.Cluster().UploadNodeLogFile(rctx, nodeName, uploadID, logFilter); appErr != nil {
+	if appErr := s.platform.Cluster().UploadLogFile(rctx, nodeName, uploadID, logFilter); appErr != nil {
 		return appErr
 	}
 

@@ -1091,7 +1091,7 @@ func (c *downloadLogsCluster) GetMyClusterInfo() *model.ClusterInfo {
 	return &model.ClusterInfo{Hostname: c.hostname}
 }
 
-func (c *downloadLogsCluster) UploadNodeLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
+func (c *downloadLogsCluster) UploadLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
 	c.mut.Lock()
 	c.lastFilter = logFilter
 	uploadErr, uploadDelay := c.uploadErr, c.uploadDelay
@@ -1102,7 +1102,7 @@ func (c *downloadLogsCluster) UploadNodeLogFile(rctx request.CTX, nodeName, uplo
 		return uploadErr
 	}
 	if _, err := c.fileBackend.WriteFile(strings.NewReader("matching lines of "+nodeName+"\n"), platform.LogUploadPath(uploadID)); err != nil {
-		return model.NewAppError("UploadNodeLogFile", "test.write_failed", nil, "", http.StatusInternalServerError).Wrap(err)
+		return model.NewAppError("UploadLogFile", "test.write_failed", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return nil
 }

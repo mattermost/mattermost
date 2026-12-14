@@ -60,7 +60,7 @@ func (c *FakeClusterInterface) QueryLogs(rctx request.CTX, page, perPage int, lo
 	return make(map[string]einterfaces.NodeLogs), nil
 }
 
-func (c *FakeClusterInterface) UploadNodeLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
+func (c *FakeClusterInterface) UploadLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
 	return nil
 }
 

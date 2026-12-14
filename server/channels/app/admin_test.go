@@ -573,7 +573,7 @@ func TestGetLogs(t *testing.T) {
 }
 
 // logFileCluster stands in for other nodes, writing a log file to the file store for each
-// UploadNodeLogFile as the named node would.
+// UploadLogFile as the named node would.
 type logFileCluster struct {
 	testlib.FakeClusterInterface
 	fileBackend func() filestore.FileBackend
@@ -587,7 +587,7 @@ func (c *logFileCluster) GetMyClusterInfo() *model.ClusterInfo {
 	return &model.ClusterInfo{Hostname: "node-1"}
 }
 
-func (c *logFileCluster) UploadNodeLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
+func (c *logFileCluster) UploadLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
 	c.uploads = append(c.uploads, nodeName)
 	c.lastFilter = logFilter
 	c.lastUpload = uploadID
@@ -595,7 +595,7 @@ func (c *logFileCluster) UploadNodeLogFile(rctx request.CTX, nodeName, uploadID 
 		return c.uploadErr
 	}
 	if _, err := c.fileBackend().WriteFile(strings.NewReader("log file of "+nodeName+"\n"), platform.LogUploadPath(uploadID)); err != nil {
-		return model.NewAppError("UploadNodeLogFile", "test.write_failed", nil, "", http.StatusInternalServerError).Wrap(err)
+		return model.NewAppError("UploadLogFile", "test.write_failed", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return nil
 }
