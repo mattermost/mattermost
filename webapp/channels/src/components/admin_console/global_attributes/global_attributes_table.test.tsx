@@ -254,7 +254,9 @@ describe('GlobalAttributesTable', () => {
         searchGlobalAttributes.mockResolvedValueOnce(makeListing(initial)).mockResolvedValue(makeListing(reordered));
         const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue(makeListing(reordered));
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        const state = getBaseState();
+        state.websocket = {connectionId: 'conn1'} as DeepPartial<GlobalState>['websocket'];
+        renderWithContext(<GlobalAttributesTable/>, state);
         await screen.findByText('first');
 
         const handles = screen.getAllByRole('button', {name: /reorder row/i});
@@ -262,7 +264,7 @@ describe('GlobalAttributesTable', () => {
         await userEvent.keyboard('{ArrowDown}');
 
         await waitFor(() => {
-            expect(reorder).toHaveBeenCalledWith(['f2', 'f1']);
+            expect(reorder).toHaveBeenCalledWith(['f2', 'f1'], 'conn1');
         });
         await waitFor(() => {
             const names = screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent);

@@ -105,8 +105,9 @@ func createCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 	field := pf.ToPropertyField()
 
 	// CPAAttrs.SortOrder is a plain float64, so absent and explicit-0 both
-	// unmarshal to 0. Drop the key when the caller omitted it so the store
-	// assigns the next slot instead of storing 0 and sorting the field first.
+	// unmarshal to 0. Drop the key when the caller omitted it so the property
+	// service assigns the next slot instead of storing 0 and sorting the field
+	// first.
 	var rawBody struct {
 		Attrs struct {
 			SortOrder *json.RawMessage `json:"sort_order"`

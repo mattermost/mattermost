@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/stretchr/testify/require"
 )
 
@@ -48,47 +49,77 @@ func TestGlobalAttributeSortOrderAccess(t *testing.T) {
 	}
 
 	rctxAdmin := RequestContextWithCallerID(th.Context, "admin-user")
+	reorderCtx := func(rctx request.CTX) request.CTX {
+		return WithListingSortOrderWrite(rctx, th.CPAGroupID)
+	}
+	withSortOrder := func(field *model.PropertyField, sortOrder float64) *model.PropertyField {
+		field.Attrs[model.PropertyFieldAttrSortOrder] = sortOrder
+		return field
+	}
 
-	t.Run("SetGlobalAttributeSortOrders updates plugin-owned field.write none rows", func(t *testing.T) {
+	t.Run("a human reorder write moves a plugin-owned field.write none row", func(t *testing.T) {
+		field := createProtected(t, "alpha_"+model.NewId(), "listing-plugin", 0)
+
+		updated, _, err := th.service.UpdatePropertyField(reorderCtx(rctxAdmin), th.CPAGroupID, withSortOrder(field, 5))
+		require.NoError(t, err)
+		require.EqualValues(t, float64(5), updated.Attrs[model.PropertyFieldAttrSortOrder])
+
+		saved, err := th.dbStore.PropertyField().Get(th.Context, th.CPAGroupID, field.ID)
+		require.NoError(t, err)
+		require.EqualValues(t, float64(5), saved.Attrs[model.PropertyFieldAttrSortOrder])
+	})
+
+	t.Run("the batch update takes the same exemption", func(t *testing.T) {
 		alpha := createProtected(t, "alpha_"+model.NewId(), "listing-plugin", 0)
 		bravo := createProtected(t, "bravo_"+model.NewId(), "listing-plugin", 1)
 
-		opts := model.GlobalAttributeListingOpts{
-			GroupID:              th.CPAGroupID,
-			AllowedResourceTypes: []string{model.PropertyFieldObjectTypeUser, model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost},
-		}
-		require.NoError(t, th.service.SetGlobalAttributeSortOrders(th.CPAGroupID, []string{bravo.ID, alpha.ID}, opts))
-
-		savedBravo, err := th.dbStore.PropertyField().Get(th.Context, th.CPAGroupID, bravo.ID)
+		_, _, _, err := th.service.UpdatePropertyFields(reorderCtx(rctxAdmin), th.CPAGroupID, []*model.PropertyField{
+			withSortOrder(alpha, 1),
+			withSortOrder(bravo, 0),
+		})
 		require.NoError(t, err)
-		require.EqualValues(t, float64(0), savedBravo.Attrs[model.PropertyFieldAttrSortOrder])
-
-		savedAlpha, err := th.dbStore.PropertyField().Get(th.Context, th.CPAGroupID, alpha.ID)
-		require.NoError(t, err)
-		require.EqualValues(t, float64(1), savedAlpha.Attrs[model.PropertyFieldAttrSortOrder])
 	})
 
-	t.Run("sort_order-only UpdatePropertyField still requires field.write", func(t *testing.T) {
-		field := createProtected(t, "sort_"+model.NewId(), "listing-plugin", 3)
-		field.Attrs[model.PropertyFieldAttrSortOrder] = float64(9)
+	refused := map[string]func(*model.PropertyField) (request.CTX, *model.PropertyField){
+		"without the reorder marker": func(f *model.PropertyField) (request.CTX, *model.PropertyField) {
+			return rctxAdmin, withSortOrder(f, 9)
+		},
+		"with the marker of another group": func(f *model.PropertyField) (request.CTX, *model.PropertyField) {
+			return WithListingSortOrderWrite(rctxAdmin, model.NewId()), withSortOrder(f, 9)
+		},
+		"by a plugin caller without the marker": func(f *model.PropertyField) (request.CTX, *model.PropertyField) {
+			return RequestContextWithCallerID(th.Context, "other-plugin"), withSortOrder(f, 9)
+		},
+		"by a plugin caller even with the marker": func(f *model.PropertyField) (request.CTX, *model.PropertyField) {
+			return reorderCtx(RequestContextWithCallerID(th.Context, "other-plugin")), withSortOrder(f, 9)
+		},
+		"with no caller": func(f *model.PropertyField) (request.CTX, *model.PropertyField) {
+			return reorderCtx(th.Context), withSortOrder(f, 9)
+		},
+		"when the write also changes the display name": func(f *model.PropertyField) (request.CTX, *model.PropertyField) {
+			f.Attrs[model.PropertyFieldAttrDisplayName] = "Renamed"
+			return reorderCtx(rctxAdmin), withSortOrder(f, 9)
+		},
+		"when the write also renames the field": func(f *model.PropertyField) (request.CTX, *model.PropertyField) {
+			f.Name = "renamed_" + model.NewId()
+			return reorderCtx(rctxAdmin), withSortOrder(f, 9)
+		},
+		"when the name only differs by surrounding whitespace": func(f *model.PropertyField) (request.CTX, *model.PropertyField) {
+			f.Name = " " + f.Name + " "
+			return reorderCtx(rctxAdmin), withSortOrder(f, 9)
+		},
+	}
+	for name, build := range refused {
+		t.Run("sort_order is refused "+name, func(t *testing.T) {
+			field := createProtected(t, "refused_"+model.NewId(), "listing-plugin", 3)
+			rctx, updated := build(field)
 
-		_, _, err := th.service.UpdatePropertyField(rctxAdmin, th.CPAGroupID, field)
-		require.ErrorIs(t, err, ErrAccessDenied)
-	})
+			_, _, err := th.service.UpdatePropertyField(rctx, th.CPAGroupID, updated)
+			require.ErrorIs(t, err, ErrAccessDenied)
 
-	t.Run("a plugin without field.write cannot sort_order-only update another plugin's row", func(t *testing.T) {
-		field := createProtected(t, "owned_"+model.NewId(), "listing-plugin", 1)
-		field.Attrs[model.PropertyFieldAttrSortOrder] = float64(4)
-
-		_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, "other-plugin"), th.CPAGroupID, field)
-		require.ErrorIs(t, err, ErrAccessDenied)
-	})
-
-	t.Run("a definition change on field.write none is still refused", func(t *testing.T) {
-		field := createProtected(t, "name_"+model.NewId(), "listing-plugin", 1)
-		field.Name = "renamed_" + model.NewId()
-
-		_, _, err := th.service.UpdatePropertyField(rctxAdmin, th.CPAGroupID, field)
-		require.ErrorIs(t, err, ErrAccessDenied)
-	})
+			saved, getErr := th.dbStore.PropertyField().Get(th.Context, th.CPAGroupID, field.ID)
+			require.NoError(t, getErr)
+			require.EqualValues(t, float64(3), saved.Attrs[model.PropertyFieldAttrSortOrder])
+		})
+	}
 }

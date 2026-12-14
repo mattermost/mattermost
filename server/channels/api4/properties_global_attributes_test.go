@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -455,9 +456,7 @@ func TestSearchGlobalAttributeListingResourceTypeGating(t *testing.T) {
 
 	t.Run("an offered type lists its unlinked fields and the templates linked to it", func(t *testing.T) {
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
-		// The template is created first (by seedListingTemplates), so it now has a lower
-		// sort_order and lists before the channel field created afterwards.
-		assert.Equal(t, []string{template.Name, token + "_channel_false"}, search(t, model.PropertyFieldObjectTypeChannel))
+		assert.Equal(t, []string{token + "_channel_false", template.Name}, search(t, model.PropertyFieldObjectTypeChannel))
 	})
 }
 
@@ -529,17 +528,189 @@ func TestReorderGlobalAttributes(t *testing.T) {
 		CheckForbiddenStatus(t, putResp)
 	})
 
-	t.Run("a partial list is rejected", func(t *testing.T) {
+	t.Run("a partial list is a conflict", func(t *testing.T) {
 		_, putResp, putErr := putOrder(t, th.SystemAdminClient, original[:len(original)-1])
 		require.Error(t, putErr)
-		CheckBadRequestStatus(t, putResp)
+		require.Equal(t, http.StatusConflict, putResp.StatusCode)
 	})
 
-	t.Run("an unknown id is rejected", func(t *testing.T) {
+	t.Run("an unknown id is a conflict", func(t *testing.T) {
 		bogus := slices.Clone(original)
 		bogus[0] = model.NewId()
 		_, putResp, putErr := putOrder(t, th.SystemAdminClient, bogus)
 		require.Error(t, putErr)
+		require.Equal(t, http.StatusConflict, putResp.StatusCode)
+	})
+
+	t.Run("a repeated id is a bad request", func(t *testing.T) {
+		repeated := slices.Clone(original)
+		repeated[1] = repeated[0]
+		_, putResp, putErr := putOrder(t, th.SystemAdminClient, repeated)
+		require.Error(t, putErr)
 		CheckBadRequestStatus(t, putResp)
 	})
+
+	t.Run("a basic user cannot reorder", func(t *testing.T) {
+		_, putResp, putErr := putOrder(t, th.Client, original)
+		require.Error(t, putErr)
+		CheckForbiddenStatus(t, putResp)
+	})
+}
+
+func TestReorderGlobalAttributesEvents(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldPermissionsV3 = true }).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+	token := "evt" + strings.ToLower(model.NewId()[:10])
+	for _, name := range []string{"template", "user_a", "user_b"} {
+		objectType := model.PropertyFieldObjectTypeUser
+		if name == "template" {
+			objectType = model.PropertyFieldObjectTypeTemplate
+		}
+		_, err := th.App.Srv().Store().PropertyField().Create(&model.PropertyField{
+			GroupID:    group.ID,
+			Name:       token + "_" + name,
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: objectType,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		})
+		require.NoError(t, err)
+	}
+
+	listing, resp, err := searchGlobalAttributes(t, th.SystemAdminClient, searchGlobalAttributesBody(t, model.GlobalAttributeListingSearch{}))
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+
+	ids := make([]string, len(listing.Rows))
+	userRows := map[string]bool{}
+	for i, row := range listing.Rows {
+		ids[i] = row.Field.ID
+		userRows[row.Field.ID] = row.Field.ObjectType == model.PropertyFieldObjectTypeUser
+	}
+	require.GreaterOrEqual(t, len(ids), 3)
+
+	put := func(order []string, connectionID string) {
+		t.Helper()
+		body, marshalErr := json.Marshal(model.GlobalAttributeListingOrder{Order: order})
+		require.NoError(t, marshalErr)
+		headers := map[string]string{}
+		if connectionID != "" {
+			headers[model.ConnectionId] = connectionID
+		}
+		r, putErr := th.SystemAdminClient.DoAPIRequestWithHeaders(context.Background(), http.MethodPut, globalAttributesOrderRoute, string(body), headers)
+		require.NoError(t, putErr)
+		r.Body.Close()
+	}
+	// Numbers every row, so the reorder below moves each of them.
+	put(ids, "")
+
+	connect := func() (*model.WebSocketClient, string) {
+		t.Helper()
+		wsClient, wsErr := th.CreateWebSocketClientWithClient(th.SystemAdminClient)
+		require.NoError(t, wsErr)
+		wsClient.Listen()
+		t.Cleanup(wsClient.Close)
+		select {
+		case hello := <-wsClient.EventChannel:
+			require.Equal(t, model.WebsocketEventHello, hello.EventType())
+			connectionID, _ := hello.GetData()["connection_id"].(string)
+			require.NotEmpty(t, connectionID)
+			return wsClient, connectionID
+		case <-time.After(5 * time.Second):
+			require.FailNow(t, "hello event was not received")
+			return nil, ""
+		}
+	}
+	clientA, connectionA := connect()
+	clientB, _ := connect()
+
+	// collect reads a client's events until it has seen wantUpdated distinct
+	// property_field_updated rows and wantCPA distinct CPA rows, then keeps
+	// reading briefly so an event that should not arrive has the time to.
+	collect := func(client *model.WebSocketClient, wantUpdated, wantCPA int) (updated, cpa map[string]bool) {
+		t.Helper()
+		updated, cpa = map[string]bool{}, map[string]bool{}
+		deadline := time.After(5 * time.Second)
+		var settle <-chan time.Time
+		for {
+			if settle == nil && len(updated) >= wantUpdated && len(cpa) >= wantCPA {
+				settle = time.After(500 * time.Millisecond)
+			}
+			select {
+			case event := <-client.EventChannel:
+				switch event.EventType() {
+				case model.WebsocketEventPropertyFieldUpdated:
+					var field model.PropertyField
+					require.NoError(t, json.Unmarshal([]byte(event.GetData()["property_field"].(string)), &field))
+					updated[field.ID] = true
+				case model.WebsocketEventCPAFieldUpdated:
+					field, ok := event.GetData()["field"].(map[string]any)
+					require.True(t, ok)
+					cpa[field["id"].(string)] = true
+				}
+			case <-settle:
+				return updated, cpa
+			case <-deadline:
+				return updated, cpa
+			}
+		}
+	}
+
+	rotated := append(slices.Clone(ids[1:]), ids[0])
+	put(rotated, connectionA)
+
+	userCount := 0
+	for _, isUser := range userRows {
+		if isUser {
+			userCount++
+		}
+	}
+	updatedB, cpaB := collect(clientB, len(ids), userCount)
+	assert.Len(t, updatedB, len(ids), "the other connection gets property_field_updated for every written row")
+	assert.Len(t, cpaB, userCount, "and the CPA event for every written user row")
+	for id := range cpaB {
+		assert.True(t, userRows[id])
+	}
+
+	updatedA, cpaA := collect(clientA, 0, userCount)
+	assert.Empty(t, updatedA, "the requesting connection does not get property_field_updated")
+	assert.Len(t, cpaA, userCount, "but does get the CPA event")
+}
+
+func TestPatchSortOrderStillNeedsFieldWrite(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldPermissionsV3 = true }).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+	field, err := th.App.Srv().Store().PropertyField().Create(&model.PropertyField{
+		GroupID:    group.ID,
+		Name:       "owned" + strings.ToLower(model.NewId()[:10]),
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Attrs:      model.StringInterface{model.PropertyAttrsSourcePluginID: "listing-plugin", model.PropertyAttrsProtected: true, model.PropertyFieldAttrSortOrder: float64(1)},
+		Permissions: &model.Permissions{
+			Restrictions: &model.Restrictions{
+				Field:  model.WriteOnly{Write: model.PermissionLevelNone},
+				Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+				Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	_, resp, patchErr := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, field.ID, &model.PropertyFieldPatch{
+		Attrs: &model.StringInterface{model.PropertyFieldAttrSortOrder: float64(9)},
+	})
+	require.Error(t, patchErr)
+	CheckForbiddenStatus(t, resp)
+
+	stored, getErr := th.App.Srv().Store().PropertyField().Get(th.Context, group.ID, field.ID)
+	require.NoError(t, getErr)
+	assert.EqualValues(t, float64(1), stored.Attrs[model.PropertyFieldAttrSortOrder])
 }

@@ -137,27 +137,23 @@ func propertyFieldBroadcastParams(rctx request.CTX, field *model.PropertyField) 
 	}
 }
 
-func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.WebsocketEventType, field *model.PropertyField, connectionID string) {
-	if field == nil || field.IsPSAv1() {
-		return
-	}
-	teamID, channelID, ok := propertyFieldBroadcastParams(rctx, field)
-	if !ok {
-		return
-	}
+// propertyFieldBroadcastCopy is the payload of a field broadcast: a copy with no
+// permissions, bounds or mutability, and no options when not everyone may read
+// them. optionsWithheld reports that last case.
+func (a *App) propertyFieldBroadcastCopy(rctx request.CTX, field *model.PropertyField) (broadcastField *model.PropertyField, optionsWithheld bool) {
 	// A broadcast has no single caller to shape permissions for, and no target
 	// narrow enough to make a partial payload safe (a system-scoped field
 	// broadcasts to every connected client) -- so the event drops permissions
 	// entirely rather than shaping them, the same answer the CPA payload and
 	// the access-control autocomplete give. Copy first: field is the object the
 	// caller who triggered this event is about to get back themselves.
-	broadcastField := *field
-	broadcastField.Permissions = nil
+	copied := *field
+	copied.Permissions = nil
 	// Same reasoning for bounds and mutability: the event reaches v2 clients
 	// too, and there is no caller to shape it for. Nothing in the webapp reads
 	// either, so a cached copy without them loses nothing.
-	broadcastField.Bounds = nil
-	broadcastField.Mutability = ""
+	copied.Bounds = nil
+	copied.Mutability = ""
 
 	// It has no recipient to filter options against either, so a field whose
 	// option list not everyone may read must go out with none at all — a
@@ -166,18 +162,31 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 	// field's own Masking is always nil, even when the template whose option
 	// list it is broadcasting is masked.
 	if field.Type.SupportsOptions() && !a.readableByEveryone(rctx, field.GroupID, field, model.PropertyActionOptionRead) {
-		broadcastField.Attrs = make(model.StringInterface, len(field.Attrs))
-		maps.Copy(broadcastField.Attrs, field.Attrs)
-		broadcastField.HideOptions()
+		copied.Attrs = make(model.StringInterface, len(field.Attrs))
+		maps.Copy(copied.Attrs, field.Attrs)
+		copied.HideOptions()
 		// The broadcast withheld the list whatever the source field carried, so
 		// restore the withheld-options marker HideOptions deletes — a client
 		// must be able to tell "options withheld" from "field has no options".
 		// options_count stays deleted: on a field not everyone may read the
 		// count is controlled information too.
-		broadcastField.Attrs[model.PropertyFieldAttributeOptionsOmitted] = true
+		copied.Attrs[model.PropertyFieldAttributeOptionsOmitted] = true
+		optionsWithheld = true
 	}
+	return &copied, optionsWithheld
+}
 
-	fieldJSON, err := json.Marshal(&broadcastField)
+func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.WebsocketEventType, field *model.PropertyField, connectionID string) {
+	if field == nil || field.IsPSAv1() {
+		return
+	}
+	teamID, channelID, ok := propertyFieldBroadcastParams(rctx, field)
+	if !ok {
+		return
+	}
+	broadcastField, _ := a.propertyFieldBroadcastCopy(rctx, field)
+
+	fieldJSON, err := json.Marshal(broadcastField)
 	if err != nil {
 		rctx.Logger().Warn("Failed to encode property field to JSON", mlog.Err(err))
 		return
@@ -192,7 +201,9 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 // type while the PropertyFieldRank feature flag is disabled. Consolidated here
 // so that both CreatePropertyField (which blocks creating a rank field) and
 // UpdatePropertyFields (which blocks converting an existing field to rank)
-// share a single check.
+// share a single check. On update only a change of type is gated, so a rank
+// field created while the flag was on stays editable, and reorderable, after
+// it is turned off. existing is nil on create.
 //
 // The gate is scoped to user-object fields, because that is the only place the
 // user-facing rank type can originate: createCPAField forces ObjectType=user
@@ -202,8 +213,11 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 // rank type and ship behind the separate, GA-by-default ClassificationMarkings
 // flag. Gating those here would break the classification admin panel (create
 // and edit alike) whenever PropertyFieldRank is off.
-func (a *App) rankPropertyFieldGate(where string, field *model.PropertyField) error {
+func (a *App) rankPropertyFieldGate(where string, field, existing *model.PropertyField) error {
 	if field == nil || field.Type != model.PropertyFieldTypeRank {
+		return nil
+	}
+	if existing != nil && existing.Type == field.Type {
 		return nil
 	}
 	if field.ObjectType != model.PropertyFieldObjectTypeUser {
@@ -284,7 +298,7 @@ func (a *App) CreatePropertyField(rctx request.CTX, field *model.PropertyField, 
 		}
 	}
 
-	if err := a.rankPropertyFieldGate("CreatePropertyField", field); err != nil {
+	if err := a.rankPropertyFieldGate("CreatePropertyField", field, nil); err != nil {
 		return nil, model.AsAppError(err)
 	}
 
@@ -484,6 +498,19 @@ func (a *App) UpdatePropertyField(rctx request.CTX, groupID string, field *model
 // value lists the IDs of fields whose dependent property values were cleared
 // as a side effect.
 func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*model.PropertyField, bypassProtectedCheck bool, connectionID string) ([]*model.PropertyField, []string, *model.AppError) {
+	updated, clearedFieldIDs, err := a.updatePropertyFields(rctx, groupID, fields, bypassProtectedCheck, connectionID, nil)
+	if err != nil {
+		return nil, nil, model.AsAppError(err)
+	}
+	return updated, clearedFieldIDs, nil
+}
+
+// updatePropertyFields is UpdatePropertyFields for a caller that built fields
+// from its own earlier read. A non-nil expectedUpdateAts holds each field's
+// UpdateAt as that read returned it, and a field changed since fails the call
+// with a 409 before anything is written, so the caller's read is the state the
+// write replaces.
+func (a *App) updatePropertyFields(rctx request.CTX, groupID string, fields []*model.PropertyField, bypassProtectedCheck bool, connectionID string, expectedUpdateAts map[string]int64) ([]*model.PropertyField, []string, error) {
 	if len(fields) == 0 {
 		return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.invalid_input.app_error", nil, "property fields are required", http.StatusBadRequest)
 	}
@@ -514,6 +541,14 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		existingByID[ex.ID] = ex
 		readUpdateAts[ex.ID] = ex.UpdateAt
 	}
+	if expectedUpdateAts != nil {
+		for _, f := range fields {
+			if expected, ok := expectedUpdateAts[f.ID]; !ok || readUpdateAts[f.ID] != expected {
+				return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.update.conflict.app_error", nil, "concurrent modification detected; please retry", http.StatusConflict)
+			}
+		}
+		readUpdateAts = expectedUpdateAts
+	}
 
 	// Removed options are found on the stored fields, read from the primary so
 	// a lagging replica cannot hide them. The read above runs the access
@@ -542,7 +577,7 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 
 		// Rank-type gate: block converting a field to rank while the feature
 		// flag is off (shares the create-path check).
-		if err = a.rankPropertyFieldGate("UpdatePropertyFields", f); err != nil {
+		if err = a.rankPropertyFieldGate("UpdatePropertyFields", f, existing); err != nil {
 			return nil, nil, model.AsAppError(err)
 		}
 
@@ -654,17 +689,19 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	// This runs before the websocket broadcast so a client reacting to the
 	// event never re-reads stale cached metadata (mirrors the ordering in
 	// DeletePropertyField).
-	for _, field := range updated {
-		a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
-	}
-	for _, field := range propagated {
-		a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
-	}
+	if changeAffectsAccessControl(storedByID, updated, propagated) {
+		for _, field := range updated {
+			a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
+		}
+		for _, field := range propagated {
+			a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
+		}
 
-	// Renaming or re-ranking an option rewrites what the matview materializes, and a type change
-	// drops dependent values, none of it touching the rows the per-user epoch is computed from.
-	if anyUserObjectType(updated) || anyUserObjectType(propagated) {
-		a.invalidateAllUserAttributeCaches()
+		// Renaming or re-ranking an option rewrites what the matview materializes, and a type change
+		// drops dependent values, none of it touching the rows the per-user epoch is computed from.
+		if anyUserObjectType(updated) || anyUserObjectType(propagated) {
+			a.invalidateAllUserAttributeCaches()
+		}
 	}
 
 	// Broadcast websocket events for the requested fields and for the linked
@@ -688,6 +725,19 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	}
 
 	return updated, clearedFieldIDs, nil
+}
+
+// changeAffectsAccessControl reports whether a write can change an access
+// control outcome. A field derived from a changed option list always can, and
+// so can any written field that differs from its stored row outside the attrs
+// access control never reads, or that has no stored row to compare with.
+func changeAffectsAccessControl(storedByID map[string]*model.PropertyField, updated, propagated []*model.PropertyField) bool {
+	if len(propagated) > 0 {
+		return true
+	}
+	return slices.ContainsFunc(updated, func(field *model.PropertyField) bool {
+		return model.PropertyFieldChangeAffectsAccessControl(storedByID[field.ID], field)
+	})
 }
 
 // anyUserObjectType reports whether any field is one the AttributeView materializes, and that ABAC

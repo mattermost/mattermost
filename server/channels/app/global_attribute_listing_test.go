@@ -6,14 +6,19 @@ package app
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 // listingEnv seeds fields into the access_control group under a name prefix
@@ -84,17 +89,6 @@ func withOwners(owners ...model.PropertyOwner) listingFieldOption {
 			f.Attrs = model.StringInterface{}
 		}
 		f.Attrs[model.PropertyAttrsOwners] = owners
-	}
-}
-
-// withSortOrder sets attrs.sort_order on the field being created.
-// Apply after any withAttrs call so it merges into the existing attrs dict.
-func withSortOrder(v float64) listingFieldOption {
-	return func(f *model.PropertyField) {
-		if f.Attrs == nil {
-			f.Attrs = model.StringInterface{}
-		}
-		f.Attrs[model.PropertyFieldAttrSortOrder] = v
 	}
 }
 
@@ -706,12 +700,12 @@ func TestSearchGlobalAttributeListingNameConflicts(t *testing.T) {
 
 	t.Run("a user row that is also an earlier row's conflict keeps its options", func(t *testing.T) {
 		options := []map[string]any{{"name": "secret"}, {"name": "top secret"}}
-		// Create template first so it gets the lower sort_order and lists first.
-		template := env.template(env.name("grade"), withAttrs(model.StringInterface{"display_name": env.name("a grade")}))
 		userField := env.create(model.PropertyFieldObjectTypeUser, env.name("Grade"), func(f *model.PropertyField) {
 			f.Type = model.PropertyFieldTypeSelect
 			f.Attrs = model.StringInterface{"options": options}
 		})
+		// Sorts before the user field by its display name.
+		template := env.template(env.name("grade"), withAttrs(model.StringInterface{"display_name": env.name("a grade")}))
 
 		listing := env.mustSearch()
 		require.Equal(t, template.ID, listing.Rows[0].Field.ID)
@@ -885,10 +879,8 @@ func TestSearchGlobalAttributeListingResults(t *testing.T) {
 	}
 
 	t.Run("every matching row is returned in one ordering", func(t *testing.T) {
-		// Fields are returned in creation order (sort_order ascending) because
-		// each create in the loop above assigns a distinct sort_order.
 		listing := env.mustSearch()
-		assert.Equal(t, []string{env.name("e"), env.name("b"), env.name("a"), env.name("d"), env.name("c")}, listingRowNames(listing))
+		assert.Equal(t, []string{env.name("a"), env.name("b"), env.name("c"), env.name("d"), env.name("e")}, listingRowNames(listing))
 	})
 
 	t.Run("no match is an empty list", func(t *testing.T) {
@@ -938,12 +930,11 @@ func TestSearchGlobalAttributeListingRowSetAndOrder(t *testing.T) {
 
 	t.Run("templates and unlinked fields sort together by display name, falling back to the name", func(t *testing.T) {
 		env := newListingEnv(t, th)
-		// Give every field the same sort_order so the display-name tie-break applies.
 		// Fallback names start with the token, which sorts between "aaa" and "zzz".
-		cherry := env.template(env.name("a_name"), display("zzz cherry"), withSortOrder(0))
-		apple := env.create(model.PropertyFieldObjectTypeChannel, env.name("zzz"), display("aaa apple"), withSortOrder(0))
-		date := env.create(model.PropertyFieldObjectTypePost, env.name("DATE"), withSortOrder(0))
-		banana := env.create(model.PropertyFieldObjectTypeUser, env.name("banana"), withSortOrder(0))
+		cherry := env.template(env.name("a_name"), display("zzz cherry"))
+		apple := env.create(model.PropertyFieldObjectTypeChannel, env.name("zzz"), display("aaa apple"))
+		date := env.create(model.PropertyFieldObjectTypePost, env.name("DATE"))
+		banana := env.create(model.PropertyFieldObjectTypeUser, env.name("banana"))
 
 		listing := env.mustSearch()
 		ids := make([]string, 0, len(listing.Rows))
@@ -976,5 +967,342 @@ func TestSearchGlobalAttributeListingRowSetAndOrder(t *testing.T) {
 		data, err := json.Marshal(env.row(env.mustSearch(withTerm(template.Name)), template.Name))
 		require.NoError(t, err)
 		assert.NotContains(t, string(data), "name_conflict")
+	})
+}
+
+func listingFieldIDs(listing *model.GlobalAttributeListing) []string {
+	ids := make([]string, 0, len(listing.Rows))
+	for _, row := range listing.Rows {
+		ids = append(ids, row.Field.ID)
+	}
+	return ids
+}
+
+func TestReorderGlobalAttributes(t *testing.T) {
+	setup := func(t *testing.T, channel, post, classification bool) (*TestHelper, *listingEnv, request.CTX) {
+		t.Helper()
+		th := setupListingHelper(t, channel, post, classification)
+		setListingLicense(t, th, model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		rctx := RequestContextWithCallerID(th.Context, th.SystemAdminUser.Id)
+		return th, newListingEnv(t, th), rctx
+	}
+	reorder := func(t *testing.T, th *TestHelper, rctx request.CTX, order []string, connectionID string) (*model.GlobalAttributeListing, error) {
+		t.Helper()
+		return th.App.ReorderGlobalAttributes(rctx, order, connectionID)
+	}
+	fullListing := func(t *testing.T, th *TestHelper, rctx request.CTX) *model.GlobalAttributeListing {
+		t.Helper()
+		listing, appErr := th.App.SearchGlobalAttributeListing(RequestContextWithMaster(rctx), model.GlobalAttributeListingSearch{})
+		require.Nil(t, appErr)
+		return listing
+	}
+	stored := func(t *testing.T, th *TestHelper, id string) *model.PropertyField {
+		t.Helper()
+		group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+		field, err := th.Store.PropertyField().Get(RequestContextWithMaster(th.Context), group.ID, id)
+		require.NoError(t, err)
+		return field
+	}
+	sortOrderOf := func(t *testing.T, th *TestHelper, id string) float64 {
+		t.Helper()
+		value, ok := model.PropertyFieldSortOrder(stored(t, th, id).Attrs)
+		require.True(t, ok, "row %s has no sort_order", id)
+		return value
+	}
+
+	t.Run("saves the order and numbers every row", func(t *testing.T) {
+		th, env, rctx := setup(t, false, false, false)
+		env.template(env.name("a"))
+		env.template(env.name("b"))
+		env.template(env.name("c"))
+
+		ids := listingFieldIDs(fullListing(t, th, rctx))
+		slices.Reverse(ids)
+		saved, err := reorder(t, th, rctx, ids, "")
+		require.NoError(t, err)
+		assert.Equal(t, ids, listingFieldIDs(saved))
+		for index, id := range ids {
+			assert.EqualValues(t, index, sortOrderOf(t, th, id))
+		}
+	})
+
+	t.Run("writes only the rows whose position changes", func(t *testing.T) {
+		th, env, rctx := setup(t, false, false, false)
+		for _, name := range []string{"a", "b", "c", "d"} {
+			env.template(env.name(name))
+		}
+		ids := listingFieldIDs(fullListing(t, th, rctx))
+		_, err := reorder(t, th, rctx, ids, "")
+		require.NoError(t, err)
+
+		before := make(map[string]int64, len(ids))
+		for _, id := range ids {
+			before[id] = stored(t, th, id).UpdateAt
+		}
+
+		swapped := slices.Clone(ids)
+		swapped[1], swapped[2] = swapped[2], swapped[1]
+		saved, err := reorder(t, th, rctx, swapped, "")
+		require.NoError(t, err)
+		assert.Equal(t, swapped, listingFieldIDs(saved))
+
+		for index, id := range ids {
+			moved := index == 1 || index == 2
+			assert.Equal(t, moved, stored(t, th, id).UpdateAt != before[id], "row %d", index)
+		}
+	})
+
+	t.Run("saving the current order writes nothing", func(t *testing.T) {
+		th, env, rctx := setup(t, false, false, false)
+		env.template(env.name("a"))
+		env.template(env.name("b"))
+		ids := listingFieldIDs(fullListing(t, th, rctx))
+		_, err := reorder(t, th, rctx, ids, "")
+		require.NoError(t, err)
+
+		before := stored(t, th, ids[0]).UpdateAt
+		_, err = reorder(t, th, rctx, ids, "")
+		require.NoError(t, err)
+		assert.Equal(t, before, stored(t, th, ids[0]).UpdateAt)
+	})
+
+	t.Run("moves a plugin-owned row the admin has no field.write on", func(t *testing.T) {
+		th, env, rctx := setup(t, false, false, false)
+		env.template(env.name("a"))
+		owned := env.template(env.name("owned"), func(f *model.PropertyField) {
+			f.Attrs = model.StringInterface{model.PropertyAttrsSourcePluginID: "listing-plugin", model.PropertyAttrsProtected: true}
+			f.Permissions = &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field:  model.WriteOnly{Write: model.PermissionLevelNone},
+					Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+					Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+				},
+			}
+		})
+		env.template(env.name("z"))
+
+		ids := listingFieldIDs(fullListing(t, th, rctx))
+		ids = slices.DeleteFunc(ids, func(id string) bool { return id == owned.ID })
+		ids = slices.Insert(ids, 0, owned.ID)
+		saved, err := reorder(t, th, rctx, ids, "")
+		require.NoError(t, err)
+		assert.Equal(t, owned.ID, saved.Rows[0].Field.ID)
+	})
+
+	t.Run("drops no access control cache and keeps each row's options and grants", func(t *testing.T) {
+		th, env, rctx := setup(t, true, false, false)
+		template := env.template(env.name("template"), func(f *model.PropertyField) {
+			f.Type = model.PropertyFieldTypeSelect
+			f.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "A"}, map[string]any{"name": "B"}}}
+		})
+		env.linked(template, model.PropertyFieldObjectTypeUser, env.name("linked"), func(f *model.PropertyField) {
+			f.Type = model.PropertyFieldTypeSelect
+		})
+		env.create(model.PropertyFieldObjectTypeChannel, env.name("channel"), func(f *model.PropertyField) {
+			f.Type = model.PropertyFieldTypeMultiselect
+			f.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "C"}}}
+		})
+		owned := env.create(model.PropertyFieldObjectTypeUser, env.name("owned"), func(f *model.PropertyField) {
+			f.Type = model.PropertyFieldTypeSelect
+			f.Attrs = model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "P1"}, map[string]any{"name": "P2"}},
+				model.PropertyAttrsSourcePluginID:   "listing-plugin",
+				model.PropertyAttrsProtected:        true,
+			}
+			f.Permissions = &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field:  model.WriteOnly{Write: model.PermissionLevelNone},
+					Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+					Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+				},
+				Grants: []model.Grant{{
+					Type: model.PropertyOwnerTypePlugin, ID: "listing-plugin",
+					Allow: []string{model.PropertyActionFieldWrite, model.PropertyActionOptionRead, model.PropertyActionOptionWrite},
+				}},
+			}
+		})
+		ids := listingFieldIDs(fullListing(t, th, rctx))
+		_, err := reorder(t, th, rctx, ids, "")
+		require.NoError(t, err)
+		before := stored(t, th, owned.ID)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = nil })
+		ch := th.App.Srv().Channels()
+		ch.attributeViewRefreshMut.Lock()
+		ch.attributeViewRefreshLast = time.Now()
+		ch.attributeViewRefreshMut.Unlock()
+
+		_, err = reorder(t, th, rctx, append(slices.Clone(ids[1:]), ids[0]), "")
+		require.NoError(t, err)
+
+		mockACS.AssertNotCalled(t, "OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything)
+		ch.attributeViewRefreshMut.Lock()
+		assert.False(t, ch.attributeViewRefreshLast.IsZero(), "the attribute views must not be marked stale")
+		ch.attributeViewRefreshMut.Unlock()
+
+		after := stored(t, th, owned.ID)
+		assert.NotEqual(t, before.Attrs[model.PropertyFieldAttrSortOrder], after.Attrs[model.PropertyFieldAttrSortOrder])
+		assert.Equal(t, before.Permissions, after.Permissions)
+		assert.Equal(t, before.Attrs[model.PropertyFieldAttributeOptions], after.Attrs[model.PropertyFieldAttributeOptions])
+	})
+
+	t.Run("numbers hidden rows after the visible ones", func(t *testing.T) {
+		th, env, rctx := setup(t, false, false, false)
+		env.template(env.name("a"))
+		env.template(env.name("b"))
+		hiddenPost := env.create(model.PropertyFieldObjectTypePost, env.name("post"))
+		classification := env.template("classification", func(f *model.PropertyField) {
+			f.Type = model.PropertyFieldTypeRank
+			f.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "LOW", "rank": 1}}}
+		})
+
+		visible := listingFieldIDs(fullListing(t, th, rctx))
+		require.NotContains(t, visible, hiddenPost.ID)
+		require.NotContains(t, visible, classification.ID)
+		slices.Reverse(visible)
+		_, err := reorder(t, th, rctx, visible, "")
+		require.NoError(t, err)
+
+		lastVisible := sortOrderOf(t, th, visible[len(visible)-1])
+		assert.EqualValues(t, len(visible)-1, lastVisible)
+		assert.Greater(t, sortOrderOf(t, th, hiddenPost.ID), lastVisible)
+		assert.Greater(t, sortOrderOf(t, th, classification.ID), lastVisible)
+		assert.NotEqual(t, sortOrderOf(t, th, hiddenPost.ID), sortOrderOf(t, th, classification.ID))
+	})
+
+	t.Run("a row created since the page loaded is a conflict and nothing is written", func(t *testing.T) {
+		th, env, rctx := setup(t, false, false, false)
+		env.template(env.name("a"))
+		env.template(env.name("b"))
+		stale := listingFieldIDs(fullListing(t, th, rctx))
+		created := env.template(env.name("late"))
+
+		slices.Reverse(stale)
+		_, err := reorder(t, th, rctx, stale, "")
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+		assert.Equal(t, "app.property_field.reorder_global_attribute_listing.listing_changed.app_error", appErr.Id)
+
+		_, hasOrder := model.PropertyFieldSortOrder(stored(t, th, created.ID).Attrs)
+		assert.False(t, hasOrder)
+	})
+
+	t.Run("an id that is not in the listing is a conflict", func(t *testing.T) {
+		th, env, rctx := setup(t, false, false, false)
+		env.template(env.name("a"))
+		ids := listingFieldIDs(fullListing(t, th, rctx))
+		ids[0] = model.NewId()
+
+		_, err := reorder(t, th, rctx, ids, "")
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+	})
+
+	t.Run("a repeated id is a bad request", func(t *testing.T) {
+		th, env, rctx := setup(t, false, false, false)
+		env.template(env.name("a"))
+		env.template(env.name("b"))
+		ids := listingFieldIDs(fullListing(t, th, rctx))
+		ids[1] = ids[0]
+
+		_, err := reorder(t, th, rctx, ids, "")
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("sends property_field_updated for each moved row and the CPA event for user rows", func(t *testing.T) {
+		th, env, rctx := setup(t, true, false, false)
+		userRow := env.create(model.PropertyFieldObjectTypeUser, env.name("user"))
+		channelRow := env.create(model.PropertyFieldObjectTypeChannel, env.name("channel"))
+		withheld := env.create(model.PropertyFieldObjectTypeUser, env.name("withheld"), func(f *model.PropertyField) {
+			f.Type = model.PropertyFieldTypeSelect
+			f.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "Air"}}}
+			f.Permissions = &model.Permissions{Restrictions: &model.Restrictions{
+				Option: model.ReadWrite{Read: model.PermissionLevelSysadmin, Write: model.PermissionLevelSysadmin},
+			}}
+		})
+		ids := listingFieldIDs(fullListing(t, th, rctx))
+		_, err := reorder(t, th, rctx, ids, "")
+		require.NoError(t, err)
+
+		messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPropertyFieldUpdated, model.WebsocketEventCPAFieldUpdated})
+		defer closeWS()
+
+		rotated := append(slices.Clone(ids[1:]), ids[0])
+		_, err = reorder(t, th, rctx, rotated, "")
+		require.NoError(t, err)
+
+		updated := map[string]bool{}
+		cpa := map[string]bool{}
+		deadline := time.After(5 * time.Second)
+		for len(updated) < len(ids) || len(cpa) < 1 {
+			select {
+			case event := <-messages:
+				switch event.EventType() {
+				case model.WebsocketEventPropertyFieldUpdated:
+					var field model.PropertyField
+					require.NoError(t, json.Unmarshal([]byte(event.GetData()["property_field"].(string)), &field))
+					updated[field.ID] = true
+				case model.WebsocketEventCPAFieldUpdated:
+					field, ok := event.GetData()["field"].(map[string]any)
+					require.True(t, ok)
+					cpa[field["id"].(string)] = true
+					assert.Equal(t, false, event.GetData()["delete_values"])
+				}
+			case <-deadline:
+				require.Failf(t, "events missing", "property_field_updated for %d of %d rows, CPA events %v", len(updated), len(ids), cpa)
+			}
+		}
+		assert.True(t, updated[userRow.ID])
+		assert.True(t, updated[channelRow.ID])
+		assert.True(t, updated[withheld.ID])
+		assert.True(t, cpa[userRow.ID])
+		assert.False(t, cpa[channelRow.ID], "a channel row has no CPA event")
+		assert.False(t, cpa[withheld.ID], "a row whose options are withheld has no CPA event")
+	})
+}
+
+func TestListingSortOrderChanges(t *testing.T) {
+	row := func(id string, sortOrder any) *model.PropertyField {
+		field := &model.PropertyField{ID: id, UpdateAt: 100, Attrs: model.StringInterface{"keep": "me"}}
+		if sortOrder != nil {
+			field.Attrs[model.PropertyFieldAttrSortOrder] = sortOrder
+		}
+		return field
+	}
+
+	t.Run("hidden rows follow the submitted ones in their listing order", func(t *testing.T) {
+		universe := []*model.PropertyField{row("a", nil), row("hidden1", nil), row("b", nil), row("hidden2", nil)}
+		changed, expected, ok := listingSortOrderChanges(universe, []string{"b", "a"})
+		require.True(t, ok)
+
+		got := map[string]float64{}
+		for _, field := range changed {
+			got[field.ID], _ = model.PropertyFieldSortOrder(field.Attrs)
+			assert.Equal(t, "me", field.Attrs["keep"])
+			assert.EqualValues(t, 100, expected[field.ID])
+		}
+		assert.Equal(t, map[string]float64{"b": 0, "a": 1, "hidden1": 2, "hidden2": 3}, got)
+	})
+
+	t.Run("a row already at its index is left out and the stored row is not mutated", func(t *testing.T) {
+		stays, moves := row("a", float64(0)), row("b", float64(5))
+		changed, expected, ok := listingSortOrderChanges([]*model.PropertyField{stays, moves}, []string{"a", "b"})
+		require.True(t, ok)
+		require.Len(t, changed, 1)
+		assert.Equal(t, "b", changed[0].ID)
+		assert.Len(t, expected, 1)
+		assert.EqualValues(t, 5, moves.Attrs[model.PropertyFieldAttrSortOrder])
+	})
+
+	t.Run("an id outside the universe is not ok", func(t *testing.T) {
+		_, _, ok := listingSortOrderChanges([]*model.PropertyField{row("a", nil)}, []string{"a", "gone"})
+		assert.False(t, ok)
 	})
 }

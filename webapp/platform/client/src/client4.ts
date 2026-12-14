@@ -2622,10 +2622,10 @@ export default class Client4 {
     };
 
     // order is every field id of the unfiltered listing, in the order to save.
-    reorderGlobalAttributes = async (order: string[]) => {
+    reorderGlobalAttributes = async (order: string[], connectionId: string) => {
         return this.doFetch<GlobalAttributeListing>(
             `${this.getBaseRoute()}/properties/groups/access_control/attributes/order`,
-            {method: 'PUT', body: JSON.stringify({order})},
+            {method: 'PUT', body: JSON.stringify({order}), headers: {'Connection-Id': connectionId}},
         );
     };
 

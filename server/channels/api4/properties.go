@@ -809,9 +809,8 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Permission branching (session-bound): options-only patches use a
-	// narrower permission than full edits. Listing reorder of plugin-owned
-	// rows goes through PropertyService.SetGlobalAttributeSortOrders, not
-	// this patch path — sort_order here still requires field.write.
+	// narrower permission than full edits. sort_order here still requires
+	// field.write; only the listing reorder endpoint exempts it.
 	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged || boundsChanged, optionsChanged)
 	if isOptionsOnly && !existingField.Type.SupportsOptions() {
 		isOptionsOnly = false
@@ -1479,25 +1478,40 @@ func applyPermissionsPatch(existingField *model.PropertyField, patch *model.Prop
 	return permissionsPatch.ApplyTo(existingField.Permissions)
 }
 
-// isOptionsOnlyPatch classifies patches by effect: the options attr must
-// actually differ from storage. Presence alone would disagree with the
-// enforcement hook (PropertyFieldChangeIsOptionsOnly), which only sees the
-// merged field.
+// permissionsChanged and optionsChanged say whether the patch's permissions
+// object and option list, once applied, actually differ from what is stored.
+// Both must be keyed on effect rather than the key's presence: a permissions
+// or options value that round-trips unchanged decides nothing and is judged
+// like any other unchanged key, and keying on presence instead would disagree
+// with the enforcement hook, which only ever sees the merged field and so can
+// only judge by effect (model.PropertyFieldChangeIsOptionsOnly).
 func isOptionsOnlyPatch(patch *model.PropertyFieldPatch, permissionsChanged, optionsChanged bool) bool {
-	// PermissionValues must never ride the weaker options-only gate.
+	// If any field property (besides attrs) is being updated, it's not options-only.
+	// PermissionValues in particular must never ride through on the weaker
+	// options-permission check (SessionHasPermissionToManagePropertyFieldOptions,
+	// keyed on PermissionOptions) -- it requires the full-edit permission tier.
 	if patch.Name != nil || patch.Type != nil || patch.TargetID != nil || patch.TargetType != nil || patch.LinkedFieldID != nil || patch.PermissionValues != nil || permissionsChanged {
 		return false
 	}
 
+	// If attrs is not being updated at all, it's not an options update
 	if patch.Attrs == nil {
 		return false
 	}
 
+	// Check if attrs only contains "options" key
 	attrs := *patch.Attrs
 	if len(attrs) == 0 {
 		return false
 	}
 
+	// If attrs has only the "options" key, and the option list actually
+	// changed, it's an options-only update. An unchanged options echo decides
+	// nothing, same as an unchanged permissions echo above -- without
+	// optionsChanged here, a resubmission of the stored option list under the
+	// "options" key alone would be classified option-only by presence while
+	// the hook's field comparison finds nothing changed and falls back to
+	// field.write, and the two layers would disagree.
 	_, hasOptions := attrs[model.PropertyFieldAttributeOptions]
 	return len(attrs) == 1 && hasOptions && optionsChanged
 }

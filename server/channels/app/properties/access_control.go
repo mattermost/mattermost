@@ -1411,6 +1411,16 @@ func (h *AccessControlHook) permissionsAllowsOn(rctx request.CTX, field *model.P
 // updated is accepted but never consulted, for the same reason: judging the
 // field being written would let a caller author its own way past the check.
 func (h *AccessControlHook) enforceFieldUpdateAccess(rctx request.CTX, existing, updated *model.PropertyField, callerID string) error {
+	// The Global Attributes reorder moves rows the admin may not own, such as a
+	// plugin's field.write: none row. The exemption is as narrow as the reorder:
+	// the endpoint's marker for this group, a human caller, and a change that
+	// touches nothing but sort_order.
+	if existing.GroupID != "" && listingSortOrderWriteGroup(rctx) == existing.GroupID &&
+		callerID != "" && !isMachineCaller(h.pluginChecker, callerID) &&
+		model.PropertyFieldChangeIsSortOrderOnly(existing, updated) {
+		return nil
+	}
+
 	// An update that changes nothing but the option list is an option write, not
 	// a field write, and has to be answered the same way the options endpoint
 	// answers it. channels/api4's patchPropertyField already routes such a patch

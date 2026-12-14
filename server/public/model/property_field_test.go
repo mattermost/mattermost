@@ -2824,3 +2824,109 @@ func TestPropertyFieldChangeIsOptionsOnly(t *testing.T) {
 		assert.True(t, PropertyFieldChangeIsOptionsOnly(existing, updated))
 	})
 }
+
+func TestPropertyFieldChangeSortOrderAndAccessControl(t *testing.T) {
+	stored := func() *PropertyField {
+		return &PropertyField{
+			ID:               "fieldid",
+			Name:             "Programs",
+			Type:             PropertyFieldTypeSelect,
+			TargetType:       string(PropertyFieldTargetLevelSystem),
+			ObjectType:       PropertyFieldObjectTypeUser,
+			PermissionField:  new(PermissionLevelSysadmin),
+			PermissionValues: new(PermissionLevelMember),
+			Permissions:      &Permissions{Restrictions: &Restrictions{Field: WriteOnly{Write: PermissionLevelSysadmin}}},
+			Attrs: StringInterface{
+				PropertyFieldAttributeOptions: []any{map[string]any{"id": "opt1", "name": "Air"}},
+				PropertyFieldAttrSortOrder:    float64(1),
+			},
+		}
+	}
+	withSortOrder := func(f *PropertyField) *PropertyField {
+		f.Attrs[PropertyFieldAttrSortOrder] = float64(7)
+		return f
+	}
+
+	t.Run("a sort_order change alone is sort-order-only and inert", func(t *testing.T) {
+		updated := withSortOrder(stored())
+		assert.True(t, PropertyFieldChangeIsSortOrderOnly(stored(), updated))
+		assert.False(t, PropertyFieldChangeAffectsAccessControl(stored(), updated))
+	})
+
+	t.Run("a sort_order added to a field without one is sort-order-only and inert", func(t *testing.T) {
+		existing := stored()
+		delete(existing.Attrs, PropertyFieldAttrSortOrder)
+		updated := withSortOrder(stored())
+		assert.True(t, PropertyFieldChangeIsSortOrderOnly(existing, updated))
+		assert.False(t, PropertyFieldChangeAffectsAccessControl(existing, updated))
+	})
+
+	t.Run("no difference is neither sort-order-only nor affecting", func(t *testing.T) {
+		assert.False(t, PropertyFieldChangeIsSortOrderOnly(stored(), stored()))
+		assert.False(t, PropertyFieldChangeAffectsAccessControl(stored(), stored()))
+	})
+
+	t.Run("a nil side is not sort-order-only and affects access control", func(t *testing.T) {
+		assert.False(t, PropertyFieldChangeIsSortOrderOnly(nil, stored()))
+		assert.False(t, PropertyFieldChangeIsSortOrderOnly(stored(), nil))
+		assert.True(t, PropertyFieldChangeAffectsAccessControl(nil, stored()))
+		assert.True(t, PropertyFieldChangeAffectsAccessControl(stored(), nil))
+	})
+
+	alongside := map[string]func(*PropertyField){
+		"display_name": func(f *PropertyField) { f.Attrs[PropertyFieldAttrDisplayName] = "Programs!" },
+		"options": func(f *PropertyField) {
+			f.Attrs[PropertyFieldAttributeOptions] = []any{map[string]any{"id": "opt2", "name": "Sea"}}
+		},
+		"Name":            func(f *PropertyField) { f.Name = "Renamed" },
+		"Type":            func(f *PropertyField) { f.Type = PropertyFieldTypeMultiselect },
+		"Permissions":     func(f *PropertyField) { f.Permissions = nil },
+		"PermissionField": func(f *PropertyField) { f.PermissionField = new(PermissionLevelMember) },
+		"an unknown attr": func(f *PropertyField) { f.Attrs["brand_new_key"] = true },
+	}
+	for name, change := range alongside {
+		t.Run("a sort_order change alongside "+name+" is not sort-order-only and affects access control", func(t *testing.T) {
+			updated := withSortOrder(stored())
+			change(updated)
+			assert.False(t, PropertyFieldChangeIsSortOrderOnly(stored(), updated))
+			assert.True(t, PropertyFieldChangeAffectsAccessControl(stored(), updated))
+		})
+
+		t.Run(name+" alone affects access control", func(t *testing.T) {
+			updated := stored()
+			change(updated)
+			assert.True(t, PropertyFieldChangeAffectsAccessControl(stored(), updated))
+		})
+	}
+
+	t.Run("an options change is not sort-order-only", func(t *testing.T) {
+		updated := stored()
+		alongside["options"](updated)
+		assert.False(t, PropertyFieldChangeIsSortOrderOnly(stored(), updated))
+		assert.True(t, PropertyFieldChangeIsOptionsOnly(stored(), updated))
+	})
+}
+
+func TestPropertyFieldSortOrder(t *testing.T) {
+	cases := map[string]struct {
+		attrs StringInterface
+		want  float64
+		ok    bool
+	}{
+		"nil attrs":   {attrs: nil},
+		"missing":     {attrs: StringInterface{}},
+		"null":        {attrs: StringInterface{PropertyFieldAttrSortOrder: nil}},
+		"string":      {attrs: StringInterface{PropertyFieldAttrSortOrder: "3"}},
+		"float64":     {attrs: StringInterface{PropertyFieldAttrSortOrder: float64(2.5)}, want: 2.5, ok: true},
+		"int":         {attrs: StringInterface{PropertyFieldAttrSortOrder: 4}, want: 4, ok: true},
+		"int64":       {attrs: StringInterface{PropertyFieldAttrSortOrder: int64(5)}, want: 5, ok: true},
+		"json.Number": {attrs: StringInterface{PropertyFieldAttrSortOrder: json.Number("6")}, want: 6, ok: true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got, ok := PropertyFieldSortOrder(tc.attrs)
+			assert.Equal(t, tc.ok, ok)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}

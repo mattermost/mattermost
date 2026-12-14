@@ -1910,7 +1910,50 @@ func (ps *PropertyService) CreatePropertyField(rctx request.CTX, field *model.Pr
 		return nil, fmt.Errorf("CreatePropertyField: %w", err)
 	}
 
+	if err := ps.assignListingSortOrder(rctx, field); err != nil {
+		return nil, fmt.Errorf("CreatePropertyField: %w", err)
+	}
+
 	return ps.createPropertyField(rctx, field, callerPinnedValues, callerSentPermissions)
+}
+
+// assignListingSortOrder puts a new Global Attributes listing row last, by
+// giving it the sort_order after the highest one. It does so only when every
+// existing listing row is numbered. While any row is not, the listing is still
+// in its default order, which is alphabetical, so the new row stays unnumbered
+// and takes its place in that order. A numeric sort_order the caller sent is
+// kept, and no other row is ever written.
+func (ps *PropertyService) assignListingSortOrder(rctx request.CTX, field *model.PropertyField) error {
+	if !model.IsGlobalAttributeListingRow(field) {
+		return nil
+	}
+	if _, hasOrder := model.PropertyFieldSortOrder(field.Attrs); hasOrder {
+		return nil
+	}
+	// A group that can't be resolved is left to the create itself to refuse.
+	if group, err := ps.GroupByID(field.GroupID); err != nil || group.Name != model.AccessControlPropertyGroupName {
+		return nil
+	}
+
+	rows, err := ps.fieldStore.SearchGlobalAttributeListing(store.RequestContextWithMaster(rctx), ListingUniverseOpts(field.GroupID))
+	if err != nil {
+		return fmt.Errorf("failed to read the listing to order the new field: %w", err)
+	}
+
+	next := float64(0)
+	for _, row := range rows {
+		sortOrder, hasOrder := model.PropertyFieldSortOrder(row.Attrs)
+		if !hasOrder {
+			return nil
+		}
+		next = max(next, sortOrder+1)
+	}
+
+	if field.Attrs == nil {
+		field.Attrs = model.StringInterface{}
+	}
+	field.Attrs[model.PropertyFieldAttrSortOrder] = next
+	return nil
 }
 
 func (ps *PropertyService) GetPropertyField(rctx request.CTX, groupID, id string) (*model.PropertyField, error) {

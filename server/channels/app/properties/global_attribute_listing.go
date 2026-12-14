@@ -32,18 +32,6 @@ type GlobalAttributeListingPolicy struct {
 	ClassificationReachable bool
 }
 
-// SetGlobalAttributeSortOrders writes attrs.sort_order for the Attribute
-// Management listing. App/API must use this instead of the store. This listing
-// op (and create densify under PropertyService create) may update plugin-owned
-// field.write: none rows; UpdatePropertyField does not get that exemption, so
-// a plugin cannot reorder rows it does not own via a sort_order-only patch.
-func (ps *PropertyService) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string, opts model.GlobalAttributeListingOpts) error {
-	if err := ps.fieldStore.SetGlobalAttributeSortOrders(groupID, orderedIDs, opts); err != nil {
-		return fmt.Errorf("SetGlobalAttributeSortOrders: %w", err)
-	}
-	return nil
-}
-
 // SearchGlobalAttributeListing returns the Global Attributes listing for the
 // access_control group: every row matching the search, each composed with the
 // values the table derives from its linked fields. The rows are not paged, which
@@ -113,23 +101,19 @@ func (ps *PropertyService) SearchGlobalAttributeListing(rctx request.CTX, groupI
 	return listing, nil
 }
 
-// UnfilteredListingOpts builds the GlobalAttributeListingOpts for the full
-// (unfiltered) listing for a group, applying the same policy gates as
-// SearchGlobalAttributeListing. Used by the reorder path to scope its
-// in-transaction permutation check to the same row universe the client sees.
-func (ps *PropertyService) UnfilteredListingOpts(rctx request.CTX, groupID string, policy GlobalAttributeListingPolicy) (model.GlobalAttributeListingOpts, error) {
-	classificationID, err := ps.classificationTemplateID(rctx, groupID)
-	if err != nil {
-		return model.GlobalAttributeListingOpts{}, err
+// ListingUniverseOpts selects every row the listing can ever hold for a group:
+// the templates and the unlinked user, channel and post fields, whatever the
+// licence and feature flags let a caller see. Reorder numbers this whole set so
+// a row hidden today does not collide with a visible one once it is shown.
+func ListingUniverseOpts(groupID string) model.GlobalAttributeListingOpts {
+	return model.GlobalAttributeListingOpts{
+		GroupID: groupID,
+		AllowedResourceTypes: []string{
+			model.PropertyFieldObjectTypeUser,
+			model.PropertyFieldObjectTypeChannel,
+			model.PropertyFieldObjectTypePost,
+		},
 	}
-	opts := model.GlobalAttributeListingOpts{
-		GroupID:              groupID,
-		AllowedResourceTypes: policy.AllowedResourceTypes,
-	}
-	if classificationID != "" && !policy.ClassificationReachable {
-		opts.ExcludeIDs = []string{classificationID}
-	}
-	return opts, nil
 }
 
 // classificationTemplateID returns the ID of the Classification Markings

@@ -24,6 +24,7 @@ import {getConfig as getAdminConfig} from 'mattermost-redux/selectors/entities/a
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getPropertyFieldLabel, isPropertyFieldSynced} from 'mattermost-redux/utils/property_utils';
 
+import {getConnectionId} from 'selectors/general';
 import {getPluginDisplayName} from 'selectors/plugins';
 import {getIsMobileView} from 'selectors/views/browser';
 
@@ -482,6 +483,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const {rows: listingRows, loaded, error: loadError, hasUnfilteredListing, refetch, setDirectListing} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
     const refetchRef = useLatest(refetch);
     const setDirectListingRef = useLatest(setDirectListing);
+    const connectionIdRef = useLatest(useSelector(getConnectionId));
 
     const serverRows = useMemo<ListingTableRow[]>(
         () => listingRows.map((row) => ({...row, id: row.field.id})),
@@ -540,7 +542,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 if (reorderEpoch.current !== epoch) {
                     return;
                 }
-                const response = await Client4.reorderGlobalAttributes(order);
+                const response = await Client4.reorderGlobalAttributes(order, connectionIdRef.current);
                 if (reorderEpoch.current !== epoch) {
                     return;
                 }
@@ -559,7 +561,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 reorderInFlight.current = Math.max(0, reorderInFlight.current - 1);
             }
         });
-    }, [canReorder, formatMessage, refetchRef, setDirectListingRef, rows]);
+    }, [canReorder, connectionIdRef, formatMessage, refetchRef, setDirectListingRef, rows]);
 
     // The Source column resolves plugin-created and plugin-owned rows to a plugin
     // display name, but server-only plugins are absent from the webapp manifest
