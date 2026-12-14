@@ -1,3 +1,5 @@
+@use 'utils/mixins';
+
 // The profile popover's overlay sits above menus, so its call menu has to sit above the overlay
 // or clicks on the menu land on the overlay and close the popover instead.
 .MuiPopover-root:has(#profilePopoverStartCallMenu) {
@@ -40,12 +42,28 @@
     }
 }
 
-// The whole phone-and-chevron button, including hover and the open menu, uses the in-call green.
-.CallMenuButton button.StartCallMenu__button.StartCallMenu__button--inCall,
-.CallMenuButton button.StartCallMenu__button.StartCallMenu__button--inCall:is(:hover, :focus, :focus-visible, :active, [aria-expanded='true']) {
-    background-color: rgba(var(--online-indicator-rgb), 0.12);
-    color: var(--online-indicator);
-    --icon-button-fg: var(--online-indicator);
+// In a call, the whole button takes the primary color in Compass's active style, like other header buttons. Outranks
+// Compass's hover rule, which otherwise turns it grey under the pointer.
+.CallMenuButton button.StartCallMenu__button#{mixins.outrank('.StartCallMenu__button--inCall', 3)},
+.CallMenuButton button.StartCallMenu__button#{mixins.outrank('.StartCallMenu__button--inCall', 3)}:is(:hover, :focus, :focus-visible, :active) {
+    background-color: rgba(var(--button-bg-rgb), 0.08);
+    color: var(--link-color);
+    --icon-button-fg: var(--link-color);
+}
+
+// A half that still works, the chevron, goes a step stronger under the pointer or keyboard and while its menu is
+// open, as Compass's active style does. In call itself ignores clicks, so it stays as it is.
+.CallMenuButton button.StartCallMenu__button#{mixins.outrank('.StartCallMenu__button--inCall', 3)}:is(:hover, :focus-visible, [aria-expanded='true']):not([aria-disabled='true']) {
+    background-color: rgba(var(--button-bg-rgb), 0.12);
+}
+
+// While the call connects, the button holds Compass's hover look, as if under the pointer, and ignores clicks.
+// Outranks Compass's hover rule, like the in-call style above.
+.CallMenuButton button.StartCallMenu__button#{mixins.outrank('.StartCallMenu__button--connecting', 3)},
+.CallMenuButton button.StartCallMenu__button#{mixins.outrank('.StartCallMenu__button--connecting', 3)}:is(:hover, :focus, :focus-visible, :active, [aria-expanded='true']) {
+    background-color: rgba(var(--center-channel-color-rgb), 0.08);
+    color: rgba(var(--center-channel-color-rgb), 0.75);
+    --icon-button-fg: rgba(var(--center-channel-color-rgb), 0.75);
 }
 
 .StartCallMenu__chevron {
@@ -60,28 +78,78 @@
     }
 }
 
-// The channel header's split button: Start call and the chevron sit flush, with no divider, so at rest they read as
-// one button. Each half still highlights on its own on hover, with its inner corners square so the two highlights
-// meet as halves of that button.
+// The channel header's split button: Start call and the chevron sit flush with no fill, so at rest they read as one
+// button. Under the pointer or keyboard focus, and while its menu is open, the split shows: both halves take a faint
+// fill, the half being pointed at (or the open chevron) takes Compass's own fill, and a divider appears between them.
 .StartCallMenu__split {
     display: inline-flex;
     align-items: center;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    user-select: none;
 }
 
-.CallMenuButton .StartCallMenu__split .StartCallMenu__button.StartCallMenu__primary {
-    border-bottom-right-radius: 0;
-    border-top-right-radius: 0;
-    padding-inline: 8px 4px;
-}
-
-.CallMenuButton .StartCallMenu__split .StartCallMenu__button.StartCallMenu__options {
-    border-bottom-left-radius: 0;
-    border-top-left-radius: 0;
-    padding-inline: 4px 8px;
-
-    .StartCallMenu__chevron {
-        margin-left: 0;
+.CallMenuButton .StartCallMenu__split .StartCallMenu__button {
+    // Compass draws the focus ring outside the button, where it would spill onto the other half. Draw it inside.
+    &:focus-visible {
+        outline-offset: -2px;
     }
+
+    // Square inner corners, so the two halves' fills meet as one button. Logical, so they flip in right-to-left.
+    &.StartCallMenu__primary {
+        border-end-end-radius: 0;
+        border-start-end-radius: 0;
+        padding-inline: 8px;
+    }
+
+    &.StartCallMenu__options {
+        position: relative;
+        border-end-start-radius: 0;
+        border-start-start-radius: 0;
+        padding-block: 8px;
+        padding-inline: 2px;
+
+        .StartCallMenu__chevron {
+            margin-inline-start: 0;
+        }
+
+        // The divider, the full height of the button.
+        &::before {
+            position: absolute;
+            width: 1px;
+            background-color: rgba(var(--center-channel-color-rgb), 0.08);
+            content: '';
+            inset-block: 0;
+            inset-inline-start: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+}
+
+// Keyed to the open menu as well as hover: while it is open, MUI's backdrop covers the page, so the button gets no hover.
+.StartCallMenu__split:is(:hover, :has(:focus-visible), :has([aria-expanded='true'])) {
+    // Loses to Compass's hover and pressed fills, so the half being pointed at stands out. Left out: the open menu's
+    // chevron, which keeps Compass's active fill; the in-call fill; and an unavailable Start call, which stays clear.
+    > .StartCallMenu__button:where(:not(:disabled, [aria-expanded='true'], .StartCallMenu__button--inCall, .StartCallMenu__primary--unavailable)) {
+        background-color: rgba(var(--center-channel-color-rgb), 0.04);
+    }
+
+    // Outranks the rule above that hides the divider (0,4,1), which a plain .StartCallMenu__options::before loses to.
+    #{mixins.outrank('.StartCallMenu__options', 3)}::before {
+        opacity: 1;
+    }
+}
+
+// While the call connects, the divider shows all the time, as on hover.
+.CallMenuButton .StartCallMenu__split #{mixins.outrank('.StartCallMenu__options', 2)}.StartCallMenu__button--connecting::before {
+    opacity: 1;
+}
+
+// In a call both halves are filled, so the divider shows all the time, in the primary color.
+.CallMenuButton .StartCallMenu__split .StartCallMenu__options.StartCallMenu__button--inCall::before {
+    background-color: rgba(var(--button-bg-rgb), 0.16);
+    opacity: 1;
 }
 
 .StartCallMenu__primaryContent {
@@ -99,8 +167,8 @@
 }
 
 // Start call can't be used here, as in an archived channel. It stays focusable so its reason is read, but looks
-// disabled and shows no hover highlight.
-.CallMenuButton button.StartCallMenu__primary--unavailable {
+// disabled and shows no hover fill. Outranks Compass's hover rule, which would otherwise fill it.
+.CallMenuButton button#{mixins.outrank('.StartCallMenu__primary--unavailable', 5)} {
     cursor: not-allowed;
     opacity: 0.5;
 
