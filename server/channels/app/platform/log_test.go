@@ -19,7 +19,7 @@ import (
 )
 
 func TestGetMattermostLog(t *testing.T) {
-	mainHelper.Parallel(t)
+	// Not parallel: t.Setenv("MM_LOG_PATH") panics in parallel tests.
 
 	th := Setup(t)
 	defer th.TearDown()
@@ -104,7 +104,7 @@ func TestGetMattermostLog(t *testing.T) {
 }
 
 func TestGetNotificationLogFile(t *testing.T) {
-	mainHelper.Parallel(t)
+	// Not parallel: t.Setenv("MM_LOG_PATH") panics in parallel tests.
 
 	th := Setup(t)
 	defer th.TearDown()
@@ -188,7 +188,7 @@ func TestGetNotificationLogFile(t *testing.T) {
 }
 
 func TestGetLogsSkipSendPathValidation(t *testing.T) {
-	mainHelper.Parallel(t)
+	// Not parallel: t.Setenv("MM_LOG_PATH") panics in parallel tests.
 
 	th := Setup(t)
 	defer th.TearDown()
@@ -237,7 +237,7 @@ func TestGetLogsSkipSendPathValidation(t *testing.T) {
 }
 
 func TestGetAdvancedLogs(t *testing.T) {
-	mainHelper.Parallel(t)
+	// Not parallel: t.Setenv("MM_LOG_PATH") panics in parallel tests.
 
 	th := Setup(t)
 	defer th.TearDown()
