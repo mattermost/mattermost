@@ -2,12 +2,14 @@
 
 Key terminology for AI-assisted translation: core product terminology shared by webapp and server, and by every other project the pipeline translates: the desktop and mobile apps and the plugins. A project can add terms only it uses in a glossary of its own, in its `i18n/glossary/`, in this same format; they are read after these, and never repeat one of them.
 
-- `en.json` — term inventory: `term -> {definition, partOfSpeech, doNotTranslate, aliases?, commonWord?}`.
+- `en.json` — term inventory: `term -> {definition, partOfSpeech, doNotTranslate, aliases?, commonWord?, excludes?}`.
 - `<locale>.json` — one file per officially supported locale: `term -> {target, note?}`. Key set and order match `en.json` exactly. `target` is the term to propagate and holds nothing but the translated term itself. `note` carries inflection/usage guidance and records known inconsistencies or mistranslations in existing locale files that future passes must not propagate.
 
 Targets were derived from the majority rendering in existing locale files and the community translation rules for German, French, and Dutch. Where the majority rendering is wrong, `target` carries the correct term and `note` records what the catalogs ship today — the glossary is a correction, not a mirror. `doNotTranslate` terms keep their English form in every context, including fully translated sentences, and their `target` is the term itself.
 
 `commonWord` marks a `doNotTranslate` name that is also an ordinary English word, such as `Channels` or `Calls`. The English reads the same whether a string names the product or just starts a sentence with the word, so the translation rules do not flag a translation that leaves such a name out. The translator decides from the description.
+
+`excludes` lists phrases in which a form of the term is ordinary English rather than the term, such as `the following` for `follow` or `left empty` for `leave`. A worklist doesn't offer the term for a match inside one of them, so a translator isn't told to use its target there. Each phrase must contain a form of the term, and is matched as the term is: in any case, or for a `doNotTranslate` term as written. A term is also not offered where every match is part of a longer term's, as `notification` is in `notification area`.
 
 This file set is the authority for these terms. Notes state guidance directly rather than deferring to an external source, so a translation prompt needs nothing beyond the glossary itself.
 
