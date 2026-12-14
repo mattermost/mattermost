@@ -15,6 +15,7 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import ChannelsResourceRow, {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './channels';
 import type {ChannelResourceConfig} from './channels';
+import type {ChannelsAboveLevel} from './channels/channels_above_level';
 import {DEFAULT_VALUE_RULES} from './value_rules';
 import type {ValueRules} from './value_rules';
 
@@ -92,6 +93,7 @@ type Props = {
     serverLevelName?: string;
     classification?: boolean;
     warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 type AddableType = Extract<ResourceObjectType, 'channel' | 'post'>;
@@ -127,6 +129,7 @@ const AppliesToCard = ({
     serverLevelName,
     classification,
     warnWithoutLimit,
+    limitBreaches,
 }: Props) => {
     const {formatMessage} = useIntl();
 
@@ -199,6 +202,7 @@ const AppliesToCard = ({
                             serverLevelName={serverLevelName}
                             classification={classification}
                             warnWithoutLimit={warnWithoutLimit}
+                            limitBreaches={limitBreaches}
                         />
                     )}
                     {postResource && (

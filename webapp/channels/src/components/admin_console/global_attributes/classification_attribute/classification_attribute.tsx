@@ -43,6 +43,8 @@ import {useChannelResourceRemove, usePostResourceRemove} from './remove_channel_
 import AppliesToCard from '../applies_to/applies_to_card';
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
+import {LIMIT_REFUSED_ERROR_ID, loadChannelsAboveLevel, loweringLock} from '../applies_to/channels/channels_above_level';
+import type {ChannelsAboveLevel} from '../applies_to/channels/channels_above_level';
 import {POST_VALUE_SETTER} from '../applies_to/posts';
 import {DEFAULT_VALUE_RULES, buildValueRulesPayload, parseValueRules} from '../applies_to/value_rules';
 import type {ValueRules} from '../applies_to/value_rules';
@@ -140,6 +142,10 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const [saving, setSaving] = useState(false);
     const [saveFailed, setSaveFailed] = useState(false);
     const [serverErrorMessage, setServerErrorMessage] = useState<string | null>(null);
+
+    // What a refused Channels limit would leave above the server's level, read
+    // back after the refusal. Cleared by the next Save.
+    const [limitBreaches, setLimitBreaches] = useState<ChannelsAboveLevel | null>(null);
 
     // Gates Save, so an idle click cannot rewrite a field with what it already holds.
     const [dirty, setDirty] = useState(false);
@@ -347,6 +353,10 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             setChannelResource(null);
             setChannelDirty(false);
 
+            // The report names the deleted field, so a re-added row would show it
+            // and its Review channels would ask about a field that's gone.
+            setLimitBreaches(null);
+
             // A post limit compares with the channel's value, so it goes with
             // Channels, and the cleared limit still needs Save. Otherwise, posts
             // added and not saved yet, or their edited rules, still need Save.
@@ -440,6 +450,11 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         }
         setSaving(true);
         setSaveFailed(false);
+        setLimitBreaches(null);
+
+        // The post field's rules are refused with the same error as the Channels
+        // limit, and the channels-above notice is only about the Channels limit.
+        let writingPost = false;
         try {
             if (channelResource && channelField && channelDirty) {
                 const patched = await Client4.patchPropertyField(
@@ -468,6 +483,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setChannelDirty(false);
             }
 
+            writingPost = true;
             if (postPending && !postField) {
                 const created = await createLinkedAttributeField(
                     POST_OBJECT_TYPE,
@@ -506,9 +522,23 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             }
             markClean();
         } catch (error) {
+            let breaches: ChannelsAboveLevel | null = null;
+            if (rulesEnabled && !writingPost && channelResource && channelField && (error as ClientError | undefined)?.server_error_id === LIMIT_REFUSED_ERROR_ID) {
+                breaches = await loadChannelsAboveLevel({
+                    request: {field: {id: channelField.id, ...buildValueRulesPayload(channelResource.rules)}},
+                    level: serverLevelName ?? '',
+                    optionNames: Object.fromEntries(levels.map((level) => [level.id, level.name])),
+                    lockedBy: loweringLock(channelField),
+                });
+                if (isMountedRef.current) {
+                    setLimitBreaches(breaches);
+                }
+            }
             if (isMountedRef.current) {
+                // The notice says what the server's message does (a count and channel
+                // IDs), so with a notice only a short line shows by Save.
                 setSaveFailed(true);
-                setServerErrorMessage((error as ClientError | undefined)?.message ?? null);
+                setServerErrorMessage(breaches ? formatMessage(messages.valueRulesRefused) : (error as ClientError | undefined)?.message ?? null);
                 if ((error as ClientError | undefined)?.server_error_id === 'app.property_field.required_unfillable.app_error') {
                     // Nothing was saved, so Required goes back to its stored value.
                     const savedRequired = channelField ? isPropertyFieldRequired(channelField) : false;
@@ -520,7 +550,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [canSave, channelDirty, channelField, channelResource, displayName, markClean, postField, postPending, postRules, postRulesDirty, rulesEnabled, template]);
+    }, [canSave, channelDirty, channelField, channelResource, displayName, formatMessage, levels, markClean, postField, postPending, postRules, postRulesDirty, rulesEnabled, serverLevelName, template]);
 
     return (
         <div
@@ -737,6 +767,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
 
                                 // Classification's channels start capped, so an uncapped row is one being changed.
                                 warnWithoutLimit={true}
+                                limitBreaches={limitBreaches}
                             />
                         </>
                     )}
@@ -822,6 +853,10 @@ const messages = defineMessages({
     saveFailed: {
         id: 'admin.global_attributes.classification.save_failed',
         defaultMessage: 'Something went wrong while saving. Please try again.',
+    },
+    valueRulesRefused: {
+        id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',
+        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.',
     },
     save: {id: 'admin.global_attributes.classification.save', defaultMessage: 'Save'},
     cancel: {id: 'admin.global_attributes.classification.cancel', defaultMessage: 'Cancel'},
