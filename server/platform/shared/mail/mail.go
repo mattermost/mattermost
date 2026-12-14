@@ -364,7 +364,7 @@ func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) e
 		msgID = generateMessageID(config.Hostname)
 	}
 	// Nothing about the recipient is logged. The Message-ID ties this line to the SMTP server's own log, which has it.
-	mlog.Info("sending mail", mlog.String("message_id", msgID))
+	mlog.Info("sending mail", mlog.String("message_id", msgID), mlog.String("category", mail.category))
 
 	// Must be SetGenHeader, not SetGenHeaderPreformatted: only genHeader suppresses go-mail's
 	// auto-generated Message-ID, otherwise we emit two and strict servers reject with a 554.
