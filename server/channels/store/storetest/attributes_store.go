@@ -984,7 +984,8 @@ func testAttributesStoreMembersPages(t *testing.T, rctx request.CTX, ss store.St
 
 	var userIDs []string
 	for range 5 {
-		u, err := ss.User().Save(rctx, &model.User{Email: MakeEmail(), Username: model.NewUsername()})
+		var u *model.User
+		u, err = ss.User().Save(rctx, &model.User{Email: MakeEmail(), Username: model.NewUsername()})
 		require.NoError(t, err)
 		userIDs = append(userIDs, u.Id)
 		_, err = ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: team.Id, UserId: u.Id}, -1)
